@@ -49,13 +49,14 @@ use crate::errors::{bail, Result};
 
 #[cfg(test)]
 pub fn init_logger() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("debug"))
+    // more than one test calls this; only the first call in a process can install the logger
+    let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("debug"))
         .is_test(true)
         .format_timestamp(None)
         .format_module_path(false)
         .format_indent(None)
         .format_level(false)
-        .init();
+        .try_init();
 }
 
 /// Build Absolute path to rules dir for testing

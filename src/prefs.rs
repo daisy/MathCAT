@@ -1236,6 +1236,7 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         fs::copy(real_rules_dir.join("definitions.yaml"), temp_rules_dir.join("definitions.yaml")).unwrap();
         fs::copy(real_rules_dir.join("intent.yaml"), temp_rules_dir.join("intent.yaml")).unwrap();
         fs::copy(real_rules_dir.join("Braille/definitions.yaml"), temp_rules_dir.join("Braille/definitions.yaml")).unwrap();
+        fs::copy(real_rules_dir.join("Braille/shared_rules.yaml"), temp_rules_dir.join("Braille/shared_rules.yaml")).unwrap();
         fs::copy(real_rules_dir.join("prefs.yaml"), temp_rules_dir.join("prefs.yaml")).unwrap();
         // Override only what this test needs (rest of prefs.yaml keeps defaults like DecimalSeparator).
         let prefs_path = temp_rules_dir.join("prefs.yaml");
