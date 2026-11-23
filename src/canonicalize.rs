@@ -1446,6 +1446,12 @@ impl CanonicalizeContext {
 		let parent_requires_child = ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(&parent_name) ||
 										  matches!(parent_name.as_ref(), "mtr" | "mlabeledtr" | "mtable") ||
 										  parent_name == "mmultiscripts";
+		// `mpadded` inside an elementary row is one column. Do not lift its child out
+		// (that would digit-split an `mn` the spec says to keep together).
+		let keep_elem_math_wrapper = matches!(
+			parent_name.as_str(),
+			"msrow" | "mstack" | "msgroup" | "mlongdiv" | "mscarries" | "mscarry"
+		);
 
 		// handle empty leaves -- leaving it empty causes problems with the speech rules
 		if is_leaf(mathml) && !EMPTY_ELEMENTS.contains(element_name) && as_text(mathml).is_empty() {
@@ -1717,6 +1723,12 @@ impl CanonicalizeContext {
 					let is_from_mhchem = element_name == "mpadded" && is_from_mhchem_hack(mathml);
 					let inherited_decimalpoint = mathml.attribute_value("decimalpoint").map(|s| s.to_string());
 					if let Some(new_mathml) = self.clean_mathml( as_element(children[0]) ) {
+						// `mpadded` inside an elementary row is one column; do not lift its child out
+						// (that would digit-split an `mn` the spec says to keep together).
+						if element_name == "mpadded" && keep_elem_math_wrapper {
+							mathml.replace_children([new_mathml]);
+							return Some(mathml);
+						}
 						// "lift" the child up so all the links (e.g., siblings) are correct
 						mathml.replace_children(new_mathml.children());
 						set_mathml_name(mathml, as_str!(name(new_mathml)));
@@ -5938,7 +5950,12 @@ impl CanonicalizeContext {
 	///
 	/// After this call:
 	/// - Every direct child of `<mstack>` is `<msrow>`, `<mscarries>`, or `<msline>`.
-	/// - Each `<msrow>` is digit-split: every digit char becomes its own `<mn>` cell.
+	/// - Each direct `<mn>` child of an `<msrow>` is digit-split: every digit char becomes its own `<mn>` cell.
+	///   (`<mstyle>` is unwrapped earlier, so an `<mn>` inside it is split too.
+	///   A single-child `<mrow>` without `intent` is already replaced by its child.)
+	///   Anything else — `<mscarry>`, `<menclose>`, `<mtext>`, `<mi>`, `<mrow>`, `<mpadded>`,
+	///   `<mfrac>`, scripts, `<msqrt>` — is one column and keeps its content. The same is true of every
+	///   child of `<mscarries>`: a carry such as `<mn>12</mn>` is one column, not the digits 1 and 2.
 	///   Block separators (`,`, U+00A0, U+202F, ` `) are stripped; the decimal mark is kept as its own cell.
 	/// - Padding `<none/>` cells are inserted so every row spans the same column range.
 	/// - Every cell carries `@data-digit-col` (0 = ones column, increasing left, -1 = decimal, negative = fractional).
@@ -6110,19 +6127,20 @@ impl CanonicalizeContext {
 			msrow.set_attribute_value("data-elem-block-parts", "true");
 		}
 
-		// Replace each <mn> in-place with its per-character split.
-		// Iterate in document order; insert new cells before the source mn, then remove it.
-		for mn in &original_children {
-			if name(*mn) != "mn" { continue; }
-			let text = as_text(*mn);
-			let mn_id = mn.attribute_value("id").map(|s| s.to_string());
+		// Replace each direct <mn> with its per-character cells, in document order.
+		// Other children (mscarry, menclose, mtext, mi, mrow, …) stay as one cell, in place.
+		let mut rebuilt: Vec<Element> = Vec::new();
+		for child in &original_children {
+			if name(*child) != "mn" {
+				rebuilt.push(*child);
+				continue;
+			}
+			let text = as_text(*child);
+			let mn_id = child.attribute_value("id").map(|s| s.to_string());
 			let base_id = mn_id.clone().or_else(|| row_id.clone());
-
 			let cells = Self::grid_split_digit_chars(&text, decimal_pt);
 			let part_count = cells.len();
-
-			// Build new cells (still detached) before swapping into the msrow at mn's spot.
-			let new_cells: Vec<Element> = cells.iter().enumerate().map(|(idx, ch)| {
+			for (idx, ch) in cells.iter().enumerate() {
 				let cell = create_mathml_element(&doc, "mn");
 				cell.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
 				cell.set_text(ch);
@@ -6139,13 +6157,14 @@ impl CanonicalizeContext {
 					cell.set_attribute_value("id", &derived);
 					cell.set_attribute_value("data-id-added", "true");
 				}
-				cell
-			}).collect();
-
-			msrow.remove_child(*mn);
-			for cell in &new_cells {
-				msrow.append_child(*cell);
+				rebuilt.push(cell);
 			}
+		}
+		for child in &original_children {
+			msrow.remove_child(*child);
+		}
+		for cell in &rebuilt {
+			msrow.append_child(*cell);
 		}
 
 		// Re-order so the `<mo>` (if any) sits at its original side and digit cells follow doc order.
@@ -6411,6 +6430,121 @@ mod canonicalize_tests {
     use super::*;
     use sxd_document_no_unsafe::parser;
 
+
+    /// MathML digit-splits only an `mn` that is a direct child of `msrow` (and of `mstyle`, which is unwrapped).
+    /// A carry, and any other wrapper, keeps its content in one column.
+    #[test]
+    fn elem_math_does_not_digit_split_non_msrow_content() {
+        use crate::interface::{get_element, set_preference, set_rules_dir, trim_element};
+        set_rules_dir(abs_rules_dir_path()).unwrap();
+        set_preference("Language", "en").unwrap();
+        crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files()).unwrap();
+
+        // `<mn>12</mn>` inside `mscarry`, and a bare carry `<mn>12</mn>`, each stay one column.
+        check(r#"<math><mstack>
+            <mscarries><mscarry><mn>12</mn></mscarry><mn>12</mn></mscarries>
+            <mn>345</mn>
+        </mstack></math>"#, |mathml| {
+            assert_eq!(mn_texts_whose_parent_is(mathml, "mscarry"), vec!["12".to_string()]);
+            assert_eq!(mn_texts_whose_parent_is(mathml, "mscarries"), vec!["12".to_string()]);
+        });
+        // `menclose` carry and an operator-plus-digit `mscarry` are not split into digit cells.
+        check(r#"<math><mstack>
+            <mscarries>
+                <menclose notation='bottom'><mn>10</mn></menclose>
+                <mscarry><mo>+</mo><mn>2</mn></mscarry>
+            </mscarries>
+            <mn>52</mn>
+        </mstack></math>"#, |mathml| {
+            assert_eq!(all_mn_texts(mathml), vec!["10".to_string(), "2".to_string(), "5".to_string(), "2".to_string()]);
+        });
+        // A single-child mrow is already replaced by its child, so its mn is split.
+        // A multi-child mrow is one column. A direct mn, and an mn inside mstyle, are split.
+        // mpadded, msqrt, and menclose stay whole.
+        check(r#"<math><mstack><msrow>
+            <mn>56</mn>
+            <mrow><mn>12</mn></mrow>
+            <mtext>ab</mtext>
+            <mi>xy</mi>
+            <mpadded><mn>34</mn></mpadded>
+            <msqrt><mn>70</mn></msqrt>
+            <menclose><mn>10</mn></menclose>
+            <mrow><mn>3</mn><mo>+</mo><mn>4</mn></mrow>
+            <mstyle><mn>89</mn></mstyle>
+        </msrow></mstack></math>"#, |mathml| {
+            assert_eq!(mn_texts_whose_parent_is(mathml, "mrow"), vec!["3".to_string(), "4".to_string()]);
+            assert_eq!(mn_texts_whose_parent_is(mathml, "mpadded"), vec!["34".to_string()]);
+            assert_eq!(mn_texts_whose_parent_is(mathml, "msqrt"), vec!["70".to_string()]);
+            assert_eq!(mn_texts_whose_parent_is(mathml, "menclose"), vec!["10".to_string()]);
+            let row_digits = mn_texts_whose_parent_is(mathml, "msrow");
+            assert_eq!(row_digits, vec![
+                "5".to_string(), "6".to_string(),
+                "1".to_string(), "2".to_string(),
+                "8".to_string(), "9".to_string(),
+            ]);
+            assert!(leaf_text_in_order(mathml, &["5", "6", "1", "2", "ab", "xy", "34", "70", "10", "3", "+", "4", "8", "9"]));
+        });
+
+        fn check(expr: &str, f: impl FnOnce(Element)) {
+            let package = parser::parse(expr).expect("parse");
+            let mathml = get_element(&package);
+            trim_element(mathml, false);
+            let mathml = canonicalize(mathml).expect("canonicalize");
+            f(mathml);
+        }
+
+        fn all_mn_texts(el: Element) -> Vec<String> {
+            let mut out = Vec::new();
+            walk(el, &mut out);
+            return out;
+
+            fn walk(el: Element, out: &mut Vec<String>) {
+                if name(el) == "mn" {
+                    out.push(as_text(el).trim().to_string());
+                }
+                for child in el.children() {
+                    if let Some(child) = child.element() {
+                        walk(child, out);
+                    }
+                }
+            }
+        }
+
+        fn mn_texts_whose_parent_is(el: Element, parent_name: &str) -> Vec<String> {
+            let mut out = Vec::new();
+            walk(el, parent_name, &mut out);
+            return out;
+
+            fn walk(el: Element, parent_name: &str, out: &mut Vec<String>) {
+                if name(el) == "mn" && name(get_parent(el)) == parent_name {
+                    out.push(as_text(el).trim().to_string());
+                }
+                for child in el.children() {
+                    if let Some(child) = child.element() {
+                        walk(child, parent_name, out);
+                    }
+                }
+            }
+        }
+
+        fn leaf_text_in_order(el: Element, expected: &[&str]) -> bool {
+            let mut found = Vec::new();
+            collect(el, &mut found);
+            return found == expected;
+
+            fn collect(el: Element, found: &mut Vec<String>) {
+                if is_leaf(el) && !as_text(el).trim().is_empty() {
+                    found.push(as_text(el).trim().to_string());
+                    return;
+                }
+                for child in el.children() {
+                    if let Some(child) = child.element() {
+                        collect(child, found);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn canonical_same() -> Result<()> {
