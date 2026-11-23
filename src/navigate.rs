@@ -216,6 +216,10 @@ impl NavigationState {
 
         // used by nav rules for speech -- needs an initial value so tests don't fail
         context.set_variable("SayCommand", "" );
+        context.set_variable("SayInColumn", "" );
+        context.set_variable("SayNothingInColumn", "" );
+        context.set_variable("SayNothingInColumnNum", "" );
+        context.set_variable("SayBoundary", "" );
         context.set_variable("Move2D", "" );
         context.set_variable("SpeakExpression", true );    // default is to speak the expr after navigation
         return;
@@ -233,10 +237,17 @@ fn convert_last_char_to_number(str: &str) -> usize {
 /// This can be called on an intent tree 
 fn get_node_by_id<'a>(mathml: Element<'a>, pos: &NavigationPosition) -> Option<Element<'a>> {
     if let Some(mathml_id) = mathml.attribute_value("id") &&
-       mathml_id == pos.current_node.as_str() &&
-        (crate::xpath_functions::is_leaf(mathml) || 
-        mathml.attribute_value(ID_OFFSET).as_deref().unwrap_or("0") == pos.current_node_offset.to_string()) {
-        return Some(mathml);
+       mathml_id == pos.current_node.as_str() {
+        if crate::xpath_functions::is_leaf(mathml) {
+            return Some(mathml);
+        }
+        // On an `msline`, the offset holds the digit column and is not part of the node's identity.
+        // Other non-leaves must match the offset: an intent that renames a leaf (gcd -> greatest-common-divisor)
+        // shares the leaf's id, and a non-zero offset means a character in that leaf.
+        if name(mathml) == "msline" ||
+           mathml.attribute_value(ID_OFFSET).as_deref().unwrap_or("0") == pos.current_node_offset.to_string() {
+            return Some(mathml);
+        }
     }
 
     for child in mathml.children() {
@@ -297,7 +308,9 @@ fn use_elementary_math_nav_nodehack(mathml: Element, nav_position: NavigationPos
     match get_node_by_id(mathml, &NavigationPosition { current_node: nav_position.current_node.clone(), current_node_offset: 0 }) {
         None => return None,
         Some(mn_digit) => {
-            return if name(get_parent(mn_digit)) == "msrow" {Some(mn_digit)} else {None};
+            // the root of the intent tree has no parent element, so get_parent() can't be used
+            let parent = mn_digit.parent().and_then(|parent| parent.element());
+            return if parent.is_some_and(|parent| name(parent) == "msrow") {Some(mn_digit)} else {None};
         }
     }
 }
@@ -599,7 +612,9 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // Note: NavMode might have changed, so we need to recheck the mode to see if we use LiteralSpeak
             let literal_speak = nav_state.mode == "Character";
             let node_speech_result = match use_elementary_math_nav_nodehack(intent, nav_position.clone()) {
-                Some(mn_element) => speak(mathml, mn_element, &nav_position, literal_speak, use_read_rules),
+                // Speak just the cell: literal speech (Character mode) and overviews also start at their first argument,
+                // and speaking the whole stack doesn't speak the cells individually, so the cell wouldn't be found.
+                Some(mn_element) => speak(mn_element, mn_element, &nav_position, literal_speak, use_read_rules),
                 None => speak(mathml, intent, &nav_position, literal_speak, use_read_rules),
             };
             remove_literal_property(mathml, add_literal, properties);
@@ -2089,7 +2104,7 @@ mod tests {
             test_command("MoveCellDown", mathml, "nav-20")?;
             test_command("MoveCellDown", mathml, "nav-27")?;
             let speech = test_command("MoveCellDown", mathml, "nav-39")?;
-            assert_eq!(speech, "move down, row 4, column 3; 2 minus y");
+            assert_eq!(speech, "move down; row 4, column 3; 2 minus y");
             let speech = test_command("MoveCellDown", mathml, "nav-39")?;
             assert_eq!(speech, "no next row");
             test_command("MoveCellPrevious", mathml, "nav-35")?;
@@ -2247,30 +2262,30 @@ mod tests {
         return MATHML_INSTANCE.with(|package_instance| {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
-            test_command("ZoomInAll", mathml, "id-3")?;
-            test_command("MoveCellNext", mathml, "id-3")?;
+            test_command("ZoomInAll", mathml, "id-3-1")?;
+            test_command("MoveCellNext", mathml, "id-3-2")?;
             NAVIGATION_STATE.with(|nav_stack| {
                 let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
-                assert_eq!(id, "id-3");
-                assert_eq!(offset, 1);
+                assert_eq!(id, "id-3-2");
+                assert_eq!(offset, 0);
             });
-            test_command("MoveCellNext", mathml, "id-3")?;
+            test_command("MoveCellNext", mathml, "id-3-2")?;
             NAVIGATION_STATE.with(|nav_stack| {
                 let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
-                assert_eq!(id, "id-3");
-                assert_eq!(offset, 2);
+                assert_eq!(id, "id-3-2");
+                assert_eq!(offset, 0);
             });
-            test_command("MoveCellDown", mathml, "id-6")?;
+            test_command("MoveCellDown", mathml, "id-6-2")?;
             NAVIGATION_STATE.with(|nav_stack| {
                 let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
-                assert_eq!(id, "id-6");
-                assert_eq!(offset, 2);
+                assert_eq!(id, "id-6-2");
+                assert_eq!(offset, 0);
             });
-            test_command("MoveCellPrevious", mathml, "id-6")?;
+            test_command("MoveCellPrevious", mathml, "id-6-1")?;
             NAVIGATION_STATE.with(|nav_stack| {
                 let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
-                assert_eq!(id, "id-6");
-                assert_eq!(offset, 1);
+                assert_eq!(id, "id-6-1");
+                assert_eq!(offset, 0);
             });
             return Ok(());
         });
@@ -2302,11 +2317,17 @@ mod tests {
             test_command("MoveCellNext", mathml, "nav-c2")?;
             test_command("MoveCellNext", mathml, "nav-c3")?;
             test_command("MoveCellPrevious", mathml, "nav-c2")?;
-            test_command("MoveCellDown", mathml, "nav-2")?;
-            test_command("MoveCellDown", mathml, "nav-4")?;
-            test_command("MoveCellUp", mathml, "nav-2")?;
-            test_command("MoveCellUp", mathml, "nav-c1")?;
-            assert_eq!("no previous row", test_command("MoveCellUp", mathml, "nav-c1")?.trim_end_matches(';'));
+            test_command("MoveCellDown", mathml, "nav-2-3")?;
+            test_command("MoveCellDown", mathml, "nav-5-3")?;
+            test_command("MoveCellUp", mathml, "nav-2-3")?;
+            test_command("MoveCellUp", mathml, "nav-c2")?;
+            // the carry is "12": land on all of it, not on a character inside of it
+            NAVIGATION_STATE.with(|nav_stack| {
+                let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
+                assert_eq!(id, "nav-c2");
+                assert_eq!(offset, 0);
+            });
+            assert_eq!("no previous row", test_command("MoveCellUp", mathml, "nav-c2")?.trim_end_matches(';'));
             return Ok(());
         });
     }
@@ -2325,11 +2346,11 @@ mod tests {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
             assert_eq!("zoom in; row 1, 23", test_command("ZoomIn", mathml, "row-1")?);
-            assert_eq!("zoom in; in row 1; in the tens column 2", test_command("ZoomIn", mathml, "row-1-1")?);
+            assert_eq!("zoom in; 2 in the tens column", test_command("ZoomIn", mathml, "row-1-1")?);
             assert_eq!("zoom out; row 1; 23", test_command("ZoomOut", mathml, "row-1")?);
-            assert_eq!("move to row 2, plus 45", test_command("MoveCellDown", mathml, "row-2")?);
-            assert_eq!("zoom in; in row 2; +", test_command("ZoomIn", mathml, "nav-op")?);
-            assert_eq!("move right, in the tens column 4", test_command("MoveNext", mathml, "row2-45-1")?);
+            assert_eq!("move down; row 2; plus 45", test_command("MoveCellDown", mathml, "row-2")?);
+            assert_eq!("zoom in; plus", test_command("ZoomIn", mathml, "nav-op")?);
+            assert_eq!("move right; 4 in the tens column", test_command("MoveNext", mathml, "row2-45-1")?);
             return Ok(());
         });
     }
@@ -2357,8 +2378,9 @@ mod tests {
                     current_node_offset: 0
                 }, "None")
             });
-            let speech = test_command("MoveCellDown", mathml, "nav-4")?;
-            assert!(!speech.contains("not in table"));
+            test_command("MoveCellDown", mathml, "nav-3")?;
+            test_command("MoveCellDown", mathml, "nav-7")?;
+            test_command("MoveCellDown", mathml, "nav-7")?;
             return Ok(());
         });
     }
@@ -2382,7 +2404,7 @@ mod tests {
                     current_node_offset: 0
                 }, "None")
             });
-            let speech = test_command("MoveCellNext", mathml, "nav-5")?;
+            let speech = test_command("MoveCellNext", mathml, "nav-3")?;
             assert!(!speech.contains("not in table"));
             return Ok(());
         });
@@ -2440,6 +2462,539 @@ mod tests {
         });
     }
     
+    // Grid layout after canonicalization (columns left to right):
+    //   a:  a-none-3  a-1  a-2  a-3      (123)
+    //   r:  op        b-1  b-2  b-3      (+456)
+    //   l:  msline (not a cell row)
+    //   c:  c-none-3  c-1  c-2  c-3      (579)
+    const ELEM_ADD_3_DIGITS: &str = r#"<math id='m'><mstack id='s'>
+        <mn id='a'>123</mn>
+        <msrow id='r'><mo id='op'>+</mo><mn id='b'>456</mn></msrow>
+        <msline id='l'/>
+        <mn id='c'>579</mn>
+        </mstack></math>"#;
+
+    // The second operand is shorter, so its row is padded:  op  r-none-1  b
+    const ELEM_ADD_SHORT_OPERAND: &str = r#"<math id='m'><mstack id='s'>
+        <mn id='a'>83</mn>
+        <msrow id='r'><mo id='op'>+</mo><mn id='b'>5</mn></msrow>
+        <msline id='l'/>
+        <mn id='c'>88</mn>
+        </mstack></math>"#;
+
+    // Carries row:  cr-none-2  c1  c2
+    const ELEM_ADD_CARRIES: &str = r#"<math id='m'><mstack id='s'>
+        <mscarries id='cr'><mn id='c1'>1</mn><none id='c2'/></mscarries>
+        <mn id='a'>27</mn>
+        <msrow id='r'><mo id='op'>+</mo><mn id='b'>14</mn></msrow>
+        <msline id='l'/>
+        <mn id='c'>41</mn>
+        </mstack></math>"#;
+
+    // Decimal points get their own column; 1.5 is padded on the right with a-none-_3.
+    const ELEM_ADD_DECIMALS: &str = r#"<math id='m'><mstack id='s'>
+        <mn id='a'>1.5</mn>
+        <msrow id='r'><mo id='op'>+</mo><mn id='b'>2.25</mn></msrow>
+        <msline id='l'/>
+        <mn id='c'>3.75</mn>
+        </mstack></math>"#;
+
+    // msgroup is flattened into the grid; rows are a (12), r (× r-none-1 b), c (36).
+    const ELEM_MULT_MSGROUP: &str = r#"<math id='m'><mstack id='s'>
+        <msgroup id='g'><mn id='a'>12</mn><msrow id='r'><mo id='op'>&#xD7;</mo><mn id='b'>3</mn></msrow></msgroup>
+        <msline id='l'/>
+        <mn id='c'>36</mn>
+        </mstack></math>"#;
+
+    /// Load `mathml_str`, start navigation at `start_id`, then run each command and check the id it lands on.
+    fn check_elem_math_nav(mathml_str: &str, start_id: &str, steps: &[(&'static str, &str)]) -> Result<()> {
+        init_default_prefs(mathml_str, "Enhanced")?;
+        if !start_id.is_empty() {
+            set_navigation_node(start_id, 0)?;
+        }
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            for (command, expected_id) in steps {
+                test_command(command, mathml, expected_id)?;
+            }
+            return Ok(());
+        });
+    }
+
+    /// ZoomInAll from the whole expression lands on the first digit, skipping the leading padding cell.
+    #[test]
+    fn elem_math_zoom_in_all_skips_leading_padding() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "", &[("ZoomInAll", "a-1")]);
+    }
+
+    /// MoveCellNext walks across the digits of a row and stays put at the last column.
+    #[test]
+    fn elem_math_move_cell_next_across_row() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "a-1", &[
+            ("MoveCellNext", "a-2"),
+            ("MoveCellNext", "a-3"),
+            ("MoveCellNext", "a-3"),
+        ]);
+    }
+
+    /// MoveCellPrevious walks left through digits into the padding cell and stops at the first column.
+    #[test]
+    fn elem_math_move_cell_previous_into_padding() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "a-3", &[
+            ("MoveCellPrevious", "a-2"),
+            ("MoveCellPrevious", "a-1"),
+            ("MoveCellPrevious", "a-none-3"),
+            ("MoveCellPrevious", "a-none-3"),
+        ]);
+    }
+
+    /// MoveCellDown keeps the column, stops on the msline, then continues in that column.
+    #[test]
+    fn elem_math_move_cell_down_skips_msline() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "a-2", &[
+            ("MoveCellDown", "b-2"),
+            ("MoveCellDown", "l"),
+            ("MoveCellDown", "c-2"),
+            ("MoveCellDown", "c-2"),
+        ]);
+    }
+
+    /// MoveCellUp keeps the column, stops on the msline, and stays put on the top row.
+    #[test]
+    fn elem_math_move_cell_up_skips_msline() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "c-3", &[
+            ("MoveCellUp", "l"),
+            ("MoveCellUp", "b-3"),
+            ("MoveCellUp", "a-3"),
+            ("MoveCellUp", "a-3"),
+        ]);
+    }
+
+    /// The operator column is a real grid column: moving down from the padding cell reaches the operator.
+    #[test]
+    fn elem_math_move_cell_down_operator_column() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "a-none-3", &[
+            ("MoveCellDown", "op"),
+            ("MoveCellDown", "l"),
+            ("MoveCellDown", "c-none-3"),
+            ("MoveCellUp", "l"),
+            ("MoveCellUp", "op"),
+            ("MoveCellNext", "b-1"),
+        ]);
+    }
+
+    /// A shorter operand is padded, so moving down from the tens digit lands on the padding cell.
+    #[test]
+    fn elem_math_move_cell_down_into_padded_operand() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_SHORT_OPERAND, "a-1", &[
+            ("MoveCellDown", "r-none-1"),
+            ("MoveCellNext", "b"),
+            ("MoveCellDown", "l"),
+            ("MoveCellDown", "c-2"),
+        ]);
+    }
+
+    /// Carry digits sit in the same columns as the digits below them.
+    #[test]
+    fn elem_math_move_between_carries_and_digits() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_CARRIES, "c1", &[
+            ("MoveCellDown", "a-1"),
+            ("MoveCellUp", "c1"),
+            ("MoveCellNext", "c2"),
+            ("MoveCellDown", "a-2"),
+            ("MoveCellDown", "b-2"),
+        ]);
+    }
+
+    /// Decimal points occupy their own column, so vertical moves keep digits aligned on the point.
+    #[test]
+    fn elem_math_decimal_point_column() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_DECIMALS, "a-1", &[
+            ("MoveCellNext", "a-2"),
+            ("MoveCellDown", "b-2"),
+            ("MoveCellDown", "l"),
+            ("MoveCellDown", "c-2"),
+        ]);
+    }
+
+    /// The right-hand padding of a shorter decimal is reachable from the longer decimal below it.
+    #[test]
+    fn elem_math_decimal_trailing_padding() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_DECIMALS, "b-4", &[
+            ("MoveCellUp", "a-none-_3"),
+            ("MoveCellPrevious", "a-3"),
+            ("MoveCellDown", "b-3"),
+        ]);
+    }
+
+    /// Rows inside an msgroup are navigated like any other grid row.
+    #[test]
+    fn elem_math_move_cell_through_msgroup() -> Result<()> {
+        return check_elem_math_nav(ELEM_MULT_MSGROUP, "a-2", &[
+            ("MoveCellDown", "b"),
+            ("MoveCellDown", "l"),
+            ("MoveCellDown", "c-2"),
+            ("MoveCellUp", "l"),
+            ("MoveCellUp", "b"),
+            ("MoveCellUp", "a-2"),
+        ]);
+    }
+
+    /// ZoomOut from a digit goes to its row and then to the stack.
+    #[test]
+    fn elem_math_zoom_out_digit_to_row_to_stack() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "b-2", &[
+            ("ZoomOut", "r"),
+            ("ZoomOut", "s"),
+        ]);
+    }
+
+    /// ZoomOutAll from a digit goes straight to the stack.
+    #[test]
+    fn elem_math_zoom_out_all_from_digit() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "c-3", &[("ZoomOutAll", "s")]);
+    }
+
+    /// At row level, MoveCellDown moves to the next row (the msline is a row) and stays put on the last row.
+    #[test]
+    fn elem_math_move_cell_down_between_rows() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "a", &[
+            ("MoveCellDown", "r"),
+            ("MoveCellDown", "l"),
+            ("MoveCellDown", "c"),
+            ("MoveCellDown", "c"),
+        ]);
+    }
+
+    /// At row level, MoveCellUp moves to the previous row (the msline is a row) and stays put on the first row.
+    #[test]
+    fn elem_math_move_cell_up_between_rows() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "c", &[
+            ("MoveCellUp", "l"),
+            ("MoveCellUp", "r"),
+            ("MoveCellUp", "a"),
+            ("MoveCellUp", "a"),
+        ]);
+    }
+
+    /// At row level, an mscarries row is a row: MoveCellDown leaves it and MoveCellUp returns to it.
+    #[test]
+    fn elem_math_move_cell_mscarries_row() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_CARRIES, "cr", &[
+            ("MoveCellDown", "a"),
+            ("MoveCellUp", "cr"),
+            ("MoveCellUp", "cr"),
+        ]);
+    }
+
+    /// In mlongdiv, the divisor and result are rows, and the dividend is a digit-split msrow that keeps the mn's id.
+    #[test]
+    fn elem_math_move_cell_mlongdiv_rows() -> Result<()> {
+        let mathml_str = r#"<math id='m'><mlongdiv id='d' longdivstyle='lefttop'>
+            <mn id='dv'>3</mn>
+            <mn id='q'>14</mn>
+            <mn id='dd'>42</mn>
+            <msrow id='r1'><mn>3</mn></msrow>
+            <msline id='l1'/>
+            <msrow id='r2'><mn>12</mn></msrow>
+            </mlongdiv></math>"#;
+        check_elem_math_nav(mathml_str, "dv", &[
+            ("MoveCellDown", "q"),
+            ("MoveCellDown", "dd"),
+            ("ZoomIn", "dd-1"),
+            ("ZoomOut", "dd"),
+            ("MoveCellDown", "r1"),
+            ("MoveCellDown", "l1"),
+            ("MoveCellDown", "r2"),
+            ("MoveCellDown", "r2"),
+        ])?;
+        return check_elem_math_nav(mathml_str, "r2", &[
+            ("MoveCellUp", "l1"),
+            ("MoveCellUp", "r1"),
+            ("MoveCellUp", "dd"),
+            ("ZoomIn", "dd-1"),
+            ("ZoomOut", "dd"),
+            ("MoveCellUp", "q"),
+            ("MoveCellUp", "dv"),
+            ("MoveCellUp", "dv"),
+        ]);
+    }
+
+    /// Two zooms from the addition problem land on the hundreds digit and name that column.
+    #[test]
+    fn elem_math_zoom_in_twice_to_hundreds_column() -> Result<()> {
+        let mathml_str = r#"<math id='m'><mstack id='s'>
+            <mn id='a'>123</mn>
+            <msrow id='r'><mo id='op'>+</mo><mn id='b'>456</mn></msrow>
+            <msline id='l'/>
+            <mn id='c'>579</mn>
+            </mstack></math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        let first = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("ZoomIn", get_element(&package_instance.borrow()), "a");
+        })?;
+        let second = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("ZoomIn", get_element(&package_instance.borrow()), "a-1");
+        })?;
+        assert_eq!(second, "zoom in; 1 in the hundreds column", "first zoom was: {first}");
+        let third = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("ZoomIn", get_element(&package_instance.borrow()), "a-1");
+        })?;
+        assert_eq!(third, "zoomed in all of the way; 1 in the hundreds column");
+        let next = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveNext", get_element(&package_instance.borrow()), "a-2");
+        })?;
+        assert_eq!(next, "move right; 2 in the tens column");
+        let same = MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("MovePrevious", mathml, "a-1").expect("back to 1");
+            return test_command("MoveCellNext", mathml, "a-2");
+        })?;
+        assert_eq!(same, next);
+        return Ok(());
+    }
+
+    /// Zooming into the row that holds the plus sign lands on that sign.
+    /// MoveCellDown from a digit keeps the column, including across an msline.
+    #[test]
+    fn elem_math_zoom_plus_row_and_column_across_line() -> Result<()> {
+        let mathml_str = r#"<math id='m'><mstack id='s'>
+            <mn id='a'>123</mn>
+            <msrow id='r'><mo id='op'>+</mo><mn id='b'>456</mn></msrow>
+            <msline id='l'/>
+            <mn id='c'>579</mn>
+            </mstack></math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        let zoom_plus = MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomIn", mathml, "a").expect("row");
+            test_command("MoveCellDown", mathml, "r").expect("plus row");
+            return test_command("ZoomIn", mathml, "op");
+        })?;
+        assert_eq!(zoom_plus, "zoom in; plus");
+        init_default_prefs(mathml_str, "Enhanced")?;
+        let across = MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomIn", mathml, "a").expect("row");
+            test_command("ZoomIn", mathml, "a-1").expect("1");
+            test_command("MoveNext", mathml, "a-2").expect("2");
+            test_command("MoveCellDown", mathml, "b-2").expect("5 under the 2");
+            let on_line = test_command("MoveCellDown", mathml, "l")?;
+            assert!(on_line.contains("equals"), "stopping on the line, got: {on_line}");
+            let past = test_command("MoveCellDown", mathml, "c-2")?;
+            assert!(past.contains('7'), "same column past the line, got: {past}");
+            test_command("MoveCellUp", mathml, "l").expect("back to the line");
+            return test_command("MoveCellUp", mathml, "b-2");
+        })?;
+        assert!(across.contains('5'), "back to the 5 in the same column, got: {across}");
+        return Ok(());
+    }
+
+    /// After one zoom into the addition stack, MoveCellDown speaks the plus with the next row.
+    #[test]
+    fn elem_math_zoom_then_move_cell_down_says_plus() -> Result<()> {
+        let mathml_str = r#"<math id='m'><mstack id='s'>
+            <mn id='a'>123</mn>
+            <msrow id='r'><mo id='op'>+</mo><mn id='b'>456</mn></msrow>
+            <msline id='l'/>
+            <mn id='c'>579</mn>
+            </mstack></math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        let down = MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomIn", mathml, "a").expect("zoom in");
+            return test_command("MoveCellDown", mathml, "r");
+        })?;
+        assert_eq!(down, "move down; row 2; plus 456");
+        return Ok(());
+    }
+
+    /// MoveCellDown says an msrow's operation sign before the number, whether the sign is written before the digits or after them.
+    #[test]
+    fn elem_math_move_cell_says_operator_in_place() -> Result<()> {
+        let leading = r#"<math id='m'><mstack id='s'>
+            <mn id='a'>12</mn>
+            <msrow id='r'><mo id='op'>+</mo><mn id='b'>34</mn></msrow>
+            </mstack></math>"#;
+        init_default_prefs(leading, "Enhanced")?;
+        set_navigation_node("a", 0)?;
+        let row_speech = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "r");
+        })?;
+        let plus_at = row_speech.find("plus").expect(&row_speech);
+        let number_at = row_speech.find("34").expect(&row_speech);
+        assert!(plus_at < number_at, "operator before the digits should be spoken first, got: {row_speech}");
+        set_navigation_node("a-2", 0)?;
+        let digit_speech = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "b-2");
+        })?;
+        let digit_plus = digit_speech.find("plus").expect(&digit_speech);
+        let digit_at = digit_speech.rfind('4').expect(&digit_speech);
+        assert!(digit_plus < digit_at, "operator before the number should be spoken before the digit, got: {digit_speech}");
+
+        let trailing = r#"<math id='m'><mstack id='s'>
+            <mn id='a'>12</mn>
+            <msrow id='r'><mn id='b'>34</mn><mo id='op'>+</mo></msrow>
+            </mstack></math>"#;
+        init_default_prefs(trailing, "Enhanced")?;
+        set_navigation_node("a", 0)?;
+        let trailing_row = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "r");
+        })?;
+        let trailing_plus = trailing_row.find("plus").expect(&trailing_row);
+        let trailing_number = trailing_row.find("34").expect(&trailing_row);
+        assert!(trailing_plus < trailing_number, "the operation sign is spoken before the number, got: {trailing_row}");
+        set_navigation_node("a-2", 0)?;
+        let trailing_digit = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "b-2");
+        })?;
+        let after_plus = trailing_digit.find("plus").expect(&trailing_digit);
+        let after_digit = trailing_digit.rfind('4').expect(&trailing_digit);
+        assert!(after_plus < after_digit, "the operation sign is spoken before the digit, got: {trailing_digit}");
+        return Ok(());
+    }
+
+    /// Set `mode`, start at `start_id`, run `command`, check the id it lands on, and return the speech.
+    fn elem_math_speech(mathml_str: &str, mode: &str, start_id: &str, start_offset: usize, command: &'static str, expected_id: &str) -> Result<String> {
+        init_default_prefs(mathml_str, mode)?;
+        set_navigation_node(start_id, start_offset)?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            return test_command(command, get_element(&package_instance.borrow()), expected_id);
+        });
+    }
+
+    /// Moving to a row says the sign of that row, not the sign of the row being left.
+    #[test]
+    fn elem_math_move_up_from_operator_row() -> Result<()> {
+        assert_eq!("move up; row 1; 123", elem_math_speech(ELEM_ADD_3_DIGITS, "Enhanced", "r", 0, "MoveCellUp", "a")?);
+        return Ok(());
+    }
+
+    /// Landing on the operator cell says the operator once.
+    #[test]
+    fn elem_math_move_to_operator_says_it_once() -> Result<()> {
+        assert_eq!("move down; row 2; plus", elem_math_speech(ELEM_ADD_3_DIGITS, "Enhanced", "a-none-3", 0, "MoveCellDown", "op")?);
+        return Ok(());
+    }
+
+    /// Character mode can speak a single cell of a stack (this was an internal error).
+    #[test]
+    fn elem_math_character_mode_speaks_cell() -> Result<()> {
+        assert_eq!("move up; row 1; 2", elem_math_speech(ELEM_ADD_3_DIGITS, "Character", "b-2", 0, "MoveCellUp", "a-2")?);
+        assert_eq!("read current entry; row 2, tens column, 5", elem_math_speech(ELEM_ADD_3_DIGITS, "Character", "b-2", 0, "ReadCellCurrent", "b-2")?);
+        return Ok(());
+    }
+
+    /// Reading the current entry says the right row for a line, and says that a blank cell has nothing in it.
+    #[test]
+    fn elem_math_read_line_and_blank_cell() -> Result<()> {
+        let line_speech = elem_math_speech(ELEM_ADD_3_DIGITS, "Enhanced", "l", 0, "ReadCellCurrent", "l")?;
+        assert!(line_speech.starts_with("read current entry; row 3"), "the line is row 3, got: {line_speech}");
+        assert_eq!("read current entry; row 1, nothing in the ones column",
+                   elem_math_speech(ELEM_ADD_CARRIES, "Enhanced", "c2", 0, "ReadCellCurrent", "c2")?);
+        return Ok(());
+    }
+
+    /// A digit in the mlongdiv result moves down to the dividend's digit in the same column, and up to the whole divisor.
+    #[test]
+    fn elem_math_move_from_longdiv_result_digit() -> Result<()> {
+        let mathml_str = r#"<math id='m'><mlongdiv id='d' longdivstyle='lefttop'>
+            <mn id='dv'>12</mn>
+            <mn id='q'>23</mn>
+            <mn id='dd'>276</mn>
+            </mlongdiv></math>"#;
+        assert_eq!("move down; row 3; 7, in the tens column", elem_math_speech(mathml_str, "Enhanced", "q", 1, "MoveCellDown", "dd-2")?);
+        assert_eq!("move down; row 3; 6, in the ones column", elem_math_speech(mathml_str, "Enhanced", "q", 2, "MoveCellDown", "dd-3")?);
+        assert_eq!("move up; row 1; 12", elem_math_speech(mathml_str, "Enhanced", "q", 1, "MoveCellUp", "dv")?);
+        return Ok(());
+    }
+
+    /// The command echo ("move down") is spoken before the row number in every kind of elementary math:
+    /// stacks with an operator, stacks without one, and mlongdiv.
+    #[test]
+    fn elem_math_says_command_echo_first() -> Result<()> {
+        init_default_prefs(ELEM_ADD_3_DIGITS, "Enhanced")?;
+        set_navigation_node("a", 0)?;
+        let down = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "r");
+        })?;
+        assert!(down.starts_with("move down; row 2"), "row move in an addition stack should say the move first, got: {down}");
+        set_navigation_node("a-3", 0)?;
+        let cell_down = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "b-3");
+        })?;
+        assert!(cell_down.starts_with("move down; row 2"), "cell move in an addition stack should say the move first, got: {cell_down}");
+
+        let plain = r#"<math id='m'><mstack id='s'>
+            <msrow id='a'><mn>12</mn></msrow>
+            <msrow id='b'><mn>34</mn></msrow>
+            </mstack></math>"#;
+        init_default_prefs(plain, "Enhanced")?;
+        set_navigation_node("a", 0)?;
+        let plain_down = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "b");
+        })?;
+        assert!(plain_down.starts_with("move down"), "a stack with no operator should say the move first, got: {plain_down}");
+
+        let longdiv = r#"<math id='m'><mlongdiv id='d'>
+            <mn id='dv'>3</mn>
+            <mn id='q'>14</mn>
+            <mn id='dd'>42</mn>
+            </mlongdiv></math>"#;
+        init_default_prefs(longdiv, "Enhanced")?;
+        set_navigation_node("dv", 0)?;
+        let longdiv_down = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("MoveCellDown", get_element(&package_instance.borrow()), "q");
+        })?;
+        assert!(longdiv_down.starts_with("move down"), "mlongdiv should say the move first, got: {longdiv_down}");
+        return Ok(());
+    }
+
+    /// Digits in an mlongdiv row line up by data-digit-col, the same way mstack cells do.
+    /// 42 is columns 1 then 0; the 3 below it is column 0, with padding in column 1.
+    #[test]
+    fn elem_math_mlongdiv_columns_line_up() -> Result<()> {
+        let mathml_str = r#"<math id='m'><mlongdiv id='d'>
+            <mn id='dv'>3</mn>
+            <mn id='q'>14</mn>
+            <mn id='dd'>42</mn>
+            <msrow id='r1'><mn id='p'>3</mn></msrow>
+            </mlongdiv></math>"#;
+        return check_elem_math_nav(mathml_str, "dd-2", &[
+            ("MoveCellDown", "p"),
+            ("MoveCellUp", "dd-2"),
+            ("MoveCellPrevious", "dd-1"),
+            ("MoveCellDown", "r1-none-1"),
+            ("MoveCellUp", "dd-1"),
+        ]);
+    }
+
+    /// ZoomIn from a row lands on its first digit, then ZoomOut returns to the row.
+    #[test]
+    fn elem_math_zoom_in_row_to_first_digit() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "c", &[
+            ("ZoomIn", "c-1"),
+            ("ZoomOut", "c"),
+        ]);
+    }
+
+    /// MoveNext/MovePrevious step through the digits of a row like MoveCellNext/MoveCellPrevious.
+    #[test]
+    fn elem_math_move_next_previous_within_row() -> Result<()> {
+        return check_elem_math_nav(ELEM_ADD_3_DIGITS, "b-1", &[
+            ("MoveNext", "b-2"),
+            ("MoveNext", "b-3"),
+            ("MovePrevious", "b-2"),
+            ("MovePrevious", "b-1"),
+            ("MovePrevious", "op"),
+        ]);
+    }
+
     #[test]
     fn placemarker() -> Result<()> {
         let mathml_str = "<math display='block' id='math'>
