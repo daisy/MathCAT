@@ -303,7 +303,7 @@
       - x: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace')"
       - t: "column"
   - t: "equals"
-  - x: "translate(*[last()], $BlockSeparators, '')"
+  - x: "ElemMathRowDigits(.)"
   - test:
     - if: "$RowPos=0"
       then: []
@@ -313,7 +313,7 @@
       - x: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace')"
       - t: "column"
   - pause: 800
-  - x: "(preceding-sibling::*[1][self::m:mn] | preceding-sibling::*[1]/m:mn[1])[1]"
+  - x: "ElemMathRowDigits(preceding-sibling::*[1])"
   - test:
     - if: "preceding-sibling::*[1][self::m:mn]"
       then:
@@ -328,7 +328,7 @@
   - pause: 100
   - t: "minus"
   - pause: 100
-  - x: "translate(*[last()], $BlockSeparators, '')"
+  - x: "ElemMathRowDigits(.)"
   - test:
       if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != ''"
       then:
@@ -346,7 +346,7 @@
   - LinePos: "number(preceding-sibling::*[2]/@data-position)"
   - HasMore: "$RowIndex < count(../*) - 1"
   replace:
-  - x: "substring(*[1], 1, 1)"
+  - x: "substring(ElemMathRowDigits(.), 1, 1)"
   - test:
       if: "DefinitionValue(string($LinePos), 'Speech', 'ColumnsPlace') != ''"
       then:
@@ -358,6 +358,12 @@
       then:
       - pause: 1000
       - t: "next step:"
+
+- name: msrow-longdiv-dividend
+  tag: msrow
+  match: "parent::*[self::m:mlongdiv] and count(preceding-sibling::*) = 2"
+  replace:
+  - x: "ElemMathRowDigits(.)"
 
 - name: msline-longdiv
   tag: msline
@@ -448,7 +454,7 @@
 
 - name: elem-math-none-in-msrow
   tag: none
-  match: "parent::*[self::m:msrow]/ancestor::m:mstack"
+  match: "parent::m:msrow and (ancestor::m:mstack or ancestor::m:mlongdiv)"
   replace: []
 
 - name: elem-math-empty-mrow
@@ -611,6 +617,7 @@
   variables:
   - DecimalPoint: "parent::m:msrow/@data-decimalpoint"
   - InLongdiv: "ancestor::m:mlongdiv"
+  - Column: "number(@data-digit-col)"
   replace:
   - bookmark: "@id"
   # FIX: this seems like an AI-generated mess
@@ -630,10 +637,10 @@
         - test:
           - if: "$Column=-1"
             then: [t: "decimal point"]
-          - else_if: "DefinitionValue(@data-digit-col, 'Speech', 'ColumnsPlace') != ''"
+          - else_if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != ''"
             then:
             - t: "in the"
-            - x: "DefinitionValue(@data-digit-col, 'Speech', 'ColumnsPlace')"
+            - x: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace')"
             - t: "column"
           - else:
             - t: "in the ten to the"

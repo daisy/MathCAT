@@ -5601,84 +5601,13 @@ impl CanonicalizeContext {
 			container.set_attribute_value("data-operator", &op.to_string());
 		}
 
-		// `mstack` uses a uniform digit grid; `mlongdiv` keeps its legacy per-step layout.
+		// `mstack` grids every child. `mlongdiv` grids the dividend and the rows under it;
+		// the divisor and the result stay as written.
 		if name(container) == "mstack" {
 			Self::build_mstack_grid(container, decimal_pt);
 			return;
 		}
-
-		let first_row = 3;	// `mlongdiv` has 3 leading non-row children (divisor, dividend, result)
-		let old_children = container.children().to_vec();
-
-		// Identify, if present, a row containing a repeating decimal number (for digit splitting)
-		let repeat_digit_row = Self::repeating_decimal_number_row_index(container, &old_children, first_row);
-
-		let mut new_children: Vec<ChildOfElement> = Vec::new();
-		for (i, child) in old_children.iter().enumerate() {
-			// For skipped (pre-row) children, set decimal attribute on "mn" only
-			if i < first_row {
-				new_children.push(*child);
-				continue;
-			}
-			// Expand "row" children for downstream processing, handling repeating decimals if needed
-			if let ChildOfElement::Element(row) = child {
-				let split_digits = repeat_digit_row == Some(i);
-				new_children.extend(Self::process_elem_math_row(*row, 0, decimal_pt, split_digits));
-			}
-		}
-		// Replace children with normalized (flattened/expanded) set
-		container.replace_children(new_children);
-	}
-
-	/// Processes a MathML "row-like" element, flattening groupings and standardizing to msrow where needed.
-	/// Determines positioning, prepares for downstream parsing, and optionally splits repeating decimals.
-	fn process_elem_math_row<'a>(
-		row: Element<'a>,
-		start_position: i32,
-		decimal_pt: &str,
-		split_digits: bool,
-	) -> Vec<ChildOfElement<'a>> {
-		if name(row) == "msgroup" {
-			let shift = row.attribute_value("shift").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
-			let group_position = Self::elem_math_row_position(row, start_position);
-			let mut result = Vec::new();
-			for (i, child) in row.children().iter().enumerate() {
-				if let ChildOfElement::Element(child) = child {
-					result.extend(Self::process_elem_math_row(
-						*child,
-						group_position + (i as i32) * shift,
-						decimal_pt,
-						false,
-					));
-				}
-			}
-			return result;
-		}
-
-		let row_position = Self::elem_math_row_position(row, start_position);
-		Self::set_data_position(row, row_position);
-
-		let target = if matches!(name(row), "msrow" | "msline" | "mscarries") {
-			row
-		} else {
-			let doc = row.document();
-			let msrow = create_mathml_element(&doc, "msrow");
-			msrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-			Self::set_data_position(msrow, row_position);
-			get_parent(row).remove_child(row);
-			msrow.append_child(row);
-			msrow
-		};
-
-		match name(target) {
-			"msrow" => Self::process_elem_math_msrow(target, row_position, decimal_pt, split_digits),
-			"mscarries" => {
-				target.set_attribute_value("data-decimalpoint", decimal_pt);
-				Self::annotate_mscarries_columns(target, row_position);
-			},
-			_ => (),
-		}
-		return vec![ChildOfElement::Element(target)]
+		Self::build_mlongdiv_grid(container, decimal_pt);
 	}
 
 	/// Determines the row's absolute position for mstack processing from its attributes or the given start position.
@@ -5694,61 +5623,6 @@ impl CanonicalizeContext {
 
 	fn set_data_position(row: Element, position: i32) {
 		row.set_attribute_value("data-position", &position.to_string());
-	}
-
-	/// Processes an <msrow> element for mstack handling.
-	/// - Sets "data-decimalpoint" on <msrow> (not on contained <mn>s).
-	/// - When `split_digits`, sets "data-repeating-decimal" on <msrow> and "data-repeating-decimal-digit" on generated <mn>s.
-	/// - Calls `mark_elem_math_mn_speech` on <mn>s which may set additional attributes.
-	/// - For non-longdiv, merges <mn> children and updates text; remaining <mn>s are removed.
-	/// - Sets `data-digit-col` on the <msrow> (via grid padding on each cell).
-	fn process_elem_math_msrow(msrow: Element, row_position: i32, decimal_pt: &str, split_digits: bool) {
-		msrow.set_attribute_value("data-decimalpoint", decimal_pt);
-		let mn_elements: Vec<Element> = msrow.children().iter().filter_map(|child| {
-			if let ChildOfElement::Element(el) = child && name(*el) == "mn" {
-				return Some(*el);
-			}
-			None
-		}).collect();
-		if mn_elements.len() == 1 {
-			let mn = mn_elements[0];
-			if split_digits {
-				Self::split_elem_math_mn_to_digits(msrow, mn, decimal_pt);
-				return;
-			}
-			Self::mark_elem_math_mn_speech(mn);
-			return;
-		}
-		if mn_elements.len() > 1 && !is_in_longdiv(msrow) {
-			let mut text = String::new();
-			for mn in &mn_elements {
-				text.push_str(as_text(*mn).trim());
-			}
-			let first = mn_elements[0];
-			first.set_text(text.trim());
-			Self::mark_elem_math_mn_speech(first);
-			for mn in &mn_elements[1..] {
-				msrow.remove_child(*mn);
-			}
-			return;
-		}
-		let n = mn_elements.len() as i32;
-		for (i, mn) in mn_elements.iter().enumerate() {
-			mn.set_attribute_value(DATA_DIGIT_COL_ATTR, &(row_position + n - 1 - (i as i32)).to_string());
-		}
-
-		fn is_in_longdiv(el: Element) -> bool {
-			let mut node = el;
-			loop {
-				if name(node) == "mlongdiv" {
-					return true;
-				}
-				if name(node) == "math" || node.parent().is_none(){
-					return false;
-				}
-				node = get_parent(node);
-			}
-		}
 	}
 
 	/// Marks a <mn> element for speech processing.
@@ -5908,20 +5782,6 @@ impl CanonicalizeContext {
 		return is_dot(cells[0]) && is_dot(*cells.last().unwrap())
 	}
 
-	fn split_elem_math_mn_to_digits(msrow: Element, mn: Element, _decimal_pt: &str) {
-		let text = as_text(mn);
-		msrow.set_attribute_value("data-repeating-decimal", "true");
-		msrow.remove_child(mn);
-		let doc = msrow.document();
-		for ch in text.chars() {
-			let digit_mn = create_mathml_element(&doc, "mn");
-			digit_mn.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-			digit_mn.set_attribute_value("data-repeating-decimal-digit", "true");
-			digit_mn.set_text(ch.to_string().as_str());
-			msrow.append_child(digit_mn);
-		}
-	}
-
 	/// Annotates children of an <mscarries> element with their carry column position and marks the carry terminator type.
 	/// Sets `data-digit-col` for each child. Final child sets "data-elem-carry-terminator" on <mscarries> if applicable.
 	fn annotate_mscarries_columns(mscarries: Element, row_position: i32) {
@@ -5944,7 +5804,7 @@ impl CanonicalizeContext {
 		}
 	}
 
-	/// Build a uniform-width column grid for `<mstack>` (mlongdiv keeps its legacy layout).
+	/// Build a uniform-width column grid for `<mstack>`, and for the dividend and later rows of `<mlongdiv>`.
 	///
 	/// See [`GridDims`] for the column scheme.
 	///
@@ -5959,7 +5819,7 @@ impl CanonicalizeContext {
 	///   Block separators (`,`, U+00A0, U+202F, ` `) are stripped; the decimal mark is kept as its own cell.
 	/// - Padding `<none/>` cells are inserted so every row spans the same column range.
 	/// - Every cell carries `@data-digit-col` (0 = ones column, increasing left, -1 = decimal, negative = fractional).
-	/// - The `<mstack>` and each row carry `@data-grid-width`.
+	/// - The container and each row carry `@data-grid-width`.
 	///
 	/// Id assignment for newly-created elements (`data-id-added="true"` is set in each case):
 	/// - A synthetic `<msrow>` wrapping `<mn>…</mn>` inherits the mn's id.
@@ -5968,17 +5828,34 @@ impl CanonicalizeContext {
 	fn build_mstack_grid(container: Element, decimal_pt: &str) {
 		let raw_children = container.children().to_vec();
 		let repeat_digit_row = Self::repeating_decimal_number_row_index(container, &raw_children, 0);
+		let grid_rows = Self::collect_and_pad_grid_rows(&raw_children, decimal_pt, repeat_digit_row);
+		Self::replace_with_grid(container, &[], &grid_rows);
+		return;
+	}
 
-		// Phase A: flatten msgroup; wrap bare children in msrow (which inherits the child's id).
+	/// Grid the dividend and the rows under it. The divisor and the result (the first two children) stay as written.
+	fn build_mlongdiv_grid(container: Element, decimal_pt: &str) {
+		let raw_children = container.children().to_vec();
+		let leading_count = 2.min(raw_children.len());
+		let grid_rows = Self::collect_and_pad_grid_rows(&raw_children[leading_count..], decimal_pt, None);
+		Self::replace_with_grid(container, &raw_children[..leading_count], &grid_rows);
+		return;
+	}
+
+	/// Flatten, digit-split, and pad `children` into one column grid.
+	/// `repeat_digit_row` is an index into `children` whose digits are a repeating decimal, when there is one.
+	fn collect_and_pad_grid_rows<'a>(
+		children: &[ChildOfElement<'a>],
+		decimal_pt: &str,
+		repeat_digit_row: Option<usize>,
+	) -> Vec<Element<'a>> {
 		let mut grid_rows: Vec<Element> = Vec::new();
-		for (i, child) in raw_children.iter().enumerate() {
+		for (i, child) in children.iter().enumerate() {
 			if let ChildOfElement::Element(row) = child {
 				let split_repeating = repeat_digit_row == Some(i);
 				Self::grid_collect_rows(*row, 0, decimal_pt, split_repeating, &mut grid_rows);
 			}
 		}
-
-		// Phase B: digit-split each msrow's `mn` cells; annotate mscarries column data.
 		for &row in &grid_rows {
 			match name(row) {
 				"msrow" => Self::grid_split_msrow_digits(row, decimal_pt),
@@ -5990,12 +5867,8 @@ impl CanonicalizeContext {
 				_ => {}
 			}
 		}
-
-		// Phase C: compute uniform grid dimensions (op col?, int cols, dec col?, frac cols),
-		// then pad every non-skipped row to the same width with decimal-aligned `<none/>` cells.
 		let dims = Self::grid_compute_dims(&grid_rows);
 		let width = dims.total_width();
-
 		for &row in &grid_rows {
 			if name(row) == "msline" { continue; }
 			if row.attribute_value("data-grid-skip").is_none() {
@@ -6003,10 +5876,17 @@ impl CanonicalizeContext {
 				row.set_attribute_value("data-grid-width", &width.to_string());
 			}
 		}
+		return grid_rows;
+	}
 
-		container.set_attribute_value("data-grid-width", &width.to_string());
-		let new_children: Vec<ChildOfElement> = grid_rows.iter().copied().map(ChildOfElement::Element).collect();
+	fn replace_with_grid(container: Element, leading: &[ChildOfElement], grid_rows: &[Element]) {
+		if let Some(width) = grid_rows.iter().find_map(|row| row.attribute_value("data-grid-width")) {
+			container.set_attribute_value("data-grid-width", width);
+		}
+		let mut new_children: Vec<ChildOfElement> = leading.to_vec();
+		new_children.extend(grid_rows.iter().copied().map(ChildOfElement::Element));
 		container.replace_children(new_children);
+		return;
 	}
 
 	/// Flatten `<msgroup>` shifts and wrap bare row-like children in `<msrow>`,
@@ -6275,10 +6155,12 @@ impl CanonicalizeContext {
 				continue;
 			}
 
-			let has_op = row.children().iter().any(|c| {
-				matches!(c, ChildOfElement::Element(el) if name(*el) == "mo")
+			let row_children: Vec<Element> = row.children().iter().filter_map(|c| c.element()).collect();
+			// A trailing operator stays after the number, so it does not open the left operator column.
+			let has_leading_op = row_children.iter().any(|el| {
+				name(*el) == "mo" && !Self::operator_follows_digits(&row_children, *el)
 			});
-			if has_op { dims.any_op = true; }
+			if has_leading_op { dims.any_op = true; }
 
 			let non_op_cells: Vec<Element> = row.children().iter().filter_map(|c| {
 				if let ChildOfElement::Element(el) = c {
@@ -6309,7 +6191,12 @@ impl CanonicalizeContext {
 			if let ChildOfElement::Element(el) = c { Some(*el) } else { None }
 		}).collect();
 
-		let op_el: Option<Element> = original_children.iter().copied().find(|el| name(*el) == "mo");
+		let trailing_op = original_children.iter().copied().find(|el| {
+			name(*el) == "mo" && Self::operator_follows_digits(&original_children, *el)
+		});
+		let leading_op = original_children.iter().copied().find(|el| {
+			name(*el) == "mo" && !Self::operator_follows_digits(&original_children, *el)
+		});
 		let non_op_cells: Vec<Element> = original_children.iter().copied().filter(|el| name(*el) != "mo").collect();
 		let cell_cols = Self::grid_compute_cell_cols(row, &non_op_cells);
 		let mut col_to_cell: std::collections::HashMap<i32, Element> = std::collections::HashMap::new();
@@ -6336,7 +6223,7 @@ impl CanonicalizeContext {
 		let mut new_cells: Vec<(i32, Element)> = Vec::new();
 
 		if dims.any_op {
-			match op_el {
+			match leading_op {
 				Some(op) => new_cells.push((op_col, op)),
 				None => new_cells.push((op_col, take_or_pad(op_col))),
 			}
@@ -6356,10 +6243,24 @@ impl CanonicalizeContext {
 		for (col, cell) in &new_cells {
 			cell.set_attribute_value(DATA_DIGIT_COL_ATTR, &col.to_string());
 		}
+		// An operator written after the number stays after it, and is not a digit column.
+		if let Some(op) = trailing_op {
+			new_cells.push((0, op));
+		}
 
 		// Rebuild row child order.
 		for child in &original_children { row.remove_child(*child); }
 		for (_, cell) in &new_cells { row.append_child(*cell); }
+	}
+
+	/// An operator with a digit before it and none after it was written after the number.
+	fn operator_follows_digits(children: &[Element], op: Element) -> bool {
+		let Some(pos) = children.iter().position(|child| *child == op) else {
+			return false;
+		};
+		let digit_before = children[..pos].iter().any(|child| name(*child) == "mn");
+		let digit_after = children[pos + 1..].iter().any(|child| name(*child) == "mn");
+		return digit_before && !digit_after;
 	}
 
 	fn detect_stack_operator(container: Element) -> Option<char> {
@@ -6544,6 +6445,43 @@ mod canonicalize_tests {
                 }
             }
         }
+    }
+
+    /// The mlongdiv dividend and the rows under it use the same digit grid as mstack.
+    /// The divisor and the result stay whole.
+    #[test]
+    fn elem_math_mlongdiv_dividend_is_grid() {
+        use crate::interface::{get_element, trim_element};
+        let expr = r#"<math><mlongdiv longdivstyle='lefttop'>
+            <mn>3</mn>
+            <mn>14</mn>
+            <mn>42</mn>
+            <msrow><mn>3</mn></msrow>
+            <msline/>
+            <msrow><mn>12</mn></msrow>
+        </mlongdiv></math>"#;
+        let package = parser::parse(expr).expect("parse");
+        let mathml = get_element(&package);
+        trim_element(mathml, false);
+        let mathml = canonicalize(mathml).expect("canonicalize");
+        let mlongdiv = as_element(mathml.children()[0]);
+        assert_eq!(name(mlongdiv), "mlongdiv");
+        let children: Vec<Element> = mlongdiv.children().iter().filter_map(|c| c.element()).collect();
+        let names: Vec<&str> = children.iter().map(|c| name(*c)).collect();
+        assert_eq!(names, vec!["mn", "mn", "msrow", "msrow", "msline", "msrow"]);
+        assert_eq!(as_text(children[0]), "3");
+        assert_eq!(as_text(children[1]), "14");
+        assert!(children[0].attribute_value("data-digit-col").is_none());
+        assert!(children[1].attribute_value("data-digit-col").is_none());
+        let dividend_digits: Vec<(String, Option<String>)> = children[2].children().iter().filter_map(|c| {
+            let el = c.element()?;
+            if name(el) != "mn" { return None; }
+            return Some((as_text(el).trim().to_string(), el.attribute_value("data-digit-col").map(|s| s.to_string())));
+        }).collect();
+        assert_eq!(dividend_digits, vec![
+            ("4".to_string(), Some("1".to_string())),
+            ("2".to_string(), Some("0".to_string())),
+        ]);
     }
 
     #[test]
