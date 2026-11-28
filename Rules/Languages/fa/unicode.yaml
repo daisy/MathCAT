@@ -1,0 +1,540 @@
+---
+ # Persian (fa) translation -- initial machine-assisted seed; everything is 't:' (unverified).
+ # Notes for reviewers:
+ #  * Words use the zero-width non-joiner (ZWNJ, U+200C) where Persian orthography needs it (e.g., "بزرگ‌تر").
+ #  * Persian letter forms are used: "ی" (U+06CC) and "ک" (U+06A9).
+ #  * Latin letters are spoken with their Persian-script names (x -> "ایکس") so any Persian TTS can say them.
+ #  * Persian adjectives follow the noun, so the word for capital ("بزرگ") is said after the letter.
+ #  * Persian has no copula in the middle of a relation, so English "is"/"is a"/"the" became "".
+ #  * The English original is kept in a trailing "(en: '...')" comment.
+ # Latin letters: Persian-script names
+ - "a": [t: "اِی"]
+ - "b": [t: "بی"]
+ - "c": [t: "سی"]
+ - "d": [t: "دی"]
+ - "e": [t: "ای"]
+ - "f": [t: "اف"]
+ - "g": [t: "جی"]
+ - "h": [t: "اچ"]
+ - "i": [t: "آی"]
+ - "j": [t: "جِی"]
+ - "k": [t: "کی"]
+ - "l": [t: "اِل"]
+ - "m": [t: "اِم"]
+ - "n": [t: "اِن"]
+ - "o": [t: "اُ"]
+ - "p": [t: "پی"]
+ - "q": [t: "کیو"]
+ - "r": [t: "آر"]
+ - "s": [t: "اس"]
+ - "t": [t: "تی"]
+ - "u": [t: "یو"]
+ - "v": [t: "وی"]
+ - "w": [t: "دبلیو"]
+ - "x": [t: "ایکس"]
+ - "y": [t: "وای"]
+ - "z": [t: "زد"]
+
+ # Capital letters are a little tricky: users can pick their favorite word (something that was requested) and
+ # screen readers have options to use pitch changes or beeps instead of or in addition to say "cap"
+ # Also, if a user can see the screen, they probably don't need to hear "cap", but if they specified an override, they must want to hear the override.
+ # Persian: the letter is spoken first (via its lowercase entry above), then "بزرگ" (capital).
+ - "A-Z":
+    - test:
+        if: "$CapitalLetters_Beep"
+        then:
+        - audio:
+            value: "beep.mp4"
+            replace: []
+    - pitch:
+        value: "$CapitalLetters_Pitch"
+        # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
+        replace: [spell: "translate('.', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"]
+    - test:
+        if: "$CapitalLetters_UseWord"
+        then_test:
+          if: "$SpeechOverrides_CapitalLetters = ''"
+          then_test:
+            if: "$Impairment = 'Blindness'"
+            then: [t: "بزرگ"]                      # (en: 'cap')
+          else: [x: "$SpeechOverrides_CapitalLetters"]
+
+ - "0-9": [t: "."]
+
+ - " ": [t: " "]                     # 0x20
+
+ - "!":                                            # 0x21
+    - test:
+        if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+        then_test:
+            if: "$Verbosity = 'Terse'"
+            then: [t: "علامت تعجب"]                      # 0x21	(en: 'bang')
+            else: [t: "علامت تعجب"]          # 0x21	(en: 'exclamation point')
+        else: [t: "فاکتوریل"]                     # 0x21	(en: 'factorial')
+          
+ - "\"": [t: "گیومه"]                     # 0x22	(en: 'quotation mark')
+ - "#": [t: "شماره"]                              # 0x23	(en: 'number')
+ - "$": [t: "دلار"]                              # 0x24 — plural via currency/unit rules	(en: 'dollar')
+ - "%": [t: "درصد"]                             # 0x25	(en: 'percent')
+ - "&": [t: "علامت و"]                           # 0x26	(en: 'ampersand')
+ - "'": [t: "آپوستروف"]                          # 0x27	(en: 'apostrophe')
+ - "(":                                            # 0x28
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then_test:
+            if: "$Verbosity='Terse'"
+            then: [t: "باز کردن"]                     # 0x28	(en: 'open')
+            else: [t: "باز کردن پرانتز"]               # 0x28	(en: 'open paren')
+        else: [t: "پرانتز چپ"]                   # 0x28	(en: 'left paren')
+ - ")":                                          # 0x29
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then_test:
+            if: "$Verbosity='Terse'"
+            then: [t: "بستن"]                   # 0x29	(en: 'close')
+            else: [t: "بستن پرانتز"]             # 0x29	(en: 'close paren')
+        else: [t: "پرانتز راست"]                 # 0x29	(en: 'right paren')
+
+ - "*":                                          # 0x2a
+    test:
+        if: "parent::*[name(.)='msup' or name(.)='msubsup' or name(.)='skip-super']"
+        then: [t: "ستاره"]                        # 0x2a	(en: 'star')
+        else: [t: "ضرب در"]                       # 0x2a	(en: 'times')
+ - "+": [t: "به علاوه"]                              # 0x2b	(en: 'plus')
+ - ",":                                          # 0x2c
+    # the following deals with the interaction of "," with "…" which sometimes wants the ',' to be silent
+    # that this test is here and not with "…" is not ideal, but seems simplest
+     test:
+        if:
+            - "$SpeechStyle != 'ClearSpeak' or $ClearSpeak_Ellipses = 'Auto' or "
+               # must be ClearSpeak and $ClearSpeak_Ellipses = 'AndSoOn'
+               # speak "comma" when not adjacent to '…'
+            - "( following-sibling::*[1][text()!= '…'] and preceding-sibling::*[1][text()!='…']  ) or "
+               # except if expression starts with '…'
+            - "../*[1][.='…'] "
+        then:
+        - t: "ویرگول"                         # (en: 'comma')
+        - test:
+            if: "$Verbosity != Terse"
+            then: [pause: short]
+        # else silent
+
+ - "-": [t: "منها"]                               # 0x2d	(en: 'minus')
+ - ".":                                          # 0x2e
+    - test:
+        if: "parent::*[1][self::m:mn]"
+        then: [t: "ممیز"]   # (en: 'point')
+        else: [t: "نقطه"]   # (en: 'dot')
+ - "/":                                           # 0x2f
+    - test:
+        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+          then: [t: "اسلش"]                        # 0x2f	(en: 'slash')
+        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: "بر"]   # (en: 'per')
+          else: [t: "تقسیم بر"]                   # 0x2f	(en: 'divided by')
+
+ - ":": [t: "دونقطه"]                               # 0x3a	(en: 'colon')
+ - ";": [t: "نقطه‌ویرگول"]                           # 0x3b	(en: 'semicolon')
+ - "<":                                          # 0x3c
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "کوچک‌تر از"   # (en: 'less than')
+ - "=":                                           # 0x3d
+    - test: 
+        if: "$Verbosity!='Terse'"
+        then: [t: "مساوی"]   # (en: 'is equal to')
+        else: [t: "مساوی"]   # (en: 'equals')
+
+ - ">":                                          # 0x3e
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "بزرگ‌تر از"   # (en: 'greater than')
+ - "?": [t: "علامت سؤال"]                       # 0x3f	(en: 'question mark')
+ - "@": [t: "اَت"]                             # 0x40	(en: 'at sign')
+ - "[":                                          # 0x5b
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "باز کردن کروشه"]   # (en: 'open bracket')
+        else: [t: "کروشه چپ"]   # (en: 'left bracket')
+ - "\\": [t: "بک‌اسلش"]                         # 0x5c	(en: 'back slash')
+ - "]":                                          # 0x5d
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "بستن کروشه"]   # (en: 'close bracket')
+        else: [t: "کروشه راست"]   # (en: 'right bracket')
+ - "^":                                           # 0x5e
+    - test:
+        if: "parent::m:modified-variable or parent::m:mover"
+        then: [t: "کلاهک"]   # (en: 'hat')
+        else: [t: "کلاهک"]   # (en: 'caret')
+ - "_": [t: "خط زیر"]                          # 0x5f	(en: 'under bar')
+ - "`": [t: "گریو"]                              # 0x60	(en: 'grave')
+ - "{":                                         # 0x7b
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "باز کردن آکولاد"]   # (en: 'open brace')
+        else: [t: "آکولاد چپ"]   # (en: 'left brace')
+ - "|":                                          # 0x7c
+    # note: for ClearSpeak and SimpleSpeak, "|" inside of sets is handled at the mrow level, same for 'sets'
+     - with:
+        variables: [DefaultToGiven: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"] # P(A|B)
+        replace:
+        - test:
+            - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+              then: [t: "خط عمودی"]   # (en: 'vertical line')
+            - else_if: "$SpeechStyle != 'ClearSpeak'"
+              then_test:
+                - if: "$DefaultToGiven"
+                  then: [t: "به شرط"]   # (en: 'given')
+                - else_if: "preceding-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))] and 
+                            following-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))]"
+                  then: [t: "عاد می‌کند"]   # (en: 'divides')
+                  else: [t: "خط عمودی"]   # (en: 'vertical line')
+            - else_if: "not(preceding-sibling::*) or not(following-sibling::*)"
+              then: [t: "خط عمودی"]   # (en: 'vertical line')
+            - else_if: "$ClearSpeak_VerticalLine = 'SuchThat'"
+              then: [t: "به طوری که"]   # (en: 'such that')
+            - else_if: "$ClearSpeak_VerticalLine = 'Given' or $DefaultToGiven"
+              then: [t: "به شرط"]   # (en: 'given')
+            - else: [t: "عاد می‌کند"]   # (en: 'divides')
+
+ - "}":                                          # 0x7d
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "بستن آکولاد"]   # (en: 'close brace')
+        else: [t: "آکولاد راست"]   # (en: 'right brace')
+
+ - "~": [t: "تیلدا"]                               # 0x7e	(en: 'tilde')
+ - " ":                                            # 0xa0
+    - test:
+        # could be mtext in mtd or mtext in an mrow that is a concatenation of mtd's. Is there a better solution?
+        if: "@data-empty-in-2D and not(ancestor::*[self::m:piecewise or self::m:system-of-equations or self::m:lines])"
+        then: [t: "خالی"]                         # want to say something for fraction (etc) with empty child	(en: 'empty')
+        else: [t: ""]                            
+
+ - "¬": [t: "نقیض"]                                 # 0xac	(en: 'not')
+ - "°": [t: "درجه"]                           # 0xb0	(en: 'degrees')
+ - "±": [t: "به علاوه یا منها"]                       # 0xb1	(en: 'plus or minus')
+ - "´": [t: "اکیوت"]                            # 0xb4	(en: 'acute')
+ - "·":                                            # 0xB7
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: ""]
+        - else_if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')] or not($SpeechStyle = 'ClearSpeak' and $ClearSpeak_MultSymbolDot = 'Auto')"
+          then: [t: "نقطه"]   # (en: 'dot')
+          else: [t: "ضرب در"]   # (en: 'times')
+ - "×":                                          # 0xd7
+    - test:
+        if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+        then: [t: ""]
+        else_test:
+            if: "$SpeechStyle = 'ClearSpeak'"
+            then_test:
+            - if: "$ClearSpeak_MultSymbolX = 'Auto'"
+              then: [t: "ضرب در"]   # (en: 'times')
+            - else_if: "$ClearSpeak_MultSymbolX = 'By'"
+              then: [t: "در"]   # (en: 'by')
+              else: [t: "ضربدر"]   # (en: 'cross')
+            else_test:
+                if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+                then: [t: "ضربدر"]   # (en: 'cross')
+                else: [t: "ضرب در"]   # (en: 'times')
+
+ - "÷": [t: "تقسیم بر"]                          # 0xf7	(en: 'divided by')
+ - "̀": [t: "نشانه گریو"]          # 0x300	(en: 'grave accent embellishment')
+ - "́": [t: "نشانه اکیوت"]          # 0x301	(en: 'acute accent embellishment')
+ - "̂": [t: "نشانه کلاهک"]     # 0x302	(en: 'circumflex accent embellishment')
+ - "̃": [t: "نشانه تیلدا"]                 # 0x303	(en: 'tilde embellishment')
+ - "̄": [t: "نشانه ماکرون"]                # 0x304	(en: 'macron embellishment')
+ - "̅": [t: "نشانه خط بالا"]               # 0x305	(en: 'overbar embellishment')
+ - "̆": [t: "هلالک"]                               # 0x306	(en: 'breve')
+ - "̇": [t: "نشانه نقطه بالا"]             # 0x307	(en: 'dot above embellishment')
+
+   # Note: ClearSpeak has pref TriangleSymbol for "Δ", but that is wrong
+ - "Α-Ω": 
+    - test: 
+        if: "$CapitalLetters_Beep"
+        then:
+        - audio:
+            value: "beep.mp4"
+            replace: []
+    - pitch:
+        value: "$CapitalLetters_Pitch"
+        # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
+        replace: [spell: "translate('.', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ', 'αβγδεζηθικλμνξοπρςστυφχψω')"]
+    - test: 
+        if: "$CapitalLetters_UseWord"
+        then_test:
+          if: "$SpeechOverrides_CapitalLetters = ''"
+          then_test:
+            if: "$Impairment = 'Blindness'"
+            then: [t: "بزرگ"]   # (en: 'cap')
+          else: [x: "$SpeechOverrides_CapitalLetters"] 
+
+ - "α": [t: "آلفا"]                               # 0x3b1	(en: 'alpha')
+ - "β": [t: "بتا"]                                # 0x3b2	(en: 'beta')
+ - "γ": [t: "گاما"]                               # 0x3b3	(en: 'gamma')
+ - "δ": [t: "دلتا"]                               # 0x3b4	(en: 'delta')
+ - "ε": [t: "اپسیلون"]                             # 0x3b5	(en: 'epsilon')
+ - "ζ": [t: "زتا"]                                # 0x3b6	(en: 'zeta')
+ - "η": [t: "اتا"]                                 # 0x3b7	(en: 'eta')
+ - "θ": [t: "تتا"]                               # 0x3b8	(en: 'theta')
+ - "ι": [t: "یوتا"]                                # 0x3b9	(en: 'iota')
+ - "κ": [t: "کاپا"]                               # 0x3ba	(en: 'kappa')
+ - "λ": [t: "لاندا"]                               # 0x3bb	(en: 'lambda')
+ - "μ": [t: "مو"]                                  # 0x3bc	(en: 'mu')
+ - "ν": [t: "نو"]                                  # 0x3bd	(en: 'nu')
+ - "ξ": [t: "کسی"]                                 # 0x3be	(en: 'zai')
+ - "ο": [t: "اومیکرون"]                             # 0x3bf	(en: 'omicron')
+ - "π": [t: "پی"]                                  # 0x3c0	(en: 'pi')
+ - "ρ": [t: "رو"]                                 # 0x3c1	(en: 'rho')
+ - "ς": [t: "سیگمای پایانی"]                         # 0x3c2	(en: 'final sigma')
+ - "σ": [t: "سیگما"]                               # 0x3c3	(en: 'sigma')
+ - "τ": [t: "تاو"]                                 # 0x3c4	(en: 'tau')
+ - "υ": [t: "اوپسیلون"]                             # 0x3c5	(en: 'upsilon')
+ - "φ": [t: "فی"]                                 # 0x3c6	(en: 'phi')
+ - "χ": [t: "خی"]                                 # 0x3c7	(en: 'chi')
+ - "ψ": [t: "پسی"]                                 # 0x3c8	(en: 'psi')
+ - "ω": [t: "امگا"]                               # 0x3c9	(en: 'omega')
+ - "ϕ": [t: "فی"]                                 # 0x3d5	(en: 'phi')
+ - "ϖ": [t: "پی"]                                  # 0x3d6	(en: 'pi')
+ - "ϵ": [t: "اپسیلون"]                             # 0x3f5	(en: 'epsilon')
+ - "϶": [t: "اپسیلون وارونه"]                    # 0x3f6	(en: 'reversed epsilon')
+
+ - "⁡":                                          # 0x2061
+    - test:
+        # skip saying "of" when Terse and a trig function, when it is a shape (does this happen?), or we are in :literal mode
+        if: "not(
+              ( $Verbosity='Terse' or ($SpeechStyle = 'ClearSpeak' and IsNode(following-sibling::*[1],'simple')) and
+                preceding-sibling::*[1][IfThenElse($SpeechStyle='ClearSpeak',
+                                                   IsInDefinition(., 'ClearSpeakTrigFunctionNames'),
+                                                   IsInDefinition(., 'TrigFunctionNames') )]
+              ) or
+              preceding-sibling::*[1][IsInDefinition(., 'GeometryShapes')] or
+              (@data-changed='added' and ancestor-or-self::*[contains(@data-intent-property, ':literal:')])
+            )"
+        then: [t: ""]   # (en: 'of')
+ - "⁢": [t: ""]                                   # 0x2062
+ - "⁣": [t: ""]                                   # 0x2063
+ - "⁤": [t: "و"]                                # 0x2064	(en: 'and')
+ - "ℂℕℚℝℤ":     # here we rely on this running through the table again to speak "cap xxx"
+    - t: "دوخطی"   # (en: 'double-struck')
+    - spell: "translate('.', 'ℂℕℚℝℤ', 'CNQRZ')"
+
+ - "℃": [t: "درجه سلسیوس"]                     # 0x2103	(en: 'degrees celsius')
+ - "ℋℛℓ":                                          # 0x210b
+    - t: "اسکریپت"   # (en: 'script')
+    - spell: "translate('.', 'ℋℛℓ', 'HRl')"
+ - "ℜ":                                          # 0x211c
+    - t: "فراکتور"   # (en: 'fraktur')
+    - spell: "translate('R', '', '')"
+
+ - "ⅆⅇⅈⅉ":                                          # 0x2146-9
+    - t: "ایتالیک دوخطی"   # (en: 'double-struck italic')
+    - spell: "translate('.', 'ⅆⅇⅈⅉ', 'deij')"
+
+ - "←": [t: "پیکان چپ"]                     # 0x2190	(en: 'left arrow')
+ - "↑": [t: "پیکان بالا"]                       # 0x2191	(en: 'up arrow')
+ - "→":                                          # 0x2192
+     - test:
+        if: "ancestor::*[2][self::m:limit]"
+        then: [t: "میل می‌کند به"]   # (en: 'approaches')
+        else: [t: "پیکان راست"]   # (en: 'right arrow')
+
+ - "↓": [t: "پیکان پایین"]                     # 0x2193	(en: 'down arrow')
+ - "∈":                                          # 0x2208
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test:
+            if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"    # "the set x is an element of ..." sounds bad"
+            then: [t: ""]   # (en: 'is')
+        - t: "عضو"   # (en: 'an element of')
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "در"]   # (en: 'in')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو"]   # (en: 'member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عضو"]   # (en: 'element of')
+              - else: [t: "متعلق به"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belonging to')
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو"]   # (en: 'is a member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عضو"]   # (en: 'is an element of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "در"]   # (en: 'is in')
+              - else: [t: "متعلق است به"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belongs to')
+ - "∥":                                           # 0x2225
+     - test:
+         if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+         then: [t: "دو خط عمودی"]   # (en: 'double vertical line')
+         else:
+         - test:
+              if: "$Verbosity!='Terse'"
+              then: [t: ""]   # (en: 'is')
+         - t: "موازی با"   # (en: 'parallel to')
+ - "∦":                                           # 0x2226
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "موازی نیست با"   # (en: 'not parallel to')
+ - "≤":                                          # 0x2264
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "کوچک‌تر یا مساوی"   # (en: 'less than or equal to')
+ - "≥":                                          # 0x2265
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "بزرگ‌تر یا مساوی"   # (en: 'greater than or equal to')
+
+ # --- restored complex short definitions (prefer over unicode-full) ---
+ - "…":                                          # 0x2026
+    test:
+        if:
+            - "$SpeechStyle != 'ClearSpeak' or $ClearSpeak_Ellipses = 'Auto' or"
+               # must be ClearSpeak and $ClearSpeak_Ellipses = 'AndSoOn'
+               # speak '…' as 'and so on...' unless expr starts with '…'
+            - "../*[1][.='…']"
+        then: [t: "سه‌نقطه"]   # (en: 'dot dot dot')
+        else_test:  # must have $ClearSpeak_Ellipses = 'AndSoOn'
+            if: "count(following-sibling::*) = 0"
+            then: [t: "و به همین ترتیب"]   # (en: 'and so on')
+            else: [t: "و به همین ترتیب تا"]   # (en: 'and so on up to')
+ - "∂":                                          # 0x2202
+     - test: 
+         if: "$Verbosity='Terse'"
+         then: [t: "جزئی"]   # (en: 'partial')
+         else: [t: "مشتق جزئی"]   # (en: 'partial derivative')
+ - "∆":                                          # 0x2206
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [ot: ""]   # (en: 'the')
+     - t: "لاپلاسین"   # (en: 'laplacian of')
+ - "∉":                                          # 0x2209
+    # rule is identical to 0x2208
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test: 
+            if: "$Verbosity!='Terse'"
+            then: [t: ""]   # (en: 'is')
+        - t: "عضو نیست"   # (en: 'not an element of')
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "در نیست"]   # (en: 'not in')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو نیست"]   # (en: 'not member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عضو نیست"]   # (en: 'not element of')
+              - else: [t: "نامتعلق به"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'not belonging to')
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو نیست"]   # (en: 'is not a member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عضو نیست"]   # (en: 'is not an element of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "در نیست"]   # (en: 'is not in')
+              - else: [t: "متعلق نیست به"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'does not belong to')
+ - "∊":                                          # 0x220a
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test: 
+            if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"    # "the set x is an element of ..." sounds bad"
+            then: [t: ""]   # (en: 'is')
+        - t: "عضو"   # (en: 'an element of')
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "در"]   # (en: 'in')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو"]   # (en: 'member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عضو"]   # (en: 'element of')
+              - else: [t: "متعلق به"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belonging to')
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو"]   # (en: 'is a member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عضو"]   # (en: 'is an element of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "در"]   # (en: 'is in')
+              - else: [t: "متعلق است به"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belongs to')
+ - "√":                                          # 0x221a
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [ot: ""]   # (en: 'the')
+     - t: "جذر"   # (en: 'square root of')
+ - "∝":                                          # 0x221d
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "متناسب با"   # (en: 'proportional to')
+ - "∶":                                          # 0x2236
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "به"   # (en: 'to')
+ - "∾":                                          # 0x223e
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "بیشترین مثبت"   # (en: 'most positive')
+ - "≠":                                          # 0x2260
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "نامساوی"   # (en: 'not equal to')
+ - "≡":                                          # 0x2261
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "همانند"   # (en: 'identical to')
+ - "⊂":                                          # 0x2282
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is a')
+     - t: "زیرمجموعه"   # (en: 'subset of')
+ - "⊃":                                          # 0x2283
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is a')
+     - t: "ابرمجموعه"   # (en: 'superset of')
+ - "⊄":                                          # 0x2284
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "زیرمجموعه نیست"   # (en: 'not a subset of')
+ - "⊅":                                          # 0x2285
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is')
+     - t: "ابرمجموعه نیست"   # (en: 'not a superset of')
+ - "⊆":                                          # 0x2286
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is a')
+     - t: "زیرمجموعه یا مساوی"   # (en: 'subset of or equal to')
+ - "⊇":                                          # 0x2287
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]   # (en: 'is a')
+     - t: "ابرمجموعه یا مساوی"   # (en: 'superset of or equal to')
+
+ # --- restored short definitions that differ from unicode-full ---
+ - "⇒": [t: "پیکان دوتایی راست"]             # 0x21d2	(en: 'right double arrow')
+ - "∐": [t: "هم‌ضرب"]                          # 0x2210	(en: 'co-product')

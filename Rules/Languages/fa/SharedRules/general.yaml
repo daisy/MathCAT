@@ -1,0 +1,1114 @@
+---
+
+# Parentheses that only group a unit numerator or denominator. Canonicalize sets data-unit-grouping;
+# the nodes stay in the tree for braille. Literal speech still reads them.
+- name: unit-grouping-paren
+  tag: mo
+  match: "@data-unit-grouping and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - t: ""
+
+# number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
+- name: pos-neg-number-sets
+  tag: number-sets
+  match: "count(*)=2 and *[2][.='+' or .='-']"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then:
+      - t: ""      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  - bookmark: "*[2]/@id"
+  - test:
+    - if: "*[2][.='+']"
+      then: [t: "مثبت"]      # phrase(set of all 'positive' integers less than 10)	(en: 'positive')
+      else: [t: "منفی"]      # phrase(set of all 'negative' integers less than minus 10)	(en: 'negative')
+  - bookmark: "*[1]/@id"
+  - test:
+    - if: "*[1][.='ℂ']"
+      then: [t: "اعداد مختلط"]      # phrase('complex numbers' consist of two parts)	(en: 'complex numbers')
+    - else_if: "*[1][.='ℕ']"
+      then: [t: "اعداد طبیعی"]      # phrase('natural numbers' are numbers from 1 to infinity)	(en: 'natural numbers')
+    - else_if: "*[1][.='ℚ']"
+      then: [t: "اعداد گویا"]      # phrase('rational numbers' are the fraction of 2 integers)	(en: 'rational numbers')
+    - else_if: "*[1][.='ℝ']"
+      then: [t: "اعداد حقیقی"]      # phrase('real numbers' can be both positive and negative)	(en: 'real numbers')
+    - else_if: "*[1][.='ℤ']"
+      then: [t: "اعداد صحیح"]      # phrase(positive 'integers' are natural numbers above 0)	(en: 'integers')
+      else: [x: "*[1][text()]"] # shouldn't happen
+
+- name: dimension-number-sets
+
+  # should be single digit integer at this point (e.g, R^3)
+  tag: number-sets
+  match: "count(*)=2"
+  replace:
+  - bookmark: "*[1]/@id"
+  - test:
+    - if: "*[1][.='ℂ']"
+      then: [t: "سی بزرگ"]      # phrase(the letter 'C' used to represent complex number)	(en: 'C')
+    - else_if: "*[1][.='ℕ']"
+      then: [t: "اِن بزرگ"]      # phrase(the letter 'N' may represent natural numbers)	(en: 'N')
+    - else_if: "*[1][.='ℚ']"
+      then: [t: "کیو بزرگ"]      # phrase(the letter 'Q' may represent rational numbers)	(en: 'Q')
+    - else_if: "*[1][.='ℝ']"
+      then: [t: "آر بزرگ"]      # phrase(the letter 'R' may represent real numbers)	(en: 'R')
+    - else_if: "*[1][.='ℤ']"
+      then: [t: "زد بزرگ"]      # phrase(the letter 'Z' may represent integers)	(en: 'Z')
+      else: [x: "*[1][text()]"] # shouldn't happen
+  - bookmark: "*[2]/@id"
+  - x: "*[2]"
+
+- name: simple-number-sets
+  tag: number-sets
+  match: "count(*)=0"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: ".='ℂ'"
+      then: [t: "اعداد مختلط"]      # phrase('the complex numbers' include 2 parts)	(en: 'the complex numbers')
+    - else_if: ".='ℕ'"
+      then: [t: "اعداد طبیعی"]      # phrase('the natural numbers' begin at 1)	(en: 'the natural numbers')
+    - else_if: ".='ℚ'"
+      then: [t: "اعداد گویا"]      # phrase('the rational numbers' are the fraction of 2 integers)	(en: 'the rational numbers')
+    - else_if: ".='ℝ'"
+      then: [t: "اعداد حقیقی"]      # phrase('the real numbers' can be both positive and negative)	(en: 'the real numbers')
+    - else_if: ".='ℤ'"
+      then: [t: "اعداد صحیح"]      # phrase('the integers' are natural numbers above 0)	(en: 'the integers')
+      else: [x: "text()"] # shouldn't happen
+
+- name: real-part
+  tag: real-part
+  match: "count(*)=0"
+  replace:
+  - bookmark: "@id"
+  - t: "قسمت حقیقی"      # phrase('the real part' of a complex number does not include the imaginary part)	(en: 'the real part')
+
+- name: imaginary-part
+  tag: imaginary-part
+  match: "count(*)=0"
+  replace:
+  - bookmark: "@id"
+  - t: "قسمت موهومی"      # phrase('the imaginary part' is part of a complex number)	(en: 'the imaginary part')
+
+# rules on scripted vertical bars ('evaluated at')
+- name: evaluated-at-2
+  tag: evaluate
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: auto
+  - t: "به ازای"      # phrase(results were 'evaluated at' a given point)	(en: 'evaluated at')
+  - pause: auto
+  - x: "*[2]"
+
+- name: evaluated-at-3
+  tag: evaluate
+  match: "count(*)=3"
+  replace:
+  - x: "*[1]"
+  - pause: auto
+  - t: "به ازای"      # phrase(results were 'evaluated at' this point)	(en: 'evaluated at')
+  - pause: auto
+  - x: "*[3]"
+  - t: "منهای همان عبارت به ازای"      # phrase(this result is 'minus the same expression evaluated at' an earlier point)	(en: 'minus the same expression evaluated at')
+  - x: "*[2]"
+
+- name: permutation
+  # Not a default because the order of the args is reversed
+  tag: pochhammer
+  match: "count(*)=2 and contains(@data-intent-property, ':infix:')"
+  replace:
+  - x: "*[2]"
+  - t: "جایگشت‌های"      # phrase(the solution  involves several 'permutations of' values)	(en: 'permutations of')
+  - x: "*[1]"
+
+- name: intervals
+  tag: [open-interval, open-closed-interval, closed-interval, closed-open-interval]
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then:
+      - t: ""      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  - test:     # Persian: the English rule speaks the intent name ("closed open interval")
+    - if: "self::m:open-interval"
+      then: [t: "بازه باز"]               # (en: 'open interval')
+    - else_if: "self::m:closed-interval"
+      then: [t: "بازه بسته"]              # (en: 'closed interval')
+    - else_if: "self::m:open-closed-interval"
+      then: [t: "بازه باز بسته"]          # (en: 'open closed interval')
+      else: [t: "بازه بسته باز"]          # (en: 'closed open interval')
+  - test:
+      if: "$Verbosity!='Terse'"
+      then:
+      - t: "از"      # phrase(subtracting 5 'from' 10 gives 5)	(en: 'from')
+      - x: "*[1]"
+      - t: "تا"      # phrase(adding 6 'to' 6 equals  12)	(en: 'to')
+      - x: "*[2]"
+      else:
+      - x: "*[1]"
+      - t: "ویرگول"      # phrase(use a 'comma' to divide large numbers or as a decimal point)	(en: 'comma')
+      - x: "*[2]"
+
+- name: default-point
+  tag: point
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then:
+      - t: ""      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  - t: "نقطه"      # phrase(a decimal 'point' indicates the fraction component of a number)	(en: 'point')
+  - x: "*[1]"
+  - t: "ویرگول"      # phrase(use a 'comma' to divide large numbers or as a decimal point)	(en: 'comma')
+  - x: "*[2]"
+
+- name: bigop-both
+  tag: large-op
+  match: "count(*) = 3"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [ot: ""]      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  - x: "*[1]"
+  - t: "از"      # phrase(subtracting 5 'from' 10 gives 5)	(en: 'from')
+  - x: "*[2]"
+  - pause: short
+  - t: "تا"      # phrase(adding 6 'to' 6 equals  12)	(en: 'to')
+  - x: "*[3]"
+  - test:
+      if: "following-sibling::*"
+      then: [t: ""]      # phrase(the square root 'of' 25 equals 5)	(en: 'of')
+
+- name: bigop-under
+  tag: large-op
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [ot: ""]      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  - x: "*[1]"
+  - t: "بر"      # phrase(2 'over' 3 equals two thirds)	(en: 'over')
+  - x: "*[2]"
+  - test:
+      if: "following-sibling::*"
+      then: [t: ""]      # phrase(the square root 'of' 25 equals 5)	(en: 'of')
+
+- name: largeop
+  tag: mrow
+  match: "count(*)=2 and IsInDefinition(*[1], 'LargeOperators')"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [ot: ""]      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  - x: "*[1]"
+  - t: ""      # phrase(the square root 'of' 25 equals 5)	(en: 'of')
+  - x: "*[2]"
+
+- name: repeating-decimal
+  tag: repeating-decimal
+  match: "."
+  replace:
+  - x: "*[1]"
+  - t: "با ارقام تکراری"      # phrase('with repeating digits')	(en: 'with repeating digits')
+  - spell: "*[2]"
+
+- name: msubsup-skip-super
+  # handles single, double, etc., prime
+  tag: [skip-super, say-super]
+  match: "count(*)=3"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "اندیس"]      # phrase(a 'subscript' may be used to indicate an index)	(en: 'subscript')
+      else: [t: "اندیس"]      # phrase(the result is 'sub' optimal)	(en: 'sub')
+  - x: "*[2]"
+  - test:
+      if: "not(IsNode(*[2],'leaf') and $Impairment = 'Blindness')"
+      then:
+      - test:
+          if: "$Verbosity='Verbose'"
+          then: [t: "پایان اندیس"]      # phrase(this is the 'end subscript' position)	(en: 'end subscript')
+          else: [t: "پایان اندیس"]      # phrase(this is the 'end sub' position)	(en: 'end sub')
+      - pause: short
+      else_test:
+          if: "*[2][self::m:mi]"   # need a pause in "x sub k prime" so the prime is not associated with the 'k'
+          then: [pause: short]
+  - test:
+      if: "name(.)='say-super'"
+      then_test:
+        if: "$Verbosity='Verbose'"
+        then: [t: "بالانویس"]      # phrase(a 'superscript' number indicates raised to a power)	(en: 'superscript')
+        else: [t: "بالانویس"]      # phrase(this is a 'super' set of numbers)	(en: 'super')
+  - x: "*[3]"
+  - pause: short
+
+# Currency words need a leaf-level rule so navigation can mark the symbol itself.
+- name: currency-symbol
+  tag: [unit, mi, mo, mtext]
+  variables:
+  - CurrencyWord: "DefinitionValue(., 'Speech', 'CurrencySymbols')"
+  match: "$CurrencyWord != '' and ../*[self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by]"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "UnitNumber(.) = 'one'"
+      then: [x: "$CurrencyWord"]
+    - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
+      then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
+      else: [x: "$CurrencyWord", ct: ""]   # (en: 's')
+
+# in terse mode, we just say "m" or "s", etc., not meters or seconds
+- name: unit-terse
+  tag: unit
+  match: "$Verbosity = 'Terse' and string-length(.)=1"
+  replace:
+  - bookmark: "@id"
+  - spell: "text()"
+
+# the order of matching is
+# 1. does it match the base of an SI unit
+# 2. does it match an English unit (if in an English language)
+# 3. does it match an SI prefix followed by an SI that accepts SI prefixes
+# Due to this order, some things like "ft" and "cd" mean "feet" vs "femto-tonnes" and "pints" vs "pico-tonnes"
+- name: unit
+  tag: unit
+  match: "."
+  variables:
+    # If the coefficient is singular, we don't add the plural ending. Finding the coefficient is tricky
+    # Normal case (A) "3m" (parents is mrow), but could also be (B) "3 m^2" (etc.) (parent is power/mrow)
+    # But it might be in a fraction as (C) "3 m/s" (parent is fraction/mrow) or (D) "3 m^2/s^2" (parent is power/fraction/mrow)
+    #   or even (E) {3 m^2}/s (parent is power/mrow)
+    # If in a fraction, only look in the numerator to find the coefficient
+    # Note: we have a special case for pseudo-scripts like "°" (degrees) which are not powers -- they are essentially "1^°"
+    # The following "IfThenElse" logic returns the mrow that potentially contains the coefficient, if it exists
+    # The tests are in the order A, B & E, C, D
+  - Prefix: "''"
+  - Word: "''"  
+  replace:
+  - bookmark: "@id"
+  - test:
+    # is the whole string match a SI Unit without a prefix?
+    - if: "DefinitionValue(., 'Speech', 'SIUnits') != ''"
+      then:
+      - set_variables: [Word: "DefinitionValue(., 'Speech', 'SIUnits')"]
+    - else_if: "DefinitionValue(., 'Speech', 'UnitsWithoutPrefixes') != ''"
+      then:
+      - set_variables: [Word: "DefinitionValue(., 'Speech', 'UnitsWithoutPrefixes')"]
+    - else_if: "DefinitionValue(., 'Speech', 'EnglishUnits') != ''"
+      then:
+      - set_variables: [Word: "DefinitionValue(., 'Speech', 'EnglishUnits')"]
+    - else_if: "DefinitionValue(., 'Speech', 'CurrencySymbols') != ''"
+      then:
+      - set_variables: [Word: "DefinitionValue(., 'Speech', 'CurrencySymbols')"]
+
+    # do the first two chars match "da" and the remainder match an SIUnit
+    - else_if: "string-length(.) >= 3 and 
+                substring(., 1, 2) = 'da' and
+                DefinitionValue(substring(., 3), 'Speech', 'SIUnits') != ''"
+      then:
+      - set_variables:
+        - Prefix: "DefinitionValue('da', 'Speech', 'SIPrefixes')"
+        - Word: "DefinitionValue(substring(., 3), 'Speech', 'SIUnits')"
+
+    # does the first char match a prefix and the remainder match an SIUnit
+    - else_if: "string-length(.) >= 2 and 
+                DefinitionValue(substring(., 1, 1), 'Speech', 'SIPrefixes') != ''  and
+                DefinitionValue(substring(., 2), 'Speech', 'SIUnits') != ''"
+      then:
+      - set_variables:
+        - Prefix: "DefinitionValue(substring(., 1, 1), 'Speech', 'SIPrefixes')"
+        - Word: "DefinitionValue(substring(., 2), 'Speech', 'SIUnits')"
+
+    # not a known unit -- just speak the text, possibly as a plural
+    - else:
+      - set_variables:
+        - Word: "text()"
+
+  # somewhat complicated logic to avoid spaces around "-" as in "centi-grams" vs "centi - grams" -- probably doesn't matter
+  - test:
+      if: "$Prefix = ''"
+      then:
+      - test:
+        - if: "UnitNumber(.) = 'one'"
+          # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
+          then: [x: "$Word"]
+        - else_if: "DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
+          then: [x: "DefinitionValue($Word, 'Speech', 'PluralForms')"]
+          else: [x: "$Word", ct: ""]   # (en: 's')
+      else:
+      - x: "$Prefix"
+      - ct: "‌"   # Persian: prefix and unit are written together, joined with ZWNJ ("کیلو‌گرم", "میلی‌متر") (en: '-')
+      - test:
+        - if: "UnitNumber(.) = 'one'"
+          # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
+          then: [x: "concat('\uF8FE', $Word)"]
+        - else_if: "DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
+          then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'PluralForms'))"]
+          else: [x: "concat('\uF8FE', $Word)", ct: ""]   # (en: 's')
+
+# need to reverse the order of speech: $ 3 -> 3 dollars
+- name: currency
+  tag: mrow
+  variables:
+    # If the amount is singular, we don't add the plural ending.
+  - CurrencyWord: "DefinitionValue(*[1], 'Speech', 'CurrencySymbols')"
+  match: "count(*)=3 and $CurrencyWord != '' and *[3][self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by]"
+  replace:
+  - bookmark: "*[3]/@id"
+  - x: "*[3]"
+  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - bookmark: "*[1]/@id"
+  - x: "*[1]"
+
+- name: sin
+  tag: mi
+  match: ".='sin'"
+  replace:
+  - bookmark: "@id"
+  - t: "سینوس"      # phrase(the 'sine' of the angle)	(en: 'sine')
+- name: cos
+  tag: mi
+  match: ".='cos'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "کسینوس"]      # phrase('cos' is the abbreviation for cosine)	(en: 'cos')
+      else: [t: "کسینوس"]      # phrase(find the 'cosine' in a right-angle triangle)	(en: 'cosine')
+- name: tan
+  tag: mi
+  match: ".='tan' or .='tg'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "تانژانت"]      # phrase(the 'tan' is the ratio of the opposite to the adjacent side of a right-angled triangle)	(en: 'tan')
+      else: [t: "تانژانت"]      # phrase(a 'tangent' is a straight line that touches a curve)	(en: 'tangent')
+- name: sec
+  tag: mi
+  match: ".='sec'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "سکانت"]      # phrase(to 'seek' a solution)	(en: 'seek')
+      else: [t: "سکانت"]      # phrase(a 'secant' intersects a curve at two or more points)	(en: 'secant')
+- name: csc
+  tag: mi
+  match: ".='csc'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "کسکانت"]      # phrase(we will 'cosecant' a solution)	(en: 'coseek')
+      else: [t: "کسکانت"]      # phrase(the 'cosecant' is the reciprocal of the secant)	(en: 'cosecant')
+- name: cot
+  tag: mi
+  match: ".='cot'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "کتانژانت"]      # phrase(find the 'cotangent' in a right-angle triangle)	(en: 'cotan')
+      else: [t: "کتانژانت"]      # phrase(the 'cotangent' is the reciprocal of the tangent)	(en: 'cotangent')
+
+- name: sinh
+  tag: mi
+  match: ".='sinh'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "سینوس هیپربولیک"]      # phrase(the word 'sinch' is an abbreviation for hyperbolic sine)	(en: 'sinch')
+      else: [t: "سینوس هیپربولیک"]      # phrase(the 'hyperbolic sine' is used in mathematics)	(en: 'hyperbolic sine')
+- name: cosh
+  tag: mi
+  match: ".='cosh'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "کسینوس هیپربولیک"]      # phrase('cosh' is an abbreviation of hyperbolic cosine)	(en: 'cosh')
+      else: [t: "کسینوس هیپربولیک"]      # phrase(the 'hyperbolic cosine' is a mathematical function)	(en: 'hyperbolic cosine')
+- name: tanh
+  tag: mi
+  match: ".='tanh'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "تانژانت هیپربولیک"]      # phrase('tanch' is shorthand for hyperbolic tangent)	(en: 'tanch')
+      else: [t: "تانژانت هیپربولیک"]      # phrase('hyperbolic tangent' is a mathematical function)	(en: 'hyperbolic tangent')
+- name: sech
+  tag: mi
+  match: ".='sech'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "سکانت هیپربولیک"]      # phrase('sheck' is shorthand for hyperbolic secant)	(en: 'sheck')
+      else: [t: "سکانت هیپربولیک"]      # phrase('hyperbolic secant' is a mathematical function)	(en: 'hyperbolic secant')
+- name: csch
+  tag: mi
+  match: ".='csch'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "کسکانت هیپربولیک"]      # phrase('cosheck' is shorthand for hyperbolic cosecant)	(en: 'cosheck')
+      else: [t: "کسکانت هیپربولیک"]      # phrase('hyperbolic cosecant' is a mathematical function)	(en: 'hyperbolic cosecant')
+- name: coth
+  tag: mi
+  match: ".='coth'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "کتانژانت هیپربولیک"]      # phrase('cotanch' is shorthand for hyperbolic cotangent)	(en: 'cotanch')
+      else: [t: "کتانژانت هیپربولیک"]      # phrase(the 'hyperbolic cotangent' is a mathematical function)	(en: 'hyperbolic cotangent')
+- name: exponential
+  tag: mi
+  match: ".='exp'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "نمایی"]      # phrase('exp' means exponential function)	(en: 'exp')
+      else: [t: "نمایی"]      # phrase('exponential' function)	(en: 'exponential')
+- name: covariance
+  tag: mi
+  match: ".='Cov'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [t: "کوواریانس"]      # phrase('Cov' is shorthand for the covariance function)	(en: 'Cov')
+      else: [t: "کوواریانس"]      # phrase('covariance' function)	(en: 'covariance')
+
+-
+  name: log    # handle log, principal Log, and ln (if in an mrow, 'intents' are used)
+  tag: mi
+  match: ".='log' or .='Log' or .='ln'"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "$Verbosity!='Terse'"
+      then: [ot: ""]      # phrase('the' logarithm function is used in mathematics)	(en: 'the')
+  - test:
+    - if: ".= 'log'"
+      then: [t: "لگاریتم"]      # phrase(the 'log' function is used in mathematics)	(en: 'log')
+    - else_if: ".= 'Log'"
+      then: [t: "لگاریتم مقدار اصلی"]   # (en: 'principal value log')
+    - else_if: "$Verbosity='Terse'"
+      then: [spell: "translate('ln', '', '')"]
+      else: [t: "لگاریتم طبیعی"]      # phrase(the 'natural log' function is used in mathematics)	(en: 'natural log')
+
+
+- name: multi-line
+  #   that eliminates the need for the if: else_if: ...
+  # IDEA:  set a variable with the word to say for the row (e.g., RowLabel = Row/Case/Line/...)
+  tag: [piecewise, system-of-equations, lines]
+  match: "."
+  variables:
+    # Wikipedia has some tables where all the entire first column is empty (e.g., https://en.wikipedia.org/wiki/List_of_trigonometric_identities)
+  - LineCount: "count(*[not(contains(@data-intent-property, ':continued-row:'))])"
+  - NextLineIsContinuedRow: "false()"   # default value
+  - IsColumnSilent: true()
+  replace:
+  - x: "$LineCount"
+  - test:
+    - if: "self::m:piecewise"
+      then: [t: "حالت"]      # phrase(this is the first 'case' of three cases)	(en: 'case')
+    - else_if: "self::m:system-of-equations"
+      then: [t: "معادله"]      # phrase(this is the first 'equation' of three equations)	(en: 'equation')
+      else: [t: "خط"]      # phrase(this is the first 'line' of three lines)	(en: 'line')
+  - test:
+    - if: "$LineCount != 1"
+      then: [ct: ""] # plural	(en: 's')
+  - pause: short
+  - x: "*"
+  - pause: long
+
+
+- name: default-multiline
+  tag: [mtr, mlabeledtr]
+  match: "parent::m:piecewise or parent::m:system-of-equations or parent::m:lines"
+  variables: [NextLineIsContinuedRow: "following-sibling::*[1][contains(@data-intent-property, ':continued-row:')]"]
+  replace:
+  - test:
+      if: "not($LineCount=1 or contains(@data-intent-property, ':continued-row:'))"
+      then:
+      - pause: medium
+      - test:
+        - if: "parent::m:piecewise"
+          then: [t: "حالت"]     # phrase('case' 1 of 10 cases)	(en: 'case')
+        - else_if: "parent::m:system-of-equations"
+          then: [t: "معادله"] # phrase('equation' 1 of 10 equations)	(en: 'equation')
+          else: [t: "خط"]     # phrase('line 1 of 10 lines)	(en: 'line')
+      - x: "count(preceding-sibling::*[not(contains(@data-intent-property, ':continued-row:'))]) + 1"
+  - test:
+      if: "self::m:mlabeledtr"
+      then:
+      - t: "با برچسب"      # phrase(the diagram is complete 'with label')	(en: 'with label')
+      - x: "*[1]/*"
+  - test:
+      if: "not(contains(@data-intent-property, ':continued-row:'))"
+      then: [pause: medium]
+  - test:
+      if: "self::m:mlabeledtr"
+      then: [x: "*[position()>1]"]
+      else: [x: "*"]
+
+- name: default-multiline
+  tag: mtd
+  match: "parent::*[parent::m:piecewise or parent::m:system-of-equations or parent::m:lines]"
+  variables: [LongPause: "$SpeechStyle = 'ClearSpeak' and $ClearSpeak_MultiLinePausesBetweenColumns = 'Long'"]
+  replace:
+  - test:
+      if: "IsInDefinition(*[1], 'ComparisonOperators')"
+      then: [pause: short]
+  - test:
+      if: "*[1][@data-added!='missing-content']"
+      then: [x: "*"]
+  - test:
+    # no pause after each element; medium pause if last element in a row; long pause for last element in matrix unless ClearSpeak override
+    - if: "count(following-sibling::*) = 0 and not($NextLineIsContinuedRow)"
+      then_test:
+          if: "count(../following-sibling::*) > 0"
+          then_test:
+              if: "$LongPause"
+              then: [pause: long]
+              else: [pause: medium]
+      else_test:
+          if: "IsInDefinition(*[1], 'ComparisonOperators')"
+          then: [pause: short]
+          else: [pause: auto]
+
+# Matrix/Determinant rules
+# matrix and determinant are the same other than "matrix"/"determinant" based on the bracketing chars
+# the pausing logic is pushed down to the <mtd>
+# the rules either speak the <mtr>s (to get "row n") or the <mtd>s. "column n" spoken if $IsColumnSilent is false
+- name: 1x1-matrix
+  tag: [matrix, determinant]
+  variables: [IsColumnSilent: true()]
+  match: "count(*)=1 and *[self::m:mtr][count(*) = 1]"
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - test:
+      if: "self::m:determinant" # just need to check the first bracket since we know it must be (, [, or |
+      then: [t: "دترمینان"]      # phrase(the 2 by 2 'determinant'))	(en: 'determinant')
+      else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+      
+  - t: "۱ در ۱"      # phrase(the '1 by 1' matrix)	(en: '1 by 1')
+  - t: "با درایه"      # phrase(the 2 by 2 matrix 'with entry' x)	(en: 'with entry')
+  - x: "*[1]/*"
+
+# simpler reading methods for special case matrices
+- name: zero-matrix
+  tag: matrix
+  # select all the non-zero entries -- if there are none of them, then it is a zero matrix
+  match: "not( */*/*[not(self::m:mn and .= 0)] )"
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - t: "ماتریس صفر"   # phrase(the 2 by 2 'zero matrix')	(en: 'zero matrix')
+  - x: count(*)
+  - t: "در"       # phrase(the 1 'by' 2 matrix)	(en: 'by')
+  - x: count(*[self::m:mtr][1]/*)
+  - pause: long
+
+- name: identity-matrix
+  tag: matrix
+  # every diagonal entry must be a literal 1, and every off-diagonal entry must be a literal 0
+  match:
+  - "count(*) = count(*[1]/*) and " # matrix is square
+  - "not( */*[count(preceding-sibling::*) = count(../preceding-sibling::*)]/*[not(self::m:mn and .= 1)] ) and " # on-diagonal
+  - "not( */*[count(preceding-sibling::*) != count(../preceding-sibling::*)]/*[not(self::m:mn and .= 0)] )" # off-diagonal
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - t: "ماتریس همانی"   # phrase(the 2 by 2 'identity matrix')	(en: 'identity matrix')
+  - x: count(*)
+  - t: "در"       # phrase(the 1 'by' 2 matrix)	(en: 'by')
+  - x: count(*[self::m:mtr][1]/*)
+  - pause: long
+
+- name: diagonal-matrix
+  tag: matrix
+  # select all the non-zero entries...if they are not on the diagonal
+  #   if there are any of them, then this isn't an identity matrix
+  match:
+  - "count(*) = count(*[1]/*) and "
+  - "not( */*/*[not(self::m:mn and .= 0)]"
+  - "          [count(../preceding-sibling::*)!=count(../../preceding-sibling::*)]"
+  - "    )"
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - t: "ماتریس قطری"   # phrase(the 2 by 2 'diagonal matrix')	(en: 'diagonal matrix')
+  - x: count(*)
+  - t: "در"       # phrase(the 1 'by' 2 matrix)	(en: 'by')
+  - x: count(*[self::m:mtr][1]/*)
+  - pause: long
+  - insert:
+      # this lists the diagonal 'mtd's to be read, and they say "column nnn" before reading the contents
+      # there seems to be an xpath bug -- without the parens, the match fails for the
+      #   test Languages::en::mtable::diagonal_matrix due to match failure (the third matching element seems to be missing)
+      nodes: "(*/*/*[not(self::m:mn and .= 0)]/..)"
+      replace: [pause: auto]
+  - pause: long
+
+# simpler reading methods for smaller matrices if the entries are simple
+- name: 2-or-3x1-matrix
+  tag: matrix
+  variables: [IsColumnSilent: true()]
+  match:
+  - "$ClearSpeak_Matrix != 'SpeakColNum' and " # "simple" isn't used for this preference
+  - "*[self::m:mtr][count(*) = 1] and " # one column
+  - count(*)<=3 and # at least two rows
+  - IsNode(*/*/*,'simple') # IsNode() returns true if all the nodes are simple
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - test:
+      if: "$ClearSpeak_Matrix = 'Vector' or $ClearSpeak_Matrix = 'EndVector'"
+      then: [t: "بردار"]      # phrase(the 2 by 2 'vector')	(en: 'vector')
+      else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+  - x: count(*)
+  - t: "در ۱"      # phrase(the 2 'by 1 column' matrix)	(en: 'by 1 column')
+  - pause: long
+  - x: "*/*"
+  - test:
+      if: "$ClearSpeak_Matrix = 'EndMatrix' or $ClearSpeak_Matrix = 'EndVector'"
+      then:
+      - t: "پایان"      # phrase('end' of matrix)	(en: 'end')
+      - test:
+          if: $ClearSpeak_Matrix = 'EndVector'
+          then: [t: "بردار"]      # phrase(the 2 column 'vector')	(en: 'vector')
+          else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+
+- name: default-column-matrix
+  tag: matrix
+  variables: [IsColumnSilent: true()]
+  match: "*[self::m:mtr][count(*) = 1]"
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - test:
+      if: "$ClearSpeak_Matrix = 'Vector' or $ClearSpeak_Matrix = 'EndVector'"
+      then: [t: "بردار"]      # phrase(the 2 column 'vector')	(en: 'vector')
+      else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+  - x: "count(*)"
+  - t: "در ۱"      # phrase(the 2 'by 1 column' matrix)	(en: 'by 1 column')
+  - pause: long
+  - x: "*" # select the rows (mtr)
+  - test:
+      if: "$ClearSpeak_Matrix = 'EndMatrix' or $ClearSpeak_Matrix = 'EndVector'"
+      then: [t: "پایان ماتریس"]      # phrase(the 'end of matrix' has been reached)	(en: 'end matrix')
+
+- name: 1x2-or-3-matrix
+  tag: matrix
+  variables: [IsColumnSilent: "$SpeechStyle = 'SimpleSpeak' or ($SpeechStyle = 'ClearSpeak' and $ClearSpeak_Matrix != 'SpeakColNum')"]
+  match:
+  - "$ClearSpeak_Matrix != 'SpeakColNum' and " # "simple" isn't used for this preference
+  - count(*)=1  and # one row
+  - count(*[1]/*)<=3 and # at least two cols
+  - IsNode(*/*/*,'simple') # IsNode() returns true if all the nodes are simple
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - test:
+      if: "$ClearSpeak_Matrix = 'Vector' or $ClearSpeak_Matrix = 'EndVector'"
+      then: [t: "بردار"]      # phrase('the 1 by' 2 row 'vector')	(en: 'vector')
+      else: [t: "ماتریس"]      # phrase('the 1 by' 2 'matrix')	(en: 'matrix')
+  - t: "سطری"      # phrase(the 1 by 4 'row' matrix)	(en: 'row')
+  - t: "۱ در"      # phrase('the 1 by' 2 matrix)	(en: 'the 1 by')
+  - x: count(*/*)
+  - pause: long
+  - x: "*/*"
+  - test:
+      if: "$ClearSpeak_Matrix = 'EndMatrix' or $ClearSpeak_Matrix = 'EndVector'"
+      then:
+      - t: "پایان"      # phrase(the 'end' of matrix has been reached)	(en: 'end')
+      - test:
+          if: $ClearSpeak_Matrix = 'EndMatrix'
+          then: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+          else: [t: "بردار"]      # phrase(the 2 by 1 'vector')	(en: 'vector')
+
+- name: default-row-matrix
+  tag: matrix
+  variables: [IsColumnSilent: "$SpeechStyle = 'ClearSpeak' and $ClearSpeak_Matrix = 'SilentColNum'"]
+  match: "count(*)=1" # one row
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - test:
+      if: "$ClearSpeak_Matrix = 'Vector' or $ClearSpeak_Matrix = 'EndVector'"
+      then: [t: "بردار"]      # phrase(the 2 by 1 'vector')	(en: 'vector')
+      else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+  - t: "سطری"      # phrase(the 1 by 2 'row' matrix)	(en: 'row')
+  - t: "۱ در"      # phrase('the 1 by' 2 matrix)	(en: 'the 1 by')
+  - x: "count(*/*)"
+  - pause: long
+  - pause: medium
+  - x: "*/*" # select the cols (mtd)
+  - test:
+      if: "$ClearSpeak_Matrix = 'EndMatrix' or $ClearSpeak_Matrix = 'EndVector'"
+      then:
+      - t: "پایان"      # phrase(the 'end' of matrix has been reached)	(en: 'end')
+      - test:
+          if: $ClearSpeak_Matrix = 'EndMatrix'
+          then: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+          else: [t: "بردار"]      # phrase(the 2 by 1 'vector')	(en: 'vector')
+
+- name: simple-small-matrix
+  tag: [matrix, determinant]
+  match:
+  - "$ClearSpeak_Matrix != 'SpeakColNum' and " # "simple" isn't used for this preference
+  - (count(*)<=3 and count(*[1]/*)<=3) and # no bigger than a 3x3 matrix
+  - IsNode(*/*/*,'simple') # IsNode() returns true if all the nodes are simple
+  variables: [IsColumnSilent: "$SpeechStyle = 'SimpleSpeak' or ($SpeechStyle = 'ClearSpeak' and $ClearSpeak_Matrix != 'SpeakColNum')"]
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - test:
+      if: "self::m:determinant"
+      then: [t: "دترمینان"]      # phrase(the 2 by 2 'determinant')	(en: 'determinant')
+      else:
+      - test:
+          if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
+          then: [t: "ماتریس افزوده"]      # phrase(the 2 by 2 'augmented matrix')	(en: 'augmented matrix')
+          else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+  - x: count(*)
+  - t: "در"      # phrase(the 1 'by' 2 matrix)	(en: 'by')
+  - x: count(*[self::m:mtr][1]/*)
+  - pause: long
+  - x: "*"
+  - test:
+      if: "$ClearSpeak_Matrix = 'EndMatrix' or $ClearSpeak_Matrix = 'EndVector'"
+      then:
+      - t: "پایان"      # phrase(the 'end' of matrix has been reached)	(en: 'end')
+      - test:
+          if: "self::m:determinant"
+          then: [t: "دترمینان"]      # phrase(the 2 by 2 'determinant')	(en: 'determinant')
+          else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+
+- name: default-matrix
+  tag: [matrix, determinant]
+  variables: [IsColumnSilent: "$SpeechStyle = 'ClearSpeak' and $ClearSpeak_Matrix = 'SilentColNum'"]
+  match: "."
+  replace:
+  # Persian: the noun comes first -- "ماتریس ۲ در ۳"
+  - test:
+      if: "self::m:determinant"
+      then: [t: "دترمینان"]      # phrase(the 2 by 2 'determinant')	(en: 'determinant')
+      else:
+      - test:
+          if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
+          then: [t: "ماتریس افزوده"]      # phrase(the 2 by 2 'augmented matrix')	(en: 'augmented matrix')
+          else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
+  - x: "count(*)"
+  - t: "در"      # phrase(the 1 'by' 2 matrix)	(en: 'by')
+  - x: "count(*[self::m:mtr][1]/*)"
+  - pause: long
+  - x: "*"
+  - test:
+      if: "$ClearSpeak_Matrix = 'EndMatrix' or $ClearSpeak_Matrix = 'EndVector'"
+      then:
+      - t: "پایان"      # phrase(the 'end' of matrix has been reached)	(en: 'end')
+      - test:
+          if: "self::m:determinant"
+          then: [t: "دترمینان"]      # phrase(the 2 by 2 'determinant')	(en: 'determinant')
+          else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix's)	(en: 'matrix')
+
+- name: chemistry-msub
+  tag: [chemical-formula]
+  match: "*[1][.='msub']"
+  replace:
+  - x: "*[2]"
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "اندیس"]      # phrase(H 'subscript' 2)	(en: 'subscript')
+      else_test:
+        if: "$Verbosity='Medium'"
+        then: [t: "اندیس"]      # phrase(H 'sub' 2)	(en: 'sub')
+  - x: "*[3]"
+
+- name: dimension-by
+  tag: mrow
+  match: dimension-product
+  replace:
+  - insert:
+      nodes: "*"
+      replace: [t: "در", pause: auto]      # phrase(3 'by' 5 matrix)	(en: 'by')
+
+- name: chemistry-msup
+  tag: [chemical-formula]
+  match: "count(*)=3 and *[1][.='msup']"
+  replace:
+  - x: "*[2]"
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "بالانویس"]      # phrase(H 'superscript' 2)	(en: 'superscript')
+      else_test:
+        if: "$Verbosity='Medium'"
+        then: [t: "بالانویس"]      # phrase(H 'super' 2)	(en: 'super')
+  - x: "*[3]"
+  - test:
+      if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
+      then: [pause: medium]
+
+-
+  # There currently is no way to do sub/super for n-ary number of args
+  # Instead, we just deal with up to two prescripts and up to four postscripts (repeating blocks of similar code [UGLY!])
+  # This hopefully covers all reasonable cases...
+  name: chemistry-scripts
+  tag: [chemical-formula, chemical-nuclide]
+  variables:
+  # computing the number of postscripts is messy because of <mprescripts> being optionally present -- we use "mod" to get the count right
+  - Prescripts: "m:mprescripts/following-sibling::*"
+  - NumChildren: "count(*)" # need to stash this since the count is wrong inside '*[...]' below
+  - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
+  match: . # should only be msubsup or mmultiscripts at this point
+  replace:
+  - test:
+      if: "$Prescripts" # we have at least one pre sub/super 
+      then:
+      # nuclide: speak the superscript first
+      - test:
+          if: "not($Prescripts[2][self::m:none])"
+          then:
+          - test:
+              if: "$Verbosity='Verbose'"
+              then: [t: "بالانویس"]      # phrase(H 'superscript' 2)	(en: 'superscript')
+              else_test:
+                if: "$Verbosity='Medium'"
+                then: [t: "بالانویس"]      # phrase(H 'super' 2)	(en: 'super')
+          - x: "$Prescripts[2]"
+          - pause: "short"
+      - test:
+          if: "not($Prescripts[1][self::m:none])"
+          then:
+          - test:
+              if: "$Verbosity='Verbose'"
+              then: [t: "اندیس"]      # phrase(a 'subscript' may be used to indicate an index)	(en: 'subscript')
+              else_test:
+                if: "$Verbosity='Medium'"
+                then: [t: "اندیس"]      # phrase(here is a 'sub' total)	(en: 'sub')
+          - x: "$Prescripts[1]"
+          - pause: "short"
+      - test:
+          if: "count($Prescripts) > 2" # can this happen for chemistry??? we allow for one *extra* pre sub/super pair
+          then:
+          - test:
+              if: "not($Prescripts[4][self::m:none])"
+              then:
+              - test:
+                  if: "$Verbosity='Verbose'"
+                  then: [t: "بالانویس"]      # phrase(H 'superscript' 2)	(en: 'superscript')
+                  else_test:
+                    if: "$Verbosity='Medium'"
+                    then: [t: "بالانویس"]      # phrase(H 'super' 2)	(en: 'super')
+              - x: "$Prescripts[4]"
+              - pause: "short"
+          - test:
+              if: "not($Prescripts[3][self::m:none])"
+              then:
+              - test:
+                  if: "$Verbosity='Verbose'"
+                  then: [t: "اندیس"]      # phrase(H 'subscript' 2)	(en: 'subscript')
+                  else_test:
+                    if: "$Verbosity='Medium'"
+                    then: [t: "اندیس"]      # phrase(H 'sub' 2)	(en: 'sub')
+              - x: "$Prescripts[3]"
+              - pause: "short"
+  - x: "*[1]" # base
+  - test:
+      if: "$Postscripts"
+      then:
+      - test:
+          if: "not($Postscripts[1][self::m:none])"
+          then:
+          - test:
+              if: "$Verbosity='Verbose'"
+              then: [t: "اندیس"]      # phrase(phrase(H 'subscript' 2)	(en: 'subscript')
+              else_test:
+                if: "$Verbosity='Medium'"
+                then: [t: "اندیس"]      # phrase(phrase(H 'sub' 2)	(en: 'sub')
+          - x: "$Postscripts[1]"
+          - pause: "short"
+      - test:
+          if: "not($Postscripts[2][self::m:none])"
+          then:
+          - test:
+              if: "$Verbosity='Verbose'"
+              then: [t: "بالانویس"]      # phrase(H 'superscript' 2)	(en: 'superscript')
+              else_test:
+                if: "$Verbosity='Medium'"
+                then: [t: "بالانویس"]          # phrase(H 'super' 2)	(en: 'super')
+          - x: "$Postscripts[2]"
+          - pause: "short"
+      - test:
+          if: "count($Postscripts) > 2"
+          then:
+          - test:
+              if: "not($Postscripts[3][self::m:none])"
+              then:
+              - test:
+                  if: "$Verbosity='Verbose'"
+                  then: [t: "اندیس"]      # phrase(H 'subscript' 2)	(en: 'subscript')
+                  else_test:
+                    if: "$Verbosity='Medium'"
+                    then: [t: "اندیس"]          # phrase(H 'sub' 2)	(en: 'sub')
+              - x: "$Postscripts[3]"
+              - pause: "short"
+          - test:
+              if: "not($Postscripts[4][self::m:none])"
+              then:
+              - test:
+                  if: "$Verbosity='Verbose'"
+                  then: [t: "بالانویس"]      # phrase(H 'superscript' 2)	(en: 'superscript')
+                  else_test:
+                    if: "$Verbosity='Medium'"
+                    then: [t: "بالانویس"]          # phrase(H 'super' 2)	(en: 'super')
+              - x: "$Postscripts[4]"
+              - pause: "short"
+          - test:
+              if: "count($Postscripts) > 4"
+              then:
+              - test:
+                  if: "not($Postscripts[5][self::m:none])"
+                  then:
+                  - test:
+                      if: "$Verbosity='Verbose'"
+                      then: [t: "اندیس"]    # phrase(H 'subscript' 2)	(en: 'subscript')
+                      else_test:
+                        if: "$Verbosity='Medium'"
+                        then: [t: "اندیس"]        # phrase(H 'sub' 2)	(en: 'sub')
+                  - x: "$Postscripts[5]"
+                  - pause: "short"
+              - test:
+                  if: "not($Postscripts[6][self::m:none])"
+                  then:
+                  - test:
+                      if: "$Verbosity='Verbose'"
+                      then: [t: "بالانویس"]  # phrase(H 'superscript' 2)	(en: 'superscript')
+                      else_test:
+                        if: "$Verbosity='Medium'"
+                        then: [t: "بالانویس"]      # phrase(H 'super' 2)	(en: 'super')
+                  - x: "$Postscripts[6]"
+                  - pause: "short"
+              - test:
+                  if: "count($Postscripts) > 6"
+                  then:
+                  - test:
+                      if: "not($Postscripts[7][self::m:none])"
+                      then:
+                      - test:
+                          if: "$Verbosity='Verbose'"
+                          then: [t: "اندیس"]      # phrase(H 'subscript' 2)	(en: 'subscript')
+                          else_test:
+                            if: "$Verbosity='Medium'"
+                            then: [t: "اندیس"]      # phrase(H 'sub' 2)	(en: 'sub')
+                      - x: "$Postscripts[7]"
+                      - pause: "short"
+                  - test:
+                      if: "not($Postscripts[8][self::m:none])"
+                      then:
+                      - test:
+                          if: "$Verbosity='Verbose'"
+                          then: [t: "بالانویس"]      # phrase(H 'superscript' 2)	(en: 'superscript')
+                          else_test:
+                            if: "$Verbosity='Medium'"
+                            then: [t: "بالانویس"]      # phrase(H 'super' 2)	(en: 'super')
+                      - x: "$Postscripts[8]"
+                      - pause: "short"
+      - test:
+          if: "$Postscripts[last()][not(self::m:none)] and following-sibling::*[1][.='+' or .='-']"
+          then: [pause: medium]
+
+- name: chemistry
+  tag: chemical-equation
+  match: "."
+  replace:
+  - x: "*"
+
+- name: chemical-element
+  tag: chemical-element
+  match: "."
+  replace:
+  - bookmark: "@id"
+  - spell: text()
+  - pause: short
+
+- name: chemical-state
+  tag: chemical-state
+  match: "count(*)=1"
+  replace:
+  - bookmark: "*[1]/@id"
+  - test:
+    - if: ".='s'"
+      then: [t: "جامد"]      # phrase(Boron is a 'solid' in its natural state)	(en: 'solid')
+    - else_if: ".='l'"
+      then: [t: "مایع"]      # phrase(water is a 'liquid')	(en: 'liquid')
+    - else_if: ".='g'"
+      then: [t: "گاز"]      # phrase(hydrogen is a 'gas' )	(en: 'gas')
+      else: [t: "محلول در آب"]      # phrase(an 'aqueous' solution is contained in water)	(en: 'aqueous')
+  - pause: short
+
+- name: chemical-formula-operator-bond
+  tag: chemical-formula-operator
+  match: "@data-chemical-bond"
+  replace:
+  # FIX: this might be better/more efficient if in unicode.yaml
+  - bookmark: "@id"
+  - test:
+    - if: ".='-' or .=':'"
+      then: [t: "پیوند یگانه"]      # phrase(a 'single bond' is formed when two atoms share one pair of electrons)	(en: 'single bond')
+    - else_if: ".='=' or .='∷'"
+      then: [t: "پیوند دوگانه"]      # phrase(a 'double bond' may occur when two atoms share two pairs of electrons)	(en: 'double bond')
+    - else_if: ".='≡'"
+      then: [t: "پیوند سه‌گانه"]      # phrase(a 'triple bond' occurs when two atoms share three pairs of electrons)	(en: 'triple bond')
+    - else_if: ".='≣'"
+      then: [t: "پیوند چهارگانه"]      # phrase(a 'quadruple bond' occurs when two atoms share four pairs of electrons)	(en: 'quadruple bond')
+      else: [x: "text()"]
+
+- name: chemical-formula-operator
+  tag: chemical-formula-operator
+  match: "."
+  replace:
+    x: "text()"
+
+- name: chemical-arrow-operator
+  tag: chemical-arrow-operator
+  match: "."
+  replace:
+  # FIX: this might be better/more efficient if in unicode.yaml
+  # MathJax v4 PUA: E42D→→, E429→⟶, E408→🣑, E40A→🣓, E409→🣒
+  - bookmark: "@id"
+  - test:
+    - if: ".='→' or .='⟶' or .='' or .=''"
+      then_test:
+        if: "$Verbosity='Terse'"
+        then: [t: "تشکیل می‌دهد"]      # phrase(hydrogen and oxygen 'forms' water )	(en: 'forms')
+        else: [t: "واکنش می‌دهد و تشکیل می‌دهد"]      # phrase(hydrogen and oxygen 'reacts to form' water)	(en: 'reacts to form')
+    - else_if: ".='⇌' or .='🣑' or .=''" # U+1F8D1 / MathJax PUA E408
+      then: [t: "در تعادل است با"]      # phrase(a reactant 'is in equilibrium with' a product)	(en: 'is in equilibrium with')
+    - else_if: ".='🣓' or .=''" # U+1F8D3 / MathJax PUA E40A
+      then: [t: "در تعادل با تمایل به چپ است با"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)	(en: 'is in equilibrium biased to the left with')
+    - else_if: ".='🣒' or .=''" # U+1F8D2 / MathJax PUA E409
+      then: [t: "در تعادل با تمایل به راست است با"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)	(en: 'is in equilibrium biased to the right with')
+      else: [x: "*"]
+
+- name: chemical-equation-operator
+  tag: chemical-equation-operator
+  match: "."
+  replace:
+  - bookmark: "@id"
+  - x: "text()"
+
+- name: none
+  tag: none
+  match: "../../*[self::m:chemical-formula or self::m:chemical-nuclide]"
+  replace:
+  - t: "" # don't say anything
+
+- name: ignore-intent-wrapper
+  tag: intent-wrapper
+  match: "."
+  replace:
+  - x: "*"
