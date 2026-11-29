@@ -471,6 +471,7 @@
  - "Ω": [T: "ohm"]                                  #  0x2126    (en: 'ohms')
  - "℧": [T: "mho"]                           #  0x2127    (en: 'mhos')
  - "℩": [T: "rotert iota"]                         #  0x2129    (en: 'turned iota', google: 'vände iota')
+ - "K": [T: "kelvin"]                     #  0x212a (en: 'kelvin')
  - "Å": [T: "ångstrøm"]                            #  0x212b
  - "ℯ": [T: "script font e"]                             #  0x212f    (en: 'script e')
 
@@ -553,9 +554,6 @@
  - "↉": [T: "null tredjedeler"]                     #  0x2189    (en: 'zero thirds')
  #-----------------------------------------------------------------------------------------------------
  #Arrows OK
- - "←": [T: "venstrepil"]                       #  0x2190    (en: 'leftwards arrow')
- - "↑": [T: "oppoverpil"]                            #  0x2191    (en: 'upwards arrow')
- - "↓": [T: "nedoverpil"]                            #  0x2193    (en: 'downwards arrow')
  - "↔": [T: "venstre-høyre-pil"]                    #  0x2194    (en: 'left right arrow')
  - "↕": [T: "opp-ned-pil"]                    #  0x2195    (en: 'up down arrow')
  - "↖": [T: "nordvest-pil"]                      #  0x2196    (en: 'north west arrow')
@@ -628,7 +626,6 @@
  - "⇏": [T: "overstrøket dobbeltstreket høyrepil"]           #  0x21cf    (en: 'rightwards double arrow with stroke')
  - "⇐": [T: "dobbeltstreket venstrepil"]                 #  0x21d0    (en: 'leftwards double arrow')
  - "⇑": [T: "dobbeltstreket oppoverpil"]                      #  0x21d1    (en: 'upwards double arrow')
- - "⇒": [T: "impliserer"]                   #  0x21d2    (en: 'rightwards double arrow')
  - "⇓": [T: "dobbeltstreket nedoverpil"]                      #  0x21d3    (en: 'downwards double arrow')
  - "⇔": [T: "er ekvivalent med"]       #  0x21d4    (en: 'left right double arrow')
  - "⇕": [T: "dobbeltstreket opp-ned-pil"]            #  0x21d5    (en: 'up down double arrow')
@@ -688,7 +685,6 @@
  - "∍": [T: "inneholder elementet"]               #  0x220d    (en: 'contains the member')
  - "∎": [T: "som skulle bevises"]                #  0x220e    (en: 'end of proof')
  - "∏": [T: "produktet"]                              #  0x220f    (en: 'product')
- - "∐": [T: "koproduktet"]                      #  0x2210    (en: 'coproduct', MathPlayer: 'coproduct', google: 'coprodukt')
  - "∑": [T: "sum"]                                #  0x2211    (en: 'sum')
  - "−": [T: "minus"]                                #  0x2212
  - "∓": [T: "minus pluss"]                           #  0x2213    (en: 'minus or plus')
@@ -737,8 +733,6 @@
  - "∳": [T: "kurveintegralet mot klokken"]    #  0x2233    (en: 'anticlockwise contour integral', MathPlayer: 'anticlockwise contour integral', google: 'antikvis konturintegral')
  - "∴": [T: "derfor"]                               #  0x2234    (en: 'therefore')
  - "∵": [T: "ettersom"]                         #  0x2235    (en: 'because')
- - "∶":                                             #  0x2236       # audit-ignore
-     - T: "til"                             #     (en: 'to')
  - "∷": [T: "som"]                          #  0x2237    (en: 'as', MathPlayer: 'proportion', google: 'som')
  - "∸": [T: "prikk minus"]                          #  0x2238    (en: 'dot minus')
  - "∹": [T: "har overskudd sammenlignet med"]                            #  0x2239    (en: 'has excess compared to', MathPlayer: 'excess', google: 'har överskott jämfört med')
@@ -752,9 +746,12 @@
          if: "$Verbosity!='Terse'"
          then: [T: "er"]                            #     (en: 'is', google translation)
      - T: "homotetisk til"                              #     (en: 'homothetic to', MathPlayer: 'homothetic', google: 'homotetisk till')
+ - "∼":                                   #  0x223c (en: 'varies with')  # audit-ignore
+     - test: 
+        if: "$Verbosity!='Terse'"
+        then: [T: "er"]
+     - T: "proporsjonal med"
  - "∽": [T: "omvendt tilde"]                        #  0x223d    (en: 'reversed tilde')
- - "∾":                                             #  0x223e       # audit-ignore
-     - T: "omvendt langstrakt s"                     #     (en: 'most positive', MathPlayer: 'inverted lazy s', google: 'mest positiva')
  - "∿": [T: "sinuskurve"]                           #  0x223f    (en: 'sine wave')
  - "≀": [T: "kransprodukt"]                         #  0x2240    (en: 'wreath product')
  - "≁":                                            #  0x2241    (en: 'not tilde')       # audit-ignore
@@ -853,6 +850,16 @@
          if: "$Verbosity!='Terse'"
          then: [T: "er"]                            #     (en: 'is', google translation)
      - T: "strengt ekvivalent med"                    #     (en: 'strictly equivalent to')
+ - "≦":                                    #  0x2266 (en: 'less than over equal to') # audit-ignore
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [T: "er"] 
+     - T: "mindre enn eller lik"
+ - "≧":                                    #  0x2267 (en: 'greater than over equal to') # audit-ignore
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [T: "er"]
+     - T: "større enn eller lik"
  - "≨":                                             #  0x2268
      - test: 
          if: "$Verbosity!='Terse'"

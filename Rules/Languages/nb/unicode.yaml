@@ -305,7 +305,10 @@
  - "ⅆⅇⅈⅉ":                                       #  0x2146-9
     - T: "dobbeltstreket kursiv"                 #  (en: 'double-struck italic')
     - SPELL: "translate('.', 'ⅆⅇⅈⅉ', 'deij')"
-                         
+
+ - "←": [T: "venstrepil"]                       #  0x2190    (en: 'leftwards arrow')
+ - "↑": [T: "oppoverpil"]                            #  0x2191    (en: 'upwards arrow')
+ - "↓": [T: "nedoverpil"]                            #  0x2193    (en: 'downwards arrow')                       
  - "∥":                                           # 0x2225
      - test:
          if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
@@ -430,11 +433,10 @@
          if: "$Verbosity!='Terse'"
          then: [T: "er"]                         #  (en: 'is', google translation)
      - T: "proporsjonal med"                    #  (en: 'proportional to')
- - "∼":                                   #  0x223c (en: 'varies with')  # audit-ignore
-     - test: 
-        if: "$Verbosity!='Terse'"
-        then: [T: "er"]
-     - T: "proporsjonal med"
+ - "∶":                                             #  0x2236       # audit-ignore
+     - T: "til"                             #     (en: 'to')
+ - "∾":                                             #  0x223e       # audit-ignore
+     - T: "omvendt langstrakt s"                     #     (en: 'most positive', MathPlayer: 'inverted lazy s', google: 'mest positiva')
  - "≠":                                             #  0x2260
      - test: 
         if: "$Verbosity!='Terse'"
@@ -445,16 +447,6 @@
          if: "$Verbosity!='Terse'"
          then: [T: "er"]
      - T: "identisk med"                         #  (en: 'identical to')
- - "≦":                                    #  0x2266 (en: 'less than over equal to') # audit-ignore
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "er"] 
-     - T: "mindre enn eller lik"
- - "≧":                                    #  0x2267 (en: 'greater than over equal to') # audit-ignore
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "er"]
-     - T: "større enn eller lik"
  - "⊂":                                          #  0x2282
      - test: 
          if: "$Verbosity!='Terse'"
@@ -487,7 +479,8 @@
      - T: "overmengde av"
 
  # --- restored short definitions that differ from unicode-full ---
- - "K": [T: "kelvin"]                     #  0x212a (en: 'kelvin')
+ - "⇒": [T: "impliserer"]                   #  0x21d2    (en: 'rightwards double arrow')
+ - "∐": [T: "koproduktet"]                      #  0x2210    (en: 'coproduct', MathPlayer: 'coproduct', google: 'coprodukt')
  - "∂": [T: "partiell derivert"]                                         #  0x2202  # audit-ignore
      # SWEDISH: This is only refered to as "del" in Swedish, but we write "dell" for correct pronounciation.
  - "√": [T: "kvadratroten av"]                    #  0x221a (en: 'square root of')  # audit-ignore
