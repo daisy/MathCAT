@@ -473,6 +473,47 @@ fn gradient() -> Result<()> {
 }
 
 #[test]
+fn literal_speak_perpendicular() -> Result<()> {
+  let expr = r#"<math data-latex='\vec{A} \perp \vec{B}' display='block'>
+  <mrow data-changed='added'>
+    <mover data-latex='\vec{A}'>
+      <mi data-latex='A'>A</mi>
+      <mo stretchy='false'>→</mo>
+    </mover>
+    <mo intent='perpendicular'>⊥</mo>
+    <mover data-latex='\vec{B}'>
+      <mi data-latex='B'>B</mi>
+      <mo stretchy='false'>→</mo>
+    </mover>
+  </mrow>
+ </math>"#; 
+  test("nb", "LiteralSpeak", expr, "stor a høyrepil bunn stor b høyrepil")?;
+  return Ok(());
+
+}
+
+#[test]
+fn literal_speak_chars() -> Result<()> {
+  let expr = r#"<math>
+        <mfenced open="|" close="|">
+            <mrow>
+                <mi>x</mi><mo>&#xD7;</mo><mi>y</mi>
+                <mo>&#xB7;</mo>
+                <mi>z</mi><mo>/</mo><mn>2</mn>
+                <mo>+</mo>
+                <mi>a</mi><mo>&#x2225;</mo><mi>b</mi>
+                <mo>+</mo>
+                <mi>x</mi><mo>!</mo>
+            </mrow>
+        </mfenced>
+    </math>"#; 
+  test("nb", "LiteralSpeak", expr, "vertikal strek; x kryss, y midtstilt prikk, z skråstrek 2; pluss a; dobbel vertikal linje, b pluss x utropstegn; vertikal strek")?;
+  return Ok(());
+
+}
+
+
+#[test]
 fn literal_speak() -> Result<()> {
   let expr = r#"<math data-latex='\vec{A} \perp \vec{B}' display='block'>
   <mrow data-changed='added'>

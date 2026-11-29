@@ -1140,6 +1140,47 @@ fn derived_unit_watts_per_metre_squared() -> Result<()> {
     Ok(())
 }
 
+/// A variable before a unit uses VariableBeforeUnitPlural (same → last): plural form.
+#[test]
+fn variable_before_unit_is_plural() -> Result<()> {
+    let expr = r#"<math>
+        <mi>x</mi>
+        <mi intent=":unit">s</mi>
+    </math>"#;
+    test("nb", "SimpleSpeak", expr, "x sekunder")?;
+    test("nb", "ClearSpeak", expr, "x sekunder")?;
+    return Ok(());
+}
+
+/// Parentheses grouping a unit numerator or denominator are not spoken.
+#[test]
+fn unit_quotient_grouping_parens_are_silent() -> Result<()> {
+    let expr = r#"<math>
+        <mn>5</mn>
+        <mi intent=":unit">J</mi>
+        <mo>/</mo>
+        <mo>(</mo>
+        <mi intent=":unit">kg</mi>
+        <mo>·</mo>
+        <mi intent=":unit">K</mi>
+        <mo>)</mo>
+    </math>"#;
+    test("nb", "SimpleSpeak", expr, "5, joule per, kilo-gram kelvin")?;
+    test("nb", "ClearSpeak", expr, "5, joule per, kilo-gram kelvin")?;
+    let numerator = r#"<math>
+        <mo>(</mo>
+        <mi intent=":unit">N</mi>
+        <mo>·</mo>
+        <mi intent=":unit">m</mi>
+        <mo>)</mo>
+        <mo>/</mo>
+        <mi intent=":unit">s</mi>
+    </math>"#;
+    test("nb", "SimpleSpeak", numerator, "newton meter, per sekund")?;
+    test("nb", "ClearSpeak", numerator, "newton meter, per sekund")?;
+    return Ok(());
+}
+
 /// Unit product with ·; multiplication is silent and only the last factor is plural.
 #[test]
 fn derived_unit_newton_metres() -> Result<()> {
@@ -1435,6 +1476,23 @@ fn derived_unit_tesla_base_expansion() -> Result<()> {
     return Ok(());
 }
 
+/// `$x` uses currency rules with VariableBeforeUnitPlural (plural like a non-one amount).
+#[test]
+fn currency_variable_amount_is_plural() -> Result<()> {
+    let expr = r#"<math><mo>$</mo><mi>x</mi></math>"#;
+    test("nb", "SimpleSpeak", expr, "x dollar")?;
+    test("nb", "ClearSpeak", expr, "x dollar")?;
+    return Ok(());
+}
+
+#[test]
+fn currency_variable_amount_is_plural_kr() -> Result<()> {
+    let expr = r#"<math><mi>kr</mi><mi>x</mi></math>"#;
+    test("nb", "SimpleSpeak", expr, "x kroner")?;
+    test("nb", "ClearSpeak", expr, "x kroner")?;
+    return Ok(());
+}
+
 /// Currency rates: `€5/l` should pluralize like a unit numerator (`euros per litre`).
 #[test]
 fn currency_per_unit() -> Result<()> {
@@ -1604,5 +1662,31 @@ fn variable_unit_2() -> Result<()> {
     </math>"#;
     test("nb", "SimpleSpeak", expr, "x watt timer")?;
     test("nb", "ClearSpeak", expr, "x watt timer")?;
+    Ok(())
+}
+
+#[test]
+fn test_hour() -> Result<()> {
+    let expr = r#"<math>
+    <mfrac>
+    <mi intent=":unit">km</mi>
+    <mi intent=":unit">t</mi>
+    </mfrac>
+    </math>"#;
+    test("nb", "SimpleSpeak", expr, "kilo-meter per time")?;
+    test("nb", "ClearSpeak", expr, "kilo-meter per time")?;
+    Ok(())
+}
+
+#[test]
+fn test_hour_no_intent() -> Result<()> {
+    let expr = r#"<math>
+    <mfrac>
+    <mi>x</mi>
+    <mi>t</mi>
+    </mfrac>
+    </math>"#;
+    test("nb", "SimpleSpeak", expr, "x over t")?;
+    test("nb", "ClearSpeak", expr, "x over t")?;
     Ok(())
 }

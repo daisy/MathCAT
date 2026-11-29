@@ -693,15 +693,23 @@
  - "−": [T: "minus"]                                #  0x2212
  - "∓": [T: "minus pluss"]                           #  0x2213    (en: 'minus or plus')
  - "∔": [T: "prikk pluss"]                           #  0x2214    (en: 'dot plus')
- - "∕": [T: "delt på"]                      #  0x2215    (en: 'divided by')
+ - "∕":                                           # 0x2215
+    - test:
+        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+          then: [T: "skråstrek"]
+        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [T: "per"]
+          else: [T: "delt på"]
  - "∖": [T: "minus"]                                #  0x2216    (en: 'set minus')
  - "∗": [T: "ganger"]                    #  0x2217    (en: 'times')
  - "∘": [T: "sammensatt med"]                                  #  0x2218    (en: 'composed with')
- - "∙":                                             #  0x2219   
-    - test: 
-        if: "@data-chem-formula-op"
-        then: [T: "ganger"]                          #     (en: 'dot', google translation)
-        else: [T: "ganger"]          #     (en: 'times')
+ - "∙":                                            # 0x2219
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [T: ""]
+        - else_if: "@data-chem-formula-op"
+          then: [T: "ganger"]
+          else: [T: "ganger"]
 
  - "∛":                                             #  0x221b       # audit-ignore
      - T: "kubikkroten av"                                #     (en: 'cube root of')

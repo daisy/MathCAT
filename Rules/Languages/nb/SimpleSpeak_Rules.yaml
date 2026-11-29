@@ -109,15 +109,15 @@
   - "               ( self::m:mrow and count(*)=3 and"
   - "                 *[1][self::m:mn] and *[2][.='\u2062'] and BaseNode(*[3])[contains(@data-intent-property, ':unit')] ) or"
   - "               ( self::m:mrow and count(*)=3 and"
-  - "                 DefinitionValue(*[1], 'Speech', 'CurrencySymbols') != '' and *[2][.='\u2062'] and *[3][self::m:mn] ) ] and"
-  - "BaseNode(*[2])[contains(@data-intent-property, ':unit') or (contains(@data-intent-property, ':unit') and .='t')] "
+  - "                 DefinitionValue(*[1], 'Speech', 'CurrencySymbols') != '' and *[2][.='\u2062'] and *[3][self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by] ) ] and"
+  - "BaseNode(*[2])[contains(@data-intent-property, ':unit')]"
   replace:
   - x: "*[1]"
   - T: "per"      # phrase('5 meters 'per' second)
-  - test: 
+  - test:
       if: "*[2]='t'"
       then: [T: "time"]
-      else: 
+      else:
        - x: "*[2]"
  
 - name: simple

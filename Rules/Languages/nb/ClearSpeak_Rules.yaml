@@ -118,7 +118,7 @@
     
 # Units (e.g., meters per second)
 # NORWEGIAN: Added rule for t="time"
-- name: per-fraction    # audit-ignore
+- name: per-fraction  # audit-ignore
   tag: fraction
   match:
   - "$ClearSpeak_Fractions='Per' or"
@@ -126,15 +126,15 @@
   - "                ( self::m:mrow and count(*)=3 and"
   - "                 *[1][self::m:mn] and *[2][.='\u2062'] and BaseNode(*[3])[contains(@data-intent-property, ':unit')] ) or"
   - "                ( self::m:mrow and count(*)=3 and"
-  - "                  DefinitionValue(*[1], 'Speech', 'CurrencySymbols') != '' and *[2][.='\u2062'] and *[3][self::m:mn] ) ] and"
-  - " BaseNode(*[2])[contains(@data-intent-property, ':unit') or (contains(@data-intent-property, ':unit') and .='t')] )"
+  - "                  DefinitionValue(*[1], 'Speech', 'CurrencySymbols') != '' and *[2][.='\u2062'] and *[3][self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by] ) ] and"
+  - " BaseNode(*[2])[contains(@data-intent-property, ':unit')] )"
   replace:
   - x: "*[1]"
   - T: "per"      # phrase('5 meters 'per' second)
-  - test: 
+  - test:
       if: "*[2]='t'"
       then: [T: "time"]
-      else: 
+      else:
        - x: "*[2]"
 
 # Note: if the bounds change for what is a common fraction, change them in general.yaml for units
@@ -171,7 +171,7 @@
           else: [x: "*[2]", CT: "dels"]   # this is wrong but shouldn't occur normally -- need to write a function to compute cardinal numbers as words
 
 # NORWEGIAN: Changed to English version, but changed decimal point to $DecimalSeparators 
-- name: fraction-over-simple    # audit-ignore
+- name: fraction-over-simple  # audit-ignore
   tag: fraction
   match:
   - "($ClearSpeak_Fractions='Over' or $ClearSpeak_Fractions='FracOver' or $ClearSpeak_Fractions='OverEndFrac') or"
@@ -199,7 +199,7 @@
       - pause: short
 
 - # fraction with text or numbers followed by text in both numerator and denominator
-  name: fraction-over-text    # audit-ignore
+  name: fraction-over-text  # audit-ignore
   tag: fraction
   match:
   - "not($ClearSpeak_Fractions='General' or $ClearSpeak_Fractions='GeneralEndFrac') and"
@@ -515,7 +515,7 @@
 # Some rules on mrows
 #
 - # the inference rules lump absolute value and cardinality together, so those rules are implemented here
-  name: ClearSpeak-absolute-value   # audit-ignore
+  name: ClearSpeak-absolute-value  # audit-ignore
   tag: absolute-value
   match: "."
   # SWEDISH/NORWEGIAN: Differentiate between the initial and ending declaration of the terms.
@@ -534,7 +534,7 @@
       - x: "$EndToSay"
   - pause: short
 
-- name: set   # audit-ignore
+- name: set  # audit-ignore
   tag: set
   match: "count(*)=0 or (count(*)=1 and not(*[1][@arg]))"
   replace:
@@ -545,7 +545,7 @@
       then:
       - T: "mengden av"      # phrase(this is a 'set of' numbers)
       - test:
-          if: $ClearSpeak_Sets != 'woAll'
+          if: "$ClearSpeak_Sets != 'woAll'"
           then: [T: "alle"]      # phrase(the set of 'all' integers)
       - x: "*[1]/*[1]"
       - T: "slik at"      # phrase(the set S 'such that' x is less than y)
@@ -565,7 +565,7 @@
 
  # SWEDISH/NORWEGIAN: rewrote the intervals function to better deal with Swedish/Norwegian convention of speaking intervals
  # NORWEGIAN: Removed test for verbosity, cause you should always say "det åpne" etc.
-- name: ClearSpeak-intervals # avoid overriding with default "intervals" name # audit-ignore
+- name: ClearSpeak-intervals # avoid overriding with default "intervals" name  # audit-ignore
   variables:
   - is_intervals_start_infinity: "*[1][self::m:minus and count(*)=1 and *[1][.='∞']]"
   - is_intervals_end_infinity: "*[2][.='∞'or (self::m:plus and count(*)=1 and *[1][.='∞'])]"
@@ -656,7 +656,7 @@
           then: [T: "den naturlige logaritmen"]      # phrase(the 'natural log' of x)
           else: [SPELL: "'ln'"]
 
-- name: ClearSpeak-multi-line   # audit-ignore
+- name: ClearSpeak-multi-line  # audit-ignore
   tag: [piecewise, system-of-equations, lines] # these are ignored in favor of the ClearSpeak prefs
   match: "."
   variables:
@@ -749,7 +749,7 @@
       then: [x: "*[position()>1]"]
       else: [x: "*"]
 
-- name: ClearSpeak_Functions_None   # audit-ignore
+- name: ClearSpeak_Functions_None  # audit-ignore
   tag: mo
   match:
   - ".='⁡' and $ClearSpeak_Functions = 'None' and"
