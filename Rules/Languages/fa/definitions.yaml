@@ -1,0 +1,814 @@
+---
+# Persian (fa, Iranian Persian) definitions -- initial machine-assisted seed, needs review by a native speaker.
+# Notes for reviewers:
+#  * Persian words use the zero-width non-joiner (ZWNJ, U+200C, "نیم‌فاصله") where standard orthography needs it
+#    (e.g., "بزرگ‌تر", "می‌کند"). It is invisible in most editors.
+#  * Persian letter forms are used: "ی" (U+06CC) and "ک" (U+06A9), not the Arabic "ي"/"ك".
+#  * After a numeral Persian nouns stay singular ("۵ متر"), so all unit plural policies are "none".
+#  * Known limitation: ToOrdinal() joins number parts with a space, so 21 as an ordinal is "بیست یکم"
+#    rather than "بیست و یکم". This only matters for large ordinals/denominators.
+- include: "../../definitions.yaml"
+
+# IntentMappings Syntax:
+#
+# This section defines how each "intent" is spoken for various grammatical forms (fixities such as "prefix", "infix", "postfix", and "function"),
+#  along with supporting different verbosity levels.
+# The syntax is a little bit complicated, but allows a declarative syntax so you don't have to write as many rules.
+#
+# For each intent, you specify spoken forms for one or more fixities using the syntax below.
+#
+# - Each mapping has the form:
+#     "<intent>": "<fixity1>=<speech1> || <fixity2>=<speech2> || ...",
+#   Every alternative must name a fixity and use "="; the fixity requested when speaking selects one.
+#
+# - Separate multiple fixities with "||". Spaces are allowed around any delimiter for readability.
+# - Within a speech string, "|" selects the verbosity form:
+#     - one "|"  (two forms):   the first is 'terse', the second is used for 'medium' and 'verbose'
+#     - two "|"  (three forms): 'terse', 'medium', 'verbose', in that order
+#     - no "|":                 the same spoken form is used for all verbosity levels
+#
+# - Use semicolons ";" to divide opening; main; closing bracketing words within the name part,
+#   where such words make sense (a name with no ";" is just the main phrase).
+# - If an intent has multiple fixities but a definition does not specify one, the first fixity listed is chosen by default.
+#
+# Functions and argument glue (the part after the name):
+# - ":" separates the name/bracketing phrase from the argument-glue options that follow it.
+# - Arity template (two or more ":" options, or one option with ','-separated glue words): the
+#   number of glue words implies the arity, and the final argument is preceded by "of".
+#   Example: "sum: over: from,to"
+#      - 1 arg:  "sum of x"
+#      - 2 args: "sum over i of x"
+#      - 3 args: "sum from i to n of x"
+#   If no option matches the argument count, the arguments are separated with "comma".
+# - Binary separator (exactly one ":" option, no commas in it): after "of", that word joins the two args.
+#   Example: "quotient": "function=integer part: divided by" → "integer part of x divided by y"
+#   If there are not exactly two args, the arguments fall back to "comma".
+# - Paired "ratio-style" ("<name> : <glue> | <name2> : <glue2> | ..."): used when every "|"-separated
+#   piece is a single "name : glue" pair. Verbosity selects one pair, whose glue is the binary
+#   separator described above. Example: "ratio": "function=ratio : to | the ratio : to | the ratio : to"
+#
+# Conceptual grammar (with precedence):
+#
+#   IntentMappingsEntry ::= <intent> ":" <intent_speech>          # ":" is the YAML key/value separator
+#
+#   <intent_speech> ::= <fixity_speech> ( "||" <fixity_speech> )*
+#
+#   <fixity_speech> ::= <fixity> "=" <fixity_body>
+#
+#   <fixity> ::= "prefix" | "infix" | "postfix" | "function" | "nofix" | "silent"
+#
+#   <fixity_body> ::= <standard_body> | <paired_body>
+#
+#   # Standard form: a name/bracketing part, then ":"-separated argument-glue options.
+#   <standard_body> ::= <speech_part> ( ":" <arg_glue> )*
+#
+#   <speech_part> ::= <segment> [ ";" <segment> ";" <segment> ]   # 1 part: name; 3 parts: opening; main; closing
+#
+#   <segment>  ::= <word> [ "|" <word> [ "|" <word> ] ]           # terse | medium | verbose
+#
+#   <arg_glue> ::= <segment>                                      # a single glue word, or ","-separated arity words
+#
+#   # Paired "ratio-style" form: recognized only when every "|" piece is a single "name : glue" pair.
+#   <paired_body> ::= <pair> ( "|" <pair> )+
+#
+#   <pair> ::= <word> ":" <word>                                 # the glue <word> contains no ":"
+#
+#   <word> ::= text
+#
+# Precedence depends on the form:
+#   - Standard: split on ":" first (name vs. argument-glue options), then split each piece on "|"
+#     for terse|medium|verbose, and split only the name part on ";" for opening; main; closing.
+#   - Paired: split on "|" first into "name : glue" pairs, then verbosity selects one pair.
+#
+# Example:
+#   "absolute-value": "function= ; absolute value| the absolute value| the absolute value; end absolute value"
+#   "sum": "function=sum: over: from,to"
+#   "quotient": "function=integer part: divided by"
+#   "ratio": "function=ratio : to | the ratio : to | the ratio : to"  # verbosity of name:glue pairs
+#
+- IntentMappings: {
+    "binomial": "infix=دوجمله‌ای; انتخاب; پایان دوجمله‌ای",
+
+    ### Functions and Inverses
+    # Interval intents (open-/closed-interval, etc.) are handled by rules due to special cases involving ∞.
+    "inverse":"function=وارون || postfix=وارون", 
+
+    "domain": "function= ; دامنه",
+    "codomain": "function= ; هم‌دامنه",
+
+    "image":"function=تصویر", 
+    #"fraction":"function=fraction; over; end fraction", # NOTE: Fails
+    "mixed-fraction":"infix=و", # NOTE: in website says function, but follow infix speech pattern.
+    "quotient":"function=خارج قسمت صحیح: تقسیم بر",
+    "evaluated-at":"infix=به ازای",
+    "remainder":"function=باقی‌مانده: تقسیم بر",
+
+    "max":"function=ماکزیمم",
+    "min":"function=مینیمم",
+
+    "power":"infix=به توان",
+    "root":"function=ریشه",
+
+    "greatest-common-divisor": "function=ب م م| ب م م| بزرگ‌ترین مقسوم‌علیه مشترک",
+    "least-common-multiple":"function=ک م م| ک م م| کوچک‌ترین مضرب مشترک", # In webpage typo "lest common"
+
+    "absolute-value": "function= ; قدر مطلق| قدر مطلق| قدر مطلق; پایان قدر مطلق",
+    "complex-conjugate":"function=مزدوج مختلط",
+    "complex-arg":"function=آرگومان",
+    "real-part": "function=قسمت حقیقی",
+    "imaginary-part": "function=قسمت موهومی| قسمت موهومی| قسمت موهومی",
+
+    "polar-coordinate":"function=مختصات قطبی",
+    "spherical-coordinate":"function=مختصات کروی",
+    "cartesian-coordinate":"function=مختصات دکارتی",
+    "coordinate":"function=مختصات",
+    "floor":"function=کف",
+    "ceiling":"function=سقف",
+    "round":"function=مقدار گردشده",
+    "fractional-part":"function=جزء کسری",
+
+
+    ### Calculus
+    # "definite-integral":"function=integral over || function=integral from; to", # Property ???
+    # "derivative":"function=the derivative; with respect to", # Property ???
+    # "partial-derivative":"function=partial", ## Note, included with infix, but separately under calculus tab has ??? for functionality
+
+    "limit": "prefix=حد وقتی|حد وقتی",
+    "tends-to":"infix=میل می‌کند به",
+    "tends-to-from-above":"infix=از بالا میل می‌کند به",
+    "tends-to-from-below":"infix=از پایین میل می‌کند به",
+
+
+    ### Sets
+    "set": "function= ; مجموعه| مجموعه",
+    "set-difference":"function=تفاضل مجموعه‌ای: و || infix=منهای",
+    "complement":"function=متمم",
+    "empty-set":"nofix=مجموعه تهی",
+    "cardinality":"function=تعداد اعضای", # NOTE: does not have a defined speech template in website
+    "list":"function=فهرست",
+    "tuple": "function= ; چندتایی| چندتایی",
+
+
+    ### Sequence and Series
+    "sum": "function=مجموع: روی: از,تا",
+    "product": "function=حاصل‌ضرب: روی: از,تا",
+
+
+    ### Elementary classical functions
+    "sine":"function=سینوس | سینوس",
+    "cosine":"function=کسینوس | کسینوس",
+    "tangent":"function=تانژانت | تانژانت",
+    "secant":"function=سکانت | سکانت",
+    "cosecant":"function=کسکانت | کسکانت",
+    "cotangent":"function=کتانژانت | کتانژانت",
+
+    "arcsine":"function=آرک‌سینوس",
+    "arccosine":"function=آرک‌کسینوس",
+    "arctangent":"function=آرک‌تانژانت",
+    "arcsecant":"function=آرک‌سکانت",
+    "arccosecant":"function=آرک‌کسکانت",
+    "arccotangent":"function=آرک‌کتانژانت",
+
+    "hyperbolic-sine":"function=سینوس هیپربولیک",
+    "hyperbolic-cosine":"function=کسینوس هیپربولیک",
+    "hyperbolic-tangent":"function=تانژانت هیپربولیک",
+    "hyperbolic-secant":"function=سکانت هیپربولیک",
+    "hyperbolic-cosecant":"function=کسکانت هیپربولیک",
+    "hyperbolic-cotangent":"function=کتانژانت هیپربولیک",
+
+    "arc-hyperbolic-sine":"function=آرک‌سینوس هیپربولیک",
+    "arc-hyperbolic-cosine":"function=آرک‌کسینوس هیپربولیک",
+    "arc-hyperbolic-tangent":"function=آرک‌تانژانت هیپربولیک",
+    "arc-hyperbolic-secant":"function=آرک‌سکانت هیپربولیک",
+    "arc-hyperbolic-cosecant":"function=آرک‌کسکانت هیپربولیک",
+    "arc-hyperbolic-cotangent":"function=آرک‌کتانژانت هیپربولیک",
+
+    "exponential":"function=تابع نمایی",
+    "natural-logarithm": "function=ال ان| لگاریتم طبیعی| لگاریتم طبیعی",
+    "logarithm":"function=لگاریتم", ##Check arity 2 
+
+
+    ### Statistics and Probability
+    "mean":"function=میانگین", 
+    "standard-deviation":"function=انحراف معیار",
+    "variance":"function=واریانس",
+    "median":"function=میانه",
+    "mode":"function=نما",
+
+    "conditional-probability":"function=احتمال: به شرط", 
+
+
+    ### Linear Algebra
+    "vector": "function= ; بردار || prefix=بردار", # prefix not tested, also prefix not on webpage
+    "matrix":"function=ماتریس", # NOTE: Failing test, recheck
+    "determinant":"function=دترمینان",
+    "adjugate":"function=الحاقی",
+    "magnitude":"function=اندازه",
+    "norm": "function=; نرم| نرم| نرم; پایان نرم",
+    "span":"function=پوش",
+
+    "unit-vector":"prefix=بردار یکه",
+
+    "identity-matrix":"nofix=ماتریس همانی", # NOTE: no function specified
+    "transpose":"postfix=ترانهاده || function=ترانهاده",
+    "dimensional-product":"infix=در", # INFIX
+
+
+    ### Constants and Sets
+    "set-of-integers":"nofix=ℤ| مجموعه همه اعداد صحیح",
+    "set-of-reals":"nofix=ℝ| مجموعه همه اعداد حقیقی",
+    "set-of-rationals":"nofix=ℚ| مجموعه همه اعداد گویا",
+    "set-of-natural-numbers":"nofix=ℕ| مجموعه همه اعداد طبیعی",
+    "set-of-complex-numbers":"nofix=ℂ| مجموعه همه اعداد مختلط",
+    "set-of-primes":"nofix=ℙ| مجموعه همه اعداد اول",
+
+    
+    ### Geometry
+    "line-segment":"prefix=پاره‌خط",
+    "directed-line-segment":"prefix=پاره‌خط جهت‌دار", 
+    "line":"prefix=خط",
+    "ray":"prefix=نیم‌خط",
+    "arc":"prefix=کمان",
+
+    "length":"function=طول",
+    "area":"function=مساحت",
+
+    "point":"prefix=نقطه",  ## NOTE: Has ??? for property in site. Should it be prefix? Or something else.
+
+    ### Separators
+    "time-separator":"infix=",
+
+    ### General Concepts 
+    "fenced-group":"function=fenced-group", # appears both under general concepts and grouping
+     # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
+    "ordered-pair": "function=زوج: و", # Needs to be tested
+    # Simple last arg: "x sub k". Complex: "… end sub" (terse/medium) / "end subscript" (verbose) via infix-intent.
+    "indexed-by": "infix= ; اندیس; پایان اندیس| پایان اندیس| پایان اندیس",
+    
+    "highlight":"postfix=برجسته‌شده",
+    "least-common-denominator":"function=کوچک‌ترین مخرج مشترک",
+    "rate":"infix=بر",
+    "translation":"function=انتقال با",
+    "constraint":"infix= ; با قید; ", 
+    
+    "binomial-coefficient":"infix=انتخاب",
+    "pochhammer":"function=جایگشت",
+    "permutation-cycle":"function=دور جایگشت",
+    "embellished-name":"infix=با نشانه",
+
+    ### Grouping
+    "annotation":"infix= ; یعنی ;",              # NOTE: Follows the same order as indexed-by, in site listed as function. Should it be infix?
+    "braced-group":"function=گروه; پایان گروه",  # NOTE: not tested, site is missing "of" keyword function introduces
+    #"repeating-decimal":"function=repeating decimal", # NOTE: BREAKS TEST. Check again. Site is missing "of" keyword function introduces.
+
+
+    ### Other
+    ## Default fixity function
+    "curl": "function=کرل",
+    "divergence": "function=دیو|دیورژانس",
+    "gradient": "function=دل|گرادیان",
+    "laplacian": "function=لاپلاسین",
+
+    ## Default fixity prefix
+    "angle": "prefix=زاویه",
+    "angle-measure": "prefix=اندازه زاویه",
+    "change": "prefix=تغییر",
+    "for-all": "prefix=برای هر",
+    "measured-angle": "prefix=زاویه اندازه‌دار",
+    "not": "prefix=نقیض",
+    "number-of": "prefix=تعداد",
+    "partial-derivative": "prefix=مشتق جزئی",
+    "right-angle": "prefix=زاویه قائمه",
+    "square-root-of": "prefix=جذر",
+    "there-does-not-exist": "prefix=وجود ندارد",
+    "there-exists": "prefix=وجود دارد",
+
+
+    ## Default fixity infix
+    "and": "infix=و",
+    "applied-to": "infix=اعمال‌شده بر",
+    "approximately": "infix=تقریباً برابر با",
+    "congruent": "infix=همنهشت با",
+    "cartesian-product": "infix=ضرب دکارتی",
+    "composed-with": "infix=ترکیب با",
+    "cross-product": "infix=ضرب خارجی| ضرب خارجی| ضرب خارجی",
+    "defined-as": "infix=طبق تعریف برابر است با",
+    "divided-by": "infix=تقسیم بر",
+    "divides": "infix=عاد می‌کند",
+    "does-not-belong-to": "infix=متعلق نیست به",
+    "does-not-divide": "infix=عاد نمی‌کند",
+    "dot-product": "infix=ضرب نقطه‌ای",
+    "downwards-diagonal-ellipsis": "infix=سه‌نقطه قطری رو به پایین",
+    "direct-product": "infix=ضرب مستقیم",
+    "element-of": "infix=عضو",
+    "ellipsis": "infix=سه‌نقطه",
+    "equals": "infix=مساوی",
+    "equivalent-to": "infix=معادل",
+    "evaluates-to": "infix=برابر می‌شود با",
+    "given": "infix=به شرط",
+    "greater-than": "infix=بزرگ‌تر از",
+    "greater-than-or-equal-to": "infix=بزرگ‌تر یا مساوی",
+    "identically-equals": "infix=همواره برابر با",
+    "if-and-only-if": "infix=اگر و تنها اگر",
+    "implies": "infix=نتیجه می‌دهد",
+    "inner-product": "infix=ضرب داخلی",
+    "intersection": "infix=اشتراک",
+    "less-than": "infix=کوچک‌تر از",
+    "less-than-or-equal-to": "infix=کوچک‌تر یا مساوی",
+    "list-separator": "infix=ویرگول",
+    "maps-to": "infix=نظیر می‌شود به",
+    "member-of": "infix=عضو",
+    "minus-or-plus": "infix=منها یا به علاوه",
+    "not-subset": "infix=زیرمجموعه نیست",
+    "not-superset": "infix=ابرمجموعه نیست",
+    "not-equal-to": "infix=مخالف",
+    "not-member-of": "infix=عضو نیست",
+    "not-parallel-to": "infix=موازی نیست با",
+    "obtained-from": "infix=به دست آمده از",
+    "or": "infix=یا",
+    "outer-product": "infix=ضرب بیرونی",
+    "parallel-to": "infix=موازی با",
+    "perpendicular": "infix=عمود بر",
+    "plus": "infix=به علاوه || prefix=مثبت", # Prefix not tested
+    "minus": "infix=منهای || prefix=منفی", # Prefix not tested
+    "plus-or-minus": "infix=به علاوه یا منها",
+    "precedes": "infix=مقدم است بر",
+    "proportional": "infix=متناسب با",
+    "range-separator": "infix=تا",
+    "ratio": "function=نسبت : به | نسبت : به",
+    "similar": "infix=متشابه با",
+    "subset": "infix=زیرمجموعه",
+    "subset-or-equal": "infix=زیرمجموعه یا مساوی",
+    "succeeds": "infix=مؤخر است بر",
+    "such-that": "infix=به طوری که",
+    "superset": "infix=ابرمجموعه",
+    "superset-or-equal": "infix=ابرمجموعه یا مساوی",
+    "tilde": "infix=تیلدا",
+    "times": "infix=ضرب در",
+    "union": "infix=اجتماع",
+    "upwards-diagonal-ellipsis": "infix=سه‌نقطه قطری رو به بالا",
+    "vertical-ellipsis": "infix=سه‌نقطه عمودی",
+    "xor": "infix=یای انحصاری",
+
+    ## Default fixity postfix
+    "factorial": "postfix=فاکتوریل",
+    "percent": "postfix=درصد",
+
+    ## Default fixity nofix
+    "diameter":"nofix=دی| قطر",
+    "distance":"nofix=دی; دی بزرگ| فاصله",
+    "probability":"nofix=پی| احتمال || function=احتمال",
+    "radius":"nofix=آر| شعاع",
+    "volume":"nofix=وی| حجم || function=حجم",
+    "exponential-e":"nofix=ای",
+    "imaginary-i":"nofix=آی",
+    "differential-d":"nofix=دی",
+    "golden-ratio":"nofix=نسبت طلایی",
+    
+
+    ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
+    "modified-variable": "silent= ",
+    "say-super": "infix=بالانویس| بالانویس| بالانویس",   # used with 'mo' for superscripts (e.g, "<")
+    "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
+    # "large-op": "infix=over || other=from,to",
+    "lim-sup": "prefix=حد بالایی وقتی| حد بالایی وقتی| حد بالایی وقتی",
+    "lim-inf": "prefix=حد پایینی وقتی| حد پایینی وقتی| حد پایینی وقتی",
+    "logarithm-with-base": "prefix=لگاریتم در مبنای| لگاریتم در مبنای| لگاریتم در مبنای",
+    # "pochhammer": "infix=permutations of",  # arguments are in reverse order, so can't work here
+    "trace": "function= ; اثر| اثر| اثر; پایان اثر",
+    "dimension": "function=; بعد| بعد| بعد; پایان بعد",
+    "homomorphism": "function= ; هم‌ریختی| هم‌ریختی| هم‌ریختی; پایان هم‌ریختی",
+    "kernel": "function= ; هسته| هسته| هسته; پایان هسته",
+    
+    "chemistry-concentration": "function= ; غلظت| غلظت| غلظت; پایان غلظت",
+  }
+
+  # The connector word to say for functional 'IntentMappings' (in English, "of")
+  # This is likely the word used for U+2061 in unicode.yaml, but for technical reasons needs to be defined here
+  # vector of length=1 because scalars not supported
+- FunctionApplicationWord: [""]   # Persian uses the (unwritten) ezafe: "سینوس x", "f x"
+
+  # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
+- TerseFunctionNames: {
+    "divergence", "del|gradient", "curl"
+  }
+
+- NavigationParts: {
+    # These are the parts of a formula that can be navigated to
+    "large-op": "پایه; حد پایین; حد بالا",
+    "mfrac": "صورت; مخرج",
+    "fraction": "صورت; مخرج",
+    "msqrt": "زیر رادیکال",
+    "square-root": "زیر رادیکال",
+    "mroot": "زیر رادیکال; فرجه",
+    "root": "زیر رادیکال; فرجه",
+    "msub": "پایه; اندیس",
+    "sub": "پایه; اندیس",
+    "logarithm-with-base": "پایه",
+    "indexed-by": "پایه; اندیس",
+    "msup": "پایه; بالانویس",
+    "say-super": "پایه; بالانویس",
+    "skip-super": "پایه; بالانویس",
+    "power": "پایه; توان",
+    "msubsup": "پایه; اندیس; بالانویس",
+    "munder": "پایه; حد پایین",
+    "mover": "پایه; حد بالا",
+    "munderover": "پایه; حد پایین; حد بالا",
+
+    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
+    # it's a hack to put them here, but at least they are grouped with the other navigation parts
+    "in": "داخل",
+    "out": "خارج از",
+  }
+
+- KnownWords: {
+    # MathCAT will put together some runs of three or more mi's (a common mistake), but skips those in alphabetical order.
+    # This is a list of exceptions so that they do get put together. Don't list words with repeated letters.
+
+    # I asked bard and chatgpt for formula words that are alphabetical, and they failed.
+    # Here are the words I managed to find, but it almost certainly not complete. Change the list for other languages.
+    "Abel", "aery", "ails", "airy", "amps", "ceil", "cents", "chop", "flux", "flow", "knot", "most"
+  }
+
+# =============================================================================
+# Units and currency
+# =============================================================================
+# Spoken names for measures come from these maps. Keys are the MathML leaf text
+# (symbol or abbreviation); values are the spoken *singular* base word.
+#
+# Lookup order for a unit token (speech rules / canonicalize):
+#   1. SIUnits
+#   2. UnitsWithoutPrefixes
+#   3. EnglishUnits   (English-only; leave empty in other languages)
+#   4. SIPrefixes + SIUnits  (e.g. "km" → "kilo" + "metre"; "da" is two letters)
+# Currency symbols use CurrencySymbols (e.g. "$" → "dollar").
+#
+# Once the singular base word is known, speech uses UnitNumber(.) to choose
+# singular vs plural (one / few / many), then PluralForms (or PluralDefaultFromEnding /
+# PluralSpellingDefaultSuffix) when it is not "one". For "1" before a unit or currency,
+# languages with gender may also consult UnitGender / OneBeforeUnit (see Gender
+# below). English has no gender agreement, so "1" is spoken normally.
+#
+# --- Singular vs plural (one / few / many) ---
+# PluralSystem (see Rules/definitions.yaml) selects how integers map to one/few/many:
+#   - one_many      — 1 → "one", anything else → "many"   (English default; inherited)
+#   - one_few_many  — 1 → "one"; 2–4 (except 12–14) → "few"; else "many"  (pl, ru, …)
+# UnitNumber(node) returns that value for a unit/currency leaf, then applies compound
+# position from CompoundUnitPlural / NumberlessUnitPlural / VariableBeforeUnitPlural
+# (Rules/definitions.yaml):
+#   - last (default) — last counted-side factor takes the category (en, …)
+#   - first           — first counted-side factor (es, pt)
+#   - all             — every factor, including the "per" side (fr)
+#   - none            — every factor stays "one" after a numeral (hu with a number)
+# NumberlessUnitPlural is used when there is no coefficient at all (bare m/s); "same"
+# (default) reuses CompoundUnitPlural. VariableBeforeUnitPlural covers an identifier
+# coefficient (x m, x_i kg·m/s); "same" (default) reuses CompoundUnitPlural with
+# category "many". Hungarian sets NumberlessUnitPlural to last so a bare head can be
+# plural while counted forms and "x méter" stay singular (CompoundUnitPlural none).
+# Languages that need per-word exceptions (de/nl) or a different case/form without a
+# number (fi partitive vs nominative; pl/ru genitive vs nominative) stay on the
+# defaults — these keys alone cannot express those shifts.
+# A real count of one forces every factor to "one". Per-side factors with no local
+# count stay "one" unless the active policy is all.
+# Speech rules typically:
+#   UnitNumber = "one"  → speak the singular base word from the unit/currency map
+#   otherwise           → PluralForms[base word] if listed, else PluralDefaultFromEnding /
+#                         PluralSpellingDefaultSuffix (English: empty ByFinal + suffix "s")
+# Irregulars and words that stay the same in the plural go in PluralForms below
+# (keyed by the *spoken singular* base word, not the symbol). Languages with
+# one_few_many often also have PluralGenitive (or similar) for "many".
+#
+# Examples (English, PluralSystem one_many):
+#   UnitNumber = "one" (singular base word as spoken):
+#     1 m   → "1 metre"     (SIUnits "m" → "metre")
+#     $1    → "1 dollar"    (CurrencySymbols "$" → "dollar")
+#   UnitNumber ≠ "one" (plural form):
+#     3 m   → "3 metres"    (no PluralForms entry → default append "s")
+#     3 ft  → "3 feet"      (PluralForms "foot" → "feet")
+#
+# --- Gender (numeral–noun agreement for "1") ---
+# Gender attaches to the spoken singular base word (after SIUnits / CurrencySymbols
+# resolution), not to the symbol. Exception lists must only contain base words that
+# already appear as *values* in SIUnits / UnitsWithoutPrefixes / EnglishUnits /
+# CurrencySymbols (or the language’s equivalents)—not a general dictionary.
+#
+# GenderSystem (vec, like PluralSystem) chooses the default policy:
+#   - none            — no gender; UnitGender returns "" (English, zh, ja, …)
+#   - ending          — last letter of the last token via GenderDefaultFromEnding,
+#                       else GenderDefault (es, pt, …)
+#   - neuter_list     — common unless the *symbol* is in NeuterUnits /
+#                       NeuterUnitsWithoutPrefixes / CurrencySymbolsNeuter (nb, sv)
+#   - explicit_only   — GenderDefault unless listed in exception maps (de, fr, …)
+# Omit GenderSystem or use ["none"] when unused. Empty exception maps are fine.
+#
+# Ending map + default (for GenderSystem ending / as fallback for explicit_only):
+#   GenderDefaultFromEnding: { "a": "feminine" }   # final letter → gender
+#   GenderDefault: ["masculine"]
+#
+# Exception lists (spoken base words only), as needed per language:
+#   FeminineUnitWords / MasculineUnitWords / NeuterUnitWords
+#   FeminineCurrencyWords / MasculineCurrencyWords / NeuterCurrencyWords
+# Multiword base words ("degree celsius", "atomic mass unit"): gender uses the last
+# token’s ending unless the full base word is listed as an exception.
+#
+# How to speak "1" before the unit/currency (when gender is used):
+#   OneBeforeUnit: { "masculine": "un", "feminine": "una", "neuter": "ett", "common": "en" }
+# Missing key or GenderSystem none → fall back to normal number speech ("1" / NumbersOnes).
+#
+# Examples (Spanish-style GenderSystem ending + OneBeforeUnit un/una):
+#   Common case (GenderDefaultFromEnding / GenderDefault):
+#     1 m  → "metro" ends in "o" → not in map → GenderDefault masculine → "un metro"
+#     1 cd → "candela" ends in "a" → feminine → "una candela"
+#   Exception (listed override; "día" ends in "a" but is masculine):
+#     MasculineUnitWords includes "día" → "un día"  (not "una día")
+#
+# --- Default plural spelling (when PluralForms has no entry) ---
+#   PluralDefaultFromEnding: { "r": "es", "l": "es" }  # final letter → suffix
+#   PluralSpellingDefaultSuffix: ["s"]               # otherwise append this
+# Example (Spanish): "dólar" → "dólares"; "metro" → "metros"; "gray" → "grays".
+# Irregulars stay in PluralForms ("lumen" → "lúmenes").
+#
+# English: GenderSystem is none; do not add OneBeforeUnit or gender exception lists
+# unless agreement is intentionally introduced later. Plural spelling inherits
+# PluralSpellingDefaultSuffix "s" with an empty PluralDefaultFromEnding map.
+# =============================================================================
+
+# Persian: nouns after a numeral are singular ("۳ متر", "۲ دلار"), and bare units are singular too ("متر بر ثانیه").
+- CompoundUnitPlural: ["none"]
+- NumberlessUnitPlural: ["none"]
+- VariableBeforeUnitPlural: ["none"]
+- PluralSpellingDefaultSuffix: [""]
+
+- SIPrefixes: {
+    "Q": "کوئتا", "R": "رونا", "Y": "یوتا", "Z": "زتا", "E": "اگزا", "P": "پتا", "T": "ترا", "G": "گیگا", "M": "مگا", "k": "کیلو", "h": "هکتو", "da": "دکا",
+    "d": "دسی", "c": "سانتی", "m": "میلی", "µ": "میکرو", "μ": "میکرو", "n": "نانو", "p": "پیکو", "f": "فمتو", "a": "آتو", "z": "زپتو", "y": "یوکتو", "r": "رونتو", "q": "کوئکتو"
+  }
+
+# Units that accept SI prefixes (symbol → spoken singular base word).
+# from www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf
+#   Prefixes may be used with any of the 29 SI units with special names
+#   The SI prefixes can be used with several of accepted units, but not, for example, with the non-SI units of time.
+- SIUnits: {
+    # base units
+    "A": "آمپر",
+    "cd": "کاندلا",
+    "K": "کلوین", "K": "کلوین", # U+212A
+    "g": "گرم",
+    "m": "متر",     # British spelling works for US also
+    "mol": "مول",
+    "s": "ثانیه", "sec": "ثانیه",  # "sec" not actually legal
+
+    # derived units
+    "Bq": "بکرل",
+    "C": "کولن",
+    "°C": "درجه سلسیوس", "℃": "درجه سلسیوس", # should only take negative powers
+    "F": "فاراد",
+    "Gy": "گری",
+    "H": "هانری",
+    "Hz": "هرتز",
+    "J": "ژول",
+    "kat": "کاتال",
+    "lm": "لومن",
+    "lx": "لوکس",
+    "N": "نیوتن",
+    "Ω": "اهم", "Ω": "اهم",       # Greek Cap letter, U+2126 OHM SIGN
+    "Pa": "پاسکال",
+    "S": "زیمنس",
+    "Sv": "سیورت",
+    "T": "تسلا",
+    "V": "ولت",
+    "W": "وات",
+    "Wb": "وبر",
+
+    # accepted (plus a few variants) that take SI prefixes
+    "l": "لیتر", "L": "لیتر", "ℓ": "لیتر",  # Should only take negative powers; British spelling works for US also
+    "t": "تن",           # should only take positive powers
+    "Da": "دالتون",
+    "Np": "نپر",               # should only take negative powers
+    "u": "واحد جرم اتمی",     # 'u' is correct: https://en.wikipedia.org/wiki/Dalton_(unit)
+    "eV": "الکترون‌ولت",
+    "rad": "رادیان",             # should only take negative powers
+    "sr": "استرادیان",           # should only take negative powers
+  
+    # others that take a prefix
+    "a": "سال",               # should only take positive powers
+    "as": "ثانیه قوسی",          # see en.wikipedia.org/wiki/Minute_and_second_of_arc
+
+    # technically wrong, but used in practice with SI Units
+    "b": "بیت",               # should only take positive powers
+    "B": "بایت",              # should only take positive powers
+    "Bd": "باود",             # should only take positive powers
+  }
+
+
+# Units that do not take SI prefixes (symbol → spoken singular base word).
+- UnitsWithoutPrefixes: {
+    # time
+    "″": "ثانیه", "\"": "ثانیه",
+    "′": "دقیقه", "'": "دقیقه","min": "دقیقه",
+    "h": "ساعت", "hr": "ساعت", "Hr": "ساعت",
+    "d": "روز", "dy": "روز",
+    "w": "هفته", "wk": "هفته",
+    "y": "سال", "yr": "سال",    
+
+    # angles
+    "°": "درجه", "deg": "درجه", # should only take negative powers
+    "arcmin": "دقیقه قوسی",
+    "amin": "دقیقه قوسی",
+    "am": "دقیقه قوسی",
+    "MOA": "دقیقه قوسی",
+    "arcsec": "ثانیه قوسی",
+    "asec": "ثانیه قوسی",
+
+    # distance
+    "au": "واحد نجومی", "AU": "واحد نجومی",
+    "ltyr": "سال نوری", "ly": "سال نوری",
+    "pc": "پارسک",
+    "Å": "آنگستروم", "Å": "آنگستروم",           # U+00C5 and U+212B
+    "fm": "فرمی",
+
+    # others
+    "ha": "هکتار",
+    # "B": "bel",    # "B" more commonly means bytes
+    "dB": "دسی‌بل", # already logarithmic, so not used with SI prefixes
+
+    "amu": "واحد جرم اتمی",
+    "atm": "اتمسفر",
+    "bar": "بار",
+    "cal": "کالری",
+    "Ci": "کوری",
+    "grad": "گراد",
+    "M": "مولار",
+    "R": "رونتگن",
+    "rpm": "دور در دقیقه",
+    "℧": "مو",
+    "dyn": "دین",
+    "erg": "ارگ",
+
+    # powers of 2 used with bits and bytes
+    "Kib": "کیبی‌بیت", "Mib": "مبی‌بیت", "Gib": "گیبی‌بیت", "Tib": "تبی‌بیت", "Pib": "پبی‌بیت", "Eib": "اگزبی‌بیت", "Zib": "زبی‌بیت", "Yib": "یوبی‌بیت",
+    "KiB": "کیبی‌بایت", "MiB": "مبی‌بایت", "GiB": "گیبی‌بایت", "TiB": "تبی‌بایت", "PiB": "پبی‌بایت", "EiB": "اگزبی‌بایت", "ZiB": "زبی‌بایت", "YiB": "یوبی‌بایت",
+  }
+
+# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
+- EnglishUnits: {
+    # length
+    "in": "اینچ",
+    "ft": "فوت",
+    "mi": "مایل",
+    "rd": "راد",
+    "li": "لینک",
+    "ch": "زنجیر",
+
+    # area
+    "sq in": "اینچ مربع", "sq. in": "اینچ مربع", "sq. in.": "اینچ مربع",
+    "sq ft": "فوت مربع", "sq. ft": "فوت مربع", "sq. ft.": "فوت مربع",
+    "sq yd": "یارد مربع", "sq. yd": "یارد مربع", "sq. yd.": "یارد مربع",
+    "sq mi": "مایل مربع", "sq. mi": "مایل مربع", "sq. mi.": "مایل مربع",
+    "ac": "جریب انگلیسی",
+    "FBM": "فوت تخته",
+
+    # volume
+    "cu in": "اینچ مکعب", "cu. in": "اینچ مکعب", "cu. in.": "اینچ مکعب",
+    "cu ft": "فوت مکعب", "cu. ft": "فوت مکعب", "cu. ft.": "فوت مکعب",
+    "cu yd": "یارد مکعب", "cu. yd": "یارد مکعب", "cu. yd.": "یارد مکعب",
+    "bbl": "بشکه", "BBL": "بشکه",
+    "pk": "پک",
+    "bu": "بوشل",
+    "tsp": "قاشق چای‌خوری",
+    "tbl": "قاشق غذاخوری",
+
+    # liquid
+    "fl dr": "درم مایع",
+    "fl oz": "اونس مایع",
+    "gi": "گیل",
+    "cp": "پیمانه", "cup": "پیمانه",
+    "pt": "پاینت",
+    "qt": "کوارت",
+    "gal": "گالن",
+
+    # weight
+    "gr": "گرین",
+    "dr": "درم",
+    "oz": "اونس", "℥": "اونس",
+    "lb": "پوند",
+    "cwt": "صد وزن",
+    "dwt": "پنی‌وزن",
+    "oz t": "اونس تروا",
+    "lb t": "پوند تروا",
+
+    # energy
+    "hp": "اسب بخار",
+    "BTU": "بی تی یو",
+    "°F": "درجه فارنهایت", "℉": "درجه فارنهایت",
+
+    # other
+    "mph": "مایل بر ساعت",
+    "mpg": "مایل بر گالن",
+  }
+
+# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
+- CurrencySymbols: {
+    "$": "دلار", "¢": "سنت", "€": "یورو", "£": "پوند", "₡": "کولون", "₤": "لیر", "₨": "روپیه",
+    "₩": "وون", "₪": "شکل", "₱": "پزو", "₹": "روپیه", "₺": "لیر", "₿": "بیت‌کوین",
+    # could add more currencies...
+    "﷼": "ریال",   # Iranian rial sign (U+FDFC)
+  }
+
+# Irregular or invariant plurals of spoken singular base words (from the maps above).
+# Used when UnitNumber is not "one". Anything omitted gets the language default
+# (English: append "s"). Do not key these by symbol ("m"); key by base word ("metre").
+- PluralForms: {
+    # Persian nouns are not pluralized after numbers, so no irregular plurals are needed.
+    # (one identity entry keeps this a map for audit-translations; ja does the same)
+    "متر": "متر"
+  }
+
+# Lines starting with "#" are a comment
+# Each definition in this file is of the form
+# - name: { "...", "..." "..." }
+# For numbers, 
+# - name: [] "...", "..." "..." ]
+
+
+# ----------------  Cardinal and Ordinal Numbers  --------------------------
+# The following definitions are used to convert numbers to words
+# The are mainly used for ordinals, of which there are two cases:
+# 1. Regular ordinals: first, second, third, ...
+# 2. Ordinals used in the denominator of fractions (e.g, one half, one third)
+#    When used in the denominator of fractions, a plural version might be
+#    used (e.g., two halves, two thirds)
+# Although a lot of languages are regular after a few entries, for generality,
+# the following lists should be filled out even though they are the same
+# or easily derived from others in many languages (e.g, an 's' is added for plurals).
+# The larger ordinal numbers (e.g, millionth) is used when there are only
+# '0's after that decimal place (e.g., 23000000).:w
+
+# All definitions start 0, 10, 100, etc.
+
+# The definitions for the "ones" should extend until a regular pattern begins
+#   The minimum length is 10.
+
+# For English, a regular pattern starts at twenty
+- NumbersOnes: [
+        "صفر", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه", "ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"
+    ]
+
+- NumbersOrdinalOnes: [
+        "صفرم", "یکم", "دوم", "سوم", "چهارم", "پنجم", "ششم", "هفتم", "هشتم", "نهم", "دهم", "یازدهم", "دوازدهم", "سیزدهم", "چهاردهم", "پانزدهم", "شانزدهم", "هفدهم", "هجدهم", "نوزدهم"
+    ]
+
+- NumbersOrdinalPluralOnes: [
+        "صفرم", "یکم", "دوم", "سوم", "چهارم", "پنجم", "ششم", "هفتم", "هشتم", "نهم", "دهم", "یازدهم", "دوازدهم", "سیزدهم", "چهاردهم", "پانزدهم", "شانزدهم", "هفدهم", "هجدهم", "نوزدهم"
+    ]
+
+    # stop when regularity begins
+- NumbersOrdinalFractionalOnes: [
+        "صفرم", "یکم", "دوم"
+    ]
+
+    # stop when regularity begins
+- NumbersOrdinalFractionalPluralOnes: [
+        "صفرم", "یکم", "دوم"
+    ]
+
+
+    # What to use for multiples of 10
+- NumbersTens: [
+        "", "ده", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود"
+    ]
+
+- NumbersOrdinalTens: [
+        "", "دهم", "بیستم", "سی‌ام", "چهلم", "پنجاهم", "شصتم", "هفتادم", "هشتادم", "نودم"
+    ]
+
+- NumbersOrdinalPluralTens: [
+        "", "دهم", "بیستم", "سی‌ام", "چهلم", "پنجاهم", "شصتم", "هفتادم", "هشتادم", "نودم"
+    ]
+
+
+- NumbersHundreds: [
+        "", "صد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد"
+    ]
+
+- NumbersOrdinalHundreds: [
+        "", "صدم", "دویستم", "سیصدم", "چهارصدم", "پانصدم", "ششصدم", "هفتصدم", "هشتصدم", "نهصدم"
+    ]
+
+- NumbersOrdinalPluralHundreds: [
+        "", "صدم", "دویستم", "سیصدم", "چهارصدم", "پانصدم", "ششصدم", "هفتصدم", "هشتصدم", "نهصدم"
+    ]
+      
+
+    # At this point, hopefully the language is regular. If not, code needs to be written
+- NumbersLarge: [
+        "", "هزار", "میلیون", "میلیارد", "تریلیون", "کوادریلیون", "کوینتیلیون", "سکستیلیون", "سپتیلیون", "اکتیلیون", "نونیلیون"
+    ]
+      
+- NumbersOrdinalLarge: [
+        "", "هزارم", "میلیونم", "میلیاردم", "تریلیونم", "کوادریلیونم", "کوینتیلیونم", "سکستیلیونم", "سپتیلیونم", "اکتیلیونم", "نونیلیونم"
+    ]
+      
+- NumbersOrdinalPluralLarge: [
+        "", "هزارم", "میلیونم", "میلیاردم", "تریلیونم", "کوادریلیونم", "کوینتیلیونم", "سکستیلیونم", "سپتیلیونم", "اکتیلیونم", "نونیلیونم"
+    ]
