@@ -904,6 +904,8 @@
     
   }
 
+- NumberlessUnitPlural: ["none"]
+
 # Norwegian uses common vs neuter for “1” before units/currencies (`ett` vs digit/`en`).
 - GenderSystem: ["neuter_list"]
 - OneBeforeUnit: {

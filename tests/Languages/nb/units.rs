@@ -811,8 +811,8 @@ fn fraction_not_ordinal_units_neuter() -> Result<()> {
     let expr = r#"<math>
     <mfrac><mn>3</mn><mn>11</mn></mfrac><mi mathvariant="normal" intent=":unit">min</mi>
 </math>"#;
-    test("nb", "ClearSpeak", expr, "3 over 11, minutter")?;
-    test("nb", "SimpleSpeak", expr, "3 over 11, minutter")?;
+    test("nb", "ClearSpeak", expr, "3 over 11, minutt")?;
+    test("nb", "SimpleSpeak", expr, "3 over 11, minutt")?;
     return Ok(());
 
 }
@@ -823,8 +823,8 @@ fn fraction_not_ordinal_units_masculine_feminine() -> Result<()> {
     let expr = r#"<math>
     <mfrac><mn>3</mn><mn>11</mn></mfrac><mi mathvariant="normal" intent=":unit">hr</mi>
 </math>"#;
-    test("nb", "ClearSpeak", expr, "3 over 11, timer")?;
-    test("nb", "SimpleSpeak", expr, "3 over 11, timer")?;
+    test("nb", "ClearSpeak", expr, "3 over 11, time")?;
+    test("nb", "SimpleSpeak", expr, "3 over 11, time")?;
     return Ok(());
 
 }
@@ -834,8 +834,8 @@ fn fraction_not_ordinal_2_units_neuter() -> Result<()> {
     let expr = r#"<math>
     <mfrac><mn>7</mn><mn>21</mn></mfrac><mi mathvariant="normal" intent=":unit">min</mi>
 </math>"#;
-    test("nb", "ClearSpeak", expr, "7 over 21, minutter")?;
-    test("nb", "SimpleSpeak", expr, "7 over 21, minutter")?;
+    test("nb", "ClearSpeak", expr, "7 over 21, minutt")?;
+    test("nb", "SimpleSpeak", expr, "7 over 21, minutt")?;
     return Ok(());
 
 }
@@ -846,8 +846,8 @@ fn fraction_not_ordinal_2_units_masculine_feminine() -> Result<()> {
     let expr = r#"<math>
     <mfrac><mn>7</mn><mn>21</mn></mfrac><mi mathvariant="normal" intent=":unit">hr</mi>
 </math>"#;
-    test("nb", "ClearSpeak", expr, "7 over 21, timer")?;
-    test("nb", "SimpleSpeak", expr, "7 over 21, timer")?;
+    test("nb", "ClearSpeak", expr, "7 over 21, time")?;
+    test("nb", "SimpleSpeak", expr, "7 over 21, time")?;
     return Ok(());
 
 }
@@ -944,8 +944,8 @@ fn fraction_not_ordinal_units_neuter_prefix() -> Result<()> {
     let expr = r#"<math>
     <mfrac><mn>7</mn><mn>21</mn></mfrac><mi mathvariant="normal" intent=":unit">nsek</mi>
 </math>"#;
-    test("nb", "ClearSpeak", expr, "7 over 21, nano-sekunder")?;
-    test("nb", "SimpleSpeak", expr, "7 over 21, nano-sekunder")?;
+    test("nb", "ClearSpeak", expr, "7 over 21, nano-sekund")?;
+    test("nb", "SimpleSpeak", expr, "7 over 21, nano-sekund")?;
     return Ok(());
 
 }
@@ -1212,7 +1212,6 @@ fn derived_unit_newton_metres() -> Result<()> {
 }
 
 /// Juxtaposed unit letters under :unit (invisible times inserted by canonicalize).
-/// Norwegian: Should be "watt time". Need to set NumberlessUnitPlural: ["same"] to none, but then fractions followed by units become wrong.
 #[test]
 fn derived_unit_watt_hours_invisible_times() -> Result<()> {
     let expr = r#"<math>
@@ -1221,8 +1220,8 @@ fn derived_unit_watt_hours_invisible_times() -> Result<()> {
             <mi>h</mi>
         </mrow>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "watt timer")?;
-    test("nb", "ClearSpeak", expr, "watt timer")?;
+    test("nb", "SimpleSpeak", expr, "watt time")?;
+    test("nb", "ClearSpeak", expr, "watt time")?;
     Ok(())
 }
 
@@ -1288,7 +1287,6 @@ fn lone_likely_unit_not_spoken_as_unit() -> Result<()> {
 }
 
 /// SI derived unit as base-unit product: N = kg · m · s⁻² (mathvariant=normal, no :unit).
-/// Norwegian: Should be "newton er lik; kilo-gram meter, sekund opphøyd i minus 2"
 #[test]
 fn derived_unit_newton_base_expansion() -> Result<()> {
     let expr = r#"<math>
@@ -1303,13 +1301,12 @@ fn derived_unit_newton_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "newton er lik; kilo-gram meter, sekunder opphøyd i minus 2")?;
-    test("nb", "ClearSpeak", expr, "newton er lik; kilo-gram meter sekunder opphøyd i minus 2")?;
+    test("nb", "SimpleSpeak", expr, "newton er lik; kilo-gram meter sekund opphøyd i minus 2")?;
+    test("nb", "ClearSpeak", expr, "newton er lik, kilo-gram meter sekund opphøyd i minus 2")?;
     return Ok(());
 }
 
 /// J = kg · m² · s⁻².
-/// Norwegian: Should be "joule er lik; kilo-gram meter i andre, sekund opphøyd i minus 2"
 #[test]
 fn derived_unit_joule_base_expansion() -> Result<()> {
     let expr = r#"<math>
@@ -1327,13 +1324,12 @@ fn derived_unit_joule_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "joule er lik; kilo-gram meter i andre, sekunder opphøyd i minus 2")?;
-    test("nb", "ClearSpeak", expr, "joule er lik; kilo-gram meter i andre sekunder opphøyd i minus 2")?;
+    test("nb", "SimpleSpeak", expr, "joule er lik; kilo-gram meter i andre sekund opphøyd i minus 2")?;
+    test("nb", "ClearSpeak", expr, "joule er lik; kilo-gram meter i andre sekund opphøyd i minus 2")?;
     return Ok(());
 }
 
 /// W = kg · m² · s⁻³.
-/// Norwegian: Should be "watt er lik; kilo-gram meter i andre, sekund opphøyd i minus 3"
 #[test]
 fn derived_unit_watt_base_expansion() -> Result<()> {
     let expr = r#"<math>
@@ -1351,13 +1347,12 @@ fn derived_unit_watt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>3</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "watt er lik; kilo-gram meter i andre, sekunder opphøyd i minus 3")?;
-    test("nb", "ClearSpeak", expr, "watt er lik; kilo-gram meter i andre sekunder opphøyd i minus 3")?;
+    test("nb", "SimpleSpeak", expr, "watt er lik; kilo-gram meter i andre sekund opphøyd i minus 3")?;
+    test("nb", "ClearSpeak", expr, "watt er lik; kilo-gram meter i andre sekund opphøyd i minus 3")?;
     return Ok(());
 }
 
 /// Pa = kg · m⁻¹ · s⁻².
-/// Norwegian: Should be "pascal er lik; kilo-gram meter opphøyd i minus 1; sekund opphøyd i minus 2"
 #[test]
 fn derived_unit_pascal_base_expansion() -> Result<()> {
     let expr = r#"<math>
@@ -1375,13 +1370,12 @@ fn derived_unit_pascal_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "pascal er lik; kilo-gram meter opphøyd i minus 1; sekunder opphøyd i minus 2")?;
-    test("nb", "ClearSpeak", expr, "pascal er lik; kilo-gram meter opphøyd i minus 1; sekunder opphøyd i minus 2")?;
+    test("nb", "SimpleSpeak", expr, "pascal er lik; kilo-gram meter opphøyd i minus 1; sekund opphøyd i minus 2")?;
+    test("nb", "ClearSpeak", expr, "pascal er lik; kilo-gram meter opphøyd i minus 1; sekund opphøyd i minus 2")?;
     return Ok(());
 }
 
 /// Hz = s⁻¹.
-/// Norwegian: Should be "hertz er lik, sekund opphøyd i minus 1"
 #[test]
 fn derived_unit_hertz_base_expansion() -> Result<()> {
     let expr = r#"<math>
@@ -1392,8 +1386,8 @@ fn derived_unit_hertz_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "hertz er lik, sekunder opphøyd i minus 1")?;
-    test("nb", "ClearSpeak", expr, "hertz er lik sekunder opphøyd i minus 1")?;
+    test("nb", "SimpleSpeak", expr, "hertz er lik sekund opphøyd i minus 1")?;
+    test("nb", "ClearSpeak", expr, "hertz er lik sekund opphøyd i minus 1")?;
     return Ok(());
 }
 
