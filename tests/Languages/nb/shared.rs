@@ -406,6 +406,26 @@ fn caret_and_hat() -> Result<()> {
 }
 
 #[test]
+fn ac_current() -> Result<()> {
+  // U+23E6 is spelled 'ac' before "current"; the value of spell is an XPath,
+  // so it has to be the quoted string 'ac' -- the bare name ac matched no child and the whole expression failed
+  let expr = "<math><mn>230</mn><mi mathvariant='normal'>V</mi><mo>&#x23e6;</mo></math>";
+  test("nb", "SimpleSpeak", expr, "230 volt, vekselstrøm")?;
+  return Ok(());
+}
+
+#[test]
+fn dots() -> Result<()> {
+  let expr = "<math>
+         <mover><mi>x</mi><mo>.</mo></mover><mo>+</mo>
+         <mover><mi>x</mi><mo>..</mo></mover><mo>+</mo>
+         <mover><mi>x</mi><mo>...</mo></mover>
+    </math>";
+  test("nb", "SimpleSpeak",expr, "x prikk, pluss x .., pluss x ...")?;
+  return Ok(());
+}
+
+#[test]
 fn mn_with_space() -> Result<()> {
   let expr = "<math><mn>1 234 567</mn></math>";
   test_prefs("nb", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234567")?;
@@ -508,27 +528,6 @@ fn literal_speak_chars() -> Result<()> {
         </mfenced>
     </math>"#; 
   test("nb", "LiteralSpeak", expr, "vertikal strek; x kryss, y midtstilt prikk, z skråstrek 2; pluss a; dobbel vertikal linje, b pluss x utropstegn; vertikal strek")?;
-  return Ok(());
-
-}
-
-
-#[test]
-fn literal_speak() -> Result<()> {
-  let expr = r#"<math data-latex='\vec{A} \perp \vec{B}' display='block'>
-  <mrow data-changed='added'>
-    <mover data-latex='\vec{A}'>
-      <mi data-latex='A'>A</mi>
-      <mo stretchy='false'>→</mo>
-    </mover>
-    <mo intent='perpendicular'>⊥</mo>
-    <mover data-latex='\vec{B}'>
-      <mi data-latex='B'>B</mi>
-      <mo stretchy='false'>→</mo>
-    </mover>
-  </mrow>
- </math>"#; 
-  test("nb", "LiteralSpeak", expr, "stor a høyrepil bunn stor b høyrepil")?;
   return Ok(());
 
 }

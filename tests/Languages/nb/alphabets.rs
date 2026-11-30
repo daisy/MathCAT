@@ -402,6 +402,13 @@ fn up_tack_330() -> Result<()> {
   }
 
 #[test]
+fn unicode_typo_regressions() -> Result<()> {
+  test("nb", "SimpleSpeak", "<math><mi>ⁱ</mi></math>", "opphøyd i i")?;
+  test("nb", "SimpleSpeak", "<math><mi>☌</mi></math>", "konjunksjon")?;
+  Ok(())
+}
+
+#[test]
 fn enclosed_numbers() -> Result<()> {
   let expr = "<math> <mi>①</mi><mo>,</mo><mi>⑨</mi></math>";
   test("nb", "SimpleSpeak", expr, "1 i sirkel komma, 9 i sirkel")?;
