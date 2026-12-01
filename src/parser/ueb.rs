@@ -272,8 +272,9 @@ impl<'a> Lexer<'a> {
             }
             // Otherwise ⠘⠫ is a shape prefix. An unmatched one stays braille in try_shape.
         }
-        // Numeric indicator
-        if self.eat("⠼") {
+        // Numeric indicator, unless the cell begins a symbol such as ∞ (⠼⠿), which is left
+        // for the symbol table.
+        if !starts_numeric_indicator_symbol(self.rest) && self.eat("⠼") {
             self.numeric = true;
             self.numeric_grade1 = true;
             return Ok(true);
@@ -1086,6 +1087,22 @@ fn is_identifier_symbol(s: &str) -> bool {
                 _ => false,
             }
         }
+}
+
+/// True when `rest` starts with a symbol whose first cell is the numeric indicator ⠼ and
+/// whose second cell cannot continue a number (a digit, decimal point, or comma).
+fn starts_numeric_indicator_symbol(rest: &str) -> bool {
+    let mut chars = rest.chars();
+    if chars.next() != Some('⠼') {
+        return false;
+    }
+    match chars.next() {
+        None | Some('⠲' | '⠂') => return false,
+        Some(cell) if braille_cell_to_digit(cell).is_some() => return false,
+        Some(_) => {}
+    }
+    return crate::ueb_symbols::match_ueb_symbol(rest)
+        .is_some_and(|(braille, _)| braille.starts_with('⠼'));
 }
 
 fn braille_cell_to_digit(cell: char) -> Option<char> {
@@ -3318,5 +3335,19 @@ mod tests {
         .unwrap();
         assert_eq!(mml.matches("<mtable>").count(), 2, "{mml}");
         assert!(mml.contains("<mo>[</mo>"), "{mml}");
+    }
+
+    /// Symbols that begin with the numeric indicator cell are symbols, not numbers
+    /// (infinity ⠼⠿, parallel ⠼⠇, not parallel ⠼⠇⠈⠱, perpendicular ⠼⠤).
+    #[test]
+    fn symbols_starting_with_numeric_indicator() {
+        assert_ueb("⠼⠿", &["&#x221E;"]);
+        assert_ueb("⠠⠁⠀⠼⠇⠀⠠⠃", &["&#x2225;", "<mi>B</mi>"]);
+        assert_ueb("⠠⠁⠀⠼⠇⠈⠱⠀⠠⠃", &["&#x2226;", "<mi>B</mi>"]);
+        // ⊥ and ⟂ share these cells
+        let mml = Braille_to_MathML("⠠⠁⠀⠼⠤⠀⠠⠃", "UEB").unwrap();
+        assert!(mml.contains("&#x22A5;") || mml.contains("&#x27C2;"), "{mml}");
+        // a number right after the symbol is still read as a number
+        assert_ueb("⠼⠿⠐⠖⠼⠃", &["&#x221E;", "<mn>2</mn>"]);
     }
 }
