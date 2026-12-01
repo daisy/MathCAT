@@ -631,3 +631,104 @@ fn ex_11_4() -> Result<()> {
 
 }
 
+/// The Swedish letters å, ä, and ö (and their capitals) have their own braille cells.
+#[test]
+fn swedish_letters() -> Result<()> {
+    test_braille("Swedish", "<math><mtext>åäö</mtext></math>", "⠡⠜⠪")?;
+    test_braille("Swedish", "<math><mtext>Ångström</mtext></math>", "⠠⠡⠝⠛⠎⠞⠗⠪⠍")?;
+    test_braille("Swedish", "<math><mi>Ä</mi></math>", "⠠⠜")?;
+    test_braille("Swedish", "<math><mi>Ö</mi></math>", "⠠⠪")?;
+    return Ok(());
+}
+
+/// Accented letters: examples from "Svenska skrivregler för punktskrift" 4.1.1 and 4.1.2.
+/// https://www.mtm.se/app/uploads/2024/06/2024-05-30_2009_svenska-skrivregler-for-punktskrift_unicode-monster_for_punktskrift.pdf
+#[test]
+fn accented_letters() -> Result<()> {
+    test_braille("Swedish", "<math><mtext>Biff à la Lindström till supé</mtext></math>", "⠠⠃⠊⠋⠋⠀⠷⠀⠇⠁⠀⠠⠇⠊⠝⠙⠎⠞⠗⠪⠍⠀⠞⠊⠇⠇⠀⠎⠥⠏⠿")?;
+    test_braille("Swedish", "<math><mtext>Irène Blücher</mtext></math>", "⠠⠊⠗⠮⠝⠑⠀⠠⠃⠇⠳⠉⠓⠑⠗")?;
+    test_braille("Swedish", "<math><mtext>Rhône</mtext></math>", "⠠⠗⠓⠈⠕⠝⠑")?;
+    test_braille("Swedish", "<math><mtext>Moçambique</mtext></math>", "⠠⠍⠕⠈⠉⠁⠍⠃⠊⠟⠥⠑")?;
+    test_braille("Swedish", "<math><mtext>Boëthius</mtext></math>", "⠠⠃⠕⠈⠑⠞⠓⠊⠥⠎")?;
+    test_braille("Swedish", "<math><mtext>Dvořák</mtext></math>", "⠠⠙⠧⠕⠈⠗⠈⠁⠅")?;
+    test_braille("Swedish", "<math><mi>Á</mi></math>", "⠠⠈⠁")?;
+    return Ok(());
+}
+
+/// Other letters: examples from "Svenska skrivregler för punktskrift" 4.2.
+#[test]
+fn other_letters() -> Result<()> {
+    test_braille("Swedish", "<math><mtext>Læsø</mtext></math>", "⠠⠇⠁⠑⠎⠪")?;
+    test_braille("Swedish", "<math><mtext>Straße</mtext></math>", "⠠⠎⠞⠗⠁⠎⠎⠑")?;
+    test_braille("Swedish", "<math><mtext>Svíþjóð</mtext></math>", "⠠⠎⠧⠈⠊⠈⠞⠚⠈⠕⠈⠙")?;
+    return Ok(());
+}
+
+/// Capital Greek letters have the Greek indicator followed by the capital indicator (math spec 2.2).
+#[test]
+fn capital_greek() -> Result<()> {
+    test_braille("Swedish", "<math><mi>Δ</mi></math>", "⠰⠠⠙")?;
+    test_braille("Swedish", "<math><mi>Ω</mi></math>", "⠰⠠⠺")?;
+    test_braille("Swedish", "<math><mi>Χ</mi></math>", "⠰⠠⠯")?;
+    test_braille("Swedish", "<math><mi>δ</mi></math>", "⠰⠙")?;
+    return Ok(());
+}
+
+/// Sum and product signs (math spec 9.5)
+#[test]
+fn sum_and_product() -> Result<()> {
+    test_braille("Swedish", "<math><mo>∑</mo></math>", "⠰⠠⠎")?;
+    test_braille("Swedish", "<math><mo>∏</mo></math>", "⠰⠠⠏")?;
+    return Ok(());
+}
+
+/// Various symbols (math spec 1.4, 8.3, 9.1, 9.2, and 9.6)
+#[test]
+fn symbols() -> Result<()> {
+    test_braille("Swedish", "<math><mi>a</mi><mo>∼</mo><mi>b</mi></math>", "⠁⠀⠘⠒⠀⠃")?;
+    test_braille("Swedish", "<math><mi>a</mi><mo>∝</mo><mi>b</mi></math>", "⠁⠀⠘⠒⠀⠃")?;
+    test_braille("Swedish", "<math><mo>⊢</mo></math>", "⠻⠁")?;
+    test_braille("Swedish", "<math><mi>\\</mi></math>", "⠘⠌")?;
+    test_braille("Swedish", "<math><mi>^</mi></math>", "⠘⠖")?;
+    test_braille("Swedish", "<math><mi>`</mi></math>", "⠘⠢")?;
+    test_braille("Swedish", "<math><mi>´</mi></math>", "⠘⠔")?;
+    test_braille("Swedish", "<math><mi>♀</mi></math>", "⠘⠦⠓⠕⠝⠁⠘⠴")?;
+    test_braille("Swedish", "<math><mi>♂</mi></math>", "⠘⠦⠓⠁⠝⠑⠘⠴")?;
+    return Ok(());
+}
+
+/// Symbols used in text ("Svenska skrivregler för punktskrift" 2.1, 2.4, 2.6, and 2.7)
+#[test]
+fn text_symbols() -> Result<()> {
+    test_braille("Swedish", "<math><mi>§</mi></math>", "⠬")?;
+    test_braille("Swedish", "<math><mi>†</mi></math>", "⠘⠲")?;
+    test_braille("Swedish", "<math><mi>&amp;</mi></math>", "⠯")?;
+    test_braille("Swedish", "<math><mi>?</mi></math>", "⠢")?;
+    test_braille("Swedish", "<math><mi>©</mi></math>", "⠦⠉⠴")?;
+    test_braille("Swedish", "<math><mi>®</mi></math>", "⠦⠗⠴")?;
+    test_braille("Swedish", "<math><mi>™</mi></math>", "⠦⠞⠍⠴")?;
+    test_braille("Swedish", "<math><mi>•</mi></math>", "⠿")?;
+    return Ok(());
+}
+
+/// Double-struck and Fraktur letters and digits are treated as regular letters and digits for now.
+#[test]
+fn double_struck_and_fraktur() -> Result<()> {
+    test_braille("Swedish", "<math><mi>ℕ</mi></math>", "⠠⠝")?;
+    test_braille("Swedish", "<math><mi>ℝ</mi></math>", "⠠⠗")?;
+    test_braille("Swedish", "<math><mi>𝔸</mi></math>", "⠠⠁")?;
+    test_braille("Swedish", "<math><mi>𝕒</mi></math>", "⠁")?;
+    test_braille("Swedish", "<math><mn>𝟙</mn></math>", "⠼⠁")?;
+    test_braille("Swedish", "<math><mi>𝔄</mi></math>", "⠠⠁")?;
+    test_braille("Swedish", "<math><mi>𝔞</mi></math>", "⠁")?;
+    test_braille("Swedish", "<math><mi>ℭ</mi></math>", "⠠⠉")?;
+    return Ok(());
+}
+
+/// '÷' is treated the same as '/'.
+#[test]
+fn division_sign() -> Result<()> {
+    test_braille("Swedish", "<math><mn>7</mn><mo>/</mo><mn>8</mn></math>", "⠼⠛⠌⠼⠓")?;
+    test_braille("Swedish", "<math><mn>7</mn><mo>÷</mo><mn>8</mn></math>", "⠼⠛⠌⠼⠓")?;
+    return Ok(());
+}
