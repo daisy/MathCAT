@@ -1,0 +1,654 @@
+---
+# Translated from English (en/SharedRules/elem-math.yaml). The 't:' translations need to be checked by a French speaker.
+# Elementary math (mstack, mlongdiv, etc.) — converted from MathPlayer elementary-math-base.tdl + en/elementary-math.tdl
+#
+# Saying the column: use the phrases in definitions.yaml so that a translation can put the words in any order. For example,
+#   - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($Column)"}]}   (in the tens column)
+#   - phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}                      (in column 3)
+
+# --- repeating decimals ---
+
+- name: repeating-decimal-msline-over-mn
+  tag: mstack
+  match:
+  - "count(*)=2 and *[1][self::m:msline] and *[2][self::m:msrow] and"
+  - "count(*[2]/*)=count(*[2]/m:mn) and number(*[1]/@length) > 0 and number(*[1]/@length) < count(*[2]/m:mn)"
+  variables:
+  - LineLength: "number(*[1]/@length)"
+  - DigitCount: "count(*[2]/m:mn)"
+  - NonRepeatEnd: "$DigitCount - $LineLength"
+  replace:
+  - bookmark: "@id"
+  - t: "le nombre décimal périodique"
+  - pause: 200
+  - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
+  - pause: 100
+  - test:
+      if: "$LineLength=1"
+      then: [t: "suivi de la période"]
+      else: [t: "suivi de la période"]
+  - pause: 100
+  - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
+  - pause: 100
+  - bookmark: "@id"
+  - pause: 400
+
+- name: repeating-decimal-msline-over-mn-reversed
+  tag: mstack
+  match:
+  - "count(*)=2 and *[2][self::m:msline] and *[1][self::m:msrow] and"
+  - "count(*[1]/*)=count(*[1]/m:mn) and number(*[2]/@length) > 0 and number(*[2]/@length) < count(*[1]/m:mn)"
+  variables:
+  - LineLength: "number(*[2]/@length)"
+  - DigitCount: "count(*[1]/m:mn)"
+  - NonRepeatEnd: "$DigitCount - $LineLength"
+  replace:
+  - bookmark: "@id"
+  - t: "le nombre décimal périodique"
+  - pause: 200
+  - x: "*[1]/m:mn[position() <= $NonRepeatEnd]"
+  - pause: 100
+  - test:
+      if: "$LineLength=1"
+      then: [t: "suivi de la période"]
+      else: [t: "suivi de la période"]
+  - pause: 100
+  - x: "*[1]/m:mn[position() > $NonRepeatEnd]"
+  - pause: 100
+  - bookmark: "@id"
+  - pause: 200
+
+- name: repeating-decimal-dots-over-mn
+  tag: mstack
+  match:
+  - "count(*)=2 and *[2][self::m:msrow] and count(*[2]/m:mn)>0 and"
+  - "*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.'])"
+  variables:
+  - DotCount: "count(*[1]/*)"
+  - DigitCount: "count(*[2]/m:mn)"
+  - NonRepeatEnd: "$DigitCount - $DotCount"
+  replace:
+  - bookmark: "@id"
+  - t: "le nombre décimal périodique"
+  - pause: 200
+  - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
+  - pause: 100
+  - t: "suivi de la période"
+  - pause: 100
+  - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
+  - pause: 100
+  - bookmark: "@id"
+  - pause: 200
+
+# --- mstack ---
+
+- name: mstack-default
+  tag: mstack
+  match: "."
+  replace:
+  - with:
+      variables: [MStackChildCount: "0"]  # the inserted code needs to know where the insertion is ('.' == mstack)
+      replace:
+      - bookmark: "@id"
+      - test:
+        - if: "@stackalign='center' or @data-stackalign='center'"
+          then: [t: "centré"]
+        - else_if: "@stackalign='left' or @data-stackalign='left'"
+          then: [t: "aligné à gauche"]
+      - test:
+        - if: "@data-operator='+'"
+          then:
+          - t: "addition posée"
+          - pause: long
+        - else_if: "@data-operator='-' or @data-operator='−'"
+          then:
+          - t: "soustraction posée"
+          - pause: long
+        - else_if: "@data-operator='×'"
+          then:
+          - t: "multiplication posée"
+          - pause: long
+          else: [t: "lignes de nombres"]
+      - insert:
+          nodes: "*"
+          replace:
+          - set_variables: [MStackChildCount: "$MStackChildCount + 1"]
+          - with:
+              variables: [Operator: "@data-operator", Child: "*[$MStackChildCount]"]
+              replace:
+              # speak the operator if before the the first msline,
+              # but not after it or directly before it (1+2+3 equals ...)
+              # and not after a mscarries or a msline
+              # if it is a multiplication problem, then the second chunk will be addition, but it won't be marked as such
+              - test:
+                  if: "$Operator and $Child[self::m:msrow] and
+                       (
+                         (
+                           $Child/following-sibling::*[following-sibling::m:msline] and
+                           not($Child/following-sibling::*[1][self::m:msline])
+                         )
+                         or
+                         not(child::m:msline)
+                       )"
+                  
+                  then:
+                  - pause: short
+                  - test:
+                      if: "$Child/preceding-sibling::*[self::m:msline]"
+                      then: [x: "'+'"]   # second chunk of multiplication problem
+                      else: [x: "$Operator"]
+                  - pause: short
+     
+
+  - pause: 500
+  - bookmark: "@id"
+  - test:
+      if: "@data-operator=' ' or not(@data-operator)"
+      then: [t: "fin des nombres"]
+      else: [t: "fin de l'opération"]
+  - pause: 200
+
+# --- mlongdiv ---
+
+- name: mlongdiv-simple
+  tag: mlongdiv
+  match: "count(*)=3"
+  replace:
+  - bookmark: "@id"
+  - t: "division posée"
+  - x: "*[3]"
+  - t: "divisé par"
+  - x: "*[1]"
+  - test:
+      if: "name(*[2])!='none'"
+      then: [t: "égale"]
+  - x: "*[2]"
+  - pause: 100
+  - bookmark: "@id"
+  - t: "fin de la division posée"
+  - pause: 200
+
+- name: mlongdiv-full
+  tag: mlongdiv
+  match: "."
+  replace:
+  - bookmark: "@id"
+  # FIX: think about this as to whether this makes sense
+  - test:
+      if: "count(*) <= 10"
+      then:
+      - t: "division posée"
+      - pause: 100
+  - x: "*[3]"
+  - pause: 100
+  - t: "divisé par"
+  - x: "*[1]"
+  - pause: 100
+  - test:
+      if: "name(*[2])!='none'"
+      then: [t: "égale"]
+  - pause: 100
+  - x: "*[2]"
+  - pause: 600
+  - t: "voici les étapes"
+  - pause: 300
+  - with:
+      # the steps are explained when reading the whole long division, but not when navigating to one of its rows (it is spoken like an mstack row)
+      variables: [IsReadingLongDivSteps: "not(.//*[@id = $NavNodeId])"]
+      replace: [x: "*[position()>3]"]
+  - bookmark: "@id"
+  - pause: 200
+  - t: "fin de la division posée"
+  - pause: 200
+
+- name: msgroup-normalized-away
+  tag: msgroup
+  match: "."
+  replace: []
+
+# --- mn in elementary math ---
+
+# Digits that are part of a row. The row is spoken as a sequence of numbers: the cell is the last digit of the number.
+# Normally, there is just one number and it ends in the ones column or has a decimal point.
+# Otherwise (there are blank cells in or after the number, or the row is shifted), the column of the number's last digit is needed.
+- name: elem-math-digits-of-row
+  tag: mn
+  match: "$IsReadingElemMathRow and parent::m:msrow"
+  variables:
+  - Digits: "translate(string(@data-number), ../@data-decimalpoint, $DecimalSeparators)"
+  # the column is only spoken if it is a place value
+  - Column: "IfThenElse(ancestor::*[@data-not-place-value], '', string(@data-digit-col))"
+  # false if the row is shifted
+  - HasDecimalPoint: "contains(string(@data-number), ../@data-decimalpoint) and boolean(../m:mn[.=../@data-decimalpoint and @data-digit-col='-1'])"
+  - IsOnlyNumber: "count(../m:mn[not(following-sibling::*[1][self::m:mn])])=1"
+  replace:
+  - test:
+    - if: "$Column = '' or $HasDecimalPoint or ($IsOnlyNumber and $Column = '0' and not(contains(string(@data-number), ../@data-decimalpoint)))"
+      then: [x: "$Digits"]
+    - else_if: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "$Digits", lookup: {map: "ColumnsPlace", key: "$Column"}]}]
+    - else:
+      - phrase: {key: "DigitInColumnNumber", slots: [x: "$Digits", x: "count(preceding-sibling::*)+1"]}
+  - test:
+      if: "following-sibling::m:mn"
+      then: [pause: short]
+
+- name: elem-math-mn-decimal
+  tag: mn
+  match: "$DecPt!='' and contains(., $DecPt) and string-length(.) - string-length(translate(., $DecPt, '')) = 1 and 
+          ($DecPt != $DecimalSeparators or $DecPt = ',') and
+          parent::*[self::m:mlongdiv] and count(preceding-sibling::*) < 2"
+  variables:
+  - DecPt: "IfThenElse(parent::m:msrow/@data-decimalpoint, parent::m:msrow/@data-decimalpoint, IfThenElse(parent::m:mscarries/@data-decimalpoint, parent::m:mscarries/@data-decimalpoint, IfThenElse(ancestor::m:mstack/@data-decimalpoint, ancestor::m:mstack/@data-decimalpoint, ancestor::m:mlongdiv/@data-decimalpoint)))"
+  - DecSep: "$DecPt"
+  replace:
+  - bookmark: "@id"
+  - x: "concat(translate(translate(substring-before(., $DecSep), ',', ' '), '\u00A0\u202F', ' '), $DecimalSeparators, translate(translate(substring-after(., $DecSep), ',', ' '), '\u00A0\u202F', ' '))"
+
+# The divisor of a long division and its result when that is beside the stack (these aren't split into cells).
+# (Every other number of elementary math is split into one-digit cells, so its block separators are cells of their own.)
+- name: elem-math-mn-elem-default
+  tag: mn
+  match: "parent::*[self::m:mlongdiv] and count(preceding-sibling::*) < 2"
+  replace:
+  - bookmark: "@id"
+  - x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"
+
+- name: elem-math-repeating-decimal-mn
+  tag: mn
+  match: "@data-repeating-decimal-digit='true'"
+  variables:
+  - DecPt: "IfThenElse(parent::m:msrow/@data-decimalpoint, parent::m:msrow/@data-decimalpoint, IfThenElse(ancestor::m:mstack/@data-decimalpoint, ancestor::m:mstack/@data-decimalpoint, '.'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: ".='.' and $DecPt='.'"
+      then: [t: "point"]
+    - else_if: ".=',' and $DecPt=','"
+      then: [t: "virgule"]
+    - else_if: ".=' '"
+      then: [t: "espace"]
+    - else: [x: "translate(., $BlockSeparators, '')"]
+
+- name: elem-math-mn-in-mscarries
+  tag: mn
+  match: "parent::*[self::m:mscarries] and not(IsBlank(.))"
+  variables:
+  - Crossout: "../@crossout and ../@crossout!='none'"
+  replace:
+  - test:
+    - if: "$Crossout"
+      then: [t: "barré et retenue"]
+      else: [t: "retenue"]
+  - x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"
+  - test:
+      if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
+      then:
+      - test:
+          if: "ancestor::*[@data-not-place-value]"
+          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+      # a short pause before what comes next: another carry, or the rows the carries are over
+      - test:
+          if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose] or
+               ((../@position or ../@data-position) and . != ../m:mn[last()]) or
+               ../following-sibling::*[self::m:mn or self::m:msrow]"
+          then: [pause: 200]
+
+# The steps are only explained when the whole long division is read. A row that is navigated to is spoken like a row of mstack.
+- name: msrow-longdiv-step-ab
+  tag: msrow
+  match:
+  - "$IsReadingLongDivSteps and parent::*[self::m:mlongdiv] and count(preceding-sibling::*) >= 3 and"
+  - "(count(preceding-sibling::*) - 3) - 3 * floor((count(preceding-sibling::*) - 3) div 3) = 0"
+  variables:
+  # the column of the last digit (same as the row's position unless there are blank cells after the last digit)
+  - RowPos: "IfThenElse(m:mn[last()]/@data-digit-col and not(contains(string(@data-row-digits), @data-decimalpoint)),
+                number(m:mn[last()]/@data-digit-col), number(@data-position))"
+  - PrevRowPos: "IfThenElse(preceding-sibling::*[1]/m:mn[last()]/@data-digit-col and not(contains(string(preceding-sibling::*[1]/@data-row-digits), preceding-sibling::*[1]/@data-decimalpoint)),
+                number(preceding-sibling::*[1]/m:mn[last()]/@data-digit-col), number(preceding-sibling::*[1]/@data-position))"
+  - DecimalPoint: "ancestor::m:mlongdiv/@data-decimalpoint"
+  - ResultText: "../*[2]"
+  - DigitPos: "IfThenElse($DecimalPoint!='' and contains($ResultText, $DecimalPoint),
+                  string-length(substring-before($ResultText, $DecimalPoint)) + 1 - $RowPos - 1,
+                  IfThenElse(contains($ResultText, '.'), string-length(substring-before($ResultText, '.')) + 1 - $RowPos - 1, string-length($ResultText) - $RowPos))"
+  replace:
+  - x: "../*[1]"
+  - t: "fois"
+  - pause: 100
+  - x: "substring($ResultText, $DigitPos, 1)"
+  - test:
+      if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
+      then:
+      - test:
+          if: "ancestor::*[@data-not-place-value]"
+          then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+  - t: "égale"
+  - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
+  - test:
+    - if: "ancestor::*[@data-not-place-value]"
+      then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "$RowPos=0"
+      then: []
+    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
+      then:
+      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}
+  - pause: 800
+  - x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
+  - test:
+    - if: "ancestor::*[@data-not-place-value] and preceding-sibling::*[1][self::m:msrow]"
+      then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*[1]/m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "preceding-sibling::*[1][self::m:mn]"
+      then:
+      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "'0'"}]}
+    - else_if: "DefinitionValue(string($PrevRowPos), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
+      then:
+      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($PrevRowPos)"}]}
+  - pause: 100
+  - t: "moins"
+  - pause: 100
+  - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
+  - test:
+      if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
+      then:
+      - test:
+          if: "ancestor::*[@data-not-place-value]"
+          then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+
+- name: msrow-longdiv-step-c
+  tag: msrow
+  match:
+  - "$IsReadingLongDivSteps and parent::*[self::m:mlongdiv] and count(preceding-sibling::*) >= 3 and"
+  - "(count(preceding-sibling::*) - 3) - 3 * floor((count(preceding-sibling::*) - 3) div 3) = 2"
+  variables:
+  - RowIndex: "count(preceding-sibling::*)"
+  - LinePos: "IfThenElse(preceding-sibling::*[2]/m:mn[last()]/@data-digit-col and not(contains(string(preceding-sibling::*[2]/@data-row-digits), preceding-sibling::*[2]/@data-decimalpoint)),
+                number(preceding-sibling::*[2]/m:mn[last()]/@data-digit-col), number(preceding-sibling::*[2]/@data-position))"
+  - HasMore: "$RowIndex < count(../*) - 1"
+  replace:
+  - x: "substring(string(@data-row-digits), 1, 1)"
+  - test:
+      if: "DefinitionValue(string($LinePos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
+      then:
+      - test:
+          if: "ancestor::*[@data-not-place-value]"
+          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*[2]/m:mn[last()]/preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($LinePos)"}]}]
+  - test:
+      if: "$HasMore"
+      then:
+      - pause: 1000
+      - t: "étape suivante :"
+
+- name: msrow-longdiv-dividend
+  tag: msrow
+  match: "parent::*[self::m:mlongdiv] and count(preceding-sibling::*) = 2"
+  replace:
+  - test:
+      if: "m:mn"
+      then:
+      - with:
+          variables: [IsReadingElemMathRow: "true()"]
+          replace: [x: "m:mn[not(following-sibling::*[1][self::m:mn])]"]
+
+- name: msline-longdiv
+  tag: msline
+  match: "$IsReadingLongDivSteps and parent::*[self::m:mlongdiv]"
+  replace:
+  - t: "égale"
+
+# --- msrow / msline (general) ---
+
+- name: msrow-stack-before-msline
+  tag: msrow
+  match:
+  - "ancestor::m:mstack or ancestor::m:mlongdiv"
+  replace:
+  - test:
+      if: "m:mn"
+      then:
+      - with:
+          variables: [IsReadingElemMathRow: "true()"]
+          replace: [x: "m:mn[not(following-sibling::*[1][self::m:mn])]"]
+  # - test:
+  #     # speak the operator if before the the first msline, but not after it or directly before it (1+2+3 equals ...)
+  #     # if it is a multiplication problem, then the second chunk will be addition, but it won't be marked as such
+  #     if: "$Operator and following-sibling::*[following-sibling::m:msline] and not(following-sibling::*[1][self::m:msline])"
+  #     then:
+  #     - pause: short
+  #     - test:
+  #         if: "preceding-sibling::*[self::m:msline]"
+  #         then: [x: "'+'"]   # second chunk of multiplication problem
+  #         else: [x: "$Operator"]
+  #     - pause: short
+
+- name: msline-default-zero
+  tag: msline
+  match: "number(IfThenElse(@data-position, @data-position, IfThenElse(@position, @position, 0)))=0"
+  replace:
+  - test:
+    - if: "not(following-sibling::*) and preceding-sibling::*[1][self::m:msrow][*[self::m:none]]"
+      then: [pause: long]
+    - else: [pause: 200]
+  - t: "égale"
+  - test:
+      if: "following-sibling::*[1][self::m:mscarries]"
+      then: [pause: 200]
+      else: [pause: long]
+
+- name: msline-default-shifted
+  tag: msline
+  match: "."
+  variables:
+  - RowPos: "number(IfThenElse(@data-position, @data-position, IfThenElse(@position, @position, 0)))"
+  replace:
+  - pause: 200
+  - test:
+    - if: "$RowPos > 0"
+      then:
+      - t: "ligne décalée vers la gauche de"
+      - x: "$RowPos"
+      - test:
+          if: "$RowPos=1"
+          then: [t: "chiffre"]
+          else: [t: "chiffres"]
+    - else:
+      - t: "ligne décalée vers la droite de"
+      - x: "-$RowPos"
+      - test:
+          if: "-$RowPos=1"
+          then: [t: "chiffre"]
+          else: [t: "chiffres"]
+  - pause: 100
+
+# --- carries ---
+
+- name: elem-math-none-in-msrow
+  tag: none
+  match: "parent::m:msrow and (ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace: []
+
+- name: elem-math-empty-mrow
+  tag: mrow
+  match: "not(*) and (ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace: []
+
+- name: elem-math-empty-msrow
+  tag: msrow
+  match: "not(*) and (ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace: []
+
+- name: menclose-in-mscarries
+  tag: menclose
+  match: "parent::*[self::m:mscarries] and m:mn"
+  replace:
+  - t: "retenue"
+  - x: "m:mn"
+  - test:
+      if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
+      then:
+      - test:
+          if: "ancestor::*[@data-not-place-value]"
+          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+      - test:
+          if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
+          then: [pause: 200]
+
+- name: none-in-mscarries
+  tag: none
+  match:
+  - "parent::*[self::m:mscarries] and not(@data-changed='added') and"
+  - "following-sibling::* and ../@crossout and ../@crossout!='none'"
+  replace:
+  - t: "barré"
+  - test:
+      if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
+      then:
+      - test:
+          if: "ancestor::*[@data-not-place-value]"
+          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+      - test:
+          if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
+          then: [pause: 200]
+
+- name: none-in-mscarries-silent
+  tag: none
+  match: "parent::*[self::m:mscarries]"
+  replace: []
+
+- name: mscarry-empty-none
+  tag: mscarry
+  match: "parent::*[self::m:mscarries] and @crossout='none' and *[self::m:none]"
+  replace: []
+
+- name: blank-cell-in-mscarries
+  tag: [mscarry, menclose, mn, mtext]
+  match: "parent::*[self::m:mscarries] and IsBlank(.)"
+  variables:
+  - Column: "IfThenElse(@data-digit-col, number(@data-digit-col), count(../m:*) - 1 + number(IfThenElse(../@data-position, ../@data-position, 0)) - count(preceding-sibling::*))"
+  - Crossout: "IfThenElse(boolean(@crossout), @crossout!='none', boolean(../@crossout) and ../@crossout!='none')"
+  replace:
+  - test:
+      if: "$Crossout"
+      then:
+      - t: "barré"
+      - test:
+          if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
+          then:
+          - test:
+              if: "ancestor::*[@data-not-place-value]"
+              then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+              else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($Column)"}]}]
+          - test:
+              if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
+              then: [pause: 200]
+
+- name: mscarry-in-mscarries
+  tag: mscarry
+  match: "parent::*[self::m:mscarries]"
+  variables:
+  - Column: "IfThenElse(@data-digit-col, number(@data-digit-col), count(../m:*) - 1 + number(IfThenElse(../@data-position, ../@data-position, 0)) - count(preceding-sibling::*))"
+  - Crossout: "IfThenElse(boolean(@crossout), @crossout!='none', boolean(../@crossout) and ../@crossout!='none')"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "$Crossout"
+      then: [t: "barré et retenue"]
+      else: [t: "retenue"]
+  - x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')"
+  - test:
+      if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
+      then:
+      - test:
+          if: "ancestor::*[@data-not-place-value]"
+          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($Column)"}]}]
+      - test:
+          if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
+          then: [pause: 200]
+
+- name: none-in-mscarry
+  tag: none
+  match: "parent::*[self::m:mscarry]"
+  variables:
+  - Crossout: "((../@crossout and ../@crossout!='none') or (../../@crossout and ../../@crossout!='none')) and not(../@crossout='none')"
+  replace:
+  - test:
+      if: "$Crossout"
+      then:
+      - t: "barré"
+      - test:
+          if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and ../@data-digit-col)"
+          then:
+          - test:
+              if: "ancestor::*[@data-not-place-value]"
+              then: [phrase: {key: "InColumnNumber", slots: [x: "count(../preceding-sibling::*)+1"]}]
+              else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+
+- name: mscarry-content
+  tag: mscarry
+  match: "."
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "IfThenElse(boolean(@crossout), @crossout!='none', boolean(../@crossout) and ../@crossout!='none')"
+      then: [t: "barré et retenue"]
+      else: [t: "retenue"]
+  - x: "*"
+
+# A row of carries. The pause after it is long:
+# - before another row of carries in a subtraction or a multiplication (in a multiplication, "next row" is said too);
+# - in an addition or a subtraction, when the last carry is a blank (data-elem-carry-terminator), unless it is an mscarry;
+# - in a multiplication, when no rows come after it (that is the end of the problem).
+# Otherwise, the pause is short.
+- name: mscarries-default
+  tag: mscarries
+  match: "."
+  variables:
+  - Operator: "ancestor::m:mstack/@data-operator"
+  - IsSubtraction: "$Operator='-' or $Operator='−'"
+  - IsMultiplication: "$Operator='×'"
+  - IsBeforeCarries: "boolean(following-sibling::*[1][self::m:mscarries])"
+  replace:
+  - x: "*"
+  - test:
+    - if: "$IsBeforeCarries and ($IsSubtraction or $IsMultiplication)"
+      then:
+      # "next row" separates two rows of carries when the problem is read; it isn't said when navigation speaks just this row
+      - test:
+          if: "$IsMultiplication and string(@id) != $NavNodeId"
+          then: [t: "ligne suivante"]
+      - pause: long
+    - else_if: "@data-elem-carry-terminator='mscarry'"
+      then: [pause: 200]
+    - else_if: "(@data-elem-carry-terminator='none' and ($IsSubtraction or $Operator='+')) or
+                ($IsMultiplication and not(following-sibling::*[self::m:mn or self::m:msrow]))"
+      then: [pause: long]
+      else: [pause: 200]
+
+# --- per-digit mn in multi-column msrow ---
+
+- name: elem-math-mn-digit
+  tag: mn
+  match: "parent::m:msrow and (ancestor::m:mstack or ancestor::m:mlongdiv) and @data-digit-col"
+  variables:
+  - DecimalPoint: "parent::m:msrow/@data-decimalpoint"
+  replace:
+  - bookmark: "@id"
+  # a digit can be crossed out by the carry above it (data-crossout)
+  - test:
+      if: "@data-crossout"
+      then: [t: "barré"]
+  # a cell is one character: a digit, the decimal point, or a block separator (e.g., the comma in 2,327)
+  - test:
+    - if: ". = $DecimalPoint"
+      then: [x: "string(.)"]
+    - else_if: ". = ','"
+      then: [t: "virgule"]
+    - else_if: ". = '.'"
+      then: [t: "point"]
+      else: [x: "string(.)"]

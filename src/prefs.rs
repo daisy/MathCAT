@@ -854,7 +854,7 @@ impl TempRulesDir {
         for subdir in ["Languages/en", "Languages/zz", "Intent", "Braille/Nemeth"] {
             copy_dir_all(&from.join(subdir), &dir.path().join(subdir));
         }
-        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
+        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Languages/navigate.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
             std::fs::copy(from.join(file), dir.path().join(file)).unwrap();
         }
         return TempRulesDir { dir };

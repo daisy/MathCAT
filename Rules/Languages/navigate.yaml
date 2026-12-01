@@ -26,8 +26,9 @@
 # also says tests "$NavVerbosity != 'Terse'".
 #
 # WORDS
-# There are almost no literal spoken strings in this file. They live in "Phrases" (and "PartNames", "ColumnsPlace", etc.)
-# in definitions.yaml, so a translation only needs to translate those maps. For example:
+# This file is shared by all languages (a language directory with its own navigate.yaml, such as zz, uses that instead).
+# There are no literal spoken strings in this file. They live in "Phrases" (and "PartNames", "ColumnsPlace", etc.)
+# in each language's definitions.yaml, so a translation only needs to translate those maps. For example:
 # - phrase: "NotInTable"                     -- speaks the phrase whose key is "NotInTable"
 # - phrase: {key: "Row", slots: [x: "2"]}    -- speaks the phrase whose key is "Row" with {1} replaced by the first slot
 #   Slots are either a replacement such as "x: ..." or a word from definitions.yaml such as

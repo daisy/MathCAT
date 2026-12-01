@@ -146,9 +146,42 @@ mod tests {
 
     #[cfg(not(feature = "include-zip"))]
     fn load_english_definitions() {
+        load_definitions("en");
+    }
+
+    #[cfg(not(feature = "include-zip"))]
+    fn load_definitions(language: &str) {
         crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
-        crate::interface::set_preference("Language", "en").unwrap();
+        crate::interface::set_preference("Language", language).unwrap();
         crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+    }
+
+    /// The languages whose navigation uses the shared navigate.yaml (Rules/Languages/navigate.yaml): the language
+    /// directories (and their regional subdirectories) that have a definitions.yaml but not a navigate.yaml of their own.
+    #[cfg(not(feature = "include-zip"))]
+    fn shared_navigation_languages() -> Vec<String> {
+        let languages_dir = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages");
+        let mut languages = vec![];
+        for entry in std::fs::read_dir(&languages_dir).unwrap() {
+            let dir = entry.unwrap().path();
+            let name = dir.file_name().unwrap().to_string_lossy().to_string();
+            if !dir.is_dir() || dir.join("navigate.yaml").exists() {
+                continue;       // a regional subdirectory uses the navigate.yaml of its language (e.g., zz-aa)
+            }
+            let mut dirs = vec![(dir.clone(), name.clone())];
+            for sub_entry in std::fs::read_dir(&dir).unwrap() {
+                let sub_dir = sub_entry.unwrap().path();
+                if sub_dir.is_dir() && sub_dir.file_name().unwrap() != "SharedRules" {
+                    dirs.push((sub_dir.clone(), format!("{}-{}", name, sub_dir.file_name().unwrap().to_string_lossy())));
+                }
+            }
+            for (dir, language) in dirs {
+                if dir.join("definitions.yaml").exists() && !dir.join("navigate.yaml").exists() {
+                    languages.push(language);
+                }
+            }
+        }
+        return languages;
     }
 
     /// Call `visit(key, value)` for every key/value pair in `yaml`
@@ -166,32 +199,56 @@ mod tests {
         }
     }
 
-    /// The words for English navigation should all be in definitions.yaml, and each phrase that navigate.yaml uses should be there.
+    /// The words for navigation should all be in definitions.yaml: the shared navigate.yaml has no words in it.
+    /// For each language that uses it, each phrase that navigate.yaml uses should be in that language's definitions.yaml
+    /// and use the same slots. So should each phrase that English has (a phrase can be used with a computed key).
     #[test]
     #[cfg(not(feature = "include-zip"))]
     fn navigation_phrases_exist() {
-        load_english_definitions();
-        let path = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages/en/navigate.yaml");
+        let path = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages/navigate.yaml");
         // read it the way the rules are read: when the rules are zipped, another test may be unzipping them at the same time
         let contents = crate::shim_filesystem::read_to_string_shim(&path).unwrap();
         let rules = yaml_rust::YamlLoader::load_from_str(&contents).unwrap();
-        let mut n_phrases = 0;
-        visit_pairs(&rules[0], &mut |key, value| {
-            assert!(!["t", "T", "ct", "CT", "tc", "TC", "ot", "OT"].contains(&key),
-                    "'{}: {:?}' in navigate.yaml should be a phrase in definitions.yaml", key, value);
-            if key != "phrase" {
-                return;
+        load_english_definitions();
+        let english_phrases = english_phrases();
+        let languages = shared_navigation_languages();
+        assert!(languages.len() > 10, "only found {languages:?}");
+        for language in &languages {
+            load_definitions(language);
+            let mut n_phrases = 0;
+            visit_pairs(&rules[0], &mut |key, value| {
+                assert!(!["t", "T", "ct", "CT", "tc", "TC", "ot", "OT"].contains(&key),
+                        "'{}: {:?}' in navigate.yaml should be a phrase in definitions.yaml", key, value);
+                if key != "phrase" {
+                    return;
+                }
+                n_phrases += 1;
+                let Some(phrase_key) = value.as_str().or_else(|| value["key"].as_str()) else {
+                    return;     // computed key
+                };
+                let phrase = find_phrase(phrase_key)
+                    .unwrap_or_else(|| panic!("no phrase '{phrase_key}' in {language}/definitions.yaml"));
+                let n_slots = value["slots"].as_vec().map_or(0, |slots| slots.len());
+                let expected = (1..=n_slots).collect::<Vec<usize>>();
+                assert_eq!(expected, slot_numbers(&phrase).unwrap(), "slots for phrase '{}: {}' in {}", phrase_key, phrase, language);
+            });
+            assert!(n_phrases > 50, "only found {n_phrases} phrases");
+            for (key, english) in &english_phrases {
+                let phrase = definition(PHRASES, key)
+                    .unwrap_or_else(|| panic!("no phrase '{key}' in {language}/definitions.yaml"));
+                assert_eq!(slot_numbers(english).unwrap(), slot_numbers(&phrase).unwrap(),
+                           "slots for phrase '{}: {}' in {}", key, phrase, language);
             }
-            n_phrases += 1;
-            let Some(phrase_key) = value.as_str().or_else(|| value["key"].as_str()) else {
-                return;     // computed key
-            };
-            let phrase = find_phrase(phrase_key).unwrap_or_else(|| panic!("no phrase '{phrase_key}' in definitions.yaml"));
-            let n_slots = value["slots"].as_vec().map_or(0, |slots| slots.len());
-            let expected = (1..=n_slots).collect::<Vec<usize>>();
-            assert_eq!(expected, slot_numbers(&phrase).unwrap(), "slots for phrase '{}: {}'", phrase_key, phrase);
+        }
+    }
+
+    #[cfg(not(feature = "include-zip"))]
+    fn english_phrases() -> Vec<(String, String)> {
+        return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+            let definitions = definitions.borrow();
+            let phrases = definitions.get_hashmap(PHRASES).unwrap();
+            return phrases.iter().map(|(key, value)| (key.clone(), value.clone())).collect();
         });
-        assert!(n_phrases > 50, "only found {n_phrases} phrases");
     }
 
     /// A more specific key is used if it exists, otherwise the part before the ':' is used.
