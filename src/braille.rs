@@ -2750,12 +2750,9 @@ fn swedish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Empty bases are ok if they follow whitespace
     static EMPTY_BASE: Lazy<Regex> = lazy_regex!(r"(^|[W𝐖w])E");
     // debug!("swedish_cleanup: start={}", raw_braille);
-    let result = typeface_to_word_mode(&raw_braille);
+    // Swedish has the Greek indicator before the capital indicator (math spec 2.2). This is also used for ∑ and ∏ (9.5).
+    let result = typeface_to_word_mode(&raw_braille.replace("CG", "GC"));
     let result = capitals_to_word_mode(&result);
-
-    let result = result.replace("CG", "⠘")
-                                    .replace("𝔹C", "⠩")
-                                    .replace("DC", "⠰");
 
     // debug!("   after typeface/caps={}", &result);
 
