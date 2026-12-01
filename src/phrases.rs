@@ -172,7 +172,8 @@ mod tests {
     fn navigation_phrases_exist() {
         load_english_definitions();
         let path = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages/en/navigate.yaml");
-        let contents = std::fs::read_to_string(path).unwrap();
+        // read it the way the rules are read: when the rules are zipped, another test may be unzipping them at the same time
+        let contents = crate::shim_filesystem::read_to_string_shim(&path).unwrap();
         let rules = yaml_rust::YamlLoader::load_from_str(&contents).unwrap();
         let mut n_phrases = 0;
         visit_pairs(&rules[0], &mut |key, value| {
