@@ -434,7 +434,7 @@
     "upper limit": "upper limit",           # phrase(the 'upper limit' of the integral is one)
     "under limit": "under limit",
     "divisor": "divisor",
-    "result": "quotient",                     # the result of a long division
+    "result": "result",                       # the result of a long division
     "dividend": "dividend",
   }
 
@@ -565,11 +565,11 @@
     "EqualsLine": "equals",                                     # the line above the answer
     # ... the parts of a long division are named instead of numbered
     "Divisor": "divisor",                                       # phrase(zoomed in to the 'divisor' of a long division problem)
-    "Quotient": "quotient",                                     # the result of a long division
+    "Result": "result",                                         # the result of a long division
     "Dividend": "dividend",
     # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
     "LongDivDividedBy": "divided by",                           # the ':' between the dividend and the divisor
-    "LongDivEquals": "equals",                                  # the '=' before the quotient
+    "LongDivEquals": "equals",                                  # the '=' before the result
 
     # ------ Modes of navigation -------
     "EnhancedMode": "enhanced mode",

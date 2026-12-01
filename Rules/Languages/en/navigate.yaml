@@ -59,7 +59,7 @@
 # Trigger variables:
 # - SayCommand / EdgePhrase / Move2D(+Child2D) -- see say-command, say-cannot-move, into-or-out-of-*
 # Synthetic NavCommand values (set NavCommand, then x: "." on the node to describe):
-# - SayElemMathRow      -- which row it is ("row 2", or "divisor" / "quotient" / "dividend" in mlongdiv)
+# - SayElemMathRow      -- which row it is ("row 2", or "divisor" / "result" / "dividend" in mlongdiv)
 # - SayElemMathCell     -- a cell ("3 in the tens column", a carry, …)
 # - SayBlankCell        -- a blank / missing carry cell ("nothing in the ones column", …)
 # - SayLineColumn       -- the column remembered in NavColumn while on an msline
@@ -95,7 +95,7 @@
 #   The stop node if at the left/right edge of that ancestor ("2D" is allowed); otherwise the original node.
 #   stopNodeName=="math" treats trailing punctuation as outside the math.
 # LongDivNeighbor(node, direction)
-#   For a child of mlongdiv (divisor, quotient, or a row), the child drawn next to it in 'direction': 'left',
+#   For a child of mlongdiv (divisor, result, or a row), the child drawn next to it in 'direction': 'left',
 #   'right', 'up', 'down', 'previous' or 'next' (reading order), 'line-start' or 'line-end' (of its line), or 'first'
 #   (the first part drawn). Which one that is depends upon the longdivstyle.
 # IsBlank(node) -- true if the text of node is only spaces (e.g., a blank cell of elementary math)
@@ -188,7 +188,7 @@
       else: [phrase: {xpath-key: "concat($Phrase, 'InColumnNumber')", slots: [x: "count(preceding-sibling::*)+1"]}]
 
 # Say which row of elementary math this is.
-# In mlongdiv, the divisor, the quotient (result), and the dividend are named. Their order in the MathML isn't the order they
+# In mlongdiv, the divisor, the result, and the dividend are named. Their order in the MathML isn't the order they
 # are drawn in (that depends upon the longdivstyle), so a number would be misleading. The rows under the dividend are
 # numbered from it: the dividend is row 1 of the stack, so the first row under it is row 2.
 - name: say-elem-math-row
@@ -202,13 +202,13 @@
     - else_if: "$RowIndex = 0"
       then: [phrase: "Divisor"]
     - else_if: "$RowIndex = 1"
-      then: [phrase: "Quotient"]
+      then: [phrase: "Result"]
     - else_if: "$RowIndex = 2"
       then: [phrase: "Dividend"]
       else: [phrase: {key: "Row", slots: [x: "$RowIndex - 1"]}]
 
 # A long division drawn on one line has symbols that aren't in the MathML between some of its parts (e.g., the "=" before the
-# quotient in ":right=right"). data-longdiv-separator is on the part just right of the symbol. Moving between those parts says
+# result in ":right=right"). data-longdiv-separator is on the part just right of the symbol. Moving between those parts says
 # the symbol. This is called on the part moved to, after moving left ($IsNext is false) or right; $From is the part moved from.
 - name: say-longdiv-separator
   tag: "!*"
@@ -223,7 +223,7 @@
           - phrase: {xpath-key: "IfThenElse($Separator = ':', 'LongDivDividedBy', 'LongDivEquals')"}
           - pause: medium
 
-# Land on a part of a long division (the divisor, the quotient, or a row) after moving left ($IsNext is false) or right to it.
+# Land on a part of a long division (the divisor, the result, or a row) after moving left ($IsNext is false) or right to it.
 # Say which part it is. For a row, land on the cell nearest to where the move came from, skipping the blanks that pad the row.
 - name: move-to-longdiv-part
   tag: "!*"
@@ -349,7 +349,7 @@
   match: "$Move2D != '' and $Move2D != 'out'"
   variables:
   - RowIndex: "count($Child2D/preceding-sibling::*)"
-  # in mlongdiv, the divisor, quotient (result), and dividend have names and the rows under the dividend are numbered from it
+  # in mlongdiv, the divisor, result, and dividend have names and the rows under the dividend are numbered from it
   - PartName: "IfThenElse(self::m:mlongdiv and $RowIndex < 3, GetNavigationPartName('mlongdiv', $RowIndex), '')"
   replace:
   - test:
@@ -532,7 +532,7 @@
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
       replace: [x: "."]
   - with:
-      # a long division starts with the first part as it is drawn (e.g., the quotient in the US style), not the divisor
+      # a long division starts with the first part as it is drawn (e.g., the result in the US style), not the divisor
       variables: [First: "IfThenElse(self::m:mlongdiv, LongDivNeighbor(*[1], 'first'), (*[1]))"]
       replace:
       - with:
@@ -893,10 +893,10 @@
                   then: [x: "*[last()]/*[last()]"]
                   else: [x: "*[last()]"]
 
-# In elementary math, a line is a row as it is drawn. In a long division, the divisor and the quotient can be drawn on the same
+# In elementary math, a line is a row as it is drawn. In a long division, the divisor and the result can be drawn on the same
 # line as a row (see LongDivNeighbor), so moving to the start or end of the line can go to one of them (and says its name).
 # In a row, the move goes to its first or last cell, skipping the blanks that pad the row, and says it as moving along the row does.
-# On a line (msline), the move goes to its first or last column. In the divisor, or in a quotient that is beside the stack
+# On a line (msline), the move goes to its first or last column. In the divisor, or in a result that is beside the stack
 # (these aren't split into cells), the move goes to its first or last character if a character is selected.
 - name: elem-math-move-to-line-start-or-end
   tag: "*"
@@ -1067,7 +1067,7 @@
 # Row-level moves: every child of mstack/mlongdiv is a row (msrow, mscarries, msline, and mlongdiv's divisor/result).
 # "*" is listed so this runs before the generic table/mn cell rules for whatever element the divisor/result are.
 # An mn with a non-zero offset is a digit inside the mn, so that is left to the cell rules.
-# In mlongdiv, what is above or below the divisor, the quotient, and the dividend depends upon the longdivstyle (see LongDivNeighbor).
+# In mlongdiv, what is above or below the divisor, the result, and the dividend depends upon the longdivstyle (see LongDivNeighbor).
 - name: elem-math-row-vertical
   tag: [msrow, mscarries, msline, mn, "*"]
   match:
@@ -1098,7 +1098,8 @@
           if: "$Sibling"
           then:
           - test:
-              if: "$NavVerbosity != 'Terse' and not(parent::m:mstack/@data-operator)"
+              # the divisor, the dividend, and the result of a long division are always named
+              if: "($NavVerbosity != 'Terse' or ($Sibling/parent::m:mlongdiv and count($Sibling/preceding-sibling::*) < 3)) and not(parent::m:mstack/@data-operator)"
               then:
               - with:
                   variables: [NavCommand: "'SayElemMathRow'"]
@@ -1230,8 +1231,8 @@
 # divisor is left of the dividend in the US style and right of it in "stackedrightright" (see LongDivNeighbor).
 #
 # With a whole part selected (not in character mode), the moves are in reading order: left to right on a line, then the next line.
-# Moving to or from the divisor or quotient says the name of what is moved to.
-# This only differs from moving in the MathML when the divisor or quotient is involved, so other rows are left to the other rules.
+# Moving to or from the divisor or result says the name of what is moved to.
+# This only differs from moving in the MathML when the divisor or result is involved, so other rows are left to the other rules.
 - name: elem-math-longdiv-part-horizontal
   tag: [mn, msrow, mscarries, "*"]
   variables:
@@ -1242,7 +1243,7 @@
   - "($NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext' or"
   - " $NavCommand='MovePrevious' or $NavCommand='ReadPrevious' or $NavCommand='DescribePrevious') and $NavMode != 'Character' and"
   - "parent::m:mlongdiv and not(self::m:mn and $NavNodeOffset > 0) and"
-  - "(count(preceding-sibling::*) < 2 or count($Target/preceding-sibling::*) < 2 or string($Target/@id) != string($Sibling/@id))"
+  - "(count(preceding-sibling::*) < 2 or count($Target/preceding-sibling::*) < 3 or string($Target/@id) != string($Sibling/@id))"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
@@ -1250,7 +1251,7 @@
   - test:
     - if: "not($Target)"
       then: [x: ".."]       # at the start or end of the long division, as it is drawn
-    - else_if: "count(preceding-sibling::*) < 2 or count($Target/preceding-sibling::*) < 2"
+    - else_if: "count(preceding-sibling::*) < 2 or count($Target/preceding-sibling::*) < 3"
       then:
       - with:
           variables: [NavCommand: "'SayLongDivSeparator'", From: "."]
@@ -1262,7 +1263,7 @@
       - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0"]
     - else: [set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0"]]
 
-# Moving off the end of a row of a long division goes to the divisor or quotient if it is drawn beside the row.
+# Moving off the end of a row of a long division goes to the divisor or result if it is drawn beside the row.
 # The blanks that pad the row are skipped (they are between the row's digits and what is beside it).
 - name: elem-math-longdiv-row-edge-horizontal
   tag: [mn, mo, none, "*"]
@@ -1285,17 +1286,18 @@
       variables: [NavCommand: "'MoveToLongDivPart'"]
       replace: [x: "$Target"]
 
-# Moving to the next or previous cell from the divisor or quotient of a long division goes to what is drawn beside it on the same line
-# (in character mode, so does moving left or right). If nothing is beside it, the cell moves are left to the other rules.
+# Moving to the next or previous cell from a whole part of a long division (e.g., from the dividend to the divisor beside it) goes
+# to what is drawn beside it on the same line (from the divisor or result in character mode, so does moving left or right).
+# If nothing is beside it, the cell moves are left to the other rules.
 - name: elem-math-longdiv-part-cell-horizontal
   tag: [mn, msrow, "*"]
   variables:
   - IsNext: "$NavCommand='MoveCellNext' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext'"
   - Target: "LongDivNeighbor(., IfThenElse($IsNext, 'right', 'left'))"
   match:
-  - "parent::m:mlongdiv and count(preceding-sibling::*) < 2 and"
+  - "parent::m:mlongdiv and"
   - "((($NavCommand='MoveCellPrevious' or $NavCommand='MoveCellNext') and $Target) or"
-  - " ($NavMode = 'Character' and ($NavCommand='MovePrevious' or $NavCommand='ReadPrevious' or $NavCommand='DescribePrevious' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext') and not(self::m:mn and $NavNodeOffset > 0)))"
+  - " (count(preceding-sibling::*) < 2 and $NavMode = 'Character' and ($NavCommand='MovePrevious' or $NavCommand='ReadPrevious' or $NavCommand='DescribePrevious' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext') and not(self::m:mn and $NavNodeOffset > 0)))"
   replace:
   - test:
       if: "$Target"
@@ -1461,7 +1463,8 @@
               variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
               replace: [x: "."]
           - test:
-              if: "$NavVerbosity != 'Terse' and ($Is2DArithmetic or not($OnLine or $ToLine))"
+              # the divisor, the dividend, and the result of a long division are always named
+              if: "($NavVerbosity != 'Terse' or ($TargetRow/parent::m:mlongdiv and count($TargetRow/preceding-sibling::*) < 3)) and ($Is2DArithmetic or not($OnLine or $ToLine))"
               then:
               - with:
                   variables: [NavCommand: "'SayElemMathRow'"]
@@ -1528,7 +1531,7 @@
               variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
               replace: [x: "."]
           - test:
-              if: "$NavVerbosity != 'Terse'"
+              if: "($NavVerbosity != 'Terse' or ($TargetRow/parent::m:mlongdiv and count($TargetRow/preceding-sibling::*) < 3))"
               then:
               - with:
                   variables: [NavCommand: "'SayElemMathRow'"]

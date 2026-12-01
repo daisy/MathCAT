@@ -2792,7 +2792,7 @@ mod tests {
 
     /// In mlongdiv, the divisor and the result are rows. The dividend is a digit-split msrow that keeps the mn's id, and so is
     /// the result when it is drawn on top of the stack (as it is here).
-    /// In this style, the divisor is beside the dividend (nothing is above or below it) and the quotient is above the dividend.
+    /// In this style, the divisor is beside the dividend (nothing is above or below it) and the result is above the dividend.
     #[test]
     fn elem_math_move_cell_mlongdiv_rows() -> Result<()> {
         let mathml_str = r#"<math id='m'><mlongdiv id='d' longdivstyle='lefttop'>
@@ -3035,17 +3035,17 @@ mod tests {
         return Ok(());
     }
 
-    /// The divisor, quotient, and dividend of a long division are named instead of numbered: their order in the MathML isn't
+    /// The divisor, result, and dividend of a long division are named instead of numbered: their order in the MathML isn't
     /// the order they are drawn in. The rows under the dividend are numbered from it (the dividend is row 1 of the stack).
-    /// Zooming in starts with the first part drawn (in this style, the quotient on top).
+    /// Zooming in starts with the first part drawn (in this style, the result on top).
     #[test]
     fn elem_math_longdiv_parts_are_named() -> Result<()> {
         let mathml_str = "<math id='m'><mrow id='mr'><mi id='x'>x</mi><mo id='eq'>=</mo>\
                 <mlongdiv id='d' longdivstyle='lefttop'><mn id='dv'>12</mn><mn id='q'>23</mn>\
                 <mn id='dd'>276</mn><msrow id='r1' position='1'><mo id='o1'>-</mo><mn id='x1'>24</mn><none id='n1'/></msrow><msline id='l1'/>\
             </mlongdiv></mrow></math>";
-        assert_eq!("zoom in; quotient, 23", elem_math_speech(mathml_str, "Enhanced", "d", 0, "ZoomIn", "q")?);
-        assert_eq!("move up; quotient; 23", elem_math_speech(mathml_str, "Enhanced", "dd", 0, "MoveCellUp", "q")?);
+        assert_eq!("zoom in; result, 23", elem_math_speech(mathml_str, "Enhanced", "d", 0, "ZoomIn", "q")?);
+        assert_eq!("move up; result; 23", elem_math_speech(mathml_str, "Enhanced", "dd", 0, "MoveCellUp", "q")?);
         assert_eq!("read current entry; dividend, tens column, 7", elem_math_speech(mathml_str, "Enhanced", "dd-2", 0, "ReadCellCurrent", "dd-2")?);
         assert_eq!("zoom out; dividend; 276", elem_math_speech(mathml_str, "Enhanced", "dd-2", 0, "ZoomOut", "dd")?);
         assert_eq!("zoom out; row 2; 24 in the tens column", elem_math_speech(mathml_str, "Enhanced", "x1-1", 0, "ZoomOut", "r1")?);
@@ -3070,15 +3070,15 @@ mod tests {
         return Ok(());
     }
 
-    /// In a long division, a line is a line as it is drawn: the divisor or the quotient can be at the start or end of a row's line, which
-    /// depends upon the longdivstyle. Moving to one of them says its name. In a quotient beside the stack (it isn't split into
+    /// In a long division, a line is a line as it is drawn: the divisor or the result can be at the start or end of a row's line, which
+    /// depends upon the longdivstyle. Moving to one of them says its name. In a result beside the stack (it isn't split into
     /// cells), the move from one of its characters goes to its first or last character.
     #[test]
     fn elem_math_longdiv_move_to_line_start_or_end() -> Result<()> {
         let mathml_str = longdiv_with_style("mediumstackedrightright");
         assert_eq!("move to end of line; divisor; 3", elem_math_speech(&mathml_str, "Enhanced", "dd-2", 0, "MoveLineEnd", "dv")?);
         assert_eq!("move to start of line; dividend; 1", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveLineStart", "dd-1")?);
-        assert_eq!("move to end of line; quotient; 435", elem_math_speech(&mathml_str, "Enhanced", "a-2", 0, "MoveLineEnd", "q")?);
+        assert_eq!("move to end of line; result; 435", elem_math_speech(&mathml_str, "Enhanced", "a-2", 0, "MoveLineEnd", "q")?);
         assert_eq!("move to start of line; row 2; 1", elem_math_speech(&mathml_str, "Enhanced", "q", 0, "MoveLineStart", "a-1")?);
         assert_eq!("move to end of line; 5", elem_math_speech(&mathml_str, "Character", "q", 2, "MoveLineEnd", "q")?);
         let mathml_str = longdiv_with_style("lefttop");
@@ -3086,26 +3086,26 @@ mod tests {
         assert_eq!("move to end of line; 5 in the ones column", elem_math_speech(&mathml_str, "Enhanced", "dd-2", 0, "MoveLineEnd", "dd-4")?);
         let mathml_str = longdiv_with_style(":right=right");
         assert_eq!("move to start of line; dividend; 1", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveLineStart", "dd-1")?);
-        assert_eq!("move to end of line; quotient; 435", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveLineEnd", "q")?);
+        assert_eq!("move to end of line; result; 435", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveLineEnd", "q")?);
         return Ok(());
     }
 
     /// Zooming into a long division starts with the first part as it is drawn (reading order), which depends upon the longdivstyle.
     #[test]
     fn elem_math_longdiv_zoom_in_starts_with_first_part() -> Result<()> {
-        assert_eq!("zoom in; quotient, 435", elem_math_speech(&longdiv_with_style("lefttop"), "Enhanced", "d", 0, "ZoomIn", "q")?);
+        assert_eq!("zoom in; result, 435", elem_math_speech(&longdiv_with_style("lefttop"), "Enhanced", "d", 0, "ZoomIn", "q")?);
         assert_eq!("zoom in; dividend, 1305", elem_math_speech(&longdiv_with_style("stackedrightright"), "Enhanced", "d", 0, "ZoomIn", "dd")?);
         assert_eq!("zoom in; divisor, 3", elem_math_speech(&longdiv_with_style("stackedleftleft"), "Enhanced", "d", 0, "ZoomIn", "dv")?);
         return Ok(());
     }
 
-    /// A quotient drawn on top of the stack is a row of the grid, so a comma in it is a cell in the same column as the
+    /// A result drawn on top of the stack is a row of the grid, so a comma in it is a cell in the same column as the
     /// dividend's comma, and its digits are in the same columns as the dividend's digits.
     #[test]
-    fn elem_math_longdiv_quotient_with_commas() -> Result<()> {
+    fn elem_math_longdiv_result_with_commas() -> Result<()> {
         let mathml_str = "<math id='m'><mlongdiv id='d' longdivstyle='lefttop'><mn id='dv'>2</mn><mn id='q'>1,305</mn><mn id='dd'>2,610</mn></mlongdiv></math>";
-        assert_eq!("move up; quotient; 1", elem_math_speech(mathml_str, "Enhanced", "dd-1", 0, "MoveCellUp", "q-1")?);
-        assert_eq!("move up; quotient; 0", elem_math_speech(mathml_str, "Enhanced", "dd-3", 0, "MoveCellUp", "q-3")?);
+        assert_eq!("move up; result; 1", elem_math_speech(mathml_str, "Enhanced", "dd-1", 0, "MoveCellUp", "q-1")?);
+        assert_eq!("move up; result; 0", elem_math_speech(mathml_str, "Enhanced", "dd-3", 0, "MoveCellUp", "q-3")?);
         assert_eq!("move down; dividend; comma", elem_math_speech(mathml_str, "Enhanced", "q-sep1", 0, "MoveCellDown", "dd-sep1")?);
         return Ok(());
     }
@@ -3119,7 +3119,7 @@ mod tests {
     }
 
     /// Moving left and right in a long division follows how it is drawn. In "mediumstackedrightright", the divisor is right of
-    /// the dividend and the quotient is right of the first row under the dividend. With a whole part selected, the moves are in
+    /// the dividend and the result is right of the first row under the dividend. With a whole part selected, the moves are in
     /// reading order (left to right, then the next line); from a digit, they go to what is beside the row. The blanks that pad a
     /// row aren't between it and what is beside it.
     #[test]
@@ -3127,18 +3127,18 @@ mod tests {
         let mathml_str = longdiv_with_style("mediumstackedrightright");
         assert_eq!("move right; divisor; 3", elem_math_speech(&mathml_str, "Enhanced", "dd", 0, "MoveNext", "dv")?);
         assert_eq!("move right; row 2; 12 in the hundreds column", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveNext", "a")?);
-        assert_eq!("move right; quotient; 435", elem_math_speech(&mathml_str, "Enhanced", "a", 0, "MoveNext", "q")?);
+        assert_eq!("move right; result; 435", elem_math_speech(&mathml_str, "Enhanced", "a", 0, "MoveNext", "q")?);
         assert_eq!("move left; row 2; 12 in the hundreds column", elem_math_speech(&mathml_str, "Enhanced", "q", 0, "MovePrevious", "a")?);
         assert_eq!("move right; divisor; 3", elem_math_speech(&mathml_str, "Character", "dd-4", 0, "MoveNext", "dv")?);
         assert_eq!("move left; dividend; 5", elem_math_speech(&mathml_str, "Character", "dv", 0, "MovePrevious", "dd-4")?);
         assert_eq!("cannot move right; no next column", elem_math_speech(&mathml_str, "Character", "dv", 0, "MoveNext", "dv")?);
-        assert_eq!("move right; quotient; 435", elem_math_speech(&mathml_str, "Character", "a-2", 0, "MoveNext", "q")?);
+        assert_eq!("move right; result; 435", elem_math_speech(&mathml_str, "Character", "a-2", 0, "MoveNext", "q")?);
         assert_eq!("move left; row 2; 2", elem_math_speech(&mathml_str, "Character", "q", 0, "MovePrevious", "a-2")?);
         return Ok(());
     }
 
-    /// In the US style ("lefttop"), the quotient is above the dividend and the divisor is left of it.
-    /// In "stackedleftleft", the divisor is left of the dividend and the quotient is left of the first row under it.
+    /// In the US style ("lefttop"), the result is above the dividend and the divisor is left of it.
+    /// In "stackedleftleft", the divisor is left of the dividend and the result is left of the first row under it.
     #[test]
     fn elem_math_longdiv_moves_follow_layout_left() -> Result<()> {
         let mathml_str = longdiv_with_style("lefttop");
@@ -3147,52 +3147,52 @@ mod tests {
         assert_eq!("move left; divisor; 3", elem_math_speech(&mathml_str, "Character", "dd-1", 0, "MovePrevious", "dv")?);
         assert_eq!("cannot move right; no next column", elem_math_speech(&mathml_str, "Character", "dd-4", 0, "MoveNext", "dd-4")?);
         let mathml_str = longdiv_with_style("stackedleftleft");
-        assert_eq!("move left; quotient; 435", elem_math_speech(&mathml_str, "Character", "a-1", 0, "MovePrevious", "q")?);
+        assert_eq!("move left; result; 435", elem_math_speech(&mathml_str, "Character", "a-1", 0, "MovePrevious", "q")?);
         assert_eq!("move right; row 2; 1", elem_math_speech(&mathml_str, "Character", "q", 0, "MoveNext", "a-1")?);
         assert_eq!("move left; dividend; 1305", elem_math_speech(&mathml_str, "Enhanced", "q", 0, "MovePrevious", "dd")?);
         return Ok(());
     }
 
-    /// When the divisor and quotient are on the same line as the dividend (":right=right" and "left/\right"), moving right
+    /// When the divisor and result are on the same line as the dividend (":right=right" and "left/\right"), moving right
     /// goes through them in the order they are drawn. The ":" and "=" that ":right=right" draws between them are said
     /// ("divided by" and "equals"); the delimiters of "left/\right" are only notation, so they aren't.
     #[test]
     fn elem_math_longdiv_moves_follow_layout_one_line() -> Result<()> {
         let mathml_str = longdiv_with_style(":right=right");
         assert_eq!("move right; divided by; divisor; 3", elem_math_speech(&mathml_str, "Character", "dd-4", 0, "MoveNext", "dv")?);
-        assert_eq!("move right; equals; quotient; 435", elem_math_speech(&mathml_str, "Character", "dv", 0, "MoveNext", "q")?);
+        assert_eq!("move right; equals; result; 435", elem_math_speech(&mathml_str, "Character", "dv", 0, "MoveNext", "q")?);
         assert_eq!("move left; equals; divisor; 3", elem_math_speech(&mathml_str, "Enhanced", "q", 0, "MovePrevious", "dv")?);
         let mathml_str = longdiv_with_style("left/\\right");
         assert_eq!("move left; divisor; 3", elem_math_speech(&mathml_str, "Character", "dd-1", 0, "MovePrevious", "dv")?);
-        assert_eq!("move right; quotient; 435", elem_math_speech(&mathml_str, "Character", "dd-4", 0, "MoveNext", "q")?);
+        assert_eq!("move right; result; 435", elem_math_speech(&mathml_str, "Character", "dd-4", 0, "MoveNext", "q")?);
         return Ok(());
     }
 
     /// Moving up and down in a long division follows how it is drawn.
-    /// - In the US style ("lefttop"), the quotient is above the dividend and its digits line up with the dividend's columns
+    /// - In the US style ("lefttop"), the result is above the dividend and its digits line up with the dividend's columns
     ///   (including the decimal point). Nothing is above or below the divisor, which is beside the dividend.
-    /// - In the "stacked" styles, the quotient is below the divisor. Their digits line up on the left
+    /// - In the "stacked" styles, the result is below the divisor. Their digits line up on the left
     ///   ("stackedleftleft": on the right). Nothing is above the dividend.
-    /// - In ":right=right", the divisor and quotient are on the dividend's line, so nothing is above or below them.
+    /// - In ":right=right", the divisor and result are on the dividend's line, so nothing is above or below them.
     #[test]
     fn elem_math_longdiv_vertical_moves_follow_layout() -> Result<()> {
         let mathml_str = longdiv_with_style("lefttop");
-        assert_eq!("move up; quotient; 4", elem_math_speech(&mathml_str, "Enhanced", "dd-2", 0, "MoveCellUp", "q-1")?);
+        assert_eq!("move up; result; 4", elem_math_speech(&mathml_str, "Enhanced", "dd-2", 0, "MoveCellUp", "q-1")?);
         assert_eq!("move down; dividend; 0", elem_math_speech(&mathml_str, "Character", "q-2", 0, "MoveCellDown", "dd-3")?);
         assert_eq!("cannot move down; no next row", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveCellDown", "dv")?);
         assert_eq!("cannot move up; no previous row", elem_math_speech(&mathml_str, "Enhanced", "q", 0, "MoveCellUp", "q")?);
         let mathml_str = longdiv_with_style("mediumstackedrightright");
-        assert_eq!("move down; quotient; 435", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveCellDown", "q")?);
+        assert_eq!("move down; result; 435", elem_math_speech(&mathml_str, "Enhanced", "dv", 0, "MoveCellDown", "q")?);
         assert_eq!("move up; divisor; 3", elem_math_speech(&mathml_str, "Enhanced", "q", 0, "MoveCellUp", "dv")?);
         assert_eq!("cannot move up; no previous row", elem_math_speech(&mathml_str, "Enhanced", "dd", 0, "MoveCellUp", "dd")?);
-        assert_eq!("move down; quotient; 4", elem_math_speech(&mathml_str, "Character", "dv", 1, "MoveCellDown", "q")?);
+        assert_eq!("move down; result; 4", elem_math_speech(&mathml_str, "Character", "dv", 1, "MoveCellDown", "q")?);
         let mathml_str = longdiv_with_style("stackedleftleft");
-        assert_eq!("move down; quotient; 5", elem_math_speech(&mathml_str, "Character", "dv", 1, "MoveCellDown", "q")?);
+        assert_eq!("move down; result; 5", elem_math_speech(&mathml_str, "Character", "dv", 1, "MoveCellDown", "q")?);
         let mathml_str = longdiv_with_style(":right=right");
         assert_eq!("cannot move down; no next row", elem_math_speech(&mathml_str, "Enhanced", "q", 0, "MoveCellDown", "q")?);
         let mathml_str = "<math id='m'><mlongdiv id='d'><mn id='dv'>2</mn><mn id='q'>2.5</mn><mn id='dd'>5.0</mn>
             <mn>4</mn><msline/><mn>10</mn></mlongdiv></math>";
-        assert_eq!("move up; quotient; 5", elem_math_speech(mathml_str, "Enhanced", "dd-3", 0, "MoveCellUp", "q-3")?);
+        assert_eq!("move up; result; 5", elem_math_speech(mathml_str, "Enhanced", "dd-3", 0, "MoveCellUp", "q-3")?);
         return Ok(());
     }
 
@@ -3204,6 +3204,42 @@ mod tests {
         assert_eq!("cannot read right; no next column", elem_math_speech(ELEM_ADD_3_DIGITS, "Simple", "a-3", 0, "ReadNext", "a-3")?);
         assert_eq!("read left; 2 in the tens column", elem_math_speech(ELEM_ADD_3_DIGITS, "Enhanced", "a-3", 0, "ReadPrevious", "a-3")?);
         return Ok(());
+    }
+
+    /// The divisor, the dividend, and the result of a long division are named when moving to them, even with Terse verbosity.
+    #[test]
+    fn elem_math_longdiv_parts_named_when_terse() -> Result<()> {
+        let mathml_str = longdiv_with_style("lefttop");
+        assert_eq!("result; 4", elem_math_speech_terse(&mathml_str, "Enhanced", "dd-2", 0, "MoveCellUp", "q-1")?);
+        assert_eq!("dividend; 0", elem_math_speech_terse(&mathml_str, "Enhanced", "q-2", 0, "MoveCellDown", "dd-3")?);
+        assert_eq!("dividend; 1305", elem_math_speech_terse(&mathml_str, "Enhanced", "a", 0, "MoveCellUp", "dd")?);
+        assert_eq!("dividend; 1305", elem_math_speech_terse(&mathml_str, "Enhanced", "a", 0, "MovePrevious", "dd")?);
+        assert_eq!("divisor; 3", elem_math_speech_terse(&mathml_str, "Enhanced", "dd", 0, "MovePrevious", "dv")?);
+        let mathml_str = longdiv_with_style("mediumstackedrightright");
+        assert_eq!("result; 435", elem_math_speech_terse(&mathml_str, "Enhanced", "dv", 0, "MoveCellDown", "q")?);
+        return Ok(());
+    }
+
+    /// Moving to the previous or next cell from a whole part of a long division goes to what is drawn beside it, as moving left
+    /// or right does: in the US style ("lefttop"), the divisor is left of the dividend.
+    #[test]
+    fn elem_math_longdiv_move_cell_from_whole_part() -> Result<()> {
+        let mathml_str = longdiv_with_style("lefttop");
+        assert_eq!("move left; divisor; 3", elem_math_speech(&mathml_str, "Enhanced", "dd", 0, "MoveCellPrevious", "dv")?);
+        assert_eq!("cannot move right; no next column", elem_math_speech(&mathml_str, "Enhanced", "dd", 0, "MoveCellNext", "dd")?);
+        let mathml_str = longdiv_with_style("mediumstackedrightright");
+        assert_eq!("move right; divisor; 3", elem_math_speech(&mathml_str, "Enhanced", "dd", 0, "MoveCellNext", "dv")?);
+        return Ok(());
+    }
+
+    /// [`elem_math_speech`] with NavVerbosity set to Terse.
+    fn elem_math_speech_terse(mathml_str: &str, mode: &str, start_id: &str, start_offset: usize, command: &'static str, expected_id: &str) -> Result<String> {
+        init_default_prefs(mathml_str, mode)?;
+        set_preference("NavVerbosity", "Terse")?;
+        set_navigation_node(start_id, start_offset)?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            return test_command(command, get_element(&package_instance.borrow()), expected_id);
+        });
     }
 
     /// Zooming out all of the way from a cell doesn't say the row it leaves (as for a row of a table): the stack is said next.
