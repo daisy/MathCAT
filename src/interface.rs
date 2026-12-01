@@ -404,7 +404,7 @@ pub fn get_navigation_braille() -> Result<String> {
                 Ok((found, offset)) => {
                     // get the MathML node and wrap it inside of a <math> element
                     // if the offset is given, we need to get the character it references
-                    if offset == 0 {
+                    if offset == 0 || !is_leaf(found) {
                         if name(found) == "math" {
                             Ok(found)
                         } else {
@@ -413,12 +413,6 @@ pub fn get_navigation_braille() -> Result<String> {
                             new_doc.root().append_child(new_mathml);
                             Ok(new_mathml)
                         }
-                    } else if !is_leaf(found) {
-                        bail!(
-                            "Internal error: non-zero offset '{}' on a non-leaf element '{}'",
-                            offset,
-                            name(found)
-                        );
                     } else if let Some(ch) = as_text(found).chars().nth(offset) {
                         let internal_mathml = create_mathml_element(&new_doc, as_str!(name(found)));
                         internal_mathml.set_text(&ch.to_string());

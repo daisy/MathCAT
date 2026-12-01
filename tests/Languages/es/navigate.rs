@@ -322,5 +322,5 @@ fn min_with_condition_navigation() -> Result<()> {
     // \min_{x∈A} f(x) se lee con la condición al final; al navegar se llega a cada parte
     let expr = "<math><munder><mo movablelimits=\"true\">min</mo><mrow><mi>x</mi><mo>∈</mo><mi>A</mi></mrow></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>";
     assert_nav_sequence(expr, &["ZoomIn", "MoveNext"], &["acercar; el mínimo", "mover a la derecha; f"])?;
-    assert_nav_sequence(expr, &["ZoomIn", "ZoomIn", "MoveNext"], &["acercar; el mínimo", "acercar; en base; el mínimo", "mover a la derecha; en límite inferior; x pertenece a  mayúscula a"])
+    assert_nav_sequence(expr, &["ZoomIn", "ZoomIn", "MoveNext"], &["acercar; el mínimo", "acercar; en base; el mínimo", "mover a la derecha; en límite inferior; x pertenece a mayúscula a"])
 }

@@ -31,6 +31,7 @@ but add common mistakes of AI agents here instead.
 
 ## Agent Instructions
 - Do not mirror README content here; keep guidance agent-specific.
+- All files you produce or edit (Python, shell scripts, YAML, Rust, etc.) must use UTF-8. MathCAT uses many characters outside the ASCII range. See `.cursor/rules/utf8-encoding.mdc`.
 - Avoid broad formatting sweeps; do not run `cargo fmt` in this repo.
 - Keep code/rule changes focused and validate with targeted tests first: `cargo test <relevant-tests>`
 - Do **not** change test goldens (expected braille/speech/nav strings) unless the user explicitly says to. Prefer fixing code/rules to match existing goldens; if a golden looks wrong vs the spec, ask before editing it.

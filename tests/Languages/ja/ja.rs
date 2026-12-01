@@ -720,6 +720,15 @@ fn mathtype_negated_relations() -> Result<()> {
     return Ok(());
 }
 
+/// MathType's ef90 said ゼロ ゼロの上にゼロ ゼロ, which Open JTalk read as ゼロ、ゼロノウエニゼロ、ゼロ
+/// (0, 0 over 0, 0); it is now one word, ゼロゼロの上にゼロゼロ.
+#[test]
+fn mathtype_double_zero_over_double_zero() -> Result<()> {
+    let expr = "<math><mi>&#xef90;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ゼロゼロの上にゼロゼロ")?;
+    return Ok(());
+}
+
 /// The telegraph symbols for months, hours and days had no entry. The hours decompose to 点, which is
 /// "o'clock" in Chinese but てん ("point") in Japanese, so 0点 would be れいてん; they are spoken with 時.
 /// Open JTalk reads 1日 alone as イチニチ ("one day"), so the first day is ついたち.
@@ -775,6 +784,16 @@ fn general_punctuation_and_currency() -> Result<()> {
 fn logical_not() -> Result<()> {
     let expr = "<math><mo>&#xac;</mo><mi>p</mi></math>";
     test("ja", "ClearSpeak", expr, "ノット p")?;
+    return Ok(());
+}
+
+/// In Japanese school mathematics p ⇒ q is read p ならば q, the same word as
+/// ⟹ and the implies intent.
+#[test]
+fn double_arrow_reads_naraba() -> Result<()> {
+    let expr = "<math><mi>p</mi><mo>⇒</mo><mi>q</mi></math>";
+    test("ja", "ClearSpeak", expr, "p ならば q")?;
+    test("ja", "SimpleSpeak", expr, "p ならば q")?;
     return Ok(());
 }
 
@@ -2361,6 +2380,48 @@ fn product_of_units() -> Result<()> {
     return Ok(());
 }
 
+/// cm² is 平方センチメートル in Japanese, as in the 計量法 unit names (平方メートル, 立方メートル,
+/// キログラム毎平方メートル); it was read センチメートル の 2 乗. A metre unit after a per is read the
+/// same way (kg/m²). Other powers, non-length units (s², m/s²), a plain letter and :literal are unchanged.
+#[test]
+fn metre_units_squared_and_cubed_say_heihou_and_rippou() -> Result<()> {
+    for (expr, expected) in [
+        (r#"<math><mn>12</mn><msup><mi>cm</mi><mn>2</mn></msup></math>"#, "12, 平方センチメートル"),
+        (r#"<math><mn>12</mn><msup><mi intent=":unit">cm</mi><mn>2</mn></msup></math>"#, "12, 平方センチメートル"),
+        (r#"<math><mn>3</mn><msup><mi mathvariant="normal">m</mi><mn>3</mn></msup></math>"#, "3 立方メートル"),
+        (r#"<math><mn>3</mn><msup><mi intent=":unit">m</mi><mn>3</mn></msup></math>"#, "3 立方メートル"),
+        (r#"<math><mn>5</mn><msup><mi>km</mi><mn>2</mn></msup></math>"#, "5, 平方キロメートル"),
+        (r#"<math><mn>5</mn><msup><mi intent=":unit">km</mi><mn>2</mn></msup></math>"#, "5, 平方キロメートル"),
+        // a plain m is not inferred as a unit
+        (r#"<math><mn>3</mn><msup><mi>m</mi><mn>3</mn></msup></math>"#, "3 m の 3 乗"),
+        (r#"<math><msup><mi>x</mi><mn>2</mn></msup></math>"#, "x の 2 乗"),
+        (r#"<math><mn>2</mn><msup><mi intent=":unit">s</mi><mn>2</mn></msup></math>"#, "2 秒 の 2 乗"),
+        (r#"<math><mn>3</mn><mi intent=":unit">m</mi><mo>/</mo><msup><mi intent=":unit">s</mi><mn>2</mn></msup></math>"#, "3, メートル 毎 秒 の 2 乗"),
+        (r#"<math><mn>5</mn><mi intent=":unit">kg</mi><mo>/</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "5, キログラム, 毎 平方メートル"),
+        (r#"<math><mn>12</mn><msup><mi intent=":literal">cm</mi><mn>2</mn></msup></math>"#, "12 cm の 2 乗"),
+        (r#"<math><mrow intent=":literal"><mn>12</mn><msup><mi intent=":unit">cm</mi><mn>2</mn></msup></mrow></math>"#, "12 cm 上付き 2 上付き終了"),
+    ] {
+        test("ja", "SimpleSpeak", expr, expected)?;
+        test("ja", "ClearSpeak", expr, expected)?;
+    }
+    // Terse: a one-letter unit is not said as a word (the rule leaves it alone), so m² stays m の 2 乗;
+    // a two-letter unit is still a unit, so cm² is 平方センチメートル
+    let m2 = r#"<math><mn>3</mn><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#;
+    let cm2 = r#"<math><mn>12</mn><msup><mi>cm</mi><mn>2</mn></msup></math>"#;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], m2, "3 m の 2 乗")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Terse")], m2, "3 m の 2 乗")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], cm2, "12, 平方センチメートル")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Terse")], cm2, "12, 平方センチメートル")?;
+    // a metre unit in the denominator of a fraction is 立方メートル too (毎立方メートル)
+    let per_m3 = r#"<math><mfrac><mn>1</mn><msup><mi intent=":unit">m</mi><mn>3</mn></msup></mfrac></math>"#;
+    test("ja", "SimpleSpeak", per_m3, "分数, 1 オーバー, 立方メートル, 分数終了")?;
+    test("ja", "ClearSpeak", per_m3, "分数 1; オーバー 立方メートル")?;
+    // a ClearSpeak Exponents setting other than Auto keeps the power words (の 2 乗);
+    // it is last because the ClearSpeak setting stays set for the rest of this test
+    test_ClearSpeak("ja", "ClearSpeak_Exponents", "AfterPower", cm2, "12, センチメートル の 2 乗")?;
+    return Ok(());
+}
+
 /// After another unit in a product the hour is 時 said together with that unit (ワット時, as in
 /// 計量単位令), not 時間. Open JTalk reads a lone 時 after a space or a pause as トキ, so the unit
 /// before it says 時 and the hour itself says nothing. The hour alone, after a power, after "/"
@@ -2378,7 +2439,7 @@ fn hour_after_another_unit() -> Result<()> {
         (r#"<math><mn>2</mn><mi intent=":unit">W</mi><mo>&#x2219;</mo><mi intent=":unit">h</mi></math>"#, "2 ワット時"),
         (r#"<math><mn>3</mn><mi intent=":unit">h</mi></math>"#, "3 時間"),
         (r#"<math><mn>60</mn><mi intent=":unit">km</mi><mo>/</mo><mi intent=":unit">h</mi></math>"#, "60, キロメートル, 毎時"),
-        (r#"<math><mn>5</mn><mi intent=":unit">kg</mi><mo>/</mo><mo>(</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup><mo>·</mo><mi intent=":unit">h</mi><mo>)</mo></math>"#, "5; キログラム, 毎; メートル の 2 乗, 時間"),
+        (r#"<math><mn>5</mn><mi intent=":unit">kg</mi><mo>/</mo><mo>(</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup><mo>·</mo><mi intent=":unit">h</mi><mo>)</mo></math>"#, "5; キログラム, 毎; 平方メートル, 時間"),
     ] {
         test("ja", "SimpleSpeak", expr, expected)?;
         test("ja", "ClearSpeak", expr, expected)?;
@@ -2776,5 +2837,16 @@ fn misc_technical_names() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "逆さノット記号")?;
     let expr = "<math><mi>&#x2334;</mi></math>";
     test("ja", "SimpleSpeak", expr, "ざぐり")?;
+    return Ok(());
+}
+
+/// 〰 (wavy dash) was 波線, which Open JTalk reads as ハセン. It is 波形のダッシュ, like the
+/// 波形の arrows, so it stays apart from 〜 (wave dash), which is 波ダッシュ.
+#[test]
+fn wavy_dash_and_wave_dash() -> Result<()> {
+    let expr = "<math><mi>&#x3030;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "波形のダッシュ")?;
+    let expr = "<math><mi>&#x301C;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "波ダッシュ")?;
     return Ok(());
 }
