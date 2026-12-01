@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ruamel.yaml import YAML
+from ruamel.yaml.comments import TaggedScalar
 from ruamel.yaml.error import YAMLError
 from ruamel.yaml.scanner import ScannerError
 
@@ -108,6 +109,18 @@ def parse_definitions(content: str, data: Any, file_path: Path) -> dict[str, Def
     return definitions
 
 
+# Tags for the status of a translation: "!T" is verified and "!t" is not verified (like "T:" and "t:" in the rules).
+# They can be on an entry or on an entire vector, map, or set. No tag means the status isn't known.
+TRANSLATION_STATUS_TAGS = ("!t", "!T")
+
+
+def _untag(value: Any) -> Any:
+    """Return the text of an entry that has a translation status tag; anything else is returned as is."""
+    if isinstance(value, TaggedScalar) and value.tag.value in TRANSLATION_STATUS_TAGS:
+        return value.value
+    return value
+
+
 def _definition_kind(value: Any, file_path: Path, name: str, line_number: int) -> DefinitionKind:
     """Validate a definition value and identify its collection kind."""
 
@@ -117,7 +130,7 @@ def _definition_kind(value: Any, file_path: Path, name: str, line_number: int) -
     if isinstance(value, list):
         if not value:
             raise invalid("empty sequences have no unambiguous definition kind")
-        if not all(isinstance(entry, str) for entry in value):
+        if not all(isinstance(_untag(entry), str) for entry in value):
             raise invalid("vector entries must all be strings")
         return DefinitionKind.VECTOR
 
@@ -127,7 +140,7 @@ def _definition_kind(value: Any, file_path: Path, name: str, line_number: int) -
         if not all(isinstance(key, str) for key in value):
             raise invalid("mapping keys must all be strings")
 
-        values = list(value.values())
+        values = [_untag(entry) for entry in value.values()]
         if all(entry is None for entry in values):
             return DefinitionKind.SET
         if all(isinstance(entry, str) for entry in values):
