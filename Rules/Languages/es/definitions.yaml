@@ -415,10 +415,166 @@
     "munder": "base; límite inferior",
     "mover": "base; límite superior",
     "munderover": "base; límite inferior; límite superior",
+    "mlongdiv": "divisor; cociente; dividendo",
 
     # palabras para entrar y salir de una parte (p. ej., "mover a la derecha, 'fuera de' numerador, 'en' denominador")
     "in": "en",
     "out": "fuera de",
+  }
+
+# Nombres de las partes de NavigationParts (y de algunas que solo usa navigate.yaml).
+# Las claves son los nombres en inglés.
+- PartNames: {
+    "base": "base",
+    "numerator": "numerador",
+    "denominator": "denominador",
+    "root": "raíz",
+    "root index": "índice",
+    "subscript": "subíndice",
+    "superscript": "superíndice",
+    "pre-subscript": "presubíndice",
+    "pre-superscript": "presuperíndice",
+    "exponent": "exponente",
+    "lower limit": "límite inferior",
+    "upper limit": "límite superior",
+    "under limit": "límite inferior",
+    "divisor": "divisor",
+    "result": "cociente",                   # el resultado de una división larga
+    "dividend": "dividendo",
+  }
+
+# Frases que usa navigate.yaml ({1}, {2}... se reemplazan según el comentario de cada frase en inglés).
+# Una clave con ':' (p. ej. "out:row") se usa en vez de la clave anterior al ':'.
+- Phrases: {
+    # ------ Eco del comando -------
+    "ZoomIn": "acercar",
+    "ZoomOut": "alejar",
+    "ZoomInAll": "acercado al máximo",
+    "ZoomOutAll": "alejado al máximo",
+    "MoveNext": "mover a la derecha",
+    "MovePrevious": "mover a la izquierda",
+    "MoveStart": "mover al inicio de la expresión",
+    "MoveEnd": "mover al fin de la expresión",
+    "MoveLineStart": "mover al inicio de la línea",
+    "MoveLineEnd": "mover al fin de la línea",
+    "MoveCellNext": "mover a la derecha",
+    "MoveCellPrevious": "mover a la izquierda",
+    "MoveCellUp": "mover arriba",
+    "MoveCellDown": "mover abajo",
+    "ReadNext": "leer a la derecha",
+    "ReadPrevious": "leer a la izquierda",
+    "ReadCurrent": "leer actual",
+    "ReadCellCurrent": "leer la celda actual",
+    "DescribeNext": "describir a la derecha",
+    "DescribePrevious": "describir a la izquierda",
+    "DescribeCurrent": "describir actual",
+    "SetPlacemarker": "fijar marcador de posición {1}",
+    "MoveToPlacemarker": "mover al marcador de posición {1}",
+    "ReadPlacemarker": "leer marcador de posición {1}",
+    "DescribePlacemarker": "describir marcador de posición {1}",
+
+    "ZoomedInAll": "acercado al máximo",
+    "ZoomedOutAll": "alejado al máximo",
+    "ZoomedToFirstCharacter": "acercado al primer carácter",
+    "ZoomedToCharacter": "acercado al carácter",
+    "ZoomedToColumn": "acercado a la columna {1}",              # {1}: palabra de ColumnsPlace ("de las decenas")
+    "ZoomedToPowerColumn": "acercado a la columna de diez a la {1}",
+
+    # ------ Deshacer -------
+    "UndoZoomIn": "deshacer acercar",
+    "UndoZoomOut": "deshacer alejar",
+    "UndoZoomInAll": "deshacer acercar al máximo",
+    "UndoZoomOutAll": "deshacer alejar al máximo",
+    "UndoMovePrevious": "deshacer mover a la izquierda",
+    "UndoMoveNext": "deshacer mover a la derecha",
+    "UndoNone": "no hay comando anterior",
+
+    # ------ Entrar, salir, inicio y fin de una parte: {1} es una palabra de PartNames -------
+    "in": "en {1}",
+    "out": "fuera de {1}",
+    "start": "inicio de {1}",
+    "end": "fin de {1}",
+    "in:part": "en parte {1}",
+    "out:part": "fuera de parte {1}",
+    "start:part": "inicio de parte {1}",
+    "end:part": "fin de parte {1}",
+    "in:row": "en la fila {1}",
+    "out:row": "fuera de la fila {1}",
+    "start:row": "inicio de la fila {1}",
+    "end:row": "fin de la fila {1}",
+    "in:intent": "en {1}",
+    "out:intent": "fuera de {1}",
+    "start:intent": "inicio de {1}",
+    "end:intent": "fin de {1}",
+
+    # ------ No se puede mover -------
+    "CannotMoveNext": "no se puede mover a la derecha",
+    "CannotMovePrevious": "no se puede mover a la izquierda",
+    "CannotReadNext": "no se puede leer a la derecha",
+    "CannotDescribeNext": "no se puede describir a la derecha",
+    "CannotReadPrevious": "no se puede leer a la izquierda",
+    "CannotDescribePrevious": "no se puede describir a la izquierda",
+    "CannotMoveCellNext": "no se puede mover a la derecha",
+    "CannotMoveCellPrevious": "no se puede mover a la izquierda",
+    "CannotMoveCellUp": "no se puede mover arriba",
+    "CannotMoveCellDown": "no se puede mover abajo",
+    "StartOfMath": "inicio de la expresión",
+    "EndOfMath": "fin de la expresión",
+
+    # ------ Tablas y matemática elemental -------
+    "Row": "fila {1}",
+    "Column": "columna {1}",
+    "NotInTable": "fuera de una tabla",
+    "NoNextRow": "no hay fila siguiente",
+    "NoPreviousRow": "no hay fila anterior",
+    "NoNextColumn": "no hay columna siguiente",
+    "NoPreviousColumn": "no hay columna anterior",
+    "MoveToNextRow": "mover a la fila siguiente",
+    "MoveToPreviousRow": "mover a la fila anterior",
+    "MoveToNextColumn": "mover a la columna siguiente",
+    "MoveToPreviousColumn": "mover a la columna anterior",
+
+    # ------ Matemática elemental: la columna es una palabra de ColumnsPlace ("de las decenas") -------
+    "PlaceColumn": "columna {1}",
+    "InPlaceColumn": "en la columna {1}",
+    "InColumnNumber": "en la columna {1}",
+    "DigitInColumn": "{1} en la columna {2}",
+    "CrossedOutDigitInColumn": "{1} tachado en la columna {2}",
+    "CrossedOutDigit": "{1} tachado",
+    "CarryInColumn": "reserva {1} en la columna {2}",
+    "CrossoutCarryInColumn": "tachado y reserva {1} en la columna {2}",
+    "NothingInColumn": "nada en la columna {1}",
+    "NoCarryInColumn": "sin reserva en la columna {1}",
+    "CrossoutInColumn": "tachado en la columna {1}",
+    "NoCrossoutOrCarryInColumn": "sin tachado ni reserva en la columna {1}",
+    "DigitInColumnNumber": "{1} en la columna {2}",
+    "CrossedOutDigitInColumnNumber": "{1} tachado en la columna {2}",
+    "CarryInColumnNumber": "reserva {1} en la columna {2}",
+    "CrossoutCarryInColumnNumber": "tachado y reserva {1} en la columna {2}",
+    "Carry": "reserva {1}",
+    "CrossoutCarry": "tachado y reserva {1}",
+    "NothingInColumnNumber": "nada en la columna {1}",
+    "Nothing": "nada",
+    "NoCarryInColumnNumber": "sin reserva en la columna {1}",
+    "CrossoutInColumnNumber": "tachado en la columna {1}",
+    "NoCrossoutOrCarryInColumnNumber": "sin tachado ni reserva en la columna {1}",
+    "EqualsLine": "es igual a",                                 # la línea sobre el resultado
+    "Divisor": "divisor",
+    "Result": "cociente",
+    "Dividend": "dividendo",
+    "LongDivDividedBy": "dividido por",
+    "LongDivEquals": "es igual a",
+
+    # ------ Modos de navegación -------
+    "EnhancedMode": "modo mejorado",
+    "SimpleMode": "modo simple",
+    "CharacterMode": "modo carácter",
+    "SpeakAfterMove": "leer la expresión después de mover",
+    "OverviewAfterMove": "resumen de la expresión después de mover",
+
+    # ------ Dónde estoy -------
+    "Inside": "dentro de",
+    "InsideNothingMore": "no está dentro de nada más",
   }
 
 - KnownWords: {
@@ -955,4 +1111,32 @@
 - BrailleMessages: {
     "LongDivisionNotSupported": "División larga encontrada pero no compatible",
     "ElementaryMathNotSupported": "Matemática elemental encontrada pero no compatible",
+  }
+
+# Nombres de las columnas de la matemática elemental, con su preposición y artículo
+# (se usan en "columna {1}", "en la columna {1}", "3 en la columna {2}").
+- ColumnsPlace: {
+    "operator": "del operador",
+    "separator": "del separador",
+    "0": "de las unidades",
+    "1": "de las decenas",
+    "2": "de las centenas",
+    "3": "de las unidades de mil",
+    "4": "de las decenas de mil",
+    "5": "de las centenas de mil",
+    "6": "de las unidades de millón",
+    "7": "de las decenas de millón",
+    "8": "de las centenas de millón",
+    "9": "de las unidades de mil millones",
+    "-1": "del separador decimal",
+    "-2": "de las décimas",
+    "-3": "de las centésimas",
+    "-4": "de las milésimas",
+    "-5": "de las diezmilésimas",
+    "-6": "de las cienmilésimas",
+    "-7": "de las millonésimas",
+    "-8": "de las diezmillonésimas",
+    "-9": "de las cienmillonésimas",
+    "-10": "de las milmillonésimas",
+    "-11": "de las diezmilmillonésimas",
   }
