@@ -29,7 +29,7 @@ use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
-use crate::canonicalize::{as_element, name, get_parent, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, name, get_parent, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
 // useful utility functions
 // note: child of an element is a ChildOfElement, so sometimes it is useful to have parallel functions,
@@ -992,53 +992,6 @@ impl DefinitionValue {
     }
 }
 
-pub struct ElemMathRowDigits;
-impl ElemMathRowDigits {
-    /// Walk the digit/decimal cells of an `<msrow>` (or compatible row) and concatenate them
-    /// into a single string suitable for one speech token, e.g. "424", ".98", "1.23".
-    ///
-    /// `<mo>` cells (operators) are skipped; padding `<none/>` cells are skipped.
-    /// When the row carries `@data-elem-block-text` (set by the grid builder for block-separated
-    /// source numbers like "24,68"), that pre-formatted text is returned verbatim — this preserves
-    /// the "24 68" partial-product speech without inserting a comma cell into the grid.
-    fn row_digits(row: Element) -> String {
-        if let Some(block) = row.attribute_value("data-elem-block-text") {
-            return block.to_string();
-        }
-        let mut out = String::new();
-        for child in row.children() {
-            let ChildOfElement::Element(el) = child else { continue; };
-            match name(el) {
-                "mn" => out.push_str(get_text_from_element(el).trim()),
-                _ => continue,	// skip <mo>, <none/>, etc.
-            }
-        }
-        return out;
-    }
-}
-
-/// `ElemMathRowDigits(node)` — returns a single string of the row's digit cells (used in elementary-math
-/// stack speech to emit "424" rather than "4 2 4" after the grid splits digits into individual cells).
-impl Function for ElemMathRowDigits {
-    fn evaluate<'d>(&self,
-                        _context: &context::Evaluation<'_, 'd>,
-                        args: Vec<Value<'d>>)
-                        -> Result<Value<'d>, Error>
-    {
-        let mut args = Args(args);
-        args.exactly(1)?;
-        let nodes = args.pop_nodeset()?;
-        if nodes.size() == 0 {
-            return Ok(Value::String(String::new()));
-        }
-        let node = validate_one_node(nodes, "ElemMathRowDigits")?;
-        if let Node::Element(e) = node {
-            return Ok(Value::String(ElemMathRowDigits::row_digits(e)));
-        }
-        return Err(Error::Other { what: format!("ElemMathRowDigits: arg '{node:?}' is not an element") });
-    }
-}
-
 pub struct DistanceFromLeaf;
 impl DistanceFromLeaf {
     fn distance(element: Element, use_left_side: bool, treat_2d_elements_as_tokens: bool) -> usize {
@@ -1054,7 +1007,9 @@ impl DistanceFromLeaf {
                 return distance;
             }
             let children = element.children();
-            assert!(!children.is_empty());
+            if children.is_empty() {
+                return distance;        // not a leaf, but it can't be zoomed into (e.g., msline or an empty mrow)
+            }
             element = as_element( if use_left_side {children[0]} else {children[children.len()-1]} );
             distance += 1;
         }
@@ -1162,6 +1117,140 @@ impl Function for EdgeNode {
 
         // FIX: should having a non-element be an error instead??
         return Err(Error::Other { what: format!("EdgeNode: first arg '{node:?}' is not a node") });
+    }
+}
+
+/// LongDivNeighbor(node, direction)
+/// `node` is a child of `mlongdiv`: the divisor, the result (quotient), or a row of the stack (the dividend and the rows under it).
+/// Returns the child of the `mlongdiv` that is drawn next to it, which depends upon its [`LongDivLayout`]:
+/// - "left" or "right": the one next to it on the same line;
+/// - "line-start" or "line-end": the first or last one on the same line (which might be `node`);
+/// - "first": the first one in reading order (the first part drawn, whatever `node` is);
+/// - "previous" or "next": the one before or after it in reading order (left to right on a line, then the lines top to bottom);
+/// - "up" or "down": the one drawn above or below it.
+///
+/// The result is empty if there isn't one (or `node` isn't a child of `mlongdiv`).
+pub struct LongDivNeighbor;
+impl LongDivNeighbor {
+    /// The lines of a long division from top to bottom, each with the indices of the children of `mlongdiv` on it, from left
+    /// to right. The divisor is child 0, the result child 1, and the dividend child 2. The other children are each on their
+    /// own line, except for the first row under the dividend when the result is beside the stack.
+    fn lines(mlongdiv: Element, layout: LongDivLayout) -> Vec<Vec<usize>> {
+        let children: Vec<Element> = mlongdiv.children().iter().filter_map(|child| child.element()).collect();
+        if children.len() < 3 {
+            return (0..children.len()).map(|i| vec![i]).collect();
+        }
+        let mut lines: Vec<Vec<usize>> = match layout {
+            LongDivLayout::ResultOnTop { is_divisor_left: true } => vec![vec![1], vec![0, 2]],
+            LongDivLayout::ResultOnTop { is_divisor_left: false } => vec![vec![1], vec![2, 0]],
+            LongDivLayout::ResultBesideStack { is_left: true } => vec![vec![0, 2]],
+            LongDivLayout::ResultBesideStack { is_left: false } => vec![vec![2, 0]],
+            LongDivLayout::OneLine { is_divisor_first: true } => vec![vec![0, 2, 1]],
+            LongDivLayout::OneLine { is_divisor_first: false } => vec![vec![2, 0, 1]],
+        };
+        // the result is beside the first row under the dividend (lines and carries are drawn with a row, not as rows)
+        let row_beside_result = match layout {
+            LongDivLayout::ResultBesideStack { .. } =>
+                Some( (3..children.len()).find(|&i| !matches!(as_str!(name(children[i])), "msline" | "mscarries")) ),
+            _ => None,
+        };
+        for i in 3..children.len() {
+            match layout {
+                LongDivLayout::ResultBesideStack { is_left } if row_beside_result == Some(Some(i)) =>
+                    lines.push( if is_left {vec![1, i]} else {vec![i, 1]} ),
+                _ => lines.push(vec![i]),
+            }
+        }
+        if row_beside_result == Some(None) {
+            lines.push(vec![1]);        // there isn't a row under the dividend
+        }
+        return lines;
+    }
+
+    fn neighbor<'a>(node: Element<'a>, direction: &str) -> Option<Element<'a>> {
+        let parent = node.parent()?.element()?;
+        if name(parent) != "mlongdiv" {
+            return None;
+        }
+        let children: Vec<Element> = parent.children().iter().filter_map(|child| child.element()).collect();
+        let index = children.iter().position(|&child| child == node)?;
+        let layout = LongDivLayout::of(parent);
+        let neighbor_index = match direction {
+            "left" | "right" => {
+                let lines = LongDivNeighbor::lines(parent, layout);
+                let line = lines.iter().find(|line| line.contains(&index))?;
+                let i = line.iter().position(|&i| i == index)?;
+                if direction == "left" {line.get(i.checked_sub(1)?).copied()} else {line.get(i + 1).copied()}
+            },
+            "line-start" | "line-end" => {
+                let lines = LongDivNeighbor::lines(parent, layout);
+                let line = lines.iter().find(|line| line.contains(&index))?;
+                if direction == "line-start" {line.first().copied()} else {line.last().copied()}
+            },
+            "first" => LongDivNeighbor::lines(parent, layout).into_iter().flatten().next(),
+            "previous" | "next" => {
+                let order: Vec<usize> = LongDivNeighbor::lines(parent, layout).into_iter().flatten().collect();
+                let i = order.iter().position(|&i| i == index)?;
+                if direction == "previous" {order.get(i.checked_sub(1)?).copied()} else {order.get(i + 1).copied()}
+            },
+            "up" | "down" => LongDivNeighbor::vertical(layout, children.len(), index, direction == "down"),
+            _ => None,
+        };
+        return neighbor_index.map(|i| children[i]);
+    }
+
+    /// The index of the child of `mlongdiv` that is drawn above (or below, if `is_down`) child `index`, when there are `n` children.
+    /// The rows of the stack (the dividend, child 2, and the rows under it) are in order. When the result is on top, it is above
+    /// the dividend; when it is beside the stack, it is below the divisor. Otherwise, nothing is above or below the divisor and result.
+    fn vertical(layout: LongDivLayout, n: usize, index: usize, is_down: bool) -> Option<usize> {
+        let is_result_on_top = matches!(layout, LongDivLayout::ResultOnTop { .. });
+        let is_result_beside_stack = matches!(layout, LongDivLayout::ResultBesideStack { .. });
+        let neighbor = match index {
+            0 => if is_result_beside_stack && is_down {Some(1)} else {None},
+            1 => if is_result_on_top {if is_down {Some(2)} else {None}} else if is_result_beside_stack && !is_down {Some(0)} else {None},
+            2 => if is_down {Some(3)} else if is_result_on_top {Some(1)} else {None},
+            _ => if is_down {Some(index + 1)} else {Some(index - 1)},
+        };
+        return neighbor.filter(|&i| i < n);
+    }
+}
+
+/// IsBlank(node)
+/// True if the text of `node` is only spaces (including no-break spaces), as it is for a blank cell of elementary math
+/// (e.g., `<none/>`, or an `mtext` with a no-break space). False if `node` is empty.
+pub struct IsBlank;
+impl Function for IsBlank {
+    fn evaluate<'d>(&self,
+                        _context: &context::Evaluation<'_, 'd>,
+                        args: Vec<Value<'d>>)
+                        -> Result<Value<'d>, Error>
+    {
+        let mut args = Args(args);
+        args.exactly(1)?;
+        let nodes = args.pop_nodeset()?;
+        let is_blank = nodes.document_order_first()
+            .is_some_and(|node| node.string_value().chars().all(|ch| matches!(ch, ' ' | '\u{00A0}' | '\u{202F}')));
+        return Ok( Value::Boolean(is_blank) );
+    }
+}
+
+impl Function for LongDivNeighbor {
+    fn evaluate<'d>(&self,
+                        _context: &context::Evaluation<'_, 'd>,
+                        args: Vec<Value<'d>>)
+                        -> Result<Value<'d>, Error>
+    {
+        let mut args = Args(args);
+        args.exactly(2)?;
+        let direction = args.pop_string()?.to_lowercase();
+        let nodes = args.pop_nodeset()?;
+        let mut node_set = Nodeset::new();
+        if nodes.size() == 1 &&
+           let Some(Node::Element(e)) = nodes.iter().next() &&
+           let Some(neighbor) = LongDivNeighbor::neighbor(e, &direction) {
+            node_set.add(neighbor);
+        }
+        return Ok( Value::Nodeset(node_set) );
     }
 }
 
@@ -2577,8 +2666,9 @@ pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("IfThenElse", IfThenElse);
     context.set_function("IFTHENELSE", IfThenElse);
     context.set_function("DistanceFromLeaf", DistanceFromLeaf);
-    context.set_function("ElemMathRowDigits", ElemMathRowDigits);
     context.set_function("EdgeNode", EdgeNode);
+    context.set_function("LongDivNeighbor", LongDivNeighbor);
+    context.set_function("IsBlank", IsBlank);
     context.set_function("SpeakIntentName", SpeakIntentName);
     context.set_function("IntentFunctionUseArityPath", IntentFunctionUseArityPath);
     context.set_function("IntentFunctionGlueBefore", IntentFunctionGlueBefore);

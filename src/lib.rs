@@ -38,6 +38,7 @@ mod prefs;
 mod tts;
 mod xpath_functions;
 mod definitions;
+mod phrases;
 #[cfg(feature = "rule-coverage")]
 mod rule_coverage;
 pub mod pretty_print;
