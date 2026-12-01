@@ -52,7 +52,18 @@
       - else_if: "IsNode(., 'leaf') and starts-with($NavCommand, 'ZoomIn')"
         then:
         - test:
-          - if: "string-length(.) = 1"
+          - if: "@data-digit-col"
+            then:
+            - t: "zoomed into the"        # phrase('zoomed into column 3')
+            - test:
+                if: "DefinitionValue(@data-digit-col, 'Speech', 'ColumnsPlace') != ''"
+                then:
+                - x: "DefinitionValue(@data-digit-col, 'Speech', 'ColumnsPlace')"
+                else:
+                - t: "ten to the"
+                - x: "@data-digit-col"
+            - t: "column"
+          - else_if: "string-length(.) = 1"
             then: [t: "zoomed in all of the way"]       # phrase('zoomed in all of the way')
           - else_if: "$NavNodeOffset = 0"
             then: [t: "zoomed in to first character"]   # phrase('zoomed in to first character')
@@ -89,6 +100,10 @@
                 then: [t: "right"]                               # phrase(move to the 'right')
               - else_if: "substring($NavCommand, $CommandOffset) = 'Previous'"
                 then: [t: "left"]                                # phrase(move to the 'left')
+              - else_if: "substring($NavCommand, $CommandOffset) = 'CellDown'"
+                then: [t: "down"]                               # phrase(move 'down')
+              - else_if: "substring($NavCommand, $CommandOffset) = 'CellUp'"
+                then: [t: "up"]                                # phrase(move 'up')
               - else_if: "substring($NavCommand, $CommandOffset) = 'Current'"
                 then: [t: "current"]                                 # phrase(who is the 'current' president)
               - else_if: "substring($NavCommand, $CommandOffset) = 'LineStart'"
@@ -102,7 +117,7 @@
   tag: "*"
   # saying "out of row n" is not very useful, so skip it
   match: "$Move2D != '' and (not(@data-from-mathml) or @data-from-mathml = name(.)) and
-          (name(.)='mrow' or name(.) = 'mtr' or name(.) = 'mlabeledtr' or @data-from-mathml = 'mtable')"
+          (self::m:mrow or self::m:mtr or self::m:mlabeledtr or @data-from-mathml = 'mtable')"
   replace: []
 
 # Prefix/silent intents with no NavigationParts entry (e.g. unary minus, x-hat)
@@ -150,11 +165,32 @@
                   else: [t: "subscript"]      # phrase(x with 'pre-subscript' 2)
           - pause: "medium"
 
+- name: into-or-out-of-mstack
+  tag: [mstack, mlongdiv]
+  match: "$Move2D != ''"
+  replace:
+  - x: "$Move2D"
+  - t: "row"
+  - x: "count($Child2D/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+  - pause: medium
+
+# zooming out of a place-value cell back to the row — use stack row number, not column index
+- name: into-or-out-of-elem-math-msrow
+  tag: msrow
+  match: "$Move2D = 'out of' and (ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - t: "row"
+  - x: "count(./preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+  - pause: medium
+
 # Rules for speaking what happens when moving into or out of a notation
 - name: into-or-out-of-default
   tag: "*"
   # saying "out of row n" is not very useful, so skip it
-  match: "$Move2D != '' and not(self::m:math or @data-from-mathml = 'mtable' or  @data-from-mathml = 'mtd') "
+  # match: "$Move2D != '' and @data-from-mathml and @data-from-mathml != name(.) and count(*)>1 and @data-from-mathml != 'mtable'"
+  match:
+  - "$Move2D != '' and not(self::m:math or @data-from-mathml = 'mtable' or @data-from-mathml = 'mtd' or"
+  - "self::m:mstack or self::m:mlongdiv or self::m:msrow)"
   replace:
   - with:
       variables:
@@ -186,7 +222,7 @@
                 then: [x: "SpeakIntentName(name(.), $Verbosity, 'other')"]
                 else: [x: "SpeakIntentName(name(.), $Verbosity, 'function')"]  # defaults to function
           else:
-          - t: "part"         # phrase(the 'part' of the expression)
+          - x: "IfThenElse(parent::m:mstack, 'row', 'part')"         # phrase(the 'part' of the expression)
           - x: "count($Child2D/preceding-sibling::*) + 1"
       - pause: "medium"
 
@@ -241,16 +277,30 @@
   tag: "*"
   match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and IsNode(., 'leaf')"
   replace:
-  - with:
-      variables: [SayCommand: "string($NavVerbosity != 'Terse')"]
-      replace: [x: "."]
   - test:
-      if: "$ReadZoomLevel !=-1"
+      # if we hit an empty cell (typically elementary math), move right looking for something real
+      if: "(self::m:none or (self::m:mrow and count(*)=0)) and following-sibling::*"
       then:
-      - set_variables: [ReadZoomLevel: "0"]
-  - set_variables:
-      - NavNode: "@id"
-      - NavNodeOffset: "IfThenElse(string-length(.) > 1 and $MatchCounter = 1 and $NavNodeOffset = 0, '1', '0')"
+      - x: "following-sibling::*[1]"
+      else:
+      - with:
+          variables: [SayCommand: "string($NavVerbosity != 'Terse')"]
+          replace: [x: "."]
+      - test:
+          if: "$ReadZoomLevel !=-1"
+          then:
+          - set_variables: [ReadZoomLevel: "0"]
+      - test:
+          if: "parent::m:msrow or parent::m:mscarries"
+          then:
+          - with:
+              variables: [NavCommand: "'ReadElementaryMath'"]
+              replace: [x: "."]
+          - set_variables: [NavNode: "@id"]
+          else:
+          - set_variables:
+              - NavNode: "@id"
+              - NavNodeOffset: "IfThenElse(string-length(.) > 1 and $MatchCounter = 1 and $NavNodeOffset = 0, '1', '0')"
 
 # special case of zooming into a table -- move to the first row (if only one row, first column)
 - name: zoom-in-table
@@ -262,6 +312,56 @@
       replace: [x: "."]
   - set_variables: [NavNode: "IfThenElse(count(*)=1, (*[1]/*[1]/@id), (*[1]/@id))"]
 
+# special case of zooming into elementary math -- announce row/column, then move to the first stack cell
+- name: zoom-in-mstack
+  tag: [mstack, mlongdiv]
+  match: "$NavCommand = 'ZoomIn'"
+  replace:
+  - with:
+      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+      replace: [x: "."]
+  - test:
+    - if: "self::m:mstack"
+      then: [t: "row 1"]
+      else: [t: "divisor"]
+  - pause: short
+  - set_variables: [NavNode: "*[1]/@id"]
+
+# read entry in mstack/mlongdiv
+- name: read-elementary-math-entry
+  tag: "*"
+  match: "DEBUG($NavCommand = 'ReadElementaryMath') and (parent::m:msrow or parent::m:mscarries)"  # should be a leaf
+  replace:
+  - test:
+      if: "self::m:mo"
+      then: [set_variables: [NavNode: "@id"]]
+      else:
+      - test:
+          if: "parent::m:mscarries"
+          then:
+          - with:
+              variables: [Crossout: "../@crossout and ../@crossout!='none'"]
+              replace:
+              - test:
+                - if: "$Crossout"
+                  then: [t: "crossout and carry"]
+                  else: [t: "carry"]
+      - test:
+          if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != ''"
+          then:
+          - test:
+                if: "self::m:none or (self::m:mrow and count(*)=0)"
+                then: [t: "nothing"]
+                # else:
+                # - with:
+                #     variables: [NavCommand: "'ReadCurrent'"]
+                #     replace: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"]
+          - t: "in the"
+          - x: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace')"
+          - t: "column"
+
+    
+  
 - name: zoom-in-mrow-in-math
   # zooming in only once is meaningless because 'math' has only a single child and it was spoken at the math level -- dig inside and do it again 
   tag: math
@@ -635,6 +735,52 @@
   - pause: long
   - set_variables: [SpeakExpression: "'false'"]
 
+
+- name: elem-math-msrow-row-down
+  tag: msrow
+  match:
+  - "$NavCommand='MoveCellDown'"
+  replace:
+  - with:
+      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+      replace: [x: "."]
+  - test:
+      if: "following-sibling::*"
+      then:
+      - test:
+          if: "$NavVerbosity != 'Terse'"
+          then:
+          - t: "row"                                # phrase(the next 'row' in the stack)
+          - x: "count(preceding-sibling::*)+2"      # first row has 0 preceding siblings, moving to row 2
+          - pause: medium
+      - set_variables: [NavNode: "(following-sibling::*[1]/@id)", NavNodeOffset: "0"]
+      else:
+      - t: "no next row"                            # phrase('no next row' in the stack)
+      - set_variables: [SpeakExpression: "'false'"]
+
+- name: elem-math-msrow-row-up
+  tag: msrow
+  match:
+  - "$NavCommand='MoveCellUp'"
+  replace:
+  - with:
+      variables:
+      - PrevRow: "../preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn][1]"
+      replace:
+      - test:
+          if: "$PrevRow"
+          then:
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"                                # phrase(the previous 'row' in the stack)
+              - x: "count($PrevRow/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: medium
+          - set_variables: [NavNode: "$PrevRow/@id", NavNodeOffset: "0"]
+          else:
+          - t: "no previous row"                        # phrase('no previous row' in the stack)
+          - set_variables: [SpeakExpression: "'false'"]
+
 - name: move-cell-previous
   tag: mtd
   match: "$NavCommand='MoveCellPrevious'"
@@ -792,7 +938,7 @@
       - set_variables: [SpeakExpression: "'false'"]
 
 - name: move-cell-down
-  tag: [mtr, mlabeledtr]
+  tag: [mtr, mlabeledtr, msrow]
   match: "$NavCommand='MoveCellDown'"
   replace:
   - test:
@@ -817,7 +963,7 @@
 
 - name: move-cell-previous
   # if a row is selected, there is no previous/next column, so this is trivial
-  tag: [mtr, mlabeledtr]
+  tag: [mtr, mlabeledtr, msrow]
   match: "$NavCommand='MoveCellPrevious'"
   replace:
   - test:
@@ -830,7 +976,7 @@
 
 - name: move-cell-next
   # if a row is selected, there is no previous/next column, so this is trivial
-  tag: [mtr, mlabeledtr]
+  tag: [mtr, mlabeledtr, msrow]
   match: "$NavCommand='MoveCellNext'"
   replace:
   - test:
@@ -849,7 +995,7 @@
       variables: [MTD: "ancestor::m:mtd"]
       replace:
       - test:
-          if: "$MTD"
+        - if: "$MTD"
           then:
           - test:
               if: "$NavVerbosity = 'Verbose'"
@@ -866,230 +1012,517 @@
               - x: "count($MTD[1]/preceding-sibling::*)+1"
               - pause: short
           - set_variables: [NavNode: "$MTD[1]/*[1]/@id"]
-          else:
+        - else_if: "ancestor::m:mstack or ancestor::m:mlongdiv"
+          then:
+          - test:
+              if: "$NavVerbosity = 'Verbose'"
+              then:
+              - t: "read current entry"                         # phrase('read current entry' in elem math stack)
+              - pause: medium
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"                                        # phrase(the 'row' in the stack)
+              - x: "count(../preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: short
+              - test:
+                - if: "parent::m:mscarries and @data-digit-col"
+                  then:
+                  - t: "column"                                 # phrase(the 'column' in the stack)
+                  - x: "@data-digit-col"
+                  - pause: short
+                - else_if: "parent::m:msrow"
+                  then:
+                  - t: "column"                                 # phrase(the 'column' in the stack)
+                  - x: "count(preceding-sibling::*)+1"
+                  - pause: short
+          - set_variables: [NavNode: "./@id", NavNodeOffset: "0"]
+        - else:
           - t: "not in table"                                   # phrase('not in table' or matrix)
           - pause: long
           - set_variables: [SpeakExpression: "'false'"]
 
-# mtd ? ( $NavCommand='MoveColumnStart' )
-# => MoveColStart {
-#       ruleRef = name(^^match);
-#       column = index(match);
-#       ::StartPosition = ^^match[0][index(match)][0].dfs;
-#       ::EndPosition = ^^match[0][index(match)][0].offset;
-#   };
 
-# mtd ? ( $NavCommand='MoveColumnEnd' )
-# => MoveColEnd {
-#       ruleRef = name(^^match);
-#       column = index(match);
-#       ::StartPosition = ^^match[count(^^match)-1][index(match)][0].dfs;
-#       ::EndPosition = ^^match[count(^^match)-1][index(match)][0].offset;
-#   };
+# Rules for columnar math (mstack and mlongdiv) -- converted from MathPlayer TDL
 
+- name: elem-math-msrow-whole-mn-cell-next
+  tag: mn
+  match:
+  - "$NavCommand='MoveCellNext' and parent::m:msrow and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv) and"
+  - "@data-elem-whole='true' and string-length(.) > 1 and"
+  - "$NavNodeOffset < string-length(.)"
+  replace:
+  - with:
+      variables: [Col: "string-length(.) - ($NavNodeOffset + 1)"]
+      replace:
+      - test:
+          if: "$NavVerbosity = 'Verbose'"
+          then:
+          - t: "move right"
+          - pause: short
+      - x: "substring(., $NavNodeOffset + 1, 1)"
+      - test:
+          if: "DefinitionValue(string($Col), 'Speech', 'ColumnsPlace') != ''"
+          then:
+          - t: "in the"
+          - x: "DefinitionValue(string($Col), 'Speech', 'ColumnsPlace')"
+          - t: "column"
+          - pause: medium
+      - set_variables: [NavNode: "./@id", NavNodeOffset: "$NavNodeOffset + 1", SpeakExpression: "'false'"]
 
+- name: elem-math-msrow-whole-mn-cell-previous
+  tag: mn
+  match:
+  - "$NavCommand='MoveCellPrevious' and parent::m:msrow and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv) and"
+  - "@data-elem-whole='true' and string-length(.) > 1 and"
+  - "$NavNodeOffset > 1"
+  replace:
+  - with:
+      variables: [Col: "string-length(.) - ($NavNodeOffset - 1)"]
+      replace:
+      - test:
+          if: "$NavVerbosity = 'Verbose'"
+          then:
+          - t: "move left"
+          - pause: short
+      - x: "substring(., $NavNodeOffset - 1, 1)"
+      - test:
+          if: "DefinitionValue(string($Col), 'Speech', 'ColumnsPlace') != ''"
+          then:
+          - t: "in the"
+          - x: "DefinitionValue(string($Col), 'Speech', 'ColumnsPlace')"
+          - t: "column"
+          - pause: medium
+      - set_variables: [NavNode: "./@id", NavNodeOffset: "$NavNodeOffset - 1", SpeakExpression: "'false'"]
 
-# # Rules for columnar math (mstack and mlongdiv) -- each row is an msrow or mscarries except for the start of mlongdiv
-# # FIX:  not dealing with different number of digits on different lines
-# # FIX:  not dealing with + (etc) on same line if they are on the right side (Dutch, others)
-# # FIX:  not dealing with intervening msline (say it and move on??)
-# # FIX:  not dealing with carries well
-# # FIX:  not dealing with navigation of first three children of mlongdiv
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         ($NavCommand="MovePrevious" || $NavCommand='MoveCellPrevious') && has_previous(match) )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "previous";
-#       ::StartPosition = previous(match).dfs;
-#       ::EndPosition = previous(match).offset;
-#   };
+- name: elem-math-msrow-cell-previous
+  tag: [mn, mo, none]
+  match:
+  - "$NavCommand='MoveCellPrevious' and parent::m:msrow and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then:
+      - test:
+          if: "$NavVerbosity = 'Verbose'"
+          then:
+          - t: "move left"                        # phrase('move left')
+          - pause: short
+      - with:
+          variables: [Target: "preceding-sibling::*[1]"]
+          replace:
+          - test:
+              if: "$Target[self::m:none] or $Target[self::m:mrow and not(*)]"
+              then:
+              - with:
+                  variables: [TargetCol: "number($Target/@data-digit-col)"]
+                  replace:
+                  - test:
+                      if: "$Target/@data-digit-col and DefinitionValue(string($TargetCol), 'Speech', 'ColumnsPlace') != ''"
+                      then:
+                      - t: "nothing in the"                                           # phrase('nothing in the' tens column)
+                      - x: "DefinitionValue(string($TargetCol), 'Speech', 'ColumnsPlace')"
+                      - t: "column"                                                   # phrase(nothing in the tens 'column')
+                      else:
+                      - t: "nothing in column"                                        # phrase('nothing in column' 4)
+                      - x: "count($Target/preceding-sibling::*)+1"
+              - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0", SpeakExpression: "'false'"]
+              else:
+              - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0"]
+      else:
+      - t: "no previous column"                 # phrase('no previous column' in the stack)
+      - set_variables: [SpeakExpression: "'false'"]
 
-# # no previous child -- in first column -- don't move
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         ($NavCommand="MovePrevious" || $NavCommand='MoveCellPrevious' ) )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "previous";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
+- name: elem-math-msrow-cell-next
+  tag: [mn, mo, none]
+  match:
+  - "($NavCommand='MoveCellNext' or $NavCommand='MoveNext') and parent::m:msrow and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - test:
+      if: "following-sibling::*"
+      then:
+      - test:
+          if: "$NavVerbosity = 'Verbose'"
+          then:
+          - t: "move right"                     # phrase('move right')
+          - pause: short
+      - test:
+          if: "following-sibling::*[1][self::m:none]"
+          then:
+          - set_variables: [NavNode: "following-sibling::*[1]/@id", NavNodeOffset: "0", SpeakExpression: "'false'"]
+          else:
+          - set_variables: [NavNode: "following-sibling::*[1]/@id", NavNodeOffset: "0"]
+      else:
+      - t: "no next column"                  # phrase('no next column' in the stack)
+      - set_variables: [SpeakExpression: "'false'"]
 
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         ($NavCommand="MoveNext" || $NavCommand='MoveCellNext') && has_next(match) )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "next";
-#       ::StartPosition = next(match).dfs;
-#       ::EndPosition = next(match).offset;
-#   };
+- name: elem-math-msrow-cell-up
+  tag: [mn, mo, none]
+  match:
+  - "$NavCommand='MoveCellUp' and parent::m:msrow and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - with:
+      variables:
+      - DigitCol: "IfThenElse(self::m:mn and @data-elem-whole='true' and $NavNodeOffset >= 1, string-length(.) - $NavNodeOffset, IfThenElse(@data-digit-col, number(@data-digit-col), -999))"
+      - RowCol: "count(preceding-sibling::*)+1"
+      - PrevRow: "../preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn][1]"
+      replace:
+      - test:
+          if: "$PrevRow"
+          then:
+          - test:
+              if: "$NavVerbosity = 'Verbose'"
+              then:
+              - t: "move up"                             # phrase('move up' to previous row in the stack)
+              - pause: short
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"                                 # phrase(the previous 'row' in the stack)
+              - x: "count($PrevRow/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: medium
+          - test:
+            - if: "$DigitCol >= 0 and $PrevRow/*[@data-digit-col=$DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$PrevRow/*[@data-digit-col=$DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "IfThenElse($Target[self::m:mn and string-length($Target) > 1], string-length($Target) - $DigitCol, '0')"]
+            - else_if: "$PrevRow[self::m:mscarries]"
+              then:
+              - set_variables: [NavNode: "$PrevRow/*[1]/@id", NavNodeOffset: "0"]
+            - else_if: "$PrevRow[self::m:msrow] and $DigitCol >= 0 and $PrevRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$PrevRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "string-length($Target) - $DigitCol"]
+            - else_if: "$PrevRow[self::m:msrow] and $DigitCol < 0 and $PrevRow/*[self::m:mn or self::m:mo or self::m:none][$RowCol]"
+              then:
+              - with:
+                  variables: [Target: "$PrevRow/*[self::m:mn or self::m:mo or self::m:none][$RowCol]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "IfThenElse($Target[self::m:mn and @data-elem-whole='true' and string-length(.) > 1], '1', '0')"]
+            - else_if: "$PrevRow[self::m:msrow]"
+              then:
+              - set_variables: [NavNode: "$PrevRow/*[self::m:mn or self::m:mo or self::m:none][1]/@id", NavNodeOffset: "0"]
+            - else_if: "$PrevRow[self::m:mn] and $DigitCol >= 0 and string-length(.) > $DigitCol"
+              then:
+              - set_variables: [NavNode: "$PrevRow/@id", NavNodeOffset: "string-length($PrevRow) - $DigitCol"]
+            - else:
+              - set_variables: [NavNode: "$PrevRow/@id", NavNodeOffset: "IfThenElse($PrevRow[self::m:mn and @data-elem-whole='true' and string-length(.) > 1], '1', '0')"]
+          else:
+          - t: "no previous row"                            # phrase('no previous row' in the stack)
+          - set_variables: [SpeakExpression: "'false'"]
 
-# # no next child -- in first column -- don't move
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         ($NavCommand="MoveNext" || $NavCommand='MoveCellNext' ) )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "next";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
+- name: elem-math-msrow-cell-down
+  tag: [mn, mo, none]
+  match:
+  - "$NavCommand='MoveCellDown' and parent::m:msrow and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - with:
+      variables:
+      - DigitCol: "IfThenElse(self::m:mn and @data-elem-whole='true' and $NavNodeOffset >= 1, string-length(.) - $NavNodeOffset, IfThenElse(@data-digit-col, number(@data-digit-col), -999))"
+      - RowCol: "count(preceding-sibling::*)+1"
+      - NextRow: "../following-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn][1]"
+      replace:
+      - test:
+          if: "$NextRow"
+          then:
+          - test:
+              if: "$NavVerbosity = 'Verbose'"
+              then:
+              - t: "move down"                          # phrase('move down' to the next row in the stack)
+              - pause: short
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"                                # phrase(the next 'row' in the stack)
+              - x: "count($NextRow/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: medium
+          - test:
+            - if: "$DigitCol >= 0 and $NextRow/*[@data-digit-col=$DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$NextRow/*[@data-digit-col=$DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "IfThenElse($Target[self::m:mn and string-length($Target) > 1], string-length($Target) - $DigitCol, '0')"]
+            - else_if: "$NextRow[self::m:mscarries]"
+              then:
+              - set_variables: [NavNode: "$NextRow/*[1]/@id", NavNodeOffset: "0"]
+            - else_if: "$NextRow[self::m:msrow] and $DigitCol >= 0 and $NextRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$NextRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "string-length($Target) - $DigitCol"]
+            - else_if: "$NextRow[self::m:msrow] and $DigitCol < 0 and $NextRow/*[self::m:mn or self::m:mo or self::m:none][$RowCol]"
+              then:
+              - with:
+                  variables: [Target: "$NextRow/*[self::m:mn or self::m:mo or self::m:none][$RowCol]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "IfThenElse($Target[self::m:mn and @data-elem-whole='true' and string-length(.) > 1], '1', '0')"]
+            - else_if: "$NextRow[self::m:msrow]"
+              then:
+              - set_variables: [NavNode: "$NextRow/*[self::m:mn or self::m:mo or self::m:none][1]/@id", NavNodeOffset: "0"]
+            - else_if: "$NextRow[self::m:mn] and $DigitCol >= 0 and string-length($NextRow) > $DigitCol"
+              then:
+              - set_variables: [NavNode: "$NextRow/@id", NavNodeOffset: "string-length($NextRow) - $DigitCol"]
+            - else:
+              - set_variables: [NavNode: "$NextRow/@id", NavNodeOffset: "IfThenElse($NextRow[self::m:mn and @data-elem-whole='true' and string-length(.) > 1], '1', '0')"]
+          else:
+          - t: "no next row"                                # phrase('no next row' in the stack)
+          - set_variables: [SpeakExpression: "'false'"]
 
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         $NavCommand='MoveCellUp' && has_previous(^^match) )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "up";
-#       ::StartPosition = ^^^match[index(^^match)-1][-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^^match[index(^^match)-1][-1][index(match)-count(^match)].offset;
-#   };
+- name: elem-math-stack-mn-cell-up
+  tag: mn
+  match:
+  - "$NavCommand='MoveCellUp' and (parent::m:mstack or parent::m:mlongdiv) and"
+  - "not(parent::m:msrow) and not(parent::m:mscarries)"
+  replace:
+  - with:
+      variables:
+      - DigitCol: "IfThenElse(@data-elem-whole='true' and $NavNodeOffset >= 1, string-length(.) - $NavNodeOffset, IfThenElse(@data-digit-col, number(@data-digit-col), -999))"
+      - PrevRow: "../preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn][1]"
+      replace:
+      - test:
+          if: "$PrevRow"
+          then:
+          - test:
+              if: "$NavVerbosity = 'Verbose'"
+              then:
+              - t: "move up"
+              - pause: short
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"
+              - x: "count($PrevRow/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: medium
+          - test:
+            - if: "$DigitCol >= 0 and $PrevRow/*[@data-digit-col=$DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$PrevRow/*[@data-digit-col=$DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "IfThenElse(string-length($Target) > 1, string-length($Target) - $DigitCol, '0')"]
+            - else_if: "$PrevRow[self::m:mscarries]"
+              then:
+              - set_variables: [NavNode: "$PrevRow/*[1]/@id", NavNodeOffset: "0"]
+            - else_if: "$PrevRow[self::m:msrow] and $DigitCol >= 0 and $PrevRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$PrevRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "string-length($Target) - $DigitCol"]
+            - else_if: "$PrevRow[self::m:msrow]"
+              then:
+              - set_variables: [NavNode: "$PrevRow/*[self::m:mn or self::m:mo or self::m:none][1]/@id", NavNodeOffset: "0"]
+            - else_if: "$PrevRow[self::m:mn] and $DigitCol >= 0 and string-length($PrevRow) > $DigitCol"
+              then:
+              - set_variables: [NavNode: "$PrevRow/@id", NavNodeOffset: "string-length($PrevRow) - $DigitCol"]
+            - else:
+              - set_variables: [NavNode: "$PrevRow/@id", NavNodeOffset: "IfThenElse($PrevRow[self::m:mn and @data-elem-whole='true' and string-length(.) > 1], '1', '0')"]
+          else:
+          - t: "no previous row"
+          - set_variables: [SpeakExpression: "'false'"]
 
-# # no previous child -- in first column -- don't move
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         $NavCommand='MoveCellUp' )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "up";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
+- name: elem-math-stack-mn-cell-down
+  tag: mn
+  match:
+  - "$NavCommand='MoveCellDown' and (parent::m:mstack or parent::m:mlongdiv) and"
+  - "not(parent::m:msrow) and not(parent::m:mscarries)"
+  replace:
+  - with:
+      variables:
+      - DigitCol: "IfThenElse(@data-elem-whole='true' and $NavNodeOffset >= 1, string-length(.) - $NavNodeOffset, IfThenElse(@data-digit-col, number(@data-digit-col), -999))"
+      - NextRow: "../following-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn][1]"
+      replace:
+      - test:
+          if: "$NextRow"
+          then:
+          - test:
+              if: "$NavVerbosity = 'Verbose'"
+              then:
+              - t: "move down"
+              - pause: short
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"
+              - x: "count($NextRow/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: medium
+          - test:
+            - if: "$DigitCol >= 0 and $NextRow/*[@data-digit-col=$DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$NextRow/*[@data-digit-col=$DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "IfThenElse(string-length($Target) > 1, string-length($Target) - $DigitCol, '0')"]
+            - else_if: "$NextRow[self::m:mscarries]"
+              then:
+              - set_variables: [NavNode: "$NextRow/*[1]/@id", NavNodeOffset: "0"]
+            - else_if: "$NextRow[self::m:msrow] and $DigitCol >= 0 and $NextRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol]"
+              then:
+              - with:
+                  variables: [Target: "$NextRow/m:mn[@data-elem-whole='true' and string-length(.) > $DigitCol][1]"]
+                  replace:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "string-length($Target) - $DigitCol"]
+            - else_if: "$NextRow[self::m:msrow]"
+              then:
+              - set_variables: [NavNode: "$NextRow/*[self::m:mn or self::m:mo or self::m:none][1]/@id", NavNodeOffset: "0"]
+            - else_if: "$NextRow[self::m:mn] and $DigitCol >= 0 and string-length($NextRow) > $DigitCol"
+              then:
+              - set_variables: [NavNode: "$NextRow/@id", NavNodeOffset: "string-length($NextRow) - $DigitCol"]
+            - else:
+              - set_variables: [NavNode: "$NextRow/@id", NavNodeOffset: "IfThenElse($NextRow[self::m:mn and @data-elem-whole='true' and string-length(.) > 1], '1', '0')"]
+          else:
+          - t: "no next row"
+          - set_variables: [SpeakExpression: "'false'"]
 
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         $NavCommand='MoveCellDown' && has_next(^^match) )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "down";
-#       ::StartPosition = ^^^match[index(^^match)+1][-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^^match[index(^^match)+1][-1][index(match)-count(^match)].offset;
-#   };
+- name: elem-math-stack-mn-cell-previous
+  tag: mn
+  match:
+  - "$NavCommand='MoveCellPrevious' and (parent::m:mstack or parent::m:mlongdiv) and"
+  - "not(parent::m:msrow) and not(parent::m:mscarries)"
+  replace:
+  - t: "no previous column"
+  - set_variables: [SpeakExpression: "'false'"]
 
-# # no previous child -- in first column -- don't move
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#         $NavCommand='MoveCellDown' )
-# => MoveCell {
-#       ruleRef = name(^^match);
-#       wordRef = "down";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
+- name: elem-math-stack-mn-cell-next
+  tag: mn
+  match:
+  - "$NavCommand='MoveCellNext' and (parent::m:mstack or parent::m:mlongdiv) and"
+  - "not(parent::m:msrow) and not(parent::m:mscarries)"
+  replace:
+  - t: "no next column"
+  - set_variables: [SpeakExpression: "'false'"]
 
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#           $NavCommand='MoveColumnStart' )
-# => MoveColStart {
-#       ruleRef = name(^^match);
-#       column = index(match);
-#       ::StartPosition = ^^^match[0][-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^^match[0][-1][index(match)-count(^match)].offset;
-#   };
+- name: elem-math-mscarries-cell-previous
+  tag: [mn, none, mscarry, menclose]
+  match:
+  - "$NavCommand='MoveCellPrevious' and parent::m:mscarries and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then:
+      - test:
+          if: "$NavVerbosity = 'Verbose'"
+          then:
+          - t: "move left"
+          - pause: short
+      - set_variables: [NavNode: "preceding-sibling::*[1]/@id", NavNodeOffset: "0"]
+      else:
+      - t: "no previous column"
+      - set_variables: [SpeakExpression: "'false'"]
 
-# char ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#           $NavCommand='MoveColumnEnd' )
-# => MoveColEnd {
-#       ruleRef = name(^^match);
-#       column = index(match);
-#       ::StartPosition = ^^^match[count(^^^match)-1][-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^^match[count(^^^match)-1][-1][index(match)-count(^match)].offset;
-#   };
+- name: elem-math-mscarries-cell-next
+  tag: [mn, none, mscarry, menclose]
+  match:
+  - "$NavCommand='MoveCellNext' and parent::m:mscarries and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - test:
+      if: "following-sibling::*"
+      then:
+      - test:
+          if: "$NavVerbosity = 'Verbose'"
+          then:
+          - t: "move right"
+          - pause: short
+      - set_variables: [NavNode: "following-sibling::*[1]/@id", NavNodeOffset: "0"]
+      else:
+      - t: "no next column"
+      - set_variables: [SpeakExpression: "'false'"]
 
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         ($NavCommand="MovePrevious" || $NavCommand='MoveCellPrevious') && has_previous(match) )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "previous";
-#       ::StartPosition = previous(match).dfs;
-#       ::EndPosition = previous(match).offset;
-#   };
+- name: elem-math-mscarries-cell-up
+  tag: [mn, none, mscarry, menclose]
+  match:
+  - "$NavCommand='MoveCellUp' and parent::m:mscarries and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - with:
+      variables:
+      - Col: "number(@data-digit-col)"
+      - PrevRow: "../preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn][1]"
+      replace:
+      - test:
+          if: "$PrevRow"
+          then:
+          - test:
+              if: "$NavVerbosity = 'Verbose'"
+              then:
+              - t: "move up"
+              - pause: short
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"
+              - x: "count($PrevRow/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: short
+              - t: "column"
+              - x: "$Col"
+              - pause: medium
+          - test:
+            - if: "$PrevRow/*[@data-digit-col=$Col]"
+              then:
+              - set_variables: [NavNode: "$PrevRow/*[@data-digit-col=$Col]/@id", NavNodeOffset: "0"]
+            - else_if: "$PrevRow"
+              then:
+              - set_variables: [NavNode: "$PrevRow/*[self::m:mn or self::m:mo or self::m:none or self::m:mscarry or self::m:menclose][1]/@id", NavNodeOffset: "0"]
+            - else:
+              - set_variables: [NavNode: "$PrevRow/@id", NavNodeOffset: "0"]
+          else:
+          - t: "no previous row"
+          - set_variables: [SpeakExpression: "'false'"]
 
-# # no previous child -- in first column -- don't move
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         ($NavCommand="MovePrevious" || $NavCommand='MoveCellPrevious') )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "previous";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
-
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         ($NavCommand="MoveNext" || $NavCommand='MoveCellNext') && has_next(match) )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "next";
-#       ::StartPosition = next(match).dfs;
-#       ::EndPosition = next(match).offset;
-#   };
-
-# # no next child -- in last column -- don't move
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         ($NavCommand="MoveNext" || $NavCommand='MoveCellNext') )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "next";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
-
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         $NavCommand='MoveCellUp' && has_previous(^match) )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "up";
-#       ::StartPosition = ^^match[index(^match)-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^match[index(^match)-1][index(match)-count(^match)].offset;
-#   };
-
-# # no previous child -- in first row -- don't move
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         $NavCommand='MoveCellUp' )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "up";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
-
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         $NavCommand='MoveCellDown' && has_next(^match) )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "down";
-#       ::StartPosition = ^^match[index(^match)+1][-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^match[index(^match)+1][-1][index(match)-count(^match)].offset;
-#   };
-
-# # no next child -- in last row -- don't move
-# any ? ( (name(match)=="mn" || name(match)=="none") &&
-#         has_parent(match) && name(^match)=="mscarries" &&
-#         $NavCommand='MoveCellDown' )
-# => MoveCell {
-#       ruleRef = name(^match);
-#       wordRef = "down";
-#       childIndex = -1;                   # key to know what to say for each notation
-#       ::SpeakAfterMove = false;
-#   };
-
-# mn ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#           $NavCommand='MoveColumnStart' )
-# => MoveColStart {
-#       ruleRef = name(^^match);
-#       column = index(match);
-#       ::StartPosition = ^^^match[0][-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^^match[0][-1][index(match)-count(^match)].offset;
-#   };
-
-# mn ? ( has_parent(match, 2) && name(^match)=="mn" && name(^^match)=="msrow" &&
-#           $NavCommand='MoveColumnEnd' )
-# => MoveColEnd {
-#       ruleRef = name(^^match);
-#       column = index(match);
-#       ::StartPosition = ^^^match[count(^^^match)-1][-1][index(match)-count(^match)].dfs;
-#       ::EndPosition = ^^^match[count(^^^match)-1][-1][index(match)-count(^match)].offset;
-#   };
+- name: elem-math-mscarries-cell-down
+  tag: [mn, none, mscarry, menclose]
+  match:
+  - "$NavCommand='MoveCellDown' and parent::m:mscarries and"
+  - "(ancestor::m:mstack or ancestor::m:mlongdiv)"
+  replace:
+  - with:
+      variables:
+      - Col: "number(@data-digit-col)"
+      - NextRow: "../following-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn][1]"
+      replace:
+      - test:
+          if: "$NextRow"
+          then:
+          - test:
+              if: "$NavVerbosity = 'Verbose'"
+              then:
+              - t: "move down"
+              - pause: short
+          - test:
+              if: "$NavVerbosity != 'Terse'"
+              then:
+              - t: "row"
+              - x: "count($NextRow/preceding-sibling::*[self::m:msrow or self::m:mscarries or self::m:mn])+1"
+              - pause: short
+              - t: "column"
+              - x: "$Col"
+              - pause: medium
+          - test:
+            - if: "$NextRow/*[@data-digit-col=$Col]"
+              then:
+              - set_variables: [NavNode: "$NextRow/*[@data-digit-col=$Col]/@id", NavNodeOffset: "0"]
+            - else_if: "$NextRow"
+              then:
+              - set_variables: [NavNode: "$NextRow/*[self::m:mn or self::m:mo or self::m:none or self::m:mscarry or self::m:menclose][1]/@id", NavNodeOffset: "0"]
+            - else:
+              - set_variables: [NavNode: "$NextRow/@id", NavNodeOffset: "0"]
+          else:
+          - t: "no next row"
+          - set_variables: [SpeakExpression: "'false'"]
 
 
 
@@ -1103,10 +1536,35 @@
   - "$NavCommand='ReadCellCurrent'"
   replace:
   - test:
-      if: "ancestor::m:mtd"
+    - if: "ancestor::m:mtd"
       then:
       - x: "ancestor::m:mtd[1]" # try again on an mtd node
-      else:
+    - else_if: "ancestor::m:mstack or ancestor::m:mlongdiv or self::m:mstack or self::m:mlongdiv"
+      then:
+      - test:
+        - if: "$NavCommand='MoveColumnStart' or $NavCommand='MoveColumnEnd'"
+          then:
+          - t: "not in table"                                           # phrase('not in table' — MoveColumnStart/End not implemented)
+          - pause: long
+          - set_variables: [SpeakExpression: "'false'"]
+        - else_if: "ancestor::m:msrow"
+          then:
+          - x: "ancestor::m:msrow[1]/*[self::m:mn or self::m:mo or self::m:none][1]"
+        - else_if: "ancestor::m:mscarries"
+          then:
+          - x: "ancestor::m:mscarries[1]/*[self::m:mn or self::m:none or self::m:mscarry or self::m:menclose][1]"
+        - else_if: "self::m:msrow"
+          then:
+          - x: "./*[self::m:mn or self::m:mo or self::m:none][1]"
+        - else_if: "self::m:mscarries"
+          then:
+          - x: "./*[1]"
+        - else_if: "(self::m:mn or self::m:mo or self::m:none) and (parent::m:mstack or parent::m:mlongdiv)"
+          then:
+          - x: "."
+        - else:
+          - x: "(ancestor::m:mstack | ancestor::m:mlongdiv | self::m:mstack | self::m:mlongdiv)[1]/*[self::m:mn or self::m:msrow or self::m:mscarries][1]"
+    - else:
       - t: "not in table"                                               # phrase('not in table' or matrix)
       - pause: long
       - set_variables: [SpeakExpression: "'false'"]
@@ -1140,14 +1598,14 @@
   tag: [none, mprescripts]
   match: 
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext' or $NavCommand = 'DescribePrevious' or $NavCommand = 'MoveNextZoom') and"
-  - "parent::*[1][name(.)='mmultiscripts'] and following-sibling::*"
+  - "parent::*[1][self::m:mmultiscripts] and following-sibling::*"
   replace:
   - with:
       variables: [Following: "following-sibling::*[1]"]
       replace:
       # two 'none's in a row -- move over and try again; one 'none', zoom in on next 
       - test:
-          if: "$Following[name(.)='none']"
+          if: "$Following[self::m:none]"
           then: [x: "$Following"]
           else:
           - with:
@@ -1164,7 +1622,7 @@
   tag: "*"
   match:
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext') and"
-  - "following-sibling::*[1][name(.)='mo' and translate(., '\u2061\u2062\u2063\u2064', '')='']"
+  - "following-sibling::*[1][self::m:mo and translate(., '\u2061\u2062\u2063\u2064', '')='']"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
@@ -1224,7 +1682,7 @@
   tag: "*"
   match:
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext') and"
-  - "( not(following-sibling::*) or"
+  - "DEBUG( not(following-sibling::*) or"
   - "  ( $NavMode='Enhanced' and "
   - "    count(following-sibling::*)=1 and (IsBracketed(.., '(', ')') or IsBracketed(.., '[', ']'))"
   - "  )"
@@ -1319,7 +1777,7 @@
       replace: [x: "."]
   - test:
       # if in base (nothing before), we must be moving to a script, so "in" will be said
-      if: "preceding-sibling::* and following-sibling::*[1][name(.)='none']"
+      if: "preceding-sibling::* and following-sibling::*[1][self::m:none]"
       then:
       - with:
           variables: [Move2D: "'out of'", Child2D: "."]
@@ -1359,14 +1817,14 @@
   tag: [none, mprescripts]
   match: 
   - "($NavCommand = 'MovePrevious' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious' or $NavCommand = 'MovePreviousZoom') and"
-  - "parent::*[1][name(.)='mmultiscripts'] and preceding-sibling::*"
+  - "parent::*[1][self::m:mmultiscripts] and preceding-sibling::*"
   replace:
   - with:
       variables: [Preceding: "preceding-sibling::*[1]"]
       replace:
       # two 'none's in a row -- move over and try again; one 'none', zoom in on preceding 
       - test:
-          if: "$Preceding[name(.)='none']"
+          if: "$Preceding[self::m:none]"
           then: [x: "$Preceding"]
           else:
           - with:
@@ -1382,7 +1840,7 @@
   tag: "*"
   match:
   - "($NavCommand = 'MovePrevious' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious') and"
-  - "preceding-sibling::*[1][name(.)='mo' and translate(., '\u2061\u2062\u2063\u2064', '')='']"
+  - "preceding-sibling::*[1][self::m:mo and translate(., '\u2061\u2062\u2063\u2064', '')='']"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
@@ -1571,7 +2029,7 @@
       replace: [x: "."]
   - test:
       # if moving into base (nothing before), we must be moving to the base, so "in" will be said
-      if: "count(preceding-sibling::*) > 2 and preceding-sibling::*[1][name(.)='none']"
+      if: "count(preceding-sibling::*) > 2 and preceding-sibling::*[1][self::m:none]"
       then:
       - with:
           variables: [Move2D: "'out of'", Child2D: "."]

@@ -271,17 +271,38 @@ pub fn set_navigation_node_from_id(mathml: Element, id: &str, offset: usize) -> 
 
 /// Get's the Nav Node from the context, with some exceptions such as Toggle commands where it isn't set.
 /// Note: mathml can be any node. It isn't really used but some Element needs to be part of Evaluate().
-pub fn get_nav_node<'c>(context: &sxd_xpath_no_unsafe::Context<'c>, var_name: &str, mathml: Element<'c>, start_node: Element<'c>, command: &str, nav_mode: &str) -> Result<String> {
+fn get_nav_node<'c>(context: &sxd_xpath_no_unsafe::Context<'c>, var_name: &str, mathml: Element<'c>, start_node: Element<'c>, command: &str, nav_mode: &str) -> Result<NavigationPosition> {
     let raw_start_id = start_node.attribute_value("id");
     let start_id = raw_start_id.as_deref().unwrap_or_default();
     if command.starts_with("Toggle") {
-        return Ok( start_id.to_string() );
+        return Ok( NavigationPosition { current_node: start_id.to_string(), current_node_offset: 0 } );
     } else {
-        return context_get_variable(context, var_name, mathml)
+        let nav_node = context_get_variable(context, var_name, mathml)
                 .with_context(|| format!("When trying to {} starting at id={} in {} mode",
-                                                command, start_node.attribute_value("id").as_deref().unwrap_or_default(), nav_mode));
+                                                command, start_node.attribute_value("id").as_deref().unwrap_or_default(), nav_mode))?;
+        let offset = context_get_int_variable(context, "NavNodeOffset", mathml)?;
+        return Ok( NavigationPosition { current_node: nav_node, current_node_offset: offset } ) ;
     }
 }
+
+/// hack to get around speaking "123" but zooming in to the "1" in elementary math
+/// Because the words used when speaking the whole expr won't match the node we are at, speak() would return an error.
+/// However, in this case, this is just a simple number, so we can just speak that and not the whole expr.
+/// in that case, we set the id to the parent and set an offset from the parent to indicate the digit position
+fn use_elementary_math_nav_nodehack(mathml: Element, nav_position: NavigationPosition) -> Option<Element> {
+    if nav_position.current_node_offset !=  0 {
+        return None;
+    }
+
+    match get_node_by_id(mathml, &NavigationPosition { current_node: nav_position.current_node.clone(), current_node_offset: 0 }) {
+        None => return None,
+        Some(mn_digit) => {
+            return if name(get_parent(mn_digit)) == "msrow" {Some(mn_digit)} else {None};
+        }
+    }
+}
+
+
 
 // FIX: think of a better place to put this, and maybe a better interface
 /// Note: mathml can be any node. It isn't really used but some Element needs to be part of Evaluate().
@@ -542,11 +563,8 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         nav_state.mode = context_get_variable(context, "NavMode", intent)?;
         rules.pref_manager.as_ref().borrow_mut().set_user_prefs("NavMode", &nav_state.mode)?;
 
-        debug!("context value of NavNodeOffset: {:?}", context_get_variable(context, "NavNodeOffset", intent)?);
-        let nav_position = NavigationPosition {
-                current_node: get_nav_node(context, "NavNode", intent, start_node, nav_command, &nav_state.mode)?,
-                current_node_offset: context_get_int_variable(context, "NavNodeOffset", intent)?,
-            };
+        // debug!("context value of NavNodeOffset: {:?}", context_get_variable(context, "NavNodeOffset", intent)?);
+        let nav_position = get_nav_node(context, "NavNode", intent, start_node, nav_command, &nav_state.mode)?;
 
         // after a command, we either read or describe the new location (part of state)
         // also some commands are DescribeXXX/ReadXXX, so we need to look at the commands also
@@ -565,11 +583,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         }
 
         if nav_command.starts_with("SetPlacemarker") {
-            let new_node_id = get_nav_node(context, "NavNode", intent, start_node, nav_command, &nav_state.mode)?;
-            nav_state.place_markers[convert_last_char_to_number(nav_command)] = NavigationPosition{
-                current_node: new_node_id,
-                current_node_offset: context_get_int_variable(context, "NavNodeOffset", intent)?,
-            }
+            nav_state.place_markers[convert_last_char_to_number(nav_command)] = get_nav_node(context, "NavNode", intent, start_node, nav_command, &nav_state.mode)?;
         }
 
         let nav_mathml = get_node_by_id(intent, &nav_position);
@@ -584,7 +598,10 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // Speak/Overview of where we landed (if we are supposed to speak it) -- use intent, not nav_intent
             // Note: NavMode might have changed, so we need to recheck the mode to see if we use LiteralSpeak
             let literal_speak = nav_state.mode == "Character";
-            let node_speech_result = speak(mathml, intent, &nav_position, literal_speak, use_read_rules);
+            let node_speech_result = match use_elementary_math_nav_nodehack(intent, nav_position.clone()) {
+                Some(mn_element) => speak(mathml, mn_element, &nav_position, literal_speak, use_read_rules),
+                None => speak(mathml, intent, &nav_position, literal_speak, use_read_rules),
+            };
             remove_literal_property(mathml, add_literal, properties);
             let node_speech = match node_speech_result {
                 Ok(speech) => speech,
@@ -2171,6 +2188,255 @@ mod tests {
             test_command("MoveCellUp", mathml, "nav-25")?;
 
             return Ok( () );
+        });
+    }
+
+    #[test]
+    fn move_cell_elem_math_addition() -> Result<()> {
+        let mathml_str = r#"<math id='nav-0'>
+        <mstack id='nav-1'>
+          <mn id='nav-2'>424</mn>
+          <msrow id='nav-3'>
+            <mo id='nav-4'>+</mo>
+            <none id='nav-5'/>
+            <mn id='nav-6'>33</mn>
+          </msrow>
+          <msline id='nav-7'/>
+        </mstack>
+        </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomInAll", mathml, "nav-2-1")?;
+            test_command("MoveCellNext", mathml, "nav-2-2")?;
+            test_command("MoveCellDown", mathml, "nav-6-1")?;
+            test_command("MoveCellNext", mathml, "nav-6-2")?;
+            assert_eq!("no next column", test_command("MoveCellNext", mathml, "nav-6-2")?.trim_end_matches(';'));
+            test_command("MoveCellPrevious", mathml, "nav-6-1")?;
+            test_command("MoveCellPrevious", mathml, "nav-5")?;
+            test_command("MoveCellPrevious", mathml, "nav-4")?;
+            assert_eq!("no previous column", test_command("MoveCellPrevious", mathml, "nav-4")?.trim_end_matches(';'));
+            test_command("MoveCellUp", mathml, "nav-2-none-3")?;
+            test_command("ZoomOut", mathml, "nav-2")?;
+            test_command("MoveCellDown", mathml, "nav-3")?;
+            test_command("ZoomOut", mathml, "nav-1")?;
+            return Ok(());
+        });
+    }
+
+    #[test]
+    fn move_cell_elem_math_column() -> Result<()> {
+        init_logger();
+        let mathml_str = r#"<math display='block' id='M6qsyqqx-0' data-id-added='true'>
+            <mstack id='id-1'>
+                <msrow id='id-2'>
+                <mn data-elem-whole='true' id='id-3'>23</mn>
+                </msrow>
+                <msrow id='id-4'>
+                <mo id='id-5'>+</mo>
+                <mn data-elem-whole='true' id='id-6'>45</mn>
+                </msrow>
+                <msline id='id-7'></msline>
+                <msrow id='id-8'>
+                <mn data-elem-whole='true' id='id-9'>68</mn>
+                </msrow>
+            </mstack>
+            </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomInAll", mathml, "id-3")?;
+            test_command("MoveCellNext", mathml, "id-3")?;
+            NAVIGATION_STATE.with(|nav_stack| {
+                let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
+                assert_eq!(id, "id-3");
+                assert_eq!(offset, 1);
+            });
+            test_command("MoveCellNext", mathml, "id-3")?;
+            NAVIGATION_STATE.with(|nav_stack| {
+                let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
+                assert_eq!(id, "id-3");
+                assert_eq!(offset, 2);
+            });
+            test_command("MoveCellDown", mathml, "id-6")?;
+            NAVIGATION_STATE.with(|nav_stack| {
+                let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
+                assert_eq!(id, "id-6");
+                assert_eq!(offset, 2);
+            });
+            test_command("MoveCellPrevious", mathml, "id-6")?;
+            NAVIGATION_STATE.with(|nav_stack| {
+                let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
+                assert_eq!(id, "id-6");
+                assert_eq!(offset, 1);
+            });
+            return Ok(());
+        });
+    }
+
+    #[test]
+    fn move_cell_elem_math_carries() -> Result<()> {
+        let mathml_str = r#"<math id='nav-0'>
+        <mstack id='nav-1'>
+          <mscarries id='nav-c0' crossout='updiagonalstrike'>
+            <mn id='nav-c1'>2</mn>
+            <mn id='nav-c2'>12</mn>
+            <mscarry id='nav-c3' crossout='none'><none id='nav-c4'/></mscarry>
+          </mscarries>
+          <mn id='nav-2'>2327</mn>
+          <msrow id='nav-3'>
+            <mo id='nav-4'>-</mo>
+            <mn id='nav-5'>1156</mn>
+          </msrow>
+          <msline id='nav-6'/>
+          <mn id='nav-7'>1171</mn>
+        </mstack>
+        </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomInAll", mathml, "nav-c1")?;
+            test_command("MoveCellNext", mathml, "nav-c2")?;
+            test_command("MoveCellNext", mathml, "nav-c3")?;
+            test_command("MoveCellPrevious", mathml, "nav-c2")?;
+            test_command("MoveCellDown", mathml, "nav-2")?;
+            test_command("MoveCellDown", mathml, "nav-4")?;
+            test_command("MoveCellUp", mathml, "nav-2")?;
+            test_command("MoveCellUp", mathml, "nav-c1")?;
+            assert_eq!("no previous row", test_command("MoveCellUp", mathml, "nav-c1")?.trim_end_matches(';'));
+            return Ok(());
+        });
+    }
+
+    #[test]
+    fn zoom_in_elem_math_row_column_speech() -> Result<()> {
+        init_logger();
+        let mathml_str = r#"<math id='nav-0'>
+        <mstack id='nav-1'>
+          <mn data-elem-whole='true' id='row-1'>23</mn>
+          <msrow id='row-2'><mo id='nav-op'>+</mo><mn data-elem-whole='true' id='row2-45'>45</mn></msrow>
+        </mstack>
+        </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert_eq!("zoom in; row 1, 23", test_command("ZoomIn", mathml, "row-1")?);
+            assert_eq!("zoom in; in row 1; in the tens column 2", test_command("ZoomIn", mathml, "row-1-1")?);
+            assert_eq!("zoom out; row 1; 23", test_command("ZoomOut", mathml, "row-1")?);
+            assert_eq!("move to row 2, plus 45", test_command("MoveCellDown", mathml, "row-2")?);
+            assert_eq!("zoom in; in row 2; +", test_command("ZoomIn", mathml, "nav-op")?);
+            assert_eq!("move right, in the tens column 4", test_command("MoveNext", mathml, "row2-45-1")?);
+            return Ok(());
+        });
+    }
+
+    #[test]
+    fn move_cell_elem_math_from_mstack() -> Result<()> {
+        let mathml_str = r#"<math id='nav-0'>
+        <mstack id='nav-1'>
+          <mn id='nav-2'>424</mn>
+          <msrow id='nav-3'>
+            <mo id='nav-4'>+</mo>
+            <none id='nav-5'/>
+            <mn id='nav-6'>33</mn>
+          </msrow>
+          <msline id='nav-7'/>
+        </mstack>
+        </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            NAVIGATION_STATE.with(|nav_stack| {
+                nav_stack.borrow_mut().push(NavigationPosition{
+                    current_node: "nav-1".to_string(),
+                    current_node_offset: 0
+                }, "None")
+            });
+            let speech = test_command("MoveCellDown", mathml, "nav-4")?;
+            assert!(!speech.contains("not in table"));
+            return Ok(());
+        });
+    }
+
+    #[test]
+    fn move_cell_elem_math_from_msrow() -> Result<()> {
+        let mathml_str = r#"<math id='nav-0'>
+        <mstack id='nav-1'>
+          <mn id='nav-2'>424</mn>
+          <msrow id='nav-3'>  <mo id='nav-4'>+</mo> <none id='nav-5'/>  </msrow>
+          <msline id='nav-7'/>
+        </mstack>
+        </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            NAVIGATION_STATE.with(|nav_stack| {
+                nav_stack.borrow_mut().push(NavigationPosition{
+                    current_node: "nav-3".to_string(),
+                    current_node_offset: 0
+                }, "None")
+            });
+            let speech = test_command("MoveCellNext", mathml, "nav-5")?;
+            assert!(!speech.contains("not in table"));
+            return Ok(());
+        });
+    }
+
+    #[test]
+    fn move_cell_elem_math_horizontal_speech() -> Result<()> {
+        let mathml_str = r#"<math id='nav-0'>
+        <mstack id='nav-1'>
+          <mscarries id='nav-c0' crossout='updiagonalstrike'>
+            <mn id='nav-c1'>2</mn>
+            <mn id='nav-c2'>12</mn>
+          </mscarries>
+          <mn id='nav-2'>2327</mn>
+          <msrow id='nav-3'>
+            <mo id='nav-4'>-</mo>
+            <mn id='nav-5'>1156</mn>
+          </msrow>
+        </mstack>
+        </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomInAll", mathml, "nav-c1")?;
+            let speech = test_command("MoveCellNext", mathml, "nav-c2")?;
+            assert!(speech.contains("ones column"), "expected place-value column speech, got: {speech}");
+            assert!(!speech.contains("column 2"), "expected no numeric column index, got: {speech}");
+            return Ok(());
+        });
+    }
+
+    #[test]
+    fn add_four_numbers_elem_math() -> Result<()> {
+        init_logger();
+        let mathml_str = r#"<math id='nav-0'>
+        <mstack id='mstack'>
+          <msrow id='row-r1'><mn id='mn-1'>8</mn></msrow>
+          <msrow id='row-r2'><mn id='mn-2'>13</mn></msrow>
+          <msrow id='row-r3'><mn id='mn-3'>462</mn></msrow>
+          <msrow id='row-plus'><mo id='row-op'>+</mo><none id='row-pad'/><mn id='row-plus-4'>4</mn><mn id='row-plus-5'>5</mn></msrow>
+          <msline id='row-line'/>
+          <msrow id='row-result'><mn id='row-r'>1</mn><mn id='row-s'>2</mn><mn id='row-t'>8</mn></msrow>
+        </mstack>
+        </math>"#;
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert_eq!("zoom in; row 1, 8", test_command("ZoomIn", mathml, "row-r1")?);
+            assert_eq!("move down; row 2; 13", test_command("MoveCellDown", mathml, "row-r2")?);
+            assert_eq!("move down; row 3; 462", test_command("MoveCellDown", mathml, "row-r3")?);
+            assert_eq!("move down; row 4; plus 45", test_command("MoveCellDown", mathml, "row-plus")?);
+            return Ok(());
         });
     }
     

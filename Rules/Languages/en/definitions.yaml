@@ -406,11 +406,11 @@
     "munder": "base; under limit",
     "mover": "base; upper limit",
     "munderover": "base; under limit; upper limit",
-
+    "mlongdiv": "divisor; result; dividend",
     # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
     # it's a hack to put them here, but at least they are grouped with the other navigation parts
     "in": "in",
-    "out": "out of",
+    "out": "out ",
   }
 
 - KnownWords: {
@@ -820,3 +820,27 @@
         "", "thousandths", "millionths", "billionths", "trillionths", "quadrillionths",
         "quintillionths", "sextillionths", "septillionths", "octillionths", "nonillionths"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "0": "ones",
+    "1": "tens",
+    "2": "hundreds",
+    "3": "thousands",
+    "4": "ten thousands",
+    "5": "hundred thousands",
+    "6": "millions",
+    "7": "ten millions",
+    "8": "hundred millions",
+    "9": "billions",
+    "-2": "tenths",
+    "-3": "hundredths",
+    "-4": "thousandths",
+    "-5": "ten thousandths",
+    "-6": "hundred thousandths",
+    "-7": "millionths",
+    "-8": "ten millionths",
+    "-9": "hundred millionths",
+    "-10": "billionths",
+    "-11": "ten billionths",
+  }
