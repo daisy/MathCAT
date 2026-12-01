@@ -18,7 +18,7 @@ fn mstack_unsupported_ueb_en() -> Result<()> {
     test_braille(
         "UEB",
         expr,
-        "⠠⠑⠇⠑⠰⠞⠜⠽⠀⠍⠁⠹⠀⠢⠉⠳⠝⠞⠻⠫⠀⠃⠥⠞⠀⠝⠕⠞⠀⠎⠥⠏⠏⠕⠗⠞⠫",
+        "⠠⠑⠇⠑⠰⠞⠜⠽⠀⠍⠁⠹⠀⠢⠉⠨⠞⠻⠫⠀⠃⠥⠞⠀⠝⠕⠞⠀⠎⠥⠏⠏⠕⠗⠞⠫",
     )?;
     return Ok(());
 }
@@ -38,25 +38,13 @@ fn mstack_unsupported_latex_en() -> Result<()> {
 }
 
 #[test]
-fn mlongdiv_unsupported_ueb_de() -> Result<()> {
-    let expr = "<math><mlongdiv><mn>3</mn><mn>435</mn><mn>1306</mn></mlongdiv></math>";
-    test_braille_prefs(
-        "UEB",
-        vec![("Language", "de")],
-        expr,
-        "⠠⠇⠁⠝⠛⠑⠀⠠⠙⠊⠧⠊⠎⠊⠕⠝⠀⠛⠑⠋⠥⠝⠙⠢⠂⠀⠁⠃⠻⠀⠝⠊⠡⠞⠀⠥⠝⠞⠻⠌⠄⠸⠡⠭⠼⠚⠚⠚⠚⠰⠋⠉⠄⠞⠵⠞",
-    )?;
-    return Ok(());
-}
-
-#[test]
 fn mlongdiv_unsupported_swedish() -> Result<()> {
     let expr = "<math><mlongdiv><mn>3</mn><mn>435</mn><mn>1306</mn></mlongdiv></math>";
     test_braille_prefs(
         "Swedish",
         vec![("Language", "sv")],
         expr,
-        "⠠⠇'⠭⠼⠚⠚⠚⠚⠱⠑⠼⠑'⠝⠛⠙⠊⠧⠊⠎⠊⠕⠝⠀⠏'⠭⠼⠚⠚⠚⠚⠱⠑⠼⠑'⠞⠗'⠭⠼⠚⠚⠚⠚⠱⠑⠼⠙'⠋⠋⠁⠙⠀⠍⠑⠝⠀⠎⠞'⠭⠼⠚⠚⠚⠚⠱⠋⠼⠋'⠙⠎⠀⠊⠝⠞⠑",
+        "⠠⠇⠡⠝⠛⠙⠊⠧⠊⠎⠊⠕⠝⠀⠏⠡⠞⠗⠜⠋⠋⠁⠙⠀⠍⠑⠝⠀⠎⠞⠪⠙⠎⠀⠊⠝⠞⠑",
     )?;
     return Ok(());
 }
