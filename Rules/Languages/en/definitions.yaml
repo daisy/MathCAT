@@ -406,11 +406,181 @@
     "munder": "base; under limit",
     "mover": "base; upper limit",
     "munderover": "base; under limit; upper limit",
-
+    "mlongdiv": "divisor; result; dividend",
     # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
     # it's a hack to put them here, but at least they are grouped with the other navigation parts
     "in": "in",
-    "out": "out of",
+    "out": "out ",
+  }
+
+# The spoken names of the parts listed in NavigationParts (and a few that are only used in navigate.yaml).
+# The keys are the English names.
+#
+# Some languages use a different form of the word after some words (e.g., 'out of').
+# In that case, define another map with a name such as 'PartNames:of' and use {1:of} in the phrase.
+# Only the words that are different need to be in that map.
+- PartNames: {
+    "base": "base",                         # phrase(the 'base' of the power)
+    "numerator": "numerator",
+    "denominator": "denominator",
+    "root": "root",                         # phrase(the cube 'root' of x)
+    "root index": "root index",             # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": "subscript",               # phrase(x with 'subscript' 2)
+    "superscript": "superscript",           # phrase(x with 'superscript' 2)
+    "pre-subscript": "pre-subscript",       # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": "pre-superscript",   # phrase(x with 'pre-superscript' 2)
+    "exponent": "exponent",
+    "lower limit": "lower limit",           # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": "upper limit",           # phrase(the 'upper limit' of the integral is one)
+    "under limit": "under limit",
+    "divisor": "divisor",
+    "result": "result",                       # the result of a long division
+    "dividend": "dividend",
+  }
+
+# The phrases used by navigate.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
+#
+# {1}, {2}, ... are replaced by the numbers or words described in the comment for the phrase.
+# They can be in any order, but all of the ones used in English should be used.
+#
+# A phrase with a ':' in its key is used instead of the phrase before the ':'. For example, "out:row" is used instead of "out" for a row.
+# You can add others where the language needs them. For example, if "out of" should be said differently for a numerator, add "out:numerator".
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": "zoom in",
+    "ZoomOut": "zoom out",
+    "ZoomInAll": "zoomed in all of the way",
+    "ZoomOutAll": "zoomed out all of the way",
+    "MoveNext": "move right",
+    "MovePrevious": "move left",
+    "MoveStart": "move to start of math",
+    "MoveEnd": "move to end of math",
+    "MoveLineStart": "move to start of line",
+    "MoveLineEnd": "move to end of line",
+    "MoveCellNext": "move right",                               # to the next cell in a table
+    "MoveCellPrevious": "move left",                            # to the previous cell in a table
+    "MoveCellUp": "move up",                                    # to the cell above in a table
+    "MoveCellDown": "move down",                                # to the cell below in a table
+    "ReadNext": "read right",
+    "ReadPrevious": "read left",
+    "ReadCurrent": "read current",
+    "ReadCellCurrent": "read current entry",                    # in a table
+    "DescribeNext": "describe right",
+    "DescribePrevious": "describe left",
+    "DescribeCurrent": "describe current",
+    "SetPlacemarker": "set placeholder {1}",                    # {1} is the placeholder's number
+    "MoveToPlacemarker": "move to placeholder {1}",
+    "ReadPlacemarker": "read placeholder {1}",
+    "DescribePlacemarker": "describe placeholder {1}",
+
+    "ZoomedInAll": "zoomed in all of the way",                  # can't zoom in any more
+    "ZoomedOutAll": "zoomed out all of the way",                # can't zoom out any more
+    "ZoomedToFirstCharacter": "zoomed in to first character",
+    "ZoomedToCharacter": "zoomed to character",
+    "ZoomedToColumn": "zoomed into the {1} column",             # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": "zoomed into the ten to the {1} column", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": "undo zoom in",
+    "UndoZoomOut": "undo zoom out",
+    "UndoZoomInAll": "undo zooming in all of the way",
+    "UndoZoomOutAll": "undo zooming out all of the way",
+    "UndoMovePrevious": "undo move left",
+    "UndoMoveNext": "undo move right",
+    "UndoNone": "no previous command",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": "in {1}",                                             # phrase('in' the denominator)
+    "out": "out of {1}",                                        # phrase('out of' the denominator)
+    "start": "start of {1}",                                    # phrase('start of' the denominator)
+    "end": "end of {1}",                                        # phrase('end of' the denominator)
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": "in part {1}",
+    "out:part": "out of part {1}",
+    "start:part": "start of part {1}",
+    "end:part": "end of part {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": "in row {1}",
+    "out:row": "out of row {1}",
+    "start:row": "start of row {1}",
+    "end:row": "end of row {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": "in {1}",
+    "out:intent": "out of {1}",
+    "start:intent": "start of {1}",
+    "end:intent": "end of {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": "cannot move right",
+    "CannotMovePrevious": "cannot move left",
+    "CannotReadNext": "cannot read right",
+    "CannotDescribeNext": "cannot describe right",
+    "CannotReadPrevious": "cannot read left",
+    "CannotDescribePrevious": "cannot describe left",
+    "CannotMoveCellNext": "cannot move right",
+    "CannotMoveCellPrevious": "cannot move left",
+    "CannotMoveCellUp": "cannot move up",
+    "CannotMoveCellDown": "cannot move down",
+    "StartOfMath": "start of math",
+    "EndOfMath": "end of math",
+
+    # ------ Tables and elementary math -------
+    "Row": "row {1}",                                           # {1} is a number
+    "Column": "column {1}",                                     # {1} is a number
+    "NotInTable": "not in table",
+    "NoNextRow": "no next row",
+    "NoPreviousRow": "no previous row",
+    "NoNextColumn": "no next column",
+    "NoPreviousColumn": "no previous column",
+    "MoveToNextRow": "move to next row",
+    "MoveToPreviousRow": "move to previous row",
+    "MoveToNextColumn": "move to next column",
+    "MoveToPreviousColumn": "move to previous column",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": "{1} column",                                # phrase(the tens 'column')
+    "InPlaceColumn": "in the {1} column",                       # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": "in column {1}",                          # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": "{1} in the {2} column",                   # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": "crossed out {1} in the {2} column", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": "crossed out {1}",
+    "CarryInColumn": "carry {1} in the {2} column",
+    "CrossoutCarryInColumn": "crossout and carry {1} in the {2} column",
+    "NothingInColumn": "nothing in the {1} column",
+    "NoCarryInColumn": "no carry in the {1} column",
+    "CrossoutInColumn": "crossout in the {1} column",           # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": "no crossout or carry in the {1} column",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": "{1} in column {2}",                 # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": "crossed out {1} in column {2}",
+    "CarryInColumnNumber": "carry {1} in column {2}",
+    "CrossoutCarryInColumnNumber": "crossout and carry {1} in column {2}",
+    "Carry": "carry {1}",                                       # {1} is what is carried
+    "CrossoutCarry": "crossout and carry {1}",
+    "NothingInColumnNumber": "nothing in column {1}",           # {1} is a number
+    "Nothing": "nothing",                                       # there is nothing in the current row
+    "NoCarryInColumnNumber": "no carry in column {1}",
+    "CrossoutInColumnNumber": "crossout in column {1}",
+    "NoCrossoutOrCarryInColumnNumber": "no crossout or carry in column {1}",
+    "EqualsLine": "equals",                                     # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": "divisor",                                       # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": "result",                                         # the result of a long division
+    "Dividend": "dividend",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": "divided by",                           # the ':' between the dividend and the divisor
+    "LongDivEquals": "equals",                                  # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": "enhanced mode",
+    "SimpleMode": "simple mode",
+    "CharacterMode": "character mode",
+    "SpeakAfterMove": "speak expression after move",
+    "OverviewAfterMove": "overview of expression after move",
+
+    # ------ Where am I -------
+    "Inside": "inside",                                         # phrase('inside' a big expression)
+    "InsideNothingMore": "inside of nothing more",
   }
 
 - KnownWords: {
@@ -820,3 +990,30 @@
         "", "thousandths", "millionths", "billionths", "trillionths", "quadrillionths",
         "quintillionths", "sextillionths", "septillionths", "octillionths", "nonillionths"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": "operator",         # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": "separator",       # the column with a block separator in a number, such as the comma in 2,327
+    "0": "ones",
+    "1": "tens",
+    "2": "hundreds",
+    "3": "thousands",
+    "4": "ten thousands",
+    "5": "hundred thousands",
+    "6": "millions",
+    "7": "ten millions",
+    "8": "hundred millions",
+    "9": "billions",
+    "-1": "decimal point",          # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": "tenths",
+    "-3": "hundredths",
+    "-4": "thousandths",
+    "-5": "ten thousandths",
+    "-6": "hundred thousandths",
+    "-7": "millionths",
+    "-8": "ten millionths",
+    "-9": "hundred millionths",
+    "-10": "billionths",
+    "-11": "ten billionths",
+  }
