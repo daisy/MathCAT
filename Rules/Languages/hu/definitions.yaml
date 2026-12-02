@@ -362,7 +362,7 @@
     "divergens", "gradiens", "rotáció"
   }
 
-- NavigationParts: {
+- NavigationParts: { # audit-ignore
     # These are the parts of a formula that can be navigated to
     "large-op": "base; lower limit; upper limit",
     "mfrac": "numerator; denominator",

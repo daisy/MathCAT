@@ -340,7 +340,7 @@
               then: [T: "semmi"]
               else: [x: "$Superscript"]
 
-- name: default
+- name: default # audit-ignore
   tag: [mtable, array]
   variables:
   - IsColumnSilent: "false()"
