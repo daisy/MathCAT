@@ -107,7 +107,7 @@
  - "ϰ": [t: "GL⠅"]              # 0x3f0
  - "ϕ": [t: "GL⠋"]              # 0x3d5
  - "ϱ": [t: "GL⠗"]              # 0x3f1
- - "ϖ": [t: "GL⠏"]              # 0x3d6
+ - "ϖ": [t: "VL⠏"]              # 0x3d6   # this is 'alternative greek letter pi', it isn't defined in the spec
 
 
   # --- Nemeth Default Characters math_symbols chars. ---
