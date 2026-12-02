@@ -161,6 +161,7 @@ fn dots() -> Result<()> {
     Ok(())
 }
 
+#[test]
 fn invisible_parens_around_fraction() -> Result<()> {
     // Reverse MathML differs from the forward source; see the overrides file.
     let expr = r#"<math xmlns="http://www.w3.org/1998/Math/MathML">

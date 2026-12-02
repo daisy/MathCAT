@@ -144,10 +144,7 @@ fn should_skip_print_char(ch: &str) -> bool {
     }
     // Fullwidth Latin/digits (FF01–FF5E) steal ⠠+letter / digit cells from the lexer.
     let o = c as u32;
-    if (0xFF01..=0xFF5E).contains(&o) {
-        return true;
-    }
-    false
+    return (0xFF01..=0xFF5E).contains(&o);
 }
 
 fn should_skip_mapping(braille: &str) -> bool {

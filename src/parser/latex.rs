@@ -1840,7 +1840,7 @@ mod tests {
         );
         crate::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
         for src in [r"\frac", r"\frac{x}{"] {
-            crate::set_mathml(&mml(src)).unwrap_or_else(|e| panic!("{src}: {e}"));
+            crate::set_mathml(mml(src)).unwrap_or_else(|e| panic!("{src}: {e}"));
             let speech = crate::get_spoken_text().unwrap();
             assert!(
                 !speech.to_lowercase().contains("missing"),

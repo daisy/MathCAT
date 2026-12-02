@@ -269,10 +269,7 @@ impl Parser {
             return true;
         }
         // Plain letter or number. Single-letter `f`/`g` only take `(…)`.
-        if func_chars == 1 {
-            return false;
-        }
-        true
+        return func_chars != 1;
     }
 
     fn parse_s(&mut self) -> Option<Parsed> {

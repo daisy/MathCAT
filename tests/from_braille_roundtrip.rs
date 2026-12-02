@@ -117,10 +117,10 @@ fn extract_cases() -> Vec<Case> {
             let prefs_mark = format!("test_from_braille_prefs(\"{code}\", vec![");
             for line in text.lines() {
                 let t = line.trim();
-                if let Some(rest) = t.strip_prefix("fn ") {
-                    if let Some(n) = rest.split('(').next() {
-                        name = n.trim().to_string();
-                    }
+                if let Some(rest) = t.strip_prefix("fn ") &&
+                    let Some(n) = rest.split('(').next()
+                {
+                    name = n.trim().to_string();
                 }
                 if let Some(idx) = t.find(&prefs_needle) {
                     let after_vec = &t[idx + prefs_needle.len()..];
