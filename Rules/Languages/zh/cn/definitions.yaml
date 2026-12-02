@@ -417,21 +417,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "进入 {1}",                                       # phrase('in' the denominator)
-    "in:intent": !T "进入 {1}",
-    "in:part": !T "进入 第 {1} 部分",
-    "in:row": !t "进入 第 {1} 行",
     "out": !T "离开 {1}",                                      # phrase('out of' the denominator)
-    "out:intent": !T "离开 {1}",
-    "out:part": !t "离开 第 {1} 部分",
-    "out:row": !t "离开 第 {1} 行",
     "start": !t "起始位置在 {1}",                                 # phrase('start of' the denominator)
-    "start:intent": !t "起始位置在 {1}",
-    "start:part": !t "起始位置在 第 {1} 部分",
-    "start:row": !t "起始位置在 第 {1} 行",
     "end": !T "末端位置在 {1}",                                   # phrase('end of' the denominator)
-    "end:intent": !T "末端位置在 {1}",
-    "end:part": !t "末端位置在 第 {1} 部分",
-    "end:row": !t "末端位置在 第 {1} 行",
     "start:equation": !t "起始位置在 第 {1} 个方程",
     "end:equation": !t "末端位置在 第 {1} 个方程",
     "start:line": !t "起始位置在 第 {1} 行",
