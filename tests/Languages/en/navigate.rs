@@ -250,3 +250,41 @@ fn no_intent_mi() -> Result<()> {
     "#;
     assert_zoom_in("ZoomIn", expr, "zoomed in all of the way; x")
 }
+
+/// In a system of equations, each row is one equation and it is parsed as one (the cells are pieces of the equation):
+/// zooming in goes through the structure of the equation (e.g., its left side "x minus 3 y"), the edges say which equation
+/// it is, and zooming out goes back to the equation.
+#[test]
+fn system_of_equations_row() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("en", expr,
+        &["ZoomIn", "ZoomIn", "ZoomIn", "MoveNext", "MoveNext", "ZoomOut", "MoveNext", "MoveNext", "MoveNext",
+          "ZoomOut", "MoveNext", "ZoomIn", "ZoomIn", "MovePrevious"],
+        &["zoom in; equation 1; x minus 3 y, is equal to 5", "zoom in; x minus 3 y", "zoom in; x", "move right; minus",
+          "move right; 3 y", "zoom out; x minus 3 y", "move right; is equal to", "move right; 5",
+          "cannot move right; end of equation 1", "zoom out; equation 1; x minus 3 y, is equal to 5",
+          "move right; equation 2; 2 x plus y, is equal to 1", "zoom in; 2 x plus y", "zoom in; 2 x",
+          "cannot move left; start of equation 2"]);
+}
+
+/// In a system of equations, there are no columns to move along in an equation: moving up or down a cell goes to the
+/// equation above or below, moving left or right a cell can't be done, and reading the current cell says which equation it is.
+/// Moving to the start or end of the line stays in the equation.
+#[test]
+fn system_of_equations_cells() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("en", expr,
+        &["ZoomIn", "ZoomIn", "ZoomIn", "MoveCellNext", "ReadCellCurrent", "MoveLineEnd", "MoveLineStart", "MoveCellDown",
+          "MoveCellDown", "MoveCellUp", "MoveStart", "MoveEnd"],
+        &["zoom in; equation 1; x minus 3 y, is equal to 5", "zoom in; x minus 3 y", "zoom in; x",
+          "cannot move right; no next column", "read current entry; equation 1, x", "move to end of line; 5",
+          "move to start of line; x minus 3 y", "move down; equation 2; 2 x plus y, is equal to 1",
+          "cannot move down; no next row", "move up; equation 1; x minus 3 y, is equal to 5",
+          "move to start of math; x minus 3 y", "move to end of math; 1"]);
+}

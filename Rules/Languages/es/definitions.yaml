@@ -477,6 +477,12 @@
     "out:row": !t "fuera de la fila {1}",
     "start:row": !t "inicio de la fila {1}",
     "end:row": !t "fin de la fila {1}",
+    "start:equation": !t "inicio de la ecuación {1}",
+    "end:equation": !t "fin de la ecuación {1}",
+    "start:line": !t "inicio de la línea {1}",
+    "end:line": !t "fin de la línea {1}",
+    "start:case": !t "inicio del caso {1}",
+    "end:case": !t "fin del caso {1}",
     "in:intent": !T "en {1}",
     "out:intent": !T "fuera de {1}",
     "start:intent": !t "inicio de {1}",
@@ -498,6 +504,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !t "fila {1}",
+    "Row:equation": !t "ecuación {1}",                           # a row of a system of equations
+    "Row:line": !t "línea {1}",                                  # a row of lines (e.g., a derivation)
+    "Row:case": !t "caso {1}",                                   # a row of cases (a piecewise function)
     "Column": !t "columna {1}",
     "NotInTable": !T "fuera de una tabla",
     "NoNextRow": !T "no hay fila siguiente",
