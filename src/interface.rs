@@ -404,7 +404,7 @@ pub fn get_navigation_braille() -> Result<String> {
                 Ok((found, offset)) => {
                     // get the MathML node and wrap it inside of a <math> element
                     // if the offset is given, we need to get the character it references
-                    if offset == 0 {
+                    if offset == 0 || !is_leaf(found) {
                         if name(found) == "math" {
                             Ok(found)
                         } else {
@@ -413,12 +413,6 @@ pub fn get_navigation_braille() -> Result<String> {
                             new_doc.root().append_child(new_mathml);
                             Ok(new_mathml)
                         }
-                    } else if !is_leaf(found) {
-                        bail!(
-                            "Internal error: non-zero offset '{}' on a non-leaf element '{}'",
-                            offset,
-                            name(found)
-                        );
                     } else if let Some(ch) = as_text(found).chars().nth(offset) {
                         let internal_mathml = create_mathml_element(&new_doc, as_str!(name(found)));
                         internal_mathml.set_text(&ch.to_string());
@@ -531,12 +525,18 @@ pub fn set_navigation_node(id: impl AsRef<str>, offset: usize) -> Result<()> {
 
 /// Return the MathML associated with the current (navigation) node and the offset (0-based) from that mathml (not yet implemented)
 /// The offset is needed for token elements that have multiple characters.
+/// If the node is one that intent added (e.g., the left side of an equation in a system of equations), it isn't in the MathML:
+/// the intent node is returned. Its descendants have the ids of MathML elements (e.g., so they can be highlighted).
 pub fn get_navigation_mathml() -> Result<(String, usize)> {
     return with_mathml(|mathml| {
         return NAVIGATION_STATE.with(|nav_stack| {
-            return match nav_stack.borrow_mut().get_navigation_mathml(mathml) {
-                Err(e) => Err(e),
+            let nav_stack = nav_stack.borrow();
+            return match nav_stack.get_navigation_mathml(mathml) {
                 Ok((found, offset)) => Ok((mml_to_string(found), offset)),
+                Err(e) => match nav_stack.get_navigation_intent_mathml(mathml) {
+                    Ok(Some(intent)) => Ok((intent, 0)),
+                    _ => Err(e),
+                },
             };
         });
     });

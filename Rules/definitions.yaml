@@ -66,7 +66,28 @@
   }
 
 - NavigationParts: {
-    # this should be defined for each translation; a default empty value is here to ensure the mapping exists
+    # The parts of a notation that can be navigated to, for each intent (or MathML element) name.
+    # The names are English: they are the keys of PartNames in each language's definitions.yaml, which has the spoken words.
+    "large-op": "base; lower limit; upper limit",
+    "mfrac": "numerator; denominator",
+    "fraction": "numerator; denominator",
+    "msqrt": "root",
+    "square-root": "root",
+    "mroot": "root; root index",
+    "root": "root; root index",
+    "msub": "base; subscript",
+    "sub": "base; subscript",
+    "logarithm-with-base": "base",
+    "indexed-by": "base; subscript",
+    "msup": "base; superscript",
+    "say-super": "base; superscript",
+    "skip-super": "base; superscript",
+    "power": "base; exponent",
+    "msubsup": "base; subscript; superscript",
+    "munder": "base; under limit",
+    "mover": "base; upper limit",
+    "munderover": "base; under limit; upper limit",
+    "mlongdiv": "divisor; result; dividend",
   }
 
   # ---------------- Large Operators  ----------------------------------
@@ -239,5 +260,10 @@
     "⊏", "⊐", "⊑", "⊒", "⪽", "⪾", "⪿", "⫀", "⫁", "⫂", "⫃", "⫄", "⫅", "⫆",
     "⫇", "⫈", "⫉", "⫊", "⫋", "⫌", "⫍", "⫎", "⫏", "⫐", "⫑", "⫒", "⫓", "⫔",
     "⫕", "⫖", "⫗", "⫘", "⋐", "⋑", "⋪", "⋫", "⋬", "⋭", "⊲", "⊳", "⊴", "⊵",
+  }
+
+- BrailleMessages: {
+    "LongDivisionNotSupported": "Long division encountered but not supported",
+    "ElementaryMathNotSupported": "Elementary math encountered but not supported",
   }
 

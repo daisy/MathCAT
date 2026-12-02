@@ -158,32 +158,192 @@
     "divergence", "gradient", "curl"
   }
 
-- NavigationParts: {
-    "large-op": "основание; нижний предел; верхний предел",
-    "mfrac": "числитель; знаменатель",
-    "fraction": "числитель; знаменатель",
-    "msqrt": "подкоренное выражение",
-    "square-root": "подкоренное выражение",
-    "mroot": "подкоренное выражение; показатель корня",
-    "root": "подкоренное выражение; показатель корня",
-    "msub": "основание; нижний индекс",
-    "sub": "основание; нижний индекс",
-    "msup": "основание; верхний индекс",
-    "say-super": "основание; верхний индекс",
-    "skip-super": "основание; верхний индекс",
-    "power": "основание; показатель степени",
-    "msubsup": "основание; нижний индекс; верхний индекс",
-    "munder": "основание; нижний предел",
-    "mover": "основание; верхний предел",
-    "munderover": "основание; нижний предел; верхний предел",
+# The words for navigation are here (not in navigate.yaml, which is shared by all languages).
+# !T marks a translation that was verified (most are from the Russian navigate.yaml that this replaces);
+# !t marks a translation that needs to be checked by a Russian speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "в",
-    "out": "из",
-    "out of": "из",
-    "end of": "конец",
-    "start of": "начало",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+# 'в {1}' uses the accusative case, which is the same as the nominative for all of these names.
+- PartNames: {
+    "base": !T "основание",
+    "numerator": !T "числитель",
+    "denominator": !T "знаменатель",
+    "root": !T "подкоренное выражение",
+    "root index": !T "показатель корня",
+    "subscript": !T "нижний индекс",
+    "superscript": !T "верхний индекс",
+    "pre-subscript": !t "левый нижний индекс",
+    "pre-superscript": !t "левый верхний индекс",
+    "exponent": !T "показатель степени",
+    "lower limit": !T "нижний предел",
+    "upper limit": !T "верхний предел",
+    "under limit": !T "нижний предел",
+    "divisor": !t "делитель",                    # the parts of a long division
+    "result": !t "частное",
+    "dividend": !t "делимое",
+  }
+
+# The genitive case (after 'из', 'начало', and 'конец')
+- PartNames:of: {
+    "base": !T "основания",
+    "numerator": !T "числителя",
+    "denominator": !T "знаменателя",
+    "root": !T "подкоренного выражения",
+    "root index": !T "показателя корня",
+    "subscript": !T "нижнего индекса",
+    "superscript": !T "верхнего индекса",
+    "pre-subscript": !t "левого нижнего индекса",
+    "pre-superscript": !t "левого верхнего индекса",
+    "exponent": !t "показателя степени",
+    "lower limit": !t "нижнего предела",
+    "upper limit": !t "верхнего предела",
+    "under limit": !t "нижнего предела",
+    "divisor": !t "делителя",
+    "result": !t "частного",
+    "dividend": !t "делимого",
+  }
+
+# The phrases used by navigate.yaml. {1}, {2}, ... are replaced by the numbers or words described in en/definitions.yaml.
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "переход внутрь",
+    "ZoomOut": !T "переход наружу",
+    "ZoomInAll": !T "переход к максимальной детализации",
+    "ZoomOutAll": !T "переход к выражению целиком",
+    "MoveNext": !T "перемещение вправо",
+    "MovePrevious": !T "перемещение влево",
+    "MoveStart": !T "перемещение в начало выражения",
+    "MoveEnd": !T "перемещение в конец выражения",
+    "MoveLineStart": !T "перемещение в начало строки",
+    "MoveLineEnd": !T "перемещение в конец строки",
+    "MoveCellNext": !T "перемещение вправо",
+    "MoveCellPrevious": !T "перемещение влево",
+    "MoveCellUp": !T "перемещение вверх",
+    "MoveCellDown": !T "перемещение вниз",
+    "ReadNext": !T "чтение вправо",
+    "ReadPrevious": !T "чтение влево",
+    "ReadCurrent": !T "читать текущее",
+    "ReadCellCurrent": !T "прочитать текущую запись",
+    "DescribeNext": !T "описание вправо",
+    "DescribePrevious": !T "описание влево",
+    "DescribeCurrent": !T "описать текущее",
+    "SetPlacemarker": !T "установить заполнитель {1}",
+    "MoveToPlacemarker": !t "перейти к заполнителю {1}",
+    "ReadPlacemarker": !t "прочитать заполнитель {1}",
+    "DescribePlacemarker": !t "описать заполнитель {1}",
+
+    "ZoomedInAll": !T "достигнута максимальная детализация",
+    "ZoomedOutAll": !T "выражение уже показано целиком",
+    "ZoomedToFirstCharacter": !t "переход к первому символу",
+    "ZoomedToCharacter": !t "переход к символу",
+    "ZoomedToColumn": !t "переход к разряду {1:of}",
+    "ZoomedToPowerColumn": !t "переход к разряду десять в степени {1}",
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "отмена перехода внутрь",
+    "UndoZoomOut": !T "отмена перехода наружу",
+    "UndoZoomInAll": !T "отмена перехода к максимальной детализации",
+    "UndoZoomOutAll": !T "отмена перехода к выражению целиком",
+    "UndoMovePrevious": !T "отмена перемещения влево",
+    "UndoMoveNext": !T "отмена перемещения вправо",
+    "UndoNone": !T "нет предыдущей команды",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "в {1}",
+    "out": !T "из {1:of}",
+    "start": !T "начало {1:of}",
+    "end": !T "конец {1:of}",
+    "in:part": !t "в часть {1}",
+    "out:part": !t "из части {1}",
+    "start:part": !t "начало части {1}",
+    "end:part": !t "конец части {1}",
+    "in:row": !t "в строку {1}",
+    "out:row": !t "из строки {1}",
+    "start:row": !t "начало строки {1}",
+    "end:row": !t "конец строки {1}",
+    "start:equation": !t "начало уравнения {1}",
+    "end:equation": !t "конец уравнения {1}",
+    "start:line": !t "начало строки {1}",
+    "end:line": !t "конец строки {1}",
+    "start:case": !t "начало случая {1}",
+    "end:case": !t "конец случая {1}",
+    "in:intent": !t "в {1}",
+    "out:intent": !t "из {1}",
+    "start:intent": !t "начало {1}",
+    "end:intent": !t "конец {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "невозможно перемещение вправо",
+    "CannotMovePrevious": !T "невозможно перемещение влево",
+    "CannotReadNext": !t "невозможно чтение вправо",
+    "CannotDescribeNext": !t "невозможно описание вправо",
+    "CannotReadPrevious": !t "невозможно чтение влево",
+    "CannotDescribePrevious": !t "невозможно описание влево",
+    "CannotMoveCellNext": !T "невозможно перемещение вправо",
+    "CannotMoveCellPrevious": !T "невозможно перемещение влево",
+    "CannotMoveCellUp": !t "невозможно перемещение вверх",
+    "CannotMoveCellDown": !t "невозможно перемещение вниз",
+    "StartOfMath": !T "начало выражения",
+    "EndOfMath": !T "конец выражения",
+
+    # ------ Tables and elementary math -------
+    "Row": !t "строка {1}",
+    "Row:equation": !t "уравнение {1}",                          # a row of a system of equations
+    "Row:line": !t "строка {1}",                                 # a row of lines (e.g., a derivation)
+    "Row:case": !t "случай {1}",                                 # a row of cases (a piecewise function)
+    "Column": !t "столбец {1}",
+    "NotInTable": !T "не в таблице",
+    "NoNextRow": !T "нет следующей строки",
+    "NoPreviousRow": !T "нет предыдущей строки",
+    "NoNextColumn": !T "нет следующего столбца",
+    "NoPreviousColumn": !T "нет предыдущего столбца",
+    "MoveToNextRow": !T "перейти к следующей строке",
+    "MoveToPreviousRow": !T "перейти к предыдущей строке",
+    "MoveToNextColumn": !T "перейти к следующему столбцу",
+    "MoveToPreviousColumn": !T "перейти к предыдущему столбцу",
+
+    # ------ Elementary math: the column is a word from ColumnsPlace; {n:of} uses 'ColumnsPlace:of' (e.g., 'десятков') -------
+    "PlaceColumn": !t "разряд {1:of}",
+    "InPlaceColumn": !t "в разряде {1:of}",
+    "InColumnNumber": !t "в столбце {1}",
+    "DigitInColumn": !t "{1} в разряде {2:of}",
+    "CrossedOutDigitInColumn": !t "зачёркнутая цифра {1} в разряде {2:of}",
+    "CrossedOutDigit": !t "зачёркнутая цифра {1}",
+    "CarryInColumn": !t "перенос {1} в разряде {2:of}",
+    "CrossoutCarryInColumn": !t "зачёркивание и перенос {1} в разряде {2:of}",
+    "NothingInColumn": !t "пусто в разряде {1:of}",
+    "NoCarryInColumn": !t "нет переноса в разряде {1:of}",
+    "CrossoutInColumn": !t "зачёркивание в разряде {1:of}",
+    "NoCrossoutOrCarryInColumn": !t "нет зачёркивания или переноса в разряде {1:of}",
+    "DigitInColumnNumber": !t "{1} в столбце {2}",
+    "CrossedOutDigitInColumnNumber": !t "зачёркнутая цифра {1} в столбце {2}",
+    "CarryInColumnNumber": !t "перенос {1} в столбце {2}",
+    "CrossoutCarryInColumnNumber": !t "зачёркивание и перенос {1} в столбце {2}",
+    "Carry": !t "перенос {1}",
+    "CrossoutCarry": !t "зачёркивание и перенос {1}",
+    "NothingInColumnNumber": !t "пусто в столбце {1}",
+    "Nothing": !t "пусто",
+    "NoCarryInColumnNumber": !t "нет переноса в столбце {1}",
+    "CrossoutInColumnNumber": !t "зачёркивание в столбце {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "нет зачёркивания или переноса в столбце {1}",
+    "EqualsLine": !t "равно",
+    "Divisor": !t "делитель",
+    "Result": !t "частное",
+    "Dividend": !t "делимое",
+    "LongDivDividedBy": !t "разделить на",
+    "LongDivEquals": !t "равно",
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "улучшенный режим",
+    "SimpleMode": !t "простой режим",
+    "CharacterMode": !t "посимвольный режим",
+    "SpeakAfterMove": !T "проговорить выражение после перемещения",
+    "OverviewAfterMove": !T "обзор выражения после перемещения",
+
+    # ------ Where am I -------
+    "Inside": !T "внутри",
+    "InsideNothingMore": !T "больше внутри ничего нет",
   }
 
 - OperatorIntentRenaming: {
@@ -735,4 +895,57 @@
     "Var": "дисперсия",
     "Cauchy": "распределение Коши",
     "maj": "мажоритарная функция",
+  }
+
+# Elementary math column names (see en/definitions.yaml). The phrases use the genitive forms in 'ColumnsPlace:of'.
+- ColumnsPlace: {
+    "operator": !t "знак операции",
+    "separator": !t "разделитель",
+    "0": !t "единицы",
+    "1": !t "десятки",
+    "2": !t "сотни",
+    "3": !t "тысячи",
+    "4": !t "десятки тысяч",
+    "5": !t "сотни тысяч",
+    "6": !t "миллионы",
+    "7": !t "десятки миллионов",
+    "8": !t "сотни миллионов",
+    "9": !t "миллиарды",
+    "-1": !t "десятичная запятая",
+    "-2": !t "десятые",
+    "-3": !t "сотые",
+    "-4": !t "тысячные",
+    "-5": !t "десятитысячные",
+    "-6": !t "стотысячные",
+    "-7": !t "миллионные",
+    "-8": !t "десятимиллионные",
+    "-9": !t "стомиллионные",
+    "-10": !t "миллиардные",
+    "-11": !t "десятимиллиардные",
+  }
+
+- ColumnsPlace:of: {
+    "operator": !t "знака операции",
+    "separator": !t "разделителя",
+    "0": !t "единиц",
+    "1": !t "десятков",
+    "2": !t "сотен",
+    "3": !t "тысяч",
+    "4": !t "десятков тысяч",
+    "5": !t "сотен тысяч",
+    "6": !t "миллионов",
+    "7": !t "десятков миллионов",
+    "8": !t "сотен миллионов",
+    "9": !t "миллиардов",
+    "-1": !t "десятичной запятой",
+    "-2": !t "десятых",
+    "-3": !t "сотых",
+    "-4": !t "тысячных",
+    "-5": !t "десятитысячных",
+    "-6": !t "стотысячных",
+    "-7": !t "миллионных",
+    "-8": !t "десятимиллионных",
+    "-9": !t "стомиллионных",
+    "-10": !t "миллиардных",
+    "-11": !t "десятимиллиардных",
   }

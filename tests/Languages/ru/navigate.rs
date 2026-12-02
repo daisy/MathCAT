@@ -142,6 +142,6 @@ fn move_cell_next_from_row_reports_column_boundary() -> Result<()> {
     do_navigate_command("ZoomIn")?;
     let speech = do_navigate_command("MoveCellNext")?;
     assert_eq!(speech.trim_end_matches([' ', ',', ';']),
-        "перейти к следующему столбцу; нет следующего столбца");
+        "невозможно перемещение вправо; нет следующего столбца");
     Ok(())
 }

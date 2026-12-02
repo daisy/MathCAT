@@ -116,31 +116,192 @@
     "laplacian": "function=láp-la-xe",   # speech engines don't do a good job with "laplacian"
 }
 
-- NavigationParts: {
-    "large-op": "cơ sở; giới hạn dưới; giới hạn trên",
-    "mfrac": "tử số;mẫu số",
-    "fraction": "tử số;mẫu số",
-    "msqrt": "căn",
-    "square-root": "căn",
-    "mroot": "căn;căn bậc",
-    "root": "căn;căn bậc",
-    "msub": "cơ;chỉ số dưới",
-    "sub": "cơ;chỉ số dưới",
-    "msup": "cơ;chỉ số trên",
-    "say-super": "cơ;chỉ số trên",
-    "skip-super": "cơ;chỉ số trên",
-    "power": "cơ;mũ",
-    "msubsup": "cơ;chỉ số dưới;superscript",
-    "munder": "cơ;giới hạn dưới",
-    "mover": "cơ;giới hạn trên",
-    "munderover": "cơ;giới hạn dưới;giới hạn trên",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Vietnamese speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "trong",
-    "out": "ra khỏi",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !t "cơ số",                                      # phrase(the 'base' of the power)
+    "numerator": !T "tử số",
+    "denominator": !T "mẫu số",
+    "root": !T "căn",                                        # phrase(the cube 'root' of x)
+    "root index": !T "chỉ số căn",                           # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "chỉ số dưới",                           # phrase(x with 'subscript' 2)
+    "superscript": !T "chỉ số trên",                         # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "chỉ số dưới bên trái",              # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "chỉ số trên bên trái",            # phrase(x with 'pre-superscript' 2)
+    "exponent": !t "số mũ",
+    "lower limit": !T "giới hạn dưới",                       # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "giới hạn trên",                       # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "giới hạn dưới",
+    "divisor": !t "số chia",
+    "result": !t "thương",                                   # the result of a long division
+    "dividend": !t "số bị chia",
   }
 
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "mở rộng",
+    "ZoomOut": !T "thu nhỏ",
+    "ZoomInAll": !T "mở rộng toàn bộ",
+    "ZoomOutAll": !T "thu nhỏ toàn bộ",
+    "MoveNext": !T "chuyển qua phải",
+    "MovePrevious": !T "chuyển qua trái",
+    "MoveStart": !T "về đầu bài Toán",
+    "MoveEnd": !T "về cuối bài Toán",
+    "MoveLineStart": !T "về đầu dòng",
+    "MoveLineEnd": !T "về cuối dòng",
+    "MoveCellNext": !T "qua phải",                           # to the next cell in a table
+    "MoveCellPrevious": !T "qua trái",                       # to the previous cell in a table
+    "MoveCellUp": !T "chuyển lên",                           # to the cell above in a table
+    "MoveCellDown": !T "chuyển xuống",                       # to the cell below in a table
+    "ReadNext": !t "đọc qua phải",
+    "ReadPrevious": !T "đọc qua trái",
+    "ReadCurrent": !t "đọc hiện tại",
+    "ReadCellCurrent": !T "đọc mục hiện tại",                # in a table
+    "DescribeNext": !t "mô tả qua phải",
+    "DescribePrevious": !T "mô tả qua trái",
+    "DescribeCurrent": !T "mô tả hiện tại",
+    "SetPlacemarker": !T "thiết lập điểm đánh dấu {1}",      # {1} is the placeholder's number
+    "MoveToPlacemarker": !t "chuyển đến điểm đánh dấu {1}",
+    "ReadPlacemarker": !T "đọc điểm đánh dấu {1}",
+    "DescribePlacemarker": !T "mô tả điểm đánh dấu {1}",
+
+    "ZoomedInAll": !T "đã mở rộng toàn bộ",                  # can't zoom in any more
+    "ZoomedOutAll": !T "đã thu nhỏ toàn bộ",                 # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "đã mở rộng đến ký tự đầu tiên",
+    "ZoomedToCharacter": !t "đã mở rộng đến ký tự",
+    "ZoomedToColumn": !t "đã mở rộng đến {1}",               # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "đã mở rộng đến hàng mười mũ {1}", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "mở rộng lại",
+    "UndoZoomOut": !T "thu nhỏ lại",
+    "UndoZoomInAll": !T "mở rộng toàn bộ ra lại",
+    "UndoZoomOutAll": !T "thu nhỏ toàn bộ lại",
+    "UndoMovePrevious": !T "qua trái lại",
+    "UndoMoveNext": !T "qua phải lại",
+    "UndoNone": !T "trước đó không có thao tác",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !t "trong {1}",                                    # phrase('in' the denominator)
+    "in:intent": !t "trong {1}",
+    "in:part": !t "trong phần {1}",
+    "in:row": !t "trong dòng {1}",
+    "out": !t "ra khỏi {1}",                                 # phrase('out of' the denominator)
+    "out:intent": !t "ra khỏi {1}",
+    "out:part": !t "ra khỏi phần {1}",
+    "out:row": !t "ra khỏi dòng {1}",
+    "start": !T "đầu {1}",                                   # phrase('start of' the denominator)
+    "start:intent": !T "đầu {1}",
+    "start:part": !t "đầu phần {1}",
+    "start:row": !t "đầu dòng {1}",
+    "end": !T "cuối {1}",                                    # phrase('end of' the denominator)
+    "end:intent": !T "cuối {1}",
+    "end:part": !t "cuối phần {1}",
+    "end:row": !t "cuối dòng {1}",
+    "start:equation": !t "đầu phương trình {1}",
+    "end:equation": !t "cuối phương trình {1}",
+    "start:line": !t "đầu dòng {1}",
+    "end:line": !t "cuối dòng {1}",
+    "start:case": !t "đầu trường hợp {1}",
+    "end:case": !t "cuối trường hợp {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "trong phần {1}",
+    "out:part": !t "ra khỏi phần {1}",
+    "start:part": !t "đầu phần {1}",
+    "end:part": !t "cuối phần {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "trong dòng {1}",
+    "out:row": !t "ra khỏi dòng {1}",
+    "start:row": !t "đầu dòng {1}",
+    "end:row": !t "cuối dòng {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !t "trong {1}",
+    "out:intent": !t "ra khỏi {1}",
+    "start:intent": !T "đầu {1}",
+    "end:intent": !T "cuối {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "không thể qua phải",
+    "CannotMovePrevious": !T "không thể qua trái",
+    "CannotReadNext": !T "không thể đọc qua phải",
+    "CannotDescribeNext": !T "không thể mô tả qua phải",
+    "CannotReadPrevious": !t "không thể đọc qua trái",
+    "CannotDescribePrevious": !t "không thể mô tả qua trái",
+    "CannotMoveCellNext": !T "không thể qua phải",
+    "CannotMoveCellPrevious": !T "không thể qua trái",
+    "CannotMoveCellUp": !t "không thể chuyển lên",
+    "CannotMoveCellDown": !t "không thể chuyển xuống",
+    "StartOfMath": !T "đầu bài toán",
+    "EndOfMath": !T "cuối bài toán",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "dòng {1}",                                    # {1} is a number
+    "Row:equation": !t "phương trình {1}",                       # a row of a system of equations
+    "Row:line": !t "dòng {1}",                                   # a row of lines (e.g., a derivation)
+    "Row:case": !t "trường hợp {1}",                             # a row of cases (a piecewise function)
+    "Column": !T "cột {1}",                                  # {1} is a number
+    "NotInTable": !T "không phải bảng",
+    "NoNextRow": !T "không có dòng kế",
+    "NoPreviousRow": !T "trước đó không có dòng",
+    "NoNextColumn": !T "không có cột kế",
+    "NoPreviousColumn": !T "trước đó không có cột",
+    "MoveToNextRow": !t "chuyển đến dòng kế",
+    "MoveToPreviousRow": !t "chuyển đến dòng trước",
+    "MoveToNextColumn": !t "chuyển đến cột kế",
+    "MoveToPreviousColumn": !t "chuyển đến cột trước",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "{1}",                                 # phrase(the tens 'column')
+    "InPlaceColumn": !t "ở {1}",                             # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "ở cột {1}",                        # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} ở {2}",                         # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{1} bị gạch bỏ ở {2}",    # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "{1} bị gạch bỏ",
+    "CarryInColumn": !t "nhớ {1} ở {2}",
+    "CrossoutCarryInColumn": !t "gạch bỏ và nhớ {1} ở {2}",
+    "NothingInColumn": !t "không có gì ở {1}",
+    "NoCarryInColumn": !t "không nhớ ở {1}",
+    "CrossoutInColumn": !t "gạch bỏ ở {1}",                  # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "không gạch bỏ hay nhớ ở {1}",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} ở cột {2}",               # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "{1} bị gạch bỏ ở cột {2}",
+    "CarryInColumnNumber": !t "nhớ {1} ở cột {2}",
+    "CrossoutCarryInColumnNumber": !t "gạch bỏ và nhớ {1} ở cột {2}",
+    "Carry": !t "nhớ {1}",                                   # {1} is what is carried
+    "CrossoutCarry": !t "gạch bỏ và nhớ {1}",
+    "NothingInColumnNumber": !t "không có gì ở cột {1}",     # {1} is a number
+    "Nothing": !t "không có gì",                             # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "không nhớ ở cột {1}",
+    "CrossoutInColumnNumber": !t "gạch bỏ ở cột {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "không gạch bỏ hay nhớ ở cột {1}",
+    "EqualsLine": !t "bằng",                                 # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "số chia",                                 # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "thương",                                   # the result of a long division
+    "Dividend": !t "số bị chia",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "chia cho",                       # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "bằng",                              # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "chế độ nâng cao",
+    "SimpleMode": !t "chế độ đơn giản",
+    "CharacterMode": !t "chế độ ký tự",
+    "SpeakAfterMove": !T "đọc biểu thức sau khi di chuyển",
+    "OverviewAfterMove": !T "tổng quát biểu thức sau khi di chuyển",
+
+    # ------ Where am I -------
+    "Inside": !T "bên trong",                                # phrase('inside' a big expression)
+    "InsideNothingMore": !T "bên trong không còn",
+  }
 
 # =============================================================================
 # Units and currency
@@ -522,3 +683,35 @@
       "", "ngàn", "triệu", "tỉ", "ngàn tỉ", "quadrillionths",
       "quintillionths", "sextillionths", "septillionths", "octillionths", "nonillionths"
   ]
+
+- BrailleMessages: {
+    "LongDivisionNotSupported": "Gặp phép chia dài nhưng không được hỗ trợ",
+    "ElementaryMathNotSupported": "Gặp toán sơ cấp nhưng không được hỗ trợ",
+  }
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "cột phép tính",                          # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "cột dấu phân cách",                     # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "hàng đơn vị",
+    "1": !t "hàng chục",
+    "2": !t "hàng trăm",
+    "3": !t "hàng nghìn",
+    "4": !t "hàng chục nghìn",
+    "5": !t "hàng trăm nghìn",
+    "6": !t "hàng triệu",
+    "7": !t "hàng chục triệu",
+    "8": !t "hàng trăm triệu",
+    "9": !t "hàng tỷ",
+    "-1": !t "cột dấu thập phân",                            # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "hàng phần mười",
+    "-3": !t "hàng phần trăm",
+    "-4": !t "hàng phần nghìn",
+    "-5": !t "hàng phần chục nghìn",
+    "-6": !t "hàng phần trăm nghìn",
+    "-7": !t "hàng phần triệu",
+    "-8": !t "hàng phần chục triệu",
+    "-9": !t "hàng phần trăm triệu",
+    "-10": !t "hàng phần tỷ",
+    "-11": !t "hàng phần chục tỷ",
+  }

@@ -2750,12 +2750,9 @@ fn swedish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Empty bases are ok if they follow whitespace
     static EMPTY_BASE: Lazy<Regex> = lazy_regex!(r"(^|[W𝐖w])E");
     // debug!("swedish_cleanup: start={}", raw_braille);
-    let result = typeface_to_word_mode(&raw_braille);
+    // Swedish has the Greek indicator before the capital indicator (math spec 2.2). This is also used for ∑ and ∏ (9.5).
+    let result = typeface_to_word_mode(&raw_braille.replace("CG", "GC"));
     let result = capitals_to_word_mode(&result);
-
-    let result = result.replace("CG", "⠘")
-                                    .replace("𝔹C", "⠩")
-                                    .replace("DC", "⠰");
 
     // debug!("   after typeface/caps={}", &result);
 
@@ -3685,7 +3682,12 @@ impl BrailleChars {
         // 5: no relational operator may appear within the list
         // 6: the list must have at least 2 items.
         //       Items are separated by commas, can not have other punctuation (except ellipsis and dash)
-        let mut parent = get_parent(node); // safe since 'math' is always at root
+
+        // BrailleChars() on a string creates a temporary leaf not in the tree (e.g., BrailleMessages text)
+        if node.parent().is_none() {
+            return false;
+        }
+        let mut parent = get_parent(node);
         while name(parent) == "mrow" {
             if IsBracketed::is_bracketed(parent, "", "", true, false) {
                 for child in parent.children() {

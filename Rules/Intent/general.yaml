@@ -885,7 +885,7 @@
           children: 
           - intent:
               name: "mrow"
-              attrs: "id='*[2]/@id'"
+              attrs: "id='concat(@id, \"-mrow\")'"
               children: [x: "*"]
 
 -

@@ -322,5 +322,38 @@ fn min_with_condition_navigation() -> Result<()> {
     // \min_{x∈A} f(x) se lee con la condición al final; al navegar se llega a cada parte
     let expr = "<math><munder><mo movablelimits=\"true\">min</mo><mrow><mi>x</mi><mo>∈</mo><mi>A</mi></mrow></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>";
     assert_nav_sequence(expr, &["ZoomIn", "MoveNext"], &["acercar; el mínimo", "mover a la derecha; f"])?;
-    assert_nav_sequence(expr, &["ZoomIn", "ZoomIn", "MoveNext"], &["acercar; el mínimo", "acercar; en base; el mínimo", "mover a la derecha; en límite inferior; x pertenece a  mayúscula a"])
+    assert_nav_sequence(expr, &["ZoomIn", "ZoomIn", "MoveNext"], &["acercar; el mínimo", "acercar; en base; el mínimo", "mover a la derecha; en límite inferior; x pertenece a mayúscula a"])
+}
+
+#[test]
+fn elem_math_subtraction_navigation() -> Result<()> {
+    let expr = r#"<math><mstack> <mscarries crossout='updiagonalstrike'><mn>2</mn><mn>12</mn><mscarry crossout='none'><none/></mscarry></mscarries> <mn>2,327</mn> <msrow><mo>-</mo><mn>1,156</mn></msrow> <msline/> <mn>1,171</mn> </mstack> </math>"#;
+    assert_nav_sequence(expr,
+        &["ZoomIn", "MoveNext", "ZoomIn", "MoveCellDown", "MoveCellDown", "MoveCellPrevious", "MoveCellUp", "ReadCellCurrent", "MoveLineEnd", "MoveCellDown", "MoveCellDown", "MoveCellDown"],
+        &["acercar; fila 1, tachado y reserva 2 en la columna de las centenas, tachado y reserva 12 en la columna de las decenas",
+          "mover a la derecha; 2327",
+          "acercar; 2 en la columna de las unidades de mil",
+          "mover abajo; fila 3; 1",
+          "mover abajo; fila 4; es igual a",
+          "mover a la izquierda; columna del operador; es igual a",
+          "mover arriba; fila 3; menos",
+          "leer la celda actual; fila 3, columna del operador, menos",
+          "mover al fin de la línea; 6 en la columna de las unidades",
+          "mover abajo; fila 4; es igual a",
+          "mover abajo; fila 5; 1 en la columna de las unidades",
+          "no se puede mover abajo; no hay fila siguiente"])
+}
+
+#[test]
+fn elem_math_longdiv_navigation() -> Result<()> {
+    let expr = r#"<math><mlongdiv longdivstyle='lefttop'> <mn>3</mn> <mn>435.3</mn> <mn>1306</mn> <msgroup position='2' shift='-1'> <msgroup> <mn>12</mn> <msline length='2'/> </msgroup> <msgroup> <mn>10</mn> <mn>9</mn> <msline length='2'/> </msgroup> <msgroup> <mn>16</mn> <mn>15</mn> <msline length='2'/> <mn>1.0</mn> </msgroup> <msgroup position='-1'> <mn>9</mn> <msline length='3'/> <mn>1</mn> </msgroup> </msgroup> </mlongdiv></math>"#;
+    assert_nav_sequence(expr,
+        &["ZoomIn", "MoveNext", "MoveNext", "ZoomIn", "MoveCellDown", "MoveCellNext", "MoveCellUp"],
+        &["acercar; cociente, 435,3",
+          "mover a la derecha; divisor; 3",
+          "mover a la derecha; dividendo; 1306",
+          "acercar; 1 en la columna de las unidades de mil",
+          "mover abajo; fila 2; 1",
+          "mover a la derecha; 2 en la columna de las centenas",
+          "mover arriba; dividendo; 3"])
 }

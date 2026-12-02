@@ -19,12 +19,18 @@ mod Languages {
     mod ja {
         mod ja;
         mod navigate;
+        mod elem_math;
     }
     mod vi {
         mod vi;
+        mod elem_math;
     }
     mod id {
         mod units;
+        mod elem_math;
+    }
+    mod el {
+        mod elem_math;
     }
     mod es;
 }

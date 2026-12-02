@@ -394,31 +394,172 @@
     "divergence", "del|gradient", "curl"
   }
 
-- NavigationParts: {
-    # Partes de una fórmula a las que se puede navegar
-    "large-op": "base; límite inferior; límite superior",
-    "mfrac": "numerador; denominador",
-    "fraction": "numerador; denominador",
-    "msqrt": "raíz",
-    "square-root": "raíz",
-    "mroot": "raíz; índice",
-    "root": "raíz; índice",
-    "msub": "base; subíndice",
-    "sub": "base; subíndice",
-    "logarithm-with-base": "base",
-    "indexed-by": "base; subíndice",
-    "msup": "base; superíndice",
-    "say-super": "base; superíndice",
-    "skip-super": "base; superíndice",
-    "power": "base; exponente",
-    "msubsup": "base; subíndice; superíndice",
-    "munder": "base; límite inferior",
-    "mover": "base; límite superior",
-    "munderover": "base; límite inferior; límite superior",
+# The words for navigation are here (not in navigate.yaml, which is shared by all languages).
+# !T marks a translation that was verified (these were written by a Spanish speaker);
+# !t marks a translation that needs to be checked by a Spanish speaker.
 
-    # palabras para entrar y salir de una parte (p. ej., "mover a la derecha, 'fuera de' numerador, 'en' denominador")
-    "in": "en",
-    "out": "fuera de",
+# Nombres de las partes de NavigationParts (y de algunas que solo usa navigate.yaml).
+# Las claves son los nombres en inglés.
+- PartNames: {
+    "base": !T "base",
+    "numerator": !T "numerador",
+    "denominator": !T "denominador",
+    "root": !T "raíz",
+    "root index": !T "índice",
+    "subscript": !T "subíndice",
+    "superscript": !T "superíndice",
+    "pre-subscript": !T "presubíndice",
+    "pre-superscript": !T "presuperíndice",
+    "exponent": !T "exponente",
+    "lower limit": !T "límite inferior",
+    "upper limit": !T "límite superior",
+    "under limit": !T "límite inferior",
+    "divisor": !T "divisor",
+    "result": !T "cociente",                   # el resultado de una división larga
+    "dividend": !T "dividendo",
+  }
+
+# Frases que usa navigate.yaml ({1}, {2}... se reemplazan según el comentario de cada frase en inglés).
+# Una clave con ':' (p. ej. "out:row") se usa en vez de la clave anterior al ':'.
+- Phrases: {
+    # ------ Eco del comando -------
+    "ZoomIn": !T "acercar",
+    "ZoomOut": !T "alejar",
+    "ZoomInAll": !T "acercado al máximo",
+    "ZoomOutAll": !T "alejado al máximo",
+    "MoveNext": !T "mover a la derecha",
+    "MovePrevious": !T "mover a la izquierda",
+    "MoveStart": !T "mover al inicio de la expresión",
+    "MoveEnd": !T "mover al fin de la expresión",
+    "MoveLineStart": !T "mover al inicio de la línea",
+    "MoveLineEnd": !T "mover al fin de la línea",
+    "MoveCellNext": !T "mover a la derecha",
+    "MoveCellPrevious": !T "mover a la izquierda",
+    "MoveCellUp": !T "mover arriba",
+    "MoveCellDown": !T "mover abajo",
+    "ReadNext": !T "leer a la derecha",
+    "ReadPrevious": !T "leer a la izquierda",
+    "ReadCurrent": !T "leer actual",
+    "ReadCellCurrent": !T "leer la celda actual",
+    "DescribeNext": !T "describir a la derecha",
+    "DescribePrevious": !T "describir a la izquierda",
+    "DescribeCurrent": !T "describir actual",
+    "SetPlacemarker": !T "fijar marcador de posición {1}",
+    "MoveToPlacemarker": !T "mover al marcador de posición {1}",
+    "ReadPlacemarker": !T "leer marcador de posición {1}",
+    "DescribePlacemarker": !T "describir marcador de posición {1}",
+
+    "ZoomedInAll": !T "acercado al máximo",
+    "ZoomedOutAll": !T "alejado al máximo",
+    "ZoomedToFirstCharacter": !T "acercado al primer carácter",
+    "ZoomedToCharacter": !T "acercado al carácter",
+    "ZoomedToColumn": !T "acercado a la columna {1}",              # {1}: palabra de ColumnsPlace ("de las decenas")
+    "ZoomedToPowerColumn": !T "acercado a la columna de diez a la {1}",
+
+    # ------ Deshacer -------
+    "UndoZoomIn": !T "deshacer acercar",
+    "UndoZoomOut": !T "deshacer alejar",
+    "UndoZoomInAll": !T "deshacer acercar al máximo",
+    "UndoZoomOutAll": !T "deshacer alejar al máximo",
+    "UndoMovePrevious": !T "deshacer mover a la izquierda",
+    "UndoMoveNext": !T "deshacer mover a la derecha",
+    "UndoNone": !T "no hay comando anterior",
+
+    # ------ Entrar, salir, inicio y fin de una parte: {1} es una palabra de PartNames -------
+    "in": !T "en {1}",
+    "out": !T "fuera de {1}",
+    "start": !T "inicio de {1}",
+    "end": !T "fin de {1}",
+    "in:part": !T "en parte {1}",
+    "out:part": !T "fuera de parte {1}",
+    "start:part": !T "inicio de parte {1}",
+    "end:part": !T "fin de parte {1}",
+    "in:row": !T "en la fila {1}",
+    "out:row": !T "fuera de la fila {1}",
+    "start:row": !T "inicio de la fila {1}",
+    "end:row": !T "fin de la fila {1}",
+    "start:equation": !t "inicio de la ecuación {1}",
+    "end:equation": !t "fin de la ecuación {1}",
+    "start:line": !t "inicio de la línea {1}",
+    "end:line": !t "fin de la línea {1}",
+    "start:case": !t "inicio del caso {1}",
+    "end:case": !t "fin del caso {1}",
+    "in:intent": !T "en {1}",
+    "out:intent": !T "fuera de {1}",
+    "start:intent": !T "inicio de {1}",
+    "end:intent": !T "fin de {1}",
+
+    # ------ No se puede mover -------
+    "CannotMoveNext": !T "no se puede mover a la derecha",
+    "CannotMovePrevious": !T "no se puede mover a la izquierda",
+    "CannotReadNext": !T "no se puede leer a la derecha",
+    "CannotDescribeNext": !T "no se puede describir a la derecha",
+    "CannotReadPrevious": !T "no se puede leer a la izquierda",
+    "CannotDescribePrevious": !T "no se puede describir a la izquierda",
+    "CannotMoveCellNext": !T "no se puede mover a la derecha",
+    "CannotMoveCellPrevious": !T "no se puede mover a la izquierda",
+    "CannotMoveCellUp": !T "no se puede mover arriba",
+    "CannotMoveCellDown": !T "no se puede mover abajo",
+    "StartOfMath": !T "inicio de la expresión",
+    "EndOfMath": !T "fin de la expresión",
+
+    # ------ Tablas y matemática elemental -------
+    "Row": !T "fila {1}",
+    "Row:equation": !t "ecuación {1}",                           # una fila de un sistema de ecuaciones
+    "Row:line": !t "línea {1}",                                  # una fila de líneas (p. ej., una derivación)
+    "Row:case": !t "caso {1}",                                   # una fila de casos (función a trozos)
+    "Column": !T "columna {1}",
+    "NotInTable": !T "fuera de una tabla",
+    "NoNextRow": !T "no hay fila siguiente",
+    "NoPreviousRow": !T "no hay fila anterior",
+    "NoNextColumn": !T "no hay columna siguiente",
+    "NoPreviousColumn": !T "no hay columna anterior",
+    "MoveToNextRow": !T "mover a la fila siguiente",
+    "MoveToPreviousRow": !T "mover a la fila anterior",
+    "MoveToNextColumn": !T "mover a la columna siguiente",
+    "MoveToPreviousColumn": !T "mover a la columna anterior",
+
+    # ------ Matemática elemental: la columna es una palabra de ColumnsPlace ("de las decenas") -------
+    "PlaceColumn": !T "columna {1}",
+    "InPlaceColumn": !T "en la columna {1}",
+    "InColumnNumber": !T "en la columna {1}",
+    "DigitInColumn": !T "{1} en la columna {2}",
+    "CrossedOutDigitInColumn": !T "{1} tachado en la columna {2}",
+    "CrossedOutDigit": !T "{1} tachado",
+    "CarryInColumn": !T "reserva {1} en la columna {2}",
+    "CrossoutCarryInColumn": !T "tachado y reserva {1} en la columna {2}",
+    "NothingInColumn": !T "nada en la columna {1}",
+    "NoCarryInColumn": !T "sin reserva en la columna {1}",
+    "CrossoutInColumn": !T "tachado en la columna {1}",
+    "NoCrossoutOrCarryInColumn": !T "sin tachado ni reserva en la columna {1}",
+    "DigitInColumnNumber": !T "{1} en la columna {2}",
+    "CrossedOutDigitInColumnNumber": !T "{1} tachado en la columna {2}",
+    "CarryInColumnNumber": !T "reserva {1} en la columna {2}",
+    "CrossoutCarryInColumnNumber": !T "tachado y reserva {1} en la columna {2}",
+    "Carry": !T "reserva {1}",
+    "CrossoutCarry": !T "tachado y reserva {1}",
+    "NothingInColumnNumber": !T "nada en la columna {1}",
+    "Nothing": !T "nada",
+    "NoCarryInColumnNumber": !T "sin reserva en la columna {1}",
+    "CrossoutInColumnNumber": !T "tachado en la columna {1}",
+    "NoCrossoutOrCarryInColumnNumber": !T "sin tachado ni reserva en la columna {1}",
+    "EqualsLine": !T "es igual a",                                 # la línea sobre el resultado
+    "Divisor": !T "divisor",
+    "Result": !T "cociente",
+    "Dividend": !T "dividendo",
+    "LongDivDividedBy": !T "dividido por",
+    "LongDivEquals": !T "es igual a",
+
+    # ------ Modos de navegación -------
+    "EnhancedMode": !T "modo mejorado",
+    "SimpleMode": !T "modo simple",
+    "CharacterMode": !T "modo carácter",
+    "SpeakAfterMove": !T "leer la expresión después de mover",
+    "OverviewAfterMove": !T "resumen de la expresión después de mover",
+
+    # ------ Dónde estoy -------
+    "Inside": !T "dentro de",
+    "InsideNothingMore": !T "no está dentro de nada más",
   }
 
 - KnownWords: {
@@ -951,3 +1092,36 @@
          "", "milésimos", "millonésimos", "milmillonésimos", "billonésimos", "milbillonésimos",
          "trillonésimos", "miltrillonésimos", "cuatrillonésimos", "milcuatrillonésimos", "quintillonésimos"
     ]
+
+- BrailleMessages: {
+    "LongDivisionNotSupported": "División larga encontrada pero no compatible",
+    "ElementaryMathNotSupported": "Matemática elemental encontrada pero no compatible",
+  }
+
+# Nombres de las columnas de la matemática elemental, con su preposición y artículo
+# (se usan en "columna {1}", "en la columna {1}", "3 en la columna {2}").
+- ColumnsPlace: {
+    "operator": !T "del operador",
+    "separator": !T "del separador",
+    "0": !T "de las unidades",
+    "1": !T "de las decenas",
+    "2": !T "de las centenas",
+    "3": !T "de las unidades de mil",
+    "4": !T "de las decenas de mil",
+    "5": !T "de las centenas de mil",
+    "6": !T "de las unidades de millón",
+    "7": !T "de las decenas de millón",
+    "8": !T "de las centenas de millón",
+    "9": !T "de las unidades de mil millones",
+    "-1": !T "del separador decimal",
+    "-2": !T "de las décimas",
+    "-3": !T "de las centésimas",
+    "-4": !T "de las milésimas",
+    "-5": !T "de las diezmilésimas",
+    "-6": !T "de las cienmilésimas",
+    "-7": !T "de las millonésimas",
+    "-8": !T "de las diezmillonésimas",
+    "-9": !T "de las cienmillonésimas",
+    "-10": !T "de las milmillonésimas",
+    "-11": !T "de las diezmilmillonésimas",
+  }

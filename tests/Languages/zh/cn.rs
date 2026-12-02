@@ -8,3 +8,4 @@ mod unicode;
 mod navigation;
 mod formulas;
 mod locale;
+mod elem_math;
