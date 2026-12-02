@@ -41,7 +41,7 @@ fn my_set_basic() -> Result<()> {
 fn fixed_test() -> Result<()> {
     let expr = r#"
       <math>
-        <mi intent="az összes valós szám halmaza">az összes valós szám halmaza
+        <mi intent="set-of-reals">R
         </mi>
       </math>
     "#;
@@ -54,7 +54,7 @@ fn fixed_test() -> Result<()> {
 fn i_test() -> Result<()> {
     let expr = r#"
       <math>
-    <mi intent="képzeletbeli én">képzeletbeli én
+    <mi intent="imaginary-i">i
         </mi>
       </math>
     "#;
@@ -576,7 +576,7 @@ fn linear_algebra_tests() -> Result<()> {
         ("span", "fesztávolság x"),
 
         // transpose supports both postfix and function; we test function explicitly
-        ("transpose", "x transzponált"),
+        ("transpose", "transzponált x"),
 
         // dimensional product is infix
         ("dimensional-product", "x a(z) y"),
@@ -596,6 +596,11 @@ fn linear_algebra_tests() -> Result<()> {
               </math>"
               .to_string()
           }
+          "transpose" => "<math>
+                  <mrow intent='transpose:function($x)'>
+                      <mi arg='x'>x</mi>
+                  </mrow>
+              </math>".to_string(),
           _ => format!(
               "<math>
                   <mrow intent='{intent}($x)'>
@@ -615,7 +620,7 @@ fn linear_algebra_tests() -> Result<()> {
 fn nofix_set_tests() -> Result<()> {
     let tests = vec![
         ("set-of-integers", "ℤ", "az összes egész szám halmaza"),
-        ("set-of-reals", "valós számok halmaza", "az összes valós szám halmaza"),
+        ("set-of-reals", "ℝ", "az összes valós szám halmaza"),
         ("set-of-rationals", "ℚ", "az összes racionális szám halmaza"),
         ("set-of-natural-numbers", "ℕ", "az összes természetes szám halmaza"),
         ("set-of-complex-numbers", "ℂ", "az összes komplex szám halmaza"),
@@ -625,7 +630,7 @@ fn nofix_set_tests() -> Result<()> {
     for (intent, symbol, expected) in tests {
         let expr = format!(
             "<math>
-                <mi intent='{}:nofix'>{}</mi>
+                <mi intent='{}'>{}</mi>
             </math>",
             intent,
             symbol
@@ -691,7 +696,7 @@ fn geometry_prefix_tests() -> Result<()> {
     for (intent, expected) in tests {
         let expr = format!(
             "<math>
-                <mrow intent='{intent}:function($x)'>
+                <mrow intent='{intent}($x)'>
                     <mi arg='x'>x</mi>
                 </mrow>
             </math>"
@@ -938,7 +943,7 @@ fn infix_default_fixity_tests() -> Result<()> {
         ("precedes", "x megelőzi y"),
         ("proportional", "x arányos y"),
         ("range-separator", "x keresztül y"),
-        ("ratio", "x arány y"),
+        ("ratio", "az arány x és y"),
         ("similar", "x hasonló y"),
         ("subset", "x részhalmaza y"),
         ("subset-or-equal", "x részhalmaza vagy egyenlő y"),
@@ -997,13 +1002,13 @@ fn postfix_default_fixity_tests() -> Result<()> {
 #[test]
 fn nofix_default_fixity_tests() -> Result<()> {
     let tests = vec![
-        ("diameter", "átmérő", "átmérő"),
-        ("distance", "távolság", "távolság"),
-        ("probability", "valószínűség", "valószínűség"),
-        ("radius", "sugár", "sugár"),
-        ("volume", "hangerő", "hangerő"),
+        ("diameter", "d", "átmérő"),
+        ("distance", "D", "távolság"),
+        ("probability", "P", "valószínűség"),
+        ("radius", "r", "sugár"),
+        ("volume", "V", "hangerő"),
         ("exponential-e", "e", "e"),
-        ("imaginary-i", "képzeletbeli én", "képzeletbeli én"),
+        ("imaginary-i", "i", "képzeletbeli én"),
         ("differential-d", "d", "d"),
         ("golden-ratio", "φ", "aranymetszés"),
     ];
@@ -1011,7 +1016,7 @@ fn nofix_default_fixity_tests() -> Result<()> {
     for (intent, symbol, expected) in tests {
         let expr = format!(
             "<math>
-                <mi intent='{}:nofix'>{}</mi>
+                <mi intent='{}'>{}</mi>
             </math>",
             intent,
             symbol
@@ -1020,5 +1025,23 @@ fn nofix_default_fixity_tests() -> Result<()> {
         test("hu", "ClearSpeak", &expr, expected)?;
     }
 
+    Ok(())
+}
+
+#[test]
+fn ratio_function_basic() -> Result<()> {
+    let expr = r#"
+      <math>
+        <mrow intent="ratio($x,$y)">
+          <mi arg="x">6</mi>
+          <mi arg="y">3</mi>
+        </mrow>
+      </math>
+    "#;
+
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "arány 6 és 3")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], expr, "az arány 6 és 3")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "az arány 6 és 3")?;
+    test("hu", "ClearSpeak", expr, "az arány 6 és 3")?;
     Ok(())
 }

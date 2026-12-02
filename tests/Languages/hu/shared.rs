@@ -595,3 +595,55 @@ fn literal_intent_property_with_name() -> Result<()> {
   return Ok(());
 
 }
+
+#[test]
+fn roman_like_superscript_identifier_is_not_chemistry() -> Result<()> {
+    // Regression test for https://github.com/daisy/MathCAT/issues/528
+    let expr = "<math>
+        <mi>I</mi>
+        <mo>=</mo>
+        <mo>−</mo>
+        <mi>b</mi>
+        <mi>r</mi>
+        <mo>+</mo>
+        <msup>
+            <mi>z</mi>
+            <mi>I</mi>
+        </msup>
+    </math>";
+    test("hu", "ClearSpeak", expr, "nagy i egyenlő, negatív b r, plusz z a(z) nagy i-edik hatványon")?;
+    Ok(())
+}
+
+#[test]
+fn roman_like_identifier_sequence_is_not_number() -> Result<()> {
+    // Regression test for https://github.com/daisy/MathCAT/issues/528
+    let expr = "<math>
+        <mi>C</mi>
+        <mo>+</mo>
+        <mi>I</mi>
+        <mo>+</mo>
+        <mi>X</mi>
+    </math>";
+    test("hu", "ClearSpeak", expr, "nagy c plusz nagy i plusz nagy x")?;
+    Ok(())
+}
+
+#[test]
+fn ac_current() -> Result<()> {
+  // U+23E6 az 'ac' betűzése után a "jelenlegi" szó következik; a spell értéke XPath, ezért idézőjeles szöveg kell: 'ac'
+  let expr = "<math><mn>230</mn><mi mathvariant='normal'>V</mi><mo>&#x23e6;</mo></math>";
+  test("hu", "SimpleSpeak", expr, "230 volt, a c jelenlegi")?;
+  return Ok(());
+}
+
+#[test]
+fn dots() -> Result<()> {
+  let expr = "<math>
+         <mover><mi>x</mi><mo>.</mo></mover><mo>+</mo>
+         <mover><mi>x</mi><mo>..</mo></mover><mo>+</mo>
+         <mover><mi>x</mi><mo>...</mo></mover>
+    </math>";
+  test("hu", "SimpleSpeak",expr, "x pont, plusz x .., plusz x ...")?;
+  return Ok(());
+}
