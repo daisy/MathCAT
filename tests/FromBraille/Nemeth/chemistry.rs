@@ -121,7 +121,7 @@ fn yields_3_1() -> Result<()> {
 fn reverse_3_2() -> Result<()> {
     // Forward MathML is not recoverable from this Nemeth; reverse form.
     let expr = "<math><mrow><msub><mi>N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi>H</mi><mn>2</mn></msub><mo>&#xA0;</mo><mo>&#x21E0;</mo><mo>&#xA0;</mo><mn>2</mn><mi>N</mi><msub><mi>H</mi><mn>3</mn></msub></mrow></math>";
-    test_from_braille("Nemeth", expr, "⠠⠝⠆⠬⠒⠠⠓⠆⠀⠫⠪⠒⠒⠀⠼⠆⠠⠝⠠⠓⠒")?;
+    test_from_braille("Nemeth", expr, "⠠⠝⠆⠬⠒⠠⠓⠆⠀⠫⠪⠒⠀⠒⠀⠼⠆⠠⠝⠠⠓⠒")?;
     Ok(())
 }
 
