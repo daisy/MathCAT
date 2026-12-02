@@ -763,7 +763,11 @@
   - test:
       if: "self::m:determinant"
       then: [T: "determináns"]      # phrase(the 2 by 2 'determinant')
-      else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
+      else:
+      - test:
+          if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
+          then: [T: "kibővített mátrix"]      # phrase(the 2 by 2 'augmented matrix')
+          else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
   - pause: long
   - x: "*"
   - test:
@@ -787,7 +791,11 @@
   - test:
       if: "self::m:determinant"
       then: [T: "determináns"]      # phrase(the 2 by 2 'determinant')
-      else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
+      else:
+      - test:
+          if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
+          then: [T: "kibővített mátrix"]      # phrase(the 2 by 2 'augmented matrix')
+          else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
   - pause: long
   - x: "*"
   - test:
