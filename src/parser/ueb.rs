@@ -296,16 +296,12 @@ impl<'a> Lexer<'a> {
             self.pending_typeform = PendingTypeform::None;
             return Ok(true);
         }
-        if self.eat("⠨⠂") ||
+        return Ok(self.eat("⠨⠂") ||
             self.eat("⠨⠆") ||
             self.eat("⠸⠂") ||
             self.eat("⠸⠆") ||
             self.eat("⠈⠂") ||
-            self.eat("⠈⠄")
-        {
-            return Ok(true);
-        }
-        Ok(false)
+            self.eat("⠈⠄"));
     }
 
     fn try_structure(&mut self) -> Result<bool> {
@@ -374,6 +370,26 @@ impl<'a> Lexer<'a> {
             }
         }
 
+        // ⠨⠔ / ⠨⠢ (directly above / below, GTM 7.9) have no grade-2 meaning, so right after
+        // an item they are read even outside grade 1 (`⠭⠨⠔⠰⠳⠈⠗⠕`: the grade 1 indicator
+        // comes before the arrow).
+        if !self.in_grade1() &&
+            matches!(
+                self.tokens.last(),
+                Some(Token::Letter { .. } | Token::Number(_) | Token::Close(_) | Token::FracClose | Token::SqrtClose)
+            )
+        {
+            if self.eat("⠨⠔") {
+                self.numeric = false;
+                self.tokens.push(Token::Above);
+                return Ok(true);
+            }
+            if self.eat("⠨⠢") {
+                self.numeric = false;
+                self.tokens.push(Token::Below);
+                return Ok(true);
+            }
+        }
         // Level changes — require grade 1 meaning (G1 mode or explicit G1 already consumed)
         if self.in_grade1() {
             if self.eat("⠔") {
@@ -634,6 +650,18 @@ impl<'a> Lexer<'a> {
             ("⠳⠣", "↘"),
             ("⠳⠜", "↙"),
         ];
+        // Arrows with unusual shafts or tips (GTM 13.2, 13.3), e.g. ⠳⠈⠗⠕ ⇀ (barb, upper half,
+        // in line) come from the symbol table when it has a longer match than the list below.
+        if let Some((braille, print)) = crate::ueb_symbols::match_ueb_symbol(self.rest) &&
+            braille.starts_with('⠳') &&
+            !arrows.iter().any(|&(b, _)| b.len() >= braille.len() && self.rest.starts_with(b))
+        {
+            self.rest = &self.rest[braille.len()..];
+            self.consume_grade1_symbol_use();
+            self.numeric = false;
+            self.tokens.push(Token::Op(print));
+            return Ok(true);
+        }
         for &(braille, print) in arrows {
             if self.rest.starts_with(braille) {
                 self.rest = &self.rest[braille.len()..];
@@ -864,6 +892,34 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
+    /// `⠈⠣` (at the lexer position, given as `braille`) is `<` or `⟨`; `⠈⠜` is `>` or `⟩`.
+    /// Comparison signs are spaced in UEB (GTM 4), so a blank before and a blank (or the
+    /// end) after makes it the comparison. Unspaced, `⠈⠣` is a bracket only when a `⠈⠜`
+    /// follows to close it, and `⠈⠜` is a bracket only when it closes an open `⟨`.
+    fn less_greater_or_angle(&self, braille: &str) -> &'static str {
+        let is_open = braille == "⠈⠣";
+        let after = self.rest[braille.len()..].chars().next();
+        let spaced = matches!(self.tokens.last(), Some(Token::Space)) &&
+            after.is_none_or(|c| c == '⠀' || c.is_whitespace());
+        if spaced {
+            return if is_open { "<" } else { ">" };
+        }
+        if is_open {
+            return if self.rest[braille.len()..].contains("⠈⠜") { "⟨" } else { "<" };
+        }
+        let mut depth = 0i32;
+        for token in &self.tokens {
+            if let Token::Op(s) = token {
+                match s.as_str() {
+                    "⟨" => depth += 1,
+                    "⟩" => depth = (depth - 1).max(0),
+                    _ => {}
+                }
+            }
+        }
+        return if depth > 0 { "⟩" } else { ">" };
+    }
+
     fn eat_char(&mut self) {
         if let Some(c) = self.peek_char() {
             self.rest = &self.rest[c.len_utf8()..];
@@ -903,6 +959,11 @@ impl<'a> Lexer<'a> {
                 }
                 return Ok(true);
             }
+            // ⠈⠣ / ⠈⠜ are both < / > and the angle brackets ⟨ / ⟩.
+            let print = match braille.as_str() {
+                "⠈⠣" | "⠈⠜" => self.less_greater_or_angle(&braille).to_string(),
+                _ => print,
+            };
             self.rest = &self.rest[braille.len()..];
             self.numeric = false;
             // Hyphen (bare ⠤) ends numeric-initiated grade 1; minus ⠐⠤ does not (GTM 1.2.2).
@@ -3020,6 +3081,38 @@ mod tests {
         assert!(mml.contains("<msup>"), "{mml}");
         assert!(mml.contains("<mi>x</mi>"), "{mml}");
         assert!(mml.contains("<mn>2</mn>"), "{mml}");
+    }
+
+    #[test]
+    fn spaced_greater_than() {
+        // Issue #318: 3 > 2 (⠼⠉⠀⠈⠜⠀⠼⠃). Spaced ⠈⠜ is the comparison, not ⟩.
+        assert_ueb("⠼⠉⠀⠈⠜⠀⠼⠃", &["<mn>3</mn>", "<mo>&gt;</mo>", "<mn>2</mn>"]);
+    }
+
+    #[test]
+    fn spaced_less_than() {
+        // Issue #318: x < y (⠭⠀⠈⠣⠀⠽). Spaced ⠈⠣ is the comparison, not ⟨.
+        assert_ueb("⠭⠀⠈⠣⠀⠽", &["<mi>x</mi>", "<mo>&lt;</mo>", "<mi>y</mi>"]);
+    }
+
+    #[test]
+    fn unspaced_less_than_without_closer() {
+        // Unspaced ⠈⠣ with no ⠈⠜ after it to close a bracket is still <.
+        assert_ueb("⠭⠈⠣⠽", &["<mo>&lt;</mo>"]);
+    }
+
+    #[test]
+    fn angle_brackets() {
+        // A matched unspaced pair ⠈⠣ … ⠈⠜ is the angle brackets ⟨x⟩.
+        assert_ueb("⠈⠣⠭⠈⠜", &["<mo>&#x27E8;</mo>", "<mi>x</mi>", "<mo>&#x27E9;</mo>"]);
+    }
+
+    #[test]
+    fn harpoon_over_letter() {
+        // Issue #318: x with a harpoon (⇀, GTM 13.3 barb "upper half, in line" ⠈⠗) above.
+        // In a grade 1 word, and in MathCAT's own form with the grade 1 indicator before the arrow.
+        assert_ueb("⠰⠰⠭⠨⠔⠳⠈⠗⠕", &["<mover>", "<mi>x</mi>", "<mo>&#x21C0;</mo>"]);
+        assert_ueb("⠭⠨⠔⠰⠳⠈⠗⠕", &["<mover>", "<mi>x</mi>", "<mo>&#x21C0;</mo>"]);
     }
 
     #[test]
