@@ -232,6 +232,7 @@
 
     ### General Concepts 
     "fenced-group":"function=bekerített csoport", # appears both under general concepts and grouping
+    "braced-group":"function=csoportosított; csoport vége",  # NOTE: not tested, site is missing "of" keyword function introduces
      # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
     "ordered-pair": "function=a pár : és", # Needs to be tested, test converts "and" to "comma,"
     "highlight":"postfix=kiemelt",
@@ -317,7 +318,7 @@
     "precedes": "infix=megelőzi",
     "proportional": "infix=arányos",
     "range-separator": "infix=keresztül",
-    "ratio": "infix=arány",
+    "ratio": "function=arány : és | az arány : és | az arány : és || infix=arány",
     "similar": "infix=hasonló",
     "subset": "infix=részhalmaza",
     "subset-or-equal": "infix=részhalmaza vagy egyenlő",
@@ -361,77 +362,88 @@
     "divergens", "gradiens", "rotáció"
   }
 
-# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
-# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
-# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
-# !t marks a translation that needs to be checked by a Hungarian speaker.
-
-# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
-# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
-- PartNames: {
-    "base": !T "alap",                                       # phrase(the 'base' of the power)
-    "numerator": !T "számláló",
-    "denominator": !T "nevező",
-    "root": !T "gyök",                                       # phrase(the cube 'root' of x)
-    "root index": !t "gyökkitevő",                           # phrase(the 'root index' of the cube root of x is 3)
-    "subscript": !T "alsó index",                            # phrase(x with 'subscript' 2)
-    "superscript": !T "felső index",                         # phrase(x with 'superscript' 2)
-    "pre-subscript": !T "bal alsó index",                    # phrase(x with 'pre-subscript' 2)
-    "pre-superscript": !T "bal felső index",                 # phrase(x with 'pre-superscript' 2)
-    "exponent": !T "kitevő",
-    "lower limit": !T "alsó határ",                          # phrase(the 'lower limit' of the integral is zero)
-    "upper limit": !T "felső határ",                         # phrase(the 'upper limit' of the integral is one)
-    "under limit": !T "alsó határ",
-    "divisor": !t "osztó",
-    "result": !t "hányados",                                 # the result of a long division
-    "dividend": !t "osztandó",
+- NavigationParts: {
+    # These are the parts of a formula that can be navigated to
+    "large-op": "base; lower limit; upper limit",
+    "mfrac": "numerator; denominator",
+    "fraction": "numerator; denominator",
+    "msqrt": "root",
+    "square-root": "root",
+    "mroot": "root; root index",
+    "root": "root; root index",
+    "msub": "base; subscript",
+    "sub": "base; subscript",
+    "logarithm-with-base": "log base",
+    "indexed-by": "base; subscript",
+    "msup": "base; superscript",
+    "say-super": "base; superscript",
+    "skip-super": "base; superscript",
+    "power": "base; exponent",
+    "msubsup": "base; subscript; superscript",
+    "munder": "base; under limit",
+    "mover": "base; upper limit",
+    "munderover": "base; under limit; upper limit",
+    "mlongdiv": "divisor; result; dividend",
+    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
+    # it's a hack to put them here, but at least they are grouped with the other navigation parts
+    "in": "in",
+    "out": "out ",
   }
 
-# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
-# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+# The spoken names of the parts listed in NavigationParts (and a few that are only used in navigate.yaml).
+# The keys are the English names.
+#
+# Some languages use a different form of the word after some words (e.g., 'out of').
+# In that case, define another map with a name such as 'PartNames:of' and use {1:of} in the phrase.
+# Only the words that are different need to be in that map.
+
+- PartNames: {
+    # Spoken (Hungarian) names of the parts listed in NavigationParts. The keys are the English names used in NavigationParts.
+    "base": "alap",
+    "log base": "alap logaritmus",
+    "numerator": "számláló",
+    "denominator": "nevező",
+    "root": "gyök",
+    "root index": "gyökkitevő",
+    "subscript": "alsó index",
+    "superscript": "felső index",
+    "pre-subscript": "bal alsó index",
+    "pre-superscript": "bal felső index",
+    "exponent": "kitevő",
+    "lower limit": "alsó határ",
+    "upper limit": "felső határ",
+    "under limit": "határérték alatt",
+    "divisor": "osztó",
+    "result": "hányados",
+    "dividend": "osztandó"
+  }
+
 - Phrases: {
-    # ------ Echo of the navigation command (the key is the name of the command) -------
-    "ZoomIn": !T "nagyítás",
-    "ZoomOut": !T "kicsinyítés",
-    "ZoomInAll": !T "teljes nagyítás",
-    "ZoomOutAll": !T "teljes kicsinyítés",
-    "MoveNext": !T "ugrás jobbra",
-    "MovePrevious": !T "ugrás balra",
-    "MoveStart": !T "ugrás a matematikai blokk elejére",
-    "MoveEnd": !T "ugrás a matematikai blokk végére",
-    "MoveLineStart": !T "ugrás a sor elejére",
-    "MoveLineEnd": !T "ugrás a sor végére",
-    "MoveCellNext": !T "Jobbra lépés",                       # to the next cell in a table
-    "MoveCellPrevious": !T "balra lépés",                    # to the previous cell in a table
-    "MoveCellUp": !T "mozgás felfelé",                       # to the cell above in a table
-    "MoveCellDown": !T "mozgás lefelé",                      # to the cell below in a table
-    "ReadNext": !t "olvasás jobbra",
-    "ReadPrevious": !T "olvasás balra",
-    "ReadCurrent": !T "az aktuális elem felolvasása",
-    "ReadCellCurrent": !T "az aktuális elem felolvasása",    # in a table
-    "DescribeNext": !t "leírás jobbra",
-    "DescribePrevious": !T "leírás balra",
-    "DescribeCurrent": !T "az aktuális elem leírása",
-    "SetPlacemarker": !T "helyjelző beállítása {1}",         # {1} is the placeholder's number
-    "MoveToPlacemarker": !t "ugrás a(z) {1}. helyjelzőre",
-    "ReadPlacemarker": !t "a(z) {1}. helyjelző felolvasása",
-    "DescribePlacemarker": !t "a(z) {1}. helyjelző leírása",
+    # Spoken phrases used by navigate.yaml and elem-math.yaml. Placeholders {1}, {2} are replaced by the arguments.
+    # Echo of the command that was executed
+    "ZoomIn": "nagyítás", "ZoomOut": "kicsinyítés",
+    "ZoomInAll": "teljes nagyítás", "ZoomOutAll": "teljes kicsinyítés",
+    "MoveNext": "ugrás jobbra", "MovePrevious": "ugrás balra",
+    "MoveStart": "ugrás a matematikai blokk elejére", "MoveEnd": "ugrás a matematikai blokk végére",
+    "MoveLineStart": "ugrás a sor elejére", "MoveLineEnd": "ugrás a sor végére",
+    "MoveCellNext": "ugrás jobbra", "MoveCellPrevious": "ugrás balra",
+    "MoveCellUp": "ugrás felfelé", "MoveCellDown": "ugrás lefelé",
+    "ReadNext": "olvasás jobbra", "ReadPrevious": "olvasás balra", "ReadCurrent": "az aktuális elem felolvasása",
+    "ReadCellCurrent": "az aktuális elem felolvasása",
+    "DescribeNext": "leírás jobbra", "DescribePrevious": "leírás balra", "DescribeCurrent": "az aktuális elem leírása",
+    "SetPlacemarker": "helyjelző {1} beállítása", "MoveToPlacemarker": "ugrás a helyjelzőre {1}",
+    "ReadPlacemarker": "helyjelző {1} felolvasása", "DescribePlacemarker": "helyjelző {1} leírása",
 
-    "ZoomedInAll": !T "teljesen ráközelített",               # can't zoom in any more
-    "ZoomedOutAll": !T "teljesen kicsinyítve",               # can't zoom out any more
-    "ZoomedToFirstCharacter": !T "ráközelített az első karakterre",
-    "ZoomedToCharacter": !T "ráközelített a karakterre",
-    "ZoomedToColumn": !t "ráközelített {1:a} oszlopára",     # {1} is a word from ColumnsPlace
-    "ZoomedToPowerColumn": !t "ráközelített a tíz a(z) {1}. hatványon oszlopra", # {1} is a number
+    # Result of zooming
+    "ZoomedInAll": "teljesen ráközelített", "ZoomedOutAll": "teljesen kicsinyítve",
+    "ZoomedToFirstCharacter": "ráközelített az első karakterre", "ZoomedToCharacter": "ráközelített a karakterre",
+    "ZoomedToColumn": "ráközelített {1} oszlopra", "ZoomedToPowerColumn": "ráközelített a tíz a(z) {1} hatványon oszlopra",
 
-    # ------ Undo of a command -------
-    "UndoZoomIn": !T "nagyítás visszavonása",
-    "UndoZoomOut": !T "kicsinyítés visszavonása",
-    "UndoZoomInAll": !T "a teljes nagyítás visszavonása",
-    "UndoZoomOutAll": !T "a teljes kicsinyítés visszavonása",
-    "UndoMovePrevious": !T "balra mozgatás visszavonása",
-    "UndoMoveNext": !T "Jobbra mozgatás visszavonása",
-    "UndoNone": !T "nincs előző parancs",
+    # Undo
+    "UndoZoomIn": "nagyítás visszavonása", "UndoZoomOut": "kicsinyítés visszavonása",
+    "UndoZoomInAll": "a teljes nagyítás visszavonása", "UndoZoomOutAll": "a teljes kicsinyítés visszavonása",
+    "UndoMovePrevious": "balra mozgás visszavonása", "UndoMoveNext": "jobbra mozgás visszavonása",
+    "UndoNone": "nincs előző parancs",
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "{1}",                                          # phrase('in' the denominator)
@@ -460,81 +472,43 @@
     "start:intent": !T "{1} eleje",
     "end:intent": !T "{1} vége",
 
-    # ------ Can't move in the requested direction -------
-    "CannotMoveNext": !T "nem tud jobbra mozogni",
-    "CannotMovePrevious": !T "nem tud balra mozogni",
-    "CannotReadNext": !T "nem tud jobbra olvasni",
-    "CannotDescribeNext": !T "nem tud jobbra leírni",
-    "CannotReadPrevious": !t "nem tud balra olvasni",
-    "CannotDescribePrevious": !t "nem tud balra leírni",
-    "CannotMoveCellNext": !T "nem tud jobbra mozogni",
-    "CannotMoveCellPrevious": !T "nem tud balra mozogni",
-    "CannotMoveCellUp": !t "nem tud felfelé mozogni",
-    "CannotMoveCellDown": !t "nem tud lefelé mozogni",
-    "StartOfMath": !T "matematikai blokk kezdete",
-    "EndOfMath": !T "matematikai blokk vége",
+    # Cannot do the command
+    "CannotMoveNext": "nem tud jobbra mozogni", "CannotMovePrevious": "nem tud balra mozogni",
+    "CannotReadNext": "nem tud jobbra olvasni", "CannotReadPrevious": "nem tud balra olvasni",
+    "CannotDescribeNext": "nem tud jobbra leírni", "CannotDescribePrevious": "nem tud balra leírni",
+    "CannotMoveCellNext": "nem tud jobbra mozogni", "CannotMoveCellPrevious": "nem tud balra mozogni",
+    "CannotMoveCellUp": "nem tud felfelé mozogni", "CannotMoveCellDown": "nem tud lefelé mozogni",
+    "StartOfMath": "matematikai blokk kezdete", "EndOfMath": "matematikai blokk vége",
 
-    # ------ Tables and elementary math -------
-    "Row": !T "sor {1}",                                     # {1} is a number
-    "Row:equation": !t "egyenlet {1}",                           # a row of a system of equations
-    "Row:line": !t "sor {1}",                                    # a row of lines (e.g., a derivation)
-    "Row:case": !t "eset {1}",                                   # a row of cases (a piecewise function)
-    "Column": !T "oszlop {1}",                               # {1} is a number
-    "NotInTable": !T "nincs a táblázatban",
-    "NoNextRow": !T "nincs következő sor",
-    "NoPreviousRow": !T "nincs előző sor",
-    "NoNextColumn": !T "nincs következő oszlop",
-    "NoPreviousColumn": !T "nincs előző oszlop",
-    "MoveToNextRow": !T "mozgás a következő sorra",
-    "MoveToPreviousRow": !T "mozgás az előző sorra",
-    "MoveToNextColumn": !T "mozgás a következő oszlopra",
-    "MoveToPreviousColumn": !T "mozgás az előző oszlopra",
+    # Tables
+    "Row": "sor {1}", "Column": "oszlop {1}", "NotInTable": "nincs táblázatban",
+    "NoNextRow": "nincs következő sor", "NoPreviousRow": "nincs előző sor",
+    "NoNextColumn": "nincs következő oszlop", "NoPreviousColumn": "nincs előző oszlop",
+    "MoveToNextRow": "ugrás a következő sorra", "MoveToPreviousRow": "ugrás az előző sorra",
+    "MoveToNextColumn": "ugrás a következő oszlopra", "MoveToPreviousColumn": "ugrás az előző oszlopra",
 
-    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
-    "PlaceColumn": !t "{1:a} oszlopa",                       # phrase(the tens 'column')
-    "InPlaceColumn": !t "{1:a} oszlopában",                  # {1} is a word from ColumnsPlace (e.g., after a number)
-    "InColumnNumber": !t "a(z) {1}. oszlopban",              # {1} is a number (when the columns aren't place values)
-    "DigitInColumn": !t "{1} {2:a} oszlopában",              # {1} is the digit (or digits), {2} is the column
-    "CrossedOutDigitInColumn": !t "áthúzott {1} {2:a} oszlopában", # a digit that is crossed out (by the carry above it)
-    "CrossedOutDigit": !t "áthúzott {1}",
-    "CarryInColumn": !t "maradék {1} {2:a} oszlopában",
-    "CrossoutCarryInColumn": !t "áthúzás és maradék {1} {2:a} oszlopában",
-    "NothingInColumn": !t "semmi {1:a} oszlopában",
-    "NoCarryInColumn": !t "nincs maradék {1:a} oszlopában",
-    "CrossoutInColumn": !t "áthúzás {1:a} oszlopában",       # the digit is crossed out, but there is no carry
-    "NoCrossoutOrCarryInColumn": !t "nincs áthúzás és maradék {1:a} oszlopában",
-    # ... if there is no name for the column
-    "DigitInColumnNumber": !t "{1} a(z) {2}. oszlopban",     # {1} is the digit (or digits), {2} is a number
-    "CrossedOutDigitInColumnNumber": !t "áthúzott {1} a(z) {2}. oszlopban",
-    "CarryInColumnNumber": !t "maradék {1} a(z) {2}. oszlopban",
-    "CrossoutCarryInColumnNumber": !t "áthúzás és maradék {1} a(z) {2}. oszlopban",
-    "Carry": !t "maradék {1}",                               # {1} is what is carried
-    "CrossoutCarry": !t "áthúzás és maradék {1}",
-    "NothingInColumnNumber": !t "semmi a(z) {1}. oszlopban", # {1} is a number
-    "Nothing": !t "semmi",                                   # there is nothing in the current row
-    "NoCarryInColumnNumber": !t "nincs maradék a(z) {1}. oszlopban",
-    "CrossoutInColumnNumber": !t "áthúzás a(z) {1}. oszlopban",
-    "NoCrossoutOrCarryInColumnNumber": !t "nincs áthúzás és maradék a(z) {1}. oszlopban",
-    "EqualsLine": !t "egyenlő",                              # the line above the answer
-    # ... the parts of a long division are named instead of numbered
-    "Divisor": !t "osztó",                                   # phrase(zoomed in to the 'divisor' of a long division problem)
-    "Result": !t "hányados",                                 # the result of a long division
-    "Dividend": !t "osztandó",
-    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
-    "LongDivDividedBy": !t "osztva",                         # the ':' between the dividend and the divisor
-    "LongDivEquals": !t "egyenlő",                           # the '=' before the result
+    # Elementary math (mstack, mlongdiv, ...). {1}/{2} are digits, numbers or a ColumnsPlace name (the names include the article)
+    "PlaceColumn": "{1} oszlopa", "InPlaceColumn": "{1} oszlopában", "InColumnNumber": "oszlop {1}",
+    "DigitInColumn": "{1} {2} oszlopában", "DigitInColumnNumber": "{1} oszlop {2}",
+    "CrossedOutDigitInColumn": "áthúzott {1} {2} oszlopában", "CrossedOutDigitInColumnNumber": "áthúzott {1} oszlop {2}",
+    "CrossedOutDigit": "áthúzott {1}",
+    "CarryInColumn": "továbbvitel {1} {2} oszlopában", "CarryInColumnNumber": "továbbvitel {1} oszlop {2}",
+    "CrossoutCarryInColumn": "áthúzás és továbbvitel {1} {2} oszlopában", "CrossoutCarryInColumnNumber": "áthúzás és továbbvitel {1} oszlop {2}",
+    "Carry": "továbbvitel {1}", "CrossoutCarry": "áthúzás és továbbvitel {1}",
+    "NothingInColumn": "semmi {1} oszlopában", "NothingInColumnNumber": "semmi oszlop {1}", "Nothing": "semmi",
+    "NoCarryInColumn": "nincs továbbvitel {1} oszlopában", "NoCarryInColumnNumber": "nincs továbbvitel oszlop {1}",
+    "CrossoutInColumn": "áthúzás {1} oszlopában", "CrossoutInColumnNumber": "áthúzás oszlop {1}",
+    "NoCrossoutOrCarryInColumn": "nincs áthúzás vagy továbbvitel {1} oszlopában",
+    "NoCrossoutOrCarryInColumnNumber": "nincs áthúzás vagy továbbvitel oszlop {1}",
+    "EqualsLine": "egyenlő", "Divisor": "osztó", "Result": "hányados", "Dividend": "osztandó",
+    "LongDivDividedBy": "osztva", "LongDivEquals": "egyenlő",
 
-    # ------ Modes of navigation -------
-    "EnhancedMode": !t "továbbfejlesztett mód",
-    "SimpleMode": !t "egyszerű mód",
-    "CharacterMode": !T "karakter mód",
-    "SpeakAfterMove": !T "a kifejezés felolvasása mozgás után",
-    "OverviewAfterMove": !T "a kifejezés áttekintése mozgás után",
-
-    # ------ Where am I -------
-    "Inside": !T "belül",                                    # phrase('inside' a big expression)
-    "InsideNothingMore": !T "nincs több belső elem",
+    # Navigation modes
+    "EnhancedMode": "továbbfejlesztett mód", "SimpleMode": "egyszerű mód", "CharacterMode": "karakter mód",
+    "SpeakAfterMove": "a kifejezés felolvasása mozgás után", "OverviewAfterMove": "a kifejezés áttekintése mozgás után",
+    "Inside": "belül", "InsideNothingMore": "nincs több belső elem"
   }
+
 
 - KnownWords: {
     # MathCAT will put together some runs of three or more mi's (a common mistake), but skips those in alphabetical order.
@@ -650,7 +624,7 @@
 
 - SIPrefixes: {
     "Q": "quetta", "R": "ronna", "Y": "yotta", "Z": "zetta", "E": "exa", "P": "peta", "T": "tera", "G": "giga", "M": "mega", "k": "kiló", "h": "hektó", "da": "deka",
-    "d": "deci", "c": "centi", "m": "milli", "µ": "mikro", "n": "nano", "p": "pikó", "f": "femto", "a": "atto", "z": "zepto", "y": "yokto", "r": "ronto", "q": "quecto"
+    "d": "deci", "c": "centi", "m": "milli", "µ": "mikro", "μ": "mikro", "n": "nano", "p": "pikó", "f": "femto", "a": "atto", "z": "zepto", "y": "yokto", "r": "ronto", "q": "quecto"
   }
 
 # Units that accept SI prefixes (symbol → spoken singular base word).
@@ -950,55 +924,30 @@
         "kvintilliószoros", "szextillonrész", "septiliódiumok", "oktilliomodok", "nonilliószoros"
     ]
 
-# Elementary math column names (always plural in speech)
+# Names of the columns in elementary math (mstack/mlongdiv). They include the article so that phrases such as
+# "{1} oszlopában" read correctly: "az egyesek oszlopában", "a tízesek oszlopában".
 - ColumnsPlace: {
-    "operator": !t "műveleti jel",                           # the column with the operator ('+', '-', ...) of a row of elementary math
-    "separator": !t "elválasztó",                            # the column with a block separator in a number, such as the comma in 2,327
-    "0": !t "egyesek",
-    "1": !t "tízesek",
-    "2": !t "százasok",
-    "3": !t "ezresek",
-    "4": !t "tízezresek",
-    "5": !t "százezresek",
-    "6": !t "milliósok",
-    "7": !t "tízmilliósok",
-    "8": !t "százmilliósok",
-    "9": !t "milliárdosok",
-    "-1": !t "tizedesvessző",                                # the column with the decimal point (it can have a digit in it if a row is shifted)
-    "-2": !t "tizedek",
-    "-3": !t "századok",
-    "-4": !t "ezredek",
-    "-5": !t "tízezredek",
-    "-6": !t "százezredek",
-    "-7": !t "milliomodok",
-    "-8": !t "tízmilliomodok",
-    "-9": !t "százmilliomodok",
-    "-10": !t "milliárdodok",
-    "-11": !t "tízmilliárdodok",
-  }
-
-- ColumnsPlace:a: {
-    "operator": !t "a műveleti jel",
-    "separator": !t "az elválasztó",
-    "0": !t "az egyesek",
-    "1": !t "a tízesek",
-    "2": !t "a százasok",
-    "3": !t "az ezresek",
-    "4": !t "a tízezresek",
-    "5": !t "a százezresek",
-    "6": !t "a milliósok",
-    "7": !t "a tízmilliósok",
-    "8": !t "a százmilliósok",
-    "9": !t "a milliárdosok",
-    "-1": !t "a tizedesvessző",
-    "-2": !t "a tizedek",
-    "-3": !t "a századok",
-    "-4": !t "az ezredek",
-    "-5": !t "a tízezredek",
-    "-6": !t "a százezredek",
-    "-7": !t "a milliomodok",
-    "-8": !t "a tízmilliomodok",
-    "-9": !t "a százmilliomodok",
-    "-10": !t "a milliárdodok",
-    "-11": !t "a tízmilliárdodok",
+    "operator": "az operátor",       # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": "az elválasztó",    # the column with a block separator in a number, such as the comma in 2,327
+    "0": "az egyesek",
+    "1": "a tízesek",
+    "2": "a százasok",
+    "3": "az ezresek",
+    "4": "a tízezresek",
+    "5": "a százezresek",
+    "6": "a milliósok",
+    "7": "a tízmilliósok",
+    "8": "a százmilliósok",
+    "9": "a milliárdosok",
+    "-1": "a tizedesjel",            # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": "a tizedek",
+    "-3": "a századok",
+    "-4": "az ezredek",
+    "-5": "a tízezredek",
+    "-6": "a százezredek",
+    "-7": "a milliomodok",
+    "-8": "a tízmilliomodok",
+    "-9": "a százmilliomodok",
+    "-10": "a milliárdodok",
+    "-11": "a tízmilliárdodok",
   }
