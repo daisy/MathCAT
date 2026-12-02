@@ -435,21 +435,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "{1}",                                          # phrase('in' the denominator)
-    "in:intent": !T "{1}",
-    "in:part": !T "rész {1}",
-    "in:row": !T "sor {1}",
     "out": !T "{1} elhagyása",                               # phrase('out of' the denominator)
-    "out:intent": !T "{1} elhagyása",
-    "out:part": !t "rész {1} elhagyása",
-    "out:row": !t "sor {1} elhagyása",
     "start": !T "{1} eleje",                                 # phrase('start of' the denominator)
-    "start:intent": !T "{1} eleje",
-    "start:part": !t "rész {1} eleje",
-    "start:row": !t "sor {1} eleje",
     "end": !T "{1} vége",                                    # phrase('end of' the denominator)
-    "end:intent": !T "{1} vége",
-    "end:part": !t "rész {1} vége",
-    "end:row": !t "sor {1} vége",
     "start:equation": !t "egyenlet {1} eleje",
     "end:equation": !t "egyenlet {1} vége",
     "start:line": !t "sor {1} eleje",

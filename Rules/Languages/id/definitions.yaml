@@ -181,21 +181,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "di {1}",                                       # phrase('in' the denominator)
-    "in:intent": !T "di {1}",
-    "in:part": !t "di bagian {1}",
-    "in:row": !t "di baris {1}",
     "out": !t "keluar dari {1}",                             # phrase('out of' the denominator)
-    "out:intent": !t "keluar dari {1}",
-    "out:part": !t "keluar dari bagian {1}",
-    "out:row": !t "keluar dari baris {1}",
     "start": !T "awal {1}",                                  # phrase('start of' the denominator)
-    "start:intent": !T "awal {1}",
-    "start:part": !t "awal bagian {1}",
-    "start:row": !t "awal baris {1}",
     "end": !T "akhir {1}",                                   # phrase('end of' the denominator)
-    "end:intent": !T "akhir {1}",
-    "end:part": !t "akhir bagian {1}",
-    "end:row": !t "akhir baris {1}",
     "start:equation": !t "awal persamaan {1}",
     "end:equation": !t "akhir persamaan {1}",
     "start:line": !t "awal baris {1}",

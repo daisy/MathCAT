@@ -255,21 +255,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "{1:em}",                                       # phrase('in' the denominator)
-    "in:intent": !T "em {1}",
-    "in:part": !t "na parte {1}",
-    "in:row": !t "na linha {1}",
     "out": !T "saindo {1:de}",                               # phrase('out of' the denominator)
-    "out:intent": !t "saindo de {1}",
-    "out:part": !t "saindo da parte {1}",
-    "out:row": !t "saindo da linha {1}",
     "start": !T "início {1:de}",                             # phrase('start of' the denominator)
-    "start:intent": !t "início de {1}",
-    "start:part": !t "início da parte {1}",
-    "start:row": !t "início da linha {1}",
     "end": !T "fim {1:de}",                                  # phrase('end of' the denominator)
-    "end:intent": !t "fim de {1}",
-    "end:part": !t "fim da parte {1}",
-    "end:row": !t "fim da linha {1}",
     "start:equation": !t "início da equação {1}",
     "end:equation": !t "fim da equação {1}",
     "start:line": !t "início da linha {1}",

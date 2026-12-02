@@ -190,21 +190,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !t "trong {1}",                                    # phrase('in' the denominator)
-    "in:intent": !t "trong {1}",
-    "in:part": !t "trong phần {1}",
-    "in:row": !t "trong dòng {1}",
     "out": !t "ra khỏi {1}",                                 # phrase('out of' the denominator)
-    "out:intent": !t "ra khỏi {1}",
-    "out:part": !t "ra khỏi phần {1}",
-    "out:row": !t "ra khỏi dòng {1}",
     "start": !T "đầu {1}",                                   # phrase('start of' the denominator)
-    "start:intent": !T "đầu {1}",
-    "start:part": !t "đầu phần {1}",
-    "start:row": !t "đầu dòng {1}",
     "end": !T "cuối {1}",                                    # phrase('end of' the denominator)
-    "end:intent": !T "cuối {1}",
-    "end:part": !t "cuối phần {1}",
-    "end:row": !t "cuối dòng {1}",
     "start:equation": !t "đầu phương trình {1}",
     "end:equation": !t "cuối phương trình {1}",
     "start:line": !t "đầu dòng {1}",
