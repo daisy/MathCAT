@@ -450,6 +450,12 @@
     "end:intent": !T "{1} vége",
     "end:part": !t "rész {1} vége",
     "end:row": !t "sor {1} vége",
+    "start:equation": !t "egyenlet {1} eleje",
+    "end:equation": !t "egyenlet {1} vége",
+    "start:line": !t "sor {1} eleje",
+    "end:line": !t "sor {1} vége",
+    "start:case": !t "eset {1} eleje",
+    "end:case": !t "eset {1} vége",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !T "rész {1}",
     "out:part": !t "rész {1} elhagyása",
@@ -482,6 +488,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "sor {1}",                                     # {1} is a number
+    "Row:equation": !t "egyenlet {1}",                           # a row of a system of equations
+    "Row:line": !t "sor {1}",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !t "eset {1}",                                   # a row of cases (a piecewise function)
     "Column": !T "oszlop {1}",                               # {1} is a number
     "NotInTable": !T "nincs a táblázatban",
     "NoNextRow": !T "nincs következő sor",

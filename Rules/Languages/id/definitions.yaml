@@ -196,6 +196,12 @@
     "end:intent": !T "akhir {1}",
     "end:part": !t "akhir bagian {1}",
     "end:row": !t "akhir baris {1}",
+    "start:equation": !t "awal persamaan {1}",
+    "end:equation": !t "akhir persamaan {1}",
+    "start:line": !t "awal baris {1}",
+    "end:line": !t "akhir baris {1}",
+    "start:case": !t "awal kasus {1}",
+    "end:case": !t "akhir kasus {1}",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !t "di bagian {1}",
     "out:part": !t "keluar dari bagian {1}",
@@ -228,6 +234,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "baris {1}",                                   # {1} is a number
+    "Row:equation": !t "persamaan {1}",                          # a row of a system of equations
+    "Row:line": !t "baris {1}",                                  # a row of lines (e.g., a derivation)
+    "Row:case": !t "kasus {1}",                                  # a row of cases (a piecewise function)
     "Column": !T "kolom {1}",                                # {1} is a number
     "NotInTable": !T "tidak dalam tabel",
     "NoNextRow": !T "tidak ada baris berikutnya",

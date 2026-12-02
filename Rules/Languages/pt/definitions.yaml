@@ -270,6 +270,12 @@
     "end:intent": !t "fim de {1}",
     "end:part": !t "fim da parte {1}",
     "end:row": !t "fim da linha {1}",
+    "start:equation": !t "início da equação {1}",
+    "end:equation": !t "fim da equação {1}",
+    "start:line": !t "início da linha {1}",
+    "end:line": !t "fim da linha {1}",
+    "start:case": !t "início do caso {1}",
+    "end:case": !t "fim do caso {1}",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !t "na parte {1}",
     "out:part": !t "saindo da parte {1}",
@@ -302,6 +308,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "linha {1}",                                   # {1} is a number
+    "Row:equation": !t "equação {1}",                            # a row of a system of equations
+    "Row:line": !t "linha {1}",                                  # a row of lines (e.g., a derivation)
+    "Row:case": !t "caso {1}",                                   # a row of cases (a piecewise function)
     "Column": !T "coluna {1}",                               # {1} is a number
     "NotInTable": !T "fora da tabela",
     "NoNextRow": !T "não há próxima linha",

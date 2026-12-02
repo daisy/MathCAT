@@ -273,6 +273,12 @@
     "end:intent": !t "τέλος {1}",
     "end:part": !t "τέλος του μέρους {1}",
     "end:row": !t "τέλος της γραμμής {1}",
+    "start:equation": !t "αρχή της εξίσωσης {1}",
+    "end:equation": !t "τέλος της εξίσωσης {1}",
+    "start:line": !t "αρχή της γραμμής {1}",
+    "end:line": !t "τέλος της γραμμής {1}",
+    "start:case": !t "αρχή της περίπτωσης {1}",
+    "end:case": !t "τέλος της περίπτωσης {1}",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !t "στο μέρος {1}",
     "out:part": !t "έξω από το μέρος {1}",
@@ -305,6 +311,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !t "γραμμή {1}",                                  # {1} is a number
+    "Row:equation": !t "εξίσωση {1}",                            # a row of a system of equations
+    "Row:line": !t "γραμμή {1}",                                 # a row of lines (e.g., a derivation)
+    "Row:case": !t "περίπτωση {1}",                              # a row of cases (a piecewise function)
     "Column": !t "στήλη {1}",                                # {1} is a number
     "NotInTable": !t "όχι στον πίνακα",
     "NoNextRow": !t "δεν υπάρχει επόμενη γραμμή",

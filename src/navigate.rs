@@ -175,6 +175,17 @@ impl NavigationState {
         }
     }
 
+    /// The navigation node might only be in the intent tree (e.g., the left side of an equation in a system of equations,
+    /// which intent groups). Return that intent node (as a string) if there is one. Its descendants have the ids of the MathML.
+    pub fn get_navigation_intent_mathml(&self, mathml: Element) -> Result<Option<String>> {
+        let Some(top) = self.top() else {
+            return Ok(None);
+        };
+        let package = Package::new();
+        let intent = crate::speech::intent_from_mathml(mathml, package.as_document())?;
+        return Ok(get_node_by_id(intent, &top.position).map(mml_to_string));
+    }
+
     pub fn get_navigation_mathml_id(&self, mathml: Element) -> (String, usize) {
         if self.history.is_empty() {
             return (mathml.attribute_value("id").unwrap().to_string(), 0);

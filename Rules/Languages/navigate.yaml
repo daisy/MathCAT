@@ -302,10 +302,30 @@
 
 # Leaving an mrow or a row of a table isn't announced: what is moved to is said next, and that is what matters.
 # (Moving into a row isn't announced either: for a table, the row is said by the rules for moving to a cell.)
+# A table (e.g., a system of equations) that is all of the math: at its start or end, say that it is the start or end of the math.
+- name: into-or-out-of-table-edge-of-math
+  tag: "*"
+  match: "($Move2D = 'start' or $Move2D = 'end') and (self::m:mtable or @data-from-mathml = 'mtable') and parent::m:math"
+  replace:
+  - phrase: {xpath-key: "IfThenElse($Move2D = 'start', 'StartOfMath', 'EndOfMath')"}
+
+# At the start or end of an equation of a system of equations, say which equation (row) it is.
+- name: into-or-out-of-equation-row-edge
+  tag: mrow
+  match: "($Move2D = 'start' or $Move2D = 'end') and @id = concat(../../@id, '-mrow')"
+  # the rows of a system of equations are equations; of lines, lines; of a piecewise function, cases
+  variables: [Kind: "IfThenElse(name(../../..)='piecewise', 'case', IfThenElse(name(../../..)='lines', 'line', 'equation'))"]
+  replace:
+  - phrase: {xpath-key: "concat($Move2D, ':', $Kind)", slots: [x: "count(../../preceding-sibling::*) + 1"]}
+  - pause: medium
+
+# The mrow that holds an equation of a system of equations is silent too (see zoom-in-equation-row).
 - name: into-or-out-of-silent
   tag: "*"
-  match: "$Move2D != '' and (not(@data-from-mathml) or @data-from-mathml = name(.)) and
-          (self::m:mrow or self::m:mtr or self::m:mlabeledtr or @data-from-mathml = 'mtable')"
+  match: "$Move2D != '' and
+          (((not(@data-from-mathml) or @data-from-mathml = name(.)) and
+            (self::m:mrow or self::m:mtr or self::m:mlabeledtr or @data-from-mathml = 'mtable')) or
+           self::m:mrow[@id = concat(../../@id, '-mrow')])"
   replace: []
 
 # Prefix/silent intents with no NavigationParts entry (e.g. unary minus, x-hat)
@@ -319,7 +339,8 @@
 
 - name: into-or-out-of-mtr
   tag: [mtr, mlabeledtr]
-  match: "$Move2D = 'in'"
+  # an equation of a system of equations (see zoom-in-equation-row) has no columns to say when moving into it
+  match: "$Move2D = 'in' and not($Child2D/@id = concat(@id, '-mrow') or $Child2D/*[1]/@id = concat(@id, '-mrow'))"
   replace:
   - phrase: {key: "Column", slots: [x: "count($Child2D/preceding-sibling::*)+1"]}
   - pause: "medium"
@@ -374,7 +395,7 @@
 - name: into-or-out-of-default
   tag: "*"
   match:
-  - "$Move2D != '' and not(self::m:math or @data-from-mathml = 'mtable' or @data-from-mathml = 'mtd' or"
+  - "$Move2D != '' and not(self::m:math or @data-from-mathml = 'mtable' or @data-from-mathml = 'mtd' or self::m:mtd or"
   - "self::m:mstack or self::m:mlongdiv or self::m:msrow or self::m:mscarries)"
   replace:
   - with:
@@ -513,6 +534,30 @@
       - phrase: "ZoomedInAll"
       - pause: medium
   - set_variables: [NavNode: "@id", NavNodeOffset: "0"]
+
+# A row of a system of equations (or of lines) is one equation: intent puts its cells into one mrow in one mtd (see
+# consolidate-mtd-entries in Intent/general.yaml) and parses it as one expression (see parse_equation_rows in infer_intent.rs),
+# so moving inside it goes through the structure of the equation (e.g., "x - 3y" is the left side of "x - 3y = 5").
+# That mrow is the same as the row, so zooming in goes into it (to its first part) and no column is said.
+- name: zoom-in-equation-row
+  tag: mtr
+  match: "$NavCommand = 'ZoomIn' and $NavMode != 'Character' and @id = $NavNode and *[1]/*[1][self::m:mrow and @id = concat(../../@id, '-mrow')]"
+  replace:
+  - with:
+      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+      replace: [x: "."]
+  - set_variables: [NavNode: "*[1]/*[1]/*[1]/@id", NavNodeOffset: "0"]
+
+# Moving into an equation of a system of equations by zooming as part of another move (e.g., moving to the start of the
+# math, or moving right into the next equation) continues into its first (or last) part, as it does for the cells of a table.
+- name: zoom-into-equation-row-mrow
+  tag: mrow
+  match: "($NavCommand = 'MoveNextZoom' or $NavCommand = 'MovePreviousZoom') and $NavMode != 'Character' and @id = concat(../../@id, '-mrow') and *"
+  replace:
+  - test:
+      if: "$NavCommand = 'MovePreviousZoom'"
+      then: [x: "*[last()]"]
+      else: [x: "*[1]"]
 
 # special case of zooming into a table -- move to the first row (if only one row, first column)
 - name: zoom-in-table
@@ -830,6 +875,17 @@
       - NavNode: "../@id"
       - NavNodeOffset: "IfThenElse(../@data-id-offset, ../@data-id-offset, '0')"
 
+# Zooming out of a part of an equation in a system of equations goes to the row (the equation), not the mrow that is the
+# same as the row (see zoom-in-equation-row).
+- name: zoom-out-of-equation-row
+  tag: "*"
+  match: "$NavCommand = 'ZoomOut' and $NavMode != 'Character' and parent::m:mrow[@id = concat(../../@id, '-mrow')]"
+  replace:
+  - with:
+      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+      replace: [x: "."]
+  - set_variables: [NavNode: "../../../@id", NavNodeOffset: "0"]
+
 - name: zoom-out
   # a row around a single element -- these might duplicate the position/offset, so we jump an extra level here  
   tag: "*"
@@ -967,7 +1023,8 @@
 - name: move-to-start-or-end-2d
   tag: "*"
   match:
-  - "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd') and IsNode(.., '2D') and"
+  # (the mrow that holds an equation of a system of equations comes from a row, but it is a line, not a 2D notation)
+  - "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd') and IsNode(.., '2D') and not(..[@id = concat(../../@id, '-mrow')]) and"
   - "not( IsNode(., 'leaf') and"
   - "     parent::*[1][self::m:msub or self::m:msup or self::m:msubsup or self::m:mmultiscripts or"
   - "                 @data-from-mathml and"
@@ -1117,6 +1174,57 @@
               variables: [EdgePhrase: "IfThenElse($IsDown, 'NoNextRow', 'NoPreviousRow')"]
               replace: [x: "."]
           - set_variables: [SpeakExpression: "'false'"]
+
+# In a system of equations (or of lines), intent makes each row one equation (see zoom-in-equation-row), so there are no
+# columns to move along: moving up or down goes to the equation above or below (all of it; "move up" is said and the equation
+# says which one it is), moving to the start or end of a
+# column goes to the first or last equation, and reading the current entry says which equation it is.
+- name: move-cell-in-equation-row
+  tag: [mtr, "*"]
+  match:
+  - "($NavCommand='MoveCellPrevious' or $NavCommand='MoveCellNext' or $NavCommand='MoveCellUp' or $NavCommand='MoveCellDown' or"
+  - " $NavCommand='MoveColumnStart' or $NavCommand='MoveColumnEnd' or $NavCommand='ReadCellCurrent') and $NavMode != 'Character' and"
+  - "(ancestor-or-self::m:mrow[@id = concat(../../@id, '-mrow')] or self::m:mtr[*[1]/*[1]/@id = concat(@id, '-mrow')])"
+  variables:
+  # the row (the whole equation might be selected)
+  - Row: "IfThenElse(self::m:mtr, (.), (ancestor-or-self::m:mrow[@id = concat(../../@id, '-mrow')][1]/../..))"
+  # the rows of a system of equations are equations; of lines, lines; of a piecewise function, cases
+  - RowKey: "concat('Row:', IfThenElse(name($Row/..)='piecewise', 'case', IfThenElse(name($Row/..)='lines', 'line', 'equation')))"
+  - IsForward: "$NavCommand='MoveCellNext' or $NavCommand='MoveCellDown' or $NavCommand='MoveColumnEnd'"
+  - TargetRow: "IfThenElse($NavCommand='MoveColumnStart', ($Row/../*[1]), IfThenElse($NavCommand='MoveColumnEnd', ($Row/../*[last()]),
+                IfThenElse($IsForward, ($Row/following-sibling::*[1]), ($Row/preceding-sibling::*[1]))))"
+  replace:
+  - test:
+    - if: "$NavCommand='ReadCellCurrent'"
+      then:
+      - test:
+          if: "$NavVerbosity = 'Verbose'"
+          then:
+          - phrase: "ReadCellCurrent"
+          - pause: medium
+      - test:
+          if: "$NavVerbosity != 'Terse'"
+          then:
+          - phrase: {xpath-key: "$RowKey", slots: [x: "count($Row/preceding-sibling::*) + 1"]}
+          - pause: short
+      - set_variables: [NavNode: "@id"]
+    - else_if: "$NavCommand='MoveCellPrevious' or $NavCommand='MoveCellNext'"
+      then:
+      - with:
+          variables: [EdgePhrase: "IfThenElse($IsForward, 'NoNextColumn', 'NoPreviousColumn')"]
+          replace: [x: "."]
+      - set_variables: [SpeakExpression: "'false'"]
+    - else_if: "not($TargetRow)"
+      then:
+      - with:
+          variables: [EdgePhrase: "IfThenElse($IsForward, 'NoNextRow', 'NoPreviousRow')"]
+          replace: [x: "."]
+      - set_variables: [SpeakExpression: "'false'"]
+    - else:
+      - with:
+          variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+          replace: [x: "."]
+      - set_variables: [NavNode: "$TargetRow/@id", NavNodeOffset: "0"]
 
 - name: move-cell-horizontal
   tag: mtd
@@ -1685,7 +1793,7 @@
   # at edge of 2D and in a mode where moving right isn't an option
   tag: "*"
   variables: [EdgeNode: "EdgeNode(., 'right', '2D')"]
-  match: "$NavCommand = 'MoveNext' and $NavMode!='Character' and not($AutoZoomOut) and $EdgeNode/@id!=@id"
+  match: "$NavCommand = 'MoveNext' and $NavMode!='Character' and not($AutoZoomOut) and $EdgeNode/@id!=@id and not($EdgeNode[self::m:math])"
   replace:
   - test:
       if: "$MatchCounter = 0 and $NavVerbosity = 'Verbose'"
@@ -1696,6 +1804,31 @@
       variables:
       - Move2D: "'end'"
       - Child2D: "$EdgeNode/*[last()]"
+      - MatchCounter: $MatchCounter + 1
+      replace: [x: "$EdgeNode"]
+  - pause: long
+  - set_variables: [SpeakExpression: "'false'"]
+
+# At the start or end of an equation of a system of equations (or of a line or case), reading or describing what is to the
+# right or left says what moving there says (it can't be done), rather than going on to the next equation.
+- name: read-at-edge-of-equation-row
+  tag: "*"
+  variables:
+  - IsNext: "$NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext'"
+  - EdgeNode: "EdgeNode(., IfThenElse($IsNext, 'right', 'left'), '2D')"
+  match:
+  - "($NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious') and"
+  - "$NavMode != 'Character' and not($AutoZoomOut) and $EdgeNode/@id != @id and $EdgeNode[self::m:mrow and @id = concat(../../@id, '-mrow')]"
+  replace:
+  - test:
+      if: "$MatchCounter = 0 and $NavVerbosity = 'Verbose'"
+      then:
+      - phrase: {xpath-key: "concat('Cannot', $NavCommand)"}
+      - pause: medium
+  - with:
+      variables:
+      - Move2D: "IfThenElse($IsNext, 'end', 'start')"
+      - Child2D: "IfThenElse($IsNext, ($EdgeNode/*[last()]), ($EdgeNode/*[1]))"
       - MatchCounter: $MatchCounter + 1
       replace: [x: "$EdgeNode"]
   - pause: long
@@ -1892,7 +2025,7 @@
   # at edge of 2D and in a mode where moving left isn't an option
   tag: "*"
   variables: [EdgeNode: "EdgeNode(., 'left', '2D')"]
-  match: "$NavCommand = 'MovePrevious' and $NavMode!='Character' and not($AutoZoomOut) and $EdgeNode/@id!=@id"
+  match: "$NavCommand = 'MovePrevious' and $NavMode!='Character' and not($AutoZoomOut) and $EdgeNode/@id!=@id and not($EdgeNode[self::m:math])"
   replace:
   - test:
       if: "$MatchCounter = 0 and $NavVerbosity = 'Verbose'"

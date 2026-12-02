@@ -1034,6 +1034,13 @@ pub fn get_presentation_element(element: Element) -> (usize, Element) {
 /// The third attempt (and the current one) is to make it an attribute on adjacent elements.
 ///   This preserves the data-width attr (with new name) added in the second attempt that helps resolve whether something is tweaking, a real space, or an omission.
 ///   It adds data-previous-space-width/data-following-space-width with values to indicate with the space was on the left or right (typically it placed on the previous token because that's easier)
+/// Parse the children of `mrow` as if they had been written in one mrow (e.g., the cells of a row of a system of equations
+/// that intent put into one mrow), so that the operators group them (e.g., `x - 3y = 5` becomes `(x - 3y) = 5`).
+/// The children have already been canonicalized. Returns the parsed element (which might not be `mrow`).
+pub fn parse_mrow_children(mrow: Element) -> Result<Element> {
+	return CanonicalizeContext::new().canonicalize_mrows_in_mrow(mrow);
+}
+
 pub fn canonicalize(mathml: Element) -> Result<Element> {
 	let context = CanonicalizeContext::new();
 	return context.canonicalize(mathml);

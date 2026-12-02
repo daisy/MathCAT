@@ -260,6 +260,12 @@
     "end:intent": !t "loppu: {1}",
     "end:part": !t "osan {1} loppu",
     "end:row": !t "rivin {1} loppu",
+    "start:equation": !t "yhtälön {1} alku",
+    "end:equation": !t "yhtälön {1} loppu",
+    "start:line": !t "rivin {1} alku",
+    "end:line": !t "rivin {1} loppu",
+    "start:case": !t "tapauksen {1} alku",
+    "end:case": !t "tapauksen {1} loppu",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !t "osaan {1}",
     "out:part": !t "osasta {1}",
@@ -292,6 +298,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "rivi {1}",                                    # {1} is a number
+    "Row:equation": !t "yhtälö {1}",                             # a row of a system of equations
+    "Row:line": !t "rivi {1}",                                   # a row of lines (e.g., a derivation)
+    "Row:case": !t "tapaus {1}",                                 # a row of cases (a piecewise function)
     "Column": !T "sarake {1}",                               # {1} is a number
     "NotInTable": !T "ei taulukossa",
     "NoNextRow": !T "ei seuraavaa riviä",
