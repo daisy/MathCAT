@@ -121,31 +121,191 @@
     "chemistry-concentration": "function= ; konsentrasjon| konsentrasjonen av| konsentrasjonen av; slutt konsentrasjon",
   }
 
-- NavigationParts: {
-    "large-op": "base; nedre grense; øvre grense",
-    "mfrac": "teller; nevner",
-    "fraction": "teller; nevner",
-    "msqrt": "rot",
-    "square-root": "rot",
-    "mroot": "rot; rotindeks",
-    "root": "rot; rotindeks",
-    "msub": "base; nedre indeks",
-    "sub": "base; nedre indeks",
-    "logarithm-with-base": "base",
-    "indexed-by": "base; nedre indeks",
-    "msup": "base; øvre indeks",
-    "say-super": "base; øvre indeks",
-    "skip-super": "base; øvre indeks",
-    "power": "base; eksponent",
-    "msubsup": "base; nedre indeks; øvre indeks",
-    "munder": "base; nedre grense",
-    "mover": "base; øvre grense",
-    "munderover": "base; nedre grense; øvre grense",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Norwegian (Bokmål) speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "i",
-    "out": "ut av",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "base",                                       # phrase(the 'base' of the power)
+    "numerator": !T "teller",
+    "denominator": !T "nevner",
+    "root": !T "rot",                                        # phrase(the cube 'root' of x)
+    "root index": !T "rotindeks",                            # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "nedre indeks",                          # phrase(x with 'subscript' 2)
+    "superscript": !T "øvre indeks",                         # phrase(x with 'superscript' 2)
+    "pre-subscript": !T "nedre venstre indeks",              # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !T "øvre venstre indeks",             # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "eksponent",
+    "lower limit": !T "nedre grense",                        # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "øvre grense",                         # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "nedre grense",
+    "divisor": !t "divisor",
+    "result": !t "kvotient",                                 # the result of a long division
+    "dividend": !t "dividend",
+  }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "zoom inn",
+    "ZoomOut": !T "zoom ut",
+    "ZoomInAll": !T "zoomet helt inn",
+    "ZoomOutAll": !T "zoomet helt ut",
+    "MoveNext": !T "gå høyre",
+    "MovePrevious": !T "gå venstre",
+    "MoveStart": !T "gå til starten av uttrykket",
+    "MoveEnd": !T "gå til slutten av uttrykket",
+    "MoveLineStart": !T "gå til starten av raden",
+    "MoveLineEnd": !T "gå til slutten av raden",
+    "MoveCellNext": !T "gå høyre",                           # to the next cell in a table
+    "MoveCellPrevious": !T "gå venstre",                     # to the previous cell in a table
+    "MoveCellUp": !T "gå opp",                               # to the cell above in a table
+    "MoveCellDown": !T "gå ned",                             # to the cell below in a table
+    "ReadNext": !t "les høyre",
+    "ReadPrevious": !T "les venstre",
+    "ReadCurrent": !T "les nåværende",
+    "ReadCellCurrent": !T "les nåværende celle",             # in a table
+    "DescribeNext": !t "beskriv høyre",
+    "DescribePrevious": !T "beskriv venstre",
+    "DescribeCurrent": !T "beskriv nåværende",
+    "SetPlacemarker": !T "angi plassmerker {1}",             # {1} is the placeholder's number
+    "MoveToPlacemarker": !t "gå til plassmerker {1}",
+    "ReadPlacemarker": !T "les plassmerker {1}",
+    "DescribePlacemarker": !T "beskriv plassmerker {1}",
+
+    "ZoomedInAll": !T "zoomet helt inn",                     # can't zoom in any more
+    "ZoomedOutAll": !T "zoomet helt ut",                     # can't zoom out any more
+    "ZoomedToFirstCharacter": !T "zoomet inn til første tegn",
+    "ZoomedToCharacter": !T "zoomet inn til tegn",
+    "ZoomedToColumn": !T "zoomet inn til {1}",               # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "zoomet inn til plassen for ti i {1}", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "angre zoom inn",
+    "UndoZoomOut": !T "angre zoom ut",
+    "UndoZoomInAll": !T "angre zooming helt inn",
+    "UndoZoomOutAll": !T "angre zooming helt ut",
+    "UndoMovePrevious": !T "angre gå venstre",
+    "UndoMoveNext": !T "angre gå høyre",
+    "UndoNone": !T "ingen tidligere kommandoer",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "i {1}",                                        # phrase('in' the denominator)
+    "in:intent": !T "i {1}",
+    "in:part": !T "i del {1}",
+    "in:row": !t "i rad {1}",
+    "out": !T "ut av {1}",                                   # phrase('out of' the denominator)
+    "out:intent": !T "ut av {1}",
+    "out:part": !t "ut av del {1}",
+    "out:row": !t "ut av rad {1}",
+    "start": !T "start på {1}",                              # phrase('start of' the denominator)
+    "start:intent": !T "start på {1}",
+    "start:part": !t "start på del {1}",
+    "start:row": !t "start på rad {1}",
+    "end": !T "slutt på {1}",                                # phrase('end of' the denominator)
+    "end:intent": !T "slutt på {1}",
+    "end:part": !t "slutt på del {1}",
+    "end:row": !t "slutt på rad {1}",
+    "start:equation": !t "start på likning {1}",
+    "end:equation": !t "slutt på likning {1}",
+    "start:line": !t "start på rad {1}",
+    "end:line": !t "slutt på rad {1}",
+    "start:case": !t "start på tilfelle {1}",
+    "end:case": !t "slutt på tilfelle {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !T "i del {1}",
+    "out:part": !t "ut av del {1}",
+    "start:part": !t "start på del {1}",
+    "end:part": !t "slutt på del {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "i rad {1}",
+    "out:row": !t "ut av rad {1}",
+    "start:row": !t "start på rad {1}",
+    "end:row": !t "slutt på rad {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "i {1}",
+    "out:intent": !T "ut av {1}",
+    "start:intent": !T "start på {1}",
+    "end:intent": !T "slutt på {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "kan ikke gå høyre",
+    "CannotMovePrevious": !T "kan ikke gå venstre",
+    "CannotReadNext": !T "kan ikke lese høyre",
+    "CannotDescribeNext": !T "kan ikke beskrive høyre",
+    "CannotReadPrevious": !t "kan ikke lese venstre",
+    "CannotDescribePrevious": !t "kan ikke beskrive venstre",
+    "CannotMoveCellNext": !T "kan ikke gå høyre",
+    "CannotMoveCellPrevious": !T "kan ikke gå venstre",
+    "CannotMoveCellUp": !t "kan ikke gå opp",
+    "CannotMoveCellDown": !t "kan ikke gå ned",
+    "StartOfMath": !T "start på uttrykk",
+    "EndOfMath": !T "slutt på uttrykk",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "rad {1}",                                     # {1} is a number
+    "Row:equation": !t "likning {1}",                            # a row of a system of equations
+    "Row:line": !t "rad {1}",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !t "tilfelle {1}",                               # a row of cases (a piecewise function)
+    "Column": !T "kolonne {1}",                              # {1} is a number
+    "NotInTable": !T "ikke i tabell",
+    "NoNextRow": !T "ingen flere rader",
+    "NoPreviousRow": !T "ingen foregående rader",
+    "NoNextColumn": !T "ingen flere kolonner",
+    "NoPreviousColumn": !T "ingen foregående kolonner",
+    "MoveToNextRow": !T "gå til neste rad",
+    "MoveToPreviousRow": !T "gå til forrige rad",
+    "MoveToNextColumn": !T "gå til neste kolonne",
+    "MoveToPreviousColumn": !T "gå til forrige kolonne",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "{1}",                                 # phrase(the tens 'column')
+    "InPlaceColumn": !t "på {1}",                            # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "i kolonne {1}",                    # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !T "{1} på {2}",                        # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "overstreket {1} på {2}",  # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "overstreket {1}",
+    "CarryInColumn": !t "mente {1} på {2}",
+    "CrossoutCarryInColumn": !t "overstreking og mente {1} på {2}",
+    "NothingInColumn": !t "ingenting på {1}",
+    "NoCarryInColumn": !t "ingen mente på {1}",
+    "CrossoutInColumn": !t "overstreking på {1}",            # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "ingen overstreking eller mente på {1}",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} i kolonne {2}",           # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "overstreket {1} i kolonne {2}",
+    "CarryInColumnNumber": !t "mente {1} i kolonne {2}",
+    "CrossoutCarryInColumnNumber": !t "overstreking og mente {1} i kolonne {2}",
+    "Carry": !t "mente {1}",                                 # {1} is what is carried
+    "CrossoutCarry": !t "overstreking og mente {1}",
+    "NothingInColumnNumber": !t "ingenting i kolonne {1}",   # {1} is a number
+    "Nothing": !t "ingenting",                               # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "ingen mente i kolonne {1}",
+    "CrossoutInColumnNumber": !t "overstreking i kolonne {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "ingen overstreking eller mente i kolonne {1}",
+    "EqualsLine": !t "er lik",                               # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "divisor",                                 # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "kvotient",                                 # the result of a long division
+    "Dividend": !t "dividend",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "delt på",                        # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "er lik",                            # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !T "utvidet modus",
+    "SimpleMode": !T "enkelt modus",
+    "CharacterMode": !T "symbolmodus",
+    "SpeakAfterMove": !T "les uttrykk etter navigering",
+    "OverviewAfterMove": !T "oversikt over uttrykk etter navigering",
+
+    # ------ Where am I -------
+    "Inside": !T "inni",                                     # phrase('inside' a big expression)
+    "InsideNothingMore": !T "inni ingenting mer",
   }
 
 # =============================================================================
@@ -670,3 +830,35 @@
          #"oktodesilliondeler","oktodesilliarddeler","novemdesilliondeler","novemdesilliarddeler","vigintilliondeler",
          #"vigintilliarddeler","unvigintilliondeler","unvigintilliarddeler","centilliondeler","centilliarddeler"
     #]
+
+- BrailleMessages: {
+    "LongDivisionNotSupported": "Langdivisjon funnet, men støttes ikke",
+    "ElementaryMathNotSupported": "Grunnleggende matematikk funnet, men støttes ikke",
+  }
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "operatorkolonnen",                       # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "skilletegnkolonnen",                    # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "enerplassen",
+    "1": !t "tierplassen",
+    "2": !t "hundrerplassen",
+    "3": !t "tusenerplassen",
+    "4": !t "titusenerplassen",
+    "5": !t "hundretusenerplassen",
+    "6": !t "millionplassen",
+    "7": !t "timillionplassen",
+    "8": !t "hundremillionplassen",
+    "9": !t "milliardplassen",
+    "-1": !t "desimalkommaets plass",                        # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "tidelsplassen",
+    "-3": !t "hundredelsplassen",
+    "-4": !t "tusendelsplassen",
+    "-5": !t "titusendelsplassen",
+    "-6": !t "hundretusendelsplassen",
+    "-7": !t "milliondelsplassen",
+    "-8": !t "timilliondelsplassen",
+    "-9": !t "hundremilliondelsplassen",
+    "-10": !t "milliarddelsplassen",
+    "-11": !t "timilliarddelsplassen",
+  }

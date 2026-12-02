@@ -5,7 +5,6 @@ authors = ["Neil Soiffer <soiffer@alum.mit.edu>"]
 license = "MIT"
 description = "MathCAT: Math Capable Assistive Technology ('Speech and braille from MathML')"
 repository = "https://github.com/daisy/MathCAT"
-homepage = "https://daisy.github.io/MathCAT/"
 documentation = "https://daisy.github.io/MathCAT/"
 edition = "2024"
 exclude = ["src/main.rs", "docs", "BrailleDocs", "PythonScripts"]    # should have "Rules/", but then one can't run build.rs to build the zip file
@@ -88,7 +87,6 @@ zip = { version = "9.6", default-features = false, features = ["deflate", "bzip2
 android_logger = {version = "0.15.1", optional = true}
 
 [build-dependencies]
-bitflags = "2.6"
 yaml-rust = "0.4"
 zip = { version = "9.6", default-features = false, features = ["deflate", "bzip2"] }
 

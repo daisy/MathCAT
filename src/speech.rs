@@ -30,7 +30,8 @@ use crate::shim_filesystem::{read_to_string_shim, canonicalize_shim};
 use crate::canonicalize::{as_element, create_mathml_element, set_mathml_name, name, MATHML_FROM_NAME_ATTR};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
-use log::{debug, error, info};
+#[allow(unused_imports)]
+use log::{debug, error, info, warn};
 
 
 pub const NAV_NODE_SPEECH_NOT_FOUND: &str = "NAV_NODE_NOT_FOUND";
@@ -73,11 +74,12 @@ pub fn unquote_string(str: &str) -> &str {
 /// If the preferences change (and hence the speech rules to use change), or if the rule file changes,
 ///   `intent_from_mathml` will detect that and (re)load the proper rules.
 ///
-/// A string is returned in call cases.
+/// A string is returned in all cases.
 /// If there is an error, the speech string will indicate an error.
 pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Element<'m>> {
     let intent_tree = intent_rules(&INTENT_RULES, doc, mathml, "")?;
     crate::infer_intent::mark_unit_containers(intent_tree);
+    crate::infer_intent::parse_equation_rows(intent_tree)?;
     doc.root().append_child(intent_tree);
     return Ok(intent_tree);
 }
@@ -138,15 +140,18 @@ fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, math
         let new_package = Package::new();
         let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), nav_node_id, nav_node_offset);
         let speech_string = nestable_speak_rules(& mut rules_with_context, mathml)?;
-        
-        return Ok( rules.pref_manager.borrow().get_tts()
+
+        let speech = rules.pref_manager.borrow().get_tts()
             .merge_pauses(remove_optional_indicators(
                 &speech_string.replace(CONCAT_STRING, "")
-                                   .replace(CONCAT_INDICATOR, "") 
+                                   .replace(CONCAT_INDICATOR, "")
                                    .replace(POSTFIX_CONCAT_STRING, "")
-                                   .replace(POSTFIX_CONCAT_INDICATOR, "")                           
+                                   .replace(POSTFIX_CONCAT_INDICATOR, "")
                             )
-            .trim_start().trim_end_matches([' ', ',', ';'])) );
+            .trim_start().trim_end_matches([' ', ',', ';']));
+        // something that says nothing (e.g., a blank carry in elementary math) leaves the spaces around it next to each other
+        static EXTRA_SPACES: Lazy<Regex> = lazy_regex!(r" {2,}");
+        return Ok( EXTRA_SPACES.replace_all(&speech, " ").into_owned() );
     });
 
     fn nestable_speak_rules<'c, 's:'c, 'm:'c>(rules_with_context: &mut SpeechRulesWithContext<'c, 's, 'm>, mathml: Element<'c>) -> Result<String> {
@@ -411,6 +416,7 @@ enum Replacement {
     SetVariables(Box<SetVariables>),
     Insert(Box<InsertChildren>),
     Translate(TranslateExpression),
+    Phrase(Box<Phrase>),
     /// Special-case for `mmultiscripts`: process base, then each pre/post script pair (#234).
     Mmultiscripts(Box<MmultiscriptsReplacement>),
 }
@@ -428,6 +434,7 @@ impl fmt::Display for Replacement {
                 Replacement::SetVariables(v) => v.to_string(),
                 Replacement::Insert(ic) => ic.to_string(),
                 Replacement::Translate(x) => x.to_string(),
+                Replacement::Phrase(p) => p.to_string(),
                 Replacement::Mmultiscripts(m) => m.to_string(),
             }
         );
@@ -495,6 +502,9 @@ impl Replacement {
             "translate" => {
                 return Ok( Replacement::Translate( TranslateExpression::build(value)
                     .context("while trying to evaluate value of 'speak:'")? ) );
+            },
+            "phrase" => {
+                return Ok( Replacement::Phrase( Phrase::build(value).context("'phrase:'")? ) );
             },
             "mmultiscripts" => {
                 return Ok( Replacement::Mmultiscripts( MmultiscriptsReplacement::build(value)? ) );
@@ -1069,8 +1079,17 @@ impl TranslateExpression {
             match id {
                 None => bail!("'translate' value '{}' is not a string or an attribute value (correct by using '@id'??):\n", self.xpath),
                 Some(id) => {
-                    let speech = speak_mathml(mathml, &id, 0)?;
-                    return T::from_string(speech, rules_with_context.doc);
+                    // Start at the top because the context can matter. E.g., a row of a matrix is spoken differently if the matrix isn't known.
+                    let mut top = mathml;
+                    while let Some(parent) = top.parent().and_then(|parent| parent.element()) {
+                        top = parent;
+                    }
+                    let speech = match speak_mathml(top, &id, 0) {
+                        // it might not be spoken as an individual item (e.g., a digit in elementary math)
+                        Err(e) if e.to_string() == NAV_NODE_SPEECH_NOT_FOUND => speak_mathml(mathml, &id, 0)?,
+                        result => result?,
+                    };
+                    return T::from_string(speech.trim_start_matches([' ', ',', ';']).to_string(), rules_with_context.doc);
                 }
             }
         } else {
@@ -1080,6 +1099,105 @@ impl TranslateExpression {
             );
         }  
     } 
+}
+
+
+/// What goes into one of the slots (`{1}`, `{2}`, ...) of a phrase
+#[derive(Debug, Clone)]
+enum PhraseSlot {
+    Replacement(Replacement),
+    /// a word from a map in definitions.yaml -- the phrase can ask for a form of the word (e.g., `{1:of}`)
+    Lookup{ map: String, key: MyXPath },
+}
+
+/// A phrase that is in the `Phrases` map of definitions.yaml. See the module `phrases` for the details.
+///
+/// The words are not in the rule, so a rule that only uses phrases can be used for all languages.
+#[derive(Debug, Clone)]
+struct Phrase {
+    key: MyXPath,           // evaluates to the key for the phrase
+    slots: Vec<PhraseSlot>,
+}
+
+#[cfg_attr(coverage, coverage(off))]
+impl fmt::Display for Phrase {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "phrase:\n      key: {}\n      slots:", self.key)?;
+        for slot in &self.slots {
+            match slot {
+                PhraseSlot::Replacement(r) => write!(f, "\n      - {r}")?,
+                PhraseSlot::Lookup{map, key} => write!(f, "\n      - lookup: {map}, key: {key}")?,
+            }
+        }
+        return Ok(());
+    }
+}
+
+impl Phrase {
+    fn build(phrase: &Yaml) -> Result<Box<Phrase>> {
+        // 'phrase:' string   (the key for the phrase)
+        // or
+        // 'phrase:' -- one of 'key': string or 'xpath-key': xpath; 'slots': array of replacements and/or 'lookup's (optional)
+        if let Some(key) = phrase.as_str() {
+            return Ok( Box::new( Phrase { key: Phrase::literal_key(key)?, slots: vec![] } ) );
+        }
+        if phrase.as_hash().is_none() {
+            bail!("Should be the key for a phrase or a dictionary with 'key' (or 'xpath-key') and 'slots'. Found {}", yaml_to_string(phrase, 0));
+        }
+        let key = match (&phrase["key"], &phrase["xpath-key"]) {
+            (Yaml::BadValue, Yaml::BadValue) => bail!("Missing 'key' or 'xpath-key'"),
+            (key, Yaml::BadValue) => Phrase::literal_key(as_str_checked(key).context("'key'")?)?,
+            (Yaml::BadValue, key) => MyXPath::build(key).context("'xpath-key'")?,
+            _ => bail!("Only one of 'key' and 'xpath-key' can be used"),
+        };
+        let slots = match &phrase["slots"] {
+            Yaml::BadValue => vec![],
+            slots => as_vec_checked(slots).context("'slots'")?
+                        .iter()
+                        .map(Phrase::build_slot)
+                        .collect::<Result<Vec<PhraseSlot>>>().context("'slots'")?,
+        };
+        return Ok( Box::new( Phrase { key, slots } ) );
+    }
+
+    fn literal_key(key: &str) -> Result<MyXPath> {
+        if key.contains('\'') {
+            bail!("The key \"{}\" for a phrase can't contain a quote mark", key);
+        }
+        return MyXPath::new(format!("'{key}'"));
+    }
+
+    fn build_slot(slot: &Yaml) -> Result<PhraseSlot> {
+        // 'lookup:' -- 'map': string (map name in definitions.yaml), 'key': xpath
+        let lookup = &slot["lookup"];
+        if lookup.is_badvalue() {
+            return Ok( PhraseSlot::Replacement( Replacement::build(slot)? ) );
+        }
+        return Ok( PhraseSlot::Lookup {
+            map: as_str_checked(&lookup["map"]).context("'map' in 'lookup'")?.to_string(),
+            key: MyXPath::build(&lookup["key"]).context("'key' in 'lookup'")?,
+        } );
+    }
+
+    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+        let key = self.key.evaluate(rules_with_context.get_context(), mathml)?.string();
+        let Some(template) = crate::phrases::find_phrase(&key) else {
+            // an error would stop speech/navigation for something that likely is just an incomplete translation
+            warn!("No phrase '{key}' in '{}' in definitions.yaml", crate::phrases::PHRASES);
+            return T::from_string("".to_string(), rules_with_context.doc);
+        };
+        let phrase = crate::phrases::fill_template(&template, |number, form| {
+            return match number.checked_sub(1).and_then(|i| self.slots.get(i)) {
+                None => bail!("The phrase '{}' uses slot {}, but there are only {} slots in the rule", template, number, self.slots.len()),
+                Some(PhraseSlot::Replacement(replacement)) => rules_with_context.replace::<String>(replacement, mathml),
+                Some(PhraseSlot::Lookup{map, key}) => {
+                    let key = key.evaluate(rules_with_context.get_context(), mathml)?.string();
+                    Ok( crate::phrases::find_word(map, &key, form) )
+                },
+            };
+        }).with_context(|| format!("while using the phrase '{key}'"))?;
+        return T::from_string(phrase, rules_with_context.doc);
+    }
 }
 
 
@@ -1948,6 +2066,9 @@ impl<'c, 'r> ContextStack<'c> {
         // These can't be set on the <math> tag because of the "translate" command which starts speech at an 'id'
         context_stack.base.set_variable("MatchingPause", Value::Boolean(false));
         context_stack.base.set_variable("IsColumnSilent", Value::Boolean(false));
+        context_stack.base.set_variable("IsReadingElemMathRow", Value::Boolean(false));
+        // true when the whole long division is spoken (its rows are explained as steps); a row spoken by itself is spoken like an mstack row
+        context_stack.base.set_variable("IsReadingLongDivSteps", Value::Boolean(false));
 
 
         return context_stack;
@@ -2612,9 +2733,12 @@ impl SpeechRules {
 ///   'r -- the lifetime of the reference (this seems to be key to keep the rust memory checker happy)
 impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
     pub fn new(speech_rules: &'s SpeechRules, doc: Document<'m>, nav_node_id: &'m str, nav_node_offset: usize) -> SpeechRulesWithContext<'c, 's, 'm> {
+        let mut context_stack = ContextStack::new(&speech_rules.pref_manager.borrow());
+        // the speech for the navigation node is found by speaking from the top, so some rules need to know what is being spoken ("" if not navigating)
+        context_stack.base.set_variable("NavNodeId", Value::String(nav_node_id.to_string()));
         return SpeechRulesWithContext {
             speech_rules,
-            context_stack: ContextStack::new(&speech_rules.pref_manager.borrow()),
+            context_stack,
             doc,
             nav_node_id,
             nav_node_offset,
@@ -2717,7 +2841,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                         if self.nav_node_id.is_empty() {
                             Ok( Some(s) )
                         } else {
-                            if self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() {debug!("Matched pattern name/tag: {}/{}", pattern.pattern_name, pattern.tag_name)};
+                            // if self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() {debug!("Matched pattern name/tag: {}/{}", pattern.pattern_name, pattern.tag_name)};
                             Ok ( Some(self.nav_node_adjust(s, mathml)) )
                         }
                     },
@@ -2755,14 +2879,24 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
 
     }
 
+    /// True if `mathml` is a digit of elementary math that was used to speak the number the digit is in (it isn't the speech for just the digit)
+    fn is_speaking_elem_math_number(&self, mathml: Element<'c>) -> bool {
+        if name(mathml) != "mn" {
+            return false;
+        }
+        let evaluation = Evaluation::new(&self.context_stack.base, Node::Element(mathml));
+        return evaluation.value_of(QName::new("IsReadingElemMathRow")).is_some_and(|value| value.boolean());
+    }
+
     fn nav_node_adjust<T:TreeOrString<'c, 'm, T>>(&self, speech: T, mathml: Element<'c>) -> T {
       if let Some(id) = mathml.attribute_value("id") &&
-         self.nav_node_id == id {
+         self.nav_node_id == id &&
+         !self.is_speaking_elem_math_number(mathml) {
         let raw_offset = mathml.attribute_value(crate::navigate::ID_OFFSET);
         let offset = raw_offset.as_deref().unwrap_or("0");
-        debug!("nav_node_adjust: id/name='{}/{}' offset?='{}'", id, name(mathml),
-               self.nav_node_offset.to_string().as_str() == offset
-        );
+        // debug!("nav_node_adjust: id/name='{}/{}' offset?='{}'", id, name(mathml),
+        //        self.nav_node_offset.to_string().as_str() == offset
+        // );
         if is_leaf(mathml) || self.nav_node_offset.to_string().as_str() == offset {
           if self.speech_rules.name == RulesFor::Braille {
             let highlight_style =  self.speech_rules.pref_manager.borrow().pref_to_string("BrailleNavHighlight");
@@ -2875,7 +3009,10 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                     ic.replace(self, mathml)?                     
                 },
                 Replacement::Translate(id) => {
-                    id.replace(self, mathml)?                     
+                    id.replace(self, mathml)?
+                },
+                Replacement::Phrase(phrase) => {
+                    phrase.replace(self, mathml)?
                 },
                 Replacement::Mmultiscripts(m) => {
                     m.replace(self, mathml)?
@@ -3201,8 +3338,9 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
     #[test]
     fn test_up_to_date() {
         use crate::interface::*;
-        // initialize and move to a directory where making a time change doesn't really matter
-        set_rules_dir(super::super::abs_rules_dir_path()).unwrap();
+        // Use a copy of the rules -- writing to a file that something else is reading can fail, or the reader might get a partial file
+        let temp_rules_dir = crate::prefs::TempRulesDir::new();     // also restores the state when the test exits
+        set_rules_dir(temp_rules_dir.path().to_str().unwrap()).unwrap();
         set_preference("Language", "zz-aa").unwrap();
         // not much is support in zz
         if let Err(e) = set_mathml("<math><mi>x</mi></math>") {
@@ -3223,6 +3361,8 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
             use std::time::Duration;
             return SPEECH_RULES.with(|rules| {
                 let start_main_file = rules.borrow().unicode_short_files.borrow().ft[0].clone();
+                assert!(!start_main_file.file.starts_with(crate::abs_rules_dir_path()), "The real rules shouldn't be modified");
+                std::thread::sleep(Duration::from_millis(50));       // make sure the time differs from when the file was copied
 
                 // open the file, read all the contents, then write them back so the time changes
                 let contents = std::fs::read(&start_main_file.file).unwrap_or_else(|_| panic!("Failed to read file {} during test", start_main_file.file.to_string_lossy()));

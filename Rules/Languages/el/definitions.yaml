@@ -127,32 +127,249 @@
 - TerseFunctionNames: {"divergence", "gradient", "curl"
   }
 
-- NavigationParts: {
-    # These are the parts of a formula that can be navigated to
-    "large-op": "βάση; κάτω όριο; άνω όριο",
-    "mfrac": "αριθμητής; παρονομαστής",
-    "fraction": "αριθμητής; παρονομαστής",
-    "msqrt": "ρίζα",
-    "square-root": "ρίζα",
-    "mroot": "ρίζα; τάξη ρίζας",
-    "root": "ρίζα; τάξη ρίζας",
-    "msub": "βάση; δείκτης",
-    "sub": "βάση; δείκτης",
-    "msup": "βάση; εκθέτης",
-    "say-super": "βάση; εκθέτης",
-    "skip-super": "βάση; εκθέτης",
-    "power": "βάση; εκθέτης",
-    "msubsup": "βάση; δείκτης; εκθέτης",
-    "munder": "βάση; κάτω όριο",
-    "mover": "βάση; άνω όριο",
-    "munderover": "βάση; κάτω όριο; άνω όριο",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Greek speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "in",
-    "out": "out of",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !t "βάση",                                       # phrase(the 'base' of the power)
+    "numerator": !t "αριθμητής",
+    "denominator": !t "παρονομαστής",
+    "root": !t "ρίζα",                                       # phrase(the cube 'root' of x)
+    "root index": !t "τάξη ρίζας",                           # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !t "δείκτης",                               # phrase(x with 'subscript' 2)
+    "superscript": !t "εκθέτης",                             # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "αριστερός κάτω δείκτης",            # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "αριστερός άνω δείκτης",           # phrase(x with 'pre-superscript' 2)
+    "exponent": !t "εκθέτης",
+    "lower limit": !t "κάτω όριο",                           # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !t "άνω όριο",                            # phrase(the 'upper limit' of the integral is one)
+    "under limit": !t "κάτω όριο",
+    "divisor": !t "διαιρέτης",
+    "result": !t "πηλίκο",                                   # the result of a long division
+    "dividend": !t "διαιρετέος",
   }
-    
+
+- PartNames:acc: {
+    "base": !t "τη βάση",
+    "numerator": !t "τον αριθμητή",
+    "denominator": !t "τον παρονομαστή",
+    "root": !t "τη ρίζα",
+    "root index": !t "την τάξη της ρίζας",
+    "subscript": !t "τον δείκτη",
+    "superscript": !t "τον εκθέτη",
+    "pre-subscript": !t "τον αριστερό κάτω δείκτη",
+    "pre-superscript": !t "τον αριστερό άνω δείκτη",
+    "exponent": !t "τον εκθέτη",
+    "lower limit": !t "το κάτω όριο",
+    "upper limit": !t "το άνω όριο",
+    "under limit": !t "το κάτω όριο",
+    "divisor": !t "τον διαιρέτη",
+    "result": !t "το πηλίκο",
+    "dividend": !t "τον διαιρετέο",
+  }
+
+- PartNames:gen: {
+    "base": !t "της βάσης",
+    "numerator": !t "του αριθμητή",
+    "denominator": !t "του παρονομαστή",
+    "root": !t "της ρίζας",
+    "root index": !t "της τάξης της ρίζας",
+    "subscript": !t "του δείκτη",
+    "superscript": !t "του εκθέτη",
+    "pre-subscript": !t "του αριστερού κάτω δείκτη",
+    "pre-superscript": !t "του αριστερού άνω δείκτη",
+    "exponent": !t "του εκθέτη",
+    "lower limit": !t "του κάτω ορίου",
+    "upper limit": !t "του άνω ορίου",
+    "under limit": !t "του κάτω ορίου",
+    "divisor": !t "του διαιρέτη",
+    "result": !t "του πηλίκου",
+    "dividend": !t "του διαιρετέου",
+  }
+
+- PartNames:in: {
+    "base": !t "στη βάση",
+    "numerator": !t "στον αριθμητή",
+    "denominator": !t "στον παρονομαστή",
+    "root": !t "στη ρίζα",
+    "root index": !t "στην τάξη της ρίζας",
+    "subscript": !t "στον δείκτη",
+    "superscript": !t "στον εκθέτη",
+    "pre-subscript": !t "στον αριστερό κάτω δείκτη",
+    "pre-superscript": !t "στον αριστερό άνω δείκτη",
+    "exponent": !t "στον εκθέτη",
+    "lower limit": !t "στο κάτω όριο",
+    "upper limit": !t "στο άνω όριο",
+    "under limit": !t "στο κάτω όριο",
+    "divisor": !t "στον διαιρέτη",
+    "result": !t "στο πηλίκο",
+    "dividend": !t "στον διαιρετέο",
+  }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !t "μεγέθυνση",
+    "ZoomOut": !t "σμίκρυνση",
+    "ZoomInAll": !t "πλήρης μεγέθυνση",
+    "ZoomOutAll": !t "πλήρης σμίκρυνση",
+    "MoveNext": !t "μετακίνηση δεξιά",
+    "MovePrevious": !t "μετακίνηση αριστερά",
+    "MoveStart": !t "μετακίνηση στην αρχή των μαθηματικών",
+    "MoveEnd": !t "μετακίνηση στο τέλος των μαθηματικών",
+    "MoveLineStart": !t "μετακίνηση στην αρχή της γραμμής",
+    "MoveLineEnd": !t "μετακίνηση στο τέλος της γραμμής",
+    "MoveCellNext": !t "μετακίνηση δεξιά",                   # to the next cell in a table
+    "MoveCellPrevious": !t "μετακίνηση αριστερά",            # to the previous cell in a table
+    "MoveCellUp": !t "μετακίνηση επάνω",                     # to the cell above in a table
+    "MoveCellDown": !t "μετακίνηση προς τα κάτω",            # to the cell below in a table
+    "ReadNext": !t "ανάγνωση δεξιά",
+    "ReadPrevious": !t "ανάγνωση αριστερά",
+    "ReadCurrent": !t "ανάγνωση τρέχοντος",
+    "ReadCellCurrent": !t "ανάγνωση τρέχουσας καταχώρησης",  # in a table
+    "DescribeNext": !t "περιγραφή δεξιά",
+    "DescribePrevious": !t "περιγραφή αριστερά",
+    "DescribeCurrent": !t "περιγραφή τρέχοντος",
+    "SetPlacemarker": !t "ορισμός σημαδιού {1}",             # {1} is the placeholder's number
+    "MoveToPlacemarker": !t "μετακίνηση στο σημάδι {1}",
+    "ReadPlacemarker": !t "ανάγνωση σημαδιού {1}",
+    "DescribePlacemarker": !t "περιγραφή σημαδιού {1}",
+
+    "ZoomedInAll": !t "πλήρως μεγεθυσμένο",                  # can't zoom in any more
+    "ZoomedOutAll": !t "πλήρως σμικρυσμένο",                 # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "μεγέθυνση στον πρώτο χαρακτήρα",
+    "ZoomedToCharacter": !t "μεγέθυνση στον χαρακτήρα",
+    "ZoomedToColumn": !t "μεγέθυνση στη στήλη {1:gen}",      # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "μεγέθυνση στη στήλη του δέκα στην {1}", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !t "αναίρεση μεγέθυνσης",
+    "UndoZoomOut": !t "αναίρεση σμίκρυνσης",
+    "UndoZoomInAll": !t "αναίρεση πλήρους μεγέθυνσης",
+    "UndoZoomOutAll": !t "αναίρεση πλήρους σμίκρυνσης",
+    "UndoMovePrevious": !t "αναίρεση μετακίνησης αριστερά",
+    "UndoMoveNext": !t "αναίρεση μετακίνησης δεξιά",
+    "UndoNone": !t "δεν υπάρχει προηγούμενη εντολή",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !t "{1:in}",                                       # phrase('in' the denominator)
+    "in:intent": !t "μέσα σε {1}",
+    "in:part": !t "στο μέρος {1}",
+    "in:row": !t "στη γραμμή {1}",
+    "out": !t "έξω από {1:acc}",                             # phrase('out of' the denominator)
+    "out:intent": !t "έξω από {1}",
+    "out:part": !t "έξω από το μέρος {1}",
+    "out:row": !t "έξω από τη γραμμή {1}",
+    "start": !t "αρχή {1:gen}",                              # phrase('start of' the denominator)
+    "start:intent": !t "αρχή {1}",
+    "start:part": !t "αρχή του μέρους {1}",
+    "start:row": !t "αρχή της γραμμής {1}",
+    "end": !t "τέλος {1:gen}",                               # phrase('end of' the denominator)
+    "end:intent": !t "τέλος {1}",
+    "end:part": !t "τέλος του μέρους {1}",
+    "end:row": !t "τέλος της γραμμής {1}",
+    "start:equation": !t "αρχή της εξίσωσης {1}",
+    "end:equation": !t "τέλος της εξίσωσης {1}",
+    "start:line": !t "αρχή της γραμμής {1}",
+    "end:line": !t "τέλος της γραμμής {1}",
+    "start:case": !t "αρχή της περίπτωσης {1}",
+    "end:case": !t "τέλος της περίπτωσης {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "στο μέρος {1}",
+    "out:part": !t "έξω από το μέρος {1}",
+    "start:part": !t "αρχή του μέρους {1}",
+    "end:part": !t "τέλος του μέρους {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "στη γραμμή {1}",
+    "out:row": !t "έξω από τη γραμμή {1}",
+    "start:row": !t "αρχή της γραμμής {1}",
+    "end:row": !t "τέλος της γραμμής {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !t "μέσα σε {1}",
+    "out:intent": !t "έξω από {1}",
+    "start:intent": !t "αρχή {1}",
+    "end:intent": !t "τέλος {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !t "δεν μπορεί να γίνει μετακίνηση δεξιά",
+    "CannotMovePrevious": !t "δεν μπορεί να γίνει μετακίνηση αριστερά",
+    "CannotReadNext": !t "δεν μπορεί να γίνει ανάγνωση δεξιά",
+    "CannotDescribeNext": !t "δεν μπορεί να γίνει περιγραφή δεξιά",
+    "CannotReadPrevious": !t "δεν μπορεί να γίνει ανάγνωση αριστερά",
+    "CannotDescribePrevious": !t "δεν μπορεί να γίνει περιγραφή αριστερά",
+    "CannotMoveCellNext": !t "δεν μπορεί να γίνει μετακίνηση δεξιά",
+    "CannotMoveCellPrevious": !t "δεν μπορεί να γίνει μετακίνηση αριστερά",
+    "CannotMoveCellUp": !t "δεν μπορεί να γίνει μετακίνηση επάνω",
+    "CannotMoveCellDown": !t "δεν μπορεί να γίνει μετακίνηση προς τα κάτω",
+    "StartOfMath": !t "αρχή μαθηματικών",
+    "EndOfMath": !t "τέλος μαθηματικών",
+
+    # ------ Tables and elementary math -------
+    "Row": !t "γραμμή {1}",                                  # {1} is a number
+    "Row:equation": !t "εξίσωση {1}",                            # a row of a system of equations
+    "Row:line": !t "γραμμή {1}",                                 # a row of lines (e.g., a derivation)
+    "Row:case": !t "περίπτωση {1}",                              # a row of cases (a piecewise function)
+    "Column": !t "στήλη {1}",                                # {1} is a number
+    "NotInTable": !t "όχι στον πίνακα",
+    "NoNextRow": !t "δεν υπάρχει επόμενη γραμμή",
+    "NoPreviousRow": !t "δεν υπάρχει προηγούμενη γραμμή",
+    "NoNextColumn": !t "δεν υπάρχει επόμενη στήλη",
+    "NoPreviousColumn": !t "δεν υπάρχει προηγούμενη στήλη",
+    "MoveToNextRow": !t "μετακίνηση στην επόμενη γραμμή",
+    "MoveToPreviousRow": !t "μετακίνηση στην προηγούμενη γραμμή",
+    "MoveToNextColumn": !t "μετακίνηση στην επόμενη στήλη",
+    "MoveToPreviousColumn": !t "μετακίνηση στην προηγούμενη στήλη",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !t "στήλη {1:gen}",                       # phrase(the tens 'column')
+    "InPlaceColumn": !t "στη στήλη {1:gen}",                 # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "στη στήλη {1}",                    # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} στη στήλη {2:gen}",             # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "διαγραμμένο {1} στη στήλη {2:gen}", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "διαγραμμένο {1}",
+    "CarryInColumn": !t "κρατούμενο {1} στη στήλη {2:gen}",
+    "CrossoutCarryInColumn": !t "διαγραφή και κρατούμενο {1} στη στήλη {2:gen}",
+    "NothingInColumn": !t "τίποτα στη στήλη {1:gen}",
+    "NoCarryInColumn": !t "κανένα κρατούμενο στη στήλη {1:gen}",
+    "CrossoutInColumn": !t "διαγραφή στη στήλη {1:gen}",     # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "καμία διαγραφή ή κρατούμενο στη στήλη {1:gen}",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} στη στήλη {2}",           # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "διαγραμμένο {1} στη στήλη {2}",
+    "CarryInColumnNumber": !t "κρατούμενο {1} στη στήλη {2}",
+    "CrossoutCarryInColumnNumber": !t "διαγραφή και κρατούμενο {1} στη στήλη {2}",
+    "Carry": !t "κρατούμενο {1}",                            # {1} is what is carried
+    "CrossoutCarry": !t "διαγραφή και κρατούμενο {1}",
+    "NothingInColumnNumber": !t "τίποτα στη στήλη {1}",      # {1} is a number
+    "Nothing": !t "τίποτα",                                  # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "κανένα κρατούμενο στη στήλη {1}",
+    "CrossoutInColumnNumber": !t "διαγραφή στη στήλη {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "καμία διαγραφή ή κρατούμενο στη στήλη {1}",
+    "EqualsLine": !t "ίσον",                                 # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "διαιρέτης",                               # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "πηλίκο",                                   # the result of a long division
+    "Dividend": !t "διαιρετέος",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "διά",                            # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "ίσον",                              # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "ενισχυμένη λειτουργία",
+    "SimpleMode": !t "απλή λειτουργία",
+    "CharacterMode": !t "λειτουργία χαρακτήρα",
+    "SpeakAfterMove": !t "εκφώνηση της έκφρασης μετά την μετακίνηση",
+    "OverviewAfterMove": !t "επισκόπηση της έκφρασης μετά την μετακίνηση",
+
+    # ------ Where am I -------
+    "Inside": !t "μέσα σε",                                  # phrase('inside' a big expression)
+    "InsideNothingMore": !t "μέσα σε τίποτα περισσότερο",
+  }
 
 - KnownWords: {
     # MathCAT will put together some runs of three or more mi's (a common mistake), but skips those in alphabetical order.
@@ -722,3 +939,56 @@
 - NumbersOrdinalPluralLarge: [
          "", "χιλιαστοί", "εκατομμυριοστοί", "δισεκατομμυριοστοί", "τρισεκατομμυριοστοί", "τετράκις εκατομμυριοστοί", "πεντάκις εκατομμυριοστοί", "εξάκις εκατομμυριοστοί", "επτάκις εκατομμυριοστοί", "οκτάκις εκατομμυριοστοί", "εννεάκις εκατομμυριοστοί", "δεκάκις εκατομμυριοστοί", "ενδεκάκις εκατομμυριοστοί", "δωδεκάκις εκατομμυριοστοί", "δεκατριάκις εκατομμυριοστοί", "δεκατετράκις εκατομμυριοστοί", "δεκαπεντάκις εκατομμυριοστοί", "δεκαεξάκις εκατομμυριοστοί", "δεκαεπτάκις εκατομμυριοστοί", "δεκαοκτάκις εκατομμυριοστοί", "δεκαεννεάκις εκατομμυριοστοί", "εικοσάκις εκατομμυριοστοί", "εικοσιάπαξ εκατομμυριοστοί", "εικοσιδίς εκατομμυριοστοί", "εικοσιτρίς εκατομμυριοστοί", "εικοσιτετράκις εκατομμυριοστοί", "εικοσιπεντάκις εκατομμυριοστοί", "εικοσιεξάκις εκατομμυριοστοί"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "τελεστής",                               # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "διαχωριστικό",                          # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "μονάδες",
+    "1": !t "δεκάδες",
+    "2": !t "εκατοντάδες",
+    "3": !t "χιλιάδες",
+    "4": !t "δεκάδες χιλιάδων",
+    "5": !t "εκατοντάδες χιλιάδων",
+    "6": !t "εκατομμύρια",
+    "7": !t "δεκάδες εκατομμυρίων",
+    "8": !t "εκατοντάδες εκατομμυρίων",
+    "9": !t "δισεκατομμύρια",
+    "-1": !t "υποδιαστολή",                                  # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "δέκατα",
+    "-3": !t "εκατοστά",
+    "-4": !t "χιλιοστά",
+    "-5": !t "δεκάκις χιλιοστά",
+    "-6": !t "εκατοντάκις χιλιοστά",
+    "-7": !t "εκατομμυριοστά",
+    "-8": !t "δεκάκις εκατομμυριοστά",
+    "-9": !t "εκατοντάκις εκατομμυριοστά",
+    "-10": !t "δισεκατομμυριοστά",
+    "-11": !t "δεκάκις δισεκατομμυριοστά",
+  }
+
+- ColumnsPlace:gen: {
+    "operator": !t "του τελεστή",
+    "separator": !t "του διαχωριστικού",
+    "0": !t "των μονάδων",
+    "1": !t "των δεκάδων",
+    "2": !t "των εκατοντάδων",
+    "3": !t "των χιλιάδων",
+    "4": !t "των δεκάδων χιλιάδων",
+    "5": !t "των εκατοντάδων χιλιάδων",
+    "6": !t "των εκατομμυρίων",
+    "7": !t "των δεκάδων εκατομμυρίων",
+    "8": !t "των εκατοντάδων εκατομμυρίων",
+    "9": !t "των δισεκατομμυρίων",
+    "-1": !t "της υποδιαστολής",
+    "-2": !t "των δεκάτων",
+    "-3": !t "των εκατοστών",
+    "-4": !t "των χιλιοστών",
+    "-5": !t "των δεκάκις χιλιοστών",
+    "-6": !t "των εκατοντάκις χιλιοστών",
+    "-7": !t "των εκατομμυριοστών",
+    "-8": !t "των δεκάκις εκατομμυριοστών",
+    "-9": !t "των εκατοντάκις εκατομμυριοστών",
+    "-10": !t "των δισεκατομμυριοστών",
+    "-11": !t "των δεκάκις δισεκατομμυριοστών",
+  }

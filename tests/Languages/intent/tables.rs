@@ -169,13 +169,11 @@ fn system_of_equations() -> Result<()> {
                         <mo data-from-mathml='mo'>+</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
+                    <mo data-from-mathml='mo'>is equal to</mo>
                     <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>is equal to</mo>
-                        <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mi data-from-mathml='mi'>y</mi>
-                        <mo data-from-mathml='mo'>+</mo>
-                        <mn data-from-mathml='mn'>1</mn>
-                        </mrow>
+                    <mi data-from-mathml='mi'>y</mi>
+                    <mo data-from-mathml='mo'>+</mo>
+                    <mn data-from-mathml='mn'>1</mn>
                     </mrow>
                     </mrow>
                 </mtd>
@@ -188,10 +186,8 @@ fn system_of_equations() -> Result<()> {
                         <mo data-from-mathml='mo'>-</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
-                    <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>is equal to</mo>
-                        <mn data-from-mathml='mn'>4</mn>
-                    </mrow>
+                    <mo data-from-mathml='mo'>is equal to</mo>
+                    <mn data-from-mathml='mn'>4</mn>
                     </mrow>
                 </mtd>
             </mtr>
@@ -226,13 +222,11 @@ fn system_of_equations_infer_intent() -> Result<()> {
                         <mo data-from-mathml='mo'>+</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
+                    <mo data-from-mathml='mo'>=</mo>
                     <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>=</mo>
-                        <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mi data-from-mathml='mi'>y</mi>
-                        <mo data-from-mathml='mo'>+</mo>
-                        <mn data-from-mathml='mn'>1</mn>
-                        </mrow>
+                    <mi data-from-mathml='mi'>y</mi>
+                    <mo data-from-mathml='mo'>+</mo>
+                    <mn data-from-mathml='mn'>1</mn>
                     </mrow>
                     </mrow>
                 </mtd>
@@ -245,10 +239,8 @@ fn system_of_equations_infer_intent() -> Result<()> {
                         <mo data-from-mathml='mo'>-</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
-                    <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>=</mo>
-                        <mn data-from-mathml='mn'>4</mn>
-                    </mrow>
+                    <mo data-from-mathml='mo'>=</mo>
+                    <mn data-from-mathml='mn'>4</mn>
                 </mrow>
             </mtd>
             </mtr>
@@ -283,13 +275,11 @@ fn lines() -> Result<()> {
                     <mo data-from-mathml='mo'>+</mo>
                     <mi data-from-mathml='mi'>y</mi>
                 </mrow>
+                <mo data-from-mathml='mo'>=</mo>
                 <mrow data-from-mathml='mrow' data-changed='added'>
-                    <mo data-from-mathml='mo'>=</mo>
-                    <mrow data-from-mathml='mrow' data-changed='added'>
-                    <mi data-from-mathml='mi'>y</mi>
-                    <mo data-from-mathml='mo'>+</mo>
-                    <mn data-from-mathml='mn'>1</mn>
-                    </mrow>
+                <mi data-from-mathml='mi'>y</mi>
+                <mo data-from-mathml='mo'>+</mo>
+                <mn data-from-mathml='mn'>1</mn>
                 </mrow>
                 </mrow>
             </mtd>
@@ -302,10 +292,8 @@ fn lines() -> Result<()> {
                     <mo data-from-mathml='mo'>-</mo>
                     <mi data-from-mathml='mi'>y</mi>
                 </mrow>
-                <mrow data-from-mathml='mrow' data-changed='added'>
-                    <mo data-from-mathml='mo'>=</mo>
-                    <mn data-from-mathml='mn'>4</mn>
-                </mrow>
+                <mo data-from-mathml='mo'>=</mo>
+                <mn data-from-mathml='mn'>4</mn>
                 </mrow>
             </mtd>
             </mtr>
