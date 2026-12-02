@@ -107,31 +107,192 @@
     "laplacian": "function=lahplahsian",   # speech engines don't do a good job with "laplacian"
   }
 
-- NavigationParts: {
-    "large-op": "base, lower limit, upper limit",
-    "mfrac": "numerator;denominator",
-    "fraction": "numerator;denominator",
-    "msqrt": "root",
-    "square-root": "root",
-    "mroot": "root;root index",
-    "root": "root;root index",
-    "msub": "base;subscript",
-    "sub": "base;subscript",
-    "msup": "base;superscript",
-    "say-super": "base;superscript",
-    "skip-super": "base;superscript",
-    "power": "base;exponent",
-    "msubsup": "base;subscript;superscript",
-    "munder": "base;under limit",
-    "mover": "base;upper limit",
-    "munderover": "base;under limit;upper limit",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Indonesian speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "in",
-    "out": "out of",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "basis",                                      # phrase(the 'base' of the power)
+    "numerator": !T "pembilang",
+    "denominator": !T "penyebut",
+    "root": !T "akar",                                       # phrase(the cube 'root' of x)
+    "root index": !t "indeks akar",                          # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !t "indeks bawah",                          # phrase(x with 'subscript' 2)
+    "superscript": !t "indeks atas",                         # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "indeks bawah kiri",                 # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "indeks atas kiri",                # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "pangkat",
+    "lower limit": !T "batas bawah",                         # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "batas atas",                          # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "batas bawah",
+    "divisor": !t "pembagi",
+    "result": !t "hasil bagi",                               # the result of a long division
+    "dividend": !t "yang dibagi",
   }
 
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "perbesar",
+    "ZoomOut": !T "perkecil",
+    "ZoomInAll": !T "perbesar semua",
+    "ZoomOutAll": !T "perkecil semua",
+    "MoveNext": !T "pindah ke kanan",
+    "MovePrevious": !T "pindah ke kiri",
+    "MoveStart": !T "pindah ke awal matematika",
+    "MoveEnd": !T "pindah ke akhir matematika",
+    "MoveLineStart": !T "pindah ke awal baris",
+    "MoveLineEnd": !T "pindah ke akhir baris",
+    "MoveCellNext": !T "pindah ke kanan",                    # to the next cell in a table
+    "MoveCellPrevious": !T "pindah ke kiri",                 # to the previous cell in a table
+    "MoveCellUp": !T "pindah ke atas",                       # to the cell above in a table
+    "MoveCellDown": !T "pindah ke bawah",                    # to the cell below in a table
+    "ReadNext": !t "membaca kanan",
+    "ReadPrevious": !T "membaca kiri",
+    "ReadCurrent": !T "membaca saat ini",
+    "ReadCellCurrent": !T "baca entri saat ini",             # in a table
+    "DescribeNext": !t "menjelaskan kanan",
+    "DescribePrevious": !T "menjelaskan kiri",
+    "DescribeCurrent": !T "menjelaskan saat ini",
+    "SetPlacemarker": !T "set placeholder {1}",              # {1} is the placeholder's number
+    "MoveToPlacemarker": !T "pindah ke placeholder {1}",
+    "ReadPlacemarker": !T "membaca placeholder {1}",
+    "DescribePlacemarker": !T "menjelaskan placeholder {1}",
+
+    "ZoomedInAll": !T "diperbesar seluruhnya",               # can't zoom in any more
+    "ZoomedOutAll": !T "diperkecil seluruhnya",              # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "diperbesar ke karakter pertama",
+    "ZoomedToCharacter": !t "diperbesar ke karakter",
+    "ZoomedToColumn": !t "diperbesar ke kolom {1}",          # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "diperbesar ke kolom sepuluh pangkat {1}", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "batalkan perbesar",
+    "UndoZoomOut": !T "batalkan perkecil",
+    "UndoZoomInAll": !T "batalkan perbesar sepenuhnya",
+    "UndoZoomOutAll": !T "batalkan perkecil sepenuhnya",
+    "UndoMovePrevious": !T "batalkan pindah ke kiri",
+    "UndoMoveNext": !T "batalkan pindah ke kanan",
+    "UndoNone": !T "tidak ada perintah sebelumnya",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "di {1}",                                       # phrase('in' the denominator)
+    "in:intent": !T "di {1}",
+    "in:part": !t "di bagian {1}",
+    "in:row": !t "di baris {1}",
+    "out": !t "keluar dari {1}",                             # phrase('out of' the denominator)
+    "out:intent": !t "keluar dari {1}",
+    "out:part": !t "keluar dari bagian {1}",
+    "out:row": !t "keluar dari baris {1}",
+    "start": !T "awal {1}",                                  # phrase('start of' the denominator)
+    "start:intent": !T "awal {1}",
+    "start:part": !t "awal bagian {1}",
+    "start:row": !t "awal baris {1}",
+    "end": !T "akhir {1}",                                   # phrase('end of' the denominator)
+    "end:intent": !T "akhir {1}",
+    "end:part": !t "akhir bagian {1}",
+    "end:row": !t "akhir baris {1}",
+    "start:equation": !t "awal persamaan {1}",
+    "end:equation": !t "akhir persamaan {1}",
+    "start:line": !t "awal baris {1}",
+    "end:line": !t "akhir baris {1}",
+    "start:case": !t "awal kasus {1}",
+    "end:case": !t "akhir kasus {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "di bagian {1}",
+    "out:part": !t "keluar dari bagian {1}",
+    "start:part": !t "awal bagian {1}",
+    "end:part": !t "akhir bagian {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "di baris {1}",
+    "out:row": !t "keluar dari baris {1}",
+    "start:row": !t "awal baris {1}",
+    "end:row": !t "akhir baris {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "di {1}",
+    "out:intent": !t "keluar dari {1}",
+    "start:intent": !T "awal {1}",
+    "end:intent": !T "akhir {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "tidak dapat pindah ke kanan",
+    "CannotMovePrevious": !T "tidak dapat pindah ke kiri",
+    "CannotReadNext": !T "tidak dapat membaca kanan",
+    "CannotDescribeNext": !T "tidak dapat menjelaskan kanan",
+    "CannotReadPrevious": !t "tidak dapat membaca kiri",
+    "CannotDescribePrevious": !t "tidak dapat menjelaskan kiri",
+    "CannotMoveCellNext": !T "tidak dapat pindah ke kanan",
+    "CannotMoveCellPrevious": !T "tidak dapat pindah ke kiri",
+    "CannotMoveCellUp": !t "tidak dapat pindah ke atas",
+    "CannotMoveCellDown": !t "tidak dapat pindah ke bawah",
+    "StartOfMath": !T "awal matematika",
+    "EndOfMath": !T "akhir matematika",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "baris {1}",                                   # {1} is a number
+    "Row:equation": !t "persamaan {1}",                          # a row of a system of equations
+    "Row:line": !t "baris {1}",                                  # a row of lines (e.g., a derivation)
+    "Row:case": !t "kasus {1}",                                  # a row of cases (a piecewise function)
+    "Column": !T "kolom {1}",                                # {1} is a number
+    "NotInTable": !T "tidak dalam tabel",
+    "NoNextRow": !T "tidak ada baris berikutnya",
+    "NoPreviousRow": !T "tidak ada baris sebelumnya",
+    "NoNextColumn": !T "tidak ada kolom berikutnya",
+    "NoPreviousColumn": !T "tidak ada kolom sebelumnya",
+    "MoveToNextRow": !t "pindah ke baris berikutnya",
+    "MoveToPreviousRow": !t "pindah ke baris sebelumnya",
+    "MoveToNextColumn": !t "pindah ke kolom berikutnya",
+    "MoveToPreviousColumn": !t "pindah ke kolom sebelumnya",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "kolom {1}",                           # phrase(the tens 'column')
+    "InPlaceColumn": !t "di kolom {1}",                      # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "di kolom {1}",                     # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} di kolom {2}",                  # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{1} dicoret di kolom {2}", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "{1} dicoret",
+    "CarryInColumn": !t "simpanan {1} di kolom {2}",
+    "CrossoutCarryInColumn": !t "coretan dan simpanan {1} di kolom {2}",
+    "NothingInColumn": !t "kosong di kolom {1}",
+    "NoCarryInColumn": !t "tidak ada simpanan di kolom {1}",
+    "CrossoutInColumn": !t "coretan di kolom {1}",           # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "tidak ada coretan atau simpanan di kolom {1}",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} di kolom {2}",            # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "{1} dicoret di kolom {2}",
+    "CarryInColumnNumber": !t "simpanan {1} di kolom {2}",
+    "CrossoutCarryInColumnNumber": !t "coretan dan simpanan {1} di kolom {2}",
+    "Carry": !t "simpanan {1}",                              # {1} is what is carried
+    "CrossoutCarry": !t "coretan dan simpanan {1}",
+    "NothingInColumnNumber": !t "kosong di kolom {1}",       # {1} is a number
+    "Nothing": !t "kosong",                                  # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "tidak ada simpanan di kolom {1}",
+    "CrossoutInColumnNumber": !t "coretan di kolom {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "tidak ada coretan atau simpanan di kolom {1}",
+    "EqualsLine": !t "sama dengan",                          # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "pembagi",                                 # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "hasil bagi",                               # the result of a long division
+    "Dividend": !t "yang dibagi",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "dibagi",                         # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "sama dengan",                       # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "mode ditingkatkan",
+    "SimpleMode": !t "mode simpel",
+    "CharacterMode": !T "mode karakter",
+    "SpeakAfterMove": !T "ucapkan ekspresi setelah berpindah",
+    "OverviewAfterMove": !T "gambaran umum tentang ekspresi setelah berpindah",
+
+    # ------ Where am I -------
+    "Inside": !T "di dalam",                                 # phrase('inside' a big expression)
+    "InsideNothingMore": !T "tidak ada lagi",
+  }
 
 # =============================================================================
 # Units and currency
@@ -530,3 +691,35 @@
         "", "ribu", "juta", "miliar", "triliun", "kuadriliun",
         "kuintiliun", "sekstiliun", "septiliun", "oktiliun", "noniliun"
     ]
+
+- BrailleMessages: {
+    "LongDivisionNotSupported": "Pembagian panjang ditemukan tetapi tidak didukung",
+    "ElementaryMathNotSupported": "Matematika dasar ditemukan tetapi tidak didukung",
+  }
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "operator",                               # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "pemisah",                               # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "satuan",
+    "1": !t "puluhan",
+    "2": !t "ratusan",
+    "3": !t "ribuan",
+    "4": !t "puluhan ribu",
+    "5": !t "ratusan ribu",
+    "6": !t "jutaan",
+    "7": !t "puluhan juta",
+    "8": !t "ratusan juta",
+    "9": !t "miliaran",
+    "-1": !t "koma desimal",                                 # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "persepuluhan",
+    "-3": !t "perseratusan",
+    "-4": !t "perseribuan",
+    "-5": !t "persepuluh ribuan",
+    "-6": !t "perseratus ribuan",
+    "-7": !t "persejutaan",
+    "-8": !t "persepuluh jutaan",
+    "-9": !t "perseratus jutaan",
+    "-10": !t "persemiliaran",
+    "-11": !t "persepuluh miliaran",
+  }

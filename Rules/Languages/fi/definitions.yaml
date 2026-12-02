@@ -114,29 +114,248 @@
     "laplacian": "function=laplasen",   # speech engines don't do a good job with "laplacian"
   }
  
-- NavigationParts: {
-    "large-op": "kanta; alaraja; yläraja",
-    "mfrac": "osoittaja;nimittäjä",
-    "fraction": "osoittaja;nimittäjä",
-    "msqrt": "juuri",
-    "square-root": "juuri",
-    "mroot": "juuri;juuren indeksi",
-    "root": "juuri;juuren indeksi",
-    "msub": "kanta;alaindeksi",
-    "sub": "kanta;alaindeksi",
-    "msup": "kanta;yläindeksi",
-    "say-super": "kanta;yläindeksi",
-    "skip-super": "kanta;yläindeksi",
-    "power": "kanta;eksponentti",
-    "msubsup": "kanta;alaindeksi;yläindeksi",
-    "munder": "kanta;alla",
-    "mover": "kanta;yllä",
-    "munderover": "kanta;alla;yllä",
- 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "sisään",
-    "out": "ulos",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Finnish speaker.
+
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "kantaluku",                                  # phrase(the 'base' of the power)
+    "numerator": !T "osoittaja",
+    "denominator": !T "nimittäjä",
+    "root": !T "juuri",                                      # phrase(the cube 'root' of x)
+    "root index": !T "juuren indeksi",                       # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "alaindeksi",                            # phrase(x with 'subscript' 2)
+    "superscript": !T "yläindeksi",                          # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "vasen alaindeksi",                  # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "vasen yläindeksi",                # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "eksponentti",
+    "lower limit": !T "alaraja",                             # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "yläraja",                             # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "alaraja",
+    "divisor": !t "jakaja",
+    "result": !t "osamäärä",                                 # the result of a long division
+    "dividend": !t "jaettava",
+  }
+
+- PartNames:ela: {
+    "base": !t "kantaluvusta",
+    "numerator": !t "osoittajasta",
+    "denominator": !t "nimittäjästä",
+    "root": !t "juuresta",
+    "root index": !t "juuren indeksistä",
+    "subscript": !t "alaindeksistä",
+    "superscript": !t "yläindeksistä",
+    "pre-subscript": !t "vasemmasta alaindeksistä",
+    "pre-superscript": !t "vasemmasta yläindeksistä",
+    "exponent": !t "eksponentista",
+    "lower limit": !t "alarajasta",
+    "upper limit": !t "ylärajasta",
+    "under limit": !t "alarajasta",
+    "divisor": !t "jakajasta",
+    "result": !t "osamäärästä",
+    "dividend": !t "jaettavasta",
+  }
+
+- PartNames:gen: {
+    "base": !t "kantaluvun",
+    "numerator": !t "osoittajan",
+    "denominator": !t "nimittäjän",
+    "root": !t "juuren",
+    "root index": !t "juuren indeksin",
+    "subscript": !t "alaindeksin",
+    "superscript": !t "yläindeksin",
+    "pre-subscript": !t "vasemman alaindeksin",
+    "pre-superscript": !t "vasemman yläindeksin",
+    "exponent": !t "eksponentin",
+    "lower limit": !t "alarajan",
+    "upper limit": !t "ylärajan",
+    "under limit": !t "alarajan",
+    "divisor": !t "jakajan",
+    "result": !t "osamäärän",
+    "dividend": !t "jaettavan",
+  }
+
+- PartNames:ill: {
+    "base": !t "kantalukuun",
+    "numerator": !t "osoittajaan",
+    "denominator": !t "nimittäjään",
+    "root": !t "juureen",
+    "root index": !t "juuren indeksiin",
+    "subscript": !t "alaindeksiin",
+    "superscript": !t "yläindeksiin",
+    "pre-subscript": !t "vasempaan alaindeksiin",
+    "pre-superscript": !t "vasempaan yläindeksiin",
+    "exponent": !t "eksponenttiin",
+    "lower limit": !t "alarajaan",
+    "upper limit": !t "ylärajaan",
+    "under limit": !t "alarajaan",
+    "divisor": !t "jakajaan",
+    "result": !t "osamäärään",
+    "dividend": !t "jaettavaan",
+  }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "siirry sisemmäs",
+    "ZoomOut": !T "siirry ulommas",
+    "ZoomInAll": !T "sisin taso",
+    "ZoomOutAll": !T "uloin taso",
+    "MoveNext": !T "siirry oikealle",
+    "MovePrevious": !T "siirry vasemmalle",
+    "MoveStart": !T "siirry matematiikan alkuun",
+    "MoveEnd": !T "siirry matematiikan loppuun",
+    "MoveLineStart": !T "siirry rivin alkuun",
+    "MoveLineEnd": !T "siirry rivin loppuun",
+    "MoveCellNext": !T "siirry oikealle",                    # to the next cell in a table
+    "MoveCellPrevious": !T "siirry vasemmalle",              # to the previous cell in a table
+    "MoveCellUp": !T "siirry ylös",                          # to the cell above in a table
+    "MoveCellDown": !T "siirry alas",                        # to the cell below in a table
+    "ReadNext": !t "lue oikealle",
+    "ReadPrevious": !T "lue vasemmalle",
+    "ReadCurrent": !T "lue nykyinen",
+    "ReadCellCurrent": !T "lue nykyinen solu",               # in a table
+    "DescribeNext": !t "kuvaile oikealle",
+    "DescribePrevious": !T "kuvaile vasemmalle",
+    "DescribeCurrent": !T "kuvaile nykyinen",
+    "SetPlacemarker": !T "aseta tilapäinen {1}",             # {1} is the placeholder's number
+    "MoveToPlacemarker": !T "siirry tilapäinen {1}",
+    "ReadPlacemarker": !T "lue tilapäinen {1}",
+    "DescribePlacemarker": !T "kuvaile tilapäinen {1}",
+
+    "ZoomedInAll": !T "sisin taso",                          # can't zoom in any more
+    "ZoomedOutAll": !T "uloin taso",                         # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "ensimmäinen merkki",
+    "ZoomedToCharacter": !T "merkki",
+    "ZoomedToColumn": !t "{1:gen} sarake",                   # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "kymmenen potenssiin {1} sarake", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !t "kumoa siirry sisemmäs",
+    "UndoZoomOut": !T "kumoa siirry ulommas",
+    "UndoZoomInAll": !T "kumoa sisin taso",
+    "UndoZoomOutAll": !T "kumoa uloin taso",
+    "UndoMovePrevious": !T "kumoa liiku vasemmalle",
+    "UndoMoveNext": !T "kumoa liiku oikealle",
+    "UndoNone": !T "ei aiempaa komentoa",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "{1:ill}",                                      # phrase('in' the denominator)
+    "in:intent": !T "{1}",
+    "in:part": !t "osaan {1}",
+    "in:row": !t "riville {1}",
+    "out": !T "{1:ela}",                                     # phrase('out of' the denominator)
+    "out:intent": !t "ulos: {1}",
+    "out:part": !t "osasta {1}",
+    "out:row": !t "riviltä {1}",
+    "start": !T "{1:gen} alku",                              # phrase('start of' the denominator)
+    "start:intent": !t "alku: {1}",
+    "start:part": !t "osan {1} alku",
+    "start:row": !t "rivin {1} alku",
+    "end": !T "{1:gen} loppu",                               # phrase('end of' the denominator)
+    "end:intent": !t "loppu: {1}",
+    "end:part": !t "osan {1} loppu",
+    "end:row": !t "rivin {1} loppu",
+    "start:equation": !t "yhtälön {1} alku",
+    "end:equation": !t "yhtälön {1} loppu",
+    "start:line": !t "rivin {1} alku",
+    "end:line": !t "rivin {1} loppu",
+    "start:case": !t "tapauksen {1} alku",
+    "end:case": !t "tapauksen {1} loppu",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "osaan {1}",
+    "out:part": !t "osasta {1}",
+    "start:part": !t "osan {1} alku",
+    "end:part": !t "osan {1} loppu",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "riville {1}",
+    "out:row": !t "riviltä {1}",
+    "start:row": !t "rivin {1} alku",
+    "end:row": !t "rivin {1} loppu",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "{1}",
+    "out:intent": !t "ulos: {1}",
+    "start:intent": !t "alku: {1}",
+    "end:intent": !t "loppu: {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "ei voi liikkua oikealle",
+    "CannotMovePrevious": !T "ei voi liikkua vasemmalle",
+    "CannotReadNext": !T "ei voi lukea oikealle",
+    "CannotDescribeNext": !T "ei voi kuvailla oikealle",
+    "CannotReadPrevious": !t "ei voi lukea vasemmalle",
+    "CannotDescribePrevious": !t "ei voi kuvailla vasemmalle",
+    "CannotMoveCellNext": !T "ei voi liikkua oikealle",
+    "CannotMoveCellPrevious": !T "ei voi liikkua vasemmalle",
+    "CannotMoveCellUp": !t "ei voi liikkua ylös",
+    "CannotMoveCellDown": !t "ei voi liikkua alas",
+    "StartOfMath": !T "matematiikka alku",
+    "EndOfMath": !T "matematiikka loppu",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "rivi {1}",                                    # {1} is a number
+    "Row:equation": !t "yhtälö {1}",                             # a row of a system of equations
+    "Row:line": !t "rivi {1}",                                   # a row of lines (e.g., a derivation)
+    "Row:case": !t "tapaus {1}",                                 # a row of cases (a piecewise function)
+    "Column": !T "sarake {1}",                               # {1} is a number
+    "NotInTable": !T "ei taulukossa",
+    "NoNextRow": !T "ei seuraavaa riviä",
+    "NoPreviousRow": !T "ei edellistä riviä",
+    "NoNextColumn": !t "ei seuraavaa saraketta",
+    "NoPreviousColumn": !T "ei edellistä saraketta",
+    "MoveToNextRow": !t "siirry seuraavalle riville",
+    "MoveToPreviousRow": !t "siirry edelliselle riville",
+    "MoveToNextColumn": !t "siirry seuraavaan sarakkeeseen",
+    "MoveToPreviousColumn": !t "siirry edelliseen sarakkeeseen",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !t "{1:gen} sarake",                      # phrase(the tens 'column')
+    "InPlaceColumn": !t "{1:gen} sarakkeessa",               # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "sarakkeessa {1}",                  # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} {2:gen} sarakkeessa",           # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "yliviivattu {1} {2:gen} sarakkeessa", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "yliviivattu {1}",
+    "CarryInColumn": !t "muistinumero {1} {2:gen} sarakkeessa",
+    "CrossoutCarryInColumn": !t "yliviivaus ja muistinumero {1} {2:gen} sarakkeessa",
+    "NothingInColumn": !t "ei mitään {1:gen} sarakkeessa",
+    "NoCarryInColumn": !t "ei muistinumeroa {1:gen} sarakkeessa",
+    "CrossoutInColumn": !t "yliviivaus {1:gen} sarakkeessa", # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "ei yliviivausta eikä muistinumeroa {1:gen} sarakkeessa",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} sarakkeessa {2}",         # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "yliviivattu {1} sarakkeessa {2}",
+    "CarryInColumnNumber": !t "muistinumero {1} sarakkeessa {2}",
+    "CrossoutCarryInColumnNumber": !t "yliviivaus ja muistinumero {1} sarakkeessa {2}",
+    "Carry": !t "muistinumero {1}",                          # {1} is what is carried
+    "CrossoutCarry": !t "yliviivaus ja muistinumero {1}",
+    "NothingInColumnNumber": !t "ei mitään sarakkeessa {1}", # {1} is a number
+    "Nothing": !t "ei mitään",                               # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "ei muistinumeroa sarakkeessa {1}",
+    "CrossoutInColumnNumber": !t "yliviivaus sarakkeessa {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "ei yliviivausta eikä muistinumeroa sarakkeessa {1}",
+    "EqualsLine": !t "on yhtä suuri kuin",                   # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "jakaja",                                  # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "osamäärä",                                 # the result of a long division
+    "Dividend": !t "jaettava",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "jaettuna",                       # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "on yhtä suuri kuin",                # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "parannettu tila",
+    "SimpleMode": !t "yksinkertainen tila",
+    "CharacterMode": !t "merkkitila",
+    "SpeakAfterMove": !T "puhu kaava liikkumisen jälkeen",
+    "OverviewAfterMove": !T "yleiskatsaus kaavasta liikkumisen jälkeen",
+
+    # ------ Where am I -------
+    "Inside": !T "sisällä",                                  # phrase('inside' a big expression)
+    "InsideNothingMore": !T "ei mitään muuta",
   }
 
 # =============================================================================
@@ -614,3 +833,61 @@
     "", "tuhannesosaa", "miljoonasosaa", "miljardisosaa", "biljoonasosaa", "tuhannes biljoonasosaa",
     "triljoonasosaa", "tuhannes triljoonasosaa", "kvadriljoonasosaa", "tuhannes kvadriljoonasosaa", "kvintiljoonasosaa"
     ]
+
+- BrailleMessages: {
+    "LongDivisionNotSupported": "Pitkässäjaossa havaittu, mutta ei tuettu",
+    "ElementaryMathNotSupported": "Alkeistason matematiikka havaittu, mutta ei tuettu",
+  }
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "operaattori",                            # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "erotin",                                # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "ykköset",
+    "1": !t "kymmenet",
+    "2": !t "sadat",
+    "3": !t "tuhannet",
+    "4": !t "kymmenettuhannet",
+    "5": !t "sadattuhannet",
+    "6": !t "miljoonat",
+    "7": !t "kymmenetmiljoonat",
+    "8": !t "sadatmiljoonat",
+    "9": !t "miljardit",
+    "-1": !t "desimaalipilkku",                              # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "kymmenesosat",
+    "-3": !t "sadasosat",
+    "-4": !t "tuhannesosat",
+    "-5": !t "kymmenestuhannesosat",
+    "-6": !t "sadastuhannesosat",
+    "-7": !t "miljoonasosat",
+    "-8": !t "kymmenesmiljoonasosat",
+    "-9": !t "sadasmiljoonasosat",
+    "-10": !t "miljardisosat",
+    "-11": !t "kymmenesmiljardisosat",
+  }
+
+- ColumnsPlace:gen: {
+    "operator": !t "operaattorin",
+    "separator": !t "erottimen",
+    "0": !t "ykkösten",
+    "1": !t "kymmenten",
+    "2": !t "satojen",
+    "3": !t "tuhansien",
+    "4": !t "kymmenientuhansien",
+    "5": !t "satojentuhansien",
+    "6": !t "miljoonien",
+    "7": !t "kymmenienmiljoonien",
+    "8": !t "satojenmiljoonien",
+    "9": !t "miljardien",
+    "-1": !t "desimaalipilkun",
+    "-2": !t "kymmenesosien",
+    "-3": !t "sadasosien",
+    "-4": !t "tuhannesosien",
+    "-5": !t "kymmenestuhannesosien",
+    "-6": !t "sadastuhannesosien",
+    "-7": !t "miljoonasosien",
+    "-8": !t "kymmenesmiljoonasosien",
+    "-9": !t "sadasmiljoonasosien",
+    "-10": !t "miljardisosien",
+    "-11": !t "kymmenesmiljardisosien",
+  }

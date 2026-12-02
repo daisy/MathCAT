@@ -173,6 +173,7 @@ fn the_overview_toggle_says_what_it_will_do() -> Result<()> {
 /// Open JTalk read it クダリ or アルキ (前の行はありません was マエノクダリワアリマセン).
 #[test]
 fn moving_between_rows_names_the_row_in_kana() -> Result<()> {
-    assert_speech(TABLE, &["ZoomInAll", "MoveCellDown", "MoveCellUp"], "上に移動, ぎょう 1, 列 1; 1")?;
-    assert_speech(TABLE, &["ZoomInAll", "MoveCellUp"], "前のぎょうはありません")
+    assert_speech(TABLE, &["ZoomInAll", "MoveCellDown", "MoveCellUp"], "上に移動; ぎょう 1, 列 1; 1")?;
+    // NEEDS HUMAN VERIFICATION: Verbose now says 'cannot move up' before the edge (it was only the edge)
+    assert_speech(TABLE, &["ZoomInAll", "MoveCellUp"], "上に移動できません; 前のぎょうはありません")
 }

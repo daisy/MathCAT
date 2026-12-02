@@ -385,32 +385,183 @@
     "divergence", "del|gradient", "curl"
   }
 
-- NavigationParts: {
-    # These are the parts of a formula that can be navigated to
-    "large-op": "base; lower limit; upper limit",
-    "mfrac": "numerator; denominator",
-    "fraction": "numerator; denominator",
-    "msqrt": "root",
-    "square-root": "root",
-    "mroot": "root; root index",
-    "root": "root; root index",
-    "msub": "base; subscript",
-    "sub": "base; subscript",
-    "logarithm-with-base": "base",
-    "indexed-by": "base; subscript",
-    "msup": "base; superscript",
-    "say-super": "base; superscript",
-    "skip-super": "base; superscript",
-    "power": "base; exponent",
-    "msubsup": "base; subscript; superscript",
-    "munder": "base; under limit",
-    "mover": "base; upper limit",
-    "munderover": "base; under limit; upper limit",
+# The spoken names of the parts listed in NavigationParts (in Rules/definitions.yaml), and a few that are only used in
+# navigate.yaml. The keys are the English names.
+#
+# Some languages use a different form of the word after some words (e.g., 'out of').
+# In that case, define another map with a name such as 'PartNames:of' and use {1:of} in the phrase.
+# Only the words that are different need to be in that map.
+- PartNames: {
+    "base": !t "base",                         # phrase(the 'base' of the power)
+    "numerator": !t "numerator",
+    "denominator": !t "denominator",
+    "root": !t "root",                         # phrase(the cube 'root' of x)
+    "root index": !t "root index",             # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !t "subscript",               # phrase(x with 'subscript' 2)
+    "superscript": !t "superscript",           # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "pre-subscript",       # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "pre-superscript",   # phrase(x with 'pre-superscript' 2)
+    "exponent": !t "exponent",
+    "lower limit": !t "lower limit",           # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !t "upper limit",           # phrase(the 'upper limit' of the integral is one)
+    "under limit": !t "under limit",
+    "divisor": !t "divisor",
+    "result": !t "result",                       # the result of a long division
+    "dividend": !t "dividend",
+  }
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "in",
-    "out": "out of",
+# The phrases used by navigate.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
+#
+# {1}, {2}, ... are replaced by the numbers or words described in the comment for the phrase.
+# They can be in any order, but all of the ones used in English should be used.
+#
+# A phrase with a ':' in its key is used instead of the phrase before the ':'. For example, "out:row" is used instead of "out" for a row.
+# You can add others where the language needs them. For example, if "out of" should be said differently for a numerator, add "out:numerator".
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !t "zoom in",
+    "ZoomOut": !t "zoom out",
+    "ZoomInAll": !t "zoomed in all of the way",
+    "ZoomOutAll": !t "zoomed out all of the way",
+    "MoveNext": !t "move right",
+    "MovePrevious": !t "move left",
+    "MoveStart": !t "move to start of math",
+    "MoveEnd": !t "move to end of math",
+    "MoveLineStart": !t "move to start of line",
+    "MoveLineEnd": !t "move to end of line",
+    "MoveCellNext": !t "move right",                               # to the next cell in a table
+    "MoveCellPrevious": !t "move left",                            # to the previous cell in a table
+    "MoveCellUp": !t "move up",                                    # to the cell above in a table
+    "MoveCellDown": !t "move down",                                # to the cell below in a table
+    "ReadNext": !t "read right",
+    "ReadPrevious": !t "read left",
+    "ReadCurrent": !t "read current",
+    "ReadCellCurrent": !t "read current entry",                    # in a table
+    "DescribeNext": !t "describe right",
+    "DescribePrevious": !t "describe left",
+    "DescribeCurrent": !t "describe current",
+    "SetPlacemarker": !t "set placeholder {1}",                    # {1} is the placeholder's number
+    "MoveToPlacemarker": !t "move to placeholder {1}",
+    "ReadPlacemarker": !t "read placeholder {1}",
+    "DescribePlacemarker": !t "describe placeholder {1}",
+
+    "ZoomedInAll": !t "zoomed in all of the way",                  # can't zoom in any more
+    "ZoomedOutAll": !t "zoomed out all of the way",                # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "zoomed in to first character",
+    "ZoomedToCharacter": !t "zoomed to character",
+    "ZoomedToColumn": !t "zoomed into the {1} column",             # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "zoomed into the ten to the {1} column", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !t "undo zoom in",
+    "UndoZoomOut": !t "undo zoom out",
+    "UndoZoomInAll": !t "undo zooming in all of the way",
+    "UndoZoomOutAll": !t "undo zooming out all of the way",
+    "UndoMovePrevious": !t "undo move left",
+    "UndoMoveNext": !t "undo move right",
+    "UndoNone": !t "no previous command",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !t "in {1}",                                             # phrase('in' the denominator)
+    "out": !t "out of {1}",                                        # phrase('out of' the denominator)
+    "start": !t "start of {1}",                                    # phrase('start of' the denominator)
+    "end": !t "end of {1}",                                        # phrase('end of' the denominator)
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "in part {1}",
+    "out:part": !t "out of part {1}",
+    "start:part": !t "start of part {1}",
+    "end:part": !t "end of part {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "in row {1}",
+    "out:row": !t "out of row {1}",
+    "start:row": !t "start of row {1}",
+    "end:row": !t "end of row {1}",
+    "start:equation": !t "start of equation {1}",
+    "end:equation": !t "end of equation {1}",
+    "start:line": !t "start of line {1}",
+    "end:line": !t "end of line {1}",
+    "start:case": !t "start of case {1}",
+    "end:case": !t "end of case {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !t "in {1}",
+    "out:intent": !t "out of {1}",
+    "start:intent": !t "start of {1}",
+    "end:intent": !t "end of {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !t "cannot move right",
+    "CannotMovePrevious": !t "cannot move left",
+    "CannotReadNext": !t "cannot read right",
+    "CannotDescribeNext": !t "cannot describe right",
+    "CannotReadPrevious": !t "cannot read left",
+    "CannotDescribePrevious": !t "cannot describe left",
+    "CannotMoveCellNext": !t "cannot move right",
+    "CannotMoveCellPrevious": !t "cannot move left",
+    "CannotMoveCellUp": !t "cannot move up",
+    "CannotMoveCellDown": !t "cannot move down",
+    "StartOfMath": !t "start of math",
+    "EndOfMath": !t "end of math",
+
+    # ------ Tables and elementary math -------
+    "Row": !t "row {1}",                                           # {1} is a number
+    "Row:equation": !t "equation {1}",                           # a row of a system of equations
+    "Row:line": !t "line {1}",                                   # a row of lines (e.g., a derivation)
+    "Row:case": !t "case {1}",                                   # a row of cases (a piecewise function)
+    "Column": !t "column {1}",                                     # {1} is a number
+    "NotInTable": !t "not in table",
+    "NoNextRow": !t "no next row",
+    "NoPreviousRow": !t "no previous row",
+    "NoNextColumn": !t "no next column",
+    "NoPreviousColumn": !t "no previous column",
+    "MoveToNextRow": !t "move to next row",
+    "MoveToPreviousRow": !t "move to previous row",
+    "MoveToNextColumn": !t "move to next column",
+    "MoveToPreviousColumn": !t "move to previous column",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !t "{1} column",                                # phrase(the tens 'column')
+    "InPlaceColumn": !t "in the {1} column",                       # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "in column {1}",                          # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} in the {2} column",                   # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "crossed out {1} in the {2} column", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "crossed out {1}",
+    "CarryInColumn": !t "carry {1} in the {2} column",
+    "CrossoutCarryInColumn": !t "crossout and carry {1} in the {2} column",
+    "NothingInColumn": !t "nothing in the {1} column",
+    "NoCarryInColumn": !t "no carry in the {1} column",
+    "CrossoutInColumn": !t "crossout in the {1} column",           # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "no crossout or carry in the {1} column",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} in column {2}",                 # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "crossed out {1} in column {2}",
+    "CarryInColumnNumber": !t "carry {1} in column {2}",
+    "CrossoutCarryInColumnNumber": !t "crossout and carry {1} in column {2}",
+    "Carry": !t "carry {1}",                                       # {1} is what is carried
+    "CrossoutCarry": !t "crossout and carry {1}",
+    "NothingInColumnNumber": !t "nothing in column {1}",           # {1} is a number
+    "Nothing": !t "nothing",                                       # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "no carry in column {1}",
+    "CrossoutInColumnNumber": !t "crossout in column {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "no crossout or carry in column {1}",
+    "EqualsLine": !t "equals",                                     # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "divisor",                                       # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "result",                                         # the result of a long division
+    "Dividend": !t "dividend",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "divided by",                           # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "equals",                                  # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "enhanced mode",
+    "SimpleMode": !t "simple mode",
+    "CharacterMode": !t "character mode",
+    "SpeakAfterMove": !t "speak expression after move",
+    "OverviewAfterMove": !t "overview of expression after move",
+
+    # ------ Where am I -------
+    "Inside": !t "inside",                                         # phrase('inside' a big expression)
+    "InsideNothingMore": !t "inside of nothing more",
   }
 
 - KnownWords: {
@@ -820,3 +971,30 @@
         "", "thousandths", "millionths", "billionths", "trillionths", "quadrillionths",
         "quintillionths", "sextillionths", "septillionths", "octillionths", "nonillionths"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "operator",         # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "separator",       # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "ones",
+    "1": !t "tens",
+    "2": !t "hundreds",
+    "3": !t "thousands",
+    "4": !t "ten thousands",
+    "5": !t "hundred thousands",
+    "6": !t "millions",
+    "7": !t "ten millions",
+    "8": !t "hundred millions",
+    "9": !t "billions",
+    "-1": !t "decimal point",          # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "tenths",
+    "-3": !t "hundredths",
+    "-4": !t "thousandths",
+    "-5": !t "ten thousandths",
+    "-6": !t "hundred thousandths",
+    "-7": !t "millionths",
+    "-8": !t "ten millionths",
+    "-9": !t "hundred millionths",
+    "-10": !t "billionths",
+    "-11": !t "ten billionths",
+  }

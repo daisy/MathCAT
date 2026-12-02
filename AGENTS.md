@@ -11,7 +11,8 @@ but add common mistakes of AI agents here instead.
 - YAML rules are loaded at runtime by domain:
 - Common per-language files:
   - `ClearSpeak_Rules.yaml`, `SimpleSpeak_Rules.yaml`
-  - `SharedRules/`, `unicode.yaml`, `unicode-full.yaml`, `definitions.yaml`, `navigate.yaml`
+  - `SharedRules/`, `unicode.yaml`, `unicode-full.yaml`, `definitions.yaml`
+- `Languages/navigate.yaml` is shared by all languages and has no words in it: they are in each language's `definitions.yaml` (`Phrases`, `PartNames`, `ColumnsPlace`). (A language's own `navigate.yaml`, such as the one for the `zz` test language, would be found first.) `NavigationParts` (English part names, the keys of `PartNames`) is in `Rules/definitions.yaml`.
 - `build.rs` can bundle rules into `rules.zip` when `include-zip` is enabled (always the minimized tree). The `lang-*` / `braille-*` features (all on by default via `rules-all`) choose which `Languages/` and `Braille/` directories it embeds; every rules directory needs a feature listed in `lang-all` / `braille-all`, and `build.rs` fails without one. Shared zipper: `src/rules_archive.rs`, invoked as `cargo run --bin package-rules -- Rules <output> [--minimize]`.
 - CI packages `Rules.zip` (verbatim) and `Rules-minimized.zip` (comments stripped from `Languages/**/unicode.yaml` and `unicode-full.yaml` only). Each language/braille subdir is stored as `<name>/<name>.zip`; top-level and `Intent/` YAML stay loose. Inner language zips use BZIP2; the outer downloadable archive uses DEFLATE so `unzip` works. Both omit `Languages/zz`; the `test-rules-package` job restores `zz` from git after unzip so unit tests still run against release-like archives.
 
@@ -19,6 +20,7 @@ but add common mistakes of AI agents here instead.
 - `t:` means untranslated or unverified.
 - `T:` means translated and verified.
 - don't demote from `T:` to `t:` unless instructed to.
+- In `definitions.yaml`, a value is marked the same way with a YAML tag: `"key": !t "value"` (unverified) or `!T` (verified).
 - tool for comparing rules across languages: `uv run --project PythonScripts audit-translations <language-code>`
 
 ## Python Tooling (`uv`)
@@ -31,6 +33,7 @@ but add common mistakes of AI agents here instead.
 
 ## Agent Instructions
 - Do not mirror README content here; keep guidance agent-specific.
+- All files you produce or edit (Python, shell scripts, YAML, Rust, etc.) must use UTF-8. MathCAT uses many characters outside the ASCII range. See `.cursor/rules/utf8-encoding.mdc`.
 - Avoid broad formatting sweeps; do not run `cargo fmt` in this repo.
 - Keep code/rule changes focused and validate with targeted tests first: `cargo test <relevant-tests>`
 - Do **not** change test goldens (expected braille/speech/nav strings) unless the user explicitly says to. Prefer fixing code/rules to match existing goldens; if a golden looks wrong vs the spec, ask before editing it.

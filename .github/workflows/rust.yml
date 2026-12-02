@@ -54,6 +54,22 @@ jobs:
     - name: run clippy (${{ matrix.name }})
       run: cargo clippy ${{ matrix.features }}
 
+  # .gitattributes expects *.rs and *.yaml to be stored with LF. Git stores a file with CRLF when it was committed that way,
+  # and then it shows as modified in every clone (see discussion #841).
+  eol-check:
+    name: Line endings of *.rs and *.yaml
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Fail if a committed *.rs or *.yaml file uses CRLF
+      run: |
+        crlf=$(git ls-files --eol -- '*.rs' '*.yaml' | awk '$1 == "i/crlf"')
+        if [ -n "$crlf" ]; then
+          echo "::error::These files are committed with CRLF. Renormalize them with 'git add --renormalize <file>' and commit."
+          echo "$crlf"
+          exit 1
+        fi
+
   zip-rules:
     name: zip up the rules directory
     runs-on: ubuntu-latest

@@ -15,7 +15,8 @@ fn check_regional_files(region: &str, style: &str) -> Result<()> {
         let directory = Path::new("Languages/zh").join(region);
         ensure!(prefs.get_rule_file(&RulesFor::Speech).ends_with(directory.join(format!("{style}_Rules.yaml"))),
             "Expected {region}/{style}, got {}", prefs.get_rule_file(&RulesFor::Speech).display());
-        ensure!(prefs.get_rule_file(&RulesFor::Navigation).ends_with(directory.join("navigate.yaml")));
+        // navigate.yaml is shared by all languages: its words are in definitions.yaml
+        ensure!(prefs.get_rule_file(&RulesFor::Navigation).ends_with(Path::new("Languages").join("navigate.yaml")));
         ensure!(prefs.get_rule_file(&RulesFor::OverView).ends_with(directory.join("overview.yaml")));
         ensure!(prefs.get_definitions_file(true).ends_with(directory.join("definitions.yaml")));
         let (unicode, unicode_full) = prefs.get_speech_unicode_file();
