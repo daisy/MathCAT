@@ -16,6 +16,32 @@ use std::collections::HashMap;
 
 type SymbolTableLoad = std::result::Result<Vec<(String, String)>, String>;
 
+/// Relations whose Nemeth cells are also used by a non-relation character.
+/// Each entry is (cells, relation print, alternative print).
+///
+/// The relation is used only when a blank sits on both sides (or the other
+/// rules in `is_spaced_relation` in `parser/nemeth.rs` hold). Otherwise the
+/// alternative is used. `None` means there is no alternative: the unspaced
+/// cells belong to the lexer (⠐⠂ is the multipurpose indicator and digit 1;
+/// ⠰⠆ is a level indicator and digit 2).
+pub const SPACE_SENSITIVE_RELATIONS: &[(&str, &str, Option<&str>)] = &[
+    ("⠨⠅", "=", Some("κ")),
+    ("⠈⠑", "∈", Some("€")),
+    ("⠈⠱", "∼", Some("~")),
+    // Nemeth 2022 Examples 21-34 and 21-35: `1 : 2 :: 3 : 6`.
+    ("⠐⠂", "∶", None),
+    ("⠰⠆", "∷", None),
+];
+
+/// The relation and alternative for `cells` when `cells` is in
+/// `SPACE_SENSITIVE_RELATIONS`.
+pub fn space_sensitive_relation(cells: &str) -> Option<(&'static str, Option<&'static str>)> {
+    return SPACE_SENSITIVE_RELATIONS
+        .iter()
+        .find(|(c, _, _)| *c == cells)
+        .map(|&(_, relation, other)| (relation, other));
+}
+
 thread_local! {
     static NEMETH_SYMBOLS: RefCell<Option<SymbolTableLoad>> = const { RefCell::new(None) };
 }
@@ -79,9 +105,9 @@ fn preference_rank(s: &str) -> i32 {
         return -1;
     };
     let o = c as u32;
-    // Equals shares ⠨⠅ with Greek kappa. The table keeps "="; the parser
-    // rewrites an unspaced ⠨⠅ to κ (spaces on both sides stay "=").
-    if c == '=' {
+    // The table keeps the relation print for these cells (`=`, `∈`, `∼`, `∷`,
+    // and `≪` over `«`). The parser decides by spacing; see `space_sensitive_print`.
+    if c == '≪' || SPACE_SENSITIVE_RELATIONS.iter().any(|(_, relation, _)| *relation == s) {
         return 8;
     }
     if (0x1D400..=0x1D7FF).contains(&o) {
@@ -258,6 +284,29 @@ mod tests {
             m.as_ref().is_some_and(|(_, p)| p == "α"),
             "expected α, got {m:?}"
         );
+    }
+
+    #[test]
+    fn space_sensitive_cells_map_to_relation() {
+        // The table keeps the relation print for each shared cell string,
+        // so spacing (decided in the parser) is the only thing that changes it.
+        clear_nemeth_symbol_cache();
+        ensure_nemeth_symbols_loaded().unwrap();
+        for (cells, relation) in [
+            ("⠨⠅", "="),
+            ("⠈⠑", "∈"),
+            ("⠈⠱", "∼"),
+            ("⠐⠂", "∶"),
+            ("⠰⠆", "∷"),
+            ("⠐⠅⠈⠐⠅⠻", "≪"),
+        ] {
+            let m = match_nemeth_symbol(cells);
+            assert_eq!(
+                m.as_ref().map(|x| x.1.as_str()),
+                Some(relation),
+                "{cells} should map to {relation}, got {m:?}"
+            );
+        }
     }
 
     #[test]

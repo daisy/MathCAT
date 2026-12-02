@@ -331,7 +331,7 @@ impl<'a> Lexer<'a> {
             self.tokens.push(Token::Level(dirs));
             return true;
         }
-        if self.peek_char() == Some('⠰') && !self.looks_like_eli() {
+        if self.peek_char() == Some('⠰') && !self.looks_like_eli() && !at_spaced_proportion(self.input, self.rest) {
             let dirs = self.eat_level_run();
             self.tokens.push(Token::Level(dirs));
             return true;
@@ -657,17 +657,6 @@ impl<'a> Lexer<'a> {
     fn try_symbol(&mut self) -> bool {
         // Baseline ⠐ is 1 cell; YAML may have longer ⠐… operators (e.g. ⠐⠅ = <).
         if let Some((braille, print)) = crate::nemeth_symbols::match_nemeth_symbol(self.rest) {
-            if should_leave_for_lexer(&braille, self.rest) {
-                // Fall through.
-            } else {
-            // Don't steal ⠐ alone if YAML mapped a space/empty; require non-empty print.
-            if braille == "⠐" {
-                // Fall through to baseline unless YAML has a 1-cell ⠐ operator.
-                // Equals-like ops are 2+ cells.
-                if print.chars().all(|c| c.is_whitespace()) {
-                    return false;
-                }
-            }
             // A run of ⠨⠅ (`=`, ⩵, ⩶) is one comparison only when each ⠨⠅
             // has a blank on both sides. ⠭⠀⠨⠅⠀⠨⠅⠨⠅ is x = κκ: the second
             // ⠨⠅ is followed by another ⠨⠅, not a blank, and the third has
@@ -677,18 +666,23 @@ impl<'a> Lexer<'a> {
             } else {
                 (braille, print)
             };
+            let start = self.input.len() - self.rest.len();
+            // Cells shared with a non-relation (`=`/κ, `∈`/€, `∼`/~, `∶`, `∷`) are decided by
+            // spacing. None (unspaced, no alternative) and other multipurpose cases go to the lexer.
+            let print = space_sensitive_print(self.input, start, &braille, print).filter(|_| {
+                crate::nemeth_symbols::space_sensitive_relation(&braille).is_some() ||
+                    !should_leave_for_lexer(&braille, self.rest)
+            });
+            if let Some(print) = print {
+            // Don't steal ⠐ alone if YAML mapped a space/empty; require non-empty print.
+            if braille == "⠐" {
+                // Fall through to baseline unless YAML has a 1-cell ⠐ operator.
+                // Equals-like ops are 2+ cells.
+                if print.chars().all(|c| c.is_whitespace()) {
+                    return false;
+                }
+            }
             self.rest = &self.rest[braille.len()..];
-            // ⠨⠅ is "=" with a space on both sides, and κ otherwise.
-            // An indicator glued to the cells (script, multipurpose, directly
-            // over/under, punctuation comma after a space) is not a clear letter
-            // context, so it stays "=".
-            let print = if braille == "⠨⠅" && print == "=" {
-                let end = self.input.len() - self.rest.len();
-                let start = end - braille.len();
-                equals_or_kappa(self.input, start).to_string()
-            } else {
-                print
-            };
             if print == "√" {
                 self.radical_depth += 1;
                 self.tokens.push(Token::SqrtOpen);
@@ -885,36 +879,62 @@ fn is_quote_char(s: &str) -> bool {
     matches!(s, "“" | "”" | "\"")
 }
 
-/// `⠨⠅` is Nemeth "=" when a blank sits on both sides.
-/// A blank is the braille space `⠀` or any Unicode whitespace.
-/// `start` is the byte index of this `⠨⠅` in `input`.
+/// The print for cells listed in `SPACE_SENSITIVE_RELATIONS`: the relation when
+/// `is_spaced_relation` holds, otherwise the alternative (`None` when there is
+/// none, so the lexer reads the cells). Cells not in the table keep `print`
+/// from the symbol table.
 ///
-/// Nemeth cleanup trims a trailing blank, so a comparison at the end of the
-/// string (`2 =` → `…⠆⠀⠨⠅`) has a blank before it and nothing after. That
-/// is still "=". The exception is `= κ`, written `⠀⠨⠅⠀⠨⠅` at the end:
-/// the second `⠨⠅` follows an equals that already has a blank on both sides.
-/// Indicators glued to the cells are not a clear letter context, so those stay "=".
-///
-/// `⠨⠅⠨⠅` and `⠨⠅⠨⠅⠨⠅` are the braille for ⩵ and ⩶, but only as one
-/// comparison. A `⠨⠅` in that run that does not itself have a blank on both
-/// sides is κ (`⠭⠀⠨⠅⠀⠨⠅⠨⠅` is x = κκ).
-fn equals_or_kappa(input: &str, start: usize) -> &'static str {
-    let before = input[..start].chars().next_back();
-    let after = input[start + "⠨⠅".len()..].chars().next();
-    if is_nemeth_blank(before) && is_nemeth_blank(after) {
-        return "=";
+/// `start` is the byte index of `braille` in `input`.
+fn space_sensitive_print(input: &str, start: usize, braille: &str, print: String) -> Option<String> {
+    let Some((relation, other)) = crate::nemeth_symbols::space_sensitive_relation(braille) else {
+        return Some(print);
+    };
+    if is_spaced_relation(input, start, braille) {
+        return Some(relation.to_string());
     }
-    if before_marks_comparison(before) || after_marks_comparison(after) {
-        return "=";
+    return other.map(str::to_string);
+}
+
+/// True when `⠰⠆` at the lexer position is the spaced proportion sign, so the
+/// `⠰` is not a level indicator.
+fn at_spaced_proportion(input: &str, rest: &str) -> bool {
+    if !rest.starts_with("⠰⠆") {
+        return false;
+    }
+    let start = input.len() - rest.len();
+    return is_spaced_relation(input, start, "⠰⠆");
+}
+
+/// True when the cells `braille` at `start` in `input` are the relation print
+/// rather than the alternative. A blank is the braille space `⠀` or any Unicode
+/// whitespace.
+///
+/// Blanks on both sides make it a relation. Nemeth cleanup trims a trailing
+/// blank, so a relation at the end of the string (`2 =` → `…⠆⠀⠨⠅`) has a blank
+/// before it and nothing after; that is still the relation. The exception is
+/// `= κ`, written `⠀⠨⠅⠀⠨⠅` at the end: the second `⠨⠅` follows a spaced equals,
+/// so it is κ. Rule 151.16 (a punctuated list, `( < , = , > )`) is also a relation.
+///
+/// For `⠨⠅` only, indicators glued to the cells are not a clear letter context,
+/// so those stay the relation. The other cells need blanks: a glued `⠰⠆` or `⠐⠂`
+/// is a level indicator or the multipurpose indicator (e.g. `⠭⠰⠆⠐⠽`).
+fn is_spaced_relation(input: &str, start: usize, braille: &str) -> bool {
+    let before = input[..start].chars().next_back();
+    let after = input[start + braille.len()..].chars().next();
+    if is_nemeth_blank(before) && is_nemeth_blank(after) {
+        return true;
+    }
+    if braille == "⠨⠅" && (before_marks_comparison(before) || after_marks_comparison(after)) {
+        return true;
     }
     // Rule 151.16: a comparison sign in a punctuated list, `( < , = , > )`.
     if is_nemeth_blank(before) && after == Some('⠠') {
-        return "=";
+        return true;
     }
-    if is_nemeth_blank(before) && after.is_none() && !preceded_by_spaced_equals(input, start) {
-        return "=";
+    if is_nemeth_blank(before) && after.is_none() {
+        return !(braille == "⠨⠅" && preceded_by_spaced_equals(input, start));
     }
-    "κ"
+    return false;
 }
 
 /// True when this `⠨⠅` is the κ in `= κ` (`⠀⠨⠅⠀⠨⠅` at the end).
@@ -1950,6 +1970,68 @@ mod tests {
                 "<mi>&#x3BA;</mi>",
             ],
         );
+    }
+
+    #[test]
+    fn spaced_element_of_is_relation() {
+        // ⠈⠑ with blanks on both sides is ∈ (x ∈ A).
+        assert_nemeth("⠭⠀⠈⠑⠀⠠⠁", &["<mi>x</mi>", "<mo>&#x2208;</mo>", "<mi>A</mi>"]);
+    }
+
+    #[test]
+    fn unspaced_element_of_is_euro() {
+        // ⠈⠑ with no blank on either side is € (the alternative print).
+        assert_nemeth("⠭⠈⠑", &["<mi>x</mi>", "<mo>&#x20AC;</mo>"]);
+    }
+
+    #[test]
+    fn spaced_tilde_is_relation() {
+        // ⠈⠱ with blanks on both sides is the infix ∼ (rule 144).
+        assert_nemeth("⠭⠀⠈⠱⠀⠽", &["<mi>x</mi>", "<mo>&#x223C;</mo>", "<mi>y</mi>"]);
+    }
+
+    #[test]
+    fn unspaced_tilde_is_ascii() {
+        // ⠈⠱ at the start of a string with no blank after is the ASCII ~ (the prefix/diacritic form).
+        assert_nemeth("⠈⠱⠏", &["<mo>~</mo>", "<mi>p</mi>"]);
+    }
+
+    #[test]
+    fn trailing_blank_tilde_is_relation() {
+        // Cleanup trims the blank after a final ∼, so `x ∼` at the end is still the relation.
+        assert_nemeth("⠭⠀⠈⠱", &["<mi>x</mi>", "<mo>&#x223C;</mo>"]);
+    }
+
+    #[test]
+    fn spaced_proportion_is_double_colon() {
+        // ⠀⠰⠆⠀ is the proportion sign ∷ (Nemeth 2022 Example 21-34).
+        assert_nemeth("⠁⠀⠰⠆⠀⠃", &["<mi>a</mi>", "<mo>&#x2237;</mo>", "<mi>b</mi>"]);
+    }
+
+    #[test]
+    fn unspaced_double_colon_cells_stay_subscript() {
+        // ⠰⠆ with no blank before is the subscript level indicator and digit 2.
+        assert_nemeth("⠭⠰⠆", &["<msub>", "<mi>x</mi>", "<mn>2</mn>"]);
+    }
+
+    #[test]
+    fn spaced_ratio_sign_is_colon() {
+        // ⠀⠐⠂⠀ is the ratio sign ∶ (Nemeth 2022 Example 21-34), not the digit 1.
+        assert_nemeth("⠼⠂⠀⠐⠂⠀⠼⠆", &["<mn>1</mn>", "<mo>&#x2236;</mo>", "<mn>2</mn>"]);
+    }
+
+    #[test]
+    fn unspaced_ratio_cells_are_not_colon() {
+        // ⠐⠂ glued to a letter is the multipurpose indicator and digit 1, not ∶.
+        let mml = crate::parser::Braille_to_MathML("⠭⠐⠂", "Nemeth").unwrap();
+        assert!(!mml.contains("&#x2236;"), "glued ⠐⠂ must not be ∶: {mml}");
+    }
+
+    #[test]
+    fn guillemet_cells_read_as_much_less() {
+        // ⠐⠅⠈⠐⠅⠻ is ≪ whatever the spacing; « is never chosen for these cells.
+        assert_nemeth("⠭⠀⠐⠅⠈⠐⠅⠻⠀⠽", &["<mo>&#x226A;</mo>"]);
+        assert_nemeth("⠭⠐⠅⠈⠐⠅⠻⠽", &["<mo>&#x226A;</mo>"]);
     }
 
     #[test]

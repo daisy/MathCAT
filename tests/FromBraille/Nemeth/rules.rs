@@ -1749,16 +1749,16 @@ fn vertical_bar_145_4() -> Result<()> {
 
 #[test]
 fn ratio_151_10() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mn>1</mn><mo>&#xA0;</mo><mn>1</mn><mo>&#xA0;</mo><mn>2</mn><mo>&#xA0;</mo><mmultiscripts><mn>3</mn><mprescripts/><mn>2</mn><none/></mmultiscripts><mo>&#xA0;</mo><mn>1</mn><mo>&#xA0;</mo><mn>6</mn></mrow></math>";
+    // Nemeth 2022 Example 21-34: 1 : 2 :: 3 : 6 (same braille as the forward test in tests/braille/Nemeth/rules.rs).
+    let expr = "<math><mn>1</mn><mo>∶</mo><mn>2</mn><mo>∷</mo><mn>3</mn><mo>∶</mo><mn>6</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠀⠐⠂⠀⠼⠆⠀⠰⠆⠀⠼⠒⠀⠐⠂⠀⠼⠖")?;
     Ok(())
 }
 
 #[test]
 fn ratio_151_11() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mi>a</mi><mo>+</mo><mi>b</mi><mo>&#xA0;</mo><mn>1</mn><mo>&#xA0;</mo><mi>b</mi><mo>&#xA0;</mo><mmultiscripts><mi>c</mi><mprescripts/><mn>2</mn><none/></mmultiscripts><mo>+</mo><mi>d</mi><mo>&#xA0;</mo><mn>1</mn><mo>&#xA0;</mo><mi>d</mi></mrow></math>";
+    // Nemeth 2022 Example 21-35: a + b : b :: c + d : d (same braille as the forward test in tests/braille/Nemeth/rules.rs).
+    let expr = "<math><mi>a</mi><mo>+</mo><mi>b</mi><mo>∶</mo><mi>b</mi><mo>∷</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>∶</mo><mi>d</mi></math>";
     test_from_braille("Nemeth", expr, "⠁⠬⠃⠀⠐⠂⠀⠃⠀⠰⠆⠀⠉⠬⠙⠀⠐⠂⠀⠙")?;
     Ok(())
 }
