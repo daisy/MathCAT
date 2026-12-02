@@ -2056,6 +2056,16 @@ mod tests {
     }
 
     #[test]
+    fn no_nbsp_around_spaced_relations() {
+        // The forward rules space comparison signs, so the braille spaces around them are
+        // not content: no `<mo>&#xA0;</mo>` for ∉ or the ratio ∶ (both spaced in Nemeth).
+        for braille in ["⠭⠀⠌⠈⠑⠀⠠⠎", "⠁⠀⠐⠂⠀⠃", "⠭⠀⠨⠅⠀⠤"] {
+            let mml = Braille_to_MathML(braille, "Nemeth").unwrap();
+            assert!(!mml.contains("&#xA0;"), "braille: {braille}\ngot: {mml}");
+        }
+    }
+
+    #[test]
     fn digit_after_vertical_bar() {
         // Issue #318: |2−6| is ⠳⠆⠤⠖⠳; the 2 after the opening bar has no numeric indicator.
         assert_nemeth("⠳⠆⠤⠖⠳", &["<mn>2</mn>", "<mn>6</mn>"]);

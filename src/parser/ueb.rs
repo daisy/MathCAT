@@ -3096,6 +3096,15 @@ mod tests {
     }
 
     #[test]
+    fn no_nbsp_around_spaced_relations() {
+        // UEB spaces comparison signs (here ∥ and ⊥), so those braille spaces are not content.
+        for braille in ["⠠⠁⠀⠼⠇⠀⠠⠃", "⠠⠁⠀⠼⠤⠀⠠⠃"] {
+            let mml = Braille_to_MathML(braille, "UEB").unwrap();
+            assert!(!mml.contains("&#xA0;"), "braille: {braille}\ngot: {mml}");
+        }
+    }
+
+    #[test]
     fn unspaced_less_than_without_closer() {
         // Unspaced ⠈⠣ with no ⠈⠜ after it to close a bracket is still <.
         assert_ueb("⠭⠈⠣⠽", &["<mo>&lt;</mo>"]);

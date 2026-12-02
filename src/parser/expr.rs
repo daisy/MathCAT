@@ -121,14 +121,15 @@ fn row_parts_to_mathml(parts: &[Expr]) -> String {
     s
 }
 
-/// True when this braille space would have been inserted by UEB_Rules `mo`/`default` AddSpaces
-/// (also under/over/underover whose base is a comparison operator).
+/// True when this braille space would have been inserted by the forward `mo` rules
+/// (also under/over/underover whose base is a comparison operator), so it is not
+/// emitted as `<mo>&#xA0;</mo>`.
 fn space_is_auto_added_by_mo_rule(parts: &[Expr], space_idx: usize) -> bool {
     let neighbor_is_auto = |e: Option<&Expr>| match e {
-        Some(Expr::Operator(op)) => operator_gets_ueb_auto_spaces(op),
+        Some(Expr::Operator(op)) => operator_gets_auto_spaces(op),
         Some(Expr::Under(base, _) | Expr::Over(base, _) | Expr::UnderOver(base, _, _)) => {
             match base.as_ref() {
-                Expr::Operator(op) => operator_gets_ueb_auto_spaces(op),
+                Expr::Operator(op) => operator_gets_auto_spaces(op),
                 _ => false,
             }
         }
@@ -138,58 +139,87 @@ fn space_is_auto_added_by_mo_rule(parts: &[Expr], space_idx: usize) -> bool {
         neighbor_is_auto(parts.get(space_idx + 1))
 }
 
-/// Mirrors UEB_Rules `AddSpaces` / `braille::is_operator_that_adds_whitespace`.
-fn operator_gets_ueb_auto_spaces(op: &str) -> bool {
-    // Ratio colon is explicitly excluded from AddSpaces in UEB_Rules.
-    if op == "∶" {
+thread_local! {
+    /// The notation being parsed (`"UEB"`, `"Nemeth"`, …); set by `Braille_to_MathML`.
+    static PARSE_CODE: std::cell::Cell<&'static str> = const { std::cell::Cell::new("") };
+    /// `NemethComparisonOperators` from `Rules/Braille/definitions.yaml`.
+    static COMPARISON_OPERATORS: crate::parser::symbols::Cached<std::collections::HashSet<String>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+pub(crate) fn set_parse_code(code: &'static str) {
+    PARSE_CODE.with(|c| c.set(code));
+}
+
+pub(crate) fn clear_comparison_operator_cache() {
+    COMPARISON_OPERATORS.with(crate::parser::symbols::clear);
+}
+
+/// The forward rules space these operators, so the spaces around them in braille are not
+/// content. Both Nemeth and UEB use `NemethComparisonOperators`. UEB leaves the ratio `∶`
+/// unspaced and also spaces `∴`, `∵` and `∎` (UEB_Rules.yaml `mo` rule).
+fn operator_gets_auto_spaces(op: &str) -> bool {
+    let is_ueb = PARSE_CODE.with(|c| c.get()) == "UEB";
+    if is_ueb && op == "∶" {
         return false;
     }
     if use_spaces_around_all_operators() {
         return true;
     }
-    is_braille_comparison_operator(op)
+    if is_ueb && matches!(op, "∴" | "∵" | "∎") {
+        return true;
+    }
+    return is_braille_comparison_operator(op);
 }
 
 fn use_spaces_around_all_operators() -> bool {
     use crate::prefs::PreferenceManager;
-    PreferenceManager::get()
+    return PreferenceManager::get()
         .borrow()
         .pref_to_string("UseSpacesAroundAllOperators")
-        == "true"
+        == "true";
+}
+
+/// Read `NemethComparisonOperators` straight from `Rules/Braille/definitions.yaml`, so the
+/// answer does not depend on which braille code's definitions happen to be loaded.
+fn load_comparison_operators() -> crate::errors::Result<std::collections::HashSet<String>> {
+    use anyhow::Context;
+    let path = crate::parser::symbols::rules_dir()?.join("Braille/definitions.yaml");
+    let text = crate::shim_filesystem::read_to_string_shim(&path)
+        .with_context(|| format!("cannot read '{}'", path.display()))?;
+    let docs = yaml_rust::YamlLoader::load_from_str(&text)
+        .with_context(|| format!("cannot parse '{}'", path.display()))?;
+    let mut set = std::collections::HashSet::new();
+    for entry in docs.iter().filter_map(|d| d.as_vec()).flatten() {
+        let Some(hash) = entry.as_hash() else { continue };
+        for (key, value) in hash {
+            if key.as_str() == Some("NemethComparisonOperators") &&
+                let Some(members) = value.as_hash()
+            {
+                set.extend(members.keys().filter_map(|k| k.as_str()).map(str::to_string));
+            }
+        }
+    }
+    if set.is_empty() {
+        anyhow::bail!("no NemethComparisonOperators in '{}'", path.display());
+    }
+    return Ok(set);
 }
 
 fn is_braille_comparison_operator(op: &str) -> bool {
-    use crate::definitions::BRAILLE_DEFINITIONS;
-    BRAILLE_DEFINITIONS.with(|definitions| {
-        let definitions = definitions.borrow();
-        if let Some(set) = definitions.get_hashset("NemethComparisonOperators") {
-            return set.contains(op);
-        }
-        if let Some(set) = definitions.get_hashset("ComparisonOperators") {
-            return set.contains(op);
-        }
-        // Defs may be unloaded in isolated parser unit tests — cover common equals/relations.
-        matches!(
-            op,
-            "=" | "≠"
-                | "≈"
-                | "<"
-                | ">"
-                | "≤"
-                | "≥"
-                | "∈"
-                | "∋"
-                | "→"
-                | "←"
-                | "↔"
-                | "≡"
-                | "≢"
-                | "≦"
-                | "≧"
-                | "≲"
-                | "≳"
-        )
-    })
+    let loaded = COMPARISON_OPERATORS.with(|cell| {
+        let _ = crate::parser::symbols::ensure(cell, load_comparison_operators, "Comparison operators");
+        crate::parser::symbols::with_ok(cell, |set| set.contains(op))
+    });
+    if let Some(found) = loaded {
+        return found;
+    }
+    // Rules unavailable (isolated unit tests) — cover common equals/relations.
+    return matches!(
+        op,
+        "=" | "≠" | "≈" | "<" | ">" | "≤" | "≥" | "∈" | "∉" | "∋" | "→" | "←" | "↔" | "≡" | "≢" |
+            "≦" | "≧" | "≲" | "≳"
+    );
 }
 
 impl Expr {

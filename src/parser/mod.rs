@@ -69,6 +69,9 @@ const NOTATIONS: &[Notation] = &[
 /// `braille_code` selects the notation (`"UEB"`, `"Nemeth"`, `"ASCIIMath"`, or `"LaTeX"`).
 pub fn Braille_to_MathML(braille: &str, braille_code: &str) -> Result<String> {
     let expr = Braille_to_Expr(braille, braille_code)?;
+    // Which spaces are auto-added by the forward rules depends on the notation.
+    let code = NOTATIONS.iter().find(|n| n.code == braille_code).map_or("", |n| n.code);
+    expr::set_parse_code(code);
     Ok(format!("<math>{}</math>", expr.to_mathml()))
 }
 
@@ -87,4 +90,5 @@ pub(crate) fn clear_symbol_caches() {
     for n in NOTATIONS {
         (n.clear_symbols)();
     }
+    expr::clear_comparison_operator_cache();
 }
