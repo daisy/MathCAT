@@ -644,7 +644,7 @@
 
     # derived units
     "Bq": "becquerel",
-    "C": "Coulomb",
+    "C": "coulomb",
     "°C": "Celsius fok", "℃": "Celsius fok", # should only take negative powers
     "F": "farád",
     "Gy": "gray",
