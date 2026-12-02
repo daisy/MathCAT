@@ -54,7 +54,7 @@ fn equation_plus_at_start() -> Result<()> {
       </mtable></mrow>
     </math>
    ";
-   test_ClearSpeak("es", "ClearSpeak_MultiLineLabel", "Auto", expr, "2 líneas; línea 1; x más y es igual a 7; línea 2; 2 x, más 3 y, es igual a 17")?;
+   test_ClearSpeak("es", "ClearSpeak_MultiLineLabel", "Auto", expr, "2 líneas; línea 1; x más y, es igual a 7; línea 2; 2 x más 3 y; es igual a 17")?;
     return Ok(());
 }
 

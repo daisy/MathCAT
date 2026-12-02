@@ -55,7 +55,8 @@ fn parts_prefix_logarithm_with_base() -> Result<()> {
         </msub>
       </math>
     "#;
-    assert_zoom_in("ZoomIn", expr, "nagyítás; alap logaritmus; b")
+    // NEEDS HUMAN VERIFICATION: the shared part names call a logarithm's base just 'alap' (it was 'alap logaritmus')
+    assert_zoom_in("ZoomIn", expr, "nagyítás; alap; b")
 }
 
 #[test]
@@ -455,14 +456,14 @@ fn move_left_at_start_of_numerator() -> Result<()> {
 
 #[test]
 fn move_right_at_end_of_math_without_auto_zoom_out() -> Result<()> {
-    // With AutoZoomOut off, the "edge of the notation" rule fires first, even at the right end of the whole
-    // math: it says only "nem tud jobbra mozogni" (no part name, no "matematikai blokk vége").
+    // With AutoZoomOut off, the edge of the whole math is said as the end of the math ("matematikai blokk vége").
     let expr = r#"
       <math>
         <mi id="x">x</mi>
       </math>
     "#;
-    assert_nav_exact(&["ZoomIn", "MoveNext"], expr, false, "nem tud jobbra mozogni")
+    // NEEDS HUMAN VERIFICATION: this used to be only "nem tud jobbra mozogni" (the end of the math wasn't said)
+    assert_nav_exact(&["ZoomIn", "MoveNext"], expr, false, "nem tud jobbra mozogni; matematikai blokk vége")
 }
 
 #[test]

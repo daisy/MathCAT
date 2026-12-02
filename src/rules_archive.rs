@@ -384,7 +384,8 @@ fn copy_dir(
         let entry = entry?;
         let src_path = entry.path();
         let name = file_name_str(&src_path)?;
-        if parent == Some(LANGUAGES_DIR) && (name == SKIP_LANGUAGE_DIR || !subset.keeps_language(&name)) {
+        // a file directly in Languages (navigate.yaml) is shared by all languages
+        if parent == Some(LANGUAGES_DIR) && src_path.is_dir() && (name == SKIP_LANGUAGE_DIR || !subset.keeps_language(&name)) {
             continue;
         }
         if parent == Some(BRAILLE_DIR) && src_path.is_dir() && !subset.keeps_braille_code(&name) {

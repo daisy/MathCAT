@@ -384,36 +384,191 @@
     "divergence", "del:gradient", "curl"
   }
 
-- NavigationParts: {
-    # These are the parts of a formula that can be navigated to
-    "large-op": "基底; 下限; 上限",
-    "mfrac": "分子;分母",
-    "fraction": "分子;分母",
-    "msqrt": "根號",
-    "square-root": "根號",
-    "mroot": "根號;根指數",
-    "root": "根號;根指數",
-    "msub": "基底;下標",
-    "sub": "基底;下標",
-    "logarithm-with-base": "底數",
-    "indexed-by": "基底; 下標",
-    "msup": "基底;上標",
-    "say-super": "基底;上標",
-    "skip-super": "基底;上標",
-    "power": "基底;指數",
-    "msubsup": "基底;下標;上標",
-    "munder": "基底;下限",
-    "mover": "基底;上限",
-    "munderover": "基底;下限;上限",
-    "absolute-value":"絕對值",
-    "minus":"減號",
-    "vector":"向量",
-    "magnitude":"magnitude",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Chinese (Traditional) speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "進入",
-    "out": "離開",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "基底",                                         # phrase(the 'base' of the power)
+    "numerator": !T "分子",
+    "denominator": !T "分母",
+    "root": !T "根號",                                         # phrase(the cube 'root' of x)
+    "root index": !T "根指數",                                  # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "下標",                                    # phrase(x with 'subscript' 2)
+    "superscript": !T "上標",                                  # phrase(x with 'superscript' 2)
+    "pre-subscript": !T "前下標",                               # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !T "前上標",                             # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "指數",
+    "lower limit": !T "下限",                                  # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "上限",                                  # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "下限",
+    "divisor": !t "除數",
+    "result": !t "商",                                        # the result of a long division
+    "dividend": !t "被除數",
+  }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "放大",
+    "ZoomOut": !T "縮小",
+    "ZoomInAll": !T "完全放大",
+    "ZoomOutAll": !T "完全縮小",
+    "MoveNext": !T "移到 下一項",
+    "MovePrevious": !T "移到 上一項",
+    "MoveStart": !T "移到數學開頭",
+    "MoveEnd": !T "移到數學結尾",
+    "MoveLineStart": !T "移到行首",
+    "MoveLineEnd": !T "移到行尾",
+    "MoveCellNext": !T "移到下一項",                              # to the next cell in a table
+    "MoveCellPrevious": !T "移到上一項",                          # to the previous cell in a table
+    "MoveCellUp": !T "往上一格",                                 # to the cell above in a table
+    "MoveCellDown": !T "往下一格",                               # to the cell below in a table
+    "ReadNext": !t "讀出 下一項",
+    "ReadPrevious": !T "讀出 上一項",
+    "ReadCurrent": !T "讀出 目前",
+    "ReadCellCurrent": !T "讀出目前項目",                          # in a table
+    "DescribeNext": !t "描述 下一項",
+    "DescribePrevious": !T "描述 上一項",
+    "DescribeCurrent": !T "描述 目前",
+    "SetPlacemarker": !T "設定書籤 {1}",                         # {1} is the placeholder's number
+    "MoveToPlacemarker": !T "移到 書籤 {1}",
+    "ReadPlacemarker": !T "讀出 書籤 {1}",
+    "DescribePlacemarker": !T "描述 書籤 {1}",
+
+    "ZoomedInAll": !T "已完全放大",                               # can't zoom in any more
+    "ZoomedOutAll": !T "已完全縮小",                              # can't zoom out any more
+    "ZoomedToFirstCharacter": !T "放大到第一字元",
+    "ZoomedToCharacter": !T "放大到字元",
+    "ZoomedToColumn": !T "放大到{1}",                           # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "放大到 10 的 {1} 次方位",            # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "復原放大",
+    "UndoZoomOut": !T "復原縮小",
+    "UndoZoomInAll": !T "復原完全放大",
+    "UndoZoomOutAll": !T "復原完全縮小",
+    "UndoMovePrevious": !T "復原移到上一項",
+    "UndoMoveNext": !T "復原移到下一項",
+    "UndoNone": !T "沒有前一指令",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "進入 {1}",                                       # phrase('in' the denominator)
+    "in:intent": !T "進入 {1}",
+    "in:part": !T "進入 第 {1} 部分",
+    "in:row": !t "進入 第 {1} 列",
+    "out": !T "離開 {1}",                                      # phrase('out of' the denominator)
+    "out:intent": !T "離開 {1}",
+    "out:part": !t "離開 第 {1} 部分",
+    "out:row": !t "離開 第 {1} 列",
+    "start": !t "起點 {1}",                                    # phrase('start of' the denominator)
+    "start:intent": !t "起點 {1}",
+    "start:part": !t "起點 第 {1} 部分",
+    "start:row": !t "起點 第 {1} 列",
+    "end": !T "終點 {1}",                                      # phrase('end of' the denominator)
+    "end:intent": !T "終點 {1}",
+    "end:part": !t "終點 第 {1} 部分",
+    "end:row": !t "終點 第 {1} 列",
+    "start:equation": !t "起點 第 {1} 個方程",
+    "end:equation": !t "終點 第 {1} 個方程",
+    "start:line": !t "起點 第 {1} 列",
+    "end:line": !t "終點 第 {1} 列",
+    "start:case": !t "起點 情況 {1}",
+    "end:case": !t "終點 情況 {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !T "進入 第 {1} 部分",
+    "out:part": !t "離開 第 {1} 部分",
+    "start:part": !t "起點 第 {1} 部分",
+    "end:part": !t "終點 第 {1} 部分",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "進入 第 {1} 列",
+    "out:row": !t "離開 第 {1} 列",
+    "start:row": !t "起點 第 {1} 列",
+    "end:row": !t "終點 第 {1} 列",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "進入 {1}",
+    "out:intent": !T "離開 {1}",
+    "start:intent": !t "起點 {1}",
+    "end:intent": !T "終點 {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "無法移到下一項",
+    "CannotMovePrevious": !T "無法移到上一項",
+    "CannotReadNext": !T "無法 讀出 下一項",
+    "CannotDescribeNext": !T "無法 描述 下一項",
+    "CannotReadPrevious": !t "無法 讀出 上一項",
+    "CannotDescribePrevious": !t "無法 描述 上一項",
+    "CannotMoveCellNext": !T "無法移到下一項",
+    "CannotMoveCellPrevious": !T "無法移到上一項",
+    "CannotMoveCellUp": !t "無法往上一格",
+    "CannotMoveCellDown": !t "無法往下一格",
+    "StartOfMath": !T "數學開頭",
+    "EndOfMath": !T "數學結尾",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "列 {1}",                                       # {1} is a number
+    "Row:equation": !t "第 {1} 個方程",                              # a row of a system of equations
+    "Row:line": !t "列 {1}",                                      # a row of lines (e.g., a derivation)
+    "Row:case": !t "情況 {1}",                                     # a row of cases (a piecewise function)
+    "Column": !T "行 {1}",                                    # {1} is a number
+    "NotInTable": !T "不在表格內",
+    "NoNextRow": !T "沒有下一列",
+    "NoPreviousRow": !T "沒有上一列",
+    "NoNextColumn": !T "沒有右一行",
+    "NoPreviousColumn": !T "沒有左一行",
+    "MoveToNextRow": !T "移到下一列",
+    "MoveToPreviousRow": !T "移到上一列",
+    "MoveToNextColumn": !T "移到右一行",
+    "MoveToPreviousColumn": !T "移到左一行",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "{1}",                                 # phrase(the tens 'column')
+    "InPlaceColumn": !T "在{1}",                              # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "在第 {1} 行",                         # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{2}的 {1}",                          # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{2}劃掉的 {1}",              # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "劃掉的 {1}",
+    "CarryInColumn": !t "{2}進位 {1}",
+    "CrossoutCarryInColumn": !t "{2}劃掉並進位 {1}",
+    "NothingInColumn": !t "{1}是空的",
+    "NoCarryInColumn": !t "{1}沒有進位",
+    "CrossoutInColumn": !t "{1}劃掉",                          # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "{1}沒有劃掉也沒有進位",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "第 {2} 行的 {1}",                # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "第 {2} 行劃掉的 {1}",
+    "CarryInColumnNumber": !t "第 {2} 行進位 {1}",
+    "CrossoutCarryInColumnNumber": !t "第 {2} 行劃掉並進位 {1}",
+    "Carry": !t "進位 {1}",                                    # {1} is what is carried
+    "CrossoutCarry": !t "劃掉並進位 {1}",
+    "NothingInColumnNumber": !t "第 {1} 行是空的",                # {1} is a number
+    "Nothing": !t "空的",                                      # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "第 {1} 行沒有進位",
+    "CrossoutInColumnNumber": !t "第 {1} 行劃掉",
+    "NoCrossoutOrCarryInColumnNumber": !t "第 {1} 行沒有劃掉也沒有進位",
+    "EqualsLine": !t "等於",                                   # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "除數",                                      # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "商",                                        # the result of a long division
+    "Dividend": !t "被除數",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "除以",                             # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "等於",                                # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "增強 模式",
+    "SimpleMode": !t "簡易 模式",
+    "CharacterMode": !T "字元 模式",
+    "SpeakAfterMove": !T "讀出式子",
+    "OverviewAfterMove": !T "描述式子",
+
+    # ------ Where am I -------
+    "Inside": !T "在後面式子裡面",                                  # phrase('inside' a big expression)
+    "InsideNothingMore": !T "不在別的式子裡面",
   }
 
 - KnownWords: {
@@ -824,3 +979,30 @@
          "", "千分", "百萬分", "十億分", "兆分", "quadrillionths",
         "quintillionths", "sextillionths", "septillionths", "octillionths", "nonillionths"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "運算符號行",                                  # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "分隔符號行",                                 # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "個位",
+    "1": !t "十位",
+    "2": !t "百位",
+    "3": !t "千位",
+    "4": !t "萬位",
+    "5": !t "十萬位",
+    "6": !t "百萬位",
+    "7": !t "千萬位",
+    "8": !t "億位",
+    "9": !t "十億位",
+    "-1": !t "小數點行",                                         # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "十分位",
+    "-3": !t "百分位",
+    "-4": !t "千分位",
+    "-5": !t "萬分位",
+    "-6": !t "十萬分位",
+    "-7": !t "百萬分位",
+    "-8": !t "千萬分位",
+    "-9": !t "億分位",
+    "-10": !t "十億分位",
+    "-11": !t "百億分位",
+  }

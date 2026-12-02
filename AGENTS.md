@@ -11,7 +11,8 @@ but add common mistakes of AI agents here instead.
 - YAML rules are loaded at runtime by domain:
 - Common per-language files:
   - `ClearSpeak_Rules.yaml`, `SimpleSpeak_Rules.yaml`
-  - `SharedRules/`, `unicode.yaml`, `unicode-full.yaml`, `definitions.yaml`, `navigate.yaml`
+  - `SharedRules/`, `unicode.yaml`, `unicode-full.yaml`, `definitions.yaml`
+- `Languages/navigate.yaml` is shared by all languages and has no words in it: they are in each language's `definitions.yaml` (`Phrases`, `PartNames`, `ColumnsPlace`). (A language's own `navigate.yaml`, such as the one for the `zz` test language, would be found first.) `NavigationParts` (English part names, the keys of `PartNames`) is in `Rules/definitions.yaml`.
 - `build.rs` can bundle rules into `rules.zip` when `include-zip` is enabled (always the minimized tree). The `lang-*` / `braille-*` features (all on by default via `rules-all`) choose which `Languages/` and `Braille/` directories it embeds; every rules directory needs a feature listed in `lang-all` / `braille-all`, and `build.rs` fails without one. Shared zipper: `src/rules_archive.rs`, invoked as `cargo run --bin package-rules -- Rules <output> [--minimize]`.
 - From-braille parsers (`src/parser/*.rs` notations) are opt-in via `from-braille-*` (umbrella `from-braille`). Each notation feature enables internal `from-braille-impl` for shared gates. `build.rs` panics if a parser `.rs` is missing its feature / `from-braille` list entry.
 - CI packages `Rules.zip` (verbatim) and `Rules-minimized.zip` (comments stripped from `Languages/**/unicode.yaml` and `unicode-full.yaml` only). Each language/braille subdir is stored as `<name>/<name>.zip`; top-level and `Intent/` YAML stay loose. Inner language zips use BZIP2; the outer downloadable archive uses DEFLATE so `unzip` works. Both omit `Languages/zz`; the `test-rules-package` job restores `zz` from git after unzip so unit tests still run against release-like archives.
@@ -20,6 +21,7 @@ but add common mistakes of AI agents here instead.
 - `t:` means untranslated or unverified.
 - `T:` means translated and verified.
 - don't demote from `T:` to `t:` unless instructed to.
+- In `definitions.yaml`, a value is marked the same way with a YAML tag: `"key": !t "value"` (unverified) or `!T` (verified).
 - tool for comparing rules across languages: `uv run --project PythonScripts audit-translations <language-code>`
 
 ## Python Tooling (`uv`)
@@ -32,7 +34,8 @@ but add common mistakes of AI agents here instead.
 
 ## Agent Instructions
 - Do not mirror README content here; keep guidance agent-specific.
-- **Always use UTF-8** for anything MathCAT-related (braille cells, MathML, Rules YAML, tests, notes, JSON, logs). Never rely on the Windows default (cp1252) or PowerShell's default redirect encoding — those corrupt Unicode braille. In Python: `encoding="utf-8"` on every `open` / `Path.read_text` / `Path.write_text` / `json.dump`, and `sys.stdout.reconfigure(encoding="utf-8")` (same for stderr). Write files with Python/`Path.write_text(..., encoding="utf-8")` rather than `Out-File` / `>` unless the shell is known to be UTF-8.
+- All files you produce or edit (Python, shell scripts, YAML, Rust, etc.) must use UTF-8. MathCAT uses many characters outside the ASCII range. See `.cursor/rules/utf8-encoding.mdc`.
+- On Windows, write MathCAT files with Python `Path.write_text(..., encoding="utf-8")` or `json.dump` with `encoding="utf-8"`, not `Out-File` or `>` (the PowerShell default is not UTF-8), and use `sys.stdout.reconfigure(encoding="utf-8")` in Python scripts that print braille.
 - Avoid broad formatting sweeps; do not run `cargo fmt` in this repo.
 - In Rust, put logical connectives (`&&`, `||`) at the end of the line, before any comment. Do not start a continuation line with `&&` or `||`. Include this in every plan that touches Rust.
 - Keep code/rule changes focused and validate with targeted tests first: `cargo test <relevant-tests>`

@@ -684,6 +684,19 @@ fn mathtype_arrows() -> Result<()> {
     return Ok(());
 }
 
+/// MathType's quadruple prime ee19 says クアドラプルプライム like ⁗, and the bar accents with a dot
+/// above say 上に like the 下に of ee1e and ee20.
+#[test]
+fn mathtype_accents_and_primes() -> Result<()> {
+    let expr = "<math><mi>&#xee19;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "クアドラプルプライム")?;
+    let expr = "<math><mi>&#xee1d;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "上にドット付きのバーアクセント")?;
+    let expr = "<math><mi>&#xee1f;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "上にダブルドット付きのバーアクセント")?;
+    return Ok(());
+}
+
 /// The MathType negated relations in U+EA00-EAFF use the words of the standard relations they look like:
 /// バックスラッシュ 部分集合オブ like ⟈, ノット 上にドット付き要素オブ like ⋵ and ∉, さらにきわめて like ⋘,
 /// 凹凸付き like ⪮ and ノット 四角の像 like ⋢, and contain is 要素として含む like ∋. A variant says 変形 like ⦜,
@@ -707,6 +720,15 @@ fn mathtype_negated_relations() -> Result<()> {
     return Ok(());
 }
 
+/// MathType's ef90 said ゼロ ゼロの上にゼロ ゼロ, which Open JTalk read as ゼロ、ゼロノウエニゼロ、ゼロ
+/// (0, 0 over 0, 0); it is now one word, ゼロゼロの上にゼロゼロ.
+#[test]
+fn mathtype_double_zero_over_double_zero() -> Result<()> {
+    let expr = "<math><mi>&#xef90;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ゼロゼロの上にゼロゼロ")?;
+    return Ok(());
+}
+
 /// The telegraph symbols for months, hours and days had no entry. The hours decompose to 点, which is
 /// "o'clock" in Chinese but てん ("point") in Japanese, so 0点 would be れいてん; they are spoken with 時.
 /// Open JTalk reads 1日 alone as イチニチ ("one day"), so the first day is ついたち.
@@ -722,6 +744,20 @@ fn telegraph_symbols() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "ついたち")?;
     let expr = "<math><mi>&#x33f3;</mi></math>";
     test("ja", "SimpleSpeak", expr, "20日")?;
+    return Ok(());
+}
+
+/// The yin and yang departing tone marks write 陰 and 陽 in kana, because Open JTalk read 陰去声 as
+/// カゲキョショー and 陽去声 as ヒキョショー. ʶ says 小型 like en "small", because the spelled R already
+/// adds おおもじ and 小型大文字 said the capital twice.
+#[test]
+fn modifier_tone_marks() -> Result<()> {
+    let expr = "<math><mi>&#x02ea;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "修飾文字 いん去声記号")?;
+    let expr = "<math><mi>&#x02eb;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "修飾文字 よう去声記号")?;
+    let expr = "<math><mi>&#x02b6;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "修飾文字 小型 逆さ おおもじ r")?;
     return Ok(());
 }
 
@@ -748,6 +784,16 @@ fn general_punctuation_and_currency() -> Result<()> {
 fn logical_not() -> Result<()> {
     let expr = "<math><mo>&#xac;</mo><mi>p</mi></math>";
     test("ja", "ClearSpeak", expr, "ノット p")?;
+    return Ok(());
+}
+
+/// In Japanese school mathematics p ⇒ q is read p ならば q, the same word as
+/// ⟹ and the implies intent.
+#[test]
+fn double_arrow_reads_naraba() -> Result<()> {
+    let expr = "<math><mi>p</mi><mo>⇒</mo><mi>q</mi></math>";
+    test("ja", "ClearSpeak", expr, "p ならば q")?;
+    test("ja", "SimpleSpeak", expr, "p ならば q")?;
     return Ok(());
 }
 
@@ -1218,6 +1264,22 @@ fn latin1_fractions_and_yen() -> Result<()> {
     return Ok(());
 }
 
+/// Ϊ and Ϋ say ダイアリティカ付き before the letter, the same order as ϊ, so the
+/// capital is not read in the English order おおもじ イオタ ダイアリティカ付き.
+#[test]
+fn greek_letters_with_dialytika() -> Result<()> {
+    for (ch, expected) in [
+        ("&#x03CA;", "ダイアリティカ付きイオタ"),
+        ("&#x03AA;", "おおもじ ダイアリティカ付き イオタ"),
+        ("&#x03AB;", "おおもじ ダイアリティカ付き ウプシロン"),
+    ] {
+        let expr = format!("<math><mi>{ch}</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
 /// Names that Open JTalk misread: 角カッコ was スミカッコ (上角カッコ ウエスミカッコ),
 /// 太白 was タイハク and 右下がり was ミギシタガリ.
 #[test]
@@ -1230,6 +1292,23 @@ fn bracket_and_arrow_names_read_correctly() -> Result<()> {
     ] {
         let expr = format!("<math><mo>{ch}</mo></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// Open JTalk read 硬音記号 as カタオトキゴー and 軟音記号 as ヤワオトキゴー, so the sound
+/// part is in kana; ы uses its Russian name ゥイ instead of the old name yeru.
+#[test]
+fn cyrillic_letter_names() -> Result<()> {
+    for (ch, expected) in [
+        ("&#x044A;", "こうおん記号"),
+        ("&#x044B;", "ゥイ"),
+        ("&#x044C;", "なんおん記号"),
+        ("&#x042B;", "おおもじ ゥイ"),
+    ] {
+        let expr = format!("<math><mi>{ch}</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
     }
     return Ok(());
 }
@@ -1786,6 +1865,17 @@ fn chemical_bonds() -> Result<()> {
     return Ok(());
 }
 
+/// ⸮ is the reversed question mark. It said 逆疑問符 like ¿, the inverted question mark, so the two
+/// could not be told apart; it now says 左右反転疑問符.
+#[test]
+fn supplemental_punctuation() -> Result<()> {
+    let expr = "<math><mi>&#x2e2e;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "左右反転疑問符")?;
+    let expr = "<math><mi>&#xbf;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "逆疑問符")?;
+    return Ok(());
+}
+
 /// The short readings of sub and superscript are 下付き and 上付き, the same
 /// stems as the verbose 下付き文字 / 上付き文字 in the branch beside them.
 /// サブサブ is the word "sub" doubled and スーパー is a supermarket.
@@ -2290,6 +2380,48 @@ fn product_of_units() -> Result<()> {
     return Ok(());
 }
 
+/// cm² is 平方センチメートル in Japanese, as in the 計量法 unit names (平方メートル, 立方メートル,
+/// キログラム毎平方メートル); it was read センチメートル の 2 乗. A metre unit after a per is read the
+/// same way (kg/m²). Other powers, non-length units (s², m/s²), a plain letter and :literal are unchanged.
+#[test]
+fn metre_units_squared_and_cubed_say_heihou_and_rippou() -> Result<()> {
+    for (expr, expected) in [
+        (r#"<math><mn>12</mn><msup><mi>cm</mi><mn>2</mn></msup></math>"#, "12, 平方センチメートル"),
+        (r#"<math><mn>12</mn><msup><mi intent=":unit">cm</mi><mn>2</mn></msup></math>"#, "12, 平方センチメートル"),
+        (r#"<math><mn>3</mn><msup><mi mathvariant="normal">m</mi><mn>3</mn></msup></math>"#, "3 立方メートル"),
+        (r#"<math><mn>3</mn><msup><mi intent=":unit">m</mi><mn>3</mn></msup></math>"#, "3 立方メートル"),
+        (r#"<math><mn>5</mn><msup><mi>km</mi><mn>2</mn></msup></math>"#, "5, 平方キロメートル"),
+        (r#"<math><mn>5</mn><msup><mi intent=":unit">km</mi><mn>2</mn></msup></math>"#, "5, 平方キロメートル"),
+        // a plain m is not inferred as a unit
+        (r#"<math><mn>3</mn><msup><mi>m</mi><mn>3</mn></msup></math>"#, "3 m の 3 乗"),
+        (r#"<math><msup><mi>x</mi><mn>2</mn></msup></math>"#, "x の 2 乗"),
+        (r#"<math><mn>2</mn><msup><mi intent=":unit">s</mi><mn>2</mn></msup></math>"#, "2 秒 の 2 乗"),
+        (r#"<math><mn>3</mn><mi intent=":unit">m</mi><mo>/</mo><msup><mi intent=":unit">s</mi><mn>2</mn></msup></math>"#, "3, メートル 毎 秒 の 2 乗"),
+        (r#"<math><mn>5</mn><mi intent=":unit">kg</mi><mo>/</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "5, キログラム, 毎 平方メートル"),
+        (r#"<math><mn>12</mn><msup><mi intent=":literal">cm</mi><mn>2</mn></msup></math>"#, "12 cm の 2 乗"),
+        (r#"<math><mrow intent=":literal"><mn>12</mn><msup><mi intent=":unit">cm</mi><mn>2</mn></msup></mrow></math>"#, "12 cm 上付き 2 上付き終了"),
+    ] {
+        test("ja", "SimpleSpeak", expr, expected)?;
+        test("ja", "ClearSpeak", expr, expected)?;
+    }
+    // Terse: a one-letter unit is not said as a word (the rule leaves it alone), so m² stays m の 2 乗;
+    // a two-letter unit is still a unit, so cm² is 平方センチメートル
+    let m2 = r#"<math><mn>3</mn><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#;
+    let cm2 = r#"<math><mn>12</mn><msup><mi>cm</mi><mn>2</mn></msup></math>"#;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], m2, "3 m の 2 乗")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Terse")], m2, "3 m の 2 乗")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], cm2, "12, 平方センチメートル")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Terse")], cm2, "12, 平方センチメートル")?;
+    // a metre unit in the denominator of a fraction is 立方メートル too (毎立方メートル)
+    let per_m3 = r#"<math><mfrac><mn>1</mn><msup><mi intent=":unit">m</mi><mn>3</mn></msup></mfrac></math>"#;
+    test("ja", "SimpleSpeak", per_m3, "分数, 1 オーバー, 立方メートル, 分数終了")?;
+    test("ja", "ClearSpeak", per_m3, "分数 1; オーバー 立方メートル")?;
+    // a ClearSpeak Exponents setting other than Auto keeps the power words (の 2 乗);
+    // it is last because the ClearSpeak setting stays set for the rest of this test
+    test_ClearSpeak("ja", "ClearSpeak_Exponents", "AfterPower", cm2, "12, センチメートル の 2 乗")?;
+    return Ok(());
+}
+
 /// After another unit in a product the hour is 時 said together with that unit (ワット時, as in
 /// 計量単位令), not 時間. Open JTalk reads a lone 時 after a space or a pause as トキ, so the unit
 /// before it says 時 and the hour itself says nothing. The hour alone, after a power, after "/"
@@ -2307,7 +2439,7 @@ fn hour_after_another_unit() -> Result<()> {
         (r#"<math><mn>2</mn><mi intent=":unit">W</mi><mo>&#x2219;</mo><mi intent=":unit">h</mi></math>"#, "2 ワット時"),
         (r#"<math><mn>3</mn><mi intent=":unit">h</mi></math>"#, "3 時間"),
         (r#"<math><mn>60</mn><mi intent=":unit">km</mi><mo>/</mo><mi intent=":unit">h</mi></math>"#, "60, キロメートル, 毎時"),
-        (r#"<math><mn>5</mn><mi intent=":unit">kg</mi><mo>/</mo><mo>(</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup><mo>·</mo><mi intent=":unit">h</mi><mo>)</mo></math>"#, "5; キログラム, 毎; メートル の 2 乗, 時間"),
+        (r#"<math><mn>5</mn><mi intent=":unit">kg</mi><mo>/</mo><mo>(</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup><mo>·</mo><mi intent=":unit">h</mi><mo>)</mo></math>"#, "5; キログラム, 毎; 平方メートル, 時間"),
     ] {
         test("ja", "SimpleSpeak", expr, expected)?;
         test("ja", "ClearSpeak", expr, expected)?;
@@ -2685,5 +2817,36 @@ fn mathtype_bracket_pieces() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "角かっこ 下の部分")?;
     let expr = "<math><mi>&#x2321;</mi></math>";
     test("ja", "SimpleSpeak", expr, "インテグラル 下の部分")?;
+    return Ok(());
+}
+
+/// ⌇ is なみ線 because Open JTalk read 波線 as ハセン. ⌔ is おうぎ形, the way school math books write
+/// the sector. ⌠ says インテグラル 上部 with a space, like ⌡ インテグラル 下の部分 and the other top pieces.
+/// ⌐ and ⌙ say ノット記号 like ⫬, and ⌴ is ざぐり, the way JIS drafting writes the counterbore.
+#[test]
+fn misc_technical_names() -> Result<()> {
+    let expr = "<math><mi>&#x2307;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "なみ線")?;
+    let expr = "<math><mi>&#x2314;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "おうぎ形")?;
+    let expr = "<math><mi>&#x2320;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "インテグラル 上部")?;
+    let expr = "<math><mi>&#x2310;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "逆ノット記号")?;
+    let expr = "<math><mi>&#x2319;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "逆さノット記号")?;
+    let expr = "<math><mi>&#x2334;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ざぐり")?;
+    return Ok(());
+}
+
+/// 〰 (wavy dash) was 波線, which Open JTalk reads as ハセン. It is 波形のダッシュ, like the
+/// 波形の arrows, so it stays apart from 〜 (wave dash), which is 波ダッシュ.
+#[test]
+fn wavy_dash_and_wave_dash() -> Result<()> {
+    let expr = "<math><mi>&#x3030;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "波形のダッシュ")?;
+    let expr = "<math><mi>&#x301C;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "波ダッシュ")?;
     return Ok(());
 }

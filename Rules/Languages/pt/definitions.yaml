@@ -143,29 +143,229 @@
     "abs", "adj", "ano", "cel", "dez", "din", "elo", "fim", "lux", "nos"
   }
 
-- NavigationParts: {
-    "large-op": "base; limite inferior; limite superior",
-    "mfrac": "numerador;denominador",
-    "fraction": "numerador;denominador",
-    "msqrt": "radicando",
-    "square-root": "radicando",
-    "mroot": "radicando;índice da raiz",
-    "root": "radicando;índice da raiz",
-    "msub": "base;subscrito",
-    "sub": "base;subscrito",
-    "msup": "base;sobrescrito",
-    "say-super": "base;sobrescrito",
-    "skip-super": "base;sobrescrito",
-    "power": "base;expoente",
-    "msubsup": "base;subscrito;sobrescrito",
-    "munder": "base;limite inferior",
-    "mover": "base;limite superior",
-    "munderover": "base;limite inferior;limite superior",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Portuguese speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "em",
-    "out": "saindo de",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "base",                                       # phrase(the 'base' of the power)
+    "numerator": !T "numerador",
+    "denominator": !T "denominador",
+    "root": !T "radicando",                                  # phrase(the cube 'root' of x)
+    "root index": !T "índice da raiz",                       # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "subscrito",                             # phrase(x with 'subscript' 2)
+    "superscript": !T "sobrescrito",                         # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "subscrito à esquerda",              # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "sobrescrito à esquerda",          # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "expoente",
+    "lower limit": !T "limite inferior",                     # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "limite superior",                     # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "limite inferior",
+    "divisor": !t "divisor",
+    "result": !t "quociente",                                # the result of a long division
+    "dividend": !t "dividendo",
+  }
+
+- PartNames:de: {
+    "base": !t "da base",
+    "numerator": !t "do numerador",
+    "denominator": !t "do denominador",
+    "root": !t "do radicando",
+    "root index": !t "do índice da raiz",
+    "subscript": !t "do subscrito",
+    "superscript": !t "do sobrescrito",
+    "pre-subscript": !t "do subscrito à esquerda",
+    "pre-superscript": !t "do sobrescrito à esquerda",
+    "exponent": !t "do expoente",
+    "lower limit": !t "do limite inferior",
+    "upper limit": !t "do limite superior",
+    "under limit": !t "do limite inferior",
+    "divisor": !t "do divisor",
+    "result": !t "do quociente",
+    "dividend": !t "do dividendo",
+  }
+
+- PartNames:em: {
+    "base": !t "na base",
+    "numerator": !t "no numerador",
+    "denominator": !t "no denominador",
+    "root": !t "no radicando",
+    "root index": !t "no índice da raiz",
+    "subscript": !t "no subscrito",
+    "superscript": !t "no sobrescrito",
+    "pre-subscript": !t "no subscrito à esquerda",
+    "pre-superscript": !t "no sobrescrito à esquerda",
+    "exponent": !t "no expoente",
+    "lower limit": !t "no limite inferior",
+    "upper limit": !t "no limite superior",
+    "under limit": !t "no limite inferior",
+    "divisor": !t "no divisor",
+    "result": !t "no quociente",
+    "dividend": !t "no dividendo",
+  }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "aproximado",
+    "ZoomOut": !T "afastar",
+    "ZoomInAll": !T "aproximado ao máximo",
+    "ZoomOutAll": !T "afastado ao máximo",
+    "MoveNext": !T "mover direita",
+    "MovePrevious": !T "mover esquerda",
+    "MoveStart": !t "mover para o início da expressão",
+    "MoveEnd": !t "mover para o fim da expressão",
+    "MoveLineStart": !T "mover para o início da linha",
+    "MoveLineEnd": !T "mover para o fim da linha",
+    "MoveCellNext": !T "mover para a direita",               # to the next cell in a table
+    "MoveCellPrevious": !T "mover para a esquerda",          # to the previous cell in a table
+    "MoveCellUp": !T "mover para cima",                      # to the cell above in a table
+    "MoveCellDown": !T "descer",                             # to the cell below in a table
+    "ReadNext": !t "ler direita",
+    "ReadPrevious": !T "ler esquerda",
+    "ReadCurrent": !T "ler atual",
+    "ReadCellCurrent": !T "ler a entrada atual",             # in a table
+    "DescribeNext": !t "descrever direita",
+    "DescribePrevious": !T "descrever esquerda",
+    "DescribeCurrent": !T "descrever atual",
+    "SetPlacemarker": !T "inserir marcador de posição {1}",  # {1} is the placeholder's number
+    "MoveToPlacemarker": !T "mover para marcador de posição {1}",
+    "ReadPlacemarker": !T "ler marcador de posição {1}",
+    "DescribePlacemarker": !T "descrever marcador de posição {1}",
+
+    "ZoomedInAll": !T "aproximado ao máximo",                # can't zoom in any more
+    "ZoomedOutAll": !T "afastado ao máximo",                 # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "aproximado ao primeiro caractere",
+    "ZoomedToCharacter": !t "aproximado ao caractere",
+    "ZoomedToColumn": !t "aproximado à coluna {1:de}",       # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "aproximado à coluna de dez elevado a {1}", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "desfazer aproximação",
+    "UndoZoomOut": !T "desfazer afastamento",
+    "UndoZoomInAll": !T "desfazer aproximação máxima",
+    "UndoZoomOutAll": !T "desfazer afastamento máximo",
+    "UndoMovePrevious": !T "desfazer movimento para a esquerda",
+    "UndoMoveNext": !T "desfazer movimento para a direita",
+    "UndoNone": !T "nenhum comando anterior",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "{1:em}",                                       # phrase('in' the denominator)
+    "in:intent": !T "em {1}",
+    "in:part": !t "na parte {1}",
+    "in:row": !t "na linha {1}",
+    "out": !T "saindo {1:de}",                               # phrase('out of' the denominator)
+    "out:intent": !t "saindo de {1}",
+    "out:part": !t "saindo da parte {1}",
+    "out:row": !t "saindo da linha {1}",
+    "start": !T "início {1:de}",                             # phrase('start of' the denominator)
+    "start:intent": !t "início de {1}",
+    "start:part": !t "início da parte {1}",
+    "start:row": !t "início da linha {1}",
+    "end": !T "fim {1:de}",                                  # phrase('end of' the denominator)
+    "end:intent": !t "fim de {1}",
+    "end:part": !t "fim da parte {1}",
+    "end:row": !t "fim da linha {1}",
+    "start:equation": !t "início da equação {1}",
+    "end:equation": !t "fim da equação {1}",
+    "start:line": !t "início da linha {1}",
+    "end:line": !t "fim da linha {1}",
+    "start:case": !t "início do caso {1}",
+    "end:case": !t "fim do caso {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "na parte {1}",
+    "out:part": !t "saindo da parte {1}",
+    "start:part": !t "início da parte {1}",
+    "end:part": !t "fim da parte {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "na linha {1}",
+    "out:row": !t "saindo da linha {1}",
+    "start:row": !t "início da linha {1}",
+    "end:row": !t "fim da linha {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "em {1}",
+    "out:intent": !t "saindo de {1}",
+    "start:intent": !t "início de {1}",
+    "end:intent": !t "fim de {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "não é possível mover para a direita",
+    "CannotMovePrevious": !T "não é possível mover para a esquerda",
+    "CannotReadNext": !T "não é possível ler direita",
+    "CannotDescribeNext": !T "não é possível descrever direita",
+    "CannotReadPrevious": !t "não é possível ler esquerda",
+    "CannotDescribePrevious": !t "não é possível descrever esquerda",
+    "CannotMoveCellNext": !T "não é possível mover para a direita",
+    "CannotMoveCellPrevious": !T "não é possível mover para a esquerda",
+    "CannotMoveCellUp": !t "não é possível mover para cima",
+    "CannotMoveCellDown": !t "não é possível descer",
+    "StartOfMath": !T "início da expressão",
+    "EndOfMath": !T "fim da expressão",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "linha {1}",                                   # {1} is a number
+    "Row:equation": !t "equação {1}",                            # a row of a system of equations
+    "Row:line": !t "linha {1}",                                  # a row of lines (e.g., a derivation)
+    "Row:case": !t "caso {1}",                                   # a row of cases (a piecewise function)
+    "Column": !T "coluna {1}",                               # {1} is a number
+    "NotInTable": !T "fora da tabela",
+    "NoNextRow": !T "não há próxima linha",
+    "NoPreviousRow": !T "não há linha anterior",
+    "NoNextColumn": !T "não há próxima coluna",
+    "NoPreviousColumn": !T "não há coluna anterior",
+    "MoveToNextRow": !t "mover para a próxima linha",
+    "MoveToPreviousRow": !t "mover para a linha anterior",
+    "MoveToNextColumn": !t "mover para a próxima coluna",
+    "MoveToPreviousColumn": !t "mover para a coluna anterior",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "coluna {1:de}",                       # phrase(the tens 'column')
+    "InPlaceColumn": !t "na coluna {1:de}",                  # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "na coluna {1}",                    # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} na coluna {2:de}",              # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{1} riscado na coluna {2:de}", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "{1} riscado",
+    "CarryInColumn": !t "transporte {1} na coluna {2:de}",
+    "CrossoutCarryInColumn": !t "riscado e transporte {1} na coluna {2:de}",
+    "NothingInColumn": !t "nada na coluna {1:de}",
+    "NoCarryInColumn": !t "sem transporte na coluna {1:de}",
+    "CrossoutInColumn": !t "riscado na coluna {1:de}",       # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "nem riscado nem transporte na coluna {1:de}",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} na coluna {2}",           # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "{1} riscado na coluna {2}",
+    "CarryInColumnNumber": !t "transporte {1} na coluna {2}",
+    "CrossoutCarryInColumnNumber": !t "riscado e transporte {1} na coluna {2}",
+    "Carry": !t "transporte {1}",                            # {1} is what is carried
+    "CrossoutCarry": !t "riscado e transporte {1}",
+    "NothingInColumnNumber": !t "nada na coluna {1}",        # {1} is a number
+    "Nothing": !t "nada",                                    # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "sem transporte na coluna {1}",
+    "CrossoutInColumnNumber": !t "riscado na coluna {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "nem riscado nem transporte na coluna {1}",
+    "EqualsLine": !t "igual a",                              # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "divisor",                                 # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "quociente",                                # the result of a long division
+    "Dividend": !t "dividendo",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "dividido por",                   # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "igual a",                           # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "modo avançado",
+    "SimpleMode": !t "modo simples",
+    "CharacterMode": !t "modo caractere",
+    "SpeakAfterMove": !T "falar a expressão após mover",
+    "OverviewAfterMove": !T "resumo da expressão após mover",
+
+    # ------ Where am I -------
+    "Inside": !T "interior",                                 # phrase('inside' a big expression)
+    "InsideNothingMore": !T "não há mais nada dentro",
   }
 
 # =============================================================================
@@ -706,3 +906,56 @@
          "", "milésimos", "milionésimos", "bilionésimos", "trilionésimos", "quatrilionésimos",
          "quintilionésimos", "sextilionésimos", "septilionésimos", "octilionésimos", "nonilionésimos"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "operador",                               # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "separador",                             # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "unidades",
+    "1": !t "dezenas",
+    "2": !t "centenas",
+    "3": !t "unidades de milhar",
+    "4": !t "dezenas de milhar",
+    "5": !t "centenas de milhar",
+    "6": !t "unidades de milhão",
+    "7": !t "dezenas de milhão",
+    "8": !t "centenas de milhão",
+    "9": !t "unidades de bilhão",
+    "-1": !t "vírgula decimal",                              # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "décimos",
+    "-3": !t "centésimos",
+    "-4": !t "milésimos",
+    "-5": !t "décimos de milésimo",
+    "-6": !t "centésimos de milésimo",
+    "-7": !t "milionésimos",
+    "-8": !t "décimos de milionésimo",
+    "-9": !t "centésimos de milionésimo",
+    "-10": !t "bilionésimos",
+    "-11": !t "décimos de bilionésimo",
+  }
+
+- ColumnsPlace:de: {
+    "operator": !t "do operador",
+    "separator": !t "do separador",
+    "0": !t "das unidades",
+    "1": !t "das dezenas",
+    "2": !t "das centenas",
+    "3": !t "das unidades de milhar",
+    "4": !t "das dezenas de milhar",
+    "5": !t "das centenas de milhar",
+    "6": !t "das unidades de milhão",
+    "7": !t "das dezenas de milhão",
+    "8": !t "das centenas de milhão",
+    "9": !t "das unidades de bilhão",
+    "-1": !t "da vírgula decimal",
+    "-2": !t "dos décimos",
+    "-3": !t "dos centésimos",
+    "-4": !t "dos milésimos",
+    "-5": !t "dos décimos de milésimo",
+    "-6": !t "dos centésimos de milésimo",
+    "-7": !t "dos milionésimos",
+    "-8": !t "dos décimos de milionésimo",
+    "-9": !t "dos centésimos de milionésimo",
+    "-10": !t "dos bilionésimos",
+    "-11": !t "dos décimos de bilionésimo",
+  }

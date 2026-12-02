@@ -243,6 +243,99 @@ pub fn mark_unit_containers(intent: Element) -> bool {
     return is_unit;
 }
 
+/// The intent rules put the cells of each row of a system of equations (or of lines) into one mrow (see
+/// `consolidate-mtd-entries` in Intent/general.yaml), so the row is one equation. This parses that mrow as if the cells had
+/// been written in one mrow so that navigation moves through the structure of the equation (e.g., `x - 3y = 5` is
+/// `(x - 3y) = 5`). The mrows that the parsing adds get ids made from the row's mrow's id.
+/// (The cells of a row of a piecewise function are the value and the condition, which are each already parsed.)
+/// Systems of equations (and lines) are only found at the top level of the math or in an mrow, not in a fraction, script, etc.
+/// (`intent` is usually `math`, but intent can be found for part of the MathML, so it can be anything, including a table.)
+pub fn parse_equation_rows(intent: Element) -> Result<()> {
+    match as_str!(name(intent)) {
+        "math" | "mrow" => {
+            for child in intent.children() {
+                if let Some(child) = child.element() {
+                    parse_equation_rows(child)?;
+                }
+            }
+        },
+        "system-of-equations" | "lines" => {
+            for row in intent.children() {
+                if let Some(row) = row.element() &&
+                   let Some(row_id) = row.attribute_value("id") &&
+                   let Some(mtd) = row.children().first().and_then(|mtd| mtd.element()) &&
+                   let Some(mrow) = mtd.children().first().and_then(|mrow| mrow.element()) &&
+                   name(row) == "mtr" && name(mtd) == "mtd" && name(mrow) == "mrow" &&
+                   mrow.attribute_value("id").is_some_and(|id| id == format!("{}-mrow", as_str!(row_id))) {
+                    parse_equation_row(mrow, mtd)?;
+                }
+            }
+        },
+        _ => (),
+    }
+    return Ok(());
+}
+
+/// Parse `intent`, the mrow (in `mtd`) that holds the cells of a row of a system of equations or of lines (see `parse_equation_rows`).
+fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
+    if intent.children().len() < 2 {
+        return Ok(());
+    }
+    let id = intent.attribute_value("id").map(|id| id.to_string()).unwrap_or_default();
+    let attrs = intent.attributes();
+    // A cell was parsed by itself, so a cell such as "= y + 1" is an mrow that starts with an operator. Its children are
+    // parsed along with the other cells (an mrow with an intent property is kept because it is a unit, e.g., absolute value).
+    // If the parsing makes the same mrow again (e.g., "3y" in its own cell), it gets the cell's id (and other attributes) back.
+    let mut children = Vec::with_capacity(intent.children().len());
+    let mut cells: Vec<(Vec<Element>, Element)> = vec![];
+    for child in intent.children() {
+        match child.element() {
+            Some(cell) if name(cell) == "mrow" && cell.attribute_value(INTENT_PROPERTY).is_none() => {
+                cells.push((element_children(cell), cell));
+                children.extend(cell.children());
+            },
+            _ => children.push(child),
+        }
+    }
+    intent.replace_children(children);
+    let parsed = crate::canonicalize::parse_mrow_children(intent)?;
+    if parsed != intent {
+        mtd.replace_children(vec![ChildOfElement::Element(parsed)]);
+    }
+    if name(parsed) == "mrow" {
+        for attr in attrs.iter() {
+            parsed.set_attribute_value(as_qname!(attr.name()), as_str!(attr.value()));
+        }
+    }
+    let mut count = 0;
+    add_missing_ids(parsed, &id, &cells, &mut count);
+    return Ok(());
+
+    fn element_children(element: Element) -> Vec<Element> {
+        return element.children().iter().filter_map(|child| child.element()).collect();
+    }
+
+    fn add_missing_ids(element: Element, id: &str, cells: &[(Vec<Element>, Element)], count: &mut usize) {
+        if element.attribute_value("id").is_none() {
+            let children = element_children(element);
+            if let Some((_, cell)) = cells.iter().find(|(cell_children, _)| *cell_children == children) {
+                for attr in cell.attributes() {
+                    element.set_attribute_value(as_qname!(attr.name()), as_str!(attr.value()));
+                }
+            }
+            if element.attribute_value("id").is_none() {
+                *count += 1;
+                element.set_attribute_value("id", &format!("{id}-{count}"));
+            }
+        }
+        for child in element.children() {
+            if let Some(child) = child.element() {
+                add_missing_ids(child, id, cells, count);
+            }
+        }
+    }
+}
+
 static FIXITIES: phf::Set<&str> = phf_set! {
     "function", "infix", "prefix", "postfix", "silent", "nofix", "other",
 };

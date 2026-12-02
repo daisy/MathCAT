@@ -15,7 +15,8 @@ fn check_regional_files(region: &str, style: &str) -> Result<()> {
         let directory = Path::new("Languages/zh").join(region);
         ensure!(prefs.get_rule_file(&RulesFor::Speech).ends_with(directory.join(format!("{style}_Rules.yaml"))),
             "Expected {region}/{style}, got {}", prefs.get_rule_file(&RulesFor::Speech).display());
-        ensure!(prefs.get_rule_file(&RulesFor::Navigation).ends_with(directory.join("navigate.yaml")));
+        // navigate.yaml is shared by all languages: its words are in definitions.yaml
+        ensure!(prefs.get_rule_file(&RulesFor::Navigation).ends_with(Path::new("Languages").join("navigate.yaml")));
         ensure!(prefs.get_rule_file(&RulesFor::OverView).ends_with(directory.join("overview.yaml")));
         ensure!(prefs.get_definitions_file(true).ends_with(directory.join("definitions.yaml")));
         let (unicode, unicode_full) = prefs.get_speech_unicode_file();
@@ -65,5 +66,10 @@ fn regional_styles_are_not_listed_as_base_chinese_styles() -> Result<()> {
     let mut styles = find_files_in_dir_that_ends_with_shim(&directory.join("cn"), "_Rules.yaml");
     styles.sort();
     ensure!(styles == ["ClearSpeak_Rules.yaml", "SimpleSpeak_Rules.yaml"]);
+    // a trailing separator on the directory must list the same files as without it
+    let with_separator = std::path::PathBuf::from(format!("{}/", directory.join("cn").display()));
+    let mut styles_with_separator = find_files_in_dir_that_ends_with_shim(&with_separator, "_Rules.yaml");
+    styles_with_separator.sort();
+    ensure!(styles_with_separator == styles, "trailing separator changed the listing: {styles_with_separator:?}");
     return Ok(());
 }

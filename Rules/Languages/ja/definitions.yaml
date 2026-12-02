@@ -387,32 +387,191 @@
     "divergence", "del|gradient", "curl"
   }
 
-- NavigationParts: {
-    # These are the parts of a formula that can be navigated to
-    "large-op": "本体; 下限; 上限",
-    "mfrac": "分子; 分母",
-    "fraction": "分子; 分母",
-    "msqrt": "根",
-    "square-root": "根",
-    "mroot": "根; 根指数",
-    "root": "根; 根指数",
-    "msub": "本体; 下付き文字",
-    "sub": "本体; 下付き文字",
-    "logarithm-with-base": "底",
-    "indexed-by": "本体; 下付き文字",
-    "msup": "本体; 上付き文字",
-    "say-super": "本体; 上付き文字",
-    "skip-super": "本体; 上付き文字",
-    "power": "底; 指数",
-    "msubsup": "本体; 下付き文字; 上付き文字",
-    "munder": "本体; 下限",
-    "mover": "本体; 上限",
-    "munderover": "本体; 下限; 上限",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Japanese speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "中へ",
-    "out": "外へ",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "底",                                          # phrase(the 'base' of the power)
+    "numerator": !T "分子",
+    "denominator": !T "分母",
+    "root": !T "根",                                          # phrase(the cube 'root' of x)
+    "root index": !T "根指数",                                  # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "下付き文字",                                 # phrase(x with 'subscript' 2)
+    "superscript": !T "上付き文字",                               # phrase(x with 'superscript' 2)
+    "pre-subscript": !T "前置きの下付き文字",                         # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !T "前置きの上付き文字",                       # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "指数",
+    "lower limit": !T "下限",                                  # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "上限",                                  # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "下限",
+    "divisor": !t "わる数",
+    "result": !t "商",                                        # the result of a long division
+    "dividend": !t "わられる数",
+  }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "ズーム イン",
+    "ZoomOut": !T "ズーム アウト",
+    "ZoomInAll": !T "ズームインを最大にしました",
+    "ZoomOutAll": !T "ズームアウトを最大にしました",
+    "MoveNext": !T "右 に 移動",
+    "MovePrevious": !T "左 に 移動",
+    "MoveStart": !T "数式の先頭に移動",
+    "MoveEnd": !T "数式の末尾に移動",
+    "MoveLineStart": !T "ぎょうの先頭に移動",
+    "MoveLineEnd": !T "ぎょうの末尾に移動",
+    "MoveCellNext": !T "右に移動",                               # to the next cell in a table
+    "MoveCellPrevious": !T "左に移動",                           # to the previous cell in a table
+    "MoveCellUp": !T "上に移動",                                 # to the cell above in a table
+    "MoveCellDown": !T "下に移動",                               # to the cell below in a table
+    "ReadNext": !t "右 を 読み上げ",
+    "ReadPrevious": !T "左 を 読み上げ",
+    "ReadCurrent": !T "現在 を読み上げ",
+    "ReadCellCurrent": !T "現在のセルを読む",                        # in a table
+    "DescribeNext": !t "右 を 説明",
+    "DescribePrevious": !T "左 を 説明",
+    "DescribeCurrent": !T "現在 を説明",
+    "SetPlacemarker": !T "プレースホルダー {1} を 設定",                # {1} is the placeholder's number
+    "MoveToPlacemarker": !T "プレースホルダー {1} に 移動",
+    "ReadPlacemarker": !T "プレースホルダー {1} を 読み上げ",
+    "DescribePlacemarker": !T "プレースホルダー {1} を 説明",
+
+    "ZoomedInAll": !T "ズームインを最大にしました",                       # can't zoom in any more
+    "ZoomedOutAll": !T "ズームアウトを最大にしました",                     # can't zoom out any more
+    "ZoomedToFirstCharacter": !T "最初の文字までズームしました",
+    "ZoomedToCharacter": !T "文字までズームしました",
+    "ZoomedToColumn": !t "{1} までズームしました",                    # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "10 の {1} 乗の位 までズームしました",      # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "ズームイン を 元に戻す",
+    "UndoZoomOut": !T "ズームアウト を 元に戻す",
+    "UndoZoomInAll": !T "最大までのズームイン を 元に戻す",
+    "UndoZoomOutAll": !T "最大までのズームアウト を 元に戻す",
+    "UndoMovePrevious": !T "左に移動 を 元に戻す",
+    "UndoMoveNext": !T "右に移動 を 元に戻す",
+    "UndoNone": !T "前のコマンドはありません",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "{1} に入る",                                      # phrase('in' the denominator)
+    "in:intent": !T "{1} に入る",
+    "in:part": !T "部分 {1} に入る",
+    "in:row": !t "ぎょう {1} に入る",
+    "out": !T "{1} から出る",                                    # phrase('out of' the denominator)
+    "out:intent": !T "{1} から出る",
+    "out:part": !t "部分 {1} から出る",
+    "out:row": !t "ぎょう {1} から出る",
+    "start": !t "{1} の始め",                                   # phrase('start of' the denominator)
+    "start:intent": !t "{1} の始め",
+    "start:part": !t "部分 {1} の始め",
+    "start:row": !t "ぎょう {1} の始め",
+    "end": !T "{1} の終わり",                                    # phrase('end of' the denominator)
+    "end:intent": !T "{1} の終わり",
+    "end:part": !t "部分 {1} の終わり",
+    "end:row": !t "ぎょう {1} の終わり",
+    "start:equation": !t "式 {1} の始め",
+    "end:equation": !t "式 {1} の終わり",
+    "start:line": !t "ぎょう {1} の始め",
+    "end:line": !t "ぎょう {1} の終わり",
+    "start:case": !t "ケース {1} の始め",
+    "end:case": !t "ケース {1} の終わり",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !T "部分 {1} に入る",
+    "out:part": !t "部分 {1} から出る",
+    "start:part": !t "部分 {1} の始め",
+    "end:part": !t "部分 {1} の終わり",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "ぎょう {1} に入る",
+    "out:row": !t "ぎょう {1} から出る",
+    "start:row": !t "ぎょう {1} の始め",
+    "end:row": !t "ぎょう {1} の終わり",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "{1} に入る",
+    "out:intent": !T "{1} から出る",
+    "start:intent": !t "{1} の始め",
+    "end:intent": !T "{1} の終わり",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "右に移動できません",
+    "CannotMovePrevious": !T "左に移動できません",
+    "CannotReadNext": !t "右 を 読み上げ できません",
+    "CannotDescribeNext": !t "右 を 説明 できません",
+    "CannotReadPrevious": !t "左を読み上げ できません",
+    "CannotDescribePrevious": !t "左を説明 できません",
+    "CannotMoveCellNext": !T "右に移動できません",
+    "CannotMoveCellPrevious": !T "左に移動できません",
+    "CannotMoveCellUp": !t "上に移動できません",
+    "CannotMoveCellDown": !t "下に移動できません",
+    "StartOfMath": !T "数式の先頭",
+    "EndOfMath": !T "数式の末尾",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "ぎょう {1}",                                     # {1} is a number
+    "Row:equation": !t "式 {1}",                                  # a row of a system of equations
+    "Row:line": !t "ぎょう {1}",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !t "ケース {1}",                                    # a row of cases (a piecewise function)
+    "Column": !T "列 {1}",                                    # {1} is a number
+    "NotInTable": !T "表の中ではありません",
+    "NoNextRow": !T "次のぎょうはありません",
+    "NoPreviousRow": !T "前のぎょうはありません",
+    "NoNextColumn": !T "次の列はありません",
+    "NoPreviousColumn": !T "前の列はありません",
+    "MoveToNextRow": !T "次のぎょうに移動",
+    "MoveToPreviousRow": !T "前のぎょうに移動",
+    "MoveToNextColumn": !T "次の列に移動",
+    "MoveToPreviousColumn": !T "前の列に移動",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "{1}",                                 # phrase(the tens 'column')
+    "InPlaceColumn": !t "{1} に",                             # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !T "列 {1}",                            # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{2} の {1}",                         # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{2} の 消された {1}",          # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "消された {1}",
+    "CarryInColumn": !t "{2} の 繰り上がり {1}",
+    "CrossoutCarryInColumn": !t "{2} の 消して 繰り上がり {1}",
+    "NothingInColumn": !t "{1} は 空白",
+    "NoCarryInColumn": !t "{1} は 繰り上がりなし",
+    "CrossoutInColumn": !t "{1} の 消し線",                      # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "{1} は 消し線も繰り上がりもなし",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "列 {2} の {1}",                 # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "列 {2} の 消された {1}",
+    "CarryInColumnNumber": !t "列 {2} の 繰り上がり {1}",
+    "CrossoutCarryInColumnNumber": !t "列 {2} の 消して 繰り上がり {1}",
+    "Carry": !t "繰り上がり {1}",                                 # {1} is what is carried
+    "CrossoutCarry": !t "消して 繰り上がり {1}",
+    "NothingInColumnNumber": !t "列 {1} は 空白",                # {1} is a number
+    "Nothing": !t "空白",                                      # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "列 {1} は 繰り上がりなし",
+    "CrossoutInColumnNumber": !t "列 {1} の 消し線",
+    "NoCrossoutOrCarryInColumnNumber": !t "列 {1} は 消し線も繰り上がりもなし",
+    "EqualsLine": !t "イコール",                                 # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "わる数",                                     # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "商",                                        # the result of a long division
+    "Dividend": !t "わられる数",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "わる",                             # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "イコール",                              # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "拡張 モード",
+    "SimpleMode": !t "簡易 モード",
+    "CharacterMode": !T "文字 モード",
+    "SpeakAfterMove": !T "移動後に式を読み上げる",
+    "OverviewAfterMove": !T "移動後に式の概要を読み上げる",
+
+    # ------ Where am I -------
+    "Inside": !T "内側",                                       # phrase('inside' a big expression)
+    "InsideNothingMore": !T "これ以上内側はありません",
   }
 
 - KnownWords: {"Abel"}
@@ -702,3 +861,30 @@
 - NumbersLarge: ["", "千", "百万", "十億", "一兆", "千兆", "百京", "十垓", "一秭", "千秭", "百穣"]
 - NumbersOrdinalLarge: ["", "第千", "第百万", "第十億", "第一兆", "第千兆", "第百京", "第十垓", "第一秭", "第千秭", "第百穣"]
 - NumbersOrdinalPluralLarge: ["", "第千", "第百万", "第十億", "第一兆", "第千兆", "第百京", "第十垓", "第一秭", "第千秭", "第百穣"]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "演算子の列",                                  # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "区切りの列",                                 # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "一の位",
+    "1": !t "十の位",
+    "2": !t "百の位",
+    "3": !t "千の位",
+    "4": !t "一万の位",
+    "5": !t "十万の位",
+    "6": !t "百万の位",
+    "7": !t "千万の位",
+    "8": !t "一億の位",
+    "9": !t "十億の位",
+    "-1": !t "小数点の列",                                        # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "小数第一位",
+    "-3": !t "小数第二位",
+    "-4": !t "小数第三位",
+    "-5": !t "小数第四位",
+    "-6": !t "小数第五位",
+    "-7": !t "小数第六位",
+    "-8": !t "小数第七位",
+    "-9": !t "小数第八位",
+    "-10": !t "小数第九位",
+    "-11": !t "小数第十位",
+  }
