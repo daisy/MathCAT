@@ -215,7 +215,8 @@ impl<'a> Lexer<'a> {
             self.push_frac_open(FracKind::Simple);
             return true;
         }
-        if self.eat("⠌") && !self.frac_stack.is_empty() {
+        // Check the stack first: outside a fraction, ⠌ is the negation prefix (`⠌⠨⠅` ≠).
+        if !self.frac_stack.is_empty() && self.eat("⠌") {
             self.mark_frac_line();
             self.tokens.push(Token::FracLine { bevelled: false });
             return true;
@@ -342,6 +343,15 @@ impl<'a> Lexer<'a> {
             return true;
         }
         // ASCII hyphen is omitted from the reverse YAML table; ⠤ is minus/hyphen.
+        // Leave longer ⠤… operators (`⠤⠬` ∓, `⠤⠐⠂` ∹) to try_symbol. `⠤⠤` stays two
+        // minus signs (`x − −y`), not a dash.
+        if self.rest.starts_with('⠤') &&
+            let Some((braille, _)) = crate::nemeth_symbols::match_nemeth_symbol(self.rest) &&
+            braille.chars().count() > 1 &&
+            !braille.starts_with("⠤⠤")
+        {
+            return false;
+        }
         if self.eat("⠤") {
             self.tokens.push(Token::Op("-".into()));
             return true;
@@ -641,6 +651,9 @@ impl<'a> Lexer<'a> {
             | Some(Token::RadicalIndex)
             | Some(Token::SqrtOpen) | Some(Token::EnlargedFence(_)) | Some(Token::TableRowSep)
             | Some(Token::Above) | Some(Token::Below) => true,
+            // `⠳⠆⠤⠖⠳` (|2−6|), `⠳⠭⠳⠆` (|x|2), `⠐⠮⠩⠴⠣⠂⠻⠒⠭` (∫₀¹3x): no numeric indicator
+            // after a vertical bar or the termination indicator.
+            Some(Token::VertBar) | Some(Token::ModEnd) => true,
             Some(Token::Op(s)) if !is_prime_op(s) => true,
             Some(Token::Baseline) => true,
             Some(Token::Space) => {
@@ -1982,6 +1995,45 @@ mod tests {
     fn unspaced_element_of_is_euro() {
         // ⠈⠑ with no blank on either side is € (the alternative print).
         assert_nemeth("⠭⠈⠑", &["<mi>x</mi>", "<mo>&#x20AC;</mo>"]);
+    }
+
+    #[test]
+    fn negated_equals_outside_fraction() {
+        // Issue #318: outside a fraction ⠌ is the negation prefix, so ⠌⠨⠅ is ≠ (not a lost ⠌ and =).
+        assert_nemeth("⠭⠀⠌⠨⠅⠀⠽", &["<mi>x</mi>", "<mo>&#x2260;</mo>", "<mi>y</mi>"]);
+    }
+
+    #[test]
+    fn negated_element_of_outside_fraction() {
+        // Issue #318: ⠌⠈⠑ is ∉ (the ⠌ was dropped, leaving € from ⠈⠑).
+        assert_nemeth("⠭⠀⠌⠈⠑⠀⠠⠎", &["<mi>x</mi>", "<mo>&#x2209;</mo>", "<mi>S</mi>"]);
+    }
+
+    #[test]
+    fn digit_after_vertical_bar() {
+        // Issue #318: |2−6| is ⠳⠆⠤⠖⠳; the 2 after the opening bar has no numeric indicator.
+        assert_nemeth("⠳⠆⠤⠖⠳", &["<mn>2</mn>", "<mn>6</mn>"]);
+        // |x|2: no numeric indicator after the closing bar either.
+        assert_nemeth("⠳⠭⠳⠆", &["<mi>x</mi>", "<mn>2</mn>"]);
+    }
+
+    #[test]
+    fn digit_after_termination_indicator() {
+        // Issue #318: ∫₀¹ 3x is ⠐⠮⠩⠴⠣⠂⠻⠒⠭; the 3 after ⠻ has no numeric indicator.
+        assert_nemeth("⠐⠮⠩⠴⠣⠂⠻⠒⠭", &["<munderover>", "<mn>3</mn>", "<mi>x</mi>"]);
+    }
+
+    #[test]
+    fn minus_or_plus_sign() {
+        // Issue #318: ⠤⠬ is ∓, not minus followed by plus.
+        assert_nemeth("⠭⠤⠬⠽", &["<mi>x</mi>", "<mo>&#x2213;</mo>", "<mi>y</mi>"]);
+    }
+
+    #[test]
+    fn double_minus_stays_two_minus_signs() {
+        // ⠤⠤ is also a dash in the symbol table, but in math it is two minus signs (x − −y).
+        let mml = Braille_to_MathML("⠭⠤⠤⠽", "Nemeth").unwrap();
+        assert_eq!(mml.matches("<mo>-</mo>").count(), 2, "got: {mml}");
     }
 
     #[test]
