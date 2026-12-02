@@ -357,3 +357,20 @@ fn elem_math_longdiv_navigation() -> Result<()> {
           "mover a la derecha; 2 en la columna de las centenas",
           "mover arriba; dividendo; 3"])
 }
+
+/// Sistema de ecuaciones: cada fila es una ecuación; los bordes dicen qué ecuación es (como en inglés)
+#[test]
+fn system_of_equations_row() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    assert_nav_sequence(expr,
+        &["ZoomIn", "ZoomIn", "ZoomIn", "MoveNext", "MoveNext", "ZoomOut", "MoveNext", "MoveNext", "MoveNext",
+          "ZoomOut", "MoveNext", "ZoomIn", "ZoomIn", "MovePrevious"],
+        &["acercar; ecuación 1; x menos 3 y, es igual a 5", "acercar; x menos 3 y", "acercar; x", "mover a la derecha; menos",
+          "mover a la derecha; 3 y", "alejar; x menos 3 y", "mover a la derecha; es igual a", "mover a la derecha; 5",
+          "no se puede mover a la derecha; fin de la ecuación 1", "alejar; ecuación 1; x menos 3 y, es igual a 5",
+          "mover a la derecha; ecuación 2; 2 x más y, es igual a 1", "acercar; 2 x más y", "acercar; 2 x",
+          "no se puede mover a la izquierda; inicio de la ecuación 2"])
+}
