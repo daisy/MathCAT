@@ -1297,9 +1297,20 @@ impl CanonicalizeContext {
 			}
 		}
 		else if element_name == "mmultiscripts" {
-			let has_prescripts = mathml.children().iter()
-					.any(|&child| name(as_element(child)) == "mprescripts");
-			if has_prescripts ^ (n_children.is_multiple_of(2)) {
+			let n_mprescripts = mathml.children().iter()
+					.filter(|&&child| name(as_element(child)) == "mprescripts")
+					.count();
+			if n_mprescripts > 1 {
+				bail!("{} has more than one mprescripts:\n{}", element_name, mml_to_string(mathml));
+			}
+			// expected: base, postscript pairs [, mprescripts, prescript pairs]; <none/> is the way to skip a script
+			let i_mprescripts = mathml.children().iter()
+					.position(|&child| name(as_element(child)) == "mprescripts")
+					.unwrap_or(n_children);
+			let n_postscripts = i_mprescripts.saturating_sub(1);
+			let n_prescripts = n_children.saturating_sub(i_mprescripts + 1);
+			if i_mprescripts == 0 ||	// no base
+			   !n_postscripts.is_multiple_of(2) || !n_prescripts.is_multiple_of(2) {
 				bail!("{} has the wrong number of children:\n{}", element_name, mml_to_string(mathml));
 			}
 		} else if element_name == "mlongdiv" {
@@ -2303,19 +2314,16 @@ impl CanonicalizeContext {
 		/// MathML core changed <none/> to <mrow/>. For now (since MathCAT has lots of "none" tests), <mrow/> => <mtext> => <none/>
 		/// (used https://chem.libretexts.org/Courses/Saint_Francis_University/CHEM_113%3A_Human_Chemistry_I_(Muino)/13%3A_Nuclear_Chemistry12/13.04%3A_Nuclear_Decay)
 		///
-		/// This does some dubious repairs when the structure is bad, but not sure what else to do
+		/// The scripts come in pairs and there is at most one mprescripts (checked in assure_mathml).
+		/// This also removes a trailing mprescripts (no prescripts follow it).
 		fn clean_mmultiscripts(mathml: Element) -> Option<Element> {
 			let mut mathml = mathml;
 			let children = mathml.children();
 			let n = children.len();
-			let i_mprescripts =
-				if let Some((i,_)) = children.iter().enumerate()
-					.find(|&(_,&el)| name(as_element(el)) == "mprescripts") { i } else { n };
-			let has_misplaced_mprescripts = i_mprescripts & 1 == 0;  // should be first, third, ... child
-			let mut has_proper_number_of_children = if i_mprescripts == n { n & 1 == 0} else { n & 1 != 0 }; // should be odd else even #
-			if has_misplaced_mprescripts || !has_proper_number_of_children || has_none_none_script_pair(&children) {
+			let has_trailing_mprescripts = name(as_element(children[n-1])) == "mprescripts";
+			if has_trailing_mprescripts || has_none_none_script_pair(&children) {
 				// need to reset the children
-				let mut new_children = Vec::with_capacity(n+2); // adjusting position of mprescripts might add two children
+				let mut new_children = Vec::with_capacity(n);
 				new_children.push(children[0]);
 				// drop none, none script pairs
 				let mut i = 1;
@@ -2323,14 +2331,9 @@ impl CanonicalizeContext {
 					let child = as_element(children[i]);
 					let child_name = name(child);
 					if child_name == "mprescripts" {
-						if has_misplaced_mprescripts {
-							let mtext = CanonicalizeContext::create_empty_element(&mathml.document());
-							new_children.push(ChildOfElement::Element(mtext));
-							has_proper_number_of_children = !has_proper_number_of_children;
-						}
 						new_children.push(children[i]);
 						i += 1;
-					} else if i+1 < n && child_name == "none" && name(as_element(children[i+1])) == "none" {
+					} else if child_name == "none" && name(as_element(children[i+1])) == "none" {
 						i += 2;		// found none, none pair
 					} else {
 						// copy pair
@@ -2339,7 +2342,10 @@ impl CanonicalizeContext {
 						i += 2;
 					}
 				}
-				if new_children.len() <= 2 {  // base only, or base and </mprescripts>
+				if let Some(&last) = new_children.last() && name(as_element(last)) == "mprescripts" {
+					new_children.pop();
+				}
+				if new_children.len() == 1 {  // only the base is left
 					mathml = as_element(new_children[0]);
 				} else {
 					mathml.replace_children(new_children);
@@ -9975,6 +9981,33 @@ mod canonicalize_tests {
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
+
+	#[test]
+    fn unpaired_scripts_in_mmultiscripts() -> Result<()> {
+        // a script without a partner (sub or super?) is rejected; <none/> is the way to skip one
+        let test_str = "<math><mmultiscripts><mi>C</mi><mi>k</mi><mprescripts/><mi>n</mi></mmultiscripts></math>";
+        let target_str = ""; // shouldn't get to the point of comparing because the input is illegal.
+        let err = are_strs_canonically_equal_result(test_str, target_str, &[])
+            .expect_err("mmultiscripts with unpaired scripts should be rejected");
+        assert!(
+            err.to_string().contains("mmultiscripts has the wrong number of children:"),
+            "unexpected error message: {err}"
+        );
+        return Ok(());
+	}
+
+	#[test]
+    fn duplicate_mprescripts_in_mmultiscripts() -> Result<()> {
+        let test_str = "<math><mmultiscripts><mi>C</mi><mi>k</mi><none/><mprescripts/><mprescripts/><mi>n</mi><none/></mmultiscripts></math>";
+        let target_str = ""; // shouldn't get to the point of comparing because the input is illegal.
+        let err = are_strs_canonically_equal_result(test_str, target_str, &[])
+            .expect_err("mmultiscripts with two mprescripts should be rejected");
+        assert!(
+            err.to_string().contains("mmultiscripts has more than one mprescripts:"),
+            "unexpected error message: {err}"
+        );
+        return Ok(());
+	}
 
 	#[test]
     fn tensor() -> Result<()> {
