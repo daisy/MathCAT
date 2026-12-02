@@ -217,7 +217,7 @@ fn list_num_ind_11_a_7() -> Result<()> {
 #[test]
 fn list_num_ind_11_c_1() -> Result<()> {
     // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mi>&#x3D6;</mi><mo>=</mo><mn>3.14159</mn><mo>&#xA0;</mo><mtext>&#x2806;</mtext><mtext>&#x2816;</mtext><mtext>&#x2822;</mtext><mtext>&#x2812;</mtext><mtext>&#x2822;</mtext><mo>&#xA0;</mo><mo>&#x2026;</mo></mrow></math>";
+    let expr = "<math><mrow><mi>&#x3C0;</mi><mo>=</mo><mn>3.14159</mn><mo>&#xA0;</mo><mtext>&#x2806;</mtext><mtext>&#x2816;</mtext><mtext>&#x2822;</mtext><mtext>&#x2812;</mtext><mtext>&#x2822;</mtext><mo>&#xA0;</mo><mo>&#x2026;</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠨⠏⠀⠨⠅⠀⠼⠒⠨⠂⠲⠂⠢⠔⠀⠆⠖⠢⠒⠢⠀⠄⠄⠄")?;
     Ok(())
 }

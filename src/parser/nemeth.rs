@@ -243,11 +243,10 @@ impl<'a> Lexer<'a> {
             return true;
         }
         if self.eat("⠣") {
-            if self.last_is_atom_like() ||
-                matches!(
-                    self.tokens.last(),
-                    Some(Token::Baseline | Token::Above)
-                )
+            // A modified expression starts with the multipurpose indicator ⠐ (`⠐⠭⠣⠱⠻`).
+            // Without one, `⠣…⠜` after an item is a radical index (`⠼⠢⠣⠒⠜⠖⠲⠻` is 5∛64).
+            if matches!(self.tokens.last(), Some(Token::Baseline | Token::Above)) ||
+                (self.last_is_atom_like() && (self.in_modified_expression() || !self.radical_ahead()))
             {
                 self.tokens.push(Token::Above);
             } else {
@@ -437,6 +436,42 @@ impl<'a> Lexer<'a> {
             return Some(true);
         }
         None
+    }
+
+    /// True when a multipurpose indicator ⠐ has opened a modified expression that is
+    /// still open: scanning back, a `Baseline` comes before any blank or ⠻.
+    fn in_modified_expression(&self) -> bool {
+        for token in self.tokens.iter().rev() {
+            match token {
+                Token::Baseline => return true,
+                Token::Space | Token::ModEnd => return false,
+                _ => {}
+            }
+        }
+        return false;
+    }
+
+    /// True when a radical sign ⠜ follows before the next blank, so the ⠣ just
+    /// eaten starts a radical index.
+    fn radical_ahead(&self) -> bool {
+        let word = self.rest.split(|c: char| c == '⠀' || c.is_whitespace()).next().unwrap_or("");
+        return word.contains('⠜');
+    }
+
+    /// True when more opening quotes (“) than closing quotes (”) have been read.
+    fn quote_is_open(&self) -> bool {
+        let mut depth = 0i32;
+        for token in &self.tokens {
+            if let Token::BrailleText(s) = token {
+                match s.as_str() {
+                    "“" => depth += 1,
+                    "”" => depth = (depth - 1).max(0), // an unmatched ” doesn't cancel a later “
+
+                    _ => {}
+                }
+            }
+        }
+        return depth > 0;
     }
 
     fn last_is_atom_like(&self) -> bool {
@@ -686,7 +721,18 @@ impl<'a> Lexer<'a> {
                 crate::nemeth_symbols::space_sensitive_relation(&braille).is_some() ||
                     !should_leave_for_lexer(&braille, self.rest)
             });
-            if let Some(print) = print {
+            if let Some(mut print) = print {
+            // ⠸⠴ is ∅, and also the closing quote with the punctuation indicator. It closes
+            // a quote only right after an item, and then only when a quote is open or a blank
+            // (or the end) follows. `⠸⠴` in `A = ∅` follows a blank; in `A∪∅` it follows an
+            // operator.
+            if braille == "⠸⠴" {
+                let after = self.rest[braille.len()..].chars().next();
+                let closes_quote = self.last_is_atom_like() &&
+                    !matches!(self.tokens.last(), Some(Token::Op(_))) &&
+                    (self.quote_is_open() || after.is_none_or(|c| c == '⠀' || c.is_whitespace()));
+                print = if closes_quote { "”" } else { "∅" }.to_string();
+            }
             // Don't steal ⠐ alone if YAML mapped a space/empty; require non-empty print.
             if braille == "⠐" {
                 // Fall through to baseline unless YAML has a 1-cell ⠐ operator.
@@ -2027,6 +2073,39 @@ mod tests {
     fn minus_or_plus_sign() {
         // Issue #318: ⠤⠬ is ∓, not minus followed by plus.
         assert_nemeth("⠭⠤⠬⠽", &["<mi>x</mi>", "<mo>&#x2213;</mo>", "<mi>y</mi>"]);
+    }
+
+    #[test]
+    fn root_index_after_number() {
+        // Issue #318: 5∛64 is ⠼⠢⠣⠒⠜⠖⠲⠻. With no ⠐ before the 5, ⠣ starts a radical index,
+        // not a "directly over" modifier on the 5.
+        assert_nemeth("⠼⠢⠣⠒⠜⠖⠲⠻", &["<mn>5</mn>", "<mroot>", "<mn>64</mn>", "<mn>3</mn>"]);
+        let mml = Braille_to_MathML("⠼⠢⠣⠒⠜⠖⠲⠻", "Nemeth").unwrap();
+        assert!(!mml.contains("<mover>"), "got: {mml}");
+    }
+
+    #[test]
+    fn modifier_over_still_works() {
+        // With the multipurpose indicator ⠐ first, ⠣ is "directly over" (x with → above).
+        assert_nemeth("⠐⠭⠣⠫⠕⠻", &["<mover>", "<mi>x</mi>", "<mo>&#x2192;</mo>"]);
+    }
+
+    #[test]
+    fn empty_set_after_spaced_equals() {
+        // Issue #318: in A = ∅ (⠠⠁⠀⠨⠅⠀⠸⠴), ⠸⠴ follows a blank, so it is ∅, not a closing quote.
+        assert_nemeth("⠠⠁⠀⠨⠅⠀⠸⠴", &["<mi>A</mi>", "<mo>=</mo>", "&#x2205;"]);
+    }
+
+    #[test]
+    fn empty_set_after_operator() {
+        // A ∪ ∅ (⠠⠁⠸⠬⠸⠴): ⠸⠴ after an operator is ∅.
+        assert_nemeth("⠠⠁⠸⠬⠸⠴", &["<mi>A</mi>", "&#x2205;"]);
+    }
+
+    #[test]
+    fn closing_quote_after_item() {
+        // ⠸⠴ right after an item and before a blank is the closing quote (”).
+        assert_nemeth("⠦⠭⠸⠴⠀⠭", &["&#x201D;"]);
     }
 
     #[test]
