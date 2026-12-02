@@ -107,7 +107,7 @@ fn si_derived_1() -> Result<()> {
         <mn>1</mn><mi intent=":unit">lx</mi><mo>,</mo><mn>2</mn><mi intent=":unit">lx</mi>
     </math>"#;
     test("hu", "SimpleSpeak", expr, 
-        "1 becquerel, vessző; 2 becquerel, vessző, 1 Coulomb, vessző, 2 Coulomb, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző, 1 farád, vessző, 2 farád, vessző, 1 gray, vessző, 2 gray, vessző, 1 henry, vessző, 2 henry, vessző, 1 hertz, vessző, 2 hertz, vessző, 1 joule, vessző, 2 joule, vessző, 1 katal, vessző, 2 katal, vessző, 1 lumen, vessző, 2 lumen, vessző, 1 lux, vessző, 2 lux")?;
+        "1 becquerel, vessző; 2 becquerel, vessző, 1 coulomb, vessző, 2 coulomb, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző, 1 farád, vessző, 2 farád, vessző, 1 gray, vessző, 2 gray, vessző, 1 henry, vessző, 2 henry, vessző, 1 hertz, vessző, 2 hertz, vessző, 1 joule, vessző, 2 joule, vessző, 1 katal, vessző, 2 katal, vessző, 1 lumen, vessző, 2 lumen, vessző, 1 lux, vessző, 2 lux")?;
                 return Ok(());
 
 }
@@ -130,7 +130,7 @@ fn si_derived_1_with_prefixes() -> Result<()> {
         <mn>1</mn><mi intent=":unit">p℃</mi><mo>,</mo><mn>2</mn><mi intent=":unit">n℃</mi>
     </math>"#;
     test("hu", "SimpleSpeak", expr, 
-        "1 quetta-becquerel, vessző; 2 ronna-becquerel, vessző; 1 yotta-Coulomb, vessző; 2 zetta-Coulomb, vessző; 1 exa-farád, vessző; 2 peta-farád, vessző; 1 tera-gray, vessző; 2 giga-gray, vessző; 1 mega-henry, vessző; 2 kiló-henry, vessző; 1 deka-hertz, vessző; 2 deci-hertz, vessző; 1 centi-joule, vessző; 2 milli-joule, vessző; 1 mikro-katal, vessző; 2 nano-katal, vessző; 1 pikó-lumen, vessző; 2 femto-lumen, vessző; 1 atto-lux, vessző; 2 zepto-lux, vessző; 1 milli-Celsius fok, vessző; 2 mikro-Celsius fok, vessző; 1 pikó-Celsius fok, vessző; 2 nano-Celsius fok")?;
+        "1 quetta-becquerel, vessző; 2 ronna-becquerel, vessző; 1 yotta-coulomb, vessző; 2 zetta-coulomb, vessző; 1 exa-farád, vessző; 2 peta-farád, vessző; 1 tera-gray, vessző; 2 giga-gray, vessző; 1 mega-henry, vessző; 2 kiló-henry, vessző; 1 deka-hertz, vessző; 2 deci-hertz, vessző; 1 centi-joule, vessző; 2 milli-joule, vessző; 1 mikro-katal, vessző; 2 nano-katal, vessző; 1 pikó-lumen, vessző; 2 femto-lumen, vessző; 1 atto-lux, vessző; 2 zepto-lux, vessző; 1 milli-Celsius fok, vessző; 2 mikro-Celsius fok, vessző; 1 pikó-Celsius fok, vessző; 2 nano-Celsius fok")?;
                 return Ok(());
 
 }
@@ -678,8 +678,8 @@ fn derived_unit_coulomb_base_expansion() -> Result<()> {
         <mo>&#xB7;</mo>
         <mi mathvariant="normal">A</mi>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "Coulomb egyenlő, másodperc szorozva amper")?;
-    test("hu", "ClearSpeak", expr, "Coulomb egyenlő, másodperc szorozva amper")?;
+    test("hu", "SimpleSpeak", expr, "coulomb egyenlő, másodperc szorozva amper")?;
+    test("hu", "ClearSpeak", expr, "coulomb egyenlő, másodperc szorozva amper")?;
     return Ok(());
 }
 
