@@ -74,11 +74,12 @@ pub fn unquote_string(str: &str) -> &str {
 /// If the preferences change (and hence the speech rules to use change), or if the rule file changes,
 ///   `intent_from_mathml` will detect that and (re)load the proper rules.
 ///
-/// A string is returned in call cases.
+/// A string is returned in all cases.
 /// If there is an error, the speech string will indicate an error.
 pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Element<'m>> {
     let intent_tree = intent_rules(&INTENT_RULES, doc, mathml, "")?;
     crate::infer_intent::mark_unit_containers(intent_tree);
+    crate::infer_intent::parse_equation_rows(intent_tree)?;
     doc.root().append_child(intent_tree);
     return Ok(intent_tree);
 }

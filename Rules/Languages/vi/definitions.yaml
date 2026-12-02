@@ -205,6 +205,12 @@
     "end:intent": !T "cuối {1}",
     "end:part": !t "cuối phần {1}",
     "end:row": !t "cuối dòng {1}",
+    "start:equation": !t "đầu phương trình {1}",
+    "end:equation": !t "cuối phương trình {1}",
+    "start:line": !t "đầu dòng {1}",
+    "end:line": !t "cuối dòng {1}",
+    "start:case": !t "đầu trường hợp {1}",
+    "end:case": !t "cuối trường hợp {1}",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !t "trong phần {1}",
     "out:part": !t "ra khỏi phần {1}",
@@ -237,6 +243,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "dòng {1}",                                    # {1} is a number
+    "Row:equation": !t "phương trình {1}",                       # a row of a system of equations
+    "Row:line": !t "dòng {1}",                                   # a row of lines (e.g., a derivation)
+    "Row:case": !t "trường hợp {1}",                             # a row of cases (a piecewise function)
     "Column": !T "cột {1}",                                  # {1} is a number
     "NotInTable": !T "không phải bảng",
     "NoNextRow": !T "không có dòng kế",

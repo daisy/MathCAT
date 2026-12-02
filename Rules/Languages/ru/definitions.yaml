@@ -262,6 +262,12 @@
     "out:row": !t "из строки {1}",
     "start:row": !t "начало строки {1}",
     "end:row": !t "конец строки {1}",
+    "start:equation": !t "начало уравнения {1}",
+    "end:equation": !t "конец уравнения {1}",
+    "start:line": !t "начало строки {1}",
+    "end:line": !t "конец строки {1}",
+    "start:case": !t "начало случая {1}",
+    "end:case": !t "конец случая {1}",
     "in:intent": !t "в {1}",
     "out:intent": !t "из {1}",
     "start:intent": !t "начало {1}",
@@ -283,6 +289,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !t "строка {1}",
+    "Row:equation": !t "уравнение {1}",                          # a row of a system of equations
+    "Row:line": !t "строка {1}",                                 # a row of lines (e.g., a derivation)
+    "Row:case": !t "случай {1}",                                 # a row of cases (a piecewise function)
     "Column": !t "столбец {1}",
     "NotInTable": !T "не в таблице",
     "NoNextRow": !T "нет следующей строки",

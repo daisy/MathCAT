@@ -432,6 +432,12 @@
     "end:intent": !T "末端位置在 {1}",
     "end:part": !t "末端位置在 第 {1} 部分",
     "end:row": !t "末端位置在 第 {1} 行",
+    "start:equation": !t "起始位置在 第 {1} 个方程",
+    "end:equation": !t "末端位置在 第 {1} 个方程",
+    "start:line": !t "起始位置在 第 {1} 行",
+    "end:line": !t "末端位置在 第 {1} 行",
+    "start:case": !t "起始位置在 第 {1} 个分支",
+    "end:case": !t "末端位置在 第 {1} 个分支",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !T "进入 第 {1} 部分",
     "out:part": !t "离开 第 {1} 部分",
@@ -464,6 +470,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "第 {1} 行",                                     # {1} is a number
+    "Row:equation": !t "第 {1} 个方程",                              # a row of a system of equations
+    "Row:line": !t "第 {1} 行",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !t "第 {1} 个分支",                                  # a row of cases (a piecewise function)
     "Column": !T "第 {1} 列",                                  # {1} is a number
     "NotInTable": !T "不在表格中",
     "NoNextRow": !T "没有下一行",

@@ -258,6 +258,12 @@
     "out:row": !t "aus Zeile {1}",
     "start:row": !t "Anfang von Zeile {1}",
     "end:row": !t "Ende von Zeile {1}",
+    "start:equation": !t "Anfang von Gleichung {1}",
+    "end:equation": !t "Ende von Gleichung {1}",
+    "start:line": !t "Anfang von Zeile {1}",
+    "end:line": !t "Ende von Zeile {1}",
+    "start:case": !t "Anfang von Fall {1}",
+    "end:case": !t "Ende von Fall {1}",
     # ... for a notation, {1} is the name of the intent such as 'absolute value'
     "in:intent": !T "in {1}",
     "out:intent": !T "aus {1}",
@@ -280,6 +286,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "Zeile {1}",                                   # {1} is a number
+    "Row:equation": !t "Gleichung {1}",                          # a row of a system of equations
+    "Row:line": !t "Zeile {1}",                                  # a row of lines (e.g., a derivation)
+    "Row:case": !t "Fall {1}",                                   # a row of cases (a piecewise function)
     "Column": !T "Spalte {1}",                               # {1} is a number
     "NotInTable": !T "nicht in der tabelle",
     "NoNextRow": !T "keine nächste Zeile",

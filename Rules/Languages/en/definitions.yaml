@@ -476,6 +476,12 @@
     "out:row": !t "out of row {1}",
     "start:row": !t "start of row {1}",
     "end:row": !t "end of row {1}",
+    "start:equation": !t "start of equation {1}",
+    "end:equation": !t "end of equation {1}",
+    "start:line": !t "start of line {1}",
+    "end:line": !t "end of line {1}",
+    "start:case": !t "start of case {1}",
+    "end:case": !t "end of case {1}",
     # ... for a notation, {1} is the name of the intent such as 'absolute value'
     "in:intent": !t "in {1}",
     "out:intent": !t "out of {1}",
@@ -498,6 +504,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !t "row {1}",                                           # {1} is a number
+    "Row:equation": !t "equation {1}",                           # a row of a system of equations
+    "Row:line": !t "line {1}",                                   # a row of lines (e.g., a derivation)
+    "Row:case": !t "case {1}",                                   # a row of cases (a piecewise function)
     "Column": !t "column {1}",                                     # {1} is a number
     "NotInTable": !t "not in table",
     "NoNextRow": !t "no next row",

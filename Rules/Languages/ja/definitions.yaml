@@ -476,6 +476,12 @@
     "end:intent": !T "{1} の終わり",
     "end:part": !t "部分 {1} の終わり",
     "end:row": !t "ぎょう {1} の終わり",
+    "start:equation": !t "式 {1} の始め",
+    "end:equation": !t "式 {1} の終わり",
+    "start:line": !t "ぎょう {1} の始め",
+    "end:line": !t "ぎょう {1} の終わり",
+    "start:case": !t "ケース {1} の始め",
+    "end:case": !t "ケース {1} の終わり",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !T "部分 {1} に入る",
     "out:part": !t "部分 {1} から出る",
@@ -508,6 +514,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "ぎょう {1}",                                     # {1} is a number
+    "Row:equation": !t "式 {1}",                                  # a row of a system of equations
+    "Row:line": !t "ぎょう {1}",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !t "ケース {1}",                                    # a row of cases (a piecewise function)
     "Column": !T "列 {1}",                                    # {1} is a number
     "NotInTable": !T "表の中ではありません",
     "NoNextRow": !T "次のぎょうはありません",

@@ -212,6 +212,12 @@
     "end:intent": !T "slut på {1}",
     "end:part": !t "slut på del {1}",
     "end:row": !t "slut på rad {1}",
+    "start:equation": !t "början av ekvation {1}",
+    "end:equation": !t "slut på ekvation {1}",
+    "start:line": !t "början av rad {1}",
+    "end:line": !t "slut på rad {1}",
+    "start:case": !t "början av fall {1}",
+    "end:case": !t "slut på fall {1}",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !T "i del {1}",
     "out:part": !t "ut ur del {1}",
@@ -244,6 +250,9 @@
 
     # ------ Tables and elementary math -------
     "Row": !T "rad {1}",                                     # {1} is a number
+    "Row:equation": !t "ekvation {1}",                           # a row of a system of equations
+    "Row:line": !t "rad {1}",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !t "fall {1}",                                   # a row of cases (a piecewise function)
     "Column": !T "kolumn {1}",                               # {1} is a number
     "NotInTable": !T "inte i tabell",
     "NoNextRow": !T "inga fler rader",
