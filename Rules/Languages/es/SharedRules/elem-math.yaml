@@ -1,5 +1,4 @@
 ---
-# Translated from English (en/SharedRules/elem-math.yaml). The 't:' translations need to be checked by a Spanish speaker.
 # Elementary math (mstack, mlongdiv, etc.) — converted from MathPlayer elementary-math-base.tdl + en/elementary-math.tdl
 #
 # Saying the column: use the phrases in definitions.yaml so that a translation can put the words in any order. For example,
@@ -19,14 +18,14 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "el decimal periódico"
+  - T: "el decimal periódico"
   - pause: 200
   - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
   - test:
       if: "$LineLength=1"
-      then: [t: "seguido del dígito periódico"]
-      else: [t: "seguido de los dígitos periódicos"]
+      then: [T: "seguido del dígito periódico"]
+      else: [T: "seguido de los dígitos periódicos"]
   - pause: 100
   - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -44,14 +43,14 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "el decimal periódico"
+  - T: "el decimal periódico"
   - pause: 200
   - x: "*[1]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
   - test:
       if: "$LineLength=1"
-      then: [t: "seguido del dígito periódico"]
-      else: [t: "seguido de los dígitos periódicos"]
+      then: [T: "seguido del dígito periódico"]
+      else: [T: "seguido de los dígitos periódicos"]
   - pause: 100
   - x: "*[1]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -69,11 +68,11 @@
   - NonRepeatEnd: "$DigitCount - $DotCount"
   replace:
   - bookmark: "@id"
-  - t: "el decimal periódico"
+  - T: "el decimal periódico"
   - pause: 200
   - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
-  - t: "seguido de los dígitos periódicos"
+  - T: "seguido de los dígitos periódicos"
   - pause: 100
   - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -92,23 +91,23 @@
       - bookmark: "@id"
       - test:
         - if: "@stackalign='center' or @data-stackalign='center'"
-          then: [t: "centrado"]
+          then: [T: "centrado"]
         - else_if: "@stackalign='left' or @data-stackalign='left'"
-          then: [t: "alineado a la izquierda"]
+          then: [T: "alineado a la izquierda"]
       - test:
         - if: "@data-operator='+'"
           then:
-          - t: "problema de suma"
+          - T: "ejercicio de suma"
           - pause: long
         - else_if: "@data-operator='-' or @data-operator='−'"
           then:
-          - t: "problema de resta"
+          - T: "ejercicio de resta"
           - pause: long
         - else_if: "@data-operator='×'"
           then:
-          - t: "problema de multiplicación"
+          - T: "ejercicio de multiplicación"
           - pause: long
-          else: [t: "filas de números"]
+          else: [T: "filas de números"]
       - insert:
           nodes: "*"
           replace:
@@ -144,8 +143,8 @@
   - bookmark: "@id"
   - test:
       if: "@data-operator=' ' or not(@data-operator)"
-      then: [t: "fin de los números"]
-      else: [t: "fin del problema"]
+      then: [T: "fin de los números"]
+      else: [T: "fin del ejercicio"]
   - pause: 200
 
 # --- mlongdiv ---
@@ -155,17 +154,17 @@
   match: "count(*)=3"
   replace:
   - bookmark: "@id"
-  - t: "problema de división larga"
+  - T: "ejercicio de división"
   - x: "*[3]"
-  - t: "dividido por"
+  - T: "dividido por"
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "es igual a"]
+      then: [T: "es igual a"]
   - x: "*[2]"
   - pause: 100
   - bookmark: "@id"
-  - t: "fin de la división larga"
+  - T: "fin de la división"
   - pause: 200
 
 - name: mlongdiv-full
@@ -177,20 +176,20 @@
   - test:
       if: "count(*) <= 10"
       then:
-      - t: "problema de división larga"
+      - T: "ejercicio de división"
       - pause: 100
   - x: "*[3]"
   - pause: 100
-  - t: "dividido por"
+  - T: "dividido por"
   - x: "*[1]"
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "es igual a"]
+      then: [T: "es igual a"]
   - pause: 100
   - x: "*[2]"
   - pause: 600
-  - t: "estos son los pasos"
+  - T: "procedimiento"
   - pause: 300
   - with:
       # the steps are explained when reading the whole long division, but not when navigating to one of its rows (it is spoken like an mstack row)
@@ -198,7 +197,7 @@
       replace: [x: "*[position()>3]"]
   - bookmark: "@id"
   - pause: 200
-  - t: "fin de la división larga"
+  - T: "fin de la división"
   - pause: 200
 
 - name: msgroup-normalized-away
@@ -262,12 +261,15 @@
   replace:
   - bookmark: "@id"
   - test:
-    - if: ".='.' and $DecPt='.'"
-      then: [t: "punto"]
-    - else_if: ".=',' and $DecPt=','"
-      then: [t: "coma"]
+    # el separador decimal se dice como lo elige el usuario (DecimalSeparators)
+    - if: "(.='.' and $DecPt='.') or (.=',' and $DecPt=',')"
+      then:
+      - test:
+          if: "$DecimalSeparators=','"
+          then: [T: "coma"]
+          else: [T: "punto"]
     - else_if: ".=' '"
-      then: [t: "espacio"]
+      then: [T: "espacio"]
     - else: [x: "translate(., $BlockSeparators, '')"]
 
 - name: elem-math-mn-in-mscarries
@@ -278,8 +280,8 @@
   replace:
   - test:
     - if: "$Crossout"
-      then: [t: "tachado y llevada"]
-      else: [t: "llevada"]
+      then: [T: "tachado y reserva"]
+      else: [T: "reserva"]
   - x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
@@ -314,7 +316,7 @@
                   IfThenElse(contains($ResultText, '.'), string-length(substring-before($ResultText, '.')) + 1 - $RowPos - 1, string-length($ResultText) - $RowPos))"
   replace:
   - x: "../*[1]"
-  - t: "por"
+  - T: "por"
   - pause: 100
   - x: "substring($ResultText, $DigitPos, 1)"
   - test:
@@ -324,7 +326,7 @@
           if: "ancestor::*[@data-not-place-value]"
           then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
           else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
-  - t: "es igual a"
+  - T: "es igual a"
   - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
     - if: "ancestor::*[@data-not-place-value]"
@@ -346,7 +348,7 @@
       then:
       - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($PrevRowPos)"}]}
   - pause: 100
-  - t: "menos"
+  - T: "menos"
   - pause: 100
   - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
@@ -380,7 +382,7 @@
       if: "$HasMore"
       then:
       - pause: 1000
-      - t: "siguiente paso:"
+      - T: "siguiente paso:"
 
 - name: msrow-longdiv-dividend
   tag: msrow
@@ -397,7 +399,7 @@
   tag: msline
   match: "$IsReadingLongDivSteps and parent::*[self::m:mlongdiv]"
   replace:
-  - t: "es igual a"
+  - T: "es igual a"
 
 # --- msrow / msline (general) ---
 
@@ -432,7 +434,7 @@
     - if: "not(following-sibling::*) and preceding-sibling::*[1][self::m:msrow][*[self::m:none]]"
       then: [pause: long]
     - else: [pause: 200]
-  - t: "es igual a"
+  - T: "es igual a"
   - test:
       if: "following-sibling::*[1][self::m:mscarries]"
       then: [pause: 200]
@@ -448,19 +450,19 @@
   - test:
     - if: "$RowPos > 0"
       then:
-      - t: "línea desplazada a la izquierda"
+      - T: "línea desplazada a la izquierda"
       - x: "$RowPos"
       - test:
           if: "$RowPos=1"
-          then: [t: "dígito"]
-          else: [t: "dígitos"]
+          then: [T: "dígito"]
+          else: [T: "dígitos"]
     - else:
-      - t: "línea desplazada a la derecha"
+      - T: "línea desplazada a la derecha"
       - x: "-$RowPos"
       - test:
           if: "-$RowPos=1"
-          then: [t: "dígito"]
-          else: [t: "dígitos"]
+          then: [T: "dígito"]
+          else: [T: "dígitos"]
   - pause: 100
 
 # --- carries ---
@@ -484,7 +486,7 @@
   tag: menclose
   match: "parent::*[self::m:mscarries] and m:mn"
   replace:
-  - t: "llevada"
+  - T: "reserva"
   - x: "m:mn"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
@@ -503,7 +505,7 @@
   - "parent::*[self::m:mscarries] and not(@data-changed='added') and"
   - "following-sibling::* and ../@crossout and ../@crossout!='none'"
   replace:
-  - t: "tachado"
+  - T: "tachado"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
       then:
@@ -535,7 +537,7 @@
   - test:
       if: "$Crossout"
       then:
-      - t: "tachado"
+      - T: "tachado"
       - test:
           if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
           then:
@@ -557,8 +559,8 @@
   - bookmark: "@id"
   - test:
     - if: "$Crossout"
-      then: [t: "tachado y llevada"]
-      else: [t: "llevada"]
+      then: [T: "tachado y reserva"]
+      else: [T: "reserva"]
   - x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')"
   - test:
       if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
@@ -580,7 +582,7 @@
   - test:
       if: "$Crossout"
       then:
-      - t: "tachado"
+      - T: "tachado"
       - test:
           if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and ../@data-digit-col)"
           then:
@@ -596,8 +598,8 @@
   - bookmark: "@id"
   - test:
     - if: "IfThenElse(boolean(@crossout), @crossout!='none', boolean(../@crossout) and ../@crossout!='none')"
-      then: [t: "tachado y llevada"]
-      else: [t: "llevada"]
+      then: [T: "tachado y reserva"]
+      else: [T: "reserva"]
   - x: "*"
 
 # A row of carries. The pause after it is long:
@@ -621,7 +623,7 @@
       # "next row" separates two rows of carries when the problem is read; it isn't said when navigation speaks just this row
       - test:
           if: "$IsMultiplication and string(@id) != $NavNodeId"
-          then: [t: "siguiente fila"]
+          then: [T: "fila siguiente"]
       - pause: long
     - else_if: "@data-elem-carry-terminator='mscarry'"
       then: [pause: 200]
@@ -639,16 +641,20 @@
   - DecimalPoint: "parent::m:msrow/@data-decimalpoint"
   replace:
   - bookmark: "@id"
-  # a digit can be crossed out by the carry above it (data-crossout)
-  - test:
-      if: "@data-crossout"
-      then: [t: "tachado"]
   # a cell is one character: a digit, the decimal point, or a block separator (e.g., the comma in 2,327)
   - test:
     - if: ". = $DecimalPoint"
-      then: [x: "string(.)"]
+      then:
+      - test:
+          if: "$DecimalSeparators=','"
+          then: [T: "coma"]
+          else: [T: "punto"]
     - else_if: ". = ','"
-      then: [t: "coma"]
+      then: [T: "coma"]
     - else_if: ". = '.'"
-      then: [t: "punto"]
+      then: [T: "punto"]
       else: [x: "string(.)"]
+  # a digit can be crossed out by the carry above it (data-crossout); en español se dice después: "5 tachado"
+  - test:
+      if: "@data-crossout"
+      then: [T: "tachado"]
