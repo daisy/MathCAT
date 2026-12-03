@@ -133,8 +133,8 @@ fn gradient() -> Result<()> {
 
 /// These four reach the generic function-application rule through the
 /// function= entries in definitions.yaml, so they take オブ like any other
-/// function. SharedRules/calculus.yaml also names them, but neither ja nor en
-/// includes that file today, so it is not the path under test here.
+/// function. ja's SharedRules/calculus.yaml also names them, but ja does not
+/// include that file today, so it is not the path under test here.
 #[test]
 fn vector_calculus_operators() -> Result<()> {
     for (intent, expected) in [

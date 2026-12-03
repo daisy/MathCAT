@@ -7124,26 +7124,47 @@ mod canonicalize_tests {
         are_strs_canonically_equal_result(target_str, target_str, &[])
     }
 
+    /// Sets a preference and restores the previous value when dropped, including on panic.
+    struct RestorePreference {
+        name: &'static str,
+        previous: String,
+    }
+
+    impl RestorePreference {
+        fn set(name: &'static str, value: &str) -> Result<Self> {
+            let previous = crate::interface::get_preference(name)?;
+            crate::interface::set_preference(name, value)?;
+            return Ok(RestorePreference { name, previous });
+        }
+    }
+
+    impl Drop for RestorePreference {
+        fn drop(&mut self) {
+            let _ = crate::interface::set_preference(self.name, &self.previous);
+            return;
+        }
+    }
+
     #[test]
     fn mstyle_split_function_preserves_content() -> Result<()> {
         // A style wrapper must preserve a split function name when its mi children merge.
         crate::interface::set_rules_dir(abs_rules_dir_path())?;
-        crate::interface::set_preference("Language", "ru")?;
+        let _restore_language = RestorePreference::set("Language", "ru")?;
         let canonical = crate::interface::set_mathml("<math><mi>a</mi><mo>=</mo><mstyle mathvariant='normal'><mi>R</mi><mi>e</mi></mstyle><mspace width='0.28em'/><mi>z</mi><mo>,</mo><mi>b</mi><mo>=</mo><mstyle mathvariant='normal'><mi>I</mi><mi>m</mi></mstyle><mspace width='0.28em'/><mi>z</mi></math>")?;
         assert!(canonical.contains(">Re</mi>"), "{canonical}");
         assert!(canonical.contains(">Im</mi>"), "{canonical}");
-        Ok(())
+        return Ok(());
     }
 
     #[test]
     fn mpadded_split_function_preserves_content() -> Result<()> {
         // mpadded follows the same wrapper cleanup path; chemistry rollback must keep both names.
         crate::interface::set_rules_dir(abs_rules_dir_path())?;
-        crate::interface::set_preference("Language", "ru")?;
+        let _restore_language = RestorePreference::set("Language", "ru")?;
         let canonical = crate::interface::set_mathml("<math><mi>a</mi><mo>=</mo><mpadded><mi>R</mi><mi>e</mi></mpadded><mi>z</mi><mo>,</mo><mi>b</mi><mo>=</mo><mpadded><mi>I</mi><mi>m</mi></mpadded><mi>z</mi></math>")?;
         assert!(canonical.contains(">Re</mi>"), "{canonical}");
         assert!(canonical.contains(">Im</mi>"), "{canonical}");
-        Ok(())
+        return Ok(());
     }
 
 	#[test]

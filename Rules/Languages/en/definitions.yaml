@@ -123,10 +123,10 @@
 
 
     ### Calculus
-    # Speech rules defined elsewhere: SharedRules/general.yaml (definite-integral-intent, derivative-intent).
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (definite-integral-intent, derivative-intent).
     # "definite-integral":"function=integral over || function=integral from; to",
     # "derivative":"function=the derivative; with respect to",
-    # The active prefix mapping for partial-derivative is in Other below.
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (partial-derivative).
     # "partial-derivative":"function=partial",
 
     "limit": "prefix=limit as|the limit as",
@@ -279,7 +279,6 @@
     "measured-angle": "prefix=measured angle",
     "not": "prefix=not",
     "number-of": "prefix=number of",
-    "partial-derivative": "prefix=partial",
     "right-angle": "prefix=right angle",
     "square-root-of": "prefix=square root of",
     "there-does-not-exist": "prefix=there does not exist",
