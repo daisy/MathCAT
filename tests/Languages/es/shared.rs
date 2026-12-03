@@ -922,3 +922,20 @@ fn calculus_derivatives() -> Result<()> {
     test_prefs("es", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez")?;
     return Ok(());
 }
+
+/// Intents de W3C (#938): definite-integral, blank, operadores invisibles y decimal periódico de un argumento
+#[test]
+fn w3c_general_intents() -> Result<()> {
+    let cases = [
+        ("<math><mrow intent='definite-integral($a,$b)'><mi arg='a'>a</mi><mi arg='b'>b</mi></mrow></math>", "la integral desde a hasta b"),
+        ("<math><mrow intent='definite-integral($d)'><mi arg='d'>D</mi></mrow></math>", "la integral sobre mayúscula d"),
+        ("<math><mi intent='blank'>_</mi><mo>+</mo><mn>2</mn></math>", "espacio en blanco más 2"),
+        ("<math><mrow intent='invisible-times($a,$b)'><mi arg='a'>a</mi><mi arg='b'>b</mi></mrow></math>", "a b"),
+        ("<math><mrow intent='repeating-decimal($p)'><mn arg='p'>142857</mn></mrow></math>", "decimal periódico 1 4 2 8 5 7"),
+        ("<math><mn>0,</mn><mover intent='repeating-decimal($p)'><mn arg='p'>3</mn><mo>¯</mo></mover></math>", "0, con período 3"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+    }
+    return Ok(());
+}

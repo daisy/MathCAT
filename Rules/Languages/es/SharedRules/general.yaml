@@ -8,6 +8,21 @@
   replace:
   - t: ""
 
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", T: "espacio en blanco"]      # phrase(2 más 'espacio en blanco' es igual a 5)
+
+# El operador invisible no se dice; se leen sus operandos (también una hoja sola).
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [T: ""]
+
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
 
 # Hora y fecha con intent (":time", ":date"): MathCAT las dice en palabras para que el texto,
@@ -357,13 +372,21 @@
   - T: "de"      # phrase(la suma 'de' a sub i)
   - x: "*[2]"
 
+# W3C da solo el período; los intents que infiere MathCAT traen además la parte que no se repite.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - x: "*[1]"
-  - T: "con período"      # phrase(0,1 'con período' 6)
-  - spell: "*[2]"
+  - test:
+    - if: "count(*)=2"
+      then: [x: "*[1]", T: "con período"]      # phrase(0,1 'con período' 6)
+    # una raya anotada puede dejar la parte decimal en la fila de alrededor
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "con período"]      # phrase(0,1 'con período' 6)
+      else: [T: "decimal periódico"]      # phrase('decimal periódico' 3)
+  - spell: "*[last()]"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
