@@ -881,3 +881,44 @@ fn time_and_date() -> Result<()> {
     }
     return Ok(());
 }
+
+/// Cálculo (#938): Leibniz, forma de operador, primas y partial-derivative con intent
+#[test]
+fn calculus_derivatives() -> Result<()> {
+    let cases = [
+        ("<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>", "la derivada de y respecto de x", "la derivada de y respecto de x"),
+        ("<math><msup><mi>f</mi><mo>&#x2033;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>", "f segunda, de x", "f segunda, de x"),
+        ("<math><msup><mi>f</mi><mo>&#x2032;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>", "f prima, de x", "f prima, de x"),
+        ("<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>", "la derivada de y respecto de x", "la derivada de y respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>", "la derivada parcial de f respecto de x", "la derivada parcial de f respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,4)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>4</mn></mrow></math>", "la derivada parcial cuarta de f respecto de x", "la derivada parcial cuarta de f respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>", "la derivada parcial segunda de f respecto de x", "la derivada parcial segunda de f respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>", "la derivada parcial de orden n de f respecto de x", "la derivada parcial de orden n de f respecto de x"),
+        ("<math><mfrac><mrow><mi>d</mi><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>", "la derivada de seno x respecto de x", "la derivada de seno de x respecto de x"),
+        ("<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>", "la derivada de seno x respecto de x", "la derivada de seno de x respecto de x"),
+        ("<math><mfrac><msup><mi>d</mi><mn>3</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac><mi>y</mi></math>", "la derivada tercera de y respecto de x", "la derivada tercera de y respecto de x"),
+        ("<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>", "la derivada segunda de y respecto de x", "la derivada segunda de y respecto de x"),
+        ("<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>", "la derivada enésima de y respecto de x", "la derivada enésima de y respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mn>3</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>", "la derivada tercera de y respecto de x", "la derivada tercera de y respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>", "la derivada segunda de y respecto de x", "la derivada segunda de y respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>", "la derivada enésima de y respecto de x", "la derivada enésima de y respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>", "la derivada parcial cuarta de f respecto de x 3 veces y respecto de y una vez", "la derivada parcial cuarta de f respecto de x 3 veces y respecto de y una vez"),
+        ("<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>", "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez", "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez"),
+        ("<math><mrow intent='partial-derivative($f,$x,$n,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi><mi arg='y'>y</mi><mn>1</mn></mrow></math>", "la derivada parcial de orden n más 1 de f respecto de x n veces y respecto de y una vez", "la derivada parcial de orden n más 1 de f respecto de x n veces y respecto de y una vez"),
+        ("<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>", "la derivada parcial de orden m más n de f respecto de x m veces y respecto de y n veces", "la derivada parcial de orden m más n de f respecto de x m veces y respecto de y n veces"),
+        ("<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>", "la derivada segunda de seno x respecto de x", "la derivada segunda de seno de x respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>", "la derivada segunda de seno x respecto de x", "la derivada segunda de seno de x respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,2,$y,1,$z,3)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn><mi arg='z'>z</mi><mn>3</mn></mrow></math>", "la derivada parcial de orden 6 de f respecto de x dos veces y respecto de y una vez y respecto de z 3 veces", "la derivada parcial de orden 6 de f respecto de x dos veces y respecto de y una vez y respecto de z 3 veces"),
+    ];
+    for (expr, clearspeak, simplespeak) in cases {
+        test("es", "ClearSpeak", expr, clearspeak)?;
+        test("es", "SimpleSpeak", expr, simplespeak)?;
+    }
+    // en Terse, sin "la"
+    let expr = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "derivada de y respecto de x")?;
+    let expr = "<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "derivada parcial tercera de f respecto de x dos veces y respecto de y una vez")?;
+    test_prefs("es", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez")?;
+    return Ok(());
+}

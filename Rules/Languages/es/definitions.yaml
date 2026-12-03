@@ -288,7 +288,8 @@
     "measured-angle": "prefix=ángulo medido",
     "not": "prefix=no",
     "number-of": "prefix=número de",
-    "partial-derivative": "prefix=parcial",
+    # Reglas en SharedRules/calculus.yaml (partial-derivative).
+    # "partial-derivative": "prefix=parcial",
     "right-angle": "prefix=ángulo recto",
     "square-root-of": "prefix=raíz cuadrada de",
     "there-does-not-exist": "prefix=no existe",
