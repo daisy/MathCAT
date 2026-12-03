@@ -379,6 +379,31 @@
   - x: "*[2]"
   - pause: short
 
+- name: unit-product-no-times # audit-ignore
+  tag: mo
+  # Mértékegységek szorzatában (pl. kg·m·s⁻²) nem mondjuk ki a "szorozva" szót: "kilogramm méter ..."
+  match:
+  - "(.='·' or .='⋅') and"
+  - "preceding-sibling::*[1][BaseNode(.)[self::m:unit or contains(@data-intent-property, ':unit')]] and"
+  - "following-sibling::*[1][BaseNode(.)[self::m:unit or contains(@data-intent-property, ':unit')]]"
+  replace:
+  - T: ""
+
+- name: unit-squared-or-cubed # audit-ignore
+  tag: power
+  # hosszúság-mértékegységek négyzete/köbe: "négyzetméter", "négyzetkilométer", "köbméter" (nem "méter a négyzeten")
+  match:
+  - "*[2][self::m:mn][.='2' or .='3'] and"
+  - "BaseNode(*[1])[self::m:unit or contains(@data-intent-property, ':unit')] and"
+  - "BaseNode(*[1])[.='m' or .='km' or .='dm' or .='cm' or .='mm' or .='hm' or .='dam' or .='µm' or .='μm' or .='nm' or .='pm']"
+  replace:
+  - bookmark: "*[2]/@id"
+  - test:
+      if: "*[2][.=2]"
+      then: [T: "négyzet"]      # phrase(square 'metre')
+      else: [T: "köb"]      # phrase(cubic 'metre')
+  - x: "*[1]"
+
 - name: squared
   tag: power
   match: "*[2][self::m:mn][.='2'] and $ClearSpeak_Exponents = 'Auto'"
@@ -416,7 +441,9 @@
   replace:
   - x: "*[1]"
   - T: "a"      # phrase(2 raised 'to the' power 7)
-  - x: "*[2]"
+  - bookmark: "*[2]/@id"
+  - T: "mínusz"      # phrase(minus 4 is a 'negative' number); a kitevő sorszámnévvel: "a mínusz második hatványon"
+  - x: "ToOrdinal(*[2]/*[1])"
   - T: "hatványon"
 
 - name: simple-var # audit-ignore
