@@ -1932,7 +1932,7 @@ impl CanonicalizeContext {
 
 				// could have deleted children so only one child remains -- need to lift it
 				if element_name == "mrow" && children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
-					CanonicalizeContext::lift_single_child(mathml, as_element(children[0]));
+					return CanonicalizeContext::lift_single_child(mathml, as_element(children[0]));
 					return Some(mathml);		// child has already been cleaned, so we can return
 				}
 
