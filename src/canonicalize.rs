@@ -1418,6 +1418,11 @@ impl CanonicalizeContext {
 
 	/// "lift" the child up into the mrow so all the links (e.g., siblings) are correct
 	fn lift_single_child<'a>(mrow: Element<'a>, child: Element<'a>) -> Element<'a> {
+		// The synthesized wrapper can disappear, but its original token must
+		// not inherit a marker that chemistry cleanup uses to delete added leaves.
+		if is_leaf(child) && mrow.attribute_value(CHANGED_ATTR).as_deref() == Some(ADDED_ATTR_VALUE) {
+			mrow.remove_attribute(CHANGED_ATTR);
+		}
 		mrow.replace_children(child.children());
 		set_mathml_name(mrow, as_str!(name(child)));
 		return add_attrs(mrow, &child.attributes());
@@ -7117,6 +7122,49 @@ mod canonicalize_tests {
     fn canonical_same() -> Result<()> {
         let target_str = "<math><mrow><mo>-</mo><mi>a</mi></mrow></math>";
         are_strs_canonically_equal_result(target_str, target_str, &[])
+    }
+
+    /// Sets a preference and restores the previous value when dropped, including on panic.
+    struct RestorePreference {
+        name: &'static str,
+        previous: String,
+    }
+
+    impl RestorePreference {
+        fn set(name: &'static str, value: &str) -> Result<Self> {
+            let previous = crate::interface::get_preference(name)?;
+            crate::interface::set_preference(name, value)?;
+            return Ok(RestorePreference { name, previous });
+        }
+    }
+
+    impl Drop for RestorePreference {
+        fn drop(&mut self) {
+            let _ = crate::interface::set_preference(self.name, &self.previous);
+            return;
+        }
+    }
+
+    #[test]
+    fn mstyle_split_function_preserves_content() -> Result<()> {
+        // A style wrapper must preserve a split function name when its mi children merge.
+        crate::interface::set_rules_dir(abs_rules_dir_path())?;
+        let _restore_language = RestorePreference::set("Language", "ru")?;
+        let canonical = crate::interface::set_mathml("<math><mi>a</mi><mo>=</mo><mstyle mathvariant='normal'><mi>R</mi><mi>e</mi></mstyle><mspace width='0.28em'/><mi>z</mi><mo>,</mo><mi>b</mi><mo>=</mo><mstyle mathvariant='normal'><mi>I</mi><mi>m</mi></mstyle><mspace width='0.28em'/><mi>z</mi></math>")?;
+        assert!(canonical.contains(">Re</mi>"), "{canonical}");
+        assert!(canonical.contains(">Im</mi>"), "{canonical}");
+        return Ok(());
+    }
+
+    #[test]
+    fn mpadded_split_function_preserves_content() -> Result<()> {
+        // mpadded follows the same wrapper cleanup path; chemistry rollback must keep both names.
+        crate::interface::set_rules_dir(abs_rules_dir_path())?;
+        let _restore_language = RestorePreference::set("Language", "ru")?;
+        let canonical = crate::interface::set_mathml("<math><mi>a</mi><mo>=</mo><mpadded><mi>R</mi><mi>e</mi></mpadded><mi>z</mi><mo>,</mo><mi>b</mi><mo>=</mo><mpadded><mi>I</mi><mi>m</mi></mpadded><mi>z</mi></math>")?;
+        assert!(canonical.contains(">Re</mi>"), "{canonical}");
+        assert!(canonical.contains(">Im</mi>"), "{canonical}");
+        return Ok(());
     }
 
 	#[test]

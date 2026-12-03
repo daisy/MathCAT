@@ -6,9 +6,11 @@
 //! * `IsNode(node, kind)`:  returns true if the node matches the "kind".
 //!   Valid values are "leaf", "2D", "simple", "common_fraction", "trig_name".
 //! * `ToOrdinal(number, fractional, plural)`: converts the number to an ordinal (e.g, third)
-//!   * `number` -- the number to translate
+//!   * `number` -- the number to translate, as a node or a numeric expression such as `sum(...)`
 //!   * `fractional` -- true if this is a fractional ordinal (e.g, "half")
 //!   * `plural` -- true if answer should be plural
+//! * `ToCardinal(number)`: converts the number to a cardinal word (e.g, three), for 0 to 999
+//!   * `number` -- the number to translate, as a node or a numeric expression. Other values are returned unchanged.
 //! * `ToCommonFraction(mfrac)` -- converts the fraction to an ordinal version (e.g, 2 thirds)
 //! * `IsLargeOp(node)` -- returns true if the node is a large operator (e.g, integral or sum)
 //! * `IsBracketed(node, left, right, requires_comma)` -- returns true if the first/last element in the mrow match `left`/`right`.
@@ -393,6 +395,15 @@ impl ToOrdinal {
         });
     }
 
+    /// Ordinal words for a computed number, such as the XPath `sum()` of several orders.
+    fn from_number(number: f64, fractional: bool, plural: bool) -> String {
+        if number.is_finite() && number >= 0.0 && number.fract() == 0.0 && number <= u64::MAX as f64 {
+            let text = format!("{}", number as u64);
+            return ToOrdinal::convert(&text, fractional, plural).unwrap_or(text);
+        }
+        return number.to_string();
+    }
+
     /**
      * Translates a number of up to twelve digits into a string representation.
      *   number -- the number to translate
@@ -580,6 +591,65 @@ impl ToOrdinal {
     }
 }
 
+struct ToCardinal;
+impl ToCardinal {
+    /// Cardinal words for a plain integer from 0 to 999 (e.g, "three", "twenty five").
+    /// Anything else (larger numbers, decimals, non-digits) is returned unchanged.
+    fn convert(number: &str) -> String {
+        if number.is_empty() || number.len() > 3 || !number.bytes().all(|byte| byte.is_ascii_digit()) {
+            return number.to_string();
+        }
+        return SPEECH_DEFINITIONS.with(|definitions| {
+            let definitions = definitions.borrow();
+            let words = [
+                definitions.get_vec("NumbersHundreds")?,
+                definitions.get_vec("NumbersTens")?,
+                definitions.get_vec("NumbersOnes")?,
+            ];
+            let padded = format!("{:0>3}", number);
+            let digits = padded.bytes()
+                        .map(|byte| (byte - b'0') as usize)
+                        .collect::<Vec<usize>>();
+            return ToOrdinal::hundreds_to_words(&digits, &words);
+        }).unwrap_or_else(|| number.to_string());
+    }
+
+    /// Cardinal words for a computed number, such as the XPath `count()` or a literal.
+    fn from_number(number: f64) -> String {
+        if number.is_finite() && number >= 0.0 && number.fract() == 0.0 && number <= 999.0 {
+            return ToCardinal::convert(&format!("{}", number as u64));
+        }
+        return number.to_string();
+    }
+}
+
+impl Function for ToCardinal {
+    // convert a node or number to a cardinal number word
+    fn evaluate<'d>(&self,
+                        _context: &context::Evaluation<'_, 'd>,
+                        args: Vec<Value<'d>>)
+                        -> Result<Value<'d>, Error>
+    {
+        let mut args = Args(args);
+        if let Err(e) = args.exactly(1) {
+            return Err( XPathError::Other { what: format!("ToCardinal requires 1 arg: {e}") });
+        };
+        let argument = args.0.pop().ok_or(XPathError::ArgumentMissing)?;
+        if let Value::Number(number) = argument {
+            return Ok(Value::String(ToCardinal::from_number(number)));
+        }
+        let Value::Nodeset(nodes) = argument else {
+            return Err(XPathError::Other { what: "ToCardinal: argument must be a node or a number".to_string() });
+        };
+        let node = validate_one_node(nodes, "ToCardinal")?;
+        return match node {
+            Node::Text(t) => Ok( Value::String(ToCardinal::convert(as_str!(t.text()))) ),
+            Node::Element(e) => Ok( Value::String(ToCardinal::convert(&get_text_from_element(e))) ),
+            _   =>  Err( Error::ArgumentNotANodeset{actual: ArgumentType::String} ),
+        }
+    }
+}
+
 impl Function for ToOrdinal {
     // convert a node to an ordinal number
     fn evaluate<'d>(&self,
@@ -597,7 +667,14 @@ impl Function for ToOrdinal {
             plural = args.pop_boolean()?;
             fractional = args.pop_boolean()?;
         }
-        let node = validate_one_node(args.pop_nodeset()?, "ToOrdinal")?;
+        let argument = args.0.pop().ok_or(XPathError::ArgumentMissing)?;
+        if let Value::Number(number) = argument {
+            return Ok(Value::String(ToOrdinal::from_number(number, fractional, plural)));
+        }
+        let Value::Nodeset(nodes) = argument else {
+            return Err(XPathError::Other { what: "ToOrdinal: argument must be a node or a number".to_string() });
+        };
+        let node = validate_one_node(nodes, "ToOrdinal")?;
         return match node {
             Node::Text(t) =>  Ok( Value::String(
                 match ToOrdinal::convert(as_str!(t.text()), fractional, plural) {
@@ -2658,6 +2735,7 @@ pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("NeedsToBeGrouped", crate::braille::NeedsToBeGrouped);
     context.set_function("IsNode", IsNode);
     context.set_function("ToOrdinal", ToOrdinal);
+    context.set_function("ToCardinal", ToCardinal);
     context.set_function("ToCommonFraction", ToCommonFraction);
     context.set_function("IsBracketed", IsBracketed);
     context.set_function("IsInDefinition", IsInDefinition);
@@ -2824,6 +2902,23 @@ mod tests {
         assert_eq!("nine billion eight hundred seventy six million five hundred forty three thousand two hundred tenths", ToOrdinal::convert("9876543210", true, true).unwrap());
         assert_eq!("nine billion five hundred forty three thousand two hundred tenths", ToOrdinal::convert("9000543210", true, true).unwrap());
         assert_eq!("zeroth", ToOrdinal::convert("00000", false, false).unwrap());
+        return Ok( () );
+        });
+    }
+
+    #[test]
+    fn cardinal_words() -> Result<()> {
+        // ToCardinal is used for repetition counts such as "three times"; larger numbers are left as digits.
+        return xpath_test(|| {
+        init_word_list()?;
+        assert_eq!("zero", ToCardinal::convert("0"));
+        assert_eq!("three", ToCardinal::convert("3"));
+        assert_eq!("twelve", ToCardinal::convert("12"));
+        assert_eq!("twenty five", ToCardinal::convert("25"));
+        assert_eq!("one hundred", ToCardinal::convert("100"));
+        assert_eq!("one hundred one", ToCardinal::convert("101"));
+        assert_eq!("1000", ToCardinal::convert("1000"));
+        assert_eq!("2.5", ToCardinal::convert("2.5"));
         return Ok( () );
         });
     }
