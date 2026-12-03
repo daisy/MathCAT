@@ -489,7 +489,7 @@ checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
 name = "mathcat"
-version = "0.7.9-alpha.1"
+version = "0.7.15-alpha.1"
 dependencies = [
  "anyhow",
  "bitflags",
