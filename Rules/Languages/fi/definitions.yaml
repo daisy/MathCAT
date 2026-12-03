@@ -245,21 +245,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "{1:ill}",                                      # phrase('in' the denominator)
-    "in:intent": !T "{1}",
-    "in:part": !t "osaan {1}",
-    "in:row": !t "riville {1}",
     "out": !T "{1:ela}",                                     # phrase('out of' the denominator)
-    "out:intent": !t "ulos: {1}",
-    "out:part": !t "osasta {1}",
-    "out:row": !t "riviltä {1}",
     "start": !T "{1:gen} alku",                              # phrase('start of' the denominator)
-    "start:intent": !t "alku: {1}",
-    "start:part": !t "osan {1} alku",
-    "start:row": !t "rivin {1} alku",
     "end": !T "{1:gen} loppu",                               # phrase('end of' the denominator)
-    "end:intent": !t "loppu: {1}",
-    "end:part": !t "osan {1} loppu",
-    "end:row": !t "rivin {1} loppu",
     "start:equation": !t "yhtälön {1} alku",
     "end:equation": !t "yhtälön {1} loppu",
     "start:line": !t "rivin {1} alku",

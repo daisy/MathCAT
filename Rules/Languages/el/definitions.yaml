@@ -258,21 +258,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !t "{1:in}",                                       # phrase('in' the denominator)
-    "in:intent": !t "μέσα σε {1}",
-    "in:part": !t "στο μέρος {1}",
-    "in:row": !t "στη γραμμή {1}",
     "out": !t "έξω από {1:acc}",                             # phrase('out of' the denominator)
-    "out:intent": !t "έξω από {1}",
-    "out:part": !t "έξω από το μέρος {1}",
-    "out:row": !t "έξω από τη γραμμή {1}",
     "start": !t "αρχή {1:gen}",                              # phrase('start of' the denominator)
-    "start:intent": !t "αρχή {1}",
-    "start:part": !t "αρχή του μέρους {1}",
-    "start:row": !t "αρχή της γραμμής {1}",
     "end": !t "τέλος {1:gen}",                               # phrase('end of' the denominator)
-    "end:intent": !t "τέλος {1}",
-    "end:part": !t "τέλος του μέρους {1}",
-    "end:row": !t "τέλος της γραμμής {1}",
     "start:equation": !t "αρχή της εξίσωσης {1}",
     "end:equation": !t "τέλος της εξίσωσης {1}",
     "start:line": !t "αρχή της γραμμής {1}",

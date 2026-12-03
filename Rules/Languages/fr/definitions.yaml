@@ -207,21 +207,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "dans {1}",                                     # phrase('in' the denominator)
-    "in:intent": !T "dans {1}",
-    "in:part": !T "dans partie {1}",
-    "in:row": !t "dans ligne {1}",
     "out": !T "hors de {1}",                                 # phrase('out of' the denominator)
-    "out:intent": !T "hors de {1}",
-    "out:part": !t "hors de partie {1}",
-    "out:row": !t "hors de ligne {1}",
     "start": !T "début de {1}",                              # phrase('start of' the denominator)
-    "start:intent": !T "début de {1}",
-    "start:part": !t "début de partie {1}",
-    "start:row": !t "début de ligne {1}",
     "end": !T "fin de {1}",                                  # phrase('end of' the denominator)
-    "end:intent": !T "fin de {1}",
-    "end:part": !t "fin de partie {1}",
-    "end:row": !t "fin de ligne {1}",
     "start:equation": !t "début de l'équation {1}",
     "end:equation": !t "fin de l'équation {1}",
     "start:line": !t "début de ligne {1}",

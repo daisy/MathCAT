@@ -478,12 +478,12 @@
     "out:row": !T "fuera de la fila {1}",
     "start:row": !T "inicio de la fila {1}",
     "end:row": !T "fin de la fila {1}",
-    "start:equation": !t "inicio de la ecuación {1}",
-    "end:equation": !t "fin de la ecuación {1}",
-    "start:line": !t "inicio de la línea {1}",
-    "end:line": !t "fin de la línea {1}",
-    "start:case": !t "inicio del caso {1}",
-    "end:case": !t "fin del caso {1}",
+    "start:equation": !T "inicio de la ecuación {1}",
+    "end:equation": !T "fin de la ecuación {1}",
+    "start:line": !T "inicio de la línea {1}",
+    "end:line": !T "fin de la línea {1}",
+    "start:case": !T "inicio del caso {1}",
+    "end:case": !T "fin del caso {1}",
     "in:intent": !T "en {1}",
     "out:intent": !T "fuera de {1}",
     "start:intent": !T "inicio de {1}",
@@ -505,9 +505,9 @@
 
     # ------ Tablas y matemática elemental -------
     "Row": !T "fila {1}",
-    "Row:equation": !t "ecuación {1}",                           # una fila de un sistema de ecuaciones
-    "Row:line": !t "línea {1}",                                  # una fila de líneas (p. ej., una derivación)
-    "Row:case": !t "caso {1}",                                   # una fila de casos (función a trozos)
+    "Row:equation": !T "ecuación {1}",                           # una fila de un sistema de ecuaciones
+    "Row:line": !T "línea {1}",                                  # una fila de líneas (p. ej., una derivación)
+    "Row:case": !T "caso {1}",                                   # una fila de casos (función a trozos)
     "Column": !T "columna {1}",
     "NotInTable": !T "fuera de una tabla",
     "NoNextRow": !T "no hay fila siguiente",
@@ -904,6 +904,11 @@
     "revolución por minuto",
     "parte por millón",
     "libra troy", "onza troy", "milla por galón",
+  }
+# nombres de los meses para la regla "fecha" (intent ":date")
+- MonthNames: {
+    "1": "enero", "2": "febrero", "3": "marzo", "4": "abril", "5": "mayo", "6": "junio",
+    "7": "julio", "8": "agosto", "9": "septiembre", "10": "octubre", "11": "noviembre", "12": "diciembre",
   }
 - MasculineCurrencyWords: {
     "taka", "naira",

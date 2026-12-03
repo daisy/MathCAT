@@ -461,21 +461,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "{1} に入る",                                      # phrase('in' the denominator)
-    "in:intent": !T "{1} に入る",
-    "in:part": !T "部分 {1} に入る",
-    "in:row": !t "ぎょう {1} に入る",
     "out": !T "{1} から出る",                                    # phrase('out of' the denominator)
-    "out:intent": !T "{1} から出る",
-    "out:part": !t "部分 {1} から出る",
-    "out:row": !t "ぎょう {1} から出る",
     "start": !t "{1} の始め",                                   # phrase('start of' the denominator)
-    "start:intent": !t "{1} の始め",
-    "start:part": !t "部分 {1} の始め",
-    "start:row": !t "ぎょう {1} の始め",
     "end": !T "{1} の終わり",                                    # phrase('end of' the denominator)
-    "end:intent": !T "{1} の終わり",
-    "end:part": !t "部分 {1} の終わり",
-    "end:row": !t "ぎょう {1} の終わり",
     "start:equation": !t "式 {1} の始め",
     "end:equation": !t "式 {1} の終わり",
     "start:line": !t "ぎょう {1} の始め",

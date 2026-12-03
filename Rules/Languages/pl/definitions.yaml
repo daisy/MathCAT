@@ -475,22 +475,10 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "do {1:of}",                                    # phrase('in' the denominator)
-    "in:intent": !T "do {1}",
-    "in:part": !T "do części {1}",
-    "in:row": !t "do wiersza {1}",
     "out": !T "z {1:of}",                                    # phrase('out of' the denominator)
-    "out:intent": !T "z {1}",
-    "out:part": !t "z części {1}",
     "out:root index": !t "ze {1:of}",
-    "out:row": !t "z wiersza {1}",
     "start": !t "na początek {1:of}",                        # phrase('start of' the denominator)
-    "start:intent": !t "na początek {1}",
-    "start:part": !t "na początek części {1}",
-    "start:row": !t "na początek wiersza {1}",
     "end": !T "na koniec {1:of}",                            # phrase('end of' the denominator)
-    "end:intent": !T "na koniec {1}",
-    "end:part": !t "na koniec części {1}",
-    "end:row": !t "na koniec wiersza {1}",
     "start:equation": !t "na początek równania {1}",
     "end:equation": !t "na koniec równania {1}",
     "start:line": !t "na początek linii {1}",
