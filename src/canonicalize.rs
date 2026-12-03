@@ -1406,7 +1406,7 @@ impl CanonicalizeContext {
 	}
 
 	/// "lift" the child up into the mrow so all the links (e.g., siblings) are correct
-	fn lift_single_child(mrow: Element, child: Element) -> Element {
+	fn lift_single_child<'a>(mrow: Element<'a>, child: Element<'a>) -> Element<'a> {
 		mrow.replace_children(child.children());
 		set_mathml_name(mrow, as_str!(name(child)));
 		return add_attrs(mrow, &child.attributes());
