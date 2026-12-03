@@ -1406,10 +1406,10 @@ impl CanonicalizeContext {
 	}
 
 	/// "lift" the child up into the mrow so all the links (e.g., siblings) are correct
-	fn lift_single_child(mrow: Element, child: Element) {
+	fn lift_single_child(mrow: Element, child: Element) -> Element {
 		mrow.replace_children(child.children());
 		set_mathml_name(mrow, as_str!(name(child)));
-		add_attrs(mrow, &child.attributes());
+		return add_attrs(mrow, &child.attributes());
 	}
 
 	/// This function does some cleanup of MathML (mostly fixing bad MathML)
@@ -1853,7 +1853,6 @@ impl CanonicalizeContext {
 						let is_from_mhchem = is_from_mhchem_hack(mathml);
 						if let Some(new_mathml) = self.clean_mathml(as_element(children[0])) {
 							return CanonicalizeContext::lift_single_child(mathml, new_mathml);
-							return Some(mathml);
 						} else if parent_requires_child {
 							let empty = CanonicalizeContext::make_empty_element(mathml);
 							if is_from_mhchem {
@@ -1932,8 +1931,7 @@ impl CanonicalizeContext {
 
 				// could have deleted children so only one child remains -- need to lift it
 				if element_name == "mrow" && children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
-					return CanonicalizeContext::lift_single_child(mathml, as_element(children[0]));
-					return Some(mathml);		// child has already been cleaned, so we can return
+					return CanonicalizeContext::lift_single_child(mathml, as_element(children[0]));  // child has already been cleaned, so we can return
 				}
 
 				if element_name == "mrow" || ELEMENTS_WITH_ONE_CHILD.contains(element_name) {
