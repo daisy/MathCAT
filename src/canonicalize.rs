@@ -1852,7 +1852,7 @@ impl CanonicalizeContext {
 					} else if children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 						let is_from_mhchem = is_from_mhchem_hack(mathml);
 						if let Some(new_mathml) = self.clean_mathml(as_element(children[0])) {
-							CanonicalizeContext::lift_single_child(mathml, new_mathml);
+							return CanonicalizeContext::lift_single_child(mathml, new_mathml);
 							return Some(mathml);
 						} else if parent_requires_child {
 							let empty = CanonicalizeContext::make_empty_element(mathml);
