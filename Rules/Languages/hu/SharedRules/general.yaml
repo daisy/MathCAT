@@ -9,6 +9,21 @@
   - t: ""
 
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", T: "üres"]
+
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [T: ""]
+
+
 - name: pos-neg-number-sets
   tag: number-sets
   match: "count(*)=2 and *[2][.='+' or .='-']"
@@ -199,9 +214,9 @@
   - T: ""      # phrase(the square root 'of' 25 equals 5)
   - x: "*[2]"
 
-- name: repeating-decimal
+- name: repeating-decimal # audit-ignore
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
   - x: "*[1]"
   - T: "ismétlődő szakasszal:"      # phrase('with repeating digits')
