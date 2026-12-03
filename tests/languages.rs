@@ -16,11 +16,21 @@ mod Languages {
     mod nb;
     mod de;
     mod fr;
+    mod ja {
+        mod ja;
+        mod navigate;
+        mod elem_math;
+    }
     mod vi {
         mod vi;
+        mod elem_math;
     }
     mod id {
         mod units;
+        mod elem_math;
     }
-    // mod es;
+    mod el {
+        mod elem_math;
+    }
+    mod es;
 }

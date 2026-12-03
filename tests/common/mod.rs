@@ -37,11 +37,11 @@ pub fn abs_rules_dir_path() -> String {
 }
 
 
-// Strip spaces from 'str' so comparison doesn't need to worry about spacing
+// Normalize speech text for comparison: collapse all whitespace (including newlines in r#"..."# literals).
 #[allow(dead_code)]     // used in testing
-fn strip_spaces(str: &str) -> String {
-    static SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"  +").unwrap());
-    String::from(SPACES.replace_all(str, " "))
+fn normalize_speech_text(str: &str) -> String {
+    static WHITESPACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
+    String::from(WHITESPACE.replace_all(str.trim(), " "))
 }
 
 #[allow(dead_code)]     // used in testing
@@ -52,7 +52,12 @@ fn check_answer(test: &str, target: &str, failure_message: &str) {
             panic!("{}", errors_to_string(&e));
         };
         match get_spoken_text() {
-            Ok(speech) => assert_eq!(target, strip_spaces(&speech), "\ntest with {} failed", failure_message),
+            Ok(speech) => assert_eq!(
+                normalize_speech_text(target),
+                normalize_speech_text(&speech),
+                "\ntest with {} failed",
+                failure_message
+            ),
             Err(e) => panic!("{}", errors_to_string(&e)),
         };
         Ok(())
@@ -84,7 +89,22 @@ pub fn init_nav(language: &str, mathml: &str) -> Result<()> {
     set_rules_dir(abs_rules_dir_path())?;
     set_navigation_test_preferences(language, "Enhanced", false)?;
     set_mathml(mathml)?;
-    Ok(())
+    return Ok(());
+}
+
+/// Run navigation `commands` in order and compare each result (trailing separators trimmed) with `expected`.
+#[allow(dead_code)]     // used in testing
+pub fn assert_nav_sequence(language: &str, mathml: &str, commands: &[&str], expected: &[&str]) -> Result<()> {
+    init_panic_handler();
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        init_nav(language, mathml)?;
+        for (command, expected) in commands.iter().zip(expected) {
+            let speech = do_navigate_command(command)?;
+            assert_eq!(*expected, speech.trim_end_matches([' ', ',', ';']), "command '{command}'");
+        }
+        return Ok(());
+    }));
+    return report_any_panic(result);
 }
 // Compare the result of speaking the mathml input to the output 'speech'
 // This uses default preferences
@@ -252,6 +272,9 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
             prefs.set_user_prefs("BlockSeparators", ", ").unwrap();
         });
 
+        // Default fixities come from language definitions; use a stable baseline instead of the OS locale.
+        // Explicit test preferences below can still select another language.
+        set_preference("Language", "en").unwrap();
         set_preference("IntentErrorRecovery", "Error").unwrap();
         set_preference("SpeechStyle", "SimpleSpeak").unwrap();      // avoids possibility of "LiteralSpeak"
         for &(pref_name, pref_value) in &test_prefs {
@@ -260,7 +283,15 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
 
         let package = &parser::parse(target).expect("Failed to parse target input");
         let target_elem = get_element(package);
+        // trim_element drops the text of leaves with intent names (e.g., <unit>m</unit>), so put it back
+        let mut leaf_texts = Vec::new();
+        collect_text_only_elements(target_elem, &mut leaf_texts);
         trim_element(target_elem, true);
+        for (leaf, text) in leaf_texts {
+            if leaf.children().is_empty() {
+                leaf.set_text(&text);
+            }
+        }
 
         let new_package = parser::parse(mathml);
         if let Err(e) = new_package {
@@ -287,6 +318,23 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
             },
         }
     }));
+
+    fn collect_text_only_elements<'a>(mathml: Element<'a>, out: &mut Vec<(Element<'a>, String)>) {
+        let children = mathml.children();
+        if children.iter().any(|child| child.element().is_some()) {
+            for child in children {
+                if let Some(child) = child.element() {
+                    collect_text_only_elements(child, out);
+                }
+            }
+            return;
+        }
+        let text: String = children.iter().filter_map(|child| child.text()).map(|t| t.text().to_string()).collect();
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !text.is_empty() {
+            out.push((mathml, text));
+        }
+    }
 
     fn clean_attrs<'a>(mathml: Element<'a>) -> Element<'a> {
         mathml.remove_attribute("id");

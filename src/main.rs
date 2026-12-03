@@ -35,19 +35,6 @@ fn main() {
       .format_level(false)
       .init();
 
-   let expr = r#"
- <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
-  <mi>A</mi>
-  <mo>=</mo>
-  <mi>&#x1D70B;</mi>
-  <msup>
-    <mrow>
-      <mi>r</mi>
-    </mrow>
-    <mn>2</mn>
-  </msup>
-</math>
-"#;
   // let expr = "<math display='inline' xmlns='http://www.w3.org/1998/Math/MathML'>
   //       <msup intent='power($base(2, $base),silly($exp,-1.))'>
   //       <mi arg='base'>x</mi>
@@ -170,28 +157,32 @@ fn main() {
   //     </mrow>
   //   </math>";
 
-//   let expr = r#"
-// <math>
-//         <msub><mi mathvariant="normal">N</mi><mn>2</mn></msub>
-//         <munderover><mo>&#x2192;</mo><mtext>Haber&#xA0;process</mtext><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub></munderover>
-//         <mi mathvariant="normal">N</mi>
-//         <msub><mi mathvariant="normal">H</mi><mn>3</mn></msub>
-//     </math>
-//          "#;
+  let expr = r#"
+<math id='nav-0'>
+        <mstack id='mstack'>
+          <msrow id='row-r1'><mn id='mn-1'>8</mn></msrow>
+          <msrow id='row-r2'><mn id='mn-2'>13</mn></msrow>
+          <msrow id='row-r3'><mn id='mn-3'>462</mn></msrow>
+          <msrow id='row-plus'><mo id='row-op'>+</mo><none id='row-pad'/><mn id='row-plus-4'>4</mn><mn id='row-plus-5'>5</mn></msrow>
+          <msline id='row-line'/>
+          <msrow id='row-result'><mn id='row-r'>1</mn><mn id='row-s'>2</mn><mn id='row-t'>8</mn></msrow>
+        </mstack>
+        </math>
+                         "#;
   // let instant = Instant::now();
 
   // let rules_dir = "".to_string();    // Use MathCATRulesDir, potentially pointing to a zipped version
   if let Err(e) = set_rules_dir(get_rules_dir()) {
-    eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);
+    {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);}
   }
   debug!("Languages: {}", libmathcat::interface::get_supported_languages().unwrap_or_default().join(", "));
 
   #[cfg(feature = "include-zip")]
   info!("***********include-zip is present**********");
   info!("Version = '{}' using Rules dir {}", get_version(), get_rules_dir());
-  set_preference("Language", "en").unwrap();
+  set_preference("Language", "nb").unwrap();
   set_preference("DecimalSeparator", "Auto").unwrap();
-  set_preference("BrailleCode", "LaTeX").unwrap();
+  set_preference("BrailleCode", "Nemeth").unwrap();
   set_preference("BrailleNavHighlight", "On").unwrap();
   set_preference("TTS", "None").unwrap();
   set_preference("Verbosity", "Medium").unwrap();
@@ -214,48 +205,43 @@ fn main() {
   // set_preference("DecimalSeparators", ",").unwrap();
   // set_preference("BlockSeparators", ". ").unwrap();
   if let Err(e) = set_mathml(expr) {
-    eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1); 
+    {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);} 
   };
 
   match do_navigate_command("ZoomIn")  {
     Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
     Ok(speech) => info!("\nZoomIn speech: '{speech}'"),
   }
-  match do_navigate_command("ZoomIn")  {
+  match do_navigate_command("ZoomIn") {
     Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
-    Ok(speech) => info!("\nZoomIn speech: '{speech}'"),
+    Ok(speech) => info!("ZoomIn speech: '{speech}'"),
   }
-  info!("\n");
-  // match do_navigate_command("ToggleZoomLockUp") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
-  //   Ok(speech) => info!("ToggleZoomLockUp speech: '{speech}'"),
-  // }
   // match do_navigate_command("MovePrevious") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MovePrevious speech: '{speech}'"),
   // }
   // match do_navigate_command("MovePrevious") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MovePrevious speech: '{}'", speech),
   // }
   // match do_navigate_command("MovePrevious") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MovePrevious speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match get_spoken_text() {

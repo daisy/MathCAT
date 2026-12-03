@@ -2,6 +2,7 @@
 //! Either source can set any preference, but users and AT typically set different preferences.
 //!
 //! User prefs are read in from a YAML file (prefs.yaml). They can be written by hand.
+//! Set `MATHCAT_IGNORE_USER_PREFS` (any value, including empty) to skip the per-user file.
 //! In the future, there will hopefully be a nice UI that writes out the YAML file.
 //!
 //! AT prefs are set via the API given in the [crate::interface] module.
@@ -255,6 +256,9 @@ impl PreferenceManager {
     pub fn merge_prefs(&self) -> PreferenceHashMap {
         let mut merged_prefs = self.user_prefs.prefs.clone();
         merged_prefs.extend(self.api_prefs.prefs.clone());
+        debug!("user: NavVerbosity {}, merged {}",
+                self.user_prefs.prefs.get("NavVerbosity").unwrap().as_str().unwrap(),
+                merged_prefs.get("NavVerbosity").unwrap().as_str().unwrap());
         return merged_prefs;
     }
 
@@ -301,15 +305,22 @@ impl PreferenceManager {
                         system_prefs_file.to_str().unwrap());
         };
 
-        let mut user_prefs_file = dirs::config_dir();
-        if let Some(mut user_prefs_file_path_buf) = user_prefs_file {
-            user_prefs_file_path_buf.push("MathCAT/prefs.yaml");
-            if is_file_shim(&user_prefs_file_path_buf) {
-                prefs = Preferences::read_prefs_file(&user_prefs_file_path_buf, prefs)?;
+        let mut user_prefs_file = None;
+        if Self::ignore_user_prefs(std::env::var_os("MATHCAT_IGNORE_USER_PREFS").as_deref()) {
+            // Mark user prefs current without opening the config-dir file. Leaving
+            // `user_prefs_file` as None would reload the system file on every later call.
+            self.user_prefs_file = Some(FileAndTime::new_with_time(PathBuf::new()));
+        } else {
+            user_prefs_file = dirs::config_dir();
+            if let Some(mut user_prefs_file_path_buf) = user_prefs_file {
+                user_prefs_file_path_buf.push("MathCAT/prefs.yaml");
+                if is_file_shim(&user_prefs_file_path_buf) {
+                    prefs = Preferences::read_prefs_file(&user_prefs_file_path_buf, prefs)?;
+                }
+                // set the time otherwise keeps needing to do updates
+                self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file_path_buf.clone()) );
+                user_prefs_file = Some(user_prefs_file_path_buf);
             }
-            // set the time otherwise keeps needing to do updates
-            self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file_path_buf.clone()) );
-            user_prefs_file = Some(user_prefs_file_path_buf);
         }
 
         if prefs.prefs.is_empty() {
@@ -328,6 +339,11 @@ impl PreferenceManager {
         self.set_separators(language)?;
         
         return Ok( () );
+    }
+
+    /// True when `MATHCAT_IGNORE_USER_PREFS` is present. An empty value still counts as set.
+    fn ignore_user_prefs(flag: Option<&std::ffi::OsStr>) -> bool {
+        flag.is_some()
     }
 
     fn set_all_files(&mut self, rules_dir: &Path) -> Result<()> {
@@ -815,6 +831,69 @@ impl PreferenceManager {
 }
 
 
+/// A copy of some of the rules in a uniquely-named temp dir, so that a test can modify files without touching the real Rules dir
+/// (other tests or programs might be reading those files).
+/// When this is dropped (even on a panic), all thread-local global state (rules dir, prefs, caches) is restored
+/// so other tests sharing the thread are unaffected.
+#[cfg(all(test, not(feature = "include-zip")))]
+pub(crate) struct TempRulesDir {
+    dir: tempfile::TempDir,
+}
+
+#[cfg(all(test, not(feature = "include-zip")))]
+impl TempRulesDir {
+    /// Only the "en" (fallback), "zz" (test language), and "Nemeth" (braille) rules are copied,
+    /// plus the top-level files they include (incl. the full system prefs.yaml — partial YAML
+    /// left keys like DecimalSeparator missing and crashed on CI with no user AppData prefs).
+    pub(crate) fn new() -> TempRulesDir {
+        let dir = tempfile::Builder::new()
+            .prefix("mathcat-test-rules-")
+            .tempdir()
+            .expect("create temp rules dir");
+        let from = PathBuf::from(crate::abs_rules_dir_path());
+        for subdir in ["Languages/en", "Languages/zz", "Intent", "Braille/Nemeth"] {
+            copy_dir_all(&from.join(subdir), &dir.path().join(subdir));
+        }
+        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Languages/navigate.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
+            std::fs::copy(from.join(file), dir.path().join(file)).unwrap();
+        }
+        return TempRulesDir { dir };
+
+        /// Recursively copy `src` into `dst` (creating `dst`).
+        fn copy_dir_all(src: &Path, dst: &Path) {
+            std::fs::create_dir_all(dst).unwrap();
+            for entry in std::fs::read_dir(src).unwrap() {
+                let entry = entry.unwrap();
+                let from = entry.path();
+                let to = dst.join(entry.file_name());
+                if from.is_dir() {
+                    copy_dir_all(&from, &to);
+                } else {
+                    std::fs::copy(&from, &to).unwrap();
+                }
+            }
+        }
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        return self.dir.path();
+    }
+}
+
+#[cfg(all(test, not(feature = "include-zip")))]
+impl Drop for TempRulesDir {
+    fn drop(&mut self) {
+        let _ = crate::interface::set_preference("CheckRuleFiles", "Prefs");
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            // Force a full re-read: the stale temp paths would otherwise fool the up-to-date check.
+            pref_manager.sys_prefs_file = None;
+            pref_manager.user_prefs_file = None;
+            let _ = pref_manager.initialize(PathBuf::from(crate::abs_rules_dir_path()));
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[allow(unused_imports)]
@@ -848,6 +927,15 @@ mod tests {
 
     fn speech_definitions_files_cache_path() -> PathBuf {
         crate::speech::SPEECH_RULES.with(|rules| rules.borrow().definitions_files_cache_path())
+    }
+
+    /// An unset flag reads the user prefs file. Any set value, including empty, skips it.
+    #[test]
+    fn ignore_user_prefs_follows_the_flag() {
+        use std::ffi::OsStr;
+        assert!(!PreferenceManager::ignore_user_prefs(None));
+        assert!(PreferenceManager::ignore_user_prefs(Some(OsStr::new("1"))));
+        assert!(PreferenceManager::ignore_user_prefs(Some(OsStr::new(""))));
     }
 
     #[test]
@@ -1161,57 +1249,9 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         use std::thread::sleep;
         use std::time::Duration;
         use crate::interface;
-        use tempfile::Builder;
 
-        /// Recursively copy `src` into `dst` (creating `dst`).
-        fn copy_dir_all(src: &Path, dst: &Path) {
-            fs::create_dir_all(dst).unwrap();
-            for entry in fs::read_dir(src).unwrap() {
-                let entry = entry.unwrap();
-                let from = entry.path();
-                let to = dst.join(entry.file_name());
-                if from.is_dir() {
-                    copy_dir_all(&from, &to);
-                } else {
-                    fs::copy(&from, &to).unwrap();
-                }
-            }
-        }
-
-        // Restore all thread-local global state (rules dir, prefs, caches) when the test exits,
-        // even on a panic, so other tests sharing this thread are unaffected.
-        struct RestoreGuard;
-        impl Drop for RestoreGuard {
-            fn drop(&mut self) {
-                let _ = interface::set_preference("CheckRuleFiles", "Prefs");
-                PREF_MANAGER.with(|pref_manager| {
-                    let mut pref_manager = pref_manager.borrow_mut();
-                    // Force a full re-read: the stale temp paths would otherwise fool the up-to-date check.
-                    pref_manager.sys_prefs_file = None;
-                    pref_manager.user_prefs_file = None;
-                    let _ = pref_manager.initialize(abs_rules_dir_path());
-                });
-            }
-        }
-
-        let temp_dir = Builder::new()
-            .prefix("mathcat-up-to-date-")
-            .tempdir()
-            .expect("create temp rules dir");
+        let temp_dir = TempRulesDir::new();     // also restores the state when the test exits
         let temp_rules_dir = temp_dir.path();
-        let real_rules_dir = abs_rules_dir_path();
-
-        // Only the "en" (fallback), "zz" (test language), and "Nemeth" (braille) rules are needed,
-        // plus the top-level files they include (incl. the full system prefs.yaml — partial YAML
-        // left keys like DecimalSeparator missing and crashed on CI with no user AppData prefs).
-        copy_dir_all(&real_rules_dir.join("Languages/en"), &temp_rules_dir.join("Languages/en"));
-        copy_dir_all(&real_rules_dir.join("Languages/zz"), &temp_rules_dir.join("Languages/zz"));
-        copy_dir_all(&real_rules_dir.join("Intent"), &temp_rules_dir.join("Intent"));
-        copy_dir_all(&real_rules_dir.join("Braille/Nemeth"), &temp_rules_dir.join("Braille/Nemeth"));
-        fs::copy(real_rules_dir.join("definitions.yaml"), temp_rules_dir.join("definitions.yaml")).unwrap();
-        fs::copy(real_rules_dir.join("intent.yaml"), temp_rules_dir.join("intent.yaml")).unwrap();
-        fs::copy(real_rules_dir.join("Braille/definitions.yaml"), temp_rules_dir.join("Braille/definitions.yaml")).unwrap();
-        fs::copy(real_rules_dir.join("prefs.yaml"), temp_rules_dir.join("prefs.yaml")).unwrap();
         // Override only what this test needs (rest of prefs.yaml keeps defaults like DecimalSeparator).
         let prefs_path = temp_rules_dir.join("prefs.yaml");
         let prefs_text = fs::read_to_string(&prefs_path).unwrap()
@@ -1220,7 +1260,6 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         fs::write(&prefs_path, prefs_text).unwrap();
 
         interface::set_rules_dir(temp_rules_dir.to_str().unwrap()).unwrap();
-        let _restore = RestoreGuard;
 
         // Pin in memory so a user prefs.yaml in the config dir cannot override Language/SpeechStyle
         // (and so SpeechStyle stays ClearSpeak until we change it for the reload check).

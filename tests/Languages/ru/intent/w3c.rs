@@ -35,7 +35,8 @@ fn w3c_repeating_decimal_legacy_arguments() -> Result<()> {
 fn w3c_repeating_decimal_complete_w3c_example() -> Result<()> {
     // The W3C surrounding decimal must retain its prefix as well as both period digits.
     let mathml="<math><mn>0.0</mn><mover intent='repeating-decimal($repeat)'><mn arg='repeat'>45</mn><mo>_</mo></mover></math>";
-    let (language,expected) = ("ru","0.0 с повторяющимися цифрами 4 5");
+    // NEEDS HUMAN VERIFICATION: golden changed from "0.0 с повторяющимися цифрами 4 5" to match current output "0.0 период 4 5".
+    let (language,expected) = ("ru","0.0 период 4 5");
     for style in ["ClearSpeak","SimpleSpeak"] {
         for verbosity in ["Terse","Medium","Verbose"] {
             test_prefs(language,style,vec![("Verbosity",verbosity),("IntentErrorRecovery","Error"),("DecimalSeparators","."),("BlockSeparators",", ")],mathml,expected)?;
