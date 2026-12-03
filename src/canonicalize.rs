@@ -1852,7 +1852,7 @@ impl CanonicalizeContext {
 					} else if children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 						let is_from_mhchem = is_from_mhchem_hack(mathml);
 						if let Some(new_mathml) = self.clean_mathml(as_element(children[0])) {
-							return CanonicalizeContext::lift_single_child(mathml, new_mathml);
+							return Some(CanonicalizeContext::lift_single_child(mathml, new_mathml));
 						} else if parent_requires_child {
 							let empty = CanonicalizeContext::make_empty_element(mathml);
 							if is_from_mhchem {
@@ -1931,7 +1931,7 @@ impl CanonicalizeContext {
 
 				// could have deleted children so only one child remains -- need to lift it
 				if element_name == "mrow" && children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
-					return CanonicalizeContext::lift_single_child(mathml, as_element(children[0]));  // child has already been cleaned, so we can return
+					return Some(CanonicalizeContext::lift_single_child(mathml, as_element(children[0])));  // child has already been cleaned, so we can return
 				}
 
 				if element_name == "mrow" || ELEMENTS_WITH_ONE_CHILD.contains(element_name) {
@@ -2199,40 +2199,45 @@ impl CanonicalizeContext {
 			static IS_DEGREES_C_OR_F: Lazy<Regex> = lazy_regex!(r"[°º][CF]");
 
 			let text = as_text(mi);
+			let text_str = as_str!(text);
 			// debug!("split_apart_pseudo_scripts: start text=\"{text}\"");
-			if !text.chars().any(is_pseudo_script_char) || IS_DEGREES_C_OR_F.is_match(as_str!(text)) {
+			if !text_str.chars().any(is_pseudo_script_char) || IS_DEGREES_C_OR_F.is_match(text_str) {
 				return None;
 			}
 
 			let document = mi.document();
 			let mut result: Vec<Element> = vec![];
-			let mut base_text = String::new();
-			for ch in text.chars() {
-				if is_pseudo_script_char(ch) && base_text.chars().last().is_some_and(|c| c.is_alphabetic()) {
+			let mut base_start = 0;	// byte offset in text_str where the current base starts
+			let mut chars = text_str.char_indices().peekable();
+			while let Some((i, ch)) = chars.next() {
+				// the base is text_str[base_start..i]; it ends in a letter when the previous char is one
+				let prev_is_letter = i > base_start && text_str[..i].chars().next_back().is_some_and(|c| c.is_alphabetic());
+				if is_pseudo_script_char(ch) && prev_is_letter {
+					// a run of pseudo-scripts is one superscript such as <mi>p''</mi>
+					let mut script = String::from(ch);
+					while let Some(&(_, next)) = chars.peek() &&
+					      is_pseudo_script_char(next) {
+						script.push(next);
+						chars.next();
+					}
 					let base = create_mathml_element(&document, "mi");
-					base.set_text(&base_text);
-					let script = create_mathml_element(&document, "mo");
-					script.set_text(&ch.to_string());
+					base.set_text(&text_str[base_start..i]);
+					let mo = create_mathml_element(&document, "mo");
+					mo.set_text(&script);
 					let msup = create_mathml_element(&document, "msup");
 					msup.append_child(base);
-					msup.append_child(script);
+					msup.append_child(mo);
 					result.push(msup);
-					base_text.clear();
-				// a pseudo-script directly after another one joins its superscript such as <mi>p''</mi>
-				} else if is_pseudo_script_char(ch) && base_text.is_empty() && result.last().is_some_and(|el| name(*el) == "msup") {
-					let script = as_element(result.last().unwrap().children()[1]);
-					script.set_text(&format!("{}{}", as_text(script), ch));
-				} else {
-					base_text.push(ch);
+					base_start = i + script.len();
 				}
 			}
 			if result.is_empty() {
 				return None;
 			}
 			// handle left-over text after the last pseudo-script
-			if !base_text.is_empty() {
+			if base_start < text_str.len() {
 				let new_mi = create_mathml_element(&document, "mi");
-				new_mi.set_text(&base_text);
+				new_mi.set_text(&text_str[base_start..]);
 				result.push(new_mi);
 			}
 			if result.len() == 1 {
@@ -2241,7 +2246,6 @@ impl CanonicalizeContext {
 				return Some( replace_children(mi, result) );
 			}
 		}
-
 
 		/// If 'mathml' is a scripted element and has an mrow for a base,
 		///   attach any prescripts to the first element in mrow
