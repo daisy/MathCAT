@@ -519,7 +519,7 @@
   match:
     - "(@data-chem-formula or @data-chem-equation) and"
     - "IsBracketed(., '(', ')') and"
-    - "*[2][.='s' or .='l' or .='g' or .='aq']"
+    - "*[2][.='s' or .='l' or .='g' or .='aq' or .='ac']"
   replace:
   - intent:
       name: "chemical-state"
