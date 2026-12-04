@@ -8,28 +8,48 @@
   replace:
   - t: ""
 
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", T: "espacio en blanco"]      # phrase(2 más 'espacio en blanco' es igual a 5)
+
+# El operador invisible no se dice; se leen sus operandos (también una hoja sola).
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [T: ""]
+
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
 
 # Hora y fecha con intent (":time", ":date"): MathCAT las dice en palabras para que el texto,
 # cualquier voz y el braille digan lo mismo. Base: la lectura de la voz del MathCAT Demo
 # ("las nueve y media", "las doce y 21 de la noche", "uno de enero de dos mil").
 - name: hora
-  tag: [mtext, mn, mi]
+  # en un token ("9:30") o en un mrow (<mn>13</mn><mo>:</mo><mn>05</mn><mo>:</mo><mn>07</mn>; ahí ':' llega como '∶')
+  tag: [mtext, mn, mi, mrow]
   match: "contains(@data-intent-property, ':time:') and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
-          string-length(substring-before(translate(., ' ', ''), ':')) >= 1 and
-          string-length(substring-before(translate(., ' ', ''), ':')) <= 2"
+          string-length(substring-before(translate(translate(., ' ', ''), '∶', ':'), ':')) >= 1 and
+          string-length(substring-before(translate(translate(., ' ', ''), '∶', ':'), ':')) <= 2"
   variables:
-  - T: "translate(., ' ', '')"
-  - Resto: "substring-after(translate(., ' ', ''), ':')"
-  - H: "number(substring-before(translate(., ' ', ''), ':'))"
-  - M: "number(IfThenElse(contains(substring-after(translate(., ' ', ''), ':'), ':'), substring-before(substring-after(translate(., ' ', ''), ':'), ':'), substring-after(translate(., ' ', ''), ':')))"
-  - S: "IfThenElse(contains(substring-after(translate(., ' ', ''), ':'), ':'), number(substring-after(substring-after(translate(., ' ', ''), ':'), ':')), -1)"
+  - T: "translate(translate(., ' ', ''), '∶', ':')"
+  - Resto: "substring-after(translate(translate(., ' ', ''), '∶', ':'), ':')"
+  - H: "number(substring-before(translate(translate(., ' ', ''), '∶', ':'), ':'))"
+  - M: "number(IfThenElse(contains(substring-after(translate(translate(., ' ', ''), '∶', ':'), ':'), ':'), substring-before(substring-after(translate(translate(., ' ', ''), '∶', ':'), ':'), ':'), substring-after(translate(translate(., ' ', ''), '∶', ':'), ':')))"
+  - S: "IfThenElse(contains(substring-after(translate(translate(., ' ', ''), '∶', ':'), ':'), ':'), number(substring-after(substring-after(translate(translate(., ' ', ''), '∶', ':'), ':'), ':')), -1)"
   replace:
   - bookmark: "@id"
   - test:
       # hora imposible (25:70) o mal escrita: se dice el texto tal cual
       if: "not($H >= 0 and $H < 24 and $M >= 0 and $M < 60 and $S < 60)"
-      then: [x: "text()"]
+      then:
+      - test:
+          if: "self::m:mrow"
+          then: [x: "*"]
+          else: [x: "text()"]
       else:
       - test:
         - if: "$H = 1"
@@ -55,17 +75,18 @@
           then: [T: "con", x: "$S", T: "segundos"]
 
 - name: fecha
-  tag: [mtext, mn, mi]
+  # en un token ("15/03/2002") o en un mrow (<mn>15</mn><mo>.</mo><mn>03</mn>...); separador '/', '-' o '.'
+  tag: [mtext, mn, mi, mrow]
   match: "contains(@data-intent-property, ':date:') and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
-          (contains(., '/') or contains(., '-'))"
+          (contains(., '/') or contains(., '-') or contains(., '−') or contains(., '.'))"
   variables:
-  - Sep: "IfThenElse(contains(., '/'), '/', '-')"
+  - Sep: "IfThenElse(contains(., '/'), '/', IfThenElse(contains(., '-') or contains(., '−'), '-', '.'))"
   replace:
   - with:
       variables:
-      - P1: "substring-before(translate(., ' ', ''), $Sep)"
-      - P2: "substring-before(substring-after(translate(., ' ', ''), $Sep), $Sep)"
-      - P3: "substring-after(substring-after(translate(., ' ', ''), $Sep), $Sep)"
+      - P1: "substring-before(translate(translate(., ' ', ''), '−', '-'), $Sep)"
+      - P2: "substring-before(substring-after(translate(translate(., ' ', ''), '−', '-'), $Sep), $Sep)"
+      - P3: "substring-after(substring-after(translate(translate(., ' ', ''), '−', '-'), $Sep), $Sep)"
       replace:
       - with:
           variables:
@@ -78,7 +99,11 @@
           - test:
               if: "$Mes != '' and $D >= 1 and $D <= 31 and (string-length($P1) = 4 or string-length($P3) = 4)"
               then: [x: "$D", T: "de", x: "$Mes", T: "de", x: "$A"]
-              else: [x: "text()"]
+              else:
+              - test:
+                  if: "self::m:mrow"
+                  then: [x: "*"]
+                  else: [x: "text()"]
 
 - name: one-sided-limit
   # "x → 0⁻" se lee "x tiende a 0 por la izquierda"; "x → 0⁺", "x tiende a 0 por la derecha"
@@ -357,13 +382,21 @@
   - T: "de"      # phrase(la suma 'de' a sub i)
   - x: "*[2]"
 
+# W3C da solo el período; los intents que infiere MathCAT traen además la parte que no se repite.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - x: "*[1]"
-  - T: "con período"      # phrase(0,1 'con período' 6)
-  - spell: "*[2]"
+  - test:
+    - if: "count(*)=2"
+      then: [x: "*[1]", T: "con período"]      # phrase(0,1 'con período' 6)
+    # una raya anotada puede dejar la parte decimal en la fila de alrededor
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "con período"]      # phrase(0,1 'con período' 6)
+      else: [T: "decimal periódico"]      # phrase('decimal periódico' 3)
+  - spell: "*[last()]"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime

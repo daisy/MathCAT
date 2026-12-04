@@ -8,7 +8,7 @@ on:
   pull_request:
     paths-ignore:
       - 'PythonScripts/**'
-# note: pre-release job still only on 'refs/heads/main'
+# note: pre-release job only runs on 'refs/heads/main' and on beta-* / rc-* branches
 
 env:
   CARGO_TERM_COLOR: always
@@ -126,7 +126,12 @@ jobs:
   pre-release:
     name: Pre Release
     continue-on-error: false
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' # otherwise, job fails on pull requests, as GITHUB_TOKEN is not available
+    # main, beta-* and rc-* branches publish a pre-release (otherwise, job fails on pull requests, as GITHUB_TOKEN is not available)
+    if: >
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' ||
+       startsWith(github.ref, 'refs/heads/beta-') ||
+       startsWith(github.ref, 'refs/heads/rc-'))
     needs: [build, clippy, zip-rules, test-rules-package]
     runs-on: ubuntu-latest
     permissions:
@@ -140,22 +145,42 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         name: Rules-minimized.zip
-    # Moving 'latest' prerelease (replaces marvinpinto/action-automatic-releases)
-    - name: Development Build release
+    # Moving prerelease (replaces marvinpinto/action-automatic-releases).
+    # main publishes 'latest'. Each beta-* / rc-* branch publishes its own 'latest-<branch>' so that
+    # a beta or rc build never replaces the development build on main (and vice versa).
+    - name: Pre-release build
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        BRANCH: ${{ github.ref_name }}
       run: |
         REPO="${{ github.repository }}"
         SHA="${{ github.sha }}"
+        case "$BRANCH" in
+          beta-*)
+            TAG="latest-$BRANCH"
+            TITLE="Beta Build ($BRANCH)"
+            NOTES="Beta build of $BRANCH from ${SHA}"
+            ;;
+          rc-*)
+            TAG="latest-$BRANCH"
+            TITLE="Release Candidate Build ($BRANCH)"
+            NOTES="Release candidate build of $BRANCH from ${SHA}"
+            ;;
+          *)
+            TAG="latest"
+            TITLE="Development Build"
+            NOTES="Development build from ${SHA}"
+            ;;
+        esac
         # No checkout in this job — always pass --repo.
-        gh release delete latest --repo "$REPO" --yes --cleanup-tag || true
-        gh api --method DELETE "repos/${REPO}/git/refs/tags/latest" || true
-        gh release create latest \
+        gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag || true
+        gh api --method DELETE "repos/${REPO}/git/refs/tags/${TAG}" || true
+        gh release create "$TAG" \
           --repo "$REPO" \
           --target "$SHA" \
           --prerelease \
           --latest=false \
-          --title "Development Build" \
-          --notes "Development build from ${SHA}" \
+          --title "$TITLE" \
+          --notes "$NOTES" \
           Rules.zip \
           Rules-minimized.zip
