@@ -867,7 +867,7 @@ fn prefix_default_fixity_tests() -> Result<()> {
         ("measured-angle", "mért szög x"),
         ("not", "nem x"),
         ("number-of", "száma x"),
-        ("partial-derivative", "parciális derivált x"),
+        ("partial-derivative", "parciális x"),
         ("right-angle", "derékszög x"),
         ("square-root-of", "négyzetgyöke x"),
         ("there-does-not-exist", "nem létezik x"),
