@@ -488,10 +488,10 @@
       - if: "'.' = '℺'"
         then: [x: "IfThenElse($SpeechOverrides_CapitalLetters='заглавной', 'повёрнутой', IfThenElse($SpeechOverrides_CapitalLetters='заглавную', 'повёрнутую', 'повёрнутая'))"]
       - else_if: "'.' = 'Ⅎ' or '.' = '⅄'"
-        then: [x: "IfThenElse($SpeechOverrides_CapitalLetters='заглавной', 'перевернутой', IfThenElse($SpeechOverrides_CapitalLetters='заглавную', 'перевернутую', 'перевернутая'))"]
+        then: [x: "IfThenElse($SpeechOverrides_CapitalLetters='заглавной', 'перевёрнутой', IfThenElse($SpeechOverrides_CapitalLetters='заглавную', 'перевёрнутую', 'перевёрнутая'))"]
       - else_if: "'.' = '⅃'"
         then: [x: "IfThenElse($SpeechOverrides_CapitalLetters='заглавной', 'обратной без засечек', IfThenElse($SpeechOverrides_CapitalLetters='заглавную', 'обратную без засечек', 'обратная без засечек'))"]
-        else: [x: "IfThenElse($SpeechOverrides_CapitalLetters='заглавной', 'перевернутой без засечек', IfThenElse($SpeechOverrides_CapitalLetters='заглавную', 'перевернутую без засечек', 'перевернутая без засечек'))"]
+        else: [x: "IfThenElse($SpeechOverrides_CapitalLetters='заглавной', 'перевёрнутой без засечек', IfThenElse($SpeechOverrides_CapitalLetters='заглавную', 'перевёрнутую без засечек', 'перевёрнутая без засечек'))"]
     - SPELL: "translate('.', 'Ⅎ℺⅁⅂⅃⅄', 'FQGLLY')"
     - test:
         if: "'.' = '⅄'"
@@ -2732,7 +2732,7 @@
  - "": [T: "разбивающее произведение"]                       # 0xe992
  - "": [T: "тройная черта с горизонтальной чертой"] # 0xe993
  - "": [T: "тождественно с двойной косой чертой"]      # 0xe994
- - "": [T: "тройные перекрещенные черты"]                 # 0xe995
+ - "": [T: "тройные перекрещённые черты"]                 # 0xe995
  - "": [T: "вертикальная черта над кругом"]            # 0xe996
  - "": [T: "вертикальная пропорциональность"]            # 0xe997
  - "": [T: "чёрная последняя четверть луны"]             # 0xe998

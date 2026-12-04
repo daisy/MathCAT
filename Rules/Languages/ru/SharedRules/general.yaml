@@ -510,16 +510,23 @@
       then: [T: "от"]      # phrase(the square root 'of' 25 equals 5)
   - x: "*[2]"
 
+# Keep an explicit W3C period together with the preceding decimal prefix when speaking the whole row.
+- name: repeating-decimal-with-prefix
+  tag: mrow
+  match: "(count(*)=2 or (count(*)=3 and *[2][self::m:mo and .='\u2062'])) and
+          *[1][self::m:mn] and *[last()][self::m:repeating-decimal and count(*)=1] and
+          not(contains(*[last()]/@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - x: "RussianRepeatingDecimal(*[1], ./*[last()]/*[1], $SpeechStyle='SimpleSpeak')"
+
 # W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
   match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - test:
-      if: "count(*)=2"
-      then: [x: "*[1]", T: "с повторяющимися цифрами"]
-      else: [T: "период"]
-  - SPELL: "*[last()]"
+  - bookmark: "@id"
+  - x: "RussianRepeatingDecimal(*[1][count(../*)=2], ./*[last()], $SpeechStyle='SimpleSpeak')"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
@@ -552,6 +559,28 @@
   - x: "*[3]"
   - pause: short
 
+
+# Keep each currency symbol bookmarked, including in literal navigation.
+# Russian uses separate forms for one, two to four, five and more, and fractions.
+- name: currency-symbol
+  tag: [unit, mi, mo, mtext]
+  variables:
+  - CurrencyWord: "DefinitionValue(., 'Speech', 'CurrencySymbols')"
+  - QuantityText: "translate(translate(string(GetQuantity(.)), $BlockSeparators, ''), $DecimalSeparators, '.')"
+  - CurrencyAmount: "IfThenElse(number($QuantityText)<0, -number($QuantityText), number($QuantityText))"
+  - CurrencyForm: "''"
+  match: "$CurrencyWord != '' and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "contains($QuantityText, '.')"
+      then: [set_variables: [CurrencyForm: "DefinitionValue($CurrencyWord, 'Speech', 'UnitFractionalForms')"]]
+    - else_if: "($CurrencyAmount mod 10=1 and $CurrencyAmount mod 100!=11) or not(GetQuantity(.))"
+      then: [set_variables: [CurrencyForm: "$CurrencyWord"]]
+    - else_if: "UnitNumber(.) = 'few'"
+      then: [set_variables: [CurrencyForm: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]]
+      else: [set_variables: [CurrencyForm: "DefinitionValue($CurrencyWord, 'Speech', 'UnitManyForms')"]]
+  - x: "IfThenElse($CurrencyForm='', $CurrencyWord, $CurrencyForm)"
 
 # in terse mode, we just say "m" or "s", etc., not meters or seconds
 - name: unit-terse
@@ -640,24 +669,18 @@
       then: [set_variables: [UnitForm: "$Word"]]
   - x: "concat($Prefix, $UnitForm)"
     
-# need to reverse the order of speech: $ 3 -> 3 dollars
+# Speak the amount before the currency; visit both children so their bookmarks survive.
+# Literal navigation keeps document order, and explicit author intents take precedence.
 - name: currency
   tag: mrow
-  # audit-ignore: parity placeholder; currency number agreement is not audited yet.
-  # Keep disabled until the complete Russian currency phrase is implemented.
-  match: "false()"
-  variables:
-    # If the amount is singular, we don't add the plural ending.
-  - CurrencyWord: "DefinitionValue(*[1], 'Speech', 'CurrencySymbols')"
+  match: "count(*)=3 and *[2]='\u2062' and
+          *[1][self::m:mi or self::m:mo or self::m:mtext or self::m:unit] and
+          DefinitionValue(*[1], 'Speech', 'CurrencySymbols') != '' and *[3][self::m:mn] and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   replace:
-  - bookmark: "*[3]/@id"
+  - bookmark: "@id"
   - x: "*[3]"
-  - test:
-    - if: "UnitNumber(*[1]) = 'one'"
-      then: [x: "$CurrencyWord"]
-    - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
-      then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
-      else: [x: "$CurrencyWord"]
+  - x: "*[1]"
 
 - name: sin
   tag: mi
@@ -1405,13 +1428,36 @@
   - bookmark: "*[1]/@id"
   - test:
     - if: ".='s'"
-      then: [T: "твердый"]      # phrase(Boron is a 'solid' in its natural state)
+      then: [T: "твёрдый"]      # phrase(Boron is a 'solid' in its natural state)
     - else_if: ".='l'"
       then: [T: "жидкость"]      # phrase(water is a 'liquid')
     - else_if: ".='g'"
       then: [T: "газ"]      # phrase(hydrogen is a 'gas' )
       else: [T: "водный"]      # phrase(an 'aqueous' solution is contained in water)
   - pause: short
+
+# These signs carry chemical meanings only after chemical intent inference.
+- name: chemical-gas-precipitate-hydrate
+  tag: [chemical-equation-operator, chemical-formula-operator]
+  match: "(.='↑' or .='↓' or .='·' or .='⋅') and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: ".='↑'"
+      then: [T: "выделение газа"]
+    - else_if: ".='↓'"
+      then: [T: "выпадение осадка"]
+      else: [T: "точка"]
+
+# A delta over a reaction arrow specifies heating, not a triangle or an increment.
+- name: chemical-arrow-with-heat
+  tag: mover
+  match: "count(*)=2 and *[1][self::m:chemical-arrow-operator] and *[2][.='Δ' or .='∆'] and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - x: "*[1]"
+  - T: "при нагревании"
 
 - name: chemical-formula-operator-bond
   tag: chemical-formula-operator
@@ -1427,7 +1473,7 @@
     - else_if: ".='≡'"
       then: [T: "тройная связь"]      # phrase(a 'triple bond' occurs when two atoms share three pairs of electrons)
     - else_if: ".='≣'"
-      then: [T: "четырехкратная связь"]      # phrase(a 'quadruple bond' occurs when two atoms share four pairs of electrons)
+      then: [T: "четырёхкратная связь"]      # phrase(a 'quadruple bond' occurs when two atoms share four pairs of electrons)
       else: [x: "text()"]
 
 - name: chemical-formula-operator
@@ -1449,7 +1495,7 @@
         if: "$Verbosity='Terse'"
         then: [T: "образует"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "реагирует с образованием"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='\u1f8d2'"
+    - else_if: ".='⇌' or .='⇄' or .='⇆' or .='\u1f8d2'"
       then: [T: "находится в равновесии с"]      # phrase(a reactant 'is in equilibrium with' a product)
     - else_if: ".='\u1f8d4'"
       then: [T: "находится в равновесии, смещено влево с"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)

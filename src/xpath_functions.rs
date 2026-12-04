@@ -30,6 +30,7 @@ use std::{cell::{Ref, RefCell}, collections::HashMap};
 use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
+mod russian_decimal;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
 use crate::canonicalize::{as_element, name, get_parent, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
@@ -2736,6 +2737,7 @@ pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("IsNode", IsNode);
     context.set_function("ToOrdinal", ToOrdinal);
     context.set_function("ToCardinal", ToCardinal);
+    context.set_function("RussianRepeatingDecimal", russian_decimal::RussianRepeatingDecimal);
     context.set_function("ToCommonFraction", ToCommonFraction);
     context.set_function("IsBracketed", IsBracketed);
     context.set_function("IsInDefinition", IsInDefinition);
