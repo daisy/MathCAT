@@ -4,6 +4,18 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn contractions() -> Result<()> {
+    // "de" + "el" vienen de reglas distintas y se contraen en "del"
+    let expr = "<math><mi>max</mi><mrow><mo>{</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>}</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "el máximo del conjunto a coma, b")?;
+    test("es", "ClearSpeak", expr, "el máximo del conjunto a coma, b")?;
+    // "de él" no se toca
+    let expr = "<math><mi>f</mi><mo>(</mo><mtext>de él</mtext><mo>)</mo></math>";
+    test("es", "SimpleSpeak", expr, "f de, abrir paréntesis de él cerrar paréntesis")?;
+    return Ok(());
+}
+
+#[test]
 fn modified_vars() -> Result<()> {
     let expr = "<math> <mrow>
         <mover> <mi>a</mi> <mo>`</mo> </mover>

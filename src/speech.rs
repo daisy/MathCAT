@@ -130,6 +130,27 @@ fn intent_rules<'m>(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>,
     })
 }
 
+/// Join words that the language contracts ("Contractions" in definitions.yaml), e.g., Spanish "de el" → "del".
+/// The words usually come from different rules (a function says "de", its argument starts with "el"),
+/// so this is done on the final speech. Only whole words separated by spaces are joined,
+/// so a pause or a bookmark between them blocks it. Languages without "Contractions" don't change.
+fn apply_contractions(speech: &str) -> String {
+    return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        let Some(contractions) = definitions.get_hashmap("Contractions") else {
+            return speech.to_string();
+        };
+        let mut result = speech.to_string();
+        for (from, to) in contractions.iter() {
+            let words = from.split_whitespace().map(regex::escape).collect::<Vec<String>>();
+            if let Ok(pattern) = Regex::new(&format!(r"\b{}\b", words.join(" +"))) {
+                result = pattern.replace_all(&result, regex::NoExpand(to)).into_owned();
+            }
+        }
+        return result;
+    });
+}
+
 /// Speak the MathML
 /// If 'nav_node_id' is not an empty string, then the element with that id will have [[...]] around it
 fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, mathml: Element, nav_node_id: &str, nav_node_offset: usize) -> Result<String> {
@@ -151,7 +172,7 @@ fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, math
             .trim_start().trim_end_matches([' ', ',', ';']));
         // something that says nothing (e.g., a blank carry in elementary math) leaves the spaces around it next to each other
         static EXTRA_SPACES: Lazy<Regex> = lazy_regex!(r" {2,}");
-        return Ok( EXTRA_SPACES.replace_all(&speech, " ").into_owned() );
+        return Ok( apply_contractions(&EXTRA_SPACES.replace_all(&speech, " ")) );
     });
 
     fn nestable_speak_rules<'c, 's:'c, 'm:'c>(rules_with_context: &mut SpeechRulesWithContext<'c, 's, 'm>, mathml: Element<'c>) -> Result<String> {
