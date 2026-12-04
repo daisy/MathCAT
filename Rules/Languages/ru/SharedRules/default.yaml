@@ -1118,7 +1118,7 @@
       then: [T: "рамка", pause: short]      # phrase(the 'box' around the expression)
   - test:
       if: ".[contains(@notation,'roundedbox')]"
-      then: [T: "скругленная рамка", pause: short]      # phrase(the 'round box' around the expression)
+      then: [T: "скруглённая рамка", pause: short]      # phrase(the 'round box' around the expression)
   - test:
       if: ".[contains(@notation,'circle')]"
       then: [T: "окружность", pause: short]      # phrase(the 'circle' around the expression)

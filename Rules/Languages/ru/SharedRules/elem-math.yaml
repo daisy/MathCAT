@@ -19,19 +19,7 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "периодическая десятичная дробь"
-  - pause: 200
-  - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
-  - pause: 100
-  - test:
-      if: "$LineLength=1"
-      then: [t: "с периодом"]
-      else: [t: "с периодом"]
-  - pause: 100
-  - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
-  - pause: 100
-  - bookmark: "@id"
-  - pause: 400
+  - x: "RussianRepeatingDecimal(*[2]/m:mn[position() <= $NonRepeatEnd], ./*[2]/m:mn[position() > $NonRepeatEnd], $SpeechStyle='SimpleSpeak')"
 
 - name: repeating-decimal-msline-over-mn-reversed
   tag: mstack
@@ -44,41 +32,20 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "периодическая десятичная дробь"
-  - pause: 200
-  - x: "*[1]/m:mn[position() <= $NonRepeatEnd]"
-  - pause: 100
-  - test:
-      if: "$LineLength=1"
-      then: [t: "с периодом"]
-      else: [t: "с периодом"]
-  - pause: 100
-  - x: "*[1]/m:mn[position() > $NonRepeatEnd]"
-  - pause: 100
-  - bookmark: "@id"
-  - pause: 200
+  - x: "RussianRepeatingDecimal(*[1]/m:mn[position() <= $NonRepeatEnd], ./*[1]/m:mn[position() > $NonRepeatEnd], $SpeechStyle='SimpleSpeak')"
 
 - name: repeating-decimal-dots-over-mn
   tag: mstack
   match:
   - "count(*)=2 and *[2][self::m:msrow] and count(*[2]/m:mn)>0 and"
-  - "*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.'])"
+  - "(*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.']))"
   variables:
-  - DotCount: "count(*[1]/*)"
+  - DotCount: "IfThenElse(*[1][self::m:mo], 1, count(*[1]/*))"
   - DigitCount: "count(*[2]/m:mn)"
   - NonRepeatEnd: "$DigitCount - $DotCount"
   replace:
   - bookmark: "@id"
-  - t: "периодическая десятичная дробь"
-  - pause: 200
-  - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
-  - pause: 100
-  - t: "с периодом"
-  - pause: 100
-  - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
-  - pause: 100
-  - bookmark: "@id"
-  - pause: 200
+  - x: "RussianRepeatingDecimal(*[2]/m:mn[position() <= $NonRepeatEnd], ./*[2]/m:mn[position() > $NonRepeatEnd], $SpeechStyle='SimpleSpeak')"
 
 # --- mstack ---
 

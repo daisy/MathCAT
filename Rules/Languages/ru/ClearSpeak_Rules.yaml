@@ -133,6 +133,9 @@
       then: [pause: short]
   - x: "*[1]"
 
+# Calculus must precede general fraction rules, as in the English styles.
+- include: "SharedRules/calculus.yaml"
+
 # Use division wording for the Per preference or a ratio of units; adapt the connector to the denominator.
 - name: per-fraction
   tag: fraction
@@ -1202,7 +1205,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

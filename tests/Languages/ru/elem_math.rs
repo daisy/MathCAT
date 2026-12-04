@@ -50,8 +50,7 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 #[test]
 fn repeating_decimal() -> Result<()> {
     test("ru", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
-         // NOT VERIFIED: the expected speech below has not been checked by a Russian speaker
-         "периодическая десятичная дробь, 0 точка 3 3 3, с периодом, 3")?;
+         "ноль целых триста тридцать три тысячных и три в периоде")?;
     return Ok(());
 }
 

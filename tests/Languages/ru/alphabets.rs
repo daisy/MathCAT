@@ -363,7 +363,7 @@ fn pua_regular() -> Result<()> {
 #[test]
 fn turned() -> Result<()> {
     let expr = "<math> <mi>Ⅎ</mi><mo>,</mo><mi>⅄</mi></math>";
-    test("ru", "SimpleSpeak", expr, "перевернутая заглавная эф, перевернутая заглавная игрек без засечек")?;
+    test("ru", "SimpleSpeak", expr, "перевёрнутая заглавная эф, перевёрнутая заглавная игрек без засечек")?;
     return Ok(());
 }
 
