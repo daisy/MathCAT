@@ -343,11 +343,12 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
         }
         
         // this is a little sloppy in that we allow matching text in any leaf element, but we can use the same function
+        // "(ac)" is the Spanish/Portuguese abbreviation for "aqueous"
         if is_text(children[i], "(") &&
-           is_text(children[i+1], "a") && is_text(children[i+2], "q") &&
+           is_text(children[i+1], "a") && (is_text(children[i+2], "q") || is_text(children[i+2], "c")) &&
            is_text(children[i+3], ")") {
             let mi = create_mathml_element(&children[i].document(), "mi");
-            mi.set_text("aq");
+            mi.set_text(if is_text(children[i+2], "q") {"aq"} else {"ac"});
             return make_mrow([children[i], mi, children[i+3]]);
         }
         return None;
@@ -1120,7 +1121,7 @@ fn likely_chem_subscript(subscript: Element) -> i32 {
         return 0;       // not really much chem info about an integer subscript
     } else if subscript_name == "mi" {
         let text = as_text(subscript);
-        if text == "s" || text == "l" || text == "g" || text == "aq" || text == "eau" {
+        if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
             subscript.set_attribute_value(CHEM_STATE, "true");
             return 2;
         }
@@ -1838,7 +1839,7 @@ pub fn likely_chem_state(mathml: Element) -> i32 {
         let contents_name = name(contents);
         if contents_name == "mi" || contents_name == "mtext" {
             let text = as_text(contents);
-            if text == "s" || text == "l" || text == "g" || text == "aq" || text == "eau" {
+            if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
                 return text.len() as i32 + 1;       // hack to count chars -- works because all are ASCII 
             };
         }
