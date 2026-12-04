@@ -136,7 +136,7 @@ def _definition_kind(value: Any, file_path: Path, name: str, line_number: int) -
 
     if isinstance(value, dict):
         if not value:
-            raise invalid("empty mappings have no unambiguous definition kind")
+            return DefinitionKind.SET  # as in src/definitions.rs: an empty mapping is an empty set
         if not all(isinstance(key, str) for key in value):
             raise invalid("mapping keys must all be strings")
 
