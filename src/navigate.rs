@@ -428,7 +428,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
 
             // If no speech happened for some calls, we try the call again (e.g, no speech for invisible times).
             // To prevent to infinite loop, we limit the number of tries
-            const LOOP_LIMIT: usize = 3;
+            const LOOP_LIMIT: usize = 8;
             let start_len = nav_state.history.len();
             let mut cumulative_speech = String::with_capacity(120);
             for loop_count in 0..LOOP_LIMIT {
