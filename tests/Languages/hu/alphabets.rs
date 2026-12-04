@@ -444,3 +444,15 @@ fn enclosed_numbers() -> Result<()> {
   return Ok(());
 
 }
+
+#[test]
+fn up_tack_330() -> Result<()> {
+    // a merőleges és a felfelé mutató merőleges (up tack) ugyanúgy néz ki; a LiteralSpeak külön szabállyal a "felfelé mutató merőleges"-t mondja
+    let perp = "<math><mi>a</mi><mo>⟂</mo><mi>b</mi></math>"; // 0x27c2
+    test("hu", "SimpleSpeak", perp, "a a(z) merőleges b")?;
+    test("hu", "LiteralSpeak", perp, "a a(z) merőleges b")?;
+    let up_tack = "<math><mi>a</mi><mo>⊥</mo><mi>b</mi></math>"; // 0x22a5
+    test("hu", "ClearSpeak", up_tack, "a a(z) merőleges b")?;
+    test("hu", "LiteralSpeak", up_tack, "a felfelé mutató merőleges b")?;
+    return Ok(());
+  }
