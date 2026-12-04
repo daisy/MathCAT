@@ -875,6 +875,13 @@ fn time_and_date() -> Result<()> {
         ("<math><mtext intent=\":date\">13/13/2000</mtext></math>", "13/13/2000"),
         ("<math><mtext intent=\":time\">23:45</mtext><mi intent=\"_minutos\">⁣</mi></math>", "las 23 y 45 minutos"),
         ("<math><mtext intent=\":time:literal\">9:30</mtext></math>", "9:30"),
+        // en un mrow, con "." como separador de fecha (#1151), o con "−" y "/"
+        ("<math><mrow intent=\":date\"><mn>15</mn><mo>.</mo><mn>03</mn><mo>.</mo><mn>2002</mn></mrow></math>", "15 de marzo de 2002"),
+        ("<math><mrow intent=\":date\"><mn>15</mn><mo>/</mo><mn>03</mn><mo>/</mo><mn>2002</mn></mrow></math>", "15 de marzo de 2002"),
+        ("<math><mrow intent=\":date\"><mn>2002</mn><mo>−</mo><mn>03</mn><mo>−</mo><mn>15</mn></mrow></math>", "15 de marzo de 2002"),
+        ("<math><mn intent=\":date\">15.03.2002</mn></math>", "15 de marzo de 2002"),
+        ("<math><mrow intent=\":date\"><mn>45</mn><mo>.</mo><mn>13</mn><mo>.</mo><mn>2002</mn></mrow></math>", "45 punto 13 punto 2002"),
+        ("<math><mrow intent=\":time\"><mn>13</mn><mo>:</mo><mn>05</mn><mo>:</mo><mn>07</mn></mrow></math>", "las 13 y 5 con 7 segundos"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
