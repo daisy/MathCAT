@@ -477,6 +477,28 @@
   - x: "*[1]"
 
 # ********* ZoomIn  ***************
+# An invisible operator (U+2061-2064) says nothing, so landing on it is useless: e.g., a leading invisible separator
+# that an author (or a converter) added. When zooming in (or into the start of something), go on to what follows it.
+# For ZoomIn in Enhanced mode, stop on what follows; otherwise keep zooming into it.
+- name: zoom-in-skip-invisible
+  tag: mo
+  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll' or $NavCommand = 'MoveNextZoom') and
+          translate(., '\u2061\u2062\u2063\u2064', '')='' and following-sibling::*"
+  replace:
+  - test:
+      if: "$NavCommand = 'ZoomIn' and $NavMode = 'Enhanced'"
+      then:
+      - set_variables:
+          - NavNode: "following-sibling::*[1]/@id"
+          - NavNodeOffset: "IfThenElse(following-sibling::*[1]/@data-id-offset, following-sibling::*[1]/@data-id-offset, '0')"
+      else: [x: "following-sibling::*[1]"]
+
+# The same at the end (e.g., MoveEnd): go back to what precedes a trailing invisible operator.
+- name: move-previous-zoom-skip-invisible
+  tag: mo
+  match: "$NavCommand = 'MovePreviousZoom' and translate(., '\u2061\u2062\u2063\u2064', '')='' and preceding-sibling::*"
+  replace: [x: "preceding-sibling::*[1]"]
+
 - name: zoom-in-leaf
   tag: "*"
   match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and IsNode(., 'leaf')"
