@@ -978,6 +978,12 @@
     "decibelio milivatio": "decibelios milivatio",
   }
 
+# ----------------  Contracciones  --------------------------
+# "de el" y "a el" se contraen aunque las palabras vengan de reglas distintas ("el máximo del conjunto")
+- Contractions: {
+    "de el": "del", "a el": "al"
+  }
+
 # ----------------  Cardinal and Ordinal Numbers  --------------------------
 # The following definitions are used to convert numbers to words
 # The are mainly used for ordinals, of which there are two cases:
