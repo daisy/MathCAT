@@ -461,12 +461,12 @@ fn arc_trig_names() -> Result<()> {
 
 #[test]
 fn arc_trig_babel_split() -> Result<()> {
-    // babel en español escribe \arcsen como "arc\,sen" (parche temporal en general.yaml)
+    // babel en español escribe \arcsen como "arc\,sen"; se lee igual que \arcsen
     let expr = "<math><mrow><mi mathvariant='normal'>arc</mi><mspace width='0.167em'></mspace><mi mathvariant='normal'>sen</mi></mrow><mspace width='0.167em'></mspace><mi>x</mi></math>";
     test("es", "SimpleSpeak", expr, "arco seno de x")?;
     let expr = "<math><mi>arc</mi><mspace width='0.167em'></mspace><mi>tg</mi><mspace width='0.167em'></mspace><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></math>";
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")],
-                expr, "arco tangente; abrir paréntesis, x más 1, cerrar paréntesis")?;
+                expr, "arco tangente, abrir paréntesis, x más 1, cerrar paréntesis")?;
     return Ok(());
 }
 

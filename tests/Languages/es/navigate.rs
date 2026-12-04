@@ -282,7 +282,7 @@ fn zoom_in_all_babel_arc() -> Result<()> {
         <mrow><mi>arc</mi><mspace width="0.167em"/><mi>sen</mi></mrow><mspace width="0.167em"/><mi>x</mi>
       </math>
     "#;
-    assert_zoom_in("ZoomInAll", expr, "acercado al máximo; arc")
+    assert_zoom_in("ZoomInAll", expr, "acercado al máximo; arco seno")
 }
 
 #[test]

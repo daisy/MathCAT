@@ -2493,12 +2493,20 @@ impl CanonicalizeContext {
 				return None;
 			}
 
-			let following_siblings = leaf.following_siblings();
-			if following_siblings.is_empty() {
-				return None;
+			// skip whitespace between "arc" and the trig name (e.g., "arc\,cos")
+			let mut whitespace = Vec::new();
+			let mut following_sibling = None;
+			for child in leaf.following_siblings() {
+				let child = as_element(child);
+				let child_name = name(child);
+				if child_name == "mspace" || (child_name == "mtext" && as_text(child).trim().is_empty()) {
+					whitespace.push(child);
+				} else {
+					following_sibling = Some(child);
+					break;
+				}
 			}
-
-			let following_sibling = as_element(following_siblings[0]);
+			let following_sibling = following_sibling?;
 			let following_sibling_name = name(following_sibling);
 			if !(following_sibling_name == "mi" || following_sibling_name == "mo" || following_sibling_name == "mtext") {
 				return None;
@@ -2511,6 +2519,7 @@ impl CanonicalizeContext {
 					let new_text = "arc".to_string() + as_str!(following_text);
 					set_mathml_name(leaf, "mi");
 					leaf.set_text(&new_text);
+					whitespace.iter().for_each(|ws| ws.remove_from_parent());
 					following_sibling.remove_from_parent();
 					return Some(leaf);
 				}
@@ -8909,6 +8918,22 @@ mod canonicalize_tests {
 			<mi>x</mi>
 			</mrow>
 		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn clean_up_arc_mspace() -> Result<()> {
+        // "arc\,cos": the space between "arc" and the trig name is dropped
+        let test_str = "<math><mi>arc</mi><mspace width='0.167em'/><mi>cos</mi><mspace width='0.167em'/><mi>x</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>arccos</mi><mo data-changed='added'>&#x2061;</mo><mi data-previous-space-width='0.167'>x</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn clean_up_arc_mspace_not_trig() -> Result<()> {
+        // nothing is merged (and the space stays) if the next element is not a trig function
+        let test_str = "<math><mi>arc</mi><mspace width='0.167em'/><mi>AB</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>arc</mi><mo data-changed='added'>&#x2061;</mo><mi data-previous-space-width='0.167'>AB</mi></mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
