@@ -191,6 +191,32 @@ The initial translation of many braille characters for braille codes developed i
 
 * [MathBrailleCodes Repository](https://access.uoa.gr/mathbraille/index.php/en/), Speech and Accessibility Lab, National and Kapodistrian University of Athens, Greece: P. Riga, T. Antonakopoulou, D. Kouvaras, S. Lentas and G. Kouroupetroglou (2021) “[The BrailleMathCodes Repository](https://access.uoa.gr/mathbraille/index.php/en/)”, Proceedings of the 4th International Workshop on “[Digitization and e-Inclusion in Mathematics and Science 2021](https://workshop.sciaccess.net/deims2021/DEIMS2021_Proceedings.zip)” DEIMS2021, February 18-19, 2021, Tokyo, pp. 105-114. 
 
+To determine whether MathCAT's braille generation is accurate, some examples from the following sources are used for tests of correctness:
+
+* Nemeth
+  * [Nemeth Braille Code for Mathematics and Science Notation, 2022 Revision](https://www.brailleauthority.org/sites/default/files/2025-01/Nemeth_2022_3.pdf) (BANA)
+  * [Chemical Notation Using the Nemeth Braille Code, 2023](https://www.brailleauthority.org/sites/default/files/chemistry/Chemical%20Notation%20Using%20the%20Nemeth%20Braille%20Code%202023.pdf) (BANA)
+  * [Mathematics Braille Transcribing lessons](https://nfb.org/programs-services/braille-certification/mathematics-braille-transcribing) (NFB)
+  * [Nemeth Tutorial](https://nemeth.aphtech.org/) (APH)
+* UEB (Unified English Braille)
+  * [Rules of Unified English Braille, Third Edition, 2024](https://iceb.org/wp-content/uploads/2025/10/Rules-of-Unified-English-Braille-2024.pdf) (ICEB)
+  * [Guidelines for Technical Material](https://iceb.org/wp-content/uploads/2025/02/guidelines_for_technical_material_2014.pdf) (ICEB, 2014), including the [2025 update to section 1.7](https://iceb.org/wp-content/uploads/2026/02/GTM-1.7-Grade-1-Indicators-Approved.pdf) on grade 1 indicators
+  * [Guidance on Transcribing Mathematics and Science in UEB](https://www.brailleauthority.org/sites/default/files/2026-07/Guidance%20on%20Transcribing%20Math%20and%20Science%20in%20UEB%202026.pdf) (BANA, 2026)
+  * [UEB Math Tutorial](https://uebmath.aphtech.org/) (APH)
+  * [UEB Technical, a self-directed course](https://cnib.ca/sites/default/files/2018-10/UEB%20TECHNICAL%20160703.pdf) (CNIB, 2016)
+  * [Unified English Braille Extension Maths Training Manual](https://uebonline.org/wp-content/uploads/2021/05/Unified-English-Braille-Extension-Maths-Training-Manual-First-Edition-Rev-4.pdf) (UEB Online)
+* CMU (Código Matemático Unificado, used for Spanish and Portuguese)
+  * [Signografía Matemática (B5)](https://www.once.es/servicios-sociales/braille/comision-braille-espanola/documentos-tecnicos/documentos-tecnicos-relacionados-con-el-braille/documentos/b5-signografia-matematica.pdf) (ONCE, Comisión Braille Española)
+  * [Código Matemático Unificado para Iberoamérica](https://www.once.es/servicios-sociales/braille/consejo-iberoamericano/codigo-matematico-unificado-para-iberoamerica/@@download/file/C%C3%B3digo%20matem%C3%A1tico%20unificado%20para%20Iberoam%C3%A9rica%20V2%20fuente%20gu%C3%ADa%20enmarcada.pdf) (Consejo Iberoamericano del Braille), and its chemistry supplement
+* French
+  * [Notation mathématique braille](https://www.insei.fr/sites/default/files/www/sites/default/files/medias/Notation_Mathematique_Braille.pdf) (first edition January 2007, updated 2024)
+  * [Notation braille dans le domaine de la chimie](https://www.insei.fr/sites/default/files/www/sites/default/files/medias/Braille_chimie_2008.pdf) (first edition June 2008)
+* Swedish
+  * [Punktskriftens skrivregler för matematik och naturvetenskap](https://www.mtm.se/globalassets/punktskriftsnamnden/punktskriftens_skrivregler_matematik.pdf) (MTM)
+  * [Svenska skrivregler för punktskrift](https://www.mtm.se/app/uploads/2024/06/2024-05-30_2009_svenska-skrivregler-for-punktskrift_unicode-monster_for_punktskrift.pdf) (MTM, 2024)
+* LaTeX and ASCIIMath (for refreshable braille displays)
+  * The [LaTeX-Manual pages](https://augenbit.de/wiki/index.php?title=LaTeX-Manual_LaTeX_Grundregeln) on augenbit.de ([Sekundarstufe 1](https://augenbit.de/wiki/index.php?title=LaTeX-Manual_Sekundarstufe_1), [Sekundarstufe 2](https://augenbit.de/wiki/index.php?title=LaTeX-Manual_Sekundarstufe_2))
+
 Thanks to everyone who volunteered!
 
 # About me
