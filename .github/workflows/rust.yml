@@ -1,13 +1,15 @@
 name: Rust
 
-# PythonScripts-only changes must not run Rust (and must not trigger downstream rebuilds).
+# PythonScripts-only and docs-only changes must not run Rust (and must not trigger downstream rebuilds).
 on:
   push:
     paths-ignore:
       - 'PythonScripts/**'
+      - 'docs/**'
   pull_request:
     paths-ignore:
       - 'PythonScripts/**'
+      - 'docs/**'
 # note: pre-release job only runs on 'refs/heads/main' and on beta-* / rc-* branches
 
 env:
