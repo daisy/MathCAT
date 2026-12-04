@@ -497,7 +497,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-    test("es", "ClearSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a divide a mayúscula b; cerrar paréntesis; es igual a; la fracción con numerador; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; y denominador mayúscula p de mayúscula b")?;
+    test("es", "ClearSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a dado mayúscula b; cerrar paréntesis; es igual a; la fracción con numerador; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; y denominador mayúscula p de mayúscula b")?;
     return Ok(());
 
 }
