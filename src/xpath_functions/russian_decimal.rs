@@ -1,6 +1,7 @@
 //! Russian readings of a decimal prefix and its repeating digit sequence.
 
 use super::{Args, Error, Function, Node, SPEECH_DEFINITIONS, ToCardinal, Value, context};
+use sxd_document_no_unsafe::as_qname;
 
 pub(super) struct RussianRepeatingDecimal;
 
@@ -9,10 +10,10 @@ impl RussianRepeatingDecimal {
         if let Value::Nodeset(nodes) = value {
             return nodes.document_order().iter().map(|node| {
                 if let Node::Element(element) = node {
-                    if element.name().local_part() == "minus" && element.children().len() == 1 {
+                    if as_qname!(element.name()).local_part() == "minus" && element.children().len() == 1 {
                         return format!("-{}", node.string_value());
                     }
-                    if element.name().local_part() == "plus" && element.children().len() == 1 {
+                    if as_qname!(element.name()).local_part() == "plus" && element.children().len() == 1 {
                         return format!("+{}", node.string_value());
                     }
                 }
