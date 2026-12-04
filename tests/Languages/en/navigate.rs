@@ -303,3 +303,50 @@ fn system_of_equations_cells() -> Result<()> {
           "cannot move down; no next row", "move up; equation 1; x minus 3 y, is equal to 5",
           "move to start of math; x minus 3 y", "move to end of math; 1"]);
 }
+
+// A leading or trailing invisible operator (e.g., U+2063 added by a converter) says nothing:
+// zooming in or moving to the start/end goes on to what is next to it, and a run of silent nodes
+// doesn't stop navigation (it used to say nothing or give "Navigation exceeded limit ...").
+fn assert_nav_sequence_mode(mode: &str, mathml: &str, commands: &[&str], expected: &[&str]) -> Result<()> {
+    init_nav("en", mathml)?;
+    libmathcat::interface::set_preference("NavMode", mode)?;
+    for (command, expected) in commands.iter().zip(expected) {
+        let speech = libmathcat::interface::do_navigate_command(command)?;
+        assert_eq!(*expected, speech.trim_end_matches([' ', ',', ';']), "{mode}: command '{command}'");
+    }
+    return Ok(());
+}
+
+#[test]
+fn leading_invisible_separator_navigation() -> anyhow::Result<()> {
+    let mathml = r#"<math><mo intent=":silent">&#x2063;</mo><mi>x</mi><mo>+</mo><mn>1</mn></math>"#;
+    assert_nav_sequence_mode("Enhanced", mathml,
+        &["ZoomIn", "ZoomIn", "MoveNext", "MoveEnd", "MoveStart"],
+        &["zoom in; x plus 1", "zoom in; x", "move right; plus", "move to end of math; x plus 1", "move to start of math; x plus 1"])?;
+    assert_nav_sequence_mode("Simple", mathml,
+        &["ZoomIn", "ZoomIn", "MoveNext", "MoveEnd", "MoveStart"],
+        &["zoom in; x", "zoomed in all of the way; x", "move right; plus", "move to end of math; 1", "move to start of math; x"])?;
+    assert_nav_sequence_mode("Character", mathml,
+        &["ZoomIn", "ZoomIn", "MoveNext", "MoveEnd", "MoveStart"],
+        &["zoom in; x", "zoomed in all of the way; x", "move right; plus", "move to end of math; 1", "move to start of math; x"])?;
+    return Ok(());
+}
+
+#[test]
+fn trailing_invisible_separator_navigation() -> anyhow::Result<()> {
+    let mathml = r#"<math><mi>x</mi><mo>+</mo><mn>1</mn><mo intent=":silent">&#x2063;</mo></math>"#;
+    assert_nav_sequence_mode("Enhanced", mathml,
+        &["ZoomInAll", "MoveEnd", "MovePrevious", "MoveStart"],
+        &["zoomed in all of the way; x", "move to end of math; x plus 1", "cannot move left; start of math", "move to start of math; x plus 1"])?;
+    assert_nav_sequence_mode("Simple", mathml,
+        &["ZoomInAll", "MoveEnd", "MovePrevious", "MoveStart"],
+        &["zoomed in all of the way; x", "move to end of math; 1", "move left; plus", "move to start of math; x"])?;
+    assert_nav_sequence_mode("Character", mathml,
+        &["ZoomInAll", "MoveEnd", "MovePrevious", "MoveStart"],
+        &["zoomed in all of the way; x", "move to end of math; 1", "move left; plus", "move to start of math; x"])?;
+    return Ok(());
+}
+
+
+// From the spanish-mathml-intent test PDFs: many silent nodes in a row (it used to give
+// "Navigation exceeded limit of number of times no speech generated" in Simple mode).
