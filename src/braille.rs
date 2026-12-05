@@ -668,6 +668,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         "P" => "⠸",     // punctuation
         "𝐏" => "⠸",     // hack for punctuation after a roman numeral -- never removed
         "L" => "",      // letter
+        "A" => "",      // end of a word or abbreviation (no punctuation indicator after it)
         "l" => "",      // letter inside enclosed list
         "M" => "",      // multipurpose indicator
         "m" => "⠐",     // required multipurpose indicator
@@ -711,7 +712,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // 149 -- consecutive comparison operators have no space -- instead a multipurpose indicator is used (doesn't require a regex)
 
     // 177.2 -- add after a letter and before a digit (or decimal pt) -- digits will start with N
-    static MULTI_177_2: Lazy<Regex> = lazy_regex!(r"([Ll].)[N𝑁]");
+    static MULTI_177_2: Lazy<Regex> = lazy_regex!(r"([Ll].A?)[N𝑁]");
 
     // keep between numeric subscript and digit ('M' added by subscript rule)
     static MULTI_177_3: Lazy<Regex> = lazy_regex!(r"([N𝑁].)M([N𝑁].)");
@@ -729,8 +730,8 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // 4. number (N)
     static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>⠤?)N");
 
-    // Needed after section mark(§), paragraph mark(¶), #, or *
-    static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠤?)(⠠⠷|⠠⠳|⠠⠈⠷)N");
+    // Needed after the left (enlarged) grouping symbol of a matrix/determinant, and after a minus that follows it (3.3.3)
+    static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠠⠷|⠠⠳|⠠⠈⠷)(⠤?)N");
 
     // Needed after section mark(§), paragraph mark(¶), #, or *
     static NUM_IND_9D: Lazy<Regex> = lazy_regex!(r"(⠈⠠⠎|⠈⠠⠏|⠨⠼|⠈⠼)N");
@@ -741,7 +742,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
     // Needed after hyphen that follows a word, abbreviation, or punctuation (caution about rule 11d)
     // Note -- hyphen might encode as either "P⠤" or "⠤" depending on the tag used
-    static NUM_IND_9F: Lazy<Regex> = lazy_regex!(r"([Ll].[Ll].|P.)(P?⠤)N");
+    static NUM_IND_9F: Lazy<Regex> = lazy_regex!(r"(A|P.)(P?⠤)N");
 
     // Enclosed list exception
     // Normally we don't add numeric indicators in enclosed lists (done in get_braille_nemeth_chars).
@@ -769,10 +770,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Except for the four chars above, the unicode rules always include a punctuation indicator.
     // The cases to remove them (that seem relevant to MathML) are:
     //   Beginning of line or after a space (V 38.1)
-    //   After a word (38.4)
+    //   After a word or abbreviation (38.4) -- 'A' marks the end of one (added by the rules)
     //   2nd or subsequent punctuation (includes, "-", etc) (38.7)
-    static REMOVE_AFTER_PUNCT_IND: Lazy<Regex> = lazy_regex!(r"(^|[Ww]|[Ll].[Ll].)P(.)");
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏CLlMmb𝑏↑↓Nn𝑁Ww,])");
+    static REMOVE_AFTER_PUNCT_IND: Lazy<Regex> = lazy_regex!(r"(^|[Ww]|A)P(.)");
+    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏CLlAMmb𝑏↑↓Nn𝑁Ww,])");
     static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
 //   debug!("Before:  \"{}\"", raw_braille);
@@ -3460,11 +3461,45 @@ impl BrailleChars {
             return nemeth_chars;
         });
         // debug!("  result: {}", &result);
+        let result = if node_name == "mtext" || node_name == "ms" {
+            mark_word_ends(&result)
+        } else {
+            result.to_string()
+        };
         let mut text_chars = text.chars();     // see if more than one char
         if is_all_caps_valid && is_all_caps && text_chars.next().is_some() &&  text_chars.next().is_some() {
             return Ok( "CC".to_string() + &result.replace('C', ""));
         } else {
-            return Ok( result.to_string() );
+            return Ok( result );
+        }
+
+        /// Add 'A' after the last letter of each word so that the cleanup code knows not to add a punctuation
+        /// indicator after it (8.3.2). A word has at least two letters: a single letter might be an abbreviation
+        /// (Example 8-28, "c."), but it is usually a letter, which does get a punctuation indicator.
+        /// The indicators that can come between the letters of a word are typeface, language, and capital indicators.
+        fn mark_word_ends(braille: &str) -> String {
+            let chars: Vec<char> = braille.chars().collect();
+            let mut result = String::with_capacity(braille.len() + 4);
+            let mut n_letters = 0;      // letters so far in the current word
+            let mut i = 0;
+            while i < chars.len() {
+                result.push(chars[i]);
+                if (chars[i] == 'L' || chars[i] == 'l') && i + 1 < chars.len() {
+                    i += 1;
+                    result.push(chars[i]);      // the letter
+                    n_letters += 1;
+                    let next_letter = chars[i+1..].iter()
+                        .find(|&&ch| !"SB𝔹TIREDGVHUC".contains(ch));
+                    if !matches!(next_letter, Some('L') | Some('l')) {
+                        if n_letters > 1 {
+                            result.push('A');
+                        }
+                        n_letters = 0;
+                    }
+                }
+                i += 1;
+            }
+            return result;
         }
     }
 
