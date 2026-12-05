@@ -36,6 +36,15 @@ fn common_fraction_tenths() -> Result<()> {
 }
 
 #[test]
+fn common_fraction_onceavo() -> Result<()> {
+    // de 11 a 19 el partitivo termina en -avo (RAE)
+    let prefs = vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")];
+    test_prefs("es", "ClearSpeak", prefs.clone(), "<math><mfrac><mn>1</mn><mn>11</mn></mfrac></math>", "un onceavo")?;
+    test_prefs("es", "ClearSpeak", prefs, "<math><mfrac><mn>5</mn><mn>16</mn></mfrac></math>", "5 dieciseisavos")?;
+    return Ok(());
+}
+
+#[test]
 #[allow(non_snake_case)]
 fn not_ClearSpeak_common_fraction_tenths() -> Result<()> {
     let expr = "<math>

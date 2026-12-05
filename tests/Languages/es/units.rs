@@ -730,3 +730,11 @@ fn extra_units() -> Result<()> {
     }
     return Ok(());
 }
+
+#[test]
+fn am_pm() -> Result<()> {
+    // ㏂ y ㏘ (#1085)
+    test("es", "SimpleSpeak", "<math><mn>5</mn><mi>㏂</mi></math>", "5 a. m.")?;
+    test("es", "SimpleSpeak", "<math><mn>5</mn><mi>㏘</mi></math>", "5 p. m.")?;
+    return Ok(());
+}

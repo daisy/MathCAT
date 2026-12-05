@@ -946,3 +946,13 @@ fn w3c_general_intents() -> Result<()> {
     }
     return Ok(());
 }
+
+#[test]
+fn angle_quotes_and_braces() -> Result<()> {
+    // « » (#1085) y llaves en plural, como el CMU
+    let expr = "<math><mo>«</mo><mi>x</mi><mo>»</mo></math>";
+    test("es", "SimpleSpeak", expr, "abrir comillas angulares, x cerrar comillas angulares")?;
+    let expr = "<math><mo>{</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>}</mo></math>";
+    test("es", "SimpleSpeak", expr, "abrir llaves x más 1, cerrar llaves")?;
+    return Ok(());
+}
