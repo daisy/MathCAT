@@ -496,3 +496,11 @@ fn signs_without_positivo_negativo() -> Result<()> {
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "2 negativo elevado al cuadrado")?;
     return Ok(());
 }
+
+#[test]
+fn hyperbolic_terse() -> Result<()> {
+    // en Terse las hiperbólicas se leen «… hache»
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], "<math><mi>sinh</mi><mi>x</mi></math>", "sen hache x")?;
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], "<math><mi>cosh</mi><mi>x</mi></math>", "cos hache x")?;
+    return Ok(());
+}
