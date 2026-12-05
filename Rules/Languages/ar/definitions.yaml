@@ -1,0 +1,843 @@
+---
+- include: "../../definitions.yaml"
+
+# Arabic (ar) translation -- initial AI-assisted seed (Claude); every word here is unverified ('t:' / '!t').
+# Modern Standard Arabic with the school terms used in the Mashriq. See the notes at the top of unicode.yaml.
+
+# IntentMappings Syntax: see the long explanation at the top of Rules/Languages/en/definitions.yaml.
+#   "<intent>": "<fixity1>=<speech1> || <fixity2>=<speech2> || ..."
+#   "|" separates terse | medium | verbose, ";" separates opening; main; closing,
+#   ":" separates the name from the argument glue words.
+# Arabic notes:
+#   * FunctionApplicationWord is "" (Arabic uses a construct phrase, "جيب إكس", not a word for "of").
+#   * "the" is part of the Arabic word ("القيمة المطلقة"), so the medium/verbose forms usually add "ال".
+- IntentMappings: {
+    "binomial": "infix=توافيق; مأخوذة; نهاية التوافيق",
+
+    ### Functions and Inverses
+    # Speech rules for open-interval, open-closed-interval, closed-interval, and closed-open-interval
+    # are defined elsewhere: SharedRules/general.yaml (intervals).
+    "inverse":"function=معكوس || postfix=معكوس",
+
+    "domain": "function= ; مجال",
+    "codomain": "function= ; مجال مقابل",
+
+    "image":"function=صورة",
+    # Speech rules defined elsewhere: ClearSpeak_Rules.yaml and SimpleSpeak_Rules.yaml.
+    # "fraction":"function=fraction; over; end fraction",
+    "mixed-fraction":"infix=و",
+    "quotient":"function=الجزء الصحيح: مقسوما على",
+    "evaluated-at":"infix=محسوبة عند",
+    "remainder":"function=باقي قسمة: على",
+
+    "max":"function=القيمة العظمى",
+    "min":"function=القيمة الصغرى",
+
+    "power":"infix=أس",
+    "root":"function=جذر",
+
+    "greatest-common-divisor": "function=القاسم المشترك الأكبر",
+    "least-common-multiple":"function=المضاعف المشترك الأصغر",
+
+    "absolute-value": "function= ; القيمة المطلقة; نهاية القيمة المطلقة",
+    "complex-conjugate":"function=المرافق",
+    "complex-arg":"function=السعة",
+    "real-part": "function=الجزء الحقيقي",
+    "imaginary-part": "function=الجزء التخيلي",
+
+    "polar-coordinate":"function=إحداثي قطبي",
+    "spherical-coordinate":"function=إحداثي كروي",
+    "cartesian-coordinate":"function=إحداثي ديكارتي",
+    "coordinate":"function=إحداثي",
+    "floor":"function=أرضية",
+    "ceiling":"function=سقف",
+    "round":"function=القيمة المقربة",
+    "fractional-part":"function=الجزء الكسري",
+
+
+    ### Calculus
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (definite-integral-intent, derivative-intent).
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (partial-derivative).
+
+    "limit": "prefix=نهاية عندما|النهاية عندما",
+    "tends-to":"infix=يؤول إلى",
+    "tends-to-from-above":"infix=يؤول من الأعلى إلى",
+    "tends-to-from-below":"infix=يؤول من الأسفل إلى",
+
+
+    ### Sets
+    "set": "function= ; مجموعة| المجموعة",
+    "set-difference":"function=الفرق بين: و || infix=ناقص",
+    "complement":"function=متممة",
+    "empty-set":"nofix=المجموعة الخالية",
+    "cardinality":"function=عدد عناصر",
+    "list":"function=قائمة",
+    "tuple": "function= ; صف| الصف",
+
+
+    ### Sequence and Series
+    "sum": "function=مجموع: على: من,إلى",
+    "product": "function=جداء: على: من,إلى",
+
+
+    ### Elementary classical functions
+    "sine":"function=جا | جيب",
+    "cosine":"function=جتا | جيب التمام",
+    "tangent":"function=ظا | ظل",
+    "secant":"function=قا | قاطع",
+    "cosecant":"function=قتا | قاطع التمام",
+    "cotangent":"function=ظتا | ظل التمام",
+
+    "arcsine":"function=معكوس الجيب",
+    "arccosine":"function=معكوس جيب التمام",
+    "arctangent":"function=معكوس الظل",
+    "arcsecant":"function=معكوس القاطع",
+    "arccosecant":"function=معكوس قاطع التمام",
+    "arccotangent":"function=معكوس ظل التمام",
+
+    "hyperbolic-sine":"function=الجيب الزائدي",
+    "hyperbolic-cosine":"function=جيب التمام الزائدي",
+    "hyperbolic-tangent":"function=الظل الزائدي",
+    "hyperbolic-secant":"function=القاطع الزائدي",
+    "hyperbolic-cosecant":"function=قاطع التمام الزائدي",
+    "hyperbolic-cotangent":"function=ظل التمام الزائدي",
+
+    "arc-hyperbolic-sine":"function=معكوس الجيب الزائدي",
+    "arc-hyperbolic-cosine":"function=معكوس جيب التمام الزائدي",
+    "arc-hyperbolic-tangent":"function=معكوس الظل الزائدي",
+    "arc-hyperbolic-secant":"function=معكوس القاطع الزائدي",
+    "arc-hyperbolic-cosecant":"function=معكوس قاطع التمام الزائدي",
+    "arc-hyperbolic-cotangent":"function=معكوس ظل التمام الزائدي",
+
+    "exponential":"function=الدالة الأسية",
+    "natural-logarithm": "function=لو | اللوغاريتم الطبيعي",
+    "logarithm":"function=لوغاريتم",
+
+
+    ### Statistics and Probability
+    "mean":"function=الوسط الحسابي",
+    "standard-deviation":"function=الانحراف المعياري",
+    "variance":"function=التباين",
+    "median":"function=الوسيط",
+    "mode":"function=المنوال",
+
+    "conditional-probability":"function=احتمال: بشرط",
+
+
+    ### Linear Algebra
+    "vector": "function= ; متجه || prefix=متجه",
+    "matrix":"function=مصفوفة",
+    "determinant":"function=محدد",
+    "adjugate":"function=المصفوفة المرافقة",
+    "magnitude":"function=طول",
+    "norm": "function=; معيار; نهاية المعيار",
+    "span":"function=الفضاء المولد",
+
+    "unit-vector":"prefix=متجه الوحدة",
+
+    "identity-matrix":"nofix=مصفوفة الوحدة",
+    "transpose":"postfix=منقول || function=منقول",
+    "dimensional-product":"infix=في",
+
+
+    ### Constants and Sets
+    "set-of-integers":"nofix=ℤ| مجموعة الأعداد الصحيحة",
+    "set-of-reals":"nofix=ℝ| مجموعة الأعداد الحقيقية",
+    "set-of-rationals":"nofix=ℚ| مجموعة الأعداد النسبية",
+    "set-of-natural-numbers":"nofix=ℕ| مجموعة الأعداد الطبيعية",
+    "set-of-complex-numbers":"nofix=ℂ| مجموعة الأعداد المركبة",
+    "set-of-primes":"nofix=ℙ| مجموعة الأعداد الأولية",
+
+
+    ### Geometry
+    "line-segment":"prefix=قطعة مستقيمة",
+    "directed-line-segment":"prefix=قطعة مستقيمة موجهة",
+    "line":"prefix=مستقيم",
+    "ray":"prefix=شعاع",
+    "arc":"prefix=قوس",
+
+    "length":"function=طول",
+    "area":"function=مساحة",
+
+    "point":"prefix=نقطة",
+
+    ### Separators
+    # Speech rules defined elsewhere: SharedRules/general.yaml (invisible-operator-intent).
+    "time-separator":"infix=",
+
+    ### General Concepts
+    # Speech rules defined elsewhere: SharedRules/general.yaml (blank-intent).
+    "fenced-group":"function=مجموعة محاطة",
+    "ordered-pair": "function=الزوج: و",
+    # Simple last arg: "x sub k". Complex: "… end sub" (terse/medium) / "end subscript" (verbose) via infix-intent.
+    "indexed-by": "infix= ; دليل; نهاية الدليل| نهاية الدليل| نهاية الدليل السفلي",
+
+    "highlight":"postfix=مظلل",
+    "least-common-denominator":"function=المقام المشترك الأصغر",
+    "rate":"infix=لكل",
+    "translation":"function=انسحاب بمقدار",
+    "constraint":"infix= ; بالقيد; ",
+
+    "binomial-coefficient":"infix=مأخوذة",
+    "pochhammer":"function=تباديل",
+    "permutation-cycle":"function=دورة تبديل",
+    "embellished-name":"infix=مع حاشية",
+
+    ### Grouping
+    "annotation":"infix= ; وهو ;",
+    "braced-group":"function=مجموعة; نهاية المجموعة",
+    # Speech rules defined elsewhere: SharedRules/general.yaml (repeating-decimal).
+
+
+    ### Other
+    ## Default fixity function
+    "curl": "function=دوران",
+    "divergence": "function=تباعد",
+    "gradient": "function=نابلا|تدرج",
+    "laplacian": "function=لابلاسيان",
+
+    ## Default fixity prefix
+    "angle": "prefix=زاوية",
+    "angle-measure": "prefix=قياس الزاوية",
+    "change": "prefix=التغير في",
+    "for-all": "prefix=لكل",
+    "measured-angle": "prefix=زاوية مقيسة",
+    "not": "prefix=ليس",
+    "number-of": "prefix=عدد",
+    "right-angle": "prefix=زاوية قائمة",
+    "square-root-of": "prefix=الجذر التربيعي",
+    "there-does-not-exist": "prefix=لا يوجد",
+    "there-exists": "prefix=يوجد",
+
+
+    ## Default fixity infix
+    "and": "infix=و",
+    "applied-to": "infix=مطبقة على",
+    "approximately": "infix=يساوي تقريبا",
+    "congruent": "infix=يطابق",
+    "cartesian-product": "infix=الضرب الديكارتي",
+    "composed-with": "infix=تركيب",
+    "cross-product": "infix=ضرب اتجاهي",
+    "defined-as": "infix=معرف بأنه",
+    "divided-by": "infix=مقسوما على",
+    "divides": "infix=يقسم",
+    "does-not-belong-to": "infix=لا ينتمي إلى",
+    "does-not-divide": "infix=لا يقسم",
+    "dot-product": "infix=ضرب قياسي",
+    "downwards-diagonal-ellipsis": "infix=نقاط قطرية نازلة",
+    "direct-product": "infix=الضرب المباشر",
+    "element-of": "infix=ينتمي إلى",
+    "ellipsis": "infix=نقاط",
+    "equals": "infix=يساوي",
+    "equivalent-to": "infix=يكافئ",
+    "evaluates-to": "infix=قيمته",
+    "given": "infix=بشرط",
+    "greater-than": "infix=أكبر من",
+    "greater-than-or-equal-to": "infix=أكبر من أو يساوي",
+    "identically-equals": "infix=يطابق",
+    "if-and-only-if": "infix=إذا وفقط إذا",
+    "implies": "infix=يستلزم",
+    "inner-product": "infix=الضرب الداخلي",
+    "intersection": "infix=تقاطع",
+    "less-than": "infix=أصغر من",
+    "less-than-or-equal-to": "infix=أصغر من أو يساوي",
+    "list-separator": "infix=فاصلة",
+    "maps-to": "infix=يرسل إلى",
+    "member-of": "infix=عضو في",
+    "minus-or-plus": "infix=ناقص أو زائد",
+    "not-subset": "infix=ليست مجموعة جزئية من",
+    "not-superset": "infix=لا تحوي",
+    "not-equal-to": "infix=لا يساوي",
+    "not-member-of": "infix=ليس عضوا في",
+    "not-parallel-to": "infix=لا يوازي",
+    "obtained-from": "infix=ناتج من",
+    "or": "infix=أو",
+    "outer-product": "infix=الضرب الخارجي",
+    "parallel-to": "infix=يوازي",
+    "perpendicular": "infix=عمودي على",
+    "plus": "infix=زائد || prefix=موجب",
+    "minus": "infix=ناقص || prefix=سالب",
+    "plus-or-minus": "infix=زائد أو ناقص",
+    "precedes": "infix=يسبق",
+    "proportional": "infix=يتناسب مع",
+    "range-separator": "infix=حتى",
+    "ratio": "function=نسبة : إلى | النسبة : إلى",
+    "similar": "infix=يشابه",
+    "subset": "infix=مجموعة جزئية من",
+    "subset-or-equal": "infix=مجموعة جزئية من أو تساوي",
+    "succeeds": "infix=يلي",
+    "such-that": "infix=بحيث",
+    "superset": "infix=تحوي",
+    "superset-or-equal": "infix=تحوي أو تساوي",
+    "tilde": "infix=تلدة",
+    "times": "infix=ضرب",
+    "union": "infix=اتحاد",
+    "upwards-diagonal-ellipsis": "infix=نقاط قطرية صاعدة",
+    "vertical-ellipsis": "infix=نقاط رأسية",
+    "xor": "infix=أو الحصرية",
+
+    ## Default fixity postfix
+    "factorial": "postfix=مضروب",
+    "percent": "postfix=بالمئة",
+
+    ## Default fixity nofix
+    "diameter":"nofix=القطر",
+    "distance":"nofix=المسافة",
+    "probability":"nofix=الاحتمال || function=احتمال",
+    "radius":"nofix=نصف القطر",
+    "volume":"nofix=الحجم || function=حجم",
+    "exponential-e":"nofix=e",
+    "imaginary-i":"nofix=i",
+    "differential-d":"nofix=d",
+    "golden-ratio":"nofix=النسبة الذهبية",
+
+
+    ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
+    "modified-variable": "silent= ",
+    "say-super": "infix=أس| الدليل العلوي| الدليل العلوي",   # used with 'mo' for superscripts (e.g, "<")
+    "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
+    # Speech rules defined elsewhere: SharedRules/general.yaml (bigop-both, bigop-under).
+    "lim-sup": "prefix=النهاية العليا عندما",
+    "lim-inf": "prefix=النهاية الدنيا عندما",
+    "logarithm-with-base": "prefix=لوغاريتم للأساس| اللوغاريتم للأساس| اللوغاريتم للأساس",
+    # Infix speech rules defined elsewhere: SharedRules/general.yaml (permutation) reverses the arguments.
+    "trace": "function= ; أثر| أثر| الأثر; نهاية الأثر",
+    "dimension": "function=; بعد| بعد| البعد; نهاية البعد",
+    "homomorphism": "function= ; تشاكل| تشاكل| التشاكل; نهاية التشاكل",
+    "kernel": "function= ; نواة| نواة| النواة; نهاية النواة",
+
+    "chemistry-concentration": "function= ; تركيز| تركيز| تركيز; نهاية التركيز",
+  }
+
+  # The connector word to say for functional 'IntentMappings' (in English, "of")
+  # This is likely the word used for U+2061 in unicode.yaml, but for technical reasons needs to be defined here
+  # vector of length=1 because scalars not supported
+- FunctionApplicationWord: [""]   # Arabic uses a construct phrase (idafa): "جيب إكس", "إف إكس"
+
+  # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
+- TerseFunctionNames: {
+    "divergence", "del|gradient", "curl"
+  }
+
+# The spoken names of the parts listed in NavigationParts (in Rules/definitions.yaml), and a few that are only used in
+# navigate.yaml. The keys are the English names.
+#
+# Some languages use a different form of the word after some words (e.g., 'out of').
+# In that case, define another map with a name such as 'PartNames:of' and use {1:of} in the phrase.
+# Only the words that are different need to be in that map.
+# Arabic: the part names have the article, so they work after "داخل", "خارج", "بداية" and "نهاية" (a construct phrase).
+- PartNames: {
+    "base": !t "الأساس",                         # phrase(the 'base' of the power)
+    "numerator": !t "البسط",
+    "denominator": !t "المقام",
+    "root": !t "الجذر",                         # phrase(the cube 'root' of x)
+    "root index": !t "دليل الجذر",             # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !t "الدليل السفلي",               # phrase(x with 'subscript' 2)
+    "superscript": !t "الدليل العلوي",           # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "الدليل السفلي الأمامي",       # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "الدليل العلوي الأمامي",   # phrase(x with 'pre-superscript' 2)
+    "exponent": !t "الأس",
+    "lower limit": !t "الحد الأدنى",           # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !t "الحد الأعلى",           # phrase(the 'upper limit' of the integral is one)
+    "under limit": !t "الحد السفلي",
+    "divisor": !t "المقسوم عليه",
+    "result": !t "الناتج",                       # the result of a long division
+    "dividend": !t "المقسوم",
+  }
+
+# The phrases used by navigate.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
+#
+# {1}, {2}, ... are replaced by the numbers or words described in the comment for the phrase.
+# They can be in any order, but all of the ones used in English should be used.
+#
+# A phrase with a ':' in its key is used instead of the phrase before the ':'. For example, "out:row" is used instead of "out" for a row.
+# You can add others where the language needs them. For example, if "out of" should be said differently for a numerator, add "out:numerator".
+# Arabic: English "right"/"left" became "التالي"/"السابق" (next/previous), because "right" and "left" are reversed in right-to-left text.
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !t "تكبير",                                          # (en: 'zoom in')
+    "ZoomOut": !t "تصغير",                                         # (en: 'zoom out')
+    "ZoomInAll": !t "تكبير إلى أقصى حد",                            # (en: 'zoomed in all of the way')
+    "ZoomOutAll": !t "تصغير إلى أقصى حد",                           # (en: 'zoomed out all of the way')
+    "MoveNext": !t "انتقال إلى التالي",                             # (en: 'move right')
+    "MovePrevious": !t "انتقال إلى السابق",                         # (en: 'move left')
+    "MoveStart": !t "انتقال إلى بداية التعبير",                     # (en: 'move to start of math')
+    "MoveEnd": !t "انتقال إلى نهاية التعبير",                       # (en: 'move to end of math')
+    "MoveLineStart": !t "انتقال إلى بداية السطر",                   # (en: 'move to start of line')
+    "MoveLineEnd": !t "انتقال إلى نهاية السطر",                     # (en: 'move to end of line')
+    "MoveCellNext": !t "انتقال إلى الخلية التالية",                 # to the next cell in a table
+    "MoveCellPrevious": !t "انتقال إلى الخلية السابقة",             # to the previous cell in a table
+    "MoveCellUp": !t "انتقال للأعلى",                               # to the cell above in a table
+    "MoveCellDown": !t "انتقال للأسفل",                             # to the cell below in a table
+    "ReadNext": !t "قراءة التالي",                                  # (en: 'read right')
+    "ReadPrevious": !t "قراءة السابق",                              # (en: 'read left')
+    "ReadCurrent": !t "قراءة الحالي",                               # (en: 'read current')
+    "ReadCellCurrent": !t "قراءة الخلية الحالية",                   # in a table
+    "DescribeNext": !t "وصف التالي",                                # (en: 'describe right')
+    "DescribePrevious": !t "وصف السابق",                            # (en: 'describe left')
+    "DescribeCurrent": !t "وصف الحالي",                             # (en: 'describe current')
+    "SetPlacemarker": !t "تعيين العلامة {1}",                       # {1} is the placeholder's number
+    "MoveToPlacemarker": !t "انتقال إلى العلامة {1}",
+    "ReadPlacemarker": !t "قراءة العلامة {1}",
+    "DescribePlacemarker": !t "وصف العلامة {1}",
+
+    "ZoomedInAll": !t "تم التكبير إلى أقصى حد",                     # can't zoom in any more
+    "ZoomedOutAll": !t "تم التصغير إلى أقصى حد",                    # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "تم التكبير إلى الحرف الأول",
+    "ZoomedToCharacter": !t "تم التكبير إلى الحرف",
+    "ZoomedToColumn": !t "تم التكبير إلى خانة {1}",                 # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "تم التكبير إلى خانة عشرة أس {1}",   # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !t "تراجع عن التكبير",
+    "UndoZoomOut": !t "تراجع عن التصغير",
+    "UndoZoomInAll": !t "تراجع عن التكبير إلى أقصى حد",
+    "UndoZoomOutAll": !t "تراجع عن التصغير إلى أقصى حد",
+    "UndoMovePrevious": !t "تراجع عن الانتقال إلى السابق",
+    "UndoMoveNext": !t "تراجع عن الانتقال إلى التالي",
+    "UndoNone": !t "لا يوجد أمر سابق",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !t "داخل {1}",                                           # phrase('in' the denominator)
+    "out": !t "خارج {1}",                                          # phrase('out of' the denominator)
+    "start": !t "بداية {1}",                                       # phrase('start of' the denominator)
+    "end": !t "نهاية {1}",                                         # phrase('end of' the denominator)
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "داخل الجزء {1}",
+    "out:part": !t "خارج الجزء {1}",
+    "start:part": !t "بداية الجزء {1}",
+    "end:part": !t "نهاية الجزء {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "داخل الصف {1}",
+    "out:row": !t "خارج الصف {1}",
+    "start:row": !t "بداية الصف {1}",
+    "end:row": !t "نهاية الصف {1}",
+    "start:equation": !t "بداية المعادلة {1}",
+    "end:equation": !t "نهاية المعادلة {1}",
+    "start:line": !t "بداية السطر {1}",
+    "end:line": !t "نهاية السطر {1}",
+    "start:case": !t "بداية الحالة {1}",
+    "end:case": !t "نهاية الحالة {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !t "داخل {1}",
+    "out:intent": !t "خارج {1}",
+    "start:intent": !t "بداية {1}",
+    "end:intent": !t "نهاية {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !t "لا يمكن الانتقال إلى التالي",
+    "CannotMovePrevious": !t "لا يمكن الانتقال إلى السابق",
+    "CannotReadNext": !t "لا يمكن قراءة التالي",
+    "CannotDescribeNext": !t "لا يمكن وصف التالي",
+    "CannotReadPrevious": !t "لا يمكن قراءة السابق",
+    "CannotDescribePrevious": !t "لا يمكن وصف السابق",
+    "CannotMoveCellNext": !t "لا يمكن الانتقال إلى الخلية التالية",
+    "CannotMoveCellPrevious": !t "لا يمكن الانتقال إلى الخلية السابقة",
+    "CannotMoveCellUp": !t "لا يمكن الانتقال للأعلى",
+    "CannotMoveCellDown": !t "لا يمكن الانتقال للأسفل",
+    "StartOfMath": !t "بداية التعبير",
+    "EndOfMath": !t "نهاية التعبير",
+
+    # ------ Tables and elementary math -------
+    "Row": !t "الصف {1}",                                          # {1} is a number
+    "Row:equation": !t "المعادلة {1}",                             # a row of a system of equations
+    "Row:line": !t "السطر {1}",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !t "الحالة {1}",                                   # a row of cases (a piecewise function)
+    "Column": !t "العمود {1}",                                     # {1} is a number
+    "NotInTable": !t "ليس داخل جدول",
+    "NoNextRow": !t "لا يوجد صف تال",
+    "NoPreviousRow": !t "لا يوجد صف سابق",
+    "NoNextColumn": !t "لا يوجد عمود تال",
+    "NoPreviousColumn": !t "لا يوجد عمود سابق",
+    "MoveToNextRow": !t "انتقال إلى الصف التالي",
+    "MoveToPreviousRow": !t "انتقال إلى الصف السابق",
+    "MoveToNextColumn": !t "انتقال إلى العمود التالي",
+    "MoveToPreviousColumn": !t "انتقال إلى العمود السابق",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !t "خانة {1}",                                  # phrase(the tens 'column')
+    "InPlaceColumn": !t "في خانة {1}",                             # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "في العمود {1}",                          # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} في خانة {2}",                         # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{1} مشطوب في خانة {2}",         # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "{1} مشطوب",
+    "CarryInColumn": !t "حمل {1} في خانة {2}",
+    "CrossoutCarryInColumn": !t "شطب وحمل {1} في خانة {2}",
+    "NothingInColumn": !t "لا شيء في خانة {1}",
+    "NoCarryInColumn": !t "لا حمل في خانة {1}",
+    "CrossoutInColumn": !t "شطب في خانة {1}",                     # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "لا شطب ولا حمل في خانة {1}",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} في العمود {2}",                 # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "{1} مشطوب في العمود {2}",
+    "CarryInColumnNumber": !t "حمل {1} في العمود {2}",
+    "CrossoutCarryInColumnNumber": !t "شطب وحمل {1} في العمود {2}",
+    "Carry": !t "حمل {1}",                                         # {1} is what is carried
+    "CrossoutCarry": !t "شطب وحمل {1}",
+    "NothingInColumnNumber": !t "لا شيء في العمود {1}",            # {1} is a number
+    "Nothing": !t "لا شيء",                                        # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "لا حمل في العمود {1}",
+    "CrossoutInColumnNumber": !t "شطب في العمود {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "لا شطب ولا حمل في العمود {1}",
+    "EqualsLine": !t "يساوي",                                      # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "المقسوم عليه",                                  # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "الناتج",                                         # the result of a long division
+    "Dividend": !t "المقسوم",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "مقسوما على",                           # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "يساوي",                                   # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "الوضع المحسن",
+    "SimpleMode": !t "الوضع البسيط",
+    "CharacterMode": !t "وضع الحروف",
+    "SpeakAfterMove": !t "نطق التعبير بعد الانتقال",
+    "OverviewAfterMove": !t "نظرة عامة على التعبير بعد الانتقال",
+
+    # ------ Where am I -------
+    "Inside": !t "داخل",                                           # phrase('inside' a big expression)
+    "InsideNothingMore": !t "ليس داخل أي شيء آخر",
+  }
+
+- KnownWords: {
+    # MathCAT will put together some runs of three or more mi's (a common mistake), but skips those in alphabetical order.
+    # This is a list of exceptions so that they do get put together. Don't list words with repeated letters.
+    # Arabic: these are Latin-script words, so the English list is kept.
+    "Abel", "aery", "ails", "airy", "amps", "ceil", "cents", "chop", "flux", "flow", "knot", "most"
+  }
+
+# =============================================================================
+# Units and currency
+# =============================================================================
+# See the long explanation in Rules/Languages/en/definitions.yaml.
+# Keys are the MathML leaf text (symbol or abbreviation); values are the spoken *singular* base word.
+#
+# Arabic: the correct plural depends on the number (singular for 1, dual for 2, plural for 3-10,
+# singular again from 11), which these settings can't express. For now units are always singular
+# ("3 متر"), which is how they are usually read aloud. This needs review.
+- CompoundUnitPlural: ["none"]
+- NumberlessUnitPlural: ["none"]
+- VariableBeforeUnitPlural: ["none"]
+- PluralSpellingDefaultSuffix: [""]
+
+- SIPrefixes: {
+    "Q": "كويتا", "R": "رونا", "Y": "يوتا", "Z": "زيتا", "E": "إكسا", "P": "بيتا", "T": "تيرا", "G": "جيجا", "M": "ميجا", "k": "كيلو", "h": "هكتو", "da": "ديكا",
+    "d": "ديسي", "c": "سنتي", "m": "ملي", "µ": "ميكرو", "μ": "ميكرو", "n": "نانو", "p": "بيكو", "f": "فمتو", "a": "أتو", "z": "زبتو", "y": "يوكتو", "r": "رونتو", "q": "كويكتو"
+  }
+
+# Units that accept SI prefixes (symbol → spoken singular base word).
+- SIUnits: {
+    # base units
+    "A": "أمبير",
+    "cd": "كانديلا",
+    "K": "كلفن", "K": "كلفن", # U+212A
+    "g": "غرام",
+    "m": "متر",
+    "mol": "مول",
+    "s": "ثانية", "sec": "ثانية",  # "sec" not actually legal
+
+    # derived units
+    "Bq": "بيكريل",
+    "C": "كولوم",
+    "°C": "درجة مئوية", "℃": "درجة مئوية", # should only take negative powers
+    "F": "فاراد",
+    "Gy": "غراي",
+    "H": "هنري",
+    "Hz": "هرتز",
+    "J": "جول",
+    "kat": "كاتال",
+    "lm": "لومن",
+    "lx": "لكس",
+    "N": "نيوتن",
+    "Ω": "أوم", "Ω": "أوم",       # Greek Cap letter, U+2126 OHM SIGN
+    "Pa": "باسكال",
+    "S": "سيمنز",
+    "Sv": "سيفرت",
+    "T": "تسلا",
+    "V": "فولت",
+    "W": "واط",
+    "Wb": "ويبر",
+
+    # accepted (plus a few variants) that take SI prefixes
+    "l": "لتر", "L": "لتر", "ℓ": "لتر",
+    "t": "طن متري",
+    "Da": "دالتون",
+    "Np": "نيبر",
+    "u": "وحدة كتلة ذرية",
+    "eV": "إلكترون فولت",
+    "rad": "راديان",
+    "sr": "ستيراديان",
+
+    # others that take a prefix
+    "a": "سنة",
+    "as": "ثانية قوسية",
+
+    # technically wrong, but used in practice with SI Units
+    "b": "بت",
+    "B": "بايت",
+    "Bd": "باود",
+  }
+
+
+# Units that do not take SI prefixes (symbol → spoken singular base word).
+- UnitsWithoutPrefixes: {
+    # time
+    "″": "ثانية", "\"": "ثانية",
+    "′": "دقيقة", "'": "دقيقة","min": "دقيقة",
+    "h": "ساعة", "hr": "ساعة", "Hr": "ساعة",
+    "d": "يوم", "dy": "يوم",
+    "w": "أسبوع", "wk": "أسبوع",
+    "y": "سنة", "yr": "سنة",
+
+    # angles
+    "°": "درجة", "deg": "درجة",
+    "arcmin": "دقيقة قوسية",
+    "amin": "دقيقة قوسية",
+    "am": "دقيقة قوسية",
+    "MOA": "دقيقة قوسية",
+    "arcsec": "ثانية قوسية",
+    "asec": "ثانية قوسية",
+
+    # distance
+    "au": "وحدة فلكية", "AU": "وحدة فلكية",
+    "ltyr": "سنة ضوئية", "ly": "سنة ضوئية",
+    "pc": "فرسخ فلكي",
+    "Å": "أنغستروم", "Å": "أنغستروم",           # U+00C5 and U+212B
+    "fm": "فيرمي",
+
+    # others
+    "ha": "هكتار",
+    "dB": "ديسيبل",
+
+    "amu": "وحدة كتلة ذرية",
+    "atm": "ضغط جوي",
+    "bar": "بار",
+    "cal": "سعر حراري",
+    "Ci": "كوري",
+    "grad": "غراد",
+    "M": "مولار",
+    "R": "رونتغن",
+    "rpm": "دورة في الدقيقة",
+    "℧": "موو",
+    "dyn": "داين",
+    "erg": "إرغ",
+
+    # powers of 2 used with bits and bytes
+    "Kib": "كيبي بت", "Mib": "ميبي بت", "Gib": "جيبي بت", "Tib": "تيبي بت", "Pib": "بيبي بت", "Eib": "إكسبي بت", "Zib": "زيبي بت", "Yib": "يوبي بت",
+    "KiB": "كيبي بايت", "MiB": "ميبي بايت", "GiB": "جيبي بايت", "TiB": "تيبي بايت", "PiB": "بيبي بايت", "EiB": "إكسبي بايت", "ZiB": "زيبي بايت", "YiB": "يوبي بايت",
+  }
+
+# Imperial / US customary (and similar) units.
+- EnglishUnits: {
+    # length
+    "in": "بوصة",
+    "ft": "قدم",
+    "mi": "ميل",
+    "rd": "رود",
+    "li": "لينك",
+    "ch": "سلسلة",
+
+    # area
+    "sq in": "بوصة مربعة", "sq. in": "بوصة مربعة", "sq. in.": "بوصة مربعة",
+    "sq ft": "قدم مربع", "sq. ft": "قدم مربع", "sq. ft.": "قدم مربع",
+    "sq yd": "ياردة مربعة", "sq. yd": "ياردة مربعة", "sq. yd.": "ياردة مربعة",
+    "sq mi": "ميل مربع", "sq. mi": "ميل مربع", "sq. mi.": "ميل مربع",
+    "ac": "أكر",
+    "FBM": "قدم لوحي",
+
+    # volume
+    "cu in": "بوصة مكعبة", "cu. in": "بوصة مكعبة", "cu. in.": "بوصة مكعبة",
+    "cu ft": "قدم مكعب", "cu. ft": "قدم مكعب", "cu. ft.": "قدم مكعب",
+    "cu yd": "ياردة مكعبة", "cu. yd": "ياردة مكعبة", "cu. yd.": "ياردة مكعبة",
+    "bbl": "برميل", "BBL": "برميل",
+    "pk": "بك",
+    "bu": "بوشل",
+    "tsp": "ملعقة صغيرة",
+    "tbl": "ملعقة كبيرة",
+
+    # liquid
+    "fl dr": "درهم سائل",
+    "fl oz": "أونصة سائلة",
+    "gi": "جيل",
+    "cp": "كوب", "cup": "كوب",
+    "pt": "باينت",
+    "qt": "كوارت",
+    "gal": "غالون",
+
+    # weight
+    "gr": "حبة",
+    "dr": "درهم",
+    "oz": "أونصة", "℥": "أونصة",
+    "lb": "رطل",
+    "cwt": "هندردويت",
+    "dwt": "بنيويت",
+    "oz t": "أونصة تروي",
+    "lb t": "رطل تروي",
+
+    # energy
+    "hp": "حصان",
+    "BTU": "وحدة حرارية بريطانية",
+    "°F": "درجة فهرنهايت", "℉": "درجة فهرنهايت",
+
+    # other
+    "mph": "ميل في الساعة",
+    "mpg": "ميل لكل غالون",
+  }
+
+# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
+- CurrencySymbols: {
+    "$": "دولار", "¢": "سنت", "€": "يورو", "£": "جنيه", "₡": "كولون", "₤": "ليرة", "₨": "روبية",
+    "₩": "وون", "₪": "شيكل", "₱": "بيزو", "₹": "روبية", "₺": "ليرة", "₿": "بيتكوين",
+    # could add more currencies...
+  }
+
+# Irregular or invariant plurals of spoken singular base words (from the maps above).
+# Used when UnitNumber is not "one". Do not key these by symbol ("m"); key by base word.
+- PluralForms: {
+    # Units are not pluralized for now (see above), so no irregular plurals are needed.
+    # (one identity entry keeps this a map for audit-translations; fa and ja do the same)
+    "متر": "متر"
+  }
+
+# ----------------  Cardinal and Ordinal Numbers  --------------------------
+# The following definitions are used to convert numbers to words. See the explanation in Rules/Languages/en/definitions.yaml.
+# All definitions start 0, 10, 100, etc.
+#
+# Arabic notes:
+#  * Arabic says the ones before the tens ("واحد وعشرون", 21). The code puts the tens first, but it uses
+#    the "Ones" lists directly for any number smaller than their length, so they go all the way up to 99.
+#  * Numbers above 100 are missing the "و" between the hundreds and the rest ("مئة ثلاثة وعشرون").
+#  * Ordinals are masculine and have the article ("الخامس"), because they follow a masculine noun:
+#    "الجذر الخامس" (the fifth root), "المشتق الثالث" (the third derivative), "الأس الخامس" (the fifth exponent).
+#  * Fractions use the special words up to tenths (نصف، ثلث، ربع ... عشر); the speech rules only use them
+#    when the denominator is at most 10, otherwise they say "على" (over).
+- NumbersOnes: [
+        "صفر", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة",
+        "عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر",
+        "عشرون", "واحد وعشرون", "اثنان وعشرون", "ثلاثة وعشرون", "أربعة وعشرون", "خمسة وعشرون", "ستة وعشرون", "سبعة وعشرون", "ثمانية وعشرون", "تسعة وعشرون",
+        "ثلاثون", "واحد وثلاثون", "اثنان وثلاثون", "ثلاثة وثلاثون", "أربعة وثلاثون", "خمسة وثلاثون", "ستة وثلاثون", "سبعة وثلاثون", "ثمانية وثلاثون", "تسعة وثلاثون",
+        "أربعون", "واحد وأربعون", "اثنان وأربعون", "ثلاثة وأربعون", "أربعة وأربعون", "خمسة وأربعون", "ستة وأربعون", "سبعة وأربعون", "ثمانية وأربعون", "تسعة وأربعون",
+        "خمسون", "واحد وخمسون", "اثنان وخمسون", "ثلاثة وخمسون", "أربعة وخمسون", "خمسة وخمسون", "ستة وخمسون", "سبعة وخمسون", "ثمانية وخمسون", "تسعة وخمسون",
+        "ستون", "واحد وستون", "اثنان وستون", "ثلاثة وستون", "أربعة وستون", "خمسة وستون", "ستة وستون", "سبعة وستون", "ثمانية وستون", "تسعة وستون",
+        "سبعون", "واحد وسبعون", "اثنان وسبعون", "ثلاثة وسبعون", "أربعة وسبعون", "خمسة وسبعون", "ستة وسبعون", "سبعة وسبعون", "ثمانية وسبعون", "تسعة وسبعون",
+        "ثمانون", "واحد وثمانون", "اثنان وثمانون", "ثلاثة وثمانون", "أربعة وثمانون", "خمسة وثمانون", "ستة وثمانون", "سبعة وثمانون", "ثمانية وثمانون", "تسعة وثمانون",
+        "تسعون", "واحد وتسعون", "اثنان وتسعون", "ثلاثة وتسعون", "أربعة وتسعون", "خمسة وتسعون", "ستة وتسعون", "سبعة وتسعون", "ثمانية وتسعون", "تسعة وتسعون"
+    ]
+
+- NumbersOrdinalOnes: [
+        "الصفري", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع",
+        "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر",
+        "العشرون", "الحادي والعشرون", "الثاني والعشرون", "الثالث والعشرون", "الرابع والعشرون", "الخامس والعشرون", "السادس والعشرون", "السابع والعشرون", "الثامن والعشرون", "التاسع والعشرون",
+        "الثلاثون", "الحادي والثلاثون", "الثاني والثلاثون", "الثالث والثلاثون", "الرابع والثلاثون", "الخامس والثلاثون", "السادس والثلاثون", "السابع والثلاثون", "الثامن والثلاثون", "التاسع والثلاثون",
+        "الأربعون", "الحادي والأربعون", "الثاني والأربعون", "الثالث والأربعون", "الرابع والأربعون", "الخامس والأربعون", "السادس والأربعون", "السابع والأربعون", "الثامن والأربعون", "التاسع والأربعون",
+        "الخمسون", "الحادي والخمسون", "الثاني والخمسون", "الثالث والخمسون", "الرابع والخمسون", "الخامس والخمسون", "السادس والخمسون", "السابع والخمسون", "الثامن والخمسون", "التاسع والخمسون",
+        "الستون", "الحادي والستون", "الثاني والستون", "الثالث والستون", "الرابع والستون", "الخامس والستون", "السادس والستون", "السابع والستون", "الثامن والستون", "التاسع والستون",
+        "السبعون", "الحادي والسبعون", "الثاني والسبعون", "الثالث والسبعون", "الرابع والسبعون", "الخامس والسبعون", "السادس والسبعون", "السابع والسبعون", "الثامن والسبعون", "التاسع والسبعون",
+        "الثمانون", "الحادي والثمانون", "الثاني والثمانون", "الثالث والثمانون", "الرابع والثمانون", "الخامس والثمانون", "السادس والثمانون", "السابع والثمانون", "الثامن والثمانون", "التاسع والثمانون",
+        "التسعون", "الحادي والتسعون", "الثاني والتسعون", "الثالث والتسعون", "الرابع والتسعون", "الخامس والتسعون", "السادس والتسعون", "السابع والتسعون", "الثامن والتسعون", "التاسع والتسعون"
+    ]
+
+- NumbersOrdinalPluralOnes: [
+        "الصفري", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع",
+        "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر", "الخامس عشر", "السادس عشر", "السابع عشر", "الثامن عشر", "التاسع عشر",
+        "العشرون", "الحادي والعشرون", "الثاني والعشرون", "الثالث والعشرون", "الرابع والعشرون", "الخامس والعشرون", "السادس والعشرون", "السابع والعشرون", "الثامن والعشرون", "التاسع والعشرون",
+        "الثلاثون", "الحادي والثلاثون", "الثاني والثلاثون", "الثالث والثلاثون", "الرابع والثلاثون", "الخامس والثلاثون", "السادس والثلاثون", "السابع والثلاثون", "الثامن والثلاثون", "التاسع والثلاثون",
+        "الأربعون", "الحادي والأربعون", "الثاني والأربعون", "الثالث والأربعون", "الرابع والأربعون", "الخامس والأربعون", "السادس والأربعون", "السابع والأربعون", "الثامن والأربعون", "التاسع والأربعون",
+        "الخمسون", "الحادي والخمسون", "الثاني والخمسون", "الثالث والخمسون", "الرابع والخمسون", "الخامس والخمسون", "السادس والخمسون", "السابع والخمسون", "الثامن والخمسون", "التاسع والخمسون",
+        "الستون", "الحادي والستون", "الثاني والستون", "الثالث والستون", "الرابع والستون", "الخامس والستون", "السادس والستون", "السابع والستون", "الثامن والستون", "التاسع والستون",
+        "السبعون", "الحادي والسبعون", "الثاني والسبعون", "الثالث والسبعون", "الرابع والسبعون", "الخامس والسبعون", "السادس والسبعون", "السابع والسبعون", "الثامن والسبعون", "التاسع والسبعون",
+        "الثمانون", "الحادي والثمانون", "الثاني والثمانون", "الثالث والثمانون", "الرابع والثمانون", "الخامس والثمانون", "السادس والثمانون", "السابع والثمانون", "الثامن والثمانون", "التاسع والثمانون",
+        "التسعون", "الحادي والتسعون", "الثاني والتسعون", "الثالث والتسعون", "الرابع والتسعون", "الخامس والتسعون", "السادس والتسعون", "السابع والتسعون", "الثامن والتسعون", "التاسع والتسعون"
+    ]
+
+    # Arabic has special fraction words up to tenths
+- NumbersOrdinalFractionalOnes: [
+        "صفر", "واحد", "نصف", "ثلث", "ربع", "خمس", "سدس", "سبع", "ثمن", "تسع", "عشر"
+    ]
+
+- NumbersOrdinalFractionalPluralOnes: [
+        "أصفار", "آحاد", "أنصاف", "أثلاث", "أرباع", "أخماس", "أسداس", "أسباع", "أثمان", "أتساع", "أعشار"
+    ]
+
+# Arabic only (used by the fraction rules in SimpleSpeak_Rules.yaml and ClearSpeak_Rules.yaml):
+# two of a fraction is said with the dual and no number: 2/3 is "ثلثان" (two thirds). The key is the denominator.
+- FractionDuals: {
+    "2": "نصفان", "3": "ثلثان", "4": "ربعان", "5": "خمسان", "6": "سدسان",
+    "7": "سبعان", "8": "ثمنان", "9": "تسعان", "10": "عشران"
+  }
+
+
+    # What to use for multiples of 10
+- NumbersTens: [
+        "", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"
+    ]
+
+- NumbersOrdinalTens: [
+        "", "العاشر", "العشرون", "الثلاثون", "الأربعون", "الخمسون", "الستون", "السبعون", "الثمانون", "التسعون"
+    ]
+
+- NumbersOrdinalPluralTens: [
+        "", "العاشر", "العشرون", "الثلاثون", "الأربعون", "الخمسون", "الستون", "السبعون", "الثمانون", "التسعون"
+    ]
+
+
+- NumbersHundreds: [
+      "", "مئة", "مئتان", "ثلاثمئة", "أربعمئة", "خمسمئة",
+        "ستمئة", "سبعمئة", "ثمانمئة", "تسعمئة"
+    ]
+
+- NumbersOrdinalHundreds: [
+      "", "المئة", "المئتان", "الثلاثمئة", "الأربعمئة", "الخمسمئة",
+        "الستمئة", "السبعمئة", "الثمانمئة", "التسعمئة"
+    ]
+
+- NumbersOrdinalPluralHundreds: [
+      "", "المئة", "المئتان", "الثلاثمئة", "الأربعمئة", "الخمسمئة",
+        "الستمئة", "السبعمئة", "الثمانمئة", "التسعمئة"
+    ]
+
+
+    # At this point, hopefully the language is regular. If not, code needs to be written
+- NumbersLarge: [
+        "", "ألف", "مليون", "مليار", "تريليون", "كوادريليون",
+        "كوينتليون", "سكستليون", "سبتليون", "أوكتليون", "نونليون",
+    ]
+
+- NumbersOrdinalLarge: [
+        "", "الألف", "المليون", "المليار", "التريليون", "الكوادريليون",
+        "الكوينتليون", "السكستليون", "السبتليون", "الأوكتليون", "النونليون"
+    ]
+
+- NumbersOrdinalPluralLarge: [
+        "", "الألف", "المليون", "المليار", "التريليون", "الكوادريليون",
+        "الكوينتليون", "السكستليون", "السبتليون", "الأوكتليون", "النونليون"
+    ]
+
+# Elementary math column names (always plural in speech)
+# Arabic: they follow "خانة" (the ... column), so they have the article.
+- ColumnsPlace: {
+    "operator": !t "الإشارة",         # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "الفاصل",       # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "الآحاد",
+    "1": !t "العشرات",
+    "2": !t "المئات",
+    "3": !t "الآلاف",
+    "4": !t "عشرات الآلاف",
+    "5": !t "مئات الآلاف",
+    "6": !t "الملايين",
+    "7": !t "عشرات الملايين",
+    "8": !t "مئات الملايين",
+    "9": !t "المليارات",
+    "-1": !t "الفاصلة العشرية",          # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "الأعشار",
+    "-3": !t "أجزاء المئة",
+    "-4": !t "أجزاء الألف",
+    "-5": !t "أجزاء العشرة آلاف",
+    "-6": !t "أجزاء المئة ألف",
+    "-7": !t "أجزاء المليون",
+    "-8": !t "أجزاء العشرة ملايين",
+    "-9": !t "أجزاء المئة مليون",
+    "-10": !t "أجزاء المليار",
+    "-11": !t "أجزاء العشرة مليارات",
+  }

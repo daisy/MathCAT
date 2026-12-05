@@ -1,0 +1,638 @@
+---
+ # Arabic (ar) translation -- initial AI-assisted seed (Claude); everything is 't:' (unverified).
+ # Notes for reviewers:
+ #  * Modern Standard Arabic with the school terms used in the Mashriq (Jordan, Levant, Gulf, Egypt).
+ #  * No diacritics (tashkeel) except where a word would otherwise be ambiguous; speech uses the pausal form (no case endings).
+ #  * Latin letters are spoken with their Arabic-script names (x -> "إكس") so any Arabic voice can say them.
+ #    To keep p/b and v/f apart, "پ" (U+067E) and "ڤ" (U+06A4) are used for p and v; please check your voices say them.
+ #  * Arabic adjectives follow the noun, so the word for capital ("كبير") is said after the letter.
+ #  * Arabic has no copula in the present tense, so English "is"/"is a"/"the" became "".
+ #  * The English original is kept in a trailing "(en: '...')" comment.
+ # Latin letters: Arabic-script names
+ - "a": [t: "إيه"]                                 # (en: 'eigh')
+ - "b": [t: "بي"]
+ - "c": [t: "سي"]
+ - "d": [t: "دي"]
+ - "e": [t: "إي"]
+ - "f": [t: "إف"]
+ - "g": [t: "جي"]
+ - "h": [t: "إتش"]
+ - "i": [t: "آي"]
+ - "j": [t: "جيه"]
+ - "k": [t: "كيه"]
+ - "l": [t: "إل"]
+ - "m": [t: "إم"]
+ - "n": [t: "إن"]
+ - "o": [t: "أو"]
+ - "p": [t: "پي"]
+ - "q": [t: "كيو"]
+ - "r": [t: "آر"]
+ - "s": [t: "إس"]
+ - "t": [t: "تي"]
+ - "u": [t: "يو"]
+ - "v": [t: "ڤي"]
+ - "w": [t: "دبليو"]
+ - "x": [t: "إكس"]
+ - "y": [t: "واي"]
+ - "z": [t: "زد"]
+
+ # Capital letters are a little tricky: users can pick their favorite word (something that was requested) and
+ # screen readers have options to use pitch changes or beeps instead of or in addition to say "cap"
+ # Also, if a user can see the screen, they probably don't need to hear "cap", but if they specified an override, they must want to hear the override.
+ # Arabic: the letter is spoken first (via its lowercase entry above), then "كبير" (capital).
+ - "A-Z":
+    - test:
+        if: "$CapitalLetters_Beep"
+        then:
+        - audio:
+            value: "beep.mp4"
+            replace: []
+    - pitch:
+        value: "$CapitalLetters_Pitch"
+        # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
+        replace: [spell: "translate('.', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"]
+    - test:
+        if: "$CapitalLetters_UseWord"
+        then_test:
+          if: "$SpeechOverrides_CapitalLetters = ''"
+          then_test:
+            if: "$Impairment = 'Blindness'"
+            then: [t: "كبير"]                      # (en: 'cap')
+          else: [x: "$SpeechOverrides_CapitalLetters"]
+
+ - "0-9": [t: "."]
+
+ - " ": [t: " "]                     # 0x20
+
+ - "!":                                            # 0x21
+    - test:
+        if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+        then_test:
+            if: "$Verbosity = 'Terse'"
+            then: [t: "تعجب"]                      # 0x21	(en: 'bang')
+            else: [t: "علامة تعجب"]          # 0x21	(en: 'exclamation point')
+        else: [t: "مضروب"]                     # 0x21	(en: 'factorial')
+
+ - "\"": [t: "علامة اقتباس"]                     # 0x22	(en: 'quotation mark')
+ - "#": [t: "رقم"]                              # 0x23	(en: 'number')
+ - "$": [t: "دولار"]                              # 0x24 — plural via currency/unit rules	(en: 'dollar')
+ - "%": [t: "بالمئة"]                             # 0x25	(en: 'percent')
+ - "&": [t: "علامة و"]                           # 0x26	(en: 'ampersand')
+ - "'": [t: "فاصلة علوية"]                          # 0x27	(en: 'apostrophe')
+ - "(":                                            # 0x28
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then_test:
+            if: "$Verbosity='Terse'"
+            then: [t: "فتح"]                     # 0x28	(en: 'open')
+            else: [t: "فتح قوس"]               # 0x28	(en: 'open paren')
+        else: [t: "قوس أيسر"]                   # 0x28	(en: 'left paren')
+ - ")":                                          # 0x29
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then_test:
+            if: "$Verbosity='Terse'"
+            then: [t: "إغلاق"]                   # 0x29	(en: 'close')
+            else: [t: "إغلاق قوس"]             # 0x29	(en: 'close paren')
+        else: [t: "قوس أيمن"]                 # 0x29	(en: 'right paren')
+
+ - "*":                                          # 0x2a
+    test:
+        if: "parent::*[name(.)='msup' or name(.)='msubsup' or name(.)='skip-super']"
+        then: [t: "نجمة"]                        # 0x2a	(en: 'star')
+        else: [t: "ضرب"]                       # 0x2a	(en: 'times')
+ - "+": [t: "زائد"]                              # 0x2b	(en: 'plus')
+ - ",":                                          # 0x2c
+    # the following deals with the interaction of "," with "…" which sometimes wants the ',' to be silent
+    # that this test is here and not with "…" is not ideal, but seems simplest
+     test:
+        if:
+            - "$SpeechStyle != 'ClearSpeak' or $ClearSpeak_Ellipses = 'Auto' or "
+               # must be ClearSpeak and $ClearSpeak_Ellipses = 'AndSoOn'
+               # speak "comma" when not adjacent to '…'
+            - "( following-sibling::*[1][text()!= '…'] and preceding-sibling::*[1][text()!='…']  ) or "
+               # except if expression starts with '…'
+            - "../*[1][.='…'] "
+        then:
+        - t: "فاصلة"                         # 	(en: 'comma')
+        - test:
+            if: "$Verbosity != Terse"
+            then: [pause: short]
+        # else silent
+
+ - "-": [t: "ناقص"]                               # 0x2d	(en: 'minus')
+ - ".":                                          # 0x2e
+    - test:
+        if: "parent::*[1][self::m:mn]"
+        then: [t: "فاصلة"]                        # (en: 'point'; Arabic says "فاصلة" for the decimal point)
+        else: [t: "نقطة"]                         # (en: 'dot')
+ - "/":                                           # 0x2f
+    - test:
+        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+          then: [t: "شرطة مائلة"]                        # 0x2f	(en: 'slash')
+        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: "لكل"]                          # (en: 'per')
+          else: [t: "مقسوما على"]                   # 0x2f	(en: 'divided by')
+
+ - ":": [t: "نقطتان"]                               # 0x3a	(en: 'colon')
+ - ";": [t: "فاصلة منقوطة"]                           # 0x3b	(en: 'semicolon')
+ - "<":                                          # 0x3c
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                            # (en: 'is')
+     - t: "أصغر من"                               # (en: 'less than')
+ - "=":                                           # 0x3d
+    - test:
+        if: "$Verbosity!='Terse'"
+        then: [t: "يساوي"]                         # (en: 'is equal to')
+        else: [t: "يساوي"]                         # (en: 'equals')
+
+ - ">":                                          # 0x3e
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                            # (en: 'is')
+     - t: "أكبر من"                               # (en: 'greater than')
+ - "?": [t: "علامة استفهام"]                       # 0x3f	(en: 'question mark')
+ - "@": [t: "علامة آت"]                             # 0x40	(en: 'at sign')
+ - "[":                                          # 0x5b
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "فتح قوس مربع"]                  # (en: 'open bracket')
+        else: [t: "قوس مربع أيسر"]                 # (en: 'left bracket')
+ - "\\": [t: "شرطة مائلة عكسية"]                         # 0x5c	(en: 'back slash')
+ - "]":                                          # 0x5d
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "إغلاق قوس مربع"]                # (en: 'close bracket')
+        else: [t: "قوس مربع أيمن"]                 # (en: 'right bracket')
+ - "^":                                           # 0x5e
+    - test:
+        if: "parent::m:modified-variable or parent::m:mover"
+        then: [t: "قبعة"]                          # (en: 'hat')
+        else: [t: "علامة إقحام"]                   # (en: 'caret')
+ - "_": [t: "شرطة سفلية"]                          # 0x5f	(en: 'under bar')
+ - "`": [t: "نبرة منخفضة"]                              # 0x60	(en: 'grave')
+ - "{":                                         # 0x7b
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "فتح قوس معقوص"]                 # (en: 'open brace')
+        else: [t: "قوس معقوص أيسر"]                # (en: 'left brace')
+ - "|":                                          # 0x7c
+    # note: for ClearSpeak and SimpleSpeak, "|" inside of sets is handled at the mrow level, same for 'sets'
+     - with:
+        variables: [DefaultToGiven: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"] # P(A|B)
+        replace:
+        - test:
+            - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+              then: [t: "خط عمودي"]                  # (en: 'vertical line')
+            - else_if: "$SpeechStyle != 'ClearSpeak'"
+              then_test:
+                - if: "$DefaultToGiven"
+                  then: [t: "بشرط"]                  # (en: 'given')
+                - else_if: "preceding-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))] and
+                            following-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))]"
+                  then: [t: "يقسم"]                  # (en: 'divides')
+                  else: [t: "خط عمودي"]              # (en: 'vertical line')
+            - else_if: "not(preceding-sibling::*) or not(following-sibling::*)"
+              then: [t: "خط عمودي"]                  # (en: 'vertical line')
+            - else_if: "$ClearSpeak_VerticalLine = 'SuchThat'"
+              then: [t: "بحيث"]                      # (en: 'such that')
+            - else_if: "$ClearSpeak_VerticalLine = 'Given' or $DefaultToGiven"
+              then: [t: "بشرط"]                      # (en: 'given')
+            - else: [t: "يقسم"]                      # (en: 'divides')
+
+ - "}":                                          # 0x7d
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "إغلاق قوس معقوص"]               # (en: 'close brace')
+        else: [t: "قوس معقوص أيمن"]                # (en: 'right brace')
+
+ - "~": [t: "تلدة"]                               # 0x7e	(en: 'tilde')
+ - " ":                                            # 0xa0
+    - test:
+        # could be mtext in mtd or mtext in an mrow that is a concatenation of mtd's. Is there a better solution?
+        if: "@data-empty-in-2D and not(ancestor::*[self::m:piecewise or self::m:system-of-equations or self::m:lines])"
+        then: [t: "فارغ"]                         # want to say something for fraction (etc) with empty child	(en: 'empty')
+        else: [t: ""]
+
+ - "¬": [t: "نفي"]                                 # 0xac	(en: 'not')
+ - "°": [t: "درجة"]                           # 0xb0	(en: 'degrees')
+ - "±": [t: "زائد أو ناقص"]                       # 0xb1	(en: 'plus or minus')
+ - "´": [t: "نبرة حادة"]                            # 0xb4	(en: 'acute')
+ - "·":                                            # 0xB7
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: ""]
+        - else_if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')] or not($SpeechStyle = 'ClearSpeak' and $ClearSpeak_MultSymbolDot = 'Auto')"
+          then: [t: "نقطة"]                        # (en: 'dot')
+          else: [t: "ضرب"]                         # (en: 'times')
+ - "×":                                          # 0xd7
+    - test:
+        if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+        then: [t: ""]
+        else_test:
+            if: "$SpeechStyle = 'ClearSpeak'"
+            then_test:
+            - if: "$ClearSpeak_MultSymbolX = 'Auto'"
+              then: [t: "ضرب"]                     # (en: 'times')
+            - else_if: "$ClearSpeak_MultSymbolX = 'By'"
+              then: [t: "في"]                      # (en: 'by')
+              else: [t: "ضرب اتجاهي"]              # (en: 'cross')
+            else_test:
+                if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+                then: [t: "علامة ضرب"]              # (en: 'cross')
+                else: [t: "ضرب"]                   # (en: 'times')
+
+ - "÷": [t: "مقسوما على"]                          # 0xf7	(en: 'divided by')
+ - "̀": [t: "علامة نبرة منخفضة"]          # 0x300	(en: 'grave accent embellishment')
+ - "́": [t: "علامة نبرة حادة"]          # 0x301	(en: 'acute accent embellishment')
+ - "̂": [t: "علامة قبعة"]     # 0x302	(en: 'circumflex accent embellishment')
+ - "̃": [t: "علامة تلدة"]                 # 0x303	(en: 'tilde embellishment')
+ - "̄": [t: "علامة ماكرون"]                # 0x304	(en: 'macron embellishment')
+ - "̅": [t: "علامة خط علوي"]               # 0x305	(en: 'overbar embellishment')
+ - "̆": [t: "علامة قصر"]                               # 0x306	(en: 'breve')
+ - "̇": [t: "علامة نقطة علوية"]             # 0x307	(en: 'dot above embellishment')
+
+   # Note: ClearSpeak has pref TriangleSymbol for "Δ", but that is wrong
+   # Arabic: the letter is spoken first, then "كبير" (capital).
+ - "Α-Ω":
+    - test:
+        if: "$CapitalLetters_Beep"
+        then:
+        - audio:
+            value: "beep.mp4"
+            replace: []
+    - pitch:
+        value: "$CapitalLetters_Pitch"
+        # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
+        replace: [spell: "translate('.', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ', 'αβγδεζηθικλμνξοπρςστυφχψω')"]
+    - test:
+        if: "$CapitalLetters_UseWord"
+        then_test:
+          if: "$SpeechOverrides_CapitalLetters = ''"
+          then_test:
+            if: "$Impairment = 'Blindness'"
+            then: [t: "كبير"]                      # (en: 'cap')
+          else: [x: "$SpeechOverrides_CapitalLetters"]
+
+ - "α": [t: "ألفا"]                               # 0x3b1	(en: 'alpha')
+ - "β": [t: "بيتا"]                                # 0x3b2	(en: 'beta')
+ - "γ": [t: "غاما"]                               # 0x3b3	(en: 'gamma')
+ - "δ": [t: "دلتا"]                               # 0x3b4	(en: 'delta')
+ - "ε": [t: "إبسيلون"]                             # 0x3b5	(en: 'epsilon')
+ - "ζ": [t: "زيتا"]                                # 0x3b6	(en: 'zeta')
+ - "η": [t: "إيتا"]                                 # 0x3b7	(en: 'eta')
+ - "θ": [t: "ثيتا"]                               # 0x3b8	(en: 'theta')
+ - "ι": [t: "يوتا"]                                # 0x3b9	(en: 'iota')
+ - "κ": [t: "كابا"]                               # 0x3ba	(en: 'kappa')
+ - "λ": [t: "لامدا"]                               # 0x3bb	(en: 'lambda')
+ - "μ": [t: "ميو"]                                  # 0x3bc	(en: 'mu')
+ - "ν": [t: "نيو"]                                  # 0x3bd	(en: 'nu')
+ - "ξ": [t: "كساي"]                                 # 0x3be	(en: 'zai')
+ - "ο": [t: "أوميكرون"]                             # 0x3bf	(en: 'omicron')
+ - "π": [t: "باي"]                                  # 0x3c0	(en: 'pi')
+ - "ρ": [t: "رو"]                                 # 0x3c1	(en: 'rho')
+ - "ς": [t: "سيغما النهائية"]                         # 0x3c2	(en: 'final sigma')
+ - "σ": [t: "سيغما"]                               # 0x3c3	(en: 'sigma')
+ - "τ": [t: "تاو"]                                 # 0x3c4	(en: 'tau')
+ - "υ": [t: "أوبسيلون"]                             # 0x3c5	(en: 'upsilon')
+ - "φ": [t: "فاي"]                                 # 0x3c6	(en: 'phi')
+ - "χ": [t: "كاي"]                                 # 0x3c7	(en: 'chi')
+ - "ψ": [t: "بساي"]                                 # 0x3c8	(en: 'psi')
+ - "ω": [t: "أوميغا"]                               # 0x3c9	(en: 'omega')
+ - "ϕ": [t: "فاي"]                                 # 0x3d5	(en: 'phi')
+ - "ϖ": [t: "باي"]                                  # 0x3d6	(en: 'pi')
+ - "ϵ": [t: "إبسيلون"]                             # 0x3f5	(en: 'epsilon')
+ - "϶": [t: "إبسيلون معكوسة"]                    # 0x3f6	(en: 'reversed epsilon')
+
+ - "⁡":                                          # 0x2061
+    - test:
+        # skip saying "of" when Terse and a trig function, when it is a shape (does this happen?), or we are in :literal mode
+        # Arabic: function application is a construct phrase ("جيب إكس"), so no word is needed for "of".
+        if: "not(
+              ( $Verbosity='Terse' or ($SpeechStyle = 'ClearSpeak' and IsNode(following-sibling::*[1],'simple')) and
+                preceding-sibling::*[1][IfThenElse($SpeechStyle='ClearSpeak',
+                                                   IsInDefinition(., 'ClearSpeakTrigFunctionNames'),
+                                                   IsInDefinition(., 'TrigFunctionNames') )]
+              ) or
+              preceding-sibling::*[1][IsInDefinition(., 'GeometryShapes')] or
+              (@data-changed='added' and ancestor-or-self::*[contains(@data-intent-property, ':literal:')])
+            )"
+        then: [t: ""]                               # (en: 'of')
+ - "⁢": [t: ""]                                   # 0x2062
+ - "⁣": [t: ""]                                   # 0x2063
+ - "⁤": [t: "و"]                                # 0x2064	(en: 'and')
+ - "ℂℕℚℝℤ":     # here we rely on this running through the table again to speak "cap xxx"
+    # Arabic: the letter first, then the style
+    - spell: "translate('.', 'ℂℕℚℝℤ', 'CNQRZ')"
+    - t: "مزدوج الخط"                               # (en: 'double-struck')
+
+ - "℃": [t: "درجة مئوية"]                     # 0x2103	(en: 'degrees celsius')
+ - "ℋℛℓ":                                          # 0x210b
+    - spell: "translate('.', 'ℋℛℓ', 'HRl')"
+    - t: "بخط اليد"                                # (en: 'script')
+ - "ℜ":                                          # 0x211c
+    - spell: "'R'"
+    - t: "قوطي"                                    # (en: 'fraktur')
+
+ - "ⅆⅇⅈⅉ":                                          # 0x2146-9
+    - spell: "translate('.', 'ⅆⅇⅈⅉ', 'deij')"
+    - t: "مائل مزدوج الخط"                          # (en: 'double-struck italic')
+
+ - "←": [t: "سهم لليسار"]                     # 0x2190	(en: 'left arrow')
+ - "↑": [t: "سهم للأعلى"]                       # 0x2191	(en: 'up arrow')
+ - "→":                                          # 0x2192
+     - test:
+        if: "ancestor::*[2][self::m:limit]"
+        then: [t: "يقترب من"]                       # (en: 'approaches')
+        else: [t: "سهم لليمين"]                     # (en: 'right arrow')
+
+ - "↓": [t: "سهم للأسفل"]                     # 0x2193	(en: 'down arrow')
+ - "∈":                                          # 0x2208
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test:
+            if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"    # "the set x is an element of ..." sounds bad"
+            then: [t: ""]                           # (en: 'is')
+        - t: "ينتمي إلى"                            # (en: 'an element of')
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "في"]                     # (en: 'in')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو في"]                 # (en: 'member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عنصر في"]                # (en: 'element of')
+              - else: [t: "ينتمي إلى"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belonging to')
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو في"]                 # (en: 'is a member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عنصر في"]                # (en: 'is an element of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "في"]                     # (en: 'is in')
+              - else: [t: "ينتمي إلى"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belongs to')
+ - "∥":                                           # 0x2225
+     - test:
+         if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+         then: [t: "خط عمودي مزدوج"]                # (en: 'double vertical line')
+         else:
+         - test:
+              if: "$Verbosity!='Terse'"
+              then: [t: ""]                         # (en: 'is')
+         - t: "يوازي"                               # (en: 'parallel to')
+ - "∦":                                           # 0x2226
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "لا يوازي"                                # (en: 'not parallel to')
+ - "≤":                                          # 0x2264
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "أصغر من أو يساوي"                        # (en: 'less than or equal to')
+ - "≥":                                          # 0x2265
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "أكبر من أو يساوي"                        # (en: 'greater than or equal to')
+
+ # --- restored complex short definitions (prefer over unicode-full) ---
+ - "…":                                          # 0x2026
+    test:
+        if:
+            - "$SpeechStyle != 'ClearSpeak' or $ClearSpeak_Ellipses = 'Auto' or"
+               # must be ClearSpeak and $ClearSpeak_Ellipses = 'AndSoOn'
+               # speak '…' as 'and so on...' unless expr starts with '…'
+            - "../*[1][.='…']"
+        then: [t: "نقطة نقطة نقطة"]                 # (en: 'dot dot dot')
+        else_test:  # must have $ClearSpeak_Ellipses = 'AndSoOn'
+            if: "count(following-sibling::*) = 0"
+            then: [t: "وهكذا"]                      # (en: 'and so on')
+            else: [t: "وهكذا حتى"]                  # (en: 'and so on up to')
+ - "∂":                                          # 0x2202
+     - test:
+         if: "$Verbosity='Terse'"
+         then: [t: "جزئي"]                          # (en: 'partial')
+         else: [t: "مشتقة جزئية"]                   # (en: 'partial derivative')
+ - "∆":                                          # 0x2206
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [ot: ""]                             # (en: 'the')
+     - t: "لابلاسيان"                               # (en: 'laplacian of')
+ - "∉":                                          # 0x2209
+    # rule is identical to 0x2208
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test:
+            if: "$Verbosity!='Terse'"
+            then: [t: ""]                           # (en: 'is')
+        - t: "لا ينتمي إلى"                         # (en: 'not an element of')
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "ليس في"]                 # (en: 'not in')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "ليس عضوا في"]            # (en: 'not member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "ليس عنصرا في"]           # (en: 'not element of')
+              - else: [t: "لا ينتمي إلى"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'not belonging to')
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "ليس عضوا في"]            # (en: 'is not a member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "ليس عنصرا في"]           # (en: 'is not an element of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "ليس في"]                 # (en: 'is not in')
+              - else: [t: "لا ينتمي إلى"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'does not belong to')
+ - "∊":                                          # 0x220a
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test:
+            if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"    # "the set x is an element of ..." sounds bad"
+            then: [t: ""]                           # (en: 'is')
+        - t: "ينتمي إلى"                            # (en: 'an element of')
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "في"]                     # (en: 'in')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو في"]                 # (en: 'member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عنصر في"]                # (en: 'element of')
+              - else: [t: "ينتمي إلى"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belonging to')
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "عضو في"]                 # (en: 'is a member of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "عنصر في"]                # (en: 'is an element of')
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "في"]                     # (en: 'is in')
+              - else: [t: "ينتمي إلى"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belongs to')
+ - "√":                                          # 0x221a
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [ot: ""]                             # (en: 'the')
+     - t: "الجذر التربيعي"                          # (en: 'square root of')
+ - "∝":                                          # 0x221d
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "يتناسب مع"                               # (en: 'proportional to')
+ - "∶":                                          # 0x2236
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "إلى"                                     # (en: 'to')
+ - "∾":                                          # 0x223e
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "الأكثر إيجابية"                          # (en: 'most positive')
+ - "≠":                                          # 0x2260
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "لا يساوي"                                # (en: 'not equal to')
+ - "≡":                                          # 0x2261
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "يطابق"                                   # (en: 'identical to')
+ - "⊂":                                          # 0x2282
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is a')
+     - t: "مجموعة جزئية من"                         # (en: 'subset of')
+ - "⊃":                                          # 0x2283
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is a')
+     - t: "تحوي"                         # (en: 'superset of')
+ - "⊄":                                          # 0x2284
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "ليست مجموعة جزئية من"                    # (en: 'not a subset of')
+ - "⊅":                                          # 0x2285
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "لا تحوي"                    # (en: 'not a superset of')
+ - "⊆":                                          # 0x2286
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is a')
+     - t: "مجموعة جزئية من أو تساوي"                # (en: 'subset of or equal to')
+ - "⊇":                                          # 0x2287
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is a')
+     - t: "تحوي أو تساوي"                # (en: 'superset of or equal to')
+
+ # --- restored short definitions that differ from unicode-full ---
+ - "⇒": [t: "سهم مزدوج لليمين"]             # 0x21d2	(en: 'right double arrow')
+ - "∐": [t: "الجداء المشترك"]                          # 0x2210	(en: 'co-product')
+
+ # --- Arabic: common symbols that English has in unicode-full.yaml ---
+ # The Arabic seed has no unicode-full.yaml yet, so rare symbols are still spoken in English.
+ # These common ones are translated here so they are not.
+ - "−": [t: "ناقص"]                                 # 0x2212	(en: 'minus')
+ - "∗": [t: "ضرب"]                                  # 0x2217	(en: 'times')
+ - "∓": [t: "ناقص أو زائد"]                         # 0x2213	(en: 'minus or plus')
+ - "⋅":                                             # 0x22c5
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: ""]
+        - else_if: "@data-chem-formula-op"
+          then: [t: "نقطة"]                          # (en: 'dot')
+          else: [t: "ضرب"]                           # (en: 'times')
+ - "′": [t: "شرطة"]                                 # 0x2032	(en: 'prime')
+ - "″": [t: "شرطتان"]                               # 0x2033	(en: 'double prime')
+ - "‖": [t: "خط عمودي مزدوج"]                       # 0x2016	(en: 'double vertical line')
+ - "∀": [t: "لكل"]                                  # 0x2200	(en: 'for all')
+ - "∃": [t: "يوجد"]                                 # 0x2203	(en: 'there exists')
+ - "∄": [t: "لا يوجد"]                              # 0x2204	(en: 'there does not exist')
+ - "∅": [t: "المجموعة الخالية"]                     # 0x2205	(en: 'empty set')
+ - "∇": [t: "نابلا"]                                # 0x2207	(en: 'nahblah')
+ - "∏": [t: "الجداء"]                               # 0x220f	(en: 'product')
+ - "∑": [t: "المجموع"]                              # 0x2211	(en: 'sum')
+ - "∖": [t: "ناقص"]                                 # 0x2216	(en: 'set minus')
+ - "∘": [t: "تركيب"]                                # 0x2218	(en: 'composed with')
+ - "∞": [t: "ما لا نهاية"]                          # 0x221e	(en: 'infinity')
+ - "∠": [t: "الزاوية"]                              # 0x2220	(en: 'angle')
+ - "∡": [t: "الزاوية المقيسة"]                      # 0x2221	(en: 'measured angle')
+ - "∣": [t: "يقسم"]                                 # 0x2223	(en: 'divides')
+ - "∤": [t: "لا يقسم"]                              # 0x2224	(en: 'does not divide')
+ - "∧": [t: "و"]                                    # 0x2227	(en: 'and')
+ - "∨": [t: "أو"]                                   # 0x2228	(en: 'or')
+ - "∩": [t: "تقاطع"]                                # 0x2229	(en: 'intersection')
+ - "∪": [t: "اتحاد"]                                # 0x222a	(en: 'union')
+ - "∫": [t: "التكامل"]                              # 0x222b	(en: 'integral')
+ - "∬": [t: "التكامل الثنائي"]                      # 0x222c	(en: 'double integral')
+ - "∭": [t: "التكامل الثلاثي"]                      # 0x222d	(en: 'triple integral')
+ - "∮": [t: "التكامل على مسار مغلق"]                # 0x222e	(en: 'contour integral')
+ - "∴": [t: "إذن"]                                  # 0x2234	(en: 'therefore')
+ - "∵": [t: "لأن"]                                  # 0x2235	(en: 'because')
+ - "∼": [t: "يتغير مع"]                             # 0x223c	(en: 'varies with')
+ - "≅":                                             # 0x2245
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "يطابق"                                   # (en: 'congruent to')
+ - "≈":                                             # 0x2248
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "يساوي تقريبا"                            # (en: 'approximately equal to')
+ - "≪":                                             # 0x226a
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "أصغر بكثير من"                           # (en: 'much less than')
+ - "≫":                                             # 0x226b
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]                              # (en: 'is')
+     - t: "أكبر بكثير من"                           # (en: 'much greater than')
+ - "≔": [t: "نقطتان يساوي"]                         # 0x2254	(en: 'colon equals')
+ - "↔": [t: "سهم لليسار ولليمين"]                   # 0x2194	(en: 'left right arrow')
+ - "↦": [t: "يرسل إلى"]                             # 0x21a6	(en: 'right arrow from bar')
+ - "⇐": [t: "سهم مزدوج لليسار"]                     # 0x21d0	(en: 'left double arrow')
+ - "⇔": [t: "إذا وفقط إذا"]                         # 0x21d4	(en: 'if and only if')
+ - "⟹": [t: "يستلزم"]                              # 0x27f9	(en: 'implies')
+ - "⟺": [t: "إذا وفقط إذا"]                        # 0x27fa	(en: 'if and only if')
+ - "⊕": [t: "زائد داخل دائرة"]                      # 0x2295	(en: 'circled plus')
+ - "⊗": [t: "ضرب داخل دائرة"]                       # 0x2297	(en: 'circled times')
+ - "⌈": [t: "قوس السقف الأيسر"]                     # 0x2308	(en: 'left ceiling')
+ - "⌉": [t: "قوس السقف الأيمن"]                     # 0x2309	(en: 'right ceiling')
+ - "⌊": [t: "قوس الأرضية الأيسر"]                   # 0x230a	(en: 'left floor')
+ - "⌋": [t: "قوس الأرضية الأيمن"]                   # 0x230b	(en: 'right floor')
+ - "△": [t: "المثلث"]                               # 0x25b3	(en: 'triangle')
+ - "⟨": [t: "قوس زاوي أيسر"]                        # 0x27e8	(en: 'left angle bracket')
+ - "⟩": [t: "قوس زاوي أيمن"]                        # 0x27e9	(en: 'right angle bracket')
+ - "⋮": [t: "نقاط رأسية"]                           # 0x22ee	(en: 'vertical ellipsis')
+ - "⋯": [t: "نقطة نقطة نقطة"]                       # 0x22ef	(en: 'dot dot dot')
+ - "⋱": [t: "نقاط قطرية"]                           # 0x22f1	(en: 'diagonal ellipsis')
+ - "ℏ": [t: "إتش بار"]                              # 0x210f	(en: 'h bar')
+
+ # Bold letters (e.g., vectors): Arabic says the letter first, then "عريض" (bold)
+ - "𝐀-𝐙":    # 0x1d400 - 0x1d419
+    - spell: "translate('.', '𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
+    - test:
+        if: "not($IgnoreBold)"
+        then: [t: "عريض"]                          # (en: 'bold')
+ - "𝐚-𝐳":    # 0x1d41a - 0x1d433
+    - spell: "translate('.', '𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳', 'abcdefghijklmnopqrstuvwxyz')"
+    - test:
+        if: "not($IgnoreBold)"
+        then: [t: "عريض"]                          # (en: 'bold')
