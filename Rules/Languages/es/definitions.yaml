@@ -285,7 +285,7 @@
     "angle-measure": "prefix=medida del ángulo",
     "change": "prefix=incremento de",
     "for-all": "prefix=para todo",
-    "measured-angle": "prefix=ángulo medido",
+    "measured-angle": "prefix=medida del ángulo",
     "not": "prefix=no",
     "number-of": "prefix=número de",
     # Reglas en SharedRules/calculus.yaml (partial-derivative).
