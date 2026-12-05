@@ -496,7 +496,7 @@ fn grade1_1_7_5_a() -> Result<()> {
 #[test]
 fn grade1_1_7_5_b() -> Result<()> {
     let expr = "<math><msub><mtext>luminosity</mtext><mtext>sun</mtext></msub></math>";
-    test_braille("UEB", expr, "⠰⠰⠇⠥⠍⠊⠝⠕⠎⠊⠞⠽⠢⠣⠎⠥⠝⠜")?;
+    test_braille("UEB", expr, "⠇⠥⠍⠔⠕⠎⠰⠽⠰⠰⠢⠣⠎⠥⠝⠜")?;
     return Ok(());
 
 }
@@ -750,7 +750,7 @@ fn grade1_1_7_9_24() -> Result<()> {
 #[test]
 fn grade1_1_7_9_25() -> Result<()> {
     let expr = "<math><msup><mtext>Version</mtext><mrow><mn>1</mn><mi>b</mi></mrow></msup></math>";
-    test_braille("UEB", expr, "⠰⠰⠠⠧⠑⠗⠎⠊⠕⠝⠔⠣⠼⠁⠰⠃⠜")?;
+    test_braille("UEB", expr, "⠠⠧⠻⠨⠝⠰⠰⠔⠣⠼⠁⠰⠃⠜")?;
     return Ok(());
 
 }
@@ -1005,7 +1005,7 @@ fn grade1_1_7_9_50() -> Result<()> {
     let expr = "<math><mtext>reliability</mtext><mo>=</mo>
                 <mfrac><mtext>number of faults</mtext><mtext>total number of items</mtext></mfrac>
                 <mo>=</mo><mi>p</mi></math>";
-    test_braille("UEB", expr, "⠰⠰⠰⠗⠑⠇⠊⠁⠃⠊⠇⠊⠞⠽⠀⠐⠶⠀⠷⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠋⠁⠥⠇⠞⠎⠨⠌⠞⠕⠞⠁⠇⠀⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠊⠞⠑⠍⠎⠾⠀⠐⠶⠀⠏⠰⠄")?;
+    test_braille("UEB", expr, "⠗⠑⠇⠊⠁⠃⠊⠇⠰⠽⠀⠐⠶⠀⠰⠰⠰⠷⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠋⠁⠥⠇⠞⠎⠨⠌⠞⠕⠞⠁⠇⠀⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠊⠞⠑⠍⠎⠾⠀⠐⠶⠀⠏⠰⠄")?;
     return Ok(());
 
 }

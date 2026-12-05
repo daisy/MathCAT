@@ -1246,6 +1246,53 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
             }
         }
 
+        /// True if there is a run of 4+ lowercase letters (a word, not a formula such as "HNCO")
+        fn contains_lowercase_word(raw_word: &str) -> bool {
+            let chars: Vec<char> = raw_word.chars().collect();
+            let mut run = 0;
+            for i in 0..chars.len() {
+                if chars[i] == 'L' && !(i > 0 && (chars[i-1] == 'C' || chars[i-1] == '𝐶')) {
+                    run += 1;
+                    if run >= 4 {
+                        return true;
+                    }
+                } else if !(i > 0 && chars[i-1] == 'L') {
+                    run = 0;
+                }
+            }
+            return false;
+        }
+
+        /// GTM 1.7.5(b): if a symbols-sequence starts with a word (4+ letters) that needs no grade 1
+        /// indicator, return the sequence with the word in grade 2 followed by a grade 1 word
+        /// indicator and the rest of the sequence. `None` if the sequence doesn't start that way.
+        fn leading_word_split(count_word: &str, apply_word: &str) -> Option<String> {
+            fn leading_word_end(chars: &[char]) -> Option<usize> {
+                let mut n_letters = 0;
+                let mut i = 0;
+                while i < chars.len() {
+                    match chars[i] {
+                        'C' | '𝐶' => i += 1,
+                        'L' if i + 1 < chars.len() => { n_letters += 1; i += 2; },
+                        _ => break,
+                    }
+                }
+                return if n_letters >= 4 && i < chars.len() { Some(i) } else { None };
+            }
+            let count_chars: Vec<char> = count_word.chars().collect();
+            let apply_chars: Vec<char> = apply_word.chars().collect();
+            let count_end = leading_word_end(&count_chars)?;
+            let apply_end = leading_word_end(&apply_chars)?;
+            let count_word_part: String = count_chars[..count_end].iter().collect();
+            if grade1_count(&count_word_part) != 0 {
+                return None;
+            }
+            let word: String = apply_chars[..apply_end].iter().collect();
+            let rest: String = apply_chars[apply_end..].iter().collect();
+            return Some(remove_unneeded_mode_changes(&word, UEB_Mode::Grade2, UEB_Duration::Symbol) +
+                        "⠰⠰" + &remove_unneeded_mode_changes(&rest, UEB_Mode::Grade1, UEB_Duration::Word));
+        }
+
         /// ICEB GTM 1.7 grade 1 indicator placement (per symbols-sequence).
         /// GTM 1.7.3: one grade 1 symbol per sequence, or a word indicator if more than one.
         /// GTM 1.7.5(a): for a sequence containing word(s), allow two grade 1 symbol
@@ -1264,13 +1311,16 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
             // GTM 1.7.3(b) / 1.7.5(c): use a grade 1 passage if three or more sequences
             // each need grade 1. 1.7.5(c) starts the passage at the first such sequence so
-            // preceding words (e.g. "speed") stay contracted. That delayed start is used when
-            // spaced units (𝐖) joined the expression; otherwise a passage wraps the whole
-            // expression (chem, roots, labelled equations).
+            // preceding words (e.g. "speed", "reliability") stay contracted. That delayed start is
+            // used when spaced units (𝐖) joined the expression or a lowercase word comes first;
+            // otherwise a passage wraps the whole expression (chem, roots, labelled equations).
             if n_seq_needing >= 3 {
                 let first = count_words.iter().position(|w| grade1_count(w) >= 1)
                     .expect("n_seq_needing >= 3 implies a sequence that needs grade 1");
-                let delay_start = had_unit_break && first > 0;
+                // GTM 1.7.5(c): also delay the start when a word precedes the first sequence
+                // that needs grade 1, so that word stays contracted.
+                let delay_start = first > 0 &&
+                    (had_unit_break || count_words[..first].iter().any(|w| contains_lowercase_word(w)));
                 if delay_start {
                     let prefix: Vec<String> = apply_words[..first].iter()
                         .map(|w| remove_unneeded_mode_changes(w, UEB_Mode::Grade2, UEB_Duration::Symbol))
@@ -1300,6 +1350,10 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
                         if sequence_contains_word(count_word)
                             && let Some(g2) = g2_two_symbol_form(apply_word) {
                                 g2
+                            } else if let Some(split) = leading_word_split(count_word, apply_word) {
+                                // GTM 1.7.5(b): the word indicator goes just before the first symbol
+                                // that could be misread, so a leading word stays contracted.
+                                split
                             } else {
                                 "⠰⠰".to_string() + &remove_unneeded_mode_changes(apply_word, UEB_Mode::Grade1, UEB_Duration::Word)
                             }
