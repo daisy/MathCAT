@@ -88,9 +88,9 @@
   match: "."
   replace:
   - t: "the"
-  - x: count(*[2]/*)
+  - x: count(*)
   - t: "by"
-  - x: count(*[2]/*[self::m:mtr][1]/*)
+  - x: "count(*[1]/*) - count(*[1][self::m:mlabeledtr])"
   - t: "table"
 
 - name: short-mrow

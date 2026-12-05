@@ -14,6 +14,21 @@ fn assert_zoom_in(command: &str, mathml: &str, expected: &str) -> Result<()> {
 // --- Intents in NavigationParts (prefix, infix, function, silent; no postfix/nofix) ---
 
 #[test]
+fn overview_table_size() -> Result<()> {
+    // Rows are the children of mtable; columns are the cells of the first row (#961).
+    let expr = "<math><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>\
+                <mtr><mtd><mn>4</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>6</mn></mtd></mtr></mtable></math>";
+    init_nav("en", expr)?;
+    assert_eq!(get_overview_text()?.split_whitespace().collect::<Vec<_>>().join(" "), "the 2 by 3 table");
+    // A row label is not a column.
+    let expr = "<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mlabeledtr>\
+                <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr></mtable></math>";
+    init_nav("en", expr)?;
+    assert_eq!(get_overview_text()?.split_whitespace().collect::<Vec<_>>().join(" "), "the 2 by 2 table");
+    Ok(())
+}
+
+#[test]
 fn parts_prefix_logarithm_with_base() -> Result<()> {
     // Intent/general.yaml log-with-base → logarithm-with-base:prefix; parts "base"
     let expr = r#"
