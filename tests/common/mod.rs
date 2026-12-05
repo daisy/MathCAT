@@ -235,6 +235,13 @@ pub fn test_braille_prefs(code: &str, test_prefs: Vec<(&str, &str)>, mathml: &st
 /// The result of `get_braille` is expected to have the lines separated by '\n'.
 #[allow(dead_code)]     // used in testing
 pub fn test_braille_spatial(code: &str, line_length: usize, mathml: &str, braille_lines: &[&str]) -> Result<()> {
+    return test_braille_spatial_prefs(code, line_length, vec![], mathml, braille_lines);
+}
+
+/// Test spatial (multi-line) braille with the preferences in `test_prefs` set (see [`test_braille_spatial`]).
+#[allow(dead_code)]     // used in testing
+pub fn test_braille_spatial_prefs(code: &str, line_length: usize, test_prefs: Vec<(&str, &str)>,
+                                  mathml: &str, braille_lines: &[&str]) -> Result<()> {
     init_panic_handler();
     let result = catch_unwind(AssertUnwindSafe(|| {
         set_rules_dir(abs_rules_dir_path()).unwrap();
@@ -244,6 +251,9 @@ pub fn test_braille_spatial(code: &str, line_length: usize, mathml: &str, braill
         set_preference("LaTeX_UseShortName", "false").unwrap();
         set_preference("BrailleLineLength", line_length.to_string()).unwrap();
         set_language_for_braille_code(code);
+        for &(pref_name, pref_value) in &test_prefs {
+            set_preference(pref_name, pref_value).unwrap();
+        };
         if let Err(e) = set_mathml(mathml) {
             panic!("{}", errors_to_string(&e));
         };
