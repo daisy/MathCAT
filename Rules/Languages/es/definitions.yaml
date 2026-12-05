@@ -1039,17 +1039,46 @@
   }
 
 - NumbersOrdinalFractionalOnes: [
-         # en español los denominadores de fracciones no son ordinales hasta 20: tercio, onceavo…
+         # en español los denominadores de fracciones no son ordinales hasta 99: tercio, onceavo, veintiunavo…
          "cero", "entero", "medio", "tercio", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno",
          "décimo", "onceavo", "doceavo", "treceavo", "catorceavo", "quinceavo", "dieciseisavo",
-         "diecisieteavo", "dieciochoavo", "diecinueveavo"
+         "diecisieteavo", "dieciochoavo", "diecinueveavo",
+         # RAE (DPD «fraccionarios», tabla de numerales): de 1/20 a 1/99 se forman con -avo
+         "veinteavo", "veintiunavo", "veintidosavo", "veintitresavo", "veinticuatroavo", "veinticincoavo",
+         "veintiseisavo", "veintisieteavo", "veintiochoavo", "veintinueveavo", "treintavo", "treintaiunavo",
+         "treintaidosavo", "treintaitresavo", "treintaicuatroavo", "treintaicincoavo", "treintaiseisavo", "treintaisieteavo",
+         "treintaiochoavo", "treintainueveavo", "cuarentavo", "cuarentaiunavo", "cuarentaidosavo", "cuarentaitresavo",
+         "cuarentaicuatroavo", "cuarentaicincoavo", "cuarentaiseisavo", "cuarentaisieteavo", "cuarentaiochoavo", "cuarentainueveavo",
+         "cincuentavo", "cincuentaiunavo", "cincuentaidosavo", "cincuentaitresavo", "cincuentaicuatroavo", "cincuentaicincoavo",
+         "cincuentaiseisavo", "cincuentaisieteavo", "cincuentaiochoavo", "cincuentainueveavo", "sesentavo", "sesentaiunavo",
+         "sesentaidosavo", "sesentaitresavo", "sesentaicuatroavo", "sesentaicincoavo", "sesentaiseisavo", "sesentaisieteavo",
+         "sesentaiochoavo", "sesentainueveavo", "setentavo", "setentaiunavo", "setentaidosavo", "setentaitresavo",
+         "setentaicuatroavo", "setentaicincoavo", "setentaiseisavo", "setentaisieteavo", "setentaiochoavo", "setentainueveavo",
+         "ochentavo", "ochentaiunavo", "ochentaidosavo", "ochentaitresavo", "ochentaicuatroavo", "ochentaicincoavo",
+         "ochentaiseisavo", "ochentaisieteavo", "ochentaiochoavo", "ochentainueveavo", "noventavo", "noventaiunavo",
+         "noventaidosavo", "noventaitresavo", "noventaicuatroavo", "noventaicincoavo", "noventaiseisavo", "noventaisieteavo",
+         "noventaiochoavo", "noventainueveavo"
     ]
 
     # stop when regularity begins
 - NumbersOrdinalFractionalPluralOnes: [
          "ceros", "enteros", "medios", "tercios", "cuartos", "quintos", "sextos", "séptimos", "octavos", "novenos",
          "décimos", "onceavos", "doceavos", "treceavos", "catorceavos", "quinceavos", "dieciseisavos",
-         "diecisieteavos", "dieciochoavos", "diecinueveavos"
+         "diecisieteavos", "dieciochoavos", "diecinueveavos",
+         "veinteavos", "veintiunavos", "veintidosavos", "veintitresavos", "veinticuatroavos", "veinticincoavos",
+         "veintiseisavos", "veintisieteavos", "veintiochoavos", "veintinueveavos", "treintavos", "treintaiunavos",
+         "treintaidosavos", "treintaitresavos", "treintaicuatroavos", "treintaicincoavos", "treintaiseisavos", "treintaisieteavos",
+         "treintaiochoavos", "treintainueveavos", "cuarentavos", "cuarentaiunavos", "cuarentaidosavos", "cuarentaitresavos",
+         "cuarentaicuatroavos", "cuarentaicincoavos", "cuarentaiseisavos", "cuarentaisieteavos", "cuarentaiochoavos", "cuarentainueveavos",
+         "cincuentavos", "cincuentaiunavos", "cincuentaidosavos", "cincuentaitresavos", "cincuentaicuatroavos", "cincuentaicincoavos",
+         "cincuentaiseisavos", "cincuentaisieteavos", "cincuentaiochoavos", "cincuentainueveavos", "sesentavos", "sesentaiunavos",
+         "sesentaidosavos", "sesentaitresavos", "sesentaicuatroavos", "sesentaicincoavos", "sesentaiseisavos", "sesentaisieteavos",
+         "sesentaiochoavos", "sesentainueveavos", "setentavos", "setentaiunavos", "setentaidosavos", "setentaitresavos",
+         "setentaicuatroavos", "setentaicincoavos", "setentaiseisavos", "setentaisieteavos", "setentaiochoavos", "setentainueveavos",
+         "ochentavos", "ochentaiunavos", "ochentaidosavos", "ochentaitresavos", "ochentaicuatroavos", "ochentaicincoavos",
+         "ochentaiseisavos", "ochentaisieteavos", "ochentaiochoavos", "ochentainueveavos", "noventavos", "noventaiunavos",
+         "noventaidosavos", "noventaitresavos", "noventaicuatroavos", "noventaicincoavos", "noventaiseisavos", "noventaisieteavos",
+         "noventaiochoavos", "noventainueveavos"
     ]
 
 
