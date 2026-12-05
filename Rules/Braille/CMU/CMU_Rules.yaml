@@ -18,6 +18,24 @@
           then: [t: "𝐖"]
 
 -
+  # CMU appendix 1.1: a blank (non-breaking space) goes between the amount and the unit ("10 km" = #aj km),
+  # even if the print has no space; angle degrees, minutes and seconds (11.5) and currency (appendix 2.3) never have it
+  name: unit-after-number
+  tag: "!*"
+  match:
+  - "not(self::m:math) and not($MatchingWhitespace) and not(@data-previous-space-width >= 0.25) and"
+  - "(@class='MathML-unit' or contains(@intent, ':unit') or BaseNode(.)[@class='MathML-unit' or contains(@intent, ':unit')]) and"
+  - "not(BaseNode(.)[.='°' or .='′' or .='″' or"
+  - "                (string-length(.)=1 and contains('$¢£¤¥€₡₤₦₩₪₫₭₱₲₴₵₸₹₺₼₽₿', .))]) and"   # currency has no blank (appendix 2.3)
+  - "preceding-sibling::*[1][.='\u2062'] and preceding-sibling::*[2][self::m:mn]"
+  replace:
+  - with:
+      variables: [MatchingWhitespace: "true()"]
+      replace:
+      - t: "𝐖"
+      - x: "."
+
+-
   name: omissions
   tag: "!*"
   match: "contains(@intent, ':blank')"
