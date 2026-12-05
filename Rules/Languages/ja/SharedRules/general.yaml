@@ -15,6 +15,21 @@
   replace:
   - T: ""
 
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", T: "空欄"]      # phrase(fill in the 'blank')
+
+# Preserve operands while suppressing the default-silent operator, including a bare operator leaf.
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [t: ""]
+
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
 - name: pos-neg-number-sets
   tag: number-sets
@@ -280,13 +295,21 @@
   - bookmark: "@id"
   - T: "射影極限"      # phrase(the 'projective limit' of the system)
 
+# W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - x: "*[1]"
-  - T: "循環せつ"      # phrase('with repeating digits')
-  - spell: "*[2]"
+  - test:
+    - if: "count(*)=2"
+      then: [x: "*[1]", T: "循環せつ"]      # phrase('with repeating digits')
+    # An explicitly annotated overbar can leave the decimal prefix in the surrounding row.
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "循環せつ"]      # phrase('with repeating digits')
+      else: [T: "循環小数"]      # phrase('repeating decimal')
+  - spell: "*[last()]"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
