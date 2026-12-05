@@ -1,0 +1,37 @@
+---
+
+- name: scalar-determinant
+  tag: determinant
+  match: "count(*)=1 and not(*[1][self::m:mtr])"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then:
+      - t: ""      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  - t: "محدد"      # phrase(the 'determinant' of a matrix)	(en: 'determinant')
+  - test:
+      if: "$Verbosity!='Terse'"
+      then:
+      - t: ""      # phrase(systems 'of' linear equations)	(en: 'of')
+  - x: "*[1]"
+  - test:
+      if: "not(IsNode(*[1], 'simple')) and $Impairment = 'Blindness'"
+      then: [t: "نهاية المحدد"]      # phrase('end determinant' of a matrix)	(en: 'end determinant')
+
+
+- name: subscripted-norm
+  tag: subscripted-norm
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then:
+      - t: ""      # phrase('the' square root of 25 equals 5)	(en: 'the')
+  # Arabic: the noun comes first: "المعيار 2 إكس" (en: the 2 norm of x)
+  - t: "المعيار"      # phrase(the 'norm' can be a measure of distance)	(en: 'norm')
+  - x: "*[2]"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then:
+      - t: ""      # phrase(systems 'of' linear equations)	(en: 'of')
+  - x: "*[1]"

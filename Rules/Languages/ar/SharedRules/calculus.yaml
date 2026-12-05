@@ -1,0 +1,282 @@
+---
+
+# Calculus speech: integrals, derivatives, and partial derivatives.
+# This file must be included before the style's own fraction rules (ClearSpeak_Rules.yaml and
+# SimpleSpeak_Rules.yaml), because the Leibniz derivative rules below match `fraction`.
+#
+# Arabic notes (translation is unverified, 't:'):
+#  * "the second derivative of y" is said "مشتق y الثاني" (derivative of y, the second), which avoids a word for "of".
+#    "مشتق" (derivative) is masculine, so it works with the masculine ordinals in definitions.yaml.
+#  * Orders in the short forms are numbers: "دي أس 3 واي على دي إكس أس 3" (en: d cubed y by d x cubed uses ordinals).
+
+# W3C definite-integral arguments are the integration domain or the two bounds, not the sign.
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "التكامل"                                    # (en: 'integral')
+  - test:
+      if: "count(*)=1"
+      then: [t: "على", x: "*[1]"]                     # (en: 'over')
+      else: [t: "من", x: "*[1]", t: "إلى", x: "*[2]"]   # (en: 'from', 'to')
+
+# A semantic reading also works for prime notation; do not assume a Leibniz fraction.
+- name: derivative-intent
+  tag: derivative
+  match: "count(*)=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "مشتق"                                       # (en: 'the ... derivative of')
+  - x: "*[1]"
+  - test:
+    - if: "*[3][self::m:mn and .='1']"
+      then: [t: ""]
+    - else_if: "*[3][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+      then: [x: "ToOrdinal(*[3])"]
+      else: [t: "من الرتبة", x: "*[3]"]              # (en: 'derivative of order')
+  - t: "بالنسبة إلى"                                # (en: 'with respect to')
+  - x: "*[2]"
+
+# Leibniz derivative of order 2 or more: d^k y / d x^k, with d or ⅆ as the differential.
+# The exponent on d in the numerator must match the exponent on x in the denominator.
+# Verbose: "the second derivative of y with respect to x". Otherwise: "d squared y by d x squared".
+- name: derivative-leibniz-higher-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='ⅆ']]] and
+    *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+    *[1]/*[1]/*[2] = *[2]/*[last()]/*[2] and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - t: "مشتق"                                   # (en: 'the ... derivative of')
+      - x: "*[1]/*[last()]"
+      - test:
+          if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+          then: [x: "ToOrdinal(*[1]/*[1]/*[2])"]
+          else: [t: "من الرتبة", x: "*[1]/*[1]/*[2]"]   # (en: '-th')
+      - t: "بالنسبة إلى"                            # (en: 'with respect to')
+      - x: "*[2]/*[last()]/*[1]"
+      else:
+      - t: "دي"                                     # (en: 'd')
+      - test:
+        - if: "*[1]/*[1]/*[2] = 2"
+          then: [t: "تربيع"]                        # (en: 'squared')
+        - else_if: "*[1]/*[1]/*[2] = 3"
+          then: [t: "تكعيب"]                        # (en: 'cubed')
+        - else: [t: "أس", x: "*[1]/*[1]/*[2]"]      # (en: 'to the')
+      - x: "*[1]/*[last()]"
+      - t: "على"                                    # (en: 'by')
+      - t: "دي"                                     # (en: 'd')
+      - x: "*[2]/*[last()]/*[1]"
+      - test:
+        - if: "*[1]/*[1]/*[2] = 2"
+          then: [t: "تربيع"]                        # (en: 'squared')
+        - else_if: "*[1]/*[1]/*[2] = 3"
+          then: [t: "تكعيب"]                        # (en: 'cubed')
+        - else: [t: "أس", x: "*[1]/*[1]/*[2]"]      # (en: 'to the')
+
+# Leibniz derivative of order 1: d y / d x, with d or ⅆ as the differential.
+# Verbose: "the first derivative of y with respect to x". Otherwise: "d y by d x".
+- name: derivative-leibniz-first-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='ⅆ']] and
+    *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]] and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - t: "مشتق"                                   # (en: 'the first derivative of')
+      - x: "*[1]/*[last()]"
+      - t: "الأول بالنسبة إلى"                      # (en: 'with respect to')
+      - x: "*[2]/*[last()]"
+      else:
+      - t: "دي"                                     # (en: 'd')
+      - x: "*[1]/*[last()]"
+      - t: "على"                                    # (en: 'by')
+      - t: "دي"                                     # (en: 'd')
+      - x: "*[2]/*[last()]"
+
+# Operator form of the Leibniz derivative of order 2 or more: d^k/dx^k followed by y (y is outside the fraction).
+# Spoken the same as the fraction form: verbose "the second derivative of y with respect to x", otherwise "d squared y by d x squared".
+# The mrow is: fraction, (implicit times), operand.
+- name: derivative-operator-higher-order
+  tag: mrow
+  match: "count(*)=3 and
+    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and
+    *[1][count(*)=2 and
+      *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='ⅆ']] and
+      *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+      *[1]/*[2] = *[2]/*[last()]/*[2]] and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - t: "مشتق"                                   # (en: 'the ... derivative of')
+      - x: "*[3]"
+      - test:
+          if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+          then: [x: "ToOrdinal(*[1]/*[1]/*[2])"]
+          else: [t: "من الرتبة", x: "*[1]/*[1]/*[2]"]   # (en: '-th')
+      - t: "بالنسبة إلى"                            # (en: 'with respect to')
+      - x: "*[1]/*[2]/*[last()]/*[1]"
+      else:
+      - t: "دي"                                     # (en: 'd')
+      - test:
+        - if: "*[1]/*[1]/*[2] = 2"
+          then: [t: "تربيع"]                        # (en: 'squared')
+        - else_if: "*[1]/*[1]/*[2] = 3"
+          then: [t: "تكعيب"]                        # (en: 'cubed')
+        - else: [t: "أس", x: "*[1]/*[1]/*[2]"]      # (en: 'to the')
+      - x: "*[3]"
+      - t: "على"                                    # (en: 'by')
+      - t: "دي"                                     # (en: 'd')
+      - x: "*[1]/*[2]/*[last()]/*[1]"
+      - test:
+        - if: "*[1]/*[1]/*[2] = 2"
+          then: [t: "تربيع"]                        # (en: 'squared')
+        - else_if: "*[1]/*[1]/*[2] = 3"
+          then: [t: "تكعيب"]                        # (en: 'cubed')
+        - else: [t: "أس", x: "*[1]/*[1]/*[2]"]      # (en: 'to the')
+
+# Operator form of the Leibniz derivative of order 1: d/dx followed by y (y is outside the fraction).
+# Verbose: "the first derivative of y with respect to x". Otherwise: "d y by d x".
+- name: derivative-operator-first-order
+  tag: mrow
+  match: "count(*)=3 and
+    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and
+    *[1][count(*)=2 and
+      *[1][self::m:mi and (.='d' or .='ⅆ')] and
+      *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]]] and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - t: "مشتق"                                   # (en: 'the first derivative of')
+      - x: "*[3]"
+      - t: "الأول بالنسبة إلى"                      # (en: 'with respect to')
+      - x: "*[1]/*[2]/*[last()]"
+      else:
+      - t: "دي"                                     # (en: 'd')
+      - x: "*[3]"
+      - t: "على"                                    # (en: 'by')
+      - t: "دي"                                     # (en: 'd')
+      - x: "*[1]/*[2]/*[last()]"
+
+# One argument is the variable itself: "partial x".
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "دل"                                         # (en: 'partial')
+  - x: "*[1]"
+
+# Non-verbose partial derivative. Verbose speech uses the generic intent fallback.
+# Arguments are the function, then (variable, order) pairs: partial-derivative(f, x, 2, y, 1).
+# Arabic: "دل أس <total order> <function> على دل <variable> [<order unless it is 1>] ..."
+# The order is "تربيع" (2), "تكعيب" (3), or "أس <number>" (other orders).
+- name: partial-derivative
+  tag: partial-derivative
+  match: "$Verbosity != 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "دل أس"                                      # (en: 'partial')
+  - test:
+      # A non-numeric order makes the sum NaN, and NaN is not equal to itself.
+      # A symbolic total is spoken as the sum of the orders: "m زائد n".
+      if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
+      then: [x: "sum(*[position() > 1 and position() mod 2 = 1])"]
+      else:
+      - test:
+          # Orders before the last are joined with "plus".
+          if: "count(*) > 3"
+          then:
+          - insert:
+              nodes: "*[position() >= 3 and position() mod 2 = 1 and position() != last()]"
+              replace: [t: "زائد"]                  # (en: 'plus')
+          - t: "زائد"                               # (en: 'plus')
+      - x: "*[last()]"
+  - x: "*[1]"
+  - t: "على دل"                                     # (en: 'partial')
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+          if: "not(*[2 * $InsertIndex - 1] = 1)"
+          then:
+          - test:
+            - if: "*[2 * $InsertIndex - 1] = 2"
+              then: [t: "تربيع"]                    # (en: 'squared')
+            - else_if: "*[2 * $InsertIndex - 1] = 3"
+              then: [t: "تكعيب"]                    # (en: 'cubed')
+            - else: [t: "أس", x: "*[2 * $InsertIndex - 1]"]   # (en: 'to the')
+      - t: "دل"                                     # (en: 'partial')
+  - test:
+      if: "not(*[last()] = 1)"
+      then:
+      - test:
+        - if: "*[last()] = 2"
+          then: [t: "تربيع"]                        # (en: 'squared')
+        - else_if: "*[last()] = 3"
+          then: [t: "تكعيب"]                        # (en: 'cubed')
+        - else: [t: "أس", x: "*[last()]"]           # (en: 'to the')
+
+# Verbose partial derivative, e.g., "the fourth partial derivative of sine of x y with respect to x three times and y once".
+# Arabic: "مشتق f الجزئي الرابع بالنسبة إلى x ثلاث مرات و y مرة واحدة".
+# A symbolic total is spoken as the sum of the orders: "من الرتبة m زائد n".
+- name: partial-derivative-verbose
+  tag: partial-derivative
+  match: "$Verbosity = 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "مشتق"                                       # (en: 'the ... partial derivative of')
+  - x: "*[1]"
+  - t: "الجزئي"                                     # (en: 'partial')
+  - test:
+      # A non-numeric order makes the sum NaN, and NaN is not equal to itself.
+      if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
+      then: [x: "ToOrdinal(sum(*[position() > 1 and position() mod 2 = 1]))"]
+      else:
+      - t: "من الرتبة"                              # (en: '-th')
+      - test:
+          # Orders before the last are joined with "plus".
+          if: "count(*) > 3"
+          then:
+          - insert:
+              nodes: "*[position() >= 3 and position() mod 2 = 1 and position() != last()]"
+              replace: [t: "زائد"]                  # (en: 'plus')
+          - t: "زائد"                               # (en: 'plus')
+      - x: "*[last()]"
+  - t: "بالنسبة إلى"                                # (en: 'with respect to')
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+        - if: "*[2 * $InsertIndex - 1] = 1"
+          then: [t: "مرة واحدة"]                    # (en: 'once')
+        - else_if: "*[2 * $InsertIndex - 1] = 2"
+          then: [t: "مرتين"]                        # (en: 'twice')
+        - else_if: "*[2 * $InsertIndex - 1][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+          then: [x: "ToCardinal(*[2 * $InsertIndex - 1])", t: "مرات"]   # (en: 'times')
+        - else: [x: "*[2 * $InsertIndex - 1]", t: "مرات"]               # (en: 'times')
+      - t: "و"                                      # (en: 'and')
+  - test:
+    - if: "*[last()] = 1"
+      then: [t: "مرة واحدة"]                        # (en: 'once')
+    - else_if: "*[last()] = 2"
+      then: [t: "مرتين"]                            # (en: 'twice')
+    - else_if: "*[last()][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+      then: [x: "ToCardinal(*[last()])", t: "مرات"]   # (en: 'times')
+    - else: [x: "*[last()]", t: "مرات"]               # (en: 'times')
