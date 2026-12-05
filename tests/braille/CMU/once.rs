@@ -1865,6 +1865,26 @@ fn units_appendix_1_3_1() -> Result<()> {
 
 }
 #[test]
+fn units_appendix_1_1_no_print_space() -> Result<()> {
+    // appendix 1.1: a non-breaking blank between the amount and the unit, even with no space in the print
+    let expr = "<math><mn>10</mn><mi intent=':unit'>km</mi></math>";
+    test_braille("CMU", expr, "⠼⠁⠚⠀⠅⠍")?;
+    let expr = "<math><mn>40</mn><mi intent=':unit'>cd</mi></math>";
+    test_braille("CMU", expr, "⠼⠙⠚⠀⠉⠙")?;
+    // appendix 1.3
+    let expr = "<math><mn>1002</mn><mi intent=':unit'>hPa</mi></math>";
+    test_braille("CMU", expr, "⠼⠁⠚⠚⠃⠀⠓⠨⠏⠁")?;
+    let expr = "<math><mn>1</mn><mi mathvariant='normal' intent=':unit'>m</mi><mo>=</mo><mn>100</mn><mi intent=':unit'>cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mi intent=':unit'>km</mi></math>";
+    test_braille_prefs("CMU", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠁⠀⠍⠶⠼⠁⠚⠚⠀⠉⠍⠶⠼⠚⠂⠁⠀⠅⠍")?;
+    // 11.5: no blank for angle degrees; appendix 2.3: no blank for currency
+    let expr = "<math><mn>90</mn><mi intent=':unit'>°</mi></math>";
+    test_braille("CMU", expr, "⠼⠊⠚⠴")?;
+    let expr = "<math><mn>500</mn><mo>€</mo></math>";
+    test_braille("CMU", expr, "⠼⠑⠚⠚⠸⠑")?;
+    return Ok(());
+}
+
+#[test]
 #[ignore]  // remove 'ignore' once MathCAT adds code to deal with Units/inferring units
 fn units_appendix_1_3_1_auto_intent() -> Result<()> {
     // manually added "intent" -- should have another test
