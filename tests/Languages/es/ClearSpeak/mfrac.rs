@@ -320,3 +320,53 @@ fn binomial() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn ordinal_partitive_avo() -> Result<()> {
+    // RAE (DPD «fraccionarios»): desde 1/11 los partitivos terminan en -avo; 1/100 es centésimo
+    let prefs = vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")];
+    let expr = "<math><mfrac><mn>1</mn><mn>21</mn></mfrac></math>";
+    test_prefs("es", "ClearSpeak", prefs.clone(), expr, "un veintiunavo")?;
+    let expr = "<math><mfrac><mn>3</mn><mn>45</mn></mfrac></math>";
+    test_prefs("es", "ClearSpeak", prefs.clone(), expr, "3 cuarentaicincoavos")?;
+    let expr = "<math><mfrac><mn>1</mn><mn>30</mn></mfrac></math>";
+    test_prefs("es", "ClearSpeak", prefs.clone(), expr, "un treintavo")?;
+    let expr = "<math><mfrac><mn>3</mn><mn>100</mn></mfrac></math>";
+    test_prefs("es", "ClearSpeak", prefs.clone(), expr, "3 centésimos")?;
+    // más de 100: «partido por»
+    let expr = "<math><mfrac><mn>1</mn><mn>121</mn></mfrac></math>";
+    test_prefs("es", "ClearSpeak", prefs, expr, "1 partido por 121")?;
+    return Ok(());
+}
+
+#[test]
+fn ordinal_partitive_avo_20_to_99() -> Result<()> {
+    // every denominator from 20 to 99, singular (1/n) and plural (2/n), RAE spelling
+    let words = [
+        "veinteavo", "veintiunavo", "veintidosavo", "veintitresavo", "veinticuatroavo",
+        "veinticincoavo", "veintiseisavo", "veintisieteavo", "veintiochoavo", "veintinueveavo",
+        "treintavo", "treintaiunavo", "treintaidosavo", "treintaitresavo", "treintaicuatroavo",
+        "treintaicincoavo", "treintaiseisavo", "treintaisieteavo", "treintaiochoavo", "treintainueveavo",
+        "cuarentavo", "cuarentaiunavo", "cuarentaidosavo", "cuarentaitresavo", "cuarentaicuatroavo",
+        "cuarentaicincoavo", "cuarentaiseisavo", "cuarentaisieteavo", "cuarentaiochoavo", "cuarentainueveavo",
+        "cincuentavo", "cincuentaiunavo", "cincuentaidosavo", "cincuentaitresavo", "cincuentaicuatroavo",
+        "cincuentaicincoavo", "cincuentaiseisavo", "cincuentaisieteavo", "cincuentaiochoavo", "cincuentainueveavo",
+        "sesentavo", "sesentaiunavo", "sesentaidosavo", "sesentaitresavo", "sesentaicuatroavo",
+        "sesentaicincoavo", "sesentaiseisavo", "sesentaisieteavo", "sesentaiochoavo", "sesentainueveavo",
+        "setentavo", "setentaiunavo", "setentaidosavo", "setentaitresavo", "setentaicuatroavo",
+        "setentaicincoavo", "setentaiseisavo", "setentaisieteavo", "setentaiochoavo", "setentainueveavo",
+        "ochentavo", "ochentaiunavo", "ochentaidosavo", "ochentaitresavo", "ochentaicuatroavo",
+        "ochentaicincoavo", "ochentaiseisavo", "ochentaisieteavo", "ochentaiochoavo", "ochentainueveavo",
+        "noventavo", "noventaiunavo", "noventaidosavo", "noventaitresavo", "noventaicuatroavo",
+        "noventaicincoavo", "noventaiseisavo", "noventaisieteavo", "noventaiochoavo", "noventainueveavo",
+    ];
+    let prefs = vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")];
+    for (i, word) in words.iter().enumerate() {
+        let n = i + 20;
+        let expr = format!("<math><mfrac><mn>1</mn><mn>{n}</mn></mfrac></math>");
+        test_prefs("es", "ClearSpeak", prefs.clone(), &expr, &format!("un {word}"))?;
+        let expr = format!("<math><mfrac><mn>2</mn><mn>{n}</mn></mfrac></math>");
+        test_prefs("es", "ClearSpeak", prefs.clone(), &expr, &format!("2 {word}s"))?;
+    }
+    return Ok(());
+}
