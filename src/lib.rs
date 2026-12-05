@@ -33,6 +33,7 @@ mod canonicalize;
 mod infer_intent;
 pub mod speech;
 mod braille;
+mod spatial_braille;
 mod navigate;
 mod prefs;
 mod tts;

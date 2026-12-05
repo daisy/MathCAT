@@ -128,10 +128,96 @@
      - x: "*[3]"
 
 #
+# Spatial layout of matrices/determinants (NC 25.8) when the BrailleLineLength preference is not 0.
+# The rules output layout markers that src/spatial_braille.rs turns into lines of braille:
+#   ⟦ ... ⟧ encloses the array, 〔 ... 〕 encloses a row, │ separates the elements of a row (left fence, entries, right fence)
+# Only arrays with more than one row are spatial (a row matrix is linear), and only at the top level of the math.
+# For now, the entries must be linear (no arrays, etc., inside of them).
+- name: spatial-matrix
+  tag: mrow
+  variables:
+  - RowStart: "*[1]"
+  - RowEnd: "*[3]"
+  - SpatialArray: "true()"
+  match:
+  - "$BrailleLineLength > 0 and *[2][self::m:mtable] and count(*[2]/*) > 1 and"
+  - "(IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '{', '}') or"
+  - " IsBracketed(., '|', '|') or IsBracketed(., '‖', '‖') or IsBracketed(., '⟨', '⟩')) and"
+  - "not(*[2]//*[self::m:mtable or self::m:mstack or self::m:mlongdiv]) and"
+  - "not(ancestor::*[not(self::m:mrow or self::m:math)])"
+  replace:
+  - t: "⟦"
+  - x: "*[2]"
+  - t: "⟧"
+
+- name: spatial-matrix
+  tag: mtable
+  match: "$SpatialArray"
+  replace: [x: "*"]
+
+- name: spatial-matrix
+  tag: [mtr, mlabeledtr]
+  match: "$SpatialArray"
+  replace:
+  - t: "〔"
+  - test:     # the enlarged grouping symbols (NC 19.6)
+    - if: "$RowStart = '('"
+      then: [t: "⠠⠷"]
+    - else_if: "$RowStart = '['"
+      then: [t: "⠈⠠⠷"]
+    - else_if: "$RowStart = '{'"
+      then: [t: "⠨⠠⠷"]
+    - else_if: "$RowStart = '|'"
+      then: [t: "⠠⠳"]
+    - else_if: "$RowStart = '‖'"
+      then: [t: "⠠⠳⠠⠳"]
+    - else_if: "$RowStart = '⟨'"
+      then: [t: "⠨⠨⠠⠷"]
+  - t: "│"
+  - test:
+      if: .[self::m:mlabeledtr]
+      then: [x: "*[position()>1]"]
+      else: [x: "*"]
+  - t: "│"
+  - test:
+    - if: "$RowEnd = ')'"
+      then: [t: "⠠⠾"]
+    - else_if: "$RowEnd = ']'"
+      then: [t: "⠈⠠⠾"]
+    - else_if: "$RowEnd = '}'"
+      then: [t: "⠨⠠⠾"]
+    - else_if: "$RowEnd = '|'"
+      then: [t: "⠠⠳"]
+    - else_if: "$RowEnd = '‖'"
+      then: [t: "⠠⠳⠠⠳"]
+    - else_if: "$RowEnd = '⟩'"
+      then: [t: "⠨⠨⠠⠾"]
+  - t: "〕"
+
+- name: spatial-matrix
+  tag: mtd
+  match: "$SpatialArray"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "│"]
+  - test:
+    - if: "not(*) or (count(*)=1 and *[1][@data-empty-in-2D])"
+      then: [t: "⠤⠤"]      # a short dash represents a blank entry (NC 25.8.2d)
+    - else_if: "count(*)=1 and *[1][self::m:mo or self::m:mi or self::m:mtext][.='.']"
+      then: [t: "⠡"]       # an entry consisting of a single dot is a solid dot (NC 25.8.3a)
+    - else_if: "@columnspan > 1 and count(../*) = 1 and count(*)=1 and *[1][.='⋯' or .='…' or .='...']"
+      then: [t: "┉⠄"]      # dots across the whole row are a sequence of dot 3s (NC 25.8.3c)
+    - else: [x: "*"]
+  - test:
+      if: "HasVisibleColumnLine(../.., count(preceding-sibling::*) + 1)"
+      then: [t: "│⠳"]      # the vertical line in an augmented matrix is a vertical bar in its own column (NC 25.8.4)
+
+#
 # Matrix/Determinant rules
 # matrix and determinant are the same other than "matrix"/"determinant" based on the bracketing chars
 # we don't do spatial layout, instead the beginning/ending of each row uses the enlarged bracketing chars
-- 
+-
    name: default-matrix
    tag: mrow
    variables:
@@ -179,6 +265,10 @@
    name: default
    tag: mtd
    match: "."
+   variables:
+   # the first entry of a row matrix -- a number at its start needs a numeric indicator (3.3.3; see the mn rule)
+   - RowMatrixStart: "not(preceding-sibling::*) and parent::*[not(preceding-sibling::*) and not(following-sibling::*)] and
+                      ../../parent::m:mrow[IsBracketed(., '', '')]"
    replace:
    - test:
       if: "preceding-sibling::*"
@@ -203,6 +293,8 @@
      - NewOverContext: "''"      # empty string -- it needs to be set
      - NewRadicalContext: "''"   # empty string -- it needs to be set
      - MatchingWhitespace: "false()"
+     - SpatialArray: "false()"   # true inside of a spatially laid out array
+     - RowMatrixStart: "false()" # true inside of the first entry of a row matrix (see the mtd and mn rules)
   replace: [x: "*"]
 
 - name: binomial-frac
@@ -304,7 +396,26 @@
 - name: default
   tag: mn
   match: "."
-  replace: [x: "BrailleChars(., 'Nemeth')"]
+  replace:
+  - test:
+      # 14.6.b: a numeric subscript without an indicator must be first order, so in a script a digit after a
+      # letter can't be misread as its subscript; 'M' (removed later) blocks the 177.2 multipurpose indicator
+      if: "$NewScriptContext != '' and preceding-sibling::*[not(self::m:mo and (.='⁢' or .='⁣'))][1][self::m:mi]"
+      then: [t: "M"]
+  - test:
+      # 3.3.3: the numeric indicator is used after the left grouping symbol of a matrix (and after a minus that follows it).
+      # Only a row matrix needs this test: the other matrices use enlarged grouping symbols, and the cleanup code adds it.
+      # The number must be the first thing in the entry (the minus aside), possibly as the base of a script (e.g., 2^3):
+      #   every node from this one up to the mtd must be a first child (or a number after a prefix minus in an mrow).
+      if: "$RowMatrixStart and
+           not(ancestor-or-self::*[ancestor::m:mtd][
+              not(parent::m:mtd or parent::m:mrow or parent::m:msup or parent::m:msub or parent::m:msubsup or
+                  parent::m:mmultiscripts[not(m:mprescripts)]) or
+              not(not(preceding-sibling::*) or
+                  (parent::m:mrow and count(preceding-sibling::*)=1 and preceding-sibling::*[1][self::m:mo and (.='-' or .='−')]))
+           ])"
+      then: [t: "n"]
+  - x: "BrailleChars(., 'Nemeth')"
 
 - # add space after these ops when they are prefix operators
   # note: other shapes are <mi>s and canonicalization turns them into function calls (which will include spaces after them)
@@ -401,6 +512,14 @@
   match: "."
   replace:
      - x: "BrailleChars(., 'Nemeth')"
+     - test:
+         # 8.3.2: no punctuation indicator after a word or abbreviation -- 'A' marks the end of one for the cleanup code.
+         # The words in mtext and ms are marked when their chars are brailled; here a multi-letter mi is treated as a word,
+         #   but function names are not words (8.2.14: the punctuation indicator is used after an abbreviated function name).
+         if: "self::m:mi and string-length(.) > 1 and
+              contains('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', substring(., string-length(.), 1)) and
+              not(IsInDefinition(., 'Braille', 'FunctionNames'))"
+         then: [t: "A"]
 
 # -
 #    name: default

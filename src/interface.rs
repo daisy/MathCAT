@@ -365,6 +365,12 @@ fn set_preference_impl(name: &str, value: &str) -> Result<()> {
             "Pitch" | "Rate" | "Volume" | "CapitalLetters_Pitch" | "MathRate" | "PauseFactor" => {
                 pref_manager.set_api_float_pref(name, to_float(name, &value)?)
             }
+            "BrailleLineLength" => {
+                let Ok(line_length) = value.trim().parse::<usize>() else {
+                    bail!("SetPreference: preference '{}'s value '{}' must be a non-negative integer", name, value);
+                };
+                pref_manager.set_api_integer_pref(name, line_length);
+            }
             _ => {
                 pref_manager.set_string_pref(name, &value)?;
             }
@@ -384,11 +390,23 @@ fn to_float(name: &str, value: &str) -> Result<f64> {
 /// Get the braille associated with the MathML that was set by [`set_mathml`].
 /// The braille returned depends upon the preference for the `code` preference (default `Nemeth`).
 /// If 'nav_node_id' is given, it is highlighted based on the value of `BrailleNavHighlight` (default: `EndPoints`)
+///
+/// If the `BrailleLineLength` preference is not 0, two-dimensional notations such as matrices are laid out spatially:
+/// the lines of braille are separated by '\n'.
 pub fn get_braille(nav_node_id: impl AsRef<str>) -> Result<String> {
     return with_mathml(|mathml| {
         let braille = crate::braille::braille_mathml(mathml, nav_node_id.as_ref())?.0;
-        return Ok(braille);
+        return Ok(braille_lines_to_newlines(braille));
     });
+}
+
+/// Spatial braille lines are separated internally by a char that is three bytes long like the braille chars.
+/// Externally, they are separated by '\n' (one char, so braille positions are the same).
+fn braille_lines_to_newlines(braille: String) -> String {
+    if braille.contains(crate::spatial_braille::LINE_SEPARATOR) {
+        return braille.replace(crate::spatial_braille::LINE_SEPARATOR, "\n");
+    }
+    return braille;
 }
 
 /// Get the braille associated with the current navigation focus of the MathML that was set by [`set_mathml`].
@@ -432,7 +450,7 @@ pub fn get_navigation_braille() -> Result<String> {
         })?;
 
         let braille = crate::braille::braille_mathml(nav_mathml, "")?.0;
-        return Ok(braille);
+        return Ok(braille_lines_to_newlines(braille));
     });
 }
 
@@ -554,6 +572,7 @@ pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
 }
 
 /// Return the start and end braille character positions associated with the current (navigation) node.
+/// For spatial braille, the positions count the '\n' between lines as a character.
 pub fn get_braille_position() -> Result<(usize, usize)> {
     return with_mathml(|mathml| {
         let nav_node = get_navigation_mathml_id()?;

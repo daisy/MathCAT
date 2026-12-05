@@ -99,6 +99,9 @@ impl Preferences{
         prefs.insert("CapitalLetters_UseWord".to_string(), Yaml::Boolean(true));
         prefs.insert("CapitalLetters_Pitch".to_string(), Yaml::Real("0.0".to_string()));
         prefs.insert("CapitalLetters_Beep".to_string(), Yaml::Boolean(false));
+        // width of the braille display in cells: 0 means braille is linear (one line); otherwise, matrices, etc.,
+        // are laid out spatially on several lines (separated by '\n')
+        prefs.insert("BrailleLineLength".to_string(), Yaml::Integer(0));
         prefs.insert("IntentErrorRecovery".to_string(), Yaml::String("IgnoreIntent".to_string()));    // also Error
         prefs.insert("CheckRuleFiles".to_string(), Yaml::String(
                     (if cfg!(target_family = "wasm") {"None"} else {"Prefs"}).to_string()));    // avoid checking for rule files being changed (40% speedup!) (All, Prefs, None)
@@ -765,6 +768,11 @@ impl PreferenceManager {
     /// All number-valued preferences are stored with type `f64`.
     pub fn set_api_float_pref(&mut self, key: &str, value: f64) {
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Real(value.to_string()));
+    }
+
+    /// Set an integer-valued preference (e.g., `BrailleLineLength`).
+    pub fn set_api_integer_pref(&mut self, key: &str, value: usize) {
+        self.api_prefs.prefs.insert(key.to_string(), Yaml::Integer(value as i64));
     }
 
     pub fn set_api_boolean_pref(&mut self, key: &str, value: bool) {

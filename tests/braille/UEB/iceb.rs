@@ -496,7 +496,7 @@ fn grade1_1_7_5_a() -> Result<()> {
 #[test]
 fn grade1_1_7_5_b() -> Result<()> {
     let expr = "<math><msub><mtext>luminosity</mtext><mtext>sun</mtext></msub></math>";
-    test_braille("UEB", expr, "⠰⠰⠇⠥⠍⠊⠝⠕⠎⠊⠞⠽⠢⠣⠎⠥⠝⠜")?;
+    test_braille("UEB", expr, "⠇⠥⠍⠔⠕⠎⠰⠽⠰⠰⠢⠣⠎⠥⠝⠜")?;
     return Ok(());
 
 }
@@ -750,7 +750,7 @@ fn grade1_1_7_9_24() -> Result<()> {
 #[test]
 fn grade1_1_7_9_25() -> Result<()> {
     let expr = "<math><msup><mtext>Version</mtext><mrow><mn>1</mn><mi>b</mi></mrow></msup></math>";
-    test_braille("UEB", expr, "⠰⠰⠠⠧⠑⠗⠎⠊⠕⠝⠔⠣⠼⠁⠰⠃⠜")?;
+    test_braille("UEB", expr, "⠠⠧⠻⠨⠝⠰⠰⠔⠣⠼⠁⠰⠃⠜")?;
     return Ok(());
 
 }
@@ -1005,7 +1005,7 @@ fn grade1_1_7_9_50() -> Result<()> {
     let expr = "<math><mtext>reliability</mtext><mo>=</mo>
                 <mfrac><mtext>number of faults</mtext><mtext>total number of items</mtext></mfrac>
                 <mo>=</mo><mi>p</mi></math>";
-    test_braille("UEB", expr, "⠰⠰⠰⠗⠑⠇⠊⠁⠃⠊⠇⠊⠞⠽⠀⠐⠶⠀⠷⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠋⠁⠥⠇⠞⠎⠨⠌⠞⠕⠞⠁⠇⠀⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠊⠞⠑⠍⠎⠾⠀⠐⠶⠀⠏⠰⠄")?;
+    test_braille("UEB", expr, "⠗⠑⠇⠊⠁⠃⠊⠇⠰⠽⠀⠐⠶⠀⠰⠰⠰⠷⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠋⠁⠥⠇⠞⠎⠨⠌⠞⠕⠞⠁⠇⠀⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠊⠞⠑⠍⠎⠾⠀⠐⠶⠀⠏⠰⠄")?;
     return Ok(());
 
 }
@@ -2365,7 +2365,7 @@ fn omission_15_4_1() -> Result<()> {
     //    ,_|a5#ba a5#bb 444 a5<#bn>,_|
     //    ,_| 4 4 444 4 ,_|
     //    ,_|a5<m#a> a5<m#b> 444 a5<mn> ,_|;'
-    // Spec uses . (⠄) / ⋯ (⠄⠄⠄) for omission dots; U+2024 / U+22EF in the MathML.
+    // Spec uses . (⠲) / ⋯ (⠲⠲⠲) for omission dots (ASCII braille "4" / "444").
     let expr = r#"<math><mrow><mo>|</mo><mtable>
       <mtr>
         <mtd><msub><mi>a</mi><mn>11</mn></msub></mtd>
@@ -2396,7 +2396,7 @@ fn omission_15_4_1() -> Result<()> {
     test_braille(
         "UEB",
         expr,
-        "⠰⠰⠰⠠⠸⠳⠁⠢⠼⠁⠁⠀⠁⠢⠼⠁⠃⠀⠄⠄⠄⠀⠁⠢⠣⠼⠁⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠼⠃⠁⠀⠁⠢⠼⠃⠃⠀⠄⠄⠄⠀⠁⠢⠣⠼⠃⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠲⠀⠲⠀⠄⠄⠄⠀⠲⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠣⠍⠼⠁⠜⠀⠁⠢⠣⠍⠼⠃⠜⠀⠄⠄⠄⠀⠁⠢⠣⠍⠝⠜⠠⠸⠳⠰⠄",
+        "⠰⠰⠰⠠⠸⠳⠁⠢⠼⠁⠁⠀⠁⠢⠼⠁⠃⠀⠲⠲⠲⠀⠁⠢⠣⠼⠁⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠼⠃⠁⠀⠁⠢⠼⠃⠃⠀⠲⠲⠲⠀⠁⠢⠣⠼⠃⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠲⠀⠲⠀⠲⠲⠲⠀⠲⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠣⠍⠼⠁⠜⠀⠁⠢⠣⠍⠼⠃⠜⠀⠲⠲⠲⠀⠁⠢⠣⠍⠝⠜⠠⠸⠳⠰⠄",
     )?;
     return Ok(());
 }

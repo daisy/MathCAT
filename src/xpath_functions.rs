@@ -1197,6 +1197,75 @@ impl Function for EdgeNode {
     }
 }
 
+/// ColumnAlign(mtd)
+/// The horizontal alignment of a table entry from the MathML `columnalign` attributes: "left", "center", or "right".
+/// An attr on the `mtd` wins over one on its row, which wins over one on the `mtable`. The attrs on the row and table
+/// are lists with one value per column (the last value repeats). The MathML default is "center".
+/// This is a function because XPath 1.0 can't index into a space-separated list.
+/// Invalid values get the default. Note: "decimalpoint" is not a valid `columnalign` value (it is a value of `mstack`'s
+/// `stackalign`), so it also gets the default.
+/// FIX: someone writing "decimalpoint" clearly wants the numbers aligned on the decimal point -- do that once the layout
+/// code supports decimal point alignment (needed for mstack in step 2 of the spatial braille plan).
+pub struct ColumnAlign;
+impl ColumnAlign {
+    fn column_align(mtd: Element) -> &'static str {
+        fn normalize(value: &str) -> &'static str {
+            return match value {
+                "left" => "left",
+                "right" => "right",
+                _ => "center",
+            };
+        }
+        fn nth(list: &str, i: usize) -> Option<&str> {
+            let values: Vec<&str> = list.split_whitespace().collect();
+            return values.get(i).or(values.last()).copied();
+        }
+        if let Some(value) = mtd.attribute_value("columnalign") {
+            return normalize(as_str!(value).trim());
+        }
+        let Some(row) = mtd.parent().and_then(|parent| parent.element()) else {
+            return "center";
+        };
+        // the column number (a labeled row's label isn't a column; an entry can span columns)
+        let is_labeled = name(row) == "mlabeledtr";
+        let mut i_column = 0;
+        for (i, sibling) in mtd.preceding_siblings().iter().rev().enumerate() {
+            if is_labeled && i == 0 {
+                continue;
+            }
+            let span = sibling.element()
+                .and_then(|e| e.attribute_value("columnspan"))
+                .and_then(|span| span.trim().parse::<usize>().ok())
+                .unwrap_or(1);
+            i_column += span.max(1);
+        }
+        if let Some(list) = row.attribute_value("columnalign") && let Some(value) = nth(as_str!(list), i_column) {
+            return normalize(value);
+        }
+        if let Some(table) = row.parent().and_then(|parent| parent.element()) &&
+           let Some(list) = table.attribute_value("columnalign") && let Some(value) = nth(as_str!(list), i_column) {
+            return normalize(value);
+        }
+        return "center";
+    }
+}
+
+impl Function for ColumnAlign {
+    fn evaluate<'d>(&self,
+                        _context: &context::Evaluation<'_, 'd>,
+                        args: Vec<Value<'d>>)
+                        -> Result<Value<'d>, Error>
+    {
+        let mut args = Args(args);
+        args.exactly(1)?;
+        let node = validate_one_node(args.pop_nodeset()?, "ColumnAlign")?;
+        if let Node::Element(e) = node {
+            return Ok( Value::String(ColumnAlign::column_align(e).to_string()) );
+        }
+        return Err(Error::Other { what: format!("ColumnAlign: arg '{node:?}' is not an element") });
+    }
+}
+
 /// LongDivNeighbor(node, direction)
 /// `node` is a child of `mlongdiv`: the divisor, the result (quotient), or a row of the stack (the dividend and the rows under it).
 /// Returns the child of the `mlongdiv` that is drawn next to it, which depends upon its [`LongDivLayout`]:
@@ -2745,6 +2814,7 @@ pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("IFTHENELSE", IfThenElse);
     context.set_function("DistanceFromLeaf", DistanceFromLeaf);
     context.set_function("EdgeNode", EdgeNode);
+    context.set_function("ColumnAlign", ColumnAlign);
     context.set_function("LongDivNeighbor", LongDivNeighbor);
     context.set_function("IsBlank", IsBlank);
     context.set_function("SpeakIntentName", SpeakIntentName);

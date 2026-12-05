@@ -186,6 +186,7 @@ pub fn test_braille(code: &str, mathml: &str, braille: &str) -> Result<()> {
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleCode", code).unwrap();
+        set_preference("BrailleLineLength", "0").unwrap();   // linear braille (a spatial test might have changed it)
         set_preference("LaTeX_UseShortName", "false").unwrap();
         set_language_for_braille_code(code);
         if let Err(e) = set_mathml(mathml) {
@@ -207,6 +208,7 @@ pub fn test_braille_prefs(code: &str, test_prefs: Vec<(&str, &str)>, mathml: &st
         set_rules_dir(abs_rules_dir_path()).unwrap();
         set_preference("DecimalSeparator", "Auto").unwrap();
         set_preference("BrailleCode", code).unwrap();
+        set_preference("BrailleLineLength", "0").unwrap();   // linear braille (a spatial test might have changed it)
 
         set_language_for_braille_code(code);
 
@@ -227,6 +229,37 @@ pub fn test_braille_prefs(code: &str, test_prefs: Vec<(&str, &str)>, mathml: &st
     report_any_panic(result)
 }
 
+/// Test spatial (multi-line) braille.
+/// `line_length` is the width of the braille display in cells (the `BrailleLineLength` preference; 0 means linear).
+/// `braille_lines` are the expected lines, top to bottom. Blank cells at the end of a line are not significant.
+/// The result of `get_braille` is expected to have the lines separated by '\n'.
+#[allow(dead_code)]     // used in testing
+pub fn test_braille_spatial(code: &str, line_length: usize, mathml: &str, braille_lines: &[&str]) -> Result<()> {
+    init_panic_handler();
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        set_rules_dir(abs_rules_dir_path()).unwrap();
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        set_preference("BrailleNavHighlight", "Off").unwrap();
+        set_preference("BrailleCode", code).unwrap();
+        set_preference("LaTeX_UseShortName", "false").unwrap();
+        set_preference("BrailleLineLength", line_length.to_string()).unwrap();
+        set_language_for_braille_code(code);
+        if let Err(e) = set_mathml(mathml) {
+            panic!("{}", errors_to_string(&e));
+        };
+        match get_braille("") {
+            Ok(result) => {
+                let expected: Vec<&str> = braille_lines.iter().map(|line| line.trim_end_matches('⠀')).collect();
+                let actual: Vec<&str> = result.split('\n').map(|line| line.trim_end_matches('⠀')).collect();
+                assert_eq!(expected, actual, "\nexpected:\n{}\nactual:\n{}", expected.join("\n"), actual.join("\n"));
+            },
+            Err(e) => panic!("{}", errors_to_string(&e)),
+        };
+        Ok(())
+    }));
+    return report_any_panic(result);
+}
+
 /// Setup braille and assert `get_navigation_node_from_braille_position` result.
 #[allow(dead_code)]     // used in testing
 pub fn test_braille_nav_position(
@@ -242,6 +275,7 @@ pub fn test_braille_nav_position(
         set_preference("DecimalSeparator", "Auto").unwrap();
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleCode", code).unwrap();
+        set_preference("BrailleLineLength", "0").unwrap();   // linear braille (a spatial test might have changed it)
         set_preference("LaTeX_UseShortName", "false").unwrap();
         set_language_for_braille_code(code);
         if let Err(e) = set_mathml(mathml) {
@@ -365,6 +399,7 @@ pub fn test_from_braille(code: &str, mathml: &str, braille: &str) -> Result<()> 
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleCode", code).unwrap();
+        set_preference("BrailleLineLength", "0").unwrap();   // linear braille (a spatial test might have changed it)
         set_preference("LaTeX_UseShortName", "false").unwrap();
         set_language_for_braille_code(code);
         if let Err(e) = set_mathml(mathml) {

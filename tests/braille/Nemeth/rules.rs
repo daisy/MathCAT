@@ -2277,3 +2277,60 @@ fn chem_2_5_1_mchem() -> Result<()> {
     test_braille("Nemeth", expr, "⠠⠉⠁⠠⠉⠆⠬⠆⠠⠓⠠⠕⠠⠓⠀⠫⠒⠒⠒⠕⠀⠠⠓⠸⠒⠻⠠⠉⠸⠿⠻⠠⠉⠸⠒⠻⠠⠓⠬⠠⠉⠁⠷⠠⠕⠠⠓⠾⠰⠆")?;
     return Ok(());
 }
+
+#[test]
+fn punct_after_variables_8_3_2() -> Result<()> {
+    // Purpose: two variables are not a word (8.3.2), so the punctuation indicator is used before the period.
+    let expr = "<math><mi>b</mi><mi>c</mi><mo>.</mo></math>";
+    test_braille("Nemeth", expr, "⠃⠉⠸⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn punct_after_function_name_8_2_14() -> Result<()> {
+    // Purpose: the punctuation indicator is used after an abbreviated function name (8.2.14) -- it is not a word.
+    let expr = "<math><mi>sin</mi><mo>.</mo></math>";
+    test_braille("Nemeth", expr, "⠎⠊⠝⠸⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn punct_after_word_8_3_2() -> Result<()> {
+    // Purpose: the punctuation indicator is not used after a word (8.3.2), including a word in the middle of an mtext.
+    let expr = "<math><mtext>and so</mtext><mo>.</mo></math>";
+    test_braille("Nemeth", expr, "⠁⠝⠙⠀⠎⠕⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn punct_after_multiletter_mi_8_3_2() -> Result<()> {
+    // Purpose: a multi-letter mi that is not a function name (here, a unit abbreviation) is treated as a word (8.3.2).
+    let expr = "<math><mi>ft</mi><mo>.</mo></math>";
+    test_braille("Nemeth", expr, "⠋⠞⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn row_matrix_minus_3_3_3() -> Result<()> {
+    // Purpose: the numeric indicator is used after a minus that follows the left grouping symbol of a matrix (3.3.3).
+    let expr = "<math><mrow><mo>[</mo><mtable><mtr><mtd><mo>-</mo><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr></mtable><mo>]</mo></mrow></math>";
+    test_braille("Nemeth", expr, "⠈⠷⠤⠼⠆⠀⠼⠒⠈⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn row_matrix_power_3_3_3() -> Result<()> {
+    // Purpose: a number that is the base of a power at the start of a row matrix still follows the grouping symbol,
+    // so it gets the numeric indicator (3.3.3).
+    let expr = "<math><mrow><mo>[</mo><mtable><mtr><mtd><msup><mn>2</mn><mn>3</mn></msup></mtd><mtd><mn>4</mn></mtd></mtr></mtable><mo>]</mo></mrow></math>";
+    test_braille("Nemeth", expr, "⠈⠷⠼⠆⠘⠒⠀⠼⠲⠈⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn row_matrix_number_not_first_3_3_3() -> Result<()> {
+    // Purpose: only a number at the start of the first entry gets the numeric indicator; the 3 in "x+3" does not.
+    let expr = "<math><mrow><mo>[</mo><mtable><mtr><mtd><mi>x</mi><mo>+</mo><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr></mtable><mo>]</mo></mrow></math>";
+    test_braille("Nemeth", expr, "⠈⠷⠭⠬⠒⠀⠼⠲⠈⠾")?;
+    return Ok(());
+}

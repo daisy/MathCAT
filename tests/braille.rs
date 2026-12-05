@@ -5,6 +5,7 @@ mod common;
 
 mod braille {
     mod elem_math;
+    mod spatial;
     mod Nemeth {
         mod rules;
         mod other;
@@ -12,10 +13,13 @@ mod braille {
         mod SRE_Nemeth72;
         mod SRE_NemethBase;
         mod AataNemeth;
+        mod spatial;
+        mod spatial_sre;
     }
     mod UEB {
         mod iceb;
         mod other;
+        mod spatial;
     }
 
     mod CMU {

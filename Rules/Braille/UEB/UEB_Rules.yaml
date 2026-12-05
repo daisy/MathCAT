@@ -137,6 +137,68 @@
 # Matrix/Determinant rules
 # matrix and determinant are the same other than "matrix"/"determinant" based on the bracketing chars
 # we don't do spatial layout, instead the beginning/ending of each row uses the enlarged bracketing chars
+#
+# Spatial layout of matrices/determinants (GTM 15.2, 15.3) when the BrailleLineLength preference is not 0.
+# The rules output layout markers that src/spatial_braille.rs turns into lines of braille:
+#   ⟦ ... ⟧ encloses the array, 〔 ... 〕 encloses a row, │ separates the elements of a row (left fence, entries, right fence)
+# Only arrays with more than one row are spatial, and only at the top level of the math.
+# For now, the entries must be linear (no arrays, etc., inside of them).
+- name: spatial-matrix
+  tag: mrow
+  variables:
+  - RowStart: "*[1]"
+  - RowEnd: "*[3]"
+  - SpatialArray: "true()"
+  match:
+  - "$BrailleLineLength > 0 and *[2][self::m:mtable] and count(*[2]/*) > 1 and"
+  - "(IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '{', '}') or"
+  - " IsBracketed(., '|', '|') or IsBracketed(., '‖', '‖')) and"
+  - "not(*[2]//*[self::m:mtable or self::m:mstack or self::m:mlongdiv]) and"
+  - "not(ancestor::*[not(self::m:mrow or self::m:math)])"
+  replace:
+  - t: "⟦"
+  - x: "*[2]"
+  - t: "⟧"
+
+- name: spatial-matrix
+  tag: mtable
+  match: "$SpatialArray"
+  replace: [x: "*"]
+
+- name: spatial-matrix
+  tag: [mtr, mlabeledtr]
+  match: "$SpatialArray"
+  replace:
+  - t: "〔⠠"          # the enlarged grouping symbols are the grouping symbol with a dot 6 prefix (GTM 5.2)
+  - x: "$RowStart"
+  - t: "│"
+  - test:
+      if: .[self::m:mlabeledtr]
+      then: [x: "*[position()>1]"]
+      else: [x: "*"]
+  - t: "│⠠"
+  - x: "$RowEnd"
+  - t: "〕"
+
+- name: spatial-matrix
+  tag: mtd
+  match: "$SpatialArray"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "│"]
+  - test:
+      # GTM 15.4 says the layout "can follow the print": until there is better guidance, follow the MathML alignment
+      # (the 'columnalign' attrs, which default to centered). ⇤, ⇹, and ⇥ mark the alignment of the entry in its column.
+    - if: "ColumnAlign(.) = 'left'"
+      then: [t: "⇤"]
+    - else_if: "ColumnAlign(.) = 'right'"
+      then: [t: "⇥"]
+    - else: [t: "⇹"]
+  - test:
+      if: "*[not(@data-empty-in-2D)]"
+      then: [x: "*"]
+
 -
   name: bracketed-table
   tag: mrow
@@ -242,6 +304,7 @@
   - RowEnd: "''"             # empty string -- it needs to be set
   - NewScriptContext: "''"    # empty string -- it needs to be set
   - MatchingWhitespace: "false()"
+  - SpatialArray: "false()"   # true inside of a spatially laid out array
   replace: [x: "*"]
 
 -

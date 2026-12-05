@@ -205,7 +205,13 @@ fn fuzz_state() -> &'static FuzzState {
         );
 
         let flat = load_prefs_yaml_flat(&rd);
-        let pref_choices = expand_pref_choices(flat, &braille_codes, &non_en_languages);
+        let mut pref_choices = expand_pref_choices(flat, &braille_codes, &non_en_languages);
+        // API-only prefs (not in prefs.yaml) that change the output: 0 is linear braille; the others lay out
+        // matrices, etc., spatially (short widths exercise line wrapping)
+        pref_choices.push((
+            "BrailleLineLength".to_string(),
+            ["0", "10", "20", "40", "1000"].iter().map(|s| s.to_string()).collect(),
+        ));
 
         FuzzState {
             braille_codes,
