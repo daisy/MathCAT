@@ -2665,8 +2665,8 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     return result.to_string();
 
     fn has_left_dots(ch: char) -> bool {
-        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc
-        return ( (ch as u32 - 0x2800) >> 4 ) > 0;
+        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc -- the left dots are 1, 2, and 3
+        return ( (ch as u32 - 0x2800) & 0b111 ) > 0;
     }
 }
 
