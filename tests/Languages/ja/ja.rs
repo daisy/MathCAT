@@ -667,6 +667,24 @@ fn cjk_compatibility_squares() -> Result<()> {
     return Ok(());
 }
 
+/// The Roman numeral characters (U+2160-217F) say their value. Read letter by letter (アイ ブイ for Ⅳ),
+/// they could not be told from the variables i, v and x, and Ⅼ was エル like the Cyrillic л.
+/// Capital and small numerals are read the same way, as in en.
+#[test]
+fn roman_numeral_characters() -> Result<()> {
+    let expr = "<math><mi>&#x2163;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ローマ数字の 4")?;
+    let expr = "<math><mi>&#x217b;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ローマ数字の 12")?;
+    let expr = "<math><mi>&#x216f;</mi></math>";
+    test("ja", "ClearSpeak", expr, "ローマ数字の 1000")?;
+    let expr = "<math><mi>a</mi><mo>+</mo><mi>&#x2162;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "エー プラス ローマ数字の 3")?;
+    let expr = "<math><mi>&#x2161;</mi><mo>+</mo><mi>i</mi></math>";
+    test("ja", "ClearSpeak", expr, "ローマ数字の 2, プラス i")?;
+    return Ok(());
+}
+
 /// The MathType arrows in U+EB00-EBFF use the words of the standard arrows they look like:
 /// 棒へ向かう and 棒から出る like ⤒ and ⥠, and eb13-eb15 say 折れる like ↴, because 角 was read カク.
 #[test]
