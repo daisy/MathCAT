@@ -73,6 +73,9 @@
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
       then: [T: "根号終了", pause: medium]  # phrase(start the square root of x 'end of root')
 
+# Calculus rules come first: the Leibniz derivative rules match fractions and must be tried before the fraction rules below.
+- include: "SharedRules/calculus.yaml"
+
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 - name: common-fraction
