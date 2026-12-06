@@ -3579,7 +3579,8 @@ impl CanonicalizeContext {
 			return mrow;
 
 			fn is_pseudo_script(child: Element) -> bool {
-				if name(child) == "mo" {
+				// an author intent on the "mo" says how to read it, so it is not turned into a script (e.g., intent='minutes')
+				if name(child) == "mo" && child.attribute(INTENT_ATTR).is_none() {
 					let text = as_text(child);
 					if let Some(ch) = single_char(as_str!(text))
 						&& is_pseudo_script_char(ch) {
@@ -9485,6 +9486,14 @@ mod canonicalize_tests {
 			</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
+
+	#[test]
+    fn prime_with_intent_not_script() -> Result<()> {
+        // an author intent on the prime says how to read it, so it is not made a superscript
+        let test_str = "<math><mrow intent='_minutes:postfix($m)'><mn arg='m'>30</mn><mo intent='minutes'>′</mo></mrow></math>";
+        let target_str = "<math><mrow intent='_minutes:postfix($m)'><mn arg='m'>30</mn><mo intent='minutes'>′</mo></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
 
 	#[test]
     fn primes_uncommon() -> Result<()> {
