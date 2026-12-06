@@ -3190,15 +3190,15 @@
  - "": [T: "上側丸カッコ 延長部"]                 # 0xeca2
  - "": [T: "上側丸カッコ 右端"]         # 0xeca3
  - "": [T: "下側中カッコ 延長部"]               # 0xeca4
- - "": [t: "エイチバー"]                  # 0xed00
- - "": [t: "鏡文字 ジー"]                            # 0xed01
- - "": [t: "ドットなし ジェー"]                          # 0xed02
- - "": [t: "ディガンマ"]                             # 0xed03
+ - "": [T: "エイチバー"]                  # 0xed00
+ - "": [T: "鏡文字 ジー"]                            # 0xed01
+ - "": [T: "ドットなし ジェー"]                          # 0xed02
+ - "": [T: "ディガンマ"]                             # 0xed03
  - "ϝ": [T: "ディガンマ"]                             # 0x3dd
- - "": [t: "ディー"]                                   # 0xed10
- - "": [t: "イー"]                                      # 0xed11
- - "": [t: "アイ"]                                   # 0xed12
- - "": [t: "ジェー"]                                   # 0xed13
+ - "": [T: "ディー"]                                   # 0xed10
+ - "": [T: "イー"]                                      # 0xed11
+ - "": [T: "アイ"]                                   # 0xed12
+ - "": [T: "ジェー"]                                   # 0xed13
  - "ⅅ":
     - spell: "translate('.', 'ⅅ', 'DD')"                                         # 0xed16, 0x2145
 
@@ -3271,14 +3271,14 @@
     - spell: "translate('.', '𝔄𝔅𝔆𝔇𝔈𝔉𝔊𝔋𝔌𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔𝔕𝔖𝔗𝔘𝔙𝔚𝔛𝔜', 'ABCDEFGHIJKLMNOPQRSTUVWXY')"
 
  - "-":                                          # 0xf000 - 0xf018
-    - t: "フラクトゥール"
+    - T: "フラクトゥール"
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXY')"
 
  - "𝔞-𝔷":    # 0x1d51e - 0x1d537
     - T: "フラクトゥール"
     - spell: "translate('.', '𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷', 'abcdefghijklmnopqrstuvwxyz')"
  - "-":    # 0xf01a - 0xf033
-    - t: "フラクトゥール"
+    - T: "フラクトゥール"
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
     
  - "𝕬-𝖅":    # 0x1D56C - 0x1D585
@@ -3291,8 +3291,8 @@
  - "-":                                          # 0xf040 - 0xf059
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
-    - t: "フラクトゥール"
+        then: [T: "太字"]
+    - T: "フラクトゥール"
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝖆-𝖟":    # 0x1d586 - 0x1d59f
@@ -3304,8 +3304,8 @@
  - "-":    # 0xf05a - 0xf073
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
-    - t: "フラクトゥール"
+        then: [T: "太字"]
+    - T: "フラクトゥール"
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  # double struck (blackboard bold) chars in math alphabetic block and also MathType private use area
@@ -3315,24 +3315,24 @@
     - spell: "translate('.', '𝔸𝔹𝔺𝔻𝔼𝔽𝔾𝔿𝕀𝕁𝕂𝕃𝕄𝕅𝕆𝕇𝕈𝕉𝕊𝕋𝕌𝕍𝕎𝕏𝕐', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "-":                                          # 0xf080 - 0xf098
-    - t: "黒板太字"
+    - T: "黒板太字"
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝕒-𝕫":    # 0x1d552 - 0x1d56b
     - T: "黒板太字"
     - spell: "translate('.', '𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫', 'abcdefghijklmnopqrstuvwxyz')"
  - "-":    # 0xf09a - 0xf0b3
-    - t: "黒板太字"
+    - T: "黒板太字"
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
  - "𝟘-𝟡":    # 0x1d7d8 - 0x1d7e1
     - T: "黒板太字"
     - spell: "translate('.', '𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡', '0123456789')"
  - "-":    # 0xf0c0 - 0xf0c9
-    - t: "黒板太字"
+    - T: "黒板太字"
     - spell: "translate('.', '', '0123456789')"
 
- - "": [t: "黒板太字 ナブラ"]                   # 0xf0ca
- - "": [t: "黒板太字 オイラー定数"]         # 0xf0cb
+ - "": [T: "黒板太字 ナブラ"]                   # 0xf0ca
+ - "": [T: "黒板太字 オイラー定数"]         # 0xf0cb
  
  # script chars in math alphabetic block and also MathType private use area
  - "𝒜-𝒵":    # 0x1d49c - 0x1d4b5
@@ -3340,14 +3340,14 @@
     - spell: "translate('.', '𝒜𝒝𝒞𝒟𝒠𝒡𝒢𝒣𝒤𝒥𝒦𝒧𝒨𝒩𝒪𝒫𝒬𝒭𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "-":                                          # 0xf100 - 0xf119
-    - t: "スクリプト"
+    - T: "スクリプト"
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝒶-𝓏":    # 0x1d4b6 - 0x1d4cf
     - T: "スクリプト"
     - spell: "translate('.', '𝒶𝒷𝒸𝒹𝒺𝒻𝒼𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓄𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏', 'abcdefghijklmnopqrstuvwxyz')"
  - "-":    # 0xf11a - 0xf133
-    - t: "スクリプト"
+    - T: "スクリプト"
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  # bold script chars in math alphabetic block and also MathType private use area
@@ -3361,8 +3361,8 @@
  - "-":                                          # 0xf140 - 0xf159
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
-    - t: "スクリプト"
+        then: [T: "太字"]
+    - T: "スクリプト"
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝓪-𝔃":    # 0x1d4ea - 0x1d503
@@ -3374,8 +3374,8 @@
  - "-":    # 0xf15a - 0xf173
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
-    - t: "スクリプト"
+        then: [T: "太字"]
+    - T: "スクリプト"
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "-":                                          # 0xf180 - 0xf199
@@ -3398,7 +3398,7 @@
           else: [x: "$SpeechOverrides_CapitalLetters"] 
     - pitch:
         value: "$CapitalLetters_Pitch"
-        replace: [t: "合字 エー イー"]
+        replace: [T: "合字 エー イー"]
  - "":                                          # 0xf19b
     - test: 
         if: "$CapitalLetters_Beep"
@@ -3416,7 +3416,7 @@
           else: [x: "$SpeechOverrides_CapitalLetters"] 
     - pitch:
         value: "$CapitalLetters_Pitch"
-        replace: [t: "エスツェット"]
+        replace: [T: "エスツェット"]
  - "":                                          # 0xf19c
     - test: 
         if: "$CapitalLetters_Beep"
@@ -3434,20 +3434,20 @@
           else: [x: "$SpeechOverrides_CapitalLetters"] 
     - pitch:
         value: "$CapitalLetters_Pitch"
-        replace: [t: "線付き オー"]
+        replace: [T: "線付き オー"]
 
  # MathType only has a few of the cap Greek letters in PUA
  - "":                                          # 0xf201 - 0xf209
-    - t: "黒板太字"
+    - T: "黒板太字"
     - spell: "translate('.', '', 'ΔΨΛΠΣΘΓΩΥ')"
 
  - "-":    # 0xf220 - 0xf236
-    - t: "黒板太字"
+    - T: "黒板太字"
     - spell: "translate('.', '', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ')"
 
  - "": [T: "黒板太字 語末シグマ"]            # 0xf237
- - "": [t: "黒板太字 ロー"]                     # 0xf250
- - "": [t: "黒板太字 ファイ"]                      # 0xf251
+ - "": [T: "黒板太字 ロー"]                     # 0xf250
+ - "": [T: "黒板太字 ファイ"]                      # 0xf251
  - "𝐀-𝐙":    # 0x1d400 - 0x1d419
     - test:
         if: "not($IgnoreBold)"
@@ -3457,7 +3457,7 @@
  - "-":    # 0xf260 - 0xf279
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝐚-𝐳":    # 0x1d41a - 0x1d433
@@ -3469,7 +3469,7 @@
  - "-":    # 0xf27a - 0xf293
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝐴-𝑍":    # 0x1d434 - 0x1d44d
@@ -3495,7 +3495,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝒂-𝒛":    # 0x1d482 - 0x1d49b
@@ -3509,7 +3509,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝖠-𝖹":    # 0x1d5a0 - 0x1d5b9
@@ -3533,7 +3533,7 @@
  - "-":    # 0xf334 - 0xf34d
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝗮-𝘇":    # 0x1d5ee - 0x1d607
@@ -3545,7 +3545,7 @@
  - "-":    # 0xf34e - 0xf367
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
  - "𝘈-𝘡":    # 0x1d608 - 0x1d621
     # - t: "イタリック"
@@ -3573,7 +3573,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝙖-𝙯":    # 0x1d656 - 0x1d66f
@@ -3587,7 +3587,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝙰-𝚉":    # 0x1d670 - 0x1d689
@@ -3602,9 +3602,9 @@
  - "-":    # 0xf3ea - 0xf403
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
- - "": [t: "ドットなし アイ"]                           # 0xf404
- - "𝚤": [t: "ドットなし アイ"]                           # 0x1d6a4
- - "𝚥": [t: "ドットなし ジェー"]                          # 0x1d6a5
+ - "": [T: "ドットなし アイ"]                           # 0xf404
+ - "𝚤": [T: "ドットなし アイ"]                           # 0x1d6a4
+ - "𝚥": [T: "ドットなし ジェー"]                          # 0x1d6a5
 
  - "𝚨-𝛀":    # 0x1d6a8 - 0x1d6c0
     - test:
@@ -3615,7 +3615,7 @@
  - "-":    # 0xf408 - 0xf420
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ')"
 
  - "𝛂-𝛚":    # 0x1d6c2 - 0x1d6da
@@ -3627,10 +3627,10 @@
  - "-":    # 0xf422 - 0xf43a
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'αβγδεζηθικλμνξοπρςστυφχψω')"
 
- - "": [t: "太字 ナブラ"]                           # 0xf421
+ - "": [T: "太字 ナブラ"]                           # 0xf421
  - "𝛁": [T: "太字 ナブラ"]                           # 0x1d6c1
 
  - "𝛛𝛜𝛝𝛞𝛟𝛠𝛡":    # 0x1D6DB - 0x1D6E1
@@ -3642,7 +3642,7 @@
  - "":    # 0xF43C - 0xF441
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', '∂εθκφρπ')"
 
  - "𝛢-𝛺":    # 0x1d6e2 - 0x1d6fa
@@ -3661,7 +3661,7 @@
       # - t: "イタリック"
     - spell: "translate('.', '', 'αβγδεζηθικλμνξοπρςστυφχψω')"
 
- - "": [t: "イタリック ナブラ"]                           # 0xf45b
+ - "": [T: "イタリック ナブラ"]                           # 0xf45b
  - "𝛻": [T: "イタリック ナブラ"]                           # 0x1d6fb
 
  - "𝜕𝜖𝜗𝜘𝜙𝜚𝜛":    # 0x1d715 - 0x1d71b
@@ -3683,7 +3683,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ')"
 
  - "𝜶-𝝎":    # 0x1d736 - 0x1d74e
@@ -3697,7 +3697,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'αβγδεζηθικλμνξοπρςστυφχψω')"
 
  - "𝝏𝝐𝝑𝝒𝝓𝝔𝝕":    # 0x1d74f - 0x1d755
@@ -3711,11 +3711,11 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', '∂εθκφρπ')"
 
  - "𝜵": [T: "太字 イタリック ナブラ"]                   # 0x1d735
- - "": [t: "太字 イタリック ナブラ"]                   # 0xf495
+ - "": [T: "太字 イタリック ナブラ"]                   # 0xf495
 
  - "𝝖-𝝮":    # 0x1d756 - 0x1d76e
     - test:
@@ -3725,7 +3725,7 @@
  - "-":    # 0xf4b6 - 0xf4ce
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ')"
 
  - "𝝰-𝞈":    # 0x1d770 - 0x1d788
@@ -3737,7 +3737,7 @@
  - "-":    # 0xf4d0 - 0xf4e8
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'αβγδεζηθικλμνξοπρςστυφχψω')"
 
  - "𝞉𝞊𝞋𝞌𝞍𝞎𝞏":    # 0x1d789 - 0x1d78f
@@ -3749,10 +3749,10 @@
  - "":    # 0xf4e9 - 0xf4ef
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', '∂εθκφρπ')"
 
- - "": [t: "太字 ナブラ"]                           # 0xf4cf
+ - "": [T: "太字 ナブラ"]                           # 0xf4cf
  - "𝝯": [T: "太字 ナブラ"]                           # 0x1d76f
 
  - "𝞐-𝞨":    # 0x1d790 - 0x1d7a8
@@ -3766,7 +3766,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ')"
 
  - "𝞪-𝟂":    # 0x1d7aa - 0x1d7c2
@@ -3780,7 +3780,7 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', 'αβγδεζηθικλμνξοπρςστυφχψω')"
 
  - "𝟃𝟄𝟅𝟆𝟇𝟈𝟉":    # 0x1d7c3 - 0x1d7c9
@@ -3794,16 +3794,16 @@
     # - t: "太字 イタリック"
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', '∂εθκφρπ')"
 
- - "": [t: "太字 ナブラ"]                           # 0xf509
+ - "": [T: "太字 ナブラ"]                           # 0xf509
  - "𝞩": [T: "太字 ナブラ"]                           # 0x1d7a9
 
  - "-":    # 0xf52e - 0xf537  (old MathType)
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', '0123456789')"
 
  - "𝟎-𝟗":    # 0x1d7ce - 0x1d7d7  
@@ -3815,7 +3815,7 @@
  - "-":    # 0xf52e - 0xf537  (old MathType)
     - test:
         if: "not($IgnoreBold)"
-        then: [t: "太字"]
+        then: [T: "太字"]
     - spell: "translate('.', '', '0123456789')"
 
  - "𝟬-𝟵":    # 0x1D7EC - 0x1D7F5  
