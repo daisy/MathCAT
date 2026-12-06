@@ -1747,6 +1747,9 @@ impl CanonicalizeContext {
 						},
 						"::" =>{mathml.set_text("∷");},
 						"│" => {mathml.set_text("|");},	// ASCII vertical bar
+						"∣" => if is_bar_separator(mathml) {
+							mathml.set_text("|");	// LaTeX's \mid in "{x ∣ x>0}" and "P(A ∣ B)" is "such that"/"given", not "divides"
+						},
 						"|" | "||" => if let Some(result) = merge_vertical_bars(mathml) {
 							return Some(result);
 						} else {
@@ -2483,6 +2486,75 @@ impl CanonicalizeContext {
 					return None
 				}
 			}
+		}
+
+		/// True if `mo` (a "∣") is the first vertical bar between "{" and "}" (set builder, e.g. "{n ∈ ℕ ∣ 3 ∣ n}")
+		/// or the only one between "(" and ")" right after "P" (conditional probability).
+		fn is_bar_separator(mo: Element) -> bool {
+			let parent = get_parent(mo);
+			let siblings = parent.children().into_iter().map(as_element).collect::<Vec<Element>>();
+			let Some(index) = siblings.iter().position(|&child| child == mo) else {
+				return false;
+			};
+			let fence_text = |child: Element| -> Option<String> {
+				return if name(child) == "mo" {Some(as_text(child).to_string())} else {None};
+			};
+			// find the open fence on the left that is not closed
+			let mut depth = 0;
+			let mut open = None;
+			for i in (0..index).rev() {
+				match fence_text(siblings[i]).as_deref() {
+					Some(")" | "]" | "}") => depth += 1,
+					Some("(" | "[" | "{") => {
+						if depth == 0 {
+							open = Some(i);
+							break;
+						}
+						depth -= 1;
+					},
+					_ => (),
+				}
+			}
+			let Some(open) = open else {
+				return false;
+			};
+			// find the matching close fence on the right, counting the bars at this level
+			let mut depth = 0;
+			let mut close = None;
+			let mut n_bars = 0;
+			let mut first_bar = None;
+			let mut has_ascii_bar = false;
+			for (i, &child) in siblings.iter().enumerate().skip(open + 1) {
+				match fence_text(child).as_deref() {
+					Some("(" | "[" | "{") => depth += 1,
+					Some(")" | "]" | "}") => {
+						if depth == 0 {
+							close = Some(i);
+							break;
+						}
+						depth -= 1;
+					},
+					Some(bar @ ("∣" | "|")) if depth == 0 => {
+						n_bars += 1;
+						first_bar.get_or_insert(i);
+						has_ascii_bar |= bar == "|";
+					},
+					_ => (),
+				}
+			}
+			let Some(close) = close else {
+				return false;
+			};
+			if has_ascii_bar || first_bar != Some(index) {
+				return false;
+			}
+			let open_text = as_text(siblings[open]);
+			let close_text = as_text(siblings[close]);
+			if open_text == "{" && close_text == "}" {
+				return true;
+			}
+			return n_bars == 1 && open_text == "(" && close_text == ")" && open > 0 &&
+				   name(siblings[open - 1]) == "mi" && as_text(siblings[open - 1]) == "P";
 		}
 
 		/// If arg is "arc" (with optional space), merge the following element in if a trig function (sibling is deleted)
@@ -8225,6 +8297,59 @@ mod canonicalize_tests {
 		  <mo>}</mo>
 		</mrow>
 	   </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_set_builder() -> Result<()> {
+        // LaTeX's \mid ("∣") in a set builder is "such that"; a second "∣" is still "divides"
+        let test_str = "<math><mo>{</mo><mi>n</mi><mo>∈</mo><mi>ℕ</mi><mo>∣</mo><mn>3</mn><mo>∣</mo><mi>n</mi><mo>}</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mo>{</mo>
+			  <mrow data-changed='added'>
+				<mrow data-changed='added'><mi>n</mi><mo>∈</mo><mi>ℕ</mi></mrow>
+				<mo>|</mo>
+				<mrow data-changed='added'><mn>3</mn><mo>∣</mo><mi>n</mi></mrow>
+			  </mrow>
+			  <mo>}</mo>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_conditional_probability() -> Result<()> {
+        let test_str = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>∣</mo><mi>B</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>P</mi>
+			  <mo data-changed='added' data-function-guess='true'>&#x2062;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'><mi>A</mi><mo>|</mo><mi>B</mi></mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_divides_kept() -> Result<()> {
+        // not in braces or after "P": "∣" stays "divides"
+        let test_str = "<math><mi>f</mi><mo>(</mo><mi>a</mi><mo>∣</mo><mi>b</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>f</mi>
+			  <mo data-changed='added'>&#x2061;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'><mi>a</mi><mo>∣</mo><mi>b</mi></mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 
