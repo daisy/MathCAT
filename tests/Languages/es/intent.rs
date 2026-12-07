@@ -151,5 +151,8 @@ fn decimal_part_with_leading_zeros() -> Result<()> {
     test("es", "SimpleSpeak", expr, "0 coma 01")?;
     // 1 before a unit is still «un»
     test("es", "SimpleSpeak", "<math><mn>1</mn><mi intent=':unit'>m</mi></math>", "un metro")?;
+    // the same for the numerator of a fraction: «01 tercios», but «un tercio»
+    test("es", "SimpleSpeak", "<math><mfrac><mn>01</mn><mn>3</mn></mfrac></math>", "01 tercios")?;
+    test("es", "SimpleSpeak", "<math><mfrac><mn>1</mn><mn>3</mn></mfrac></math>", "un tercio")?;
     return Ok(());
 }
