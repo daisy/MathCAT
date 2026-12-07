@@ -1486,7 +1486,7 @@
                   replace: [x: "ancestor-or-self::*[parent::m:mstack or parent::m:mlongdiv][1]"]
               - pause: short
               - test:
-                - if: "parent::m:mscarries or self::m:none"
+                - if: "parent::m:mscarries or IsBlank(.)"
                   then: []                                      # the speech for a carry or a blank cell includes its column
                 - else_if: "parent::m:msrow and (. = ../@data-decimalpoint or @data-separator) and not(ancestor::*[@data-not-place-value])"
                   then: []                                      # saying that the decimal point is in the decimal point column is redundant (also a separator)

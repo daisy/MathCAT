@@ -187,6 +187,23 @@ fn repeating_decimal_dots_over_fraction() -> Result<()> {
     return Ok(());
 }
 
+/// A single repeating digit can be marked with one dot (an mo, not a row of dots).
+#[test]
+fn repeating_decimal_one_dot() -> Result<()> {
+    let expr = r#"<math><mstack stackalign='right'><mo>.</mo><mn>0.13</mn></mstack></math>"#;
+    test("en", "ClearSpeak", expr, r#"the repeating decimal, 0 dot 1, followed by repeating digits, 3"#)?;
+    return Ok(());
+}
+
+/// A stack whose first row starts and ends with a "." but that has more than a row of dots and a number
+/// isn't a repeating decimal.
+#[test]
+fn not_repeating_decimal_dots() -> Result<()> {
+    let expr = r#"<math><mstack><msrow><mo>.</mo><mn>5</mn><mo>.</mo></msrow><mn>12</mn><mn>34</mn></mstack></math>"#;
+    test("en", "ClearSpeak", expr, "rows of numbers 5 in the tenths column 12 34; end of numbers")?;
+    return Ok(());
+}
+
 #[test]
 fn longdiv_lefttop() -> Result<()> {
     let expr = r#"<math><mlongdiv longdivstyle='lefttop'>
