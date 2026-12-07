@@ -669,11 +669,18 @@
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
       replace: [x: "."]
   - test:
-      if: "$MatchCounter > 1 and IsNode(., '2D')"
+    - if: "$MatchCounter > 1 and IsNode(., '2D')"
       then:
       - set_variables:       # time to stop, not going "in" to next thing, so before "Move2D"
           - NavNode: "@id"
           - NavNodeOffset: "IfThenElse(@data-id-offset, @data-id-offset, '0')"
+    # a cell of a table isn't a level of its own (its speech says its column too): go to what is in it, as Enhanced mode does
+    - else_if: "self::m:mtr or self::m:mlabeledtr"
+      then:
+      - with:
+          variables: [Move2D: "'in'", Child2D: "*[1]/*[1]"]
+          replace: [x: "."]
+      - set_variables: [NavNode: "*[1]/*[1]/@id"]
       else:
       - with:
           variables: [Move2D: "'in'", Child2D: "*[1]"]

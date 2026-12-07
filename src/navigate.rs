@@ -1242,7 +1242,30 @@ mod tests {
         })?;
         return Ok( () );
     }
-    
+
+    /// In Simple mode, zooming into a row of a table goes to what is in the first cell, as in Enhanced mode: a cell (mtd)
+    /// isn't a level of its own, and stopping on it said its column twice ("column 1; column 1; a sub 1").
+    #[test]
+    fn zoom_in_table_row_simple() -> Result<()> {
+        let mathml_str = "<math id='m'><mrow id='r'><mo>[</mo><mtable id='t'>\
+                <mtr id='r1'><mtd id='c11'><msub id='a1'><mi id='a'>a</mi><mn id='a-sub'>1</mn></msub></mtd>\
+                    <mtd id='c12'><msub id='b1'><mi>b</mi><mn>1</mn></msub></mtd></mtr>\
+                <mtr id='r2'><mtd id='c21'><msub id='c1'><mi>c</mi><mn>1</mn></msub></mtd>\
+                    <mtd id='c22'><msub id='d1'><mi>d</mi><mn>1</mn></msub></mtd></mtr>\
+            </mtable><mo>]</mo></mrow></math>";
+        init_default_prefs(mathml_str, "Simple")?;
+        set_navigation_node("r1", 0)?;
+        let speech = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("ZoomIn", get_element(&package_instance.borrow()), "a1");
+        })?;
+        assert_eq!(speech.matches("column 1").count(), 1, "the column is said once, got: {speech}");
+        let speech = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("ZoomOut", get_element(&package_instance.borrow()), "r1");
+        })?;
+        assert!(speech.contains("row 1"), "zooming out goes back to the row, got: {speech}");
+        return Ok( () );
+    }
+
     #[test]
     fn zoom_in_parens() -> Result<()> {
         // (a+b)(c+d) + 1
