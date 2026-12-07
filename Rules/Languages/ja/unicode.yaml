@@ -6,12 +6,12 @@
     - test: 
         if: "$TTS='none'"
         then: [T: "エー"]                         # long "a" sound in all speech engines I tested (espeak, MS SAPI, eloquence,
-        else: [spell: "'a'"]                         #    AWS Polly, ReadSpeaker, NaturalReader, google cloud, nuance, ibm watson)
+        else: [SPELL: "'a'"]                         #    AWS Polly, ReadSpeaker, NaturalReader, google cloud, nuance, ibm watson)
  - "b-z": 
     - test: 
         if: "$TTS='none'"
         then: [T: "."]                          
-        else: [spell: "'.'"]                       
+        else: [SPELL: "'.'"]                       
 
  # Capital letters are a little tricky: users can pick their favorite word (something that was requested) and 
  # screen readers have options to use pitch changes or beeps instead of or in addition to say "cap"
@@ -38,7 +38,7 @@
         - test:
             if: "$TTS='none'"
             then: [T: "エー"]
-            else: [spell: "'a'"]
+            else: [SPELL: "'a'"]
             
  - "B-Z":
     - test: 
@@ -58,7 +58,7 @@
     - pitch:
         value: "$CapitalLetters_Pitch"
         # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
-        replace: [spell: "translate('.', 'BCDEFGHIJKLMNOPQRSTUVWXYZ', 'bcdefghijklmnopqrstuvwxyz')"]
+        replace: [SPELL: "translate('.', 'BCDEFGHIJKLMNOPQRSTUVWXYZ', 'bcdefghijklmnopqrstuvwxyz')"]
 
  - "0-9": [T: "."]
 
@@ -279,7 +279,7 @@
     - pitch:
         value: "$CapitalLetters_Pitch"
         # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
-        replace: [spell: "translate('.', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ', 'αβγδεζηθικλμνξοπρςστυφχψω')"]
+        replace: [SPELL: "translate('.', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ', 'αβγδεζηθικλμνξοπρςστυφχψω')"]
 
  - "α": [T: "アルファ"]                               # 0x3b1
  - "β": [T: "ベータ"]                                # 0x3b2
@@ -337,18 +337,18 @@
  - "⁤": [T: "と"]                                # 0x2064
  - "ℂℕℚℝℤ":     # here we rely on this running through the table again to speak "cap xxx"
     - T: "黒板太字"
-    - spell: "translate('.', 'ℂℕℚℝℤ', 'CNQRZ')"
+    - SPELL: "translate('.', 'ℂℕℚℝℤ', 'CNQRZ')"
 
  - "℃": [T: "摂氏度"]                     # 0x2103
  - "ℋℛℓ":                                          # 0x210b
     - T: "スクリプト"
-    - spell: "translate('.', 'ℋℛℓ', 'HRl')"
+    - SPELL: "translate('.', 'ℋℛℓ', 'HRl')"
  - "ℜ":                                          # 0x211c
     - T: "フラクトゥール"
-    - spell: "'R'"
+    - SPELL: "'R'"
 
  - "ⅆⅇⅈⅉ":                                          # 0x2146-9
-    - spell: "translate('.', 'ⅆⅇⅈⅉ', 'deij')"
+    - SPELL: "translate('.', 'ⅆⅇⅈⅉ', 'deij')"
 
  - "←": [T: "左向き矢印"]                     # 0x2190
  - "↑": [T: "上向き矢印"]                       # 0x2191
