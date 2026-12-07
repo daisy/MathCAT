@@ -3866,39 +3866,39 @@
  - "": [T: "中カッコ閉じ 中央部"]                  # 0xf8fd
  - "": [T: "中カッコ閉じ 下の部分"]               # 0xf8fe
  - "": [T: "アップルロゴ"]                         # 0xf8ff
- - "ﬀ": [t: "合字 エフ エフ"]                               # 0xfb00
- - "ﬁ": [t: "合字 エフ アイ"]                               # 0xfb01
- - "ﬂ": [t: "合字 エフ エル"]                               # 0xfb02
- - "ﬃ": [t: "合字 エフ エフ アイ"]                              # 0xfb03
- - "ﬄ": [t: "合字 エフ エフ エル"]                              # 0xfb04
- - "ﬅ": [t: "合字 エフ ティー"]                             # 0xfb05
- - "ﬆ": [t: "合字 エス ティー"]                             # 0xfb06
- - "﬩": [t: "ヘブライ文字 代替プラス"]     # 0xfb29
- - "︠": [t: "合字記号 左半分装飾"]   # 0xfe20
- - "︡": [t: "合字記号 右半分装飾"]   # 0xfe21
- - "︢": [t: "二重チルダ 左半分装飾"]  # 0xfe22
- - "︣": [t: "二重チルダ 右半分装飾"] # 0xfe23
- - "︤": [t: "マクロン 左半分装飾"]      # 0xfe24
- - "︥": [t: "マクロン 右半分装飾"]   # 0xfe25
- - "︦": [t: "結合マクロン装飾"]        # 0xfe26
+ - "ﬀ": [T: "合字 エフ エフ"]                               # 0xfb00
+ - "ﬁ": [T: "合字 エフ アイ"]                               # 0xfb01
+ - "ﬂ": [T: "合字 エフ エル"]                               # 0xfb02
+ - "ﬃ": [T: "合字 エフ エフ アイ"]                              # 0xfb03
+ - "ﬄ": [T: "合字 エフ エフ エル"]                              # 0xfb04
+ - "ﬅ": [T: "合字 エフ ティー"]                             # 0xfb05
+ - "ﬆ": [T: "合字 エス ティー"]                             # 0xfb06
+ - "﬩": [T: "ヘブライ文字 代替プラス"]     # 0xfb29
+ - "︠": [T: "合字記号 左半分装飾"]   # 0xfe20
+ - "︡": [T: "合字記号 右半分装飾"]   # 0xfe21
+ - "︢": [T: "二重チルダ 左半分装飾"]  # 0xfe22
+ - "︣": [T: "二重チルダ 右半分装飾"] # 0xfe23
+ - "︤": [T: "マクロン 左半分装飾"]      # 0xfe24
+ - "︥": [T: "マクロン 右半分装飾"]   # 0xfe25
+ - "︦": [T: "結合マクロン装飾"]        # 0xfe26
  - "︵": [T: "上側丸カッコ"]                        # 0xfe35
  - "︶": [T: "下側丸カッコ"]                          # 0xfe36
  - "︷": [T: "上側中カッコ"]                            # 0xfe37
  - "︸": [T: "下側中カッコ"]                        # 0xfe38
- - "︿": [t: "上側山カッコ"]                     # 0xfe3f
- - "﹀": [t: "下側山カッコ"]                    # 0xfe40
- - "﹡": [t: "小さいアスタリスク"]                      # 0xfe61
- - "﹢": [t: "小さいプラス"]                          # 0xfe62
- - "﹣": [t: "小さいマイナス"]                         # 0xfe63
- - "﹤": [t: "小さい小なり"]                          # 0xfe64
- - "﹥": [t: "小さい大なり"]                 # 0xfe65
- - "﹦": [t: "小さいイコール"]                      # 0xfe66
- - "＋": [t: "全角プラス"]                    # 0xff0b
- - "＜": [t: "小なり"]                              # 0xff1c
- - "＝": [t: "イコール"]                              # 0xff1d
- - "＞": [t: "大なり"]                          # 0xff1e
- - "＼": [t: "バックスラッシュ"]                           # 0xff3c
- - "＾": [t: "ハット"]                                  # 0xff3e
+ - "︿": [T: "上側山カッコ"]                     # 0xfe3f
+ - "﹀": [T: "下側山カッコ"]                    # 0xfe40
+ - "﹡": [T: "小さいアスタリスク"]                      # 0xfe61
+ - "﹢": [T: "小さいプラス"]                          # 0xfe62
+ - "﹣": [T: "小さいマイナス"]                         # 0xfe63
+ - "﹤": [T: "小さい小なり"]                          # 0xfe64
+ - "﹥": [T: "小さい大なり"]                 # 0xfe65
+ - "﹦": [T: "小さいイコール"]                      # 0xfe66
+ - "＋": [T: "全角プラス"]                    # 0xff0b
+ - "＜": [T: "小なり"]                              # 0xff1c
+ - "＝": [T: "イコール"]                              # 0xff1d
+ - "＞": [T: "大なり"]                          # 0xff1e
+ - "＼": [T: "バックスラッシュ"]                           # 0xff3c
+ - "＾": [T: "ハット"]                                  # 0xff3e
  - "｜":                                            # 0xff5c
     # note: for ClearSpeak and SimpleSpeak, "|" inside of sets is handled at the mrow level, same for 'sets'
      - with:
@@ -3908,32 +3908,32 @@
             - if: "$SpeechStyle != 'ClearSpeak'"
               then_test:
                   if: "$DefaultToGiven"
-                  then: [t: "ギブン"]
-                  else: [t: "縦線"]
+                  then: [T: "条件は"]
+                  else: [T: "縦線"]
             - else_if: "not(preceding-sibling::*) or not(following-sibling::*)"
-              then: [t: "縦線"]
+              then: [T: "縦線"]
             - else_if: "$ClearSpeak_VerticalLine = 'SuchThat'"
-              then: [t: "ただし"]
+              then: [T: "ただし"]
             - else_if: "$ClearSpeak_VerticalLine = 'Given' or $DefaultToGiven"
-              then: [t: "ギブン"] 
-            - else: [t: "割り切る"]                   
- - "～": [t: "チルダ"]                               # 0xff5e
- - "￢": [t: "ノット"]                                        # 0xffe2
- - "￩": [t: "左向き矢印"]                         # 0xffe9
- - "￪": [t: "上向き矢印"]                            # 0xffea
- - "￫": [t: "右向き矢印"]                        # 0xffeb
- - "￬": [t: "下向き矢印"]                           # 0xffec
- - "￼": [t: "不明または欠落したオブジェクト"]                 # 0xfffc
- - "�": [t: "欠落した文字"]                       # 0xfffd  (used for missing input when entering braille)
+              then: [T: "条件は"] 
+            - else: [T: "割り切る"]                   
+ - "～": [T: "チルダ"]                               # 0xff5e
+ - "￢": [T: "ノット"]                                        # 0xffe2
+ - "￩": [T: "左向き矢印"]                         # 0xffe9
+ - "￪": [T: "上向き矢印"]                            # 0xffea
+ - "￫": [T: "右向き矢印"]                        # 0xffeb
+ - "￬": [T: "下向き矢印"]                           # 0xffec
+ - "￼": [T: "不明または欠落したオブジェクト"]                 # 0xfffc
+ - "�": [T: "欠落した文字"]                       # 0xfffd  (used for missing input when entering braille)
 
- - "🣑": [t: "平衡"]                             # 0x1F8D1
- - "🣒": [t: "右に偏った平衡"]      # 0x1F8D2
- - "🣓": [t: "左に偏った平衡"]     # 0x1F8D3
+ - "🣑": [T: "平衡"]                             # 0x1F8D1
+ - "🣒": [T: "右に偏った平衡"]      # 0x1F8D2
+ - "🣓": [T: "左に偏った平衡"]     # 0x1F8D3
 
 # MathJax v4 has adopted these PUA values for some partial chem bonds that aren't in Unicode
- - "\uE410": [t: "部分結合"]                            # 0xe410 
- - "\uE411": [t: "二重部分結合"]                           # 0xe411 
- - "\uE412": [t: "3重部分結合"]                            # 0xe412 
+ - "\uE410": [T: "部分結合"]                            # 0xe410 
+ - "\uE411": [T: "二重部分結合"]                           # 0xe411 
+ - "\uE412": [T: "3重部分結合"]                            # 0xe412 
 
 # MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
 # Hopefully these will be exported properly in future versions of MathJax
