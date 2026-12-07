@@ -4643,6 +4643,12 @@ impl CanonicalizeContext {
 			if name(only) == "mrow" {
 				return self.is_infix_of_functions(&only.children());
 			}
+			// the quotient of two functions, e.g. "(g/f)(x)" written with mfrac
+			if name(only) == "mfrac" {
+				let parts = only.children();
+				return self.is_function_expression(as_element(parts[0])) &&
+				       self.is_function_expression(as_element(parts[1]));
+			}
 			return false;
 		}
 		if children.len() < 3 || children.len().is_multiple_of(2) {
@@ -8603,6 +8609,47 @@ mod canonicalize_tests {
 		</mrow>
 	   </math>";
 		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// The quotient of two functions written with mfrac, applied to an argument: "(g/f)(x)".
+	/// A fraction of names that are not functions stays invisible times.
+	#[test]
+	fn function_quotient_application() -> Result<()> {
+		let test_str = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+		let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mrow>
+			<mo>(</mo>
+			<mfrac><mi>g</mi><mi>f</mi></mfrac>
+			<mo>)</mo>
+		  </mrow>
+		  <mo data-changed='added'>&#x2061;</mo>
+		  <mrow>
+			<mo>(</mo>
+			<mi>x</mi>
+			<mo>)</mo>
+		  </mrow>
+		</mrow>
+	   </math>";
+		are_strs_canonically_equal_result(test_str, target_str, &[])?;
+
+		let test_str = "<math><mrow><mo>(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+		let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mrow>
+			<mo>(</mo>
+			<mfrac><mi>a</mi><mi>b</mi></mfrac>
+			<mo>)</mo>
+		  </mrow>
+		  <mo data-changed='added'>&#x2062;</mo>
+		  <mrow>
+			<mo>(</mo>
+			<mi>x</mi>
+			<mo>)</mo>
+		  </mrow>
+		</mrow>
+	   </math>";
+		are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
 	/// Names that are not functions, and a composition with no following parens, stay invisible times.
