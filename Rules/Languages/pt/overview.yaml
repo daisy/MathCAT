@@ -88,9 +88,9 @@
   replace:
   # CORREÇÃO: mesma inversão de ordem do bloco acima.
   - T: "tabela"
-  - x: count(*[2]/*)
+  - x: count(*)
   - T: por
-  - x: count(*[2]/*[self::m:mtr][1]/*)
+  - x: "count(*[1]/*) - count(*[1][self::m:mlabeledtr])"
 
 - name: short-mrow
   tag: mrow
