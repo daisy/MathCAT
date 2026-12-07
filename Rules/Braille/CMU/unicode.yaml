@@ -512,6 +512,7 @@
  - "א": [t: "⠠⠳"]                # 0x05D0 (aleph)
  - "○": [t: "⠪⠕"]                # 0x25CB (círculo)
  - "◯": [t: "⠪⠕"]                # 0x25EF (círculo grande, como ○; CMU 11.6)
+ - "⨀": [t: "⠪⠕"]                # 0x2A00 (circunferencia, como se escribe en la pizarra; CMU 11.6 círculo)
  - "∞": [t: "⠼⠳"]                # 0x221E (infinito)
  - "⎔": [t: "⠯⠕"]                # 0x2394 (polígono)
  - "‰": [t: "⠸⠴⠴"]                # 0x2030 (tanto por mil)

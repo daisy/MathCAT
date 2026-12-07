@@ -46,6 +46,8 @@ fn right_angle_and_circle_variants() -> Result<()> {
     // CMU 11.1 «ángulo recto» (∟⦜⦝ = %-) and 11.6 «círculo» (= 9o): ⊾ and ◯ use the same signs
     test_braille("CMU", "<math><mo>⊾</mo><mi>A</mi></math>", "⠸⠤⠨⠁")?;
     test_braille("CMU", "<math><mo>◯</mo><mi>A</mi></math>", "⠪⠕⠨⠁")?;
+    // ⨀ is how the circle (circunferencia) is written in school
+    test_braille("CMU", "<math><mo>⨀</mo><mi>O</mi></math>", "⠪⠕⠨⠕")?;
     return Ok(());
 }
 
