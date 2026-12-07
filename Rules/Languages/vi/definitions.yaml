@@ -717,6 +717,7 @@
 - ColumnsPlace: {
     "operator": !t "cột phép tính",                          # the column with the operator ('+', '-', ...) of a row of elementary math
     "separator": !t "cột dấu phân cách",                     # the column with a block separator in a number, such as the comma in 2,327
+    "fraction": !t "cột phân số",
     "0": !t "hàng đơn vị",
     "1": !t "hàng chục",
     "2": !t "hàng trăm",

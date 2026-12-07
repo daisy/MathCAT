@@ -1024,6 +1024,7 @@
 - ColumnsPlace: {
     "operator": !t "operator",         # the column with the operator ('+', '-', ...) of a row of elementary math
     "separator": !t "separator",       # the column with a block separator in a number, such as the comma in 2,327
+    "fraction": !t "fraction",        # the column with the fractions of mixed numbers (e.g., 3 1/2) in elementary math
     "0": !t "ones",
     "1": !t "tens",
     "2": !t "hundreds",

@@ -1150,6 +1150,7 @@
 - ColumnsPlace: {
     "operator": !T "del operador",
     "separator": !T "del separador",
+    "fraction": !t "de la fracción",
     "0": !T "de las unidades",
     "1": !T "de las decenas",
     "2": !T "de las centenas",

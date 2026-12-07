@@ -62,7 +62,7 @@
 # Synthetic NavCommand values (set NavCommand, then x: "." on the node to describe):
 # - SayElemMathRow      -- which row it is ("row 2", or "divisor" / "result" / "dividend" in mlongdiv)
 # - SayElemMathCell     -- a cell ("3 in the tens column", a carry, …)
-# - LandOnElemMathCell  -- move to a cell and say it (SayElemMathCell, or the speech for an operator or a separator)
+# - LandOnElemMathCell  -- move to a cell and say it (SayElemMathCell, or the speech for an operator, a separator, or a fraction)
 # - SayBlankCell        -- a blank / missing carry cell ("nothing in the ones column", …)
 # - SayLineColumn       -- the column remembered in NavColumn while on an msline
 # - SayLongDivSeparator -- a drawn ":" / "=" between one-line longdiv parts
@@ -264,56 +264,57 @@
       then: [phrase: {key: "PlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}]
       else: [phrase: {key: "Column", slots: [x: "count($Cell/preceding-sibling::*)+1"]}]
 
-# Say a cell of a row of elementary math (a digit, the decimal point, a carry, or a blank cell) when moving to it.
-# A digit or a carry is said with its column; the decimal point is said without one. A cell is one character (or a carry),
-# so its text is said as it is.
-# An operator and a separator (e.g., a comma) aren't said here: they are spoken by the speech for the cell (SpeakExpression).
+# Say a cell of a row of elementary math (a digit, the decimal point, a carry, or a blank cell) when moving to it
+# (see land-on-elem-math-cell). A digit or a carry is said with its column; the decimal point is said without one.
+# A cell is one character (or a carry), so its text is said as it is.
 - name: say-elem-math-cell
   tag: "!*"
   match: "$NavCommand = 'SayElemMathCell'"
+  variables:
+  - Carry: "IfThenElse(parent::m:mscarries, IfThenElse(../@crossout and ../@crossout!='none', 'CrossoutCarry', 'Carry'), '')"
+  - HasPlace: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != '' and not(. = ../@data-decimalpoint)"
+  # the columns are numbered from the left when they aren't place values (then they don't have names)
+  - HasColumnNumber: "boolean(@data-col) and not(@data-col-name)"
   replace:
   - test:
-      if: "not(self::m:mo or @data-separator)"
+    - if: "@data-blank"
       then:
       - with:
-          variables:
-          - Carry: "IfThenElse(parent::m:mscarries, IfThenElse(../@crossout and ../@crossout!='none', 'CrossoutCarry', 'Carry'), '')"
-          - HasPlace: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != '' and not(. = ../@data-decimalpoint)"
-          # the columns are numbered from the left when they aren't place values (then they don't have names)
-          - HasColumnNumber: "boolean(@data-col) and not(@data-col-name)"
-          replace:
-          - test:
-            - if: "@data-blank"
-              then:
-              - with:
-                  variables: [NavCommand: "'SayBlankCell'"]
-                  replace: [x: "."]
-            - else_if: "$Carry != '' and $HasColumnNumber"
-              then: [phrase: {xpath-key: "concat($Carry, 'InColumnNumber')", slots: [x: "string(.)", x: "count(preceding-sibling::*)+1"]}]
-            - else_if: "$Carry != ''"
-              then:
-              - phrase:
-                  xpath-key: "IfThenElse($HasPlace, concat($Carry, 'InColumn'), $Carry)"
-                  slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]
-            # a digit can be crossed out by the carry above it (data-crossout)
-            - else_if: "$HasPlace"
-              then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumn', 'DigitInColumn')", slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
-            - else_if: "$HasColumnNumber"
-              then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumnNumber', 'DigitInColumnNumber')", slots: [x: "string(.)", x: "count(preceding-sibling::*)+1"]}]
-            - else_if: "@data-crossout"
-              then: [phrase: {key: "CrossedOutDigit", slots: [x: "string(.)"]}]
-              else: [x: "string(.)"]
+          variables: [NavCommand: "'SayBlankCell'"]
+          replace: [x: "."]
+    - else_if: "$Carry != '' and $HasColumnNumber"
+      then: [phrase: {xpath-key: "concat($Carry, 'InColumnNumber')", slots: [x: "string(.)", x: "count(preceding-sibling::*)+1"]}]
+    - else_if: "$Carry != ''"
+      then:
+      - phrase:
+          xpath-key: "IfThenElse($HasPlace, concat($Carry, 'InColumn'), $Carry)"
+          slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]
+    # a digit can be crossed out by the carry above it (data-crossout)
+    - else_if: "$HasPlace"
+      then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumn', 'DigitInColumn')", slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
+    - else_if: "$HasColumnNumber"
+      then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumnNumber', 'DigitInColumnNumber')", slots: [x: "string(.)", x: "count(preceding-sibling::*)+1"]}]
+    - else_if: "@data-crossout"
+      then: [phrase: {key: "CrossedOutDigit", slots: [x: "string(.)"]}]
+      else: [x: "string(.)"]
 
-# Move to a cell of a row of elementary math and say it (see say-elem-math-cell). An operator and a separator (e.g., a comma)
-# are said by the speech for the cell, which is spoken after the move (SpeakExpression).
+# Move to a cell of a row of elementary math and say it.
+# An operator, a separator (e.g., a comma), and a cell that isn't one character (e.g., a fraction or "lb.") are said by the speech for
+# the cell, which is spoken after the move (SpeakExpression). The other cells are said by say-elem-math-cell.
 - name: land-on-elem-math-cell
   tag: "!*"
   match: "$NavCommand = 'LandOnElemMathCell'"
+  variables:
+  - IsSpokenBySpeech: "self::m:mo or @data-separator or
+                       (parent::m:msrow and (not(IsNode(., 'leaf')) or string-length(.) > 1) and not(@data-blank))"
   replace:
-  - with:
-      variables: [NavCommand: "'SayElemMathCell'"]
-      replace: [x: "."]
-  - set_variables: [NavNode: "@id", NavNodeOffset: "0", SpeakExpression: "IfThenElse(self::m:mo or @data-separator, 'true', 'false')"]
+  - test:
+      if: "not($IsSpokenBySpeech)"
+      then:
+      - with:
+          variables: [NavCommand: "'SayElemMathCell'"]
+          replace: [x: "."]
+  - set_variables: [NavNode: "@id", NavNodeOffset: "0", SpeakExpression: "IfThenElse($IsSpokenBySpeech, 'true', 'false')"]
 
 # Leaving an mrow or a row of a table isn't announced: what is moved to is said next, and that is what matters.
 # (Moving into a row isn't announced either: for a table, the row is said by the rules for moving to a cell.)

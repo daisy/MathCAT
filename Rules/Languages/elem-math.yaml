@@ -171,9 +171,11 @@
 # Digits that are part of a row. The row is spoken as a sequence of numbers: the cell is the last digit of the number.
 # Normally, there is just one number and it ends in the ones column or has a decimal point.
 # Otherwise (there are blank cells in or after the number, or the row is shifted), the column of the number's last digit is needed.
+# Navigation finds what to say for a cell in the speech for all of the math. When that cell is the last digit of a number, the
+#   number isn't the speech for the cell, so the cell is spoken as itself (elem-math-mn-digit).
 - name: elem-math-digits-of-row
   tag: mn
-  match: "$IsReadingElemMathRow and parent::m:msrow"
+  match: "$IsReadingElemMathRow and parent::m:msrow and string(@id) != $NavNodeId"
   variables:
   - Digits: "translate(string(@data-number), ../@data-decimalpoint, $DecimalSeparators)"
   # the column is only spoken if it is a place value (otherwise, it doesn't have a name)
@@ -190,7 +192,10 @@
     - else:
       - phrase: {key: "DigitInColumnNumber", slots: [x: "$Digits", x: "count(preceding-sibling::*)+1"]}
   - test:
-      if: "following-sibling::m:mn"
+    # a mixed number (e.g., "1 7/8"): the invisible plus is "and" in every language
+    - if: "following-sibling::*[not(self::m:none)][1][self::m:fraction]"
+      then: [x: "'⁤'"]
+    - else_if: "following-sibling::*[not(@data-blank)][1][self::m:mn]"
       then: [pause: short]
 
 - name: elem-math-mn-decimal
@@ -370,12 +375,16 @@
   match:
   - "ancestor::m:mstack or ancestor::m:mlongdiv"
   replace:
+  # the numbers, fractions (e.g., "1 7/8" or "+ 3/4"), words (e.g., "3 lb. 12 oz."), and operators such as the "=" in
+  #   "= 5 lb. 4 oz.", in order. The operator of the problem at the start or end of a row was said by the mstack.
   - test:
-      if: "m:mn"
+      if: "m:mn or m:fraction or m:mtext[not(@data-blank)]"
       then:
       - with:
           variables: [IsReadingElemMathRow: "true()"]
-          replace: [x: "m:mn[@data-number]"]
+          replace:
+          - x: "*[self::m:mn[@data-number] or self::m:fraction or self::m:mtext[not(@data-blank)] or
+                  (self::m:mo and preceding-sibling::*[not(@data-blank)] and following-sibling::*[not(@data-blank)])]"
   # - test:
   #     # speak the operator if before the the first msline, but not after it or directly before it (1+2+3 equals ...)
   #     # if it is a multiplication problem, then the second chunk will be addition, but it won't be marked as such

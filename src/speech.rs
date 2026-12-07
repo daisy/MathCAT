@@ -2879,19 +2879,9 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
 
     }
 
-    /// True if `mathml` is a digit of elementary math that was used to speak the number the digit is in (it isn't the speech for just the digit)
-    fn is_speaking_elem_math_number(&self, mathml: Element<'c>) -> bool {
-        if name(mathml) != "mn" {
-            return false;
-        }
-        let evaluation = Evaluation::new(&self.context_stack.base, Node::Element(mathml));
-        return evaluation.value_of(QName::new("IsReadingElemMathRow")).is_some_and(|value| value.boolean());
-    }
-
     fn nav_node_adjust<T:TreeOrString<'c, 'm, T>>(&self, speech: T, mathml: Element<'c>) -> T {
       if let Some(id) = mathml.attribute_value("id") &&
-         self.nav_node_id == id &&
-         !self.is_speaking_elem_math_number(mathml) {
+         self.nav_node_id == id {
         let raw_offset = mathml.attribute_value(crate::navigate::ID_OFFSET);
         let offset = raw_offset.as_deref().unwrap_or("0");
         // debug!("nav_node_adjust: id/name='{}/{}' offset?='{}'", id, name(mathml),

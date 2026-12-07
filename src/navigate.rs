@@ -3407,6 +3407,42 @@ mod tests {
         return Ok(());
     }
 
+    /// The fractions of mixed numbers (Nemeth Code Example 25-6) are in a column of their own, the "fraction" column.
+    /// A fraction is said as it is when it is read (e.g., "7 eighths"), and a row says its mixed numbers.
+    #[test]
+    fn elem_math_fractions() -> Result<()> {
+        let mathml_str = "<math id='m'><mstack id='s'>\
+                <msrow id='r1'><mn id='w1'>1</mn><mfrac id='f1'><mn id='n1'>7</mn><mn id='d1'>8</mn></mfrac></msrow>\
+                <msrow id='r2'><mo id='op'>+</mo><mn id='w2'>6</mn><mfrac id='f2'><mn id='n2'>4</mn><mn id='d2'>7</mn></mfrac></msrow>\
+                <msline id='l'/></mstack></math>";
+        assert_eq!("move right; 7 eighths", elem_math_speech(mathml_str, "Enhanced", "w1", 0, "MoveNext", "f1")?);
+        assert_eq!("move down; row 2; 4 sevenths", elem_math_speech(mathml_str, "Enhanced", "f1", 0, "MoveCellDown", "f2")?);
+        assert_eq!("read current entry; row 2, fraction column, 4 sevenths",
+                   elem_math_speech(mathml_str, "Enhanced", "f2", 0, "ReadCellCurrent", "f2")?);
+        assert_eq!("zoom in; row 1, 1 and 7 eighths", elem_math_speech(mathml_str, "Enhanced", "s", 0, "ZoomIn", "r1")?);
+        assert_eq!("zoom in; in numerator; 7", elem_math_speech(mathml_str, "Enhanced", "f1", 0, "ZoomIn", "n1")?);
+        assert_eq!("zoom out; out of denominator; 7 eighths", elem_math_speech(mathml_str, "Enhanced", "d1", 0, "ZoomOut", "f1")?);
+        // the blank above the fraction of row 2 is in the fraction column
+        let mathml_str = "<math id='m'><mstack id='s'><mn id='a'>12</mn>\
+                <msrow id='r'><mo id='op'>+</mo><mn id='w'>6</mn><mfrac id='f'><mn>4</mn><mn>7</mn></mfrac></msrow></mstack></math>";
+        assert_eq!("move up; row 1; nothing in the fraction column", elem_math_speech(mathml_str, "Enhanced", "f", 0, "MoveCellUp", "a-none-_1")?);
+        return Ok(());
+    }
+
+    /// A word such as a unit (Nemeth Code Example 25-7) is said as it is. With words, the columns aren't place values,
+    /// so they are called by their numbers.
+    #[test]
+    fn elem_math_words() -> Result<()> {
+        let mathml_str = "<math id='m'><mstack id='s' stackalign='left'>\
+                <msrow id='r1'><none/><mn id='a'>3</mn><mtext id='lb'>lb.</mtext><mn id='b'>12</mn><mtext id='oz'>oz.</mtext></msrow>\
+                <msrow id='r2'><mo>+</mo><mn id='c'>1</mn><mtext>lb.</mtext><none/><mn>8</mn><mtext>oz.</mtext></msrow>\
+                <msline length='6'/></mstack></math>";
+        assert_eq!("move right; lb.", elem_math_speech(mathml_str, "Enhanced", "a", 0, "MoveNext", "lb")?);
+        assert_eq!("read current entry; row 1, column 3, lb.", elem_math_speech(mathml_str, "Enhanced", "lb", 0, "ReadCellCurrent", "lb")?);
+        assert_eq!("move right; 1 in column 4", elem_math_speech(mathml_str, "Enhanced", "lb", 0, "MoveNext", "b-1")?);
+        return Ok(());
+    }
+
     /// Moving to the start of a line that starts with a leaf doesn't say "in part 1" (there is nothing to be in).
     #[test]
     fn move_line_start_to_leaf() -> Result<()> {

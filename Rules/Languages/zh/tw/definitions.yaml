@@ -1008,6 +1008,7 @@
 - ColumnsPlace: {
     "operator": !t "運算符號行",                                  # the column with the operator ('+', '-', ...) of a row of elementary math
     "separator": !t "分隔符號行",                                 # the column with a block separator in a number, such as the comma in 2,327
+    "fraction": !t "分數行",
     "0": !t "個位",
     "1": !t "十位",
     "2": !t "百位",

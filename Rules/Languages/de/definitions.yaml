@@ -757,6 +757,7 @@
 - ColumnsPlace: {
     "operator": !t "Stelle des Operators",                   # the column with the operator ('+', '-', ...) of a row of elementary math
     "separator": !t "Stelle des Trennzeichens",              # the column with a block separator in a number, such as the comma in 2,327
+    "fraction": !t "Stelle des Bruchs",
     "0": !t "Einerstelle",
     "1": !t "Zehnerstelle",
     "2": !t "Hunderterstelle",

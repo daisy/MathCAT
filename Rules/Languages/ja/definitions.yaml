@@ -890,6 +890,7 @@
 - ColumnsPlace: {
     "operator": !t "演算子の列",                                  # the column with the operator ('+', '-', ...) of a row of elementary math
     "separator": !t "区切りの列",                                 # the column with a block separator in a number, such as the comma in 2,327
+    "fraction": !t "分数の列",
     "0": !t "一の位",
     "1": !t "十の位",
     "2": !t "百の位",

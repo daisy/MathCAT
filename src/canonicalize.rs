@@ -43,7 +43,8 @@ pub const ADDED_ATTR_VALUE: &str = "added";
 const DATA_COL_ATTR: &str = "data-col";
 /// On each cell of an elementary math grid whose columns are place values: what the column is called, which is a key of
 /// `ColumnsPlace` in definitions.yaml. That is the place value ("0" = ones, "1" = tens, "-1" = the decimal point,
-/// "-2" = tenths, ...), "operator" (a column with an operator but no digit), or "separator" (a column with block
+/// "-2" = tenths, ...), "fraction" (a column with fractions but no digit), "operator" (a column with an operator but no
+/// digit), or "separator" (a column with block
 /// separators, such as the comma in "2,327", but no digit). It isn't there if the columns aren't place values
 /// (`data-not-place-value` is on the container): then a column is called by its number.
 /// (See `name_columns` in [`CanonicalizeContext::collect_and_pad_grid_rows`].)
@@ -5930,13 +5931,19 @@ impl CanonicalizeContext {
 				assign_columns_and_pad(row, cols, left_col, right_col);
 			}
 		}
-		if layout.is_place_value {
-			name_columns(&grid_rows);
-		}
-		mark_crossouts(&grid_rows);
 		if is_mstack {
 			mark_not_in_arrangement(&grid_rows, &layout.row_cols);
 		}
+		// A word in the arrangement (e.g., the units in "3 lb. 12 oz.") takes a column of its own, so the columns aren't place
+		// values; they are called by their numbers (a word after the arrangement, such as in "= 15 apples", doesn't matter).
+		let has_words = grid_rows.iter()
+			.flat_map(|&row| CanonicalizeContext::elem_math_direct_row_children(row))
+			.any(|cell| name(cell) == "mtext" && cell.attribute_value(DATA_BLANK_ATTR).is_none() &&
+						cell.attribute_value(DATA_NOT_IN_ARRANGEMENT_ATTR).is_none());
+		if layout.is_place_value && !has_words {
+			name_columns(&grid_rows);
+		}
+		mark_crossouts(&grid_rows);
 		set_export_alignment(container, &grid_rows, &layout);
 		return grid_rows;
 
@@ -6008,6 +6015,8 @@ impl CanonicalizeContext {
 		}
 
 		/// Name the columns of a grid whose columns are place values (`data-col-name` on each cell; see [`DATA_COL_NAME_ATTR`]):
+		/// - a column with a fraction but no digit is "fraction" (e.g., the fractions of mixed numbers line up in a column of
+		///   their own: see [`CanonicalizeContext::grid_decimal_anchor`]).
 		/// - a column with an operator but no digit (or decimal point) is "operator": it isn't a place-value column. An operator
 		///   next to a shorter number is in a digit column.
 		/// - a column with block separators (e.g., the comma in "2,327") but no digit is "separator". An operator can be in a
@@ -6029,6 +6038,7 @@ impl CanonicalizeContext {
 			let is_separator = |cell: Element| cell.attribute_value(DATA_SEPARATOR_ATTR).is_some();
 			let mn_cols = cols_with(&|cell| name(cell) == "mn");		// digits, decimal points, and comma (etc.) separators
 			let digit_cols = cols_with(&|cell| name(cell) == "mn" && !is_separator(cell));
+			let fraction_cols: std::collections::HashSet<i32> = cols_with(&|cell| name(cell) == "mfrac").difference(&mn_cols).copied().collect();
 			let operator_cols: std::collections::HashSet<i32> = cols_with(&|cell| name(cell) == "mo").difference(&mn_cols).copied().collect();
 			let separator_cols: std::collections::HashSet<i32> = cols_with(&is_separator).difference(&digit_cols).copied().collect();
 			let place = |col: i32| -> i32 {
@@ -6039,7 +6049,9 @@ impl CanonicalizeContext {
 				};
 			};
 			for &(cell, col) in &cells {
-				let col_name = if operator_cols.contains(&col) {
+				let col_name = if fraction_cols.contains(&col) {
+					"fraction".to_string()
+				} else if operator_cols.contains(&col) {
 					"operator".to_string()
 				} else if separator_cols.contains(&col) {
 					"separator".to_string()
@@ -6443,8 +6455,9 @@ impl CanonicalizeContext {
 	/// - Every cell is one column: digits, the decimal point, operators, and blanks. An operator is next to its number.
 	/// - If there isn't a decimal point, the implied one is just after the first number (MathML 3.6.8.2), so anything after
 	///   the number (an operator as in "45+", or a blank) is right of it. A row is shifted with `position` or `shift`.
-	/// - A fraction (e.g., in a mixed number) is treated as if a decimal point is in front of it, so that fractions line up
-	///   whether or not they have a whole number in front of them (this isn't in the MathML spec).
+	/// - A fraction (e.g., in a mixed number) is treated as if an implied decimal point is in front of it, so that fractions
+	///   line up whether or not they have a whole number in front of them (this isn't in the MathML spec). The fraction is
+	///   in the column where the decimal point would be, which is named "fraction" (see `name_columns`).
 	/// - A line with a length is placed like a number with that many digits.
 	/// - Carries apply to the columns of the following row. For "decimalpoint" and "right", they are placed like a number
 	///   (the last carry is just left of the decimal point). For "left" and "center", the last carry is over the last cell
@@ -6533,7 +6546,7 @@ impl CanonicalizeContext {
 		let mut found_number = false;
 		for (i, cell) in cells.iter().enumerate() {
 			let is_digit = cell.is_mn || (found_number && blanks_after_number_are_digits && cell.is_none);
-			// a fraction is treated as if it follows a decimal point (it lines up with the fractions of mixed numbers)
+			// a fraction has an implied decimal point in front of it (it lines up with the fractions of mixed numbers)
 			if cell.text == dec_pt || (found_number && !is_digit) || cell.is_mfrac {
 				return i;
 			}
@@ -7204,6 +7217,18 @@ mod canonicalize_tests {
         // right-aligned numbers whose decimal points don't line up
         assert_eq!(columns("<math><mstack stackalign='right'><mn>1.5</mn><mn>2.25</mn></mstack></math>"),
                    vec![pair("3", "-"), pair("2", "-"), pair("1", "-"), pair("0", "-")]);
+        // the fractions of mixed numbers are in the "fraction" column (where a decimal point would be)
+        assert_eq!(columns("<math><mstack><msrow><mn>1</mn><mfrac><mn>7</mn><mn>8</mn></mfrac></msrow>\
+                            <msrow><mo>+</mo><mn>6</mn><mfrac><mn>4</mn><mn>7</mn></mfrac></msrow></mstack></math>"),
+                   vec![pair("1", "operator"), pair("0", "0"), pair("-1", "fraction")]);
+        // a word (e.g., a unit) takes a column, so the columns aren't place values (Nemeth Code Example 25-7)
+        assert_eq!(columns("<math><mstack><msrow><mn>3</mn><mtext>lb.</mtext></msrow>\
+                            <msrow><mo>+</mo><mn>1</mn><mtext>lb.</mtext></msrow></mstack></math>"),
+                   vec![pair("1", "-"), pair("0", "-"), pair("-1", "-")]);
+        // ... but a word after the arrangement doesn't change that
+        assert_eq!(columns("<math><mstack><mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline/>\
+                            <msrow><mn>15</mn><mo>=</mo><mtext>fifteen</mtext></msrow></mstack></math>"),
+                   vec![pair("1", "1"), pair("0", "0"), pair("-1", "operator"), pair("-2", "-2")]);
     }
 
     /// Blank cells are marked with `data-blank`: "padding" for the cells that are added so every row has a cell in each

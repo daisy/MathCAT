@@ -533,3 +533,44 @@ fn line_shifted() -> Result<()> {
         "rows of numbers 123, line shifted to the right 2 digits, 45; end of numbers")?;
     return Ok(());
 }
+
+/// The fractions of mixed numbers in a stack are read with their whole numbers, joined by "and" (Nemeth Code Example 25-6).
+#[test]
+fn addition_of_mixed_numbers() -> Result<()> {
+    let expr = r#"<math><mstack>
+        <msrow><mn>1</mn><mfrac><mn>7</mn><mn>8</mn></mfrac></msrow>
+        <msrow><mo>+</mo><mn>6</mn><mfrac><mn>4</mn><mn>7</mn></mfrac></msrow>
+        <msline/>
+      </mstack></math>"#;
+    test("en", "ClearSpeak", expr, "addition problem; 1 and 7 eighths, plus, 6 and 4 sevenths, equals; end of problem")?;
+    test("en", "SimpleSpeak", expr, "addition problem; 1 and 7 eighths, plus, 6 and 4 sevenths, equals; end of problem")?;
+    return Ok(());
+}
+
+/// A row can have just a fraction (Nemeth Code Example 25-5).
+#[test]
+fn addition_of_fractions() -> Result<()> {
+    let expr = r#"<math><mstack>
+        <mfrac><mn>5</mn><mn>8</mn></mfrac>
+        <msrow><mo>+</mo><mfrac><mn>3</mn><mn>4</mn></mfrac></msrow>
+        <msline/>
+      </mstack></math>"#;
+    test("en", "ClearSpeak", expr, "addition problem; 5 eighths, plus, 3 fourths, equals; end of problem")?;
+    test("en", "SimpleSpeak", expr, "addition problem; 5 eighths, plus, 3 fourths, equals; end of problem")?;
+    return Ok(());
+}
+
+/// Words such as units are read with the numbers (Nemeth Code Example 25-7). A word takes a column of its own, so the columns
+/// aren't place values and the numbers are read without them. What follows the arrangement ("= 5 lb. 4 oz.") is read too.
+#[test]
+fn addition_with_units() -> Result<()> {
+    let expr = r#"<math><mstack stackalign="left">
+        <msrow><none/><mn>3</mn><mtext>lb.</mtext><mn>12</mn><mtext>oz.</mtext></msrow>
+        <msrow><mo>+</mo><mn>1</mn><mtext>lb.</mtext><none/><mn>8</mn><mtext>oz.</mtext></msrow>
+        <msline length="6"/>
+        <msrow><none/><mn>4</mn><mtext>lb.</mtext><mn>20</mn><mtext>oz.</mtext><mo>=</mo><mn>5</mn><mtext>lb.</mtext><mn>4</mn><mtext>oz.</mtext></msrow>
+      </mstack></math>"#;
+    test("en", "ClearSpeak", expr,
+        "left-aligned addition problem; 3 lb. 12 oz., plus, 1 lb. 8 oz., equals; 4 lb. 20 oz. is equal to 5 lb. 4 oz.; end of problem")?;
+    return Ok(());
+}

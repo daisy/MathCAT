@@ -1313,6 +1313,7 @@
 - ColumnsPlace: {
     "operator": !t "znak działania",                         # the column with the operator ('+', '-', ...) of a row of elementary math
     "separator": !t "separator",                             # the column with a block separator in a number, such as the comma in 2,327
+    "fraction": !t "ułamek",
     "0": !t "jedności",
     "1": !t "dziesiątki",
     "2": !t "setki",
@@ -1339,6 +1340,7 @@
 - ColumnsPlace:of: {
     "operator": !t "znaku działania",
     "separator": !t "separatora",
+    "fraction": !t "ułamka",
     "0": !t "jedności",
     "1": !t "dziesiątek",
     "2": !t "setek",

@@ -968,6 +968,7 @@
 - ColumnsPlace: {
     "operator": !t "τελεστής",                               # the column with the operator ('+', '-', ...) of a row of elementary math
     "separator": !t "διαχωριστικό",                          # the column with a block separator in a number, such as the comma in 2,327
+    "fraction": !t "κλάσμα",
     "0": !t "μονάδες",
     "1": !t "δεκάδες",
     "2": !t "εκατοντάδες",
@@ -994,6 +995,7 @@
 - ColumnsPlace:gen: {
     "operator": !t "του τελεστή",
     "separator": !t "του διαχωριστικού",
+    "fraction": !t "του κλάσματος",
     "0": !t "των μονάδων",
     "1": !t "των δεκάδων",
     "2": !t "των εκατοντάδων",
