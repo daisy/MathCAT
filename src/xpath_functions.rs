@@ -15,6 +15,8 @@
 //! * `IsLargeOp(node)` -- returns true if the node is a large operator (e.g, integral or sum)
 //! * `IsBracketed(node, left, right, requires_comma)` -- returns true if the first/last element in the mrow match `left`/`right`.
 //!   If the optional `requires_comma` argument is given and is `true`, then there also must be a "," in the mrow (e.g., "f(x,y)")
+//! * `PluralCategory(number_or_node)` -- "one", "few", or "many" for the speech language: the category of a number, or
+//!   the form that a unit takes (used to pick the form of a word or a phrase)
 //! * `DEBUG(xpath)` -- _Very_ useful function for debugging speech rules.
 //!   This can be used to surround a whole or part of an xpath expression in a match or output.
 //!   The result will be printed to standard output and the result returned so that `DEBUG` does not affect the computation.    
@@ -1198,14 +1200,14 @@ impl Function for EdgeNode {
 }
 
 /// ColumnAlign(mtd)
-/// The horizontal alignment of a table entry from the MathML `columnalign` attributes: "left", "center", or "right".
+/// The horizontal alignment of a table entry from the MathML `columnalign` attributes: "left", "center", "right", or
+/// "decimalpoint" (see below).
 /// An attr on the `mtd` wins over one on its row, which wins over one on the `mtable`. The attrs on the row and table
 /// are lists with one value per column (the last value repeats). The MathML default is "center".
 /// This is a function because XPath 1.0 can't index into a space-separated list.
-/// Invalid values get the default. Note: "decimalpoint" is not a valid `columnalign` value (it is a value of `mstack`'s
-/// `stackalign`), so it also gets the default.
-/// FIX: someone writing "decimalpoint" clearly wants the numbers aligned on the decimal point -- do that once the layout
-/// code supports decimal point alignment (needed for mstack in step 2 of the spatial braille plan).
+/// Invalid values get the default, except for "decimalpoint": it isn't a valid `columnalign` value (it is a value of
+/// `mstack`'s `stackalign`), but someone writing it clearly wants the numbers aligned on their decimal points, so it is
+/// returned as is.
 pub struct ColumnAlign;
 impl ColumnAlign {
     fn column_align(mtd: Element) -> &'static str {
@@ -1213,6 +1215,7 @@ impl ColumnAlign {
             return match value {
                 "left" => "left",
                 "right" => "right",
+                "decimalpoint" => "decimalpoint",
                 _ => "center",
             };
         }
@@ -1358,25 +1361,6 @@ impl LongDivNeighbor {
             _ => if is_down {Some(index + 1)} else {Some(index - 1)},
         };
         return neighbor.filter(|&i| i < n);
-    }
-}
-
-/// IsBlank(node)
-/// True if the text of `node` is only spaces (including no-break spaces), as it is for a blank cell of elementary math
-/// (e.g., `<none/>`, or an `mtext` with a no-break space). False if `node` is empty.
-pub struct IsBlank;
-impl Function for IsBlank {
-    fn evaluate<'d>(&self,
-                        _context: &context::Evaluation<'_, 'd>,
-                        args: Vec<Value<'d>>)
-                        -> Result<Value<'d>, Error>
-    {
-        let mut args = Args(args);
-        args.exactly(1)?;
-        let nodes = args.pop_nodeset()?;
-        let is_blank = nodes.document_order_first()
-            .is_some_and(|node| node.string_value().chars().all(|ch| matches!(ch, ' ' | '\u{00A0}' | '\u{202F}')));
-        return Ok( Value::Boolean(is_blank) );
     }
 }
 
@@ -2198,13 +2182,17 @@ impl Function for GetUnit {
     }
 }
 
-struct UnitNumber;
-/// UnitNumber(node)
-/// Returns the plural category for a unit (or currency) leaf: `"one"`, `"few"`, or `"many"`.
-/// `"few"` is only used when `PluralSystem` is `one_few_many` (e.g. Polish, Russian).
-/// Compound position comes from `CompoundUnitPlural` / `NumberlessUnitPlural` /
-/// `VariableBeforeUnitPlural`.
-impl UnitNumber {
+struct PluralCategory;
+/// PluralCategory(number_or_node)
+/// The plural category (`"one"`, `"few"`, or `"many"`) for the speech language: `"few"` is only used when `PluralSystem`
+/// (in definitions.yaml) is `one_few_many` (e.g. Polish, Russian).
+/// * For a number, it is the category of the number. A rule uses it to choose the form of a phrase: e.g., the key
+///   `concat('LineShiftedLeft:', PluralCategory($N))` is "LineShiftedLeft:one" for 1 (a missing form falls back to
+///   "LineShiftedLeft").
+/// * For a unit (or currency) leaf, it is the form that the unit takes, which depends upon its amount and where it is in
+///   a compound unit (see `CompoundUnitPlural` / `NumberlessUnitPlural` / `VariableBeforeUnitPlural`): e.g., the "per"
+///   side of "metres per second" stays "one".
+impl PluralCategory {
     fn category(element: Element) -> &'static str {
         let amount_category = Self::amount_category(element);
         let has_variable = amount_category.is_none() && variable_coefficient(element).is_some();
@@ -2459,7 +2447,7 @@ impl UnitNumber {
         }
     }
 } 
-impl Function for UnitNumber {
+impl Function for PluralCategory {
     fn evaluate<'d>(&self,
                         _context: &context::Evaluation<'_, 'd>,
                         args: Vec<Value<'d>>)
@@ -2467,10 +2455,19 @@ impl Function for UnitNumber {
     {
         let mut args = Args(args);
         args.exactly(1)?;
-        let node = validate_one_node(args.pop_nodeset()?, "UnitNumber")?;
-        let category = match node {
-            Node::Element(element) => UnitNumber::category(element),
-            _ => "many",
+        let category = match args.0.pop().unwrap() {
+            Value::Nodeset(nodes) => match validate_one_node(nodes, "PluralCategory")? {
+                Node::Element(element) => PluralCategory::category(element),
+                _ => "many",
+            },
+            value => {
+                let number = value.number();
+                if number.is_nan() {
+                    "many"
+                } else {
+                    PluralCategory::classify_plural(&number.to_string(), number, &PluralCategory::plural_system())
+                }
+            },
         };
         return Ok(Value::String(category.to_string()));
     }
@@ -2816,7 +2813,6 @@ pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("EdgeNode", EdgeNode);
     context.set_function("ColumnAlign", ColumnAlign);
     context.set_function("LongDivNeighbor", LongDivNeighbor);
-    context.set_function("IsBlank", IsBlank);
     context.set_function("SpeakIntentName", SpeakIntentName);
     context.set_function("IntentFunctionUseArityPath", IntentFunctionUseArityPath);
     context.set_function("IntentFunctionGlueBefore", IntentFunctionGlueBefore);
@@ -2829,7 +2825,7 @@ pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("HasVisibleRowLine", HasVisibleRowLine);
     context.set_function("GetQuantity", GetQuantity);
     context.set_function("GetUnit", GetUnit);
-    context.set_function("UnitNumber", UnitNumber);
+    context.set_function("PluralCategory", PluralCategory);
     context.set_function("UnitGender", UnitGender);
     context.set_function("OneForUnit", OneForUnit);
     context.set_function("UnitPluralForm", UnitPluralForm);
@@ -3334,9 +3330,9 @@ mod tests {
             </math>"#;
             let package = parse_unit_mathml(one)?;
             let root = get_element(&package);
-            assert_eq!(UnitNumber::category(find_leaf_by_text(root, "kg").unwrap()), "one");
-            assert_eq!(UnitNumber::category(find_leaf_by_text(root, "m").unwrap()), "one");
-            assert_eq!(UnitNumber::category(find_leaf_by_text(root, "s").unwrap()), "one");
+            assert_eq!(PluralCategory::category(find_leaf_by_text(root, "kg").unwrap()), "one");
+            assert_eq!(PluralCategory::category(find_leaf_by_text(root, "m").unwrap()), "one");
+            assert_eq!(PluralCategory::category(find_leaf_by_text(root, "s").unwrap()), "one");
 
             // English default: last counted factor plural; per side singular.
             let package = parse_unit_mathml(counted)?;
@@ -3344,16 +3340,16 @@ mod tests {
             let kg = find_leaf_by_text(root, "kg").unwrap();
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(kg), "one");
-            assert_eq!(UnitNumber::category(m), "many");
-            assert_eq!(UnitNumber::category(s), "one");
+            assert_eq!(PluralCategory::category(kg), "one");
+            assert_eq!(PluralCategory::category(m), "many");
+            assert_eq!(PluralCategory::category(s), "one");
 
             let package = parse_unit_mathml(uncounted)?;
             let root = get_element(&package);
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(m), "many");
-            assert_eq!(UnitNumber::category(s), "one");
+            assert_eq!(PluralCategory::category(m), "many");
+            assert_eq!(PluralCategory::category(s), "one");
 
             // Spanish: first counted factor plural.
             crate::interface::set_preference("Language", "es")?;
@@ -3363,9 +3359,9 @@ mod tests {
             let kg = find_leaf_by_text(root, "kg").unwrap();
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(kg), "many");
-            assert_eq!(UnitNumber::category(m), "one");
-            assert_eq!(UnitNumber::category(s), "one");
+            assert_eq!(PluralCategory::category(kg), "many");
+            assert_eq!(PluralCategory::category(m), "one");
+            assert_eq!(PluralCategory::category(s), "one");
 
             // French: all factors plural, including the per side.
             crate::interface::set_preference("Language", "fr")?;
@@ -3375,9 +3371,9 @@ mod tests {
             let kg = find_leaf_by_text(root, "kg").unwrap();
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(kg), "many");
-            assert_eq!(UnitNumber::category(m), "many");
-            assert_eq!(UnitNumber::category(s), "many");
+            assert_eq!(PluralCategory::category(kg), "many");
+            assert_eq!(PluralCategory::category(m), "many");
+            assert_eq!(PluralCategory::category(s), "many");
 
             // Hungarian: none with a number; last when uncounted.
             crate::interface::set_preference("Language", "hu")?;
@@ -3387,16 +3383,16 @@ mod tests {
             let kg = find_leaf_by_text(root, "kg").unwrap();
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(kg), "one");
-            assert_eq!(UnitNumber::category(m), "one");
-            assert_eq!(UnitNumber::category(s), "one");
+            assert_eq!(PluralCategory::category(kg), "one");
+            assert_eq!(PluralCategory::category(m), "one");
+            assert_eq!(PluralCategory::category(s), "one");
 
             let package = parse_unit_mathml(uncounted)?;
             let root = get_element(&package);
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(m), "many");
-            assert_eq!(UnitNumber::category(s), "one");
+            assert_eq!(PluralCategory::category(m), "many");
+            assert_eq!(PluralCategory::category(s), "one");
 
             // VariableBeforeUnitPlural same → CompoundUnitPlural none: every factor singular.
             let package = parse_unit_mathml(with_variable)?;
@@ -3404,9 +3400,9 @@ mod tests {
             let kg = find_leaf_by_text(root, "kg").unwrap();
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(kg), "one");
-            assert_eq!(UnitNumber::category(m), "one");
-            assert_eq!(UnitNumber::category(s), "one");
+            assert_eq!(PluralCategory::category(kg), "one");
+            assert_eq!(PluralCategory::category(m), "one");
+            assert_eq!(PluralCategory::category(s), "one");
 
             // English default: variable uses last counted factor like a non-one numeral.
             crate::interface::set_preference("Language", "en")?;
@@ -3416,9 +3412,9 @@ mod tests {
             let kg = find_leaf_by_text(root, "kg").unwrap();
             let m = find_leaf_by_text(root, "m").unwrap();
             let s = find_leaf_by_text(root, "s").unwrap();
-            assert_eq!(UnitNumber::category(kg), "one");
-            assert_eq!(UnitNumber::category(m), "many");
-            assert_eq!(UnitNumber::category(s), "one");
+            assert_eq!(PluralCategory::category(kg), "one");
+            assert_eq!(PluralCategory::category(m), "many");
+            assert_eq!(PluralCategory::category(s), "one");
 
             // Prefix currency `$x`: identifier is after the symbol (VariableBeforeUnitPlural).
             let currency_var = r#"<math>
@@ -3427,7 +3423,7 @@ mod tests {
             let package = parse_unit_mathml(currency_var)?;
             let root = get_element(&package);
             let dollar = find_leaf_by_text(root, "$").unwrap();
-            assert_eq!(UnitNumber::category(dollar), "many");
+            assert_eq!(PluralCategory::category(dollar), "many");
 
             crate::interface::set_preference("Language", "hu")?;
             crate::definitions::read_definitions_file(true)?;
@@ -3435,7 +3431,7 @@ mod tests {
             let root = get_element(&package);
             let dollar = find_leaf_by_text(root, "$").unwrap();
             // hu: VariableBeforeUnitPlural → CompoundUnitPlural none → singular
-            assert_eq!(UnitNumber::category(dollar), "one");
+            assert_eq!(PluralCategory::category(dollar), "one");
 
             crate::interface::set_preference("Language", "en")?;
             crate::definitions::read_definitions_file(true)?;

@@ -187,6 +187,22 @@ fn repeating_decimal_dots_over_fraction() -> Result<()> {
     return Ok(());
 }
 
+/// A single dot over the repeating digit (it isn't in an msrow) is a repeating decimal too, and one digit repeats.
+#[test]
+fn repeating_decimal_one_dot() -> Result<()> {
+    let expr = r#"<math><mstack stackalign='right'><mo>.</mo><mn>0.13</mn></mstack></math>"#;
+    test("en", "ClearSpeak", expr, "the repeating decimal, 0 point 1, followed by repeating digit, 3")?;
+    return Ok(());
+}
+
+/// A line that covers all of the digits doesn't mark repeating digits, so it isn't read as a repeating decimal.
+#[test]
+fn repeating_decimal_line_over_all_digits() -> Result<()> {
+    let expr = r#"<math><mstack stackalign='right'><msline length='3'/><mn>123</mn></mstack></math>"#;
+    test("en", "ClearSpeak", expr, "rows of numbers, equals; 123; end of numbers")?;
+    return Ok(());
+}
+
 #[test]
 fn longdiv_lefttop() -> Result<()> {
     let expr = r#"<math><mlongdiv longdivstyle='lefttop'>
@@ -227,6 +243,33 @@ fn longdiv_lefttop() -> Result<()> {
          column, minus, 15 in the ones column equals 1 in the ones column; next step: 3 times, 3 in the tenths column 
          equals 9 in the tenths column; 1.0 in the ones column, minus, 9 in the tenths column equals 1 in the tenths 
          column, end long division"#,
+    )?;
+    return Ok(());
+}
+
+#[test]
+fn longdiv_shortstackedrightright() -> Result<()> {
+    // Purpose: in "shortstackedrightright", the rows under the dividend are padded with blank cells (e.g., "12" is followed by
+    // two blanks), and the blanks between columns don't join numbers: each row is read as one number with its column.
+    let expr = r#"<math><mlongdiv longdivstyle='shortstackedrightright'>
+                        <mn>3</mn>
+                        <mn>435</mn>
+                        <mn>1305</mn>
+                        <msgroup position='2' shift='-1'>
+                          <msgroup><mn>12</mn><msline length='2'/></msgroup>
+                          <msgroup><mn>10</mn><mn>9</mn><msline length='2'/></msgroup>
+                          <msgroup><mn>15</mn><mn>15</mn><msline length='2'/><mn>0</mn></msgroup>
+                        </msgroup>
+                      </mlongdiv></math>"#;
+    test(
+        "en",
+        "ClearSpeak",
+        expr,
+        r#"1305, divided by 3, equals, 435; here's why; 3 times, 4 in the hundreds column equals 12 in the hundreds column;
+         1305 in the ones column, minus, 12 in the hundreds column equals 1 in the hundreds column; next step: 3 times, 3 in
+         the tens column equals 9 in the tens column; 10 in the tens column, minus, 9 in the tens column equals 1 in the tens
+         column; next step: 3 times, 5 in the ones column equals 15; 15 in the ones column, minus, 15 in the ones column
+         equals 0 in the ones column, end long division"#,
     )?;
     return Ok(());
 }
@@ -477,5 +520,16 @@ fn block_separated_partial_after_line() -> Result<()> {
     // thousands are read as one number
     test("en", "ClearSpeak", "<math><mstack><mn>1,234</mn><msline/><mn>2,468</mn></mstack></math>",
         "rows of numbers 1234, equals; 2468; end of numbers")?;
+    return Ok(());
+}
+
+/// A shifted line says how far it is shifted, and in which direction. The word for "digit" is singular for one digit
+/// (the phrase "LineShiftedLeft:one" is chosen by PluralCategory).
+#[test]
+fn line_shifted() -> Result<()> {
+    test("en", "ClearSpeak", "<math><mstack><mn>123</mn><msline position='1'/><mn>45</mn></mstack></math>",
+        "rows of numbers 123, line shifted to the left 1 digit, 45; end of numbers")?;
+    test("en", "ClearSpeak", "<math><mstack><mn>123</mn><msline position='-2'/><mn>45</mn></mstack></math>",
+        "rows of numbers 123, line shifted to the right 2 digits, 45; end of numbers")?;
     return Ok(());
 }

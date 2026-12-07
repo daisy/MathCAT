@@ -1,5 +1,102 @@
 ---
 # Rules shared across braille codes (included from each {Code}_Rules.yaml)
+# Nemeth and UEB include them before their own rules (the mstack cell rules must come first); the other codes include
+#   them at the end.
+
+#
+# Spatial layout of elementary math (mstack) -- always spatial because there is no linear form.
+# Canonicalization turns the rows into a grid: every msrow has a cell for each column (none for a blank).
+# The rules output layout markers that src/spatial_braille.rs turns into lines of braille:
+#   ⟪ ... ⟫ encloses the stack, 〔 ... 〕 encloses a row, │ separates the cells of a row (one per column).
+#   ⇤, ⇹, or ⇥ right after ⟪ means that the rows are lined up as a whole (left, center, right), not by columns.
+#   A separation line (msline) is the row 〔━〕 (how long it is depends upon the braille code, not the MathML).
+#   ⇠ marks a sign that starts a row (plus, minus, or a monetary symbol) -- it is moved left of the numbers.
+#   ⇥ marks an operator (it is right justified in its column and can stick out into blank cells on its left).
+#   ⁞ marks a decimal point or comma in the answer of a multiplication (the partial products leave a blank column there).
+#   ⇢ marks a cell that isn't part of the arrangement (it and the cells after it are brailled linearly after the row).
+#   ┊ splits a cell into parts that are lined up with the parts of the cells above and below it (e.g., the numerators,
+#     fraction lines, and denominators of fractions); ⇤ at the start of a part left justifies it (the default is right).
+# Only Nemeth and UEB lay out an mstack (other codes use the 'not supported' message below).
+# Only an mstack at the top level of the math is spatial (otherwise the 'not supported' message is used).
+# The braille codes that use these rules must define the variables SpatialStack and StackCell (false) in their math rule.
+# Carries and borrows (mscarries) are not supported yet, so they are dropped.
+- name: spatial-mstack
+  tag: mstack
+  match: "($BrailleCode = 'Nemeth' or $BrailleCode = 'UEB') and not(ancestor::*[not(self::m:mrow or self::m:math)])"
+  variables: [SpatialStack: "true()"]
+  replace:
+  - t: "⟪"
+  - test:
+      # if it isn't a stack of numbers (e.g., "2 gal 3 qt"), the rows are lined up as a whole
+      if: "@data-not-place-value and .//m:mtext"
+      then:
+      - test:
+        - if: "@data-stackalign = 'left'"
+          then: [t: "⇤"]
+        - else_if: "@data-stackalign = 'center'"
+          then: [t: "⇹"]
+        - else: [t: "⇥"]
+  - x: "*"
+  - t: "⟫"
+
+- name: spatial-mstack
+  tag: msrow
+  match: "$SpatialStack"
+  replace:
+  - t: "〔"
+  - x: "*"
+  - t: "〕"
+
+- name: spatial-mstack
+  tag: msline
+  match: "$SpatialStack"
+  replace: [t: "〔━〕"]
+
+- name: spatial-mstack
+  tag: mscarries
+  match: "$SpatialStack"
+  replace: [t: ""]
+
+- name: spatial-mstack-cell
+  tag: [mn, mi, mo, mtext, ms, none, mspace, mrow, mfrac, msup, msub, msubsup, msqrt, mroot, menclose, mstyle,
+        mpadded, mphantom, munder, mover, munderover, mmultiscripts, mtable, mglyph]
+  match: "$SpatialStack and parent::m:msrow"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "│"]
+  - test:
+      # canonicalization marks what isn't part of the arrangement (e.g., "= 15" in NC 25-18)
+    - if: "@data-not-in-arrangement"
+      then: [t: "⇢"]
+    - else_if: "not(preceding-sibling::*[not(self::m:none)]) and following-sibling::*[not(self::m:none)] and
+           (self::m:mo[.='+' or .='-' or .='−' or .='±' or .='∓'] or self::*[.='$' or .='¢' or .='£' or .='€' or .='¥' or .='₹'])"
+      then: [t: "⇠"]
+    - else_if: "self::m:mo"
+      then: [t: "⇥"]
+      # the decimal point or a comma in the answer of a multiplication: the partial products leave a blank column (NC 25.4.7)
+    - else_if: "self::m:mn and (.=../@data-decimalpoint or @data-separator) and
+                not(../following-sibling::m:msrow) and count(../../m:msline) >= 2"
+      then: [t: "⁞"]
+  - test:
+    - if: "self::m:none[@data-separator]"
+      then:     # a space between blocks of digits (e.g., "2 327"): UEB uses a numeric space; Nemeth leaves a blank cell
+      - test:
+          if: "$BrailleCode = 'UEB'"
+          then: [t: "⠐"]
+          else: [t: "W"]
+    - else_if: "not(self::m:none)"
+      then:
+      - with:
+          variables: [SpatialStack: "false()", StackCell: "true()"]
+          replace:
+          - test:
+              # print puts spaces around words such as units ("3 lb."), and comparisons are spaced after the arrangement
+            - if: "self::m:mtext[translate(., ' ', '') != ''] or
+                   (self::m:mo and IsInDefinition(., 'Braille', 'NemethComparisonOperators'))"
+              then: [t: "W", x: ".", t: "W"]
+            - else: [x: "."]
+
 
 - name: elem-math-mlongdiv-unsupported
   tag: mlongdiv

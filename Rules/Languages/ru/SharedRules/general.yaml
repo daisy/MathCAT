@@ -616,7 +616,7 @@
       - set_variables:
         - Word: "text()"
 
-  # one / few / many come from UnitNumber. Decimals keep the fractional form.
+  # one / few / many come from PluralCategory. Decimals keep the fractional form.
   - test:
     - if: "contains($QuantityText, '.')"
       then:
@@ -625,14 +625,14 @@
           if: "$UnitForm=''"
           then: [set_variables: [UnitForm: "DefinitionValue($Word, 'Speech', 'PluralForms')"]]
     # Decimals spoken by dropping the point ("1.0"→10, "2.5"→25) use that integer's many/few form.
-    # "32.34"→3234 still follows UnitNumber (few).
+    # "32.34"→3234 still follows PluralCategory (few).
     - else_if: "contains(string(GetQuantity(.)), '.0') or (contains(string(GetQuantity(.)), '.') and string-length(substring-after(string(GetQuantity(.)), '.')) = 1)"
       then: [set_variables: [UnitForm: "DefinitionValue($Word, 'Speech', 'UnitManyForms')"]]
-    - else_if: "UnitNumber(.) = 'one'"
+    - else_if: "PluralCategory(.) = 'one'"
       then: [set_variables: [UnitForm: "$Word"]]
     - else_if: "$Prefix!='' and $Word='грамм' and not(GetQuantity(.))"
       then: [set_variables: [UnitForm: "'граммы'"]]
-    - else_if: "UnitNumber(.) = 'few' or not(GetQuantity(.))"
+    - else_if: "PluralCategory(.) = 'few' or not(GetQuantity(.))"
       then: [set_variables: [UnitForm: "DefinitionValue($Word, 'Speech', 'PluralForms')"]]
       else: [set_variables: [UnitForm: "DefinitionValue($Word, 'Speech', 'UnitManyForms')"]]
   - test:
@@ -653,7 +653,7 @@
   - bookmark: "*[3]/@id"
   - x: "*[3]"
   - test:
-    - if: "UnitNumber(*[1]) = 'one'"
+    - if: "PluralCategory(*[1]) = 'one'"
       then: [x: "$CurrencyWord"]
     - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
       then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]

@@ -37,9 +37,17 @@ use bitflags::bitflags;
 const DECIMAL_SEPARATOR: &str = ".";
 pub const CHANGED_ATTR: &str = "data-changed";
 pub const ADDED_ATTR_VALUE: &str = "added";
-/// Place-value column index for elementary-math grid cells (0 = ones, positive = left, -1 = decimal, negative = fractional).
-const DATA_DIGIT_COL_ATTR: &str = "data-digit-col";
-/// The column (as in `data-digit-col`) of the last character of an mlongdiv result that is drawn as a row of the stack.
+/// On each cell of an elementary math grid: its column, an integer that increases to the left. It says which cells are in the
+/// same column (e.g., for moving up and down) and orders the columns; it isn't what the column is called (see
+/// [`DATA_COL_NAME_ATTR`]). When the columns are place values and no column is only block separators, it is the place value.
+const DATA_COL_ATTR: &str = "data-col";
+/// On each cell of an elementary math grid whose columns are place values: what the column is called, which is a key of
+/// `ColumnsPlace` in definitions.yaml. That is the place value ("0" = ones, "1" = tens, "-1" = the decimal point,
+/// "-2" = tenths, ...), "operator" (a column with an operator but no digit), or "separator" (a column with block
+/// separators, such as the comma in "2,327", but no digit). It isn't there if the columns aren't place values
+/// (`data-not-place-value` is on the container): then a column is called by its number.
+/// (See `name_columns` in [`CanonicalizeContext::collect_and_pad_grid_rows`].)
+const DATA_COL_NAME_ATTR: &str = "data-col-name";
 /// On a row of elementary math: all of its digits, as one number (see [`CanonicalizeContext::annotate_elem_math_numbers`]).
 const DATA_ROW_DIGITS_ATTR: &str = "data-row-digits";
 /// On the last digit of a number in a row of elementary math: the digits of that number.
@@ -49,15 +57,20 @@ const DATA_NUMBER_ATTR: &str = "data-number";
 /// (e.g., "=" before the result in ":right=right"; see [`LongDivLayout::separator_before`]).
 const DATA_LONGDIV_SEPARATOR_ATTR: &str = "data-longdiv-separator";
 const DATA_LONGDIV_LAYOUT_ATTR: &str = "data-longdiv-layout";
-/// On each cell of a column of elementary math that has an operator but no digit (see [`CanonicalizeContext::grid_mark_operator_columns`]).
-const DATA_OPERATOR_COLUMN_ATTR: &str = "data-operator-column";
 /// On a cell that is a block separator in a number, such as the comma in "2,327".
 const DATA_SEPARATOR_ATTR: &str = "data-separator";
-/// On each cell of a column that has block separators but no digits (see [`CanonicalizeContext::grid_number_separator_columns`]).
-const DATA_SEPARATOR_COLUMN_ATTR: &str = "data-separator-column";
+/// On something in a row of elementary math that has nothing in it: "padding" for a blank cell that was added so that every
+/// row has a cell in each column, "empty" for any other blank cell (e.g., `<none/>`, or an `mtext` with a no-break space) and
+/// for a row that has nothing in it (only blank cells, and in an `msrow`, operators).
+/// A block separator (e.g., the space in "2 327") isn't blank. (See `mark_blanks` in [`CanonicalizeContext::collect_and_pad_grid_rows`].)
+pub const DATA_BLANK_ATTR: &str = "data-blank";
 /// On a carry whose `crossout` crosses out the digit below it, and on that digit: the `crossout` value (e.g., "updiagonalstrike")
-/// (see [`CanonicalizeContext::grid_mark_crossouts`]).
+/// (see `mark_crossouts` in [`CanonicalizeContext::collect_and_pad_grid_rows`]).
 const DATA_CROSSOUT_ATTR: &str = "data-crossout";
+/// On each cell of a row of an `mstack` that isn't part of the arrangement (e.g., "= 15" after the answer): it is right of the
+/// nearest line above it, or, if that line spans the whole stack, it is a comparison or follows one
+/// (see `mark_not_in_arrangement` in [`CanonicalizeContext::collect_and_pad_grid_rows`]).
+const DATA_NOT_IN_ARRANGEMENT_ATTR: &str = "data-not-in-arrangement";
 pub const INTENT_ATTR: &str = "intent";
 pub const ARG_ATTR: &str = "arg";
 pub const MATHML_FROM_NAME_ATTR: &str = "data-from-mathml";
@@ -5651,9 +5664,11 @@ pub fn get_possible_embellished_node(node: Element) -> Element {
 ///   original value is kept in `data-stackalign`).
 /// - on each row: `data-decimalpoint`; `data-position` (its shift, including the shifts of `msgroup`); and for a row with
 ///   digits, `data-row-digits` (its digits, as they are read).
-/// - on each cell: `data-digit-col` (its column); `data-number` (on the last digit of each number: its digits);
-///   `data-separator` (a block separator such as a comma); and `data-operator-column` or `data-separator-column` (a column
-///   that has an operator or a separator but no digit).
+/// - on each cell: `data-col` (which column it is in) and, if the columns are place values, `data-col-name` (what the column
+///   is called, e.g., "1" for the tens column or "operator"); `data-number` (on the last digit of each number: its digits);
+///   `data-separator` (a block separator such as a comma); `data-blank` (a blank cell); and in an `mstack`,
+///   `data-not-in-arrangement` (a cell after the arrangement, such as "= 15" after the answer).
+/// - on a row that has nothing in it: `data-blank`.
 impl CanonicalizeContext {
 	fn normalize_elem_math(mathml: Element) -> Element {
 		Self::normalize_elem_math_recursive(mathml);
@@ -5746,45 +5761,38 @@ impl CanonicalizeContext {
 
 
 
-	fn row_has_single_mn(row: Element) -> bool {
-		if name(row) == "mn" {
-			return true;
-		}
-		if name(row) != "msrow" {
-			return false;
-		}
-		let mn_count = row.children().iter().filter(|child| {
-			matches!(child, ChildOfElement::Element(el) if name(*el) == "mn")
-		}).count();
-		return mn_count == 1
-	}
-
-	fn repeating_decimal_number_row_index(
-		container: Element,
-		children: &[ChildOfElement],
-		first_row: usize,
-	) -> Option<usize> {
-		if name(container) != "mstack" {
-			return None;
-		}
-		let rows: Vec<(usize, Element)> = children.iter().enumerate().skip(first_row)
+	/// A repeating decimal is an `mstack` with two rows: a number and what marks its repeating digits, which is a line over or
+	/// under the number (`msline`) or a row of dots over its first and last repeating digits (an `msrow` that starts and ends
+	/// with a dot, or just a dot). Returns the index in `children` of the number and how many repeating digits are marked.
+	/// (Whether it really is a repeating decimal is known once the number is split into digits: see [`Self::build_mstack_grid`].)
+	fn repeating_decimal(children: &[ChildOfElement]) -> Option<(usize, usize)> {
+		let rows: Vec<(usize, Element)> = children.iter().enumerate()
 			.filter_map(|(i, child)| child.element().map(|el| (i, el)))
 			.collect();
-		if rows.len() != 2 {
+		let &[(i0, r0), (i1, r1)] = rows.as_slice() else {
+			return None;
+		};
+		let (number_index, number, marks) = if name(r1) == "msline" { (i0, r0, r1) } else { (i1, r1, r0) };
+		if !is_number(number) {
 			return None;
 		}
-		let (i0, r0) = rows[0];
-		let (i1, r1) = rows[1];
-		if name(r0) == "msline" && Self::row_has_single_mn(r1) {
-			return Some(i1);
+		let is_dot = |el: Element| name(el) == "mo" && as_text(el) == ".";
+		let n_repeating = match as_str!(name(marks)) {
+			"msline" => marks.attribute_value("length").and_then(|length| length.trim().parse::<usize>().ok()).unwrap_or(0),
+			"mo" if is_dot(marks) => 1,
+			"msrow" => {
+				let dots = Self::elem_math_direct_row_children(marks);
+				if dots.first().is_some_and(|&dot| is_dot(dot)) && dots.last().is_some_and(|&dot| is_dot(dot)) { dots.len() } else { 0 }
+			},
+			_ => 0,
+		};
+		return if n_repeating == 0 { None } else { Some((number_index, n_repeating)) };
+
+		/// An `mn`, or an `msrow` with one `mn` in it
+		fn is_number(row: Element) -> bool {
+			return name(row) == "mn" ||
+				(name(row) == "msrow" && CanonicalizeContext::elem_math_direct_row_children(row).iter().filter(|&&el| name(el) == "mn").count() == 1);
 		}
-		if Self::row_has_single_mn(r0) && name(r1) == "msline" {
-			return Some(i0);
-		}
-		if Self::is_repeating_decimal_dots_row(r0) && Self::row_has_single_mn(r1) {
-			return Some(i1);
-		}
-		return None
 	}
 
 	/// The element children of `container` (e.g., the cells of a row).
@@ -5792,26 +5800,10 @@ impl CanonicalizeContext {
 		return container.children().iter().filter_map(|child| child.element()).collect();
 	}
 
-	fn is_repeating_decimal_dots_row(row: Element) -> bool {
-		if name(row) != "msrow" {
-			return false;
-		}
-		let cells: Vec<Element> = Self::elem_math_direct_row_children(row);
-		if cells.is_empty() {
-			return false;
-		}
-		let is_dot = |el: Element| name(el) == "mo" && as_text(el) == ".";
-		return is_dot(cells[0]) && is_dot(*cells.last().unwrap())
-	}
-
-	/// Annotates children of an <mscarries> element with their carry column position and marks the carry terminator type.
-	/// Sets `data-digit-col` for each child. Final child sets "data-elem-carry-terminator" on <mscarries> if applicable.
-	fn annotate_mscarries_columns(mscarries: Element, row_position: i32) {
+	/// Marks the kind of the last carry of an <mscarries> ("data-elem-carry-terminator": "mscarry" or "none"), if it is one of those.
+	/// (Its carries get their columns when the grid is padded, like the cells of the other rows.)
+	fn mark_carry_terminator(mscarries: Element) {
 		let children = Self::elem_math_direct_row_children(mscarries);
-		let n = children.len() as i32;
-		for (i, child) in children.iter().enumerate() {
-			child.set_attribute_value(DATA_DIGIT_COL_ATTR, &(n - 1 + row_position - (i as i32)).to_string());
-		}
 		if let Some(last) = children.last() {
 			if name(*last) == "mscarry" {
 				mscarries.set_attribute_value("data-elem-carry-terminator", "mscarry");
@@ -5835,23 +5827,34 @@ impl CanonicalizeContext {
 	///   `<mfrac>`, scripts, `<msqrt>` — is one column and keeps its content. The same is true of every
 	///   child of `<mscarries>`: a carry such as `<mn>12</mn>` is one column, not the digits 1 and 2.
 	///   The decimal mark and the block separators that are drawn (e.g., the comma in "2,327") are cells of their own;
-	///   spaces used as block separators (U+00A0, U+202F, ` `) are dropped (see [`Self::grid_split_digit_chars`]).
+	///   a space used as a block separator is a `<none/>` cell (see [`Self::grid_split_digit_chars`]).
 	/// - Padding `<none/>` cells are inserted so every row with digits and every `<mscarries>` spans the same column range.
-	/// - Every cell of those rows carries `@data-digit-col`. Columns increase to the left. When the columns are place values
-	///   (always for `stackalign="decimalpoint"`, the default), 0 = ones column, -1 = decimal point, -2 = tenths, ….
-	///   Otherwise the container has `data-not-place-value="true"` and the numbers only order the columns.
-	/// - The container is right-aligned and the padded rows don't have a `position` (see [`Self::grid_set_export_alignment`]).
+	/// - Every cell of those rows has `@data-col` (its column; columns increase to the left). When the columns are place values
+	///   (always for `stackalign="decimalpoint"`, the default), each cell also has `@data-col-name`: "0" = ones column,
+	///   "-1" = decimal point, "-2" = tenths, …, "operator", or "separator" (see [`DATA_COL_NAME_ATTR`]).
+	///   Otherwise the container has `data-not-place-value="true"` and the columns are only numbered.
+	/// - The container is right-aligned and the padded rows don't have a `position` (see `set_export_alignment` in [`Self::collect_and_pad_grid_rows`]).
 	///
 	/// Id assignment for newly-created elements (`data-id-added="true"` is set in each case):
 	/// - A synthetic `<msrow>` wrapping `<mn>…</mn>` inherits the mn's id.
 	/// - Digit cells split from `<mn id="X">…</mn>` get ids `X-1`, `X-2`, … (the decimal mark is numbered like a digit), and
 	///   separator cells get ids `X-sep1`, `X-sep2`, …
 	/// - Padding `<none/>` cells get ids `{rowId}-none-{c}` where `c` is the col (negatives use `_2` for -2 etc).
+	///
+	/// A repeating decimal (see [`Self::repeating_decimal`]) has `data-repeating-digits` on the `mstack` (how many digits
+	/// repeat) if its number is only digits and the marks cover some of them (but not all).
 	fn build_mstack_grid(container: Element, decimal_pt: &str) {
 		let raw_children = container.children().to_vec();
-		let repeat_digit_row = Self::repeating_decimal_number_row_index(container, &raw_children, 0);
-		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children, decimal_pt, repeat_digit_row);
+		let repeating = Self::repeating_decimal(&raw_children);
+		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children, decimal_pt, repeating.map(|(row, _)| row));
 		Self::replace_with_grid(container, &[], &grid_rows);
+		if let Some((_, n_repeating)) = repeating &&
+		   let Some(number) = grid_rows.iter().find(|row| row.attribute_value("data-repeating-decimal").is_some()) {
+			let cells = Self::elem_math_direct_row_children(*number);
+			if cells.iter().all(|&cell| name(cell) == "mn") && n_repeating < cells.len() {
+				container.set_attribute_value("data-repeating-digits", &n_repeating.to_string());
+			}
+		}
 		return;
 	}
 
@@ -5910,13 +5913,13 @@ impl CanonicalizeContext {
 				},
 				"mscarries" => {
 					row.set_attribute_value("data-decimalpoint", decimal_pt);
-					let pos = Self::elem_math_row_position(row, 0);
-					Self::annotate_mscarries_columns(row, pos);
+					Self::mark_carry_terminator(row);
 				},
 				"msline" => is_after_line = is_mstack,
 				_ => {}
 			}
 		}
+		mark_blanks(&grid_rows);
 		let dec_ch = decimal_pt.chars().next().unwrap_or('.');
 		let layout = Self::grid_layout(&grid_rows, StackAlign::of(container), dec_ch);
 		let Some((left_col, right_col)) = layout.extent else {
@@ -5924,48 +5927,240 @@ impl CanonicalizeContext {
 		};
 		for (&row, cols) in grid_rows.iter().zip(&layout.row_cols) {
 			if Self::is_padded_grid_row(row) {
-				Self::grid_assign_columns_and_pad(row, cols, left_col, right_col);
+				assign_columns_and_pad(row, cols, left_col, right_col);
 			}
 		}
-		Self::grid_mark_operator_columns(&grid_rows);
-		Self::grid_number_separator_columns(&grid_rows, layout.is_place_value);
-		Self::grid_mark_crossouts(&grid_rows);
-		Self::grid_set_export_alignment(container, &grid_rows, &layout);
+		if layout.is_place_value {
+			name_columns(&grid_rows);
+		}
+		mark_crossouts(&grid_rows);
+		if is_mstack {
+			mark_not_in_arrangement(&grid_rows, &layout.row_cols);
+		}
+		set_export_alignment(container, &grid_rows, &layout);
 		return grid_rows;
-	}
 
-	/// Mark the digits that are crossed out, and the carries that cross them out (`data-crossout`), as the W3C polyfill draws
-	/// them: a carry crosses out the cell below it (in the next row) if it has a `crossout` other than "none". An `mscarry`
-	/// can have its own `crossout`; otherwise (including a carry that isn't in an `mscarry`, such as `<none/>`), the carry has
-	/// the `crossout` of its `mscarries`. The blanks that pad the row of carries don't cross anything out.
-	fn grid_mark_crossouts(grid_rows: &[Element]) {
-		for (carries, row) in grid_rows.iter().zip(grid_rows.iter().skip(1)) {
-			if name(*carries) != "mscarries" || name(*row) != "msrow" {
-				continue;
+		/// Mark what is blank in the rows of the grid (`data-blank`; see [`DATA_BLANK_ATTR`]): a cell whose text is only spaces
+		/// (e.g., `<none/>` or an `mtext` with a no-break space), but not a block separator (e.g., the space in "2 327"),
+		/// and a row that has nothing in it (only blank cells, and for an `msrow`, operators).
+		/// (The blank cells that pad the rows are marked when they are added.)
+		fn mark_blanks(grid_rows: &[Element]) {
+			for &row in grid_rows {
+				let is_msrow = match as_str!(name(row)) {
+					"msrow" => true,
+					"mscarries" => false,
+					_ => continue,
+				};
+				let mut is_row_blank = true;
+				for cell in CanonicalizeContext::elem_math_direct_row_children(row) {
+					if cell.attribute_value(DATA_SEPARATOR_ATTR).is_none() && is_only_spaces(cell) {
+						cell.set_attribute_value(DATA_BLANK_ATTR, "empty");
+					} else if !(is_msrow && name(cell) == "mo") {
+						is_row_blank = false;
+					}
+				}
+				if is_row_blank {
+					row.set_attribute_value(DATA_BLANK_ATTR, "empty");
+				}
 			}
-			let row_crossout = carries.attribute_value("crossout").map(|crossout| crossout.trim().to_string()).unwrap_or_default();
-			for carry in Self::elem_math_direct_row_children(*carries) {
-				if carry.attribute_value(CHANGED_ATTR).is_some_and(|changed| changed == ADDED_ATTR_VALUE) {
-					continue;		// padding
-				}
-				let crossout = match carry.attribute_value("crossout") {
-					Some(crossout) if name(carry) == "mscarry" => crossout.trim().to_string(),
-					_ => row_crossout.clone(),
-				};
-				if crossout.is_empty() || crossout == "none" {
-					continue;
-				}
-				let Some(col) = carry.attribute_value(DATA_DIGIT_COL_ATTR).map(|col| col.to_string()) else {
-					continue;
-				};
-				if let Some(digit) = Self::elem_math_direct_row_children(*row).into_iter()
-						.find(|cell| cell.attribute_value(DATA_DIGIT_COL_ATTR).is_some_and(|cell_col| cell_col == col)) {
-					carry.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
-					digit.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
-				}
+			return;
+
+			fn is_only_spaces(element: Element) -> bool {
+				return element.children().iter().all(|child| match child {
+					ChildOfElement::Element(child) => is_only_spaces(*child),
+					ChildOfElement::Text(text) => text.text().chars().all(|ch| matches!(ch, ' ' | '\u{00A0}' | '\u{202F}')),
+					_ => true,
+				});
 			}
 		}
-		return;
+
+		/// Rebuild a row's cells so it occupies every column from `left_col` to `right_col`, padding with `<none/>`.
+		/// `cols` has the column of each of the row's cells.
+		fn assign_columns_and_pad(row: Element, cols: &[i32], left_col: i32, right_col: i32) {
+			let row_id = row.attribute_value("id").map(|s| s.to_string());
+			let doc = row.document();
+			let original_children = CanonicalizeContext::elem_math_direct_row_children(row);
+			let mut col_to_cell: std::collections::HashMap<i32, Element> =
+				cols.iter().copied().zip(original_children.iter().copied()).collect();
+			let mut new_cells: Vec<Element> = Vec::new();
+			for col in (right_col..=left_col).rev() {
+				let cell = col_to_cell.remove(&col).unwrap_or_else(|| {
+					let none = create_mathml_element(&doc, "none");
+					none.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+					none.set_attribute_value(DATA_BLANK_ATTR, "padding");
+					if let Some(ref id) = row_id {
+						let col_str = if col < 0 { format!("_{}", -col) } else { col.to_string() };
+						none.set_attribute_value("id", &format!("{}-none-{}", id, col_str));
+						none.set_attribute_value("data-id-added", "true");
+					}
+					return none;
+				});
+				cell.set_attribute_value(DATA_COL_ATTR, &col.to_string());
+				new_cells.push(cell);
+			}
+			for child in &original_children {
+				row.remove_child(*child);
+			}
+			for cell in &new_cells {
+				row.append_child(*cell);
+			}
+			return;
+		}
+
+		/// Name the columns of a grid whose columns are place values (`data-col-name` on each cell; see [`DATA_COL_NAME_ATTR`]):
+		/// - a column with an operator but no digit (or decimal point) is "operator": it isn't a place-value column. An operator
+		///   next to a shorter number is in a digit column.
+		/// - a column with block separators (e.g., the comma in "2,327") but no digit is "separator". An operator can be in a
+		///   separator column (it is next to a number that is shorter than the one above it).
+		/// - the other columns are named by their place values, which don't count the separator columns. The ones column is 0
+		///   and the decimal point is -1, so the separators are left of 0 or right of -1.
+		fn name_columns(grid_rows: &[Element]) {
+			let cells: Vec<(Element, i32)> = grid_rows.iter()
+				.filter(|&&row| CanonicalizeContext::is_padded_grid_row(row))
+				.flat_map(|&row| row.children().into_iter().filter_map(|child| child.element()))
+				.filter_map(|cell| {
+					let col = cell.attribute_value(DATA_COL_ATTR).and_then(|col| as_str!(col).parse::<i32>().ok())?;
+					return Some((cell, col));
+				})
+				.collect();
+			let cols_with = |is_kind: &dyn Fn(Element) -> bool| -> std::collections::HashSet<i32> {
+				return cells.iter().filter(|&&(cell, _)| is_kind(cell)).map(|&(_, col)| col).collect();
+			};
+			let is_separator = |cell: Element| cell.attribute_value(DATA_SEPARATOR_ATTR).is_some();
+			let mn_cols = cols_with(&|cell| name(cell) == "mn");		// digits, decimal points, and comma (etc.) separators
+			let digit_cols = cols_with(&|cell| name(cell) == "mn" && !is_separator(cell));
+			let operator_cols: std::collections::HashSet<i32> = cols_with(&|cell| name(cell) == "mo").difference(&mn_cols).copied().collect();
+			let separator_cols: std::collections::HashSet<i32> = cols_with(&is_separator).difference(&digit_cols).copied().collect();
+			let place = |col: i32| -> i32 {
+				return if col >= 0 {
+					col - separator_cols.iter().filter(|&&sep| sep >= 0 && sep < col).count() as i32
+				} else {
+					col + separator_cols.iter().filter(|&&sep| sep < 0 && sep > col).count() as i32
+				};
+			};
+			for &(cell, col) in &cells {
+				let col_name = if operator_cols.contains(&col) {
+					"operator".to_string()
+				} else if separator_cols.contains(&col) {
+					"separator".to_string()
+				} else {
+					place(col).to_string()
+				};
+				cell.set_attribute_value(DATA_COL_NAME_ATTR, &col_name);
+			}
+			return;
+		}
+
+		/// Mark the digits that are crossed out, and the carries that cross them out (`data-crossout`), as the W3C polyfill draws
+		/// them: a carry crosses out the cell below it (in the next row) if it has a `crossout` other than "none". An `mscarry`
+		/// can have its own `crossout`; otherwise (including a carry that isn't in an `mscarry`, such as `<none/>`), the carry has
+		/// the `crossout` of its `mscarries`. The blanks that pad the row of carries don't cross anything out.
+		fn mark_crossouts(grid_rows: &[Element]) {
+			for (carries, row) in grid_rows.iter().zip(grid_rows.iter().skip(1)) {
+				if name(*carries) != "mscarries" || name(*row) != "msrow" {
+					continue;
+				}
+				let row_crossout = carries.attribute_value("crossout").map(|crossout| crossout.trim().to_string()).unwrap_or_default();
+				for carry in CanonicalizeContext::elem_math_direct_row_children(*carries) {
+					if carry.attribute_value(CHANGED_ATTR).is_some_and(|changed| changed == ADDED_ATTR_VALUE) {
+						continue;		// padding
+					}
+					let crossout = match carry.attribute_value("crossout") {
+						Some(crossout) if name(carry) == "mscarry" => crossout.trim().to_string(),
+						_ => row_crossout.clone(),
+					};
+					if crossout.is_empty() || crossout == "none" {
+						continue;
+					}
+					let Some(col) = carry.attribute_value(DATA_COL_ATTR).map(|col| col.to_string()) else {
+						continue;
+					};
+					if let Some(digit) = CanonicalizeContext::elem_math_direct_row_children(*row).into_iter()
+							.find(|cell| cell.attribute_value(DATA_COL_ATTR).is_some_and(|cell_col| cell_col == col)) {
+						carry.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
+						digit.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
+					}
+				}
+			}
+			return;
+		}
+
+		/// Mark the cells of the rows of an `mstack` that aren't part of the arrangement (`data-not-in-arrangement`), such as
+		/// "= 15" after the answer "14 3/3" (Nemeth Code Example 25-18). Only a row below a line can have them:
+		/// - if the nearest line above the row has a length, the cells right of the line's right end;
+		/// - otherwise (the line spans the whole stack), the first comparison in the row (e.g., "=") and the cells after it.
+		///
+		/// `row_cols` has the columns of each row's cells, and for a line with a length, the columns it spans.
+		fn mark_not_in_arrangement(grid_rows: &[Element], row_cols: &[Vec<i32>]) {
+			// the nearest line above: None if there isn't one; Some(None) if it spans the stack; Some(Some(col)) if it ends at col
+			let mut line_end: Option<Option<i32>> = None;
+			for (&row, cols) in grid_rows.iter().zip(row_cols) {
+				match as_str!(name(row)) {
+					"msline" => line_end = Some(cols.iter().copied().min()),	// the columns decrease to the right
+					"msrow" => {
+						let Some(line_end) = line_end else {
+							continue;
+						};
+						let mut is_outside = false;
+						for cell in CanonicalizeContext::elem_math_direct_row_children(row) {
+							if !is_outside {
+								is_outside = match line_end {
+									Some(end) => cell.attribute_value(DATA_COL_ATTR)
+										.and_then(|col| col.trim().parse::<i32>().ok())
+										.is_some_and(|col| col < end),
+									None => name(cell) == "mo" && is_relational_op(cell),
+								};
+							}
+							if is_outside {
+								cell.set_attribute_value(DATA_NOT_IN_ARRANGEMENT_ATTR, "true");
+							}
+						}
+					},
+					_ => {},
+				}
+			}
+			return;
+		}
+
+		/// Make the canonicalized MathML draw the grid the way it is laid out.
+		/// The padded rows all have the same width, so the container is right-aligned and those rows lose `position`
+		/// (the grid already has the shifts; `data-position` keeps the value for the speech rules).
+		/// Everything else that is lined up with the grid gets the `position` that puts it in the same place, measured from the
+		/// right edge of the grid (a positive value moves left):
+		/// - a line with a length (a line without a length spans the stack, so it is left alone);
+		/// - a row without digits (`data-grid-skip`), which isn't padded.
+		///
+		/// The original `stackalign` is kept in `data-stackalign`, for the speech rules.
+		fn set_export_alignment(container: Element, grid_rows: &[Element], layout: &GridLayout) {
+			let Some((_, right_col)) = layout.extent else {
+				return;
+			};
+			let original_align = container.attribute_value("stackalign").map(|align| align.trim().to_string());
+			if let Some(align) = original_align && align != "right" {
+				container.set_attribute_value("data-stackalign", &align);
+			}
+			container.set_attribute_value("stackalign", "right");
+			if !layout.is_place_value {
+				container.set_attribute_value("data-not-place-value", "true");
+			}
+			for (&row, cols) in grid_rows.iter().zip(&layout.row_cols) {
+				if CanonicalizeContext::is_padded_grid_row(row) {
+					row.remove_attribute("position");
+				} else if let Some(&rightmost) = cols.iter().min() {		// a line without a length doesn't have columns
+					set_position(row, rightmost - right_col);
+				}
+			}
+			return;
+		}
+
+		fn set_position(row: Element, position: i32) {
+			if position == 0 {
+				row.remove_attribute("position");
+			} else {
+				row.set_attribute_value("position", &position.to_string());
+			}
+			return;
+		}
 	}
 
 	/// Record the numbers in a row of elementary math, for the speech rules:
@@ -5976,7 +6171,9 @@ impl CanonicalizeContext {
 	///   number, or the row's digits if the number is all of the row's digits.
 	fn annotate_elem_math_numbers(row: Element) {
 		let cells: Vec<Element> = row.children().iter().filter_map(|child| child.element()).collect();
-		let n_digits = cells.iter().filter(|&&cell| name(cell) == "mn").count();
+		// the cells of a number: its digits, its decimal point, and its block separators (a space is a `none`)
+		let is_number_cell = |cell: Element| name(cell) == "mn" || cell.attribute_value(DATA_SEPARATOR_ATTR).is_some();
+		let n_digits = cells.iter().filter(|&&cell| is_number_cell(cell)).count();
 		if n_digits == 0 {
 			return;
 		}
@@ -5988,12 +6185,12 @@ impl CanonicalizeContext {
 		row.set_attribute_value(DATA_ROW_DIGITS_ATTR, &row_digits);
 		let mut number: Vec<Element> = Vec::new();
 		for (i, &cell) in cells.iter().enumerate() {
-			if name(cell) != "mn" {
+			if !is_number_cell(cell) {
 				number.clear();
 				continue;
 			}
 			number.push(cell);
-			let is_last_digit = cells.get(i + 1).is_none_or(|&next| name(next) != "mn");
+			let is_last_digit = cells.get(i + 1).is_none_or(|&next| !is_number_cell(next));
 			if is_last_digit {
 				let digits = if number.len() == n_digits {
 					row_digits.clone()
@@ -6008,82 +6205,6 @@ impl CanonicalizeContext {
 		return;
 	}
 
-	/// Mark every cell of the columns that have an operator but no digit (`data-operator-column`). Navigation calls such a column
-	/// "the operator column" because it isn't a place-value column. An operator next to a shorter number is in a digit column.
-	fn grid_mark_operator_columns(grid_rows: &[Element]) {
-		let cells: Vec<Element> = grid_rows.iter()
-			.filter(|&&row| Self::is_padded_grid_row(row))
-			.flat_map(|&row| row.children().into_iter().filter_map(|child| child.element()))
-			.filter(|cell| cell.attribute_value(DATA_DIGIT_COL_ATTR).is_some())
-			.collect();
-		let col_of = |cell: Element| -> String {
-			return cell.attribute_value(DATA_DIGIT_COL_ATTR).map(|col| as_str!(col).to_string()).unwrap_or_default();
-		};
-		let operator_cols: std::collections::HashSet<String> = cells.iter().filter(|&&cell| name(cell) == "mo").map(|&cell| col_of(cell)).collect();
-		let digit_cols: std::collections::HashSet<String> = cells.iter().filter(|&&cell| name(cell) == "mn").map(|&cell| col_of(cell)).collect();
-		for &cell in &cells {
-			let col = col_of(cell);
-			if operator_cols.contains(&col) && !digit_cols.contains(&col) {
-				cell.set_attribute_value(DATA_OPERATOR_COLUMN_ATTR, "true");
-			}
-		}
-		return;
-	}
-
-	/// A block separator in a number (e.g., the comma in "2,327") is drawn in its own column. Mark the cells of the columns
-	/// that have separators but no digits (`data-separator-column`). When the columns are place values, number
-	/// them so that the separator columns don't count: each one gets the number halfway between its neighbors (e.g., "2.5"
-	/// between the thousands and the hundreds), so that the digit columns keep their place values and the numbers still
-	/// order the columns.
-	fn grid_number_separator_columns(grid_rows: &[Element], is_place_value: bool) {
-		let cells: Vec<(Element, i32)> = grid_rows.iter()
-			.filter(|&&row| Self::is_padded_grid_row(row))
-			.flat_map(|&row| row.children().into_iter().filter_map(|child| child.element()))
-			.filter_map(|cell| {
-				let col = cell.attribute_value(DATA_DIGIT_COL_ATTR).and_then(|col| as_str!(col).parse::<i32>().ok())?;
-				return Some((cell, col));
-			})
-			.collect();
-		let separator_cols: std::collections::HashSet<i32> = cells.iter()
-			.filter(|(cell, _)| cell.attribute_value(DATA_SEPARATOR_ATTR).is_some())
-			.map(|&(_, col)| col)
-			.collect();
-		// a column with a digit in it is a place-value column, even if a separator is in it too
-		// (an operator can be in a separator column: it is next to a number that is shorter than the one above it)
-		let digit_cols: std::collections::HashSet<i32> = cells.iter()
-			.filter(|(cell, _)| cell.attribute_value(DATA_SEPARATOR_ATTR).is_none() && name(*cell) == "mn")
-			.map(|&(_, col)| col)
-			.collect();
-		let separator_cols: Vec<i32> = separator_cols.difference(&digit_cols).copied().collect();
-		if separator_cols.is_empty() {
-			return;
-		}
-		for &(cell, col) in &cells {
-			if separator_cols.contains(&col) {
-				cell.set_attribute_value(DATA_SEPARATOR_COLUMN_ATTR, "true");
-			}
-		}
-		if !is_place_value {
-			return;		// the columns are numbered as they are drawn
-		}
-		// The ones column is 0 and the decimal point is -1, so separators are left of 0 or right of -1
-		let place_number = |col: i32| -> String {
-			let is_separator = separator_cols.contains(&col);
-			let place = if col >= 0 {
-				let n_separators = separator_cols.iter().filter(|&&sep| sep >= 0 && sep < col).count() as i32;
-				(col - n_separators) as f64 - if is_separator {0.5} else {0.0}
-			} else {
-				let n_separators = separator_cols.iter().filter(|&&sep| sep < 0 && sep > col).count() as i32;
-				(col + n_separators) as f64 + if is_separator {0.5} else {0.0}
-			};
-			return place.to_string();
-		};
-		for &(cell, col) in &cells {
-			cell.set_attribute_value(DATA_DIGIT_COL_ATTR, &place_number(col));
-		}
-		return;
-	}
-
 	/// The rows of the grid that are padded so they span every column: rows with digits, and carries.
 	/// Lines and rows without digits (`data-grid-skip`) aren't padded.
 	fn is_padded_grid_row(row: Element) -> bool {
@@ -6092,46 +6213,6 @@ impl CanonicalizeContext {
 			"msrow" => row.attribute_value("data-grid-skip").is_none(),
 			_ => false,
 		};
-	}
-
-	/// Make the canonicalized MathML draw the grid the way it is laid out.
-	/// The padded rows all have the same width, so the container is right-aligned and those rows lose `position`
-	/// (the grid already has the shifts; `data-position` keeps the value for the speech rules).
-	/// Everything else that is lined up with the grid gets the `position` that puts it in the same place, measured from the
-	/// right edge of the grid (a positive value moves left):
-	/// - a line with a length (a line without a length spans the stack, so it is left alone);
-	/// - a row without digits (`data-grid-skip`), which isn't padded.
-	///
-	/// The original `stackalign` is kept in `data-stackalign`, for the speech rules.
-	fn grid_set_export_alignment(container: Element, grid_rows: &[Element], layout: &GridLayout) {
-		let Some((_, right_col)) = layout.extent else {
-			return;
-		};
-		let original_align = container.attribute_value("stackalign").map(|align| align.trim().to_string());
-		if let Some(align) = original_align && align != "right" {
-			container.set_attribute_value("data-stackalign", &align);
-		}
-		container.set_attribute_value("stackalign", "right");
-		if !layout.is_place_value {
-			container.set_attribute_value("data-not-place-value", "true");
-		}
-		for (&row, cols) in grid_rows.iter().zip(&layout.row_cols) {
-			if Self::is_padded_grid_row(row) {
-				row.remove_attribute("position");
-			} else if let Some(&rightmost) = cols.iter().min() {		// a line without a length doesn't have columns
-				Self::grid_set_position(row, rightmost - right_col);
-			}
-		}
-		return;
-	}
-
-	fn grid_set_position(row: Element, position: i32) {
-		if position == 0 {
-			row.remove_attribute("position");
-		} else {
-			row.set_attribute_value("position", &position.to_string());
-		}
-		return;
 	}
 
 	fn replace_with_grid(container: Element, leading: &[ChildOfElement], grid_rows: &[Element]) {
@@ -6212,8 +6293,9 @@ impl CanonicalizeContext {
 		// "No-digit" rows — e.g. the dots row of a repeating-decimal `<mo>.</mo><none/>…<mo>.</mo>` —
 		// carry positional information for other speech rules and must NOT be padded by the grid
 		// (the rules count the row's children to derive `NonRepeatEnd`).
+		// A row with a fraction (e.g., "+ 3/4" in a sum of fractions) is in the grid so that its fraction lines up.
 		let has_any_mn = msrow.children().iter().any(|c| {
-			matches!(c, ChildOfElement::Element(el) if name(*el) == "mn")
+			matches!(c, ChildOfElement::Element(el) if name(*el) == "mn" || name(*el) == "mfrac")
 		});
 		if !has_any_mn {
 			msrow.set_attribute_value("data-grid-skip", "true");
@@ -6223,6 +6305,7 @@ impl CanonicalizeContext {
 		let split_repeating = msrow.attribute_value("data-repeating-decimal").is_some();
 		let row_id = msrow.attribute_value("id").map(|s| s.to_string());
 		let doc = msrow.document();
+		let block_separators = crate::prefs::PreferenceManager::get().borrow().pref_to_string("BlockSeparators");
 
 		let original_children = Self::elem_math_direct_row_children(msrow);
 
@@ -6266,15 +6349,22 @@ impl CanonicalizeContext {
 			let text = as_text(*child);
 			let mn_id = child.attribute_value("id").map(|s| s.to_string());
 			let base_id = mn_id.clone().or_else(|| row_id.clone());
-			let cells = Self::grid_split_digit_chars(as_str!(text));
-			let is_separator: Vec<bool> = cells.iter().map(|ch| Self::is_block_separator(ch, as_str!(text), decimal_pt)).collect();
+			let cells = Self::grid_split_digit_chars(as_str!(text), &block_separators);
+			let is_separator: Vec<bool> = cells.iter()
+				.map(|ch| Self::is_block_separator(ch, as_str!(text), decimal_pt, &block_separators))
+				.collect();
 			let part_count = is_separator.iter().filter(|&&is_separator| !is_separator).count();
 			// the digits (and the decimal mark) are numbered as they were before separators were kept, so their ids don't change
 			let (mut n_digits, mut n_separators) = if mn_id.is_some() {(0, 0)} else {(n_row_digits, n_row_separators)};
 			for (ch, &is_separator) in cells.iter().zip(&is_separator) {
-				let cell = create_mathml_element(&doc, "mn");
+				// a space that separates blocks of digits is a blank cell (a cell that is only a space isn't drawn by the
+				// W3C polyfill, so it would misalign the drawing)
+				let is_space = ch.trim().is_empty();
+				let cell = create_mathml_element(&doc, if is_space {"none"} else {"mn"});
 				cell.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-				cell.set_text(ch);
+				if !is_space {
+					cell.set_text(ch);
+				}
 				if is_separator {
 					cell.set_attribute_value(DATA_SEPARATOR_ATTR, "true");
 					n_separators += 1;
@@ -6312,30 +6402,37 @@ impl CanonicalizeContext {
 	}
 
 	/// Split an mn's text into per-character cell strings.
-	/// Digits, the decimal mark, and block separators that are drawn (e.g., the comma in "2,327") each become a cell, as they
-	/// are drawn in their own columns. Spaces used as block separators are dropped: a cell that is only a space isn't drawn
-	/// (the W3C polyfill trims it away), so keeping it would misalign the drawing.
-	fn grid_split_digit_chars(text: &str) -> Vec<String> {
+	/// Digits, the decimal mark, and block separators (e.g., the comma in "2,327" or the space in "2 327") each become a
+	/// cell, as they are drawn in their own columns. A run of spaces is one cell; spaces that aren't block separators (see
+	/// the `BlockSeparators` pref) are dropped.
+	fn grid_split_digit_chars(text: &str, block_separators: &str) -> Vec<String> {
 		let mut out: Vec<String> = Vec::new();
 		for ch in text.trim().chars() {
-			match ch {
-				'\u{00A0}' | '\u{202F}' | ' ' => continue,
-				_ => out.push(ch.to_string()),
+			if ch.is_whitespace() {
+				if block_separators.contains(ch) && !out.last().is_some_and(|last| last.trim().is_empty()) {
+					out.push(ch.to_string());
+				}
+			} else {
+				out.push(ch.to_string());
 			}
 		}
 		return out;
 	}
 
-	/// True if `ch` (a character of the number `number`) is a block separator, such as the comma in "2,327".
-	/// A comma is a separator unless it is the decimal mark. A period is a separator only if it isn't the decimal mark and
-	/// the number has the decimal mark (e.g., "1.234,5"); otherwise it is just a character of the number.
-	fn is_block_separator(ch: &str, number: &str, decimal_pt: &str) -> bool {
+	/// True if `ch` (a character of the number `number`) is a block separator, such as the comma in "2,327" or the space
+	/// in "2 327": it is in `block_separators` (the `BlockSeparators` pref) and isn't the decimal mark.
+	/// A comma or period that isn't the decimal mark is also a separator, because the decimal mark can be set locally
+	/// (e.g., `decimalpoint=','` on an `mstyle`), which the pref doesn't know about. A period is a separator only if the
+	/// number has the decimal mark (e.g., "1.234,5"); otherwise it is just a character of the number.
+	fn is_block_separator(ch: &str, number: &str, decimal_pt: &str, block_separators: &str) -> bool {
 		let dec_ch = decimal_pt.chars().next().unwrap_or('.');
-		return match ch {
-			"," => dec_ch != ',',
-			"." => dec_ch != '.' && number.contains(dec_ch),
-			_ => false,
+		let Some(sep_ch) = ch.chars().next() else {
+			return false;
 		};
+		if sep_ch == dec_ch || !(block_separators.contains(sep_ch) || sep_ch == ',' || sep_ch == '.') {
+			return false;
+		}
+		return sep_ch != '.' || number.contains(dec_ch);
 	}
 
 	/// Work out the column of every cell, as the rows are drawn (MathML "Elementary Math"; the W3C polyfill does the same):
@@ -6346,6 +6443,8 @@ impl CanonicalizeContext {
 	/// - Every cell is one column: digits, the decimal point, operators, and blanks. An operator is next to its number.
 	/// - If there isn't a decimal point, the implied one is just after the first number (MathML 3.6.8.2), so anything after
 	///   the number (an operator as in "45+", or a blank) is right of it. A row is shifted with `position` or `shift`.
+	/// - A fraction (e.g., in a mixed number) is treated as if a decimal point is in front of it, so that fractions line up
+	///   whether or not they have a whole number in front of them (this isn't in the MathML spec).
 	/// - A line with a length is placed like a number with that many digits.
 	/// - Carries apply to the columns of the following row. For "decimalpoint" and "right", they are placed like a number
 	///   (the last carry is just left of the decimal point). For "left" and "center", the last carry is over the last cell
@@ -6434,7 +6533,8 @@ impl CanonicalizeContext {
 		let mut found_number = false;
 		for (i, cell) in cells.iter().enumerate() {
 			let is_digit = cell.is_mn || (found_number && blanks_after_number_are_digits && cell.is_none);
-			if cell.text == dec_pt || (found_number && !is_digit) {
+			// a fraction is treated as if it follows a decimal point (it lines up with the fractions of mixed numbers)
+			if cell.text == dec_pt || (found_number && !is_digit) || cell.is_mfrac {
 				return i;
 			}
 			found_number |= cell.is_mn;
@@ -6468,38 +6568,6 @@ impl CanonicalizeContext {
 			.flat_map(|(_, cols)| cols.iter().copied())
 			.fold(right, i32::min);
 		return Some((left, right));
-	}
-
-	/// Rebuild a row's cells so it occupies every column from `left_col` to `right_col`, padding with `<none/>`.
-	/// `cols` has the column of each of the row's cells.
-	fn grid_assign_columns_and_pad(row: Element, cols: &[i32], left_col: i32, right_col: i32) {
-		let row_id = row.attribute_value("id").map(|s| s.to_string());
-		let doc = row.document();
-		let original_children = Self::elem_math_direct_row_children(row);
-		let mut col_to_cell: std::collections::HashMap<i32, Element> =
-			cols.iter().copied().zip(original_children.iter().copied()).collect();
-		let mut new_cells: Vec<Element> = Vec::new();
-		for col in (right_col..=left_col).rev() {
-			let cell = col_to_cell.remove(&col).unwrap_or_else(|| {
-				let none = create_mathml_element(&doc, "none");
-				none.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-				if let Some(ref id) = row_id {
-					let col_str = if col < 0 { format!("_{}", -col) } else { col.to_string() };
-					none.set_attribute_value("id", &format!("{}-none-{}", id, col_str));
-					none.set_attribute_value("data-id-added", "true");
-				}
-				return none;
-			});
-			cell.set_attribute_value(DATA_DIGIT_COL_ATTR, &col.to_string());
-			new_cells.push(cell);
-		}
-		for child in &original_children {
-			row.remove_child(*child);
-		}
-		for cell in &new_cells {
-			row.append_child(*cell);
-		}
-		return;
 	}
 
 	/// The operator of the problem (e.g., '+'): the first `+`, `-`, `−`, or `×` that is a child of an `msrow` in `el`.
@@ -6623,13 +6691,16 @@ struct GridLayout {
 struct DrawnCell {
 	is_mn: bool,
 	is_none: bool,
+	is_mfrac: bool,
 	text: String,		// the text of a token element ("" otherwise)
 }
 
 impl DrawnCell {
 	fn of(cell: Element) -> DrawnCell {
 		let text = if is_leaf(cell) {as_text(cell).trim().to_string()} else {String::new()};
-		return DrawnCell { is_mn: name(cell) == "mn", is_none: name(cell) == "none", text };
+		// a block separator is part of its number, even if it is a `none` (a space)
+		let is_mn = name(cell) == "mn" || cell.attribute_value(DATA_SEPARATOR_ATTR).is_some();
+		return DrawnCell { is_mn, is_none: name(cell) == "none" && !is_mn, is_mfrac: name(cell) == "mfrac", text };
 	}
 }
 
@@ -6784,7 +6855,7 @@ mod canonicalize_tests {
             let mstack = as_element(mathml.children()[0]);
             return as_element(mstack.children()[1]).children().iter().map(|&cell| as_element(cell))
                 .filter(|&cell| name(cell) != "none")
-                .map(|cell| format!("{}@{}", as_text(cell), cell.attribute_value(DATA_DIGIT_COL_ATTR).unwrap()))
+                .map(|cell| format!("{}@{}", as_text(cell), col_label(cell).unwrap()))
                 .collect::<Vec<String>>().join(" ");
         }
 
@@ -6802,7 +6873,7 @@ mod canonicalize_tests {
         assert_eq!("1@0 2@-2", columns(".", "1.5", "<mscarries position='-2'><mn>1</mn><none/><mn>2</mn></mscarries>"));
         // a decimal point can be something other than '.'
         assert_eq!("1@0 ,@-1 5@-2", columns(",", "1,234", "<mn>1,5</mn>"));
-        assert_eq!("1@3 .@2.5 2@2 3@1 4@0 ,@-1 5@-2", columns(",", "1,234", "<mn>1.234,5</mn>"));
+        assert_eq!("1@3 .@separator 2@2 3@1 4@0 ,@-1 5@-2", columns(",", "1,234", "<mn>1.234,5</mn>"));
         assert_eq!("9@-2", columns(",", "1,234", "<msrow position='-2'><mn>9</mn></msrow>"));
     }
 
@@ -6823,6 +6894,62 @@ mod canonicalize_tests {
                 attr_or_dash(row, "position"), attr_or_dash(row, "data-position")));
         }
         return parts.join(" ");
+    }
+
+    /// Canonicalize `expr` and list, for each row of its mstack, the cells that are marked as not part of the arrangement
+    /// (the rows are separated by " | "; a line is "-").
+    fn elem_math_not_in_arrangement(expr: &str) -> String {
+        crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
+        crate::interface::set_preference("Language", "en").unwrap();
+        crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files()).unwrap();
+        let package = parser::parse(expr).unwrap();
+        let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
+        let container = as_element(mathml.children()[0]);
+        let rows: Vec<String> = container.children().iter()
+            .map(|&row| {
+                let row = as_element(row);
+                if name(row) == "msline" {
+                    return "-".to_string();
+                }
+                return row.children().iter()
+                    .map(|&cell| as_element(cell))
+                    .filter(|cell| cell.attribute_value(DATA_NOT_IN_ARRANGEMENT_ATTR).is_some())
+                    .map(|cell| if is_leaf(cell) {as_text(cell).to_string()} else {name(cell).to_string()})
+                    .collect::<Vec<String>>()
+                    .join(" ");
+            })
+            .collect();
+        return rows.join(" | ");
+    }
+
+    /// A line with a length ends the arrangement: in a row below it, the cells right of its right end aren't part of it
+    /// (Nemeth Code Example 25-18: "= 15" follows the answer "14 3/3").
+    #[test]
+    fn elem_math_not_in_arrangement_right_of_line() {
+        let expr = concat!("<math><mstack stackalign='left'>",
+                "<msrow><none/><mn>10</mn><mfrac><mn>2</mn><mn>3</mn></mfrac></msrow>",
+                "<msrow><mo>+</mo><none/><mn>4</mn><mfrac><mn>1</mn><mn>3</mn></mfrac></msrow>",
+                "<msline length='4'/>",
+                "<msrow><none/><mn>14</mn><mfrac><mn>3</mn><mn>3</mn></mfrac><mo>=</mo><mn>15</mn></msrow>",
+            "</mstack></math>");
+        assert_eq!(elem_math_not_in_arrangement(expr), " |  | - | = 1 5");
+    }
+
+    /// A line without a length spans the stack, so a comparison and what follows it in a row below the line isn't part of
+    /// the arrangement. That is so even if the line has a position.
+    #[test]
+    fn elem_math_not_in_arrangement_after_comparison() {
+        let expr = "<math><mstack><mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline/><msrow><mn>15</mn><mo>=</mo><mn>15</mn></msrow></mstack></math>";
+        assert_eq!(elem_math_not_in_arrangement(expr), " |  | - | = 1 5");
+        let expr = "<math><mstack><mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline position='1'/><mn>15</mn></mstack></math>";
+        assert_eq!(elem_math_not_in_arrangement(expr), " |  | - | ");
+    }
+
+    /// Only rows below a line can have cells that aren't part of the arrangement (e.g., equations lined up on their "=").
+    #[test]
+    fn elem_math_not_in_arrangement_needs_line() {
+        let expr = "<math><mstack><msrow><mn>2</mn><mo>=</mo><mn>2</mn></msrow><msrow><mn>3</mn><mo>=</mo><mn>3</mn></msrow></mstack></math>";
+        assert_eq!(elem_math_not_in_arrangement(expr), " | ");
     }
 
     /// The value of the attribute, or "-" if it isn't there.
@@ -6889,7 +7016,7 @@ mod canonicalize_tests {
             if name(row) == "msrow" {
                 assert_eq!(row.children().len(), width, "every row is padded to the same width: {}", mml_to_string(row));
                 let last = as_element(*row.children().last().unwrap());
-                assert_eq!(attr_or_dash(last, DATA_DIGIT_COL_ATTR), "-2", "the last column is the tenths: {}", mml_to_string(row));
+                assert_eq!(attr_or_dash(last, DATA_COL_NAME_ATTR), "-2", "the last column is the tenths: {}", mml_to_string(row));
             }
         }
     }
@@ -6905,9 +7032,15 @@ mod canonicalize_tests {
         assert_eq!(elem_math_alignment(expr), "stackalign=right msrow:-:0 msrow:-:1 msline:1:1");
     }
 
+    /// How a test shows the column of a cell of an elementary math grid: what the column is called (`data-col-name`) when the
+    /// columns are place values, otherwise its number (`data-col`). `None` if the cell isn't in the grid.
+    fn col_label(cell: Element) -> Option<String> {
+        return cell.attribute_value(DATA_COL_NAME_ATTR).or_else(|| cell.attribute_value(DATA_COL_ATTR)).map(|col| col.to_string());
+    }
+
     /// Canonicalize `expr` and describe its mstack/mlongdiv as it is laid out: "stackalign/data-stackalign", "place" or "not-place",
-    /// then each child as its name (with ":p<position>" if it has a position) followed by its cells as `text@column`
-    /// ("_" for a blank cell; no "@column" if the cell isn't in the grid).
+    /// then each child as its name (with ":p<position>" if it has a position) followed by its cells as `text@column`, where
+    /// the column is shown as [`col_label`] shows it ("_" for a blank cell; no "@column" if the cell isn't in the grid).
     fn elem_math_grid(expr: &str) -> String {
         crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
         crate::interface::set_preference("Language", "en").unwrap();
@@ -6929,7 +7062,7 @@ mod canonicalize_tests {
                 for &cell in row.children().iter() {
                     let cell = as_element(cell);
                     let text = if name(cell) == "none" {"_".to_string()} else if is_leaf(cell) {as_text(cell).to_string()} else {name(cell).to_string()};
-                    match cell.attribute_value(DATA_DIGIT_COL_ATTR) {
+                    match col_label(cell) {
                         Some(col) => row_text += &format!(" {}@{}", text, col),
                         None => row_text += &format!(" {}", text),
                     }
@@ -6984,7 +7117,7 @@ mod canonicalize_tests {
         assert_eq!(elem_math_grid("<math><mstack><mn>83</mn><msrow><mo>+</mo><mn>5</mn></msrow></mstack></math>"),
             "right/- place | msrow 8@1 3@0 | msrow +@1 5@0");
         assert_eq!(elem_math_grid("<math><mstack><mn>83</mn><msrow><mo>+</mo><none/><mn>5</mn></msrow></mstack></math>"),
-            "right/- place | msrow _@2 8@1 3@0 | msrow +@2 _@1 5@0");
+            "right/- place | msrow _@operator 8@1 3@0 | msrow +@operator _@1 5@0");
     }
 
     /// The implied decimal point is just after the first number, so an operator or a blank after the number is right of it
@@ -6992,7 +7125,7 @@ mod canonicalize_tests {
     #[test]
     fn elem_math_grid_layout_trailing_operator() {
         assert_eq!(elem_math_grid("<math><mstack><mn>123</mn><msrow><mn>456</mn><mo>+</mo></msrow><msline/><mn>579</mn></mstack></math>"),
-            "right/- place | msrow 1@2 2@1 3@0 _@-1 | msrow 4@2 5@1 6@0 +@-1 | msline | msrow 5@2 7@1 9@0 _@-1");
+            "right/- place | msrow 1@2 2@1 3@0 _@operator | msrow 4@2 5@1 6@0 +@operator | msline | msrow 5@2 7@1 9@0 _@operator");
         assert_eq!(elem_math_grid("<math><mstack><mn>1.25</mn><msrow><mn>456</mn><mo>+</mo></msrow></mstack></math>"),
             "right/- place | msrow _@2 _@1 1@0 .@-1 2@-2 5@-3 | msrow 4@2 5@1 6@0 +@-1 _@-2 _@-3");
         assert_eq!(elem_math_grid("<math><mstack><mn>123</mn><msrow><mn>12</mn><none/></msrow></mstack></math>"),
@@ -7025,7 +7158,7 @@ mod canonicalize_tests {
         assert_eq!(elem_math_grid("<math><mlongdiv longdivstyle=':right=right' stackalign='right'><mn>12</mn><mn>23</mn>\
                 <msrow><none/><mn>2</mn><mn>7</mn><mn>6</mn></msrow><msrow><mo>-</mo><mn>2</mn><mn>4</mn><none/></msrow><msline/>\
                 <msrow><none/><none/><mn>3</mn><mn>6</mn></msrow></mlongdiv></math>"),
-            "right/- place | mn 12 | mn 23 | msrow _@3 2@2 7@1 6@0 | msrow -@3 2@2 4@1 _@0 | msline | msrow _@3 _@2 3@1 6@0");
+            "right/- place | mn 12 | mn 23 | msrow _@operator 2@2 7@1 6@0 | msrow -@operator 2@2 4@1 _@0 | msline | msrow _@operator _@2 3@1 6@0");
     }
 
     /// The decimal point is MathML 4's `decimalcharacter` or MathML 3's `decimalpoint`, on the stack or inherited from an
@@ -7038,15 +7171,76 @@ mod canonicalize_tests {
         assert_eq!(elem_math_grid("<math><mstack decimalcharacter=','><mn>1,5</mn><mn>12,25</mn></mstack></math>"), grid);
     }
 
-    /// A comma in a number is drawn in its own column, so the grid keeps it as a cell. The comma's column is numbered halfway
-    /// between its neighbors, so the digit columns keep their place values (the 2 in 2,327 is in the thousands column, 3).
+    /// A comma in a number is drawn in its own column, so the grid keeps it as a cell. The comma's column is the "separator"
+    /// column, and it isn't counted, so the digit columns keep their place values (the 2 in 2,327 is in the thousands column, 3).
     /// When the decimal mark is a comma, a period in a number that has the decimal mark is a separator (e.g., 1.234,5).
     #[test]
     fn elem_math_grid_layout_keeps_commas() {
         assert_eq!(elem_math_grid("<math><mstack><mn>2,327</mn><msrow><mo>-</mo><mn>999</mn></msrow></mstack></math>"),
-            "right/- place | msrow 2@3 ,@2.5 3@2 2@1 7@0 | msrow _@3 -@2.5 9@2 9@1 9@0");
+            "right/- place | msrow 2@3 ,@separator 3@2 2@1 7@0 | msrow _@3 -@separator 9@2 9@1 9@0");
         assert_eq!(elem_math_grid("<math><mstyle decimalpoint=','><mstack><mn>1.234,5</mn><mn>12,25</mn></mstack></mstyle></math>"),
-            "right/- place | msrow 1@3 .@2.5 2@2 3@1 4@0 ,@-1 5@-2 _@-3 | msrow _@3 _@2.5 _@2 1@1 2@0 ,@-1 2@-2 5@-3");
+            "right/- place | msrow 1@3 .@separator 2@2 3@1 4@0 ,@-1 5@-2 _@-3 | msrow _@3 _@separator _@2 1@1 2@0 ,@-1 2@-2 5@-3");
+    }
+
+    /// Which column a cell is in (`data-col`) is separate from what the column is called (`data-col-name`): in "2,327", the
+    /// comma has a column of its own (so the 2 is in column 4), but the 2 is in the thousands column ("3").
+    /// When the columns aren't place values, a cell has a column but its column doesn't have a name.
+    #[test]
+    fn elem_math_column_and_column_name() {
+        fn columns(expr: &str) -> Vec<(String, String)> {
+            crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
+            crate::interface::set_preference("Language", "en").unwrap();
+            crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files()).unwrap();
+            let package = parser::parse(expr).unwrap();
+            let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
+            let row = as_element(as_element(mathml.children()[0]).children()[0]);
+            return row.children().iter().map(|&cell| as_element(cell))
+                .map(|cell| (attr_or_dash(cell, DATA_COL_ATTR), attr_or_dash(cell, DATA_COL_NAME_ATTR)))
+                .collect();
+        }
+        let pair = |col: &str, col_name: &str| (col.to_string(), col_name.to_string());
+        assert_eq!(columns("<math><mstack><mn>2,327</mn><msrow><mo>+</mo><mn>45</mn></msrow></mstack></math>"),
+                   vec![pair("4", "3"), pair("3", "separator"), pair("2", "2"), pair("1", "1"), pair("0", "0")]);
+        // right-aligned numbers whose decimal points don't line up
+        assert_eq!(columns("<math><mstack stackalign='right'><mn>1.5</mn><mn>2.25</mn></mstack></math>"),
+                   vec![pair("3", "-"), pair("2", "-"), pair("1", "-"), pair("0", "-")]);
+    }
+
+    /// Blank cells are marked with `data-blank`: "padding" for the cells that are added so every row has a cell in each
+    /// column, "empty" for the others (however they are written). A space between blocks of digits isn't blank.
+    /// A row that only has an operator has nothing in it, so it is blank too.
+    #[test]
+    fn elem_math_blank_cells() {
+        crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
+        crate::interface::set_preference("Language", "en").unwrap();
+        crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files()).unwrap();
+        let expr = "<math><mstack><mn>2\u{A0}327</mn><msrow><mo>+</mo><none/><mtext>\u{A0}</mtext><mn>5</mn></msrow>\
+                    <msrow><mo>+</mo></msrow></mstack></math>";
+        let package = parser::parse(expr).unwrap();
+        let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
+        let rows: Vec<Element> = as_element(mathml.children()[0]).children().iter().map(|&row| as_element(row)).collect();
+        let blanks = |row: Element| -> Vec<String> {
+            return row.children().iter().map(|&cell| attr_or_dash(as_element(cell), DATA_BLANK_ATTR)).collect();
+        };
+        assert_eq!(blanks(rows[0]), vec!["-", "-", "-", "-", "-"]);        // 2 327: the space is a separator
+        assert_eq!(blanks(rows[1]), vec!["padding", "-", "empty", "empty", "-"]);
+        assert_eq!(attr_or_dash(rows[1], DATA_BLANK_ATTR), "-");
+        assert_eq!(attr_or_dash(rows[2], DATA_BLANK_ATTR), "empty");
+    }
+
+    /// A space between blocks of digits (it is in the BlockSeparators pref) is a separator like a comma, but it is a `none`
+    /// (a cell that is only a space isn't drawn). The number is still one number (data-number is on its last digit).
+    #[test]
+    fn elem_math_grid_layout_keeps_spaces() {
+        assert_eq!(elem_math_grid("<math><mstack><mn>435\u{A0}639</mn><msrow><mo>+</mo><mn>2\u{A0}345</mn></msrow></mstack></math>"),
+            "right/- place | msrow 4@5 3@4 5@3 _@separator 6@2 3@1 9@0 | msrow _@5 +@4 2@3 _@separator 3@2 4@1 5@0");
+        let package = parser::parse("<math><mstack><mn>435\u{A0}639</mn></mstack></math>").unwrap();
+        let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
+        let row = as_element(as_element(mathml.children()[0]).children()[0]);
+        let cells: Vec<Element> = row.children().iter().map(|&cell| as_element(cell)).collect();
+        assert_eq!(name(cells[3]), "none");
+        assert_eq!(cells[3].attribute_value("data-separator"), Some("true"));
+        assert_eq!(cells[6].attribute_value("data-number"), Some("435639"));
     }
 
     /// A row without digits isn't padded (and the grid isn't padded out to it on the left). It gets the `position` that puts it in the
@@ -7071,7 +7265,7 @@ mod canonicalize_tests {
         let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
         for row in as_element(mathml.children()[0]).children() {
             let columns = as_element(row).children().iter()
-                .map(|&cell| as_element(cell).attribute_value(DATA_DIGIT_COL_ATTR).unwrap().to_string())
+                .map(|&cell| col_label(as_element(cell)).unwrap())
                 .collect::<Vec<String>>();
             assert_eq!(vec!["2", "1", "0", "-1", "-2"], columns);
         }
@@ -7100,17 +7294,17 @@ mod canonicalize_tests {
         let names: Vec<String> = children.iter().map(|c| name(*c).to_string()).collect();
         assert_eq!(names, vec!["mn", "msrow", "msrow", "msrow", "msline", "msrow"]);
         assert_eq!(as_text(children[0]), "3");
-        assert!(children[0].attribute_value("data-digit-col").is_none());
+        assert!(col_label(children[0]).is_none());
         let result_digits: Vec<(String, Option<String>)> = children[1].children().iter().filter_map(|c| {
             let el = c.element()?;
             if name(el) != "mn" { return None; }
-            return Some((as_text(el).trim().to_string(), el.attribute_value("data-digit-col").map(|s| s.to_string())));
+            return Some((as_text(el).trim().to_string(), col_label(el)));
         }).collect();
         assert_eq!(result_digits, vec![("1".to_string(), Some("1".to_string())), ("4".to_string(), Some("0".to_string()))]);
         let dividend_digits: Vec<(String, Option<String>)> = children[2].children().iter().filter_map(|c| {
             let el = c.element()?;
             if name(el) != "mn" { return None; }
-            return Some((as_text(el).trim().to_string(), el.attribute_value("data-digit-col").map(|s| s.to_string())));
+            return Some((as_text(el).trim().to_string(), col_label(el)));
         }).collect();
         assert_eq!(dividend_digits, vec![
             ("4".to_string(), Some("1".to_string())),

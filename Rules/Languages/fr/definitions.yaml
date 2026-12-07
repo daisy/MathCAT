@@ -296,6 +296,42 @@
     "LongDivDividedBy": !t "divisé par",                     # the ':' between the dividend and the divisor
     "LongDivEquals": !t "égale",                             # the '=' before the result
 
+    # ------ Elementary math (Languages/elem-math.yaml): what is said when an mstack or mlongdiv is read -------
+    "RepeatingDecimal": !t "le nombre décimal périodique",
+    "FollowedByRepeatingDigit": !t "suivi de la période",
+    "FollowedByRepeatingDigits": !t "suivi de la période",
+    "StackCentered": !t "centré",
+    "StackLeftAligned": !t "aligné à gauche",
+    "AdditionProblem": !t "addition posée",
+    "SubtractionProblem": !t "soustraction posée",
+    "MultiplicationProblem": !t "multiplication posée",
+    "RowsOfNumbers": !t "lignes de nombres",
+    "EndOfProblem": !t "fin de l'opération",
+    "EndOfNumbers": !t "fin des nombres",
+    "LongDivisionProblem": !t "division posée",
+    "DividedBy": !t "divisé par",
+    "Equals": !t "égale",
+    "HeresWhy": !t "voici les étapes",
+    "Times": !t "fois",
+    "Minus": !t "moins",
+    "NextStep": !t "étape suivante :",
+    "EndLongDivision": !t "fin de la division posée",
+    "NextRow": !t "ligne suivante",
+    "Crossout": !t "barré",
+    "DecimalMark:period": !t "point",
+    "DecimalMark:comma": !t "virgule",
+    "Space:repeating": !t "espace",
+    "Space": !t "espace",
+    "Cell": !T "{1}",
+    "CrossedOutCell": !t "barré {1}",
+    "DecimalPointCell": !T "{1}",
+    "Comma": !t "virgule",
+    "Dot": !t "point",
+    "LineShiftedLeft": !t "ligne décalée vers la gauche de {1} chiffres",
+    "LineShiftedLeft:one": !t "ligne décalée vers la gauche de {1} chiffre",
+    "LineShiftedRight": !t "ligne décalée vers la droite de {1} chiffres",
+    "LineShiftedRight:one": !t "ligne décalée vers la droite de {1} chiffre",
+
     # ------ Modes of navigation -------
     "EnhancedMode": !t "mode enrichi",
     "SimpleMode": !t "mode simple",
@@ -321,7 +357,7 @@
 #   4. SIPrefixes + SIUnits  (e.g. "km" → "kilo" + "metre"; "da" is two letters)
 # Currency symbols use CurrencySymbols (e.g. "$" → "dollar").
 #
-# Once the singular base word is known, speech uses UnitNumber(.) to choose
+# Once the singular base word is known, speech uses PluralCategory(.) to choose
 # singular vs plural (one / few / many), then PluralForms (or PluralDefaultFromEnding /
 # PluralSpellingDefaultSuffix) when it is not "one". For "1" before a unit or currency,
 # languages with gender may also consult UnitGender / OneBeforeUnit (see Gender
@@ -331,7 +367,7 @@
 # PluralSystem (see Rules/definitions.yaml) selects how integers map to one/few/many:
 #   - one_many      — 1 → "one", anything else → "many"   (English default; inherited)
 #   - one_few_many  — 1 → "one"; 2–4 (except 12–14) → "few"; else "many"  (pl, ru, …)
-# UnitNumber(node) returns that value for a unit/currency leaf, then applies compound
+# PluralCategory(node) returns that value for a unit/currency leaf, then applies compound
 # position from CompoundUnitPlural / NumberlessUnitPlural / VariableBeforeUnitPlural
 # (Rules/definitions.yaml):
 #   - last (default) — last counted-side factor takes the category (en, …)
@@ -349,7 +385,7 @@
 # A real count of one forces every factor to "one". Per-side factors with no local
 # count stay "one" unless the active policy is all.
 # Speech rules typically:
-#   UnitNumber = "one"  → speak the singular base word from the unit/currency map
+#   PluralCategory = "one"  → speak the singular base word from the unit/currency map
 #   otherwise           → PluralForms[base word] if listed, else PluralDefaultFromEnding /
 #                         PluralSpellingDefaultSuffix (English: empty ByFinal + suffix "s")
 # Irregulars and words that stay the same in the plural go in PluralForms below
@@ -357,10 +393,10 @@
 # one_few_many often also have PluralGenitive (or similar) for "many".
 #
 # Examples (English, PluralSystem one_many):
-#   UnitNumber = "one" (singular base word as spoken):
+#   PluralCategory = "one" (singular base word as spoken):
 #     1 m   → "1 metre"     (SIUnits "m" → "metre")
 #     $1    → "1 dollar"    (CurrencySymbols "$" → "dollar")
-#   UnitNumber ≠ "one" (plural form):
+#   PluralCategory ≠ "one" (plural form):
 #     3 m   → "3 metres"    (no PluralForms entry → default append "s")
 #     3 ft  → "3 feet"      (PluralForms "foot" → "feet")
 #
@@ -571,7 +607,7 @@
 # French: every factor of a compound unit is plural, including the “per” side.
 - CompoundUnitPlural: ["all"]
 
-# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
+# Currency symbol → spoken singular base word. Same PluralCategory / PluralForms path as units.
 # French gender for “1” before units: explicit lists only (no ending default).
 # Leave OneBeforeUnit empty until FeminineUnitWords / MasculineUnitWords are filled;
 # UnitGender returns listed genders, else GenderDefault.
@@ -593,7 +629,7 @@
   }
 
 # Irregular or invariant plurals of spoken singular base words (from the maps above).
-# Used when UnitNumber is not "one". Anything omitted gets the language default
+# Used when PluralCategory is not "one". Anything omitted gets the language default
 # (English: append "s"). Do not key these by symbol ("m"); key by base word ("metre").
 - PluralForms: {
     "degré Celsius": "degrés Celsius",

@@ -635,5 +635,5 @@
 - include: "SharedRules/linear-algebra.yaml"
 - include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
-- include: "SharedRules/elem-math.yaml"
+- include: "../elem-math.yaml"        # shared by all languages (the words are in definitions.yaml)
 - include: "SharedRules/default.yaml"

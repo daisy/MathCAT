@@ -62,6 +62,7 @@
 # Synthetic NavCommand values (set NavCommand, then x: "." on the node to describe):
 # - SayElemMathRow      -- which row it is ("row 2", or "divisor" / "result" / "dividend" in mlongdiv)
 # - SayElemMathCell     -- a cell ("3 in the tens column", a carry, …)
+# - LandOnElemMathCell  -- move to a cell and say it (SayElemMathCell, or the speech for an operator or a separator)
 # - SayBlankCell        -- a blank / missing carry cell ("nothing in the ones column", …)
 # - SayLineColumn       -- the column remembered in NavColumn while on an msline
 # - SayLongDivSeparator -- a drawn ":" / "=" between one-line longdiv parts
@@ -78,8 +79,9 @@
 #       replace: [x: "."]
 #
 # PAIRED DIRECTIONS
-# Next/Previous and Up/Down are usually one rule each (e.g. elem-math-row-vertical, move-cell-horizontal). Factor with:
-# - IsNext -- true for MoveNext / MoveCellNext / ReadNext / DescribeNext (and peers)
+# Next/Previous and Up/Down are usually one rule each (e.g. elem-math-row-vertical, move-cell-horizontal). The code sets
+# these for the command (a rule can set them for a helper that it calls, e.g., MoveToLongDivPart):
+# - IsNext -- true for MoveNext / MoveCellNext / ReadNext / DescribeNext
 # - IsDown -- true for MoveCellDown
 # Pick the target with IfThenElse($IsNext, (following-…), (preceding-…)) — wrap node-set branches in (...).
 #
@@ -99,14 +101,16 @@
 #   For a child of mlongdiv (divisor, result, or a row), the child drawn next to it in 'direction': 'left',
 #   'right', 'up', 'down', 'previous' or 'next' (reading order), 'line-start' or 'line-end' (of its line), or 'first'
 #   (the first part drawn). Which one that is depends upon the longdivstyle.
-# IsBlank(node) -- true if the text of node is only spaces (e.g., a blank cell of elementary math)
 # IsNode(node, kind), IsBracketed(node, open, close), DefinitionValue(key, 'Speech', map), GetNavigationPartName(name, n),
 # SpeakIntentName(name, verbosity, fixity), and IfThenElse(test, then, else) are also used (see xpath_functions.rs).
 #
 # ELEMENTARY MATH
 # Canonicalization turns mstack and mlongdiv into a grid of rows and cells, and adds attributes that the rules use:
-# data-digit-col (column of a cell: 0 is ones, -1 the decimal point, …), data-not-place-value (number columns like a
-# table instead), data-operator / data-operator-column / data-separator-column, data-separator (e.g. a comma cell),
+# data-col (which column a cell is in; it orders the columns), data-col-name (what a column is called when the columns
+# are place values: a key of ColumnsPlace such as "0" for ones, "-1" for the decimal point, "operator", or "separator";
+# without it, a column is called by its number), data-not-place-value (on the container when the columns aren't place
+# values), data-operator, data-separator (e.g. a comma cell), data-blank (a blank cell -- "padding" if it was added
+# so that every row has a cell in each column -- or a row with nothing in it),
 # data-crossout (crossed-out digit and the carry that crosses it out), data-longdiv-layout / data-longdiv-separator
 # (how a long division is drawn), data-grid-width. See canonicalize.rs for the details.
 # Vertical neighbors in mlongdiv use LongDivNeighbor (drawn order), not raw following-/preceding-sibling.
@@ -127,12 +131,12 @@
           - test:
             - if: "string-length(.) = 1"
               then: [phrase: "ZoomedInAll"]
-            - else_if: "@data-digit-col and not(ancestor::*[@data-not-place-value])"
+            - else_if: "@data-col-name"
               then:
               - test:
-                  if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
-                  then: [phrase: {key: "ZoomedToColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
-                  else: [phrase: {key: "ZoomedToPowerColumn", slots: [x: "@data-digit-col"]}]
+                  if: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != ''"
+                  then: [phrase: {key: "ZoomedToColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
+                  else: [phrase: {key: "ZoomedToPowerColumn", slots: [x: "@data-col-name"]}]
             - else_if: "$NavNodeOffset = 0"
               then: [phrase: "ZoomedToFirstCharacter"]
               else: [phrase: "ZoomedToCharacter"]
@@ -161,8 +165,8 @@
   tag: "!*"
   match: "$NavCommand = 'SayBlankCell'"
   variables:
-  # an operator column and a separator column have numbers, but they aren't place-value columns (see data-operator-column)
-  - Column: "IfThenElse(@data-operator-column, 'operator', IfThenElse(@data-separator-column, 'separator', string(@data-digit-col)))"
+  # what the column is called ('' if the columns aren't place values)
+  - Column: "string(@data-col-name)"
   # data-crossout is on a carry that crosses out the digit below it (as it is drawn: see canonicalize.rs)
   - IsCrossedOut: "boolean(@data-crossout)"
   - RowHasCrossout: "(boolean(../@crossout) and ../@crossout!='none') or boolean(../*[@crossout and @crossout!='none'])"
@@ -182,9 +186,9 @@
             - x: "string(m:mo[1])"
             - pause: medium
         - phrase: "Nothing"
-    - else_if: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
+    - else_if: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != ''"
       then: [phrase: {xpath-key: "concat($Phrase, 'InColumn')", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}]
-    - else_if: "$Column = '' and parent::m:msrow"
+    - else_if: "not(@data-col) and parent::m:msrow"
       then: [phrase: "Nothing"]                 # the row isn't part of the grid (e.g., it only has an operator and blanks)
       else: [phrase: {xpath-key: "concat($Phrase, 'InColumnNumber')", slots: [x: "count(preceding-sibling::*)+1"]}]
 
@@ -239,8 +243,8 @@
       then:
       - with:
           variables:
-          - First: "IfThenElse(*[not(self::m:none and @data-changed='added')], (*[not(self::m:none and @data-changed='added')][1]), (*[1]))"
-          - Last: "IfThenElse(*[not(self::m:none and @data-changed='added')], (*[not(self::m:none and @data-changed='added')][last()]), (*[last()]))"
+          - First: "IfThenElse(*[not(@data-blank='padding')], (*[not(@data-blank='padding')][1]), (*[1]))"
+          - Last: "IfThenElse(*[not(@data-blank='padding')], (*[not(@data-blank='padding')][last()]), (*[last()]))"
           - Cell: "IfThenElse($IsNext, $First, $Last)"
           replace: [set_variables: [NavNode: "$Cell/@id", NavNodeOffset: "0"]]
       else: [set_variables: [NavNode: "@id", NavNodeOffset: "0"]]
@@ -251,12 +255,12 @@
   match: "$NavCommand = 'SayLineColumn'"
   variables:
   # a row that has columns (all rows have the same columns)
-  - Cell: "(preceding-sibling::*[*[@data-digit-col]][1] | following-sibling::*[*[@data-digit-col]][1])[1]/*[@data-digit-col = $NavColumn][1]"
-  # the operator column and a separator column have numbers, but they aren't place-value columns (see data-operator-column)
-  - Column: "IfThenElse($Cell/@data-operator-column, 'operator', IfThenElse($Cell/@data-separator-column, 'separator', $NavColumn))"
+  - Cell: "(preceding-sibling::*[*[@data-col]][1] | following-sibling::*[*[@data-col]][1])[1]/*[@data-col = $NavColumn][1]"
+  # what the column is called ('' if the columns aren't place values)
+  - Column: "string($Cell/@data-col-name)"
   replace:
   - test:
-      if: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
+      if: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != ''"
       then: [phrase: {key: "PlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}]
       else: [phrase: {key: "Column", slots: [x: "count($Cell/preceding-sibling::*)+1"]}]
 
@@ -274,12 +278,12 @@
       - with:
           variables:
           - Carry: "IfThenElse(parent::m:mscarries, IfThenElse(../@crossout and ../@crossout!='none', 'CrossoutCarry', 'Carry'), '')"
-          - HasPlace: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) and not(. = ../@data-decimalpoint)"
-          # the columns are numbered from the left when they aren't place values
-          - HasColumnNumber: "boolean(ancestor::*[@data-not-place-value]) and boolean(@data-digit-col)"
+          - HasPlace: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != '' and not(. = ../@data-decimalpoint)"
+          # the columns are numbered from the left when they aren't place values (then they don't have names)
+          - HasColumnNumber: "boolean(@data-col) and not(@data-col-name)"
           replace:
           - test:
-            - if: "IsBlank(.)"
+            - if: "@data-blank"
               then:
               - with:
                   variables: [NavCommand: "'SayBlankCell'"]
@@ -290,15 +294,26 @@
               then:
               - phrase:
                   xpath-key: "IfThenElse($HasPlace, concat($Carry, 'InColumn'), $Carry)"
-                  slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]
+                  slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]
             # a digit can be crossed out by the carry above it (data-crossout)
             - else_if: "$HasPlace"
-              then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumn', 'DigitInColumn')", slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+              then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumn', 'DigitInColumn')", slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
             - else_if: "$HasColumnNumber"
               then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumnNumber', 'DigitInColumnNumber')", slots: [x: "string(.)", x: "count(preceding-sibling::*)+1"]}]
             - else_if: "@data-crossout"
               then: [phrase: {key: "CrossedOutDigit", slots: [x: "string(.)"]}]
               else: [x: "string(.)"]
+
+# Move to a cell of a row of elementary math and say it (see say-elem-math-cell). An operator and a separator (e.g., a comma)
+# are said by the speech for the cell, which is spoken after the move (SpeakExpression).
+- name: land-on-elem-math-cell
+  tag: "!*"
+  match: "$NavCommand = 'LandOnElemMathCell'"
+  replace:
+  - with:
+      variables: [NavCommand: "'SayElemMathCell'"]
+      replace: [x: "."]
+  - set_variables: [NavNode: "@id", NavNodeOffset: "0", SpeakExpression: "IfThenElse(self::m:mo or @data-separator, 'true', 'false')"]
 
 # Leaving an mrow or a row of a table isn't announced: what is moved to is said next, and that is what matters.
 # (Moving into a row isn't announced either: for a table, the row is said by the rules for moving to a cell.)
@@ -483,7 +498,7 @@
   replace:
   - test:
       # if we hit an empty cell (typically elementary math), move right looking for something real
-      if: "(self::m:none or (self::m:mrow and count(*)=0)) and following-sibling::*"
+      if: "(self::m:none[not(@data-separator)] or (self::m:mrow and count(*)=0)) and following-sibling::*"
       then:
       - x: "following-sibling::*[1]"
       else:
@@ -498,9 +513,8 @@
           if: "parent::m:msrow or parent::m:mscarries"
           then:
           - with:
-              variables: [NavCommand: "'SayElemMathCell'"]
+              variables: [NavCommand: "'LandOnElemMathCell'"]
               replace: [x: "."]
-          - set_variables: [NavNode: "@id", SpeakExpression: "IfThenElse(self::m:mo or @data-separator, 'true', 'false')"]
           else:
           - set_variables:
               - NavNode: "@id"
@@ -509,11 +523,13 @@
 # A carry (however it is marked up) and a blank cell are a single thing -- there is nothing to zoom into.
 # When zooming in from above (MatchCounter > 0), skip the blank cells, looking for something real.
 - name: zoom-in-elem-math-cell
-  tag: [mscarry, menclose, none]
-  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and (parent::m:mscarries or (self::m:none and parent::m:msrow))"
+  tag: [mscarry, menclose, none, mtext, mrow]
+  match:
+  - "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and"
+  - "(@data-blank or (self::m:none and parent::m:msrow) or (parent::m:mscarries and not(self::m:mtext or self::m:mrow)))"
   replace:
   - test:
-      if: "$MatchCounter > 0 and following-sibling::* and IsBlank(.)"
+      if: "$MatchCounter > 0 and following-sibling::* and @data-blank"
       then: [x: "following-sibling::*[1]"]
       else:
       - test:
@@ -645,12 +661,8 @@
       then:
       # land on the first cell that isn't blank (e.g., the operator or the first digit)
       - with:
-          variables: [Target: "IfThenElse(*[not(IsBlank(.))], (*[not(IsBlank(.))][1]), (*[1]))"]
-          replace:
-          - with:
-              variables: [NavCommand: "'SayElemMathCell'"]
-              replace: [x: "$Target"]
-          - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0", SpeakExpression: "IfThenElse($Target[self::m:mo or @data-separator], 'true', 'false')"]
+          variables: [Target: "IfThenElse(*[not(@data-blank)], (*[not(@data-blank)][1]), (*[1]))", NavCommand: "'LandOnElemMathCell'"]
+          replace: [x: "$Target"]
       else:
       - with:
           variables: [Move2D: "'in'", Child2D: "*[1]"]
@@ -765,31 +777,27 @@
 
 # skip over the blank cells in elementary math, looking for something real
 - name: move-next-zoom-blank-cell
-  tag: none
-  match: "$NavCommand = 'MoveNextZoom' and (parent::m:msrow or parent::m:mscarries) and following-sibling::*"
+  tag: [none, mtext]
+  match: "$NavCommand = 'MoveNextZoom' and @data-blank and following-sibling::*"
   replace:
   - test:
-      if: "not($IsToggle) and following-sibling::*[1][self::m:mn]"
+      if: "not($IsToggle) and following-sibling::*[1][self::m:mn or @data-separator]"
       then:
       - with:
-          variables: [NavCommand: "'SayElemMathCell'"]
+          variables: [NavCommand: "'LandOnElemMathCell'"]
           replace: [x: "following-sibling::*[1]"]
-      - set_variables: [NavNode: "following-sibling::*[1]/@id", NavNodeOffset: "0",
-                        SpeakExpression: "IfThenElse(following-sibling::*[1]/@data-separator, 'true', 'false')"]
       else: [x: "following-sibling::*[1]"]
 
 - name: move-previous-zoom-blank-cell
-  tag: none
-  match: "$NavCommand = 'MovePreviousZoom' and (parent::m:msrow or parent::m:mscarries) and preceding-sibling::*"
+  tag: [none, mtext]
+  match: "$NavCommand = 'MovePreviousZoom' and @data-blank and preceding-sibling::*"
   replace:
   - test:
-      if: "not($IsToggle) and preceding-sibling::*[1][self::m:mn]"
+      if: "not($IsToggle) and preceding-sibling::*[1][self::m:mn or @data-separator]"
       then:
       - with:
-          variables: [NavCommand: "'SayElemMathCell'"]
+          variables: [NavCommand: "'LandOnElemMathCell'"]
           replace: [x: "preceding-sibling::*[1]"]
-      - set_variables: [NavNode: "preceding-sibling::*[1]/@id", NavNodeOffset: "0",
-                        SpeakExpression: "IfThenElse(preceding-sibling::*[1]/@data-separator, 'true', 'false')"]
       else: [x: "preceding-sibling::*[1]"]
 
 # a carry is a single thing, so stop on it
@@ -982,13 +990,13 @@
               - with:
                   variables:
                   # a row that has columns (all rows have the same columns)
-                  - Grid: "($Row/preceding-sibling::*[*[@data-digit-col]][1] | $Row/following-sibling::*[*[@data-digit-col]][1])[1]"
+                  - Grid: "($Row/preceding-sibling::*[*[@data-col]][1] | $Row/following-sibling::*[*[@data-col]][1])[1]"
                   replace:
                   - with:
-                      variables: [Target: "IfThenElse($IsStart, ($Grid/*[@data-digit-col][1]), ($Grid/*[@data-digit-col][last()]))"]
+                      variables: [Target: "IfThenElse($IsStart, ($Grid/*[@data-col][1]), ($Grid/*[@data-col][last()]))"]
                       replace:
                       - with:
-                          variables: [Column: "string($Target/@data-digit-col)"]
+                          variables: [Column: "string($Target/@data-col)"]
                           replace:
                           - with:
                               variables: [NavCommand: "'SayLineColumn'", NavColumn: "$Column"]
@@ -1000,20 +1008,19 @@
               then:
               - with:
                   variables:
-                  - First: "IfThenElse($Row/*[not(self::m:none and @data-changed='added')], ($Row/*[not(self::m:none and @data-changed='added')][1]), ($Row/*[1]))"
-                  - Last: "IfThenElse($Row/*[not(self::m:none and @data-changed='added')], ($Row/*[not(self::m:none and @data-changed='added')][last()]), ($Row/*[last()]))"
+                  - First: "IfThenElse($Row/*[not(@data-blank='padding')], ($Row/*[not(@data-blank='padding')][1]), ($Row/*[1]))"
+                  - Last: "IfThenElse($Row/*[not(@data-blank='padding')], ($Row/*[not(@data-blank='padding')][last()]), ($Row/*[last()]))"
                   replace:
                   - with:
                       variables: [Cell: "IfThenElse($IsStart, $First, $Last)"]
                       replace:
                       - test:
-                          # a blank cell, a separator (e.g., a comma), an operator, and a carry are spoken by the speech for the cell
-                          if: "$Row[self::m:msrow] and not($Cell[IsBlank(.)] or $Cell[@data-separator] or $Cell[self::m:mo])"
+                          # a carry is spoken by the speech for the cell
+                          if: "$Row[self::m:msrow]"
                           then:
                           - with:
-                              variables: [NavCommand: "'SayElemMathCell'"]
+                              variables: [NavCommand: "'LandOnElemMathCell'"]
                               replace: [x: "$Cell"]
-                          - set_variables: [NavNode: "$Cell/@id", NavNodeOffset: "0", SpeakExpression: "'false'"]
                           else: [set_variables: [NavNode: "$Cell/@id", NavNodeOffset: "0"]]
             - else_if: "$Row[self::m:mn] and $NavNodeOffset > 0"
               then: [set_variables: [NavNode: "$Row/@id", NavNodeOffset: "IfThenElse($IsStart, 1, string-length($Row))"]]
@@ -1092,17 +1099,16 @@
   replace:
   - with:
       variables:
-      - IsNext: "$NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext' or $NavCommand='MoveCellNext'"
       # a row that has columns
-      - Row: "(preceding-sibling::*[*[@data-digit-col]][1] | following-sibling::*[*[@data-digit-col]][1])[1]"
+      - Row: "(preceding-sibling::*[*[@data-col]][1] | following-sibling::*[*[@data-col]][1])[1]"
       replace:
       - with:
           variables:
-          - Current: "$Row/*[@data-digit-col=$NavColumn][1]"
+          - Current: "$Row/*[@data-col=$NavColumn][1]"
           - Target: "IfThenElse($NavColumn = '',
-                       IfThenElse($IsNext, ($Row/*[@data-digit-col][1]), ($Row/*[@data-digit-col][last()])),
-                       IfThenElse($IsNext, ($Current/following-sibling::*[number(@data-digit-col) < number($NavColumn)][1]),
-                                           ($Current/preceding-sibling::*[number(@data-digit-col) > number($NavColumn)][1])))"
+                       IfThenElse($IsNext, ($Row/*[@data-col][1]), ($Row/*[@data-col][last()])),
+                       IfThenElse($IsNext, ($Current/following-sibling::*[number(@data-col) < number($NavColumn)][1]),
+                                           ($Current/preceding-sibling::*[number(@data-col) > number($NavColumn)][1])))"
           replace:
           - test:
               if: "$Target"
@@ -1111,11 +1117,11 @@
                   variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
                   replace: [x: "."]
               - with:
-                  variables: [NavCommand: "'SayLineColumn'", NavColumn: "string($Target/@data-digit-col)"]
+                  variables: [NavCommand: "'SayLineColumn'", NavColumn: "string($Target/@data-col)"]
                   replace: [x: "."]
               - pause: medium
               - phrase: "EqualsLine"
-              - set_variables: [NavNode: "@id", NavNodeOffset: "0", NavColumn: "string($Target/@data-digit-col)", SpeakExpression: "'false'"]
+              - set_variables: [NavNode: "@id", NavNodeOffset: "0", NavColumn: "string($Target/@data-col)", SpeakExpression: "'false'"]
               else:
               - with:
                   variables: [EdgePhrase: "IfThenElse($IsNext, 'NoNextColumn', 'NoPreviousColumn')"]
@@ -1135,7 +1141,6 @@
   replace:
   - with:
       variables:
-      - IsDown: "$NavCommand='MoveCellDown'"
       - Sibling: "IfThenElse(parent::m:mlongdiv, LongDivNeighbor(., IfThenElse($IsDown, 'down', 'up')),
                              IfThenElse($IsDown, (following-sibling::*[1]), (preceding-sibling::*[1])))"
       replace:
@@ -1232,7 +1237,6 @@
   replace:
   - with:
       variables:
-      - IsNext: "$NavCommand='MoveCellNext'"
       - Sibling: "IfThenElse($IsNext, (following-sibling::*[1]), (preceding-sibling::*[1]))"
       - ColumnNum: "IfThenElse($IsNext, count(preceding-sibling::*)+2, count(preceding-sibling::*))"
       replace:
@@ -1267,7 +1271,6 @@
   replace:
   - with:
       variables:
-      - IsDown: "$NavCommand='MoveCellDown'"
       - Column: "count(preceding-sibling::*)+1" # store this because otherwise the value is used in the wrong context below
       - SiblingRow: "IfThenElse($IsDown, (../following-sibling::*[1]), (../preceding-sibling::*[1]))"
       - RowNum: "IfThenElse($IsDown, count(../preceding-sibling::*)+2, count(../preceding-sibling::*))"
@@ -1311,7 +1314,6 @@
   replace:
   - with:
       variables:
-      - IsDown: "$NavCommand='MoveCellDown'"
       - Sibling: "IfThenElse($IsDown, (following-sibling::*[1]), (preceding-sibling::*[1]))"
       replace:
       - test:
@@ -1345,7 +1347,6 @@
 - name: elem-math-longdiv-part-horizontal
   tag: [mn, msrow, mscarries, "*"]
   variables:
-  - IsNext: "$NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext'"
   - Target: "LongDivNeighbor(., IfThenElse($IsNext, 'next', 'previous'))"
   - Sibling: "IfThenElse($IsNext, following-sibling::*[1], preceding-sibling::*[1])"
   match:
@@ -1377,13 +1378,12 @@
 - name: elem-math-longdiv-row-edge-horizontal
   tag: [mn, mo, none, "*"]
   variables:
-  - IsNext: "$NavCommand='MoveCellNext' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext'"
   - Target: "LongDivNeighbor(.., IfThenElse($IsNext, 'right', 'left'))"
   match:
   - "($NavCommand='MoveCellPrevious' or $NavCommand='MovePrevious' or $NavCommand='ReadPrevious' or $NavCommand='DescribePrevious' or $NavCommand='MoveCellNext' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext') and"
   - "parent::m:msrow and ../parent::m:mlongdiv and $Target and"
-  - "(($IsNext and not(following-sibling::*[not(self::m:none and @data-changed='added')])) or"
-  - " (not($IsNext) and not(preceding-sibling::*[not(self::m:none and @data-changed='added')])))"
+  - "(($IsNext and not(following-sibling::*[not(@data-blank='padding')])) or"
+  - " (not($IsNext) and not(preceding-sibling::*[not(@data-blank='padding')])))"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
@@ -1401,7 +1401,6 @@
 - name: elem-math-longdiv-part-cell-horizontal
   tag: [mn, msrow, "*"]
   variables:
-  - IsNext: "$NavCommand='MoveCellNext' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext'"
   - Target: "LongDivNeighbor(., IfThenElse($IsNext, 'right', 'left'))"
   match:
   - "parent::m:mlongdiv and"
@@ -1479,20 +1478,16 @@
                   replace: [x: "ancestor-or-self::*[parent::m:mstack or parent::m:mlongdiv][1]"]
               - pause: short
               - test:
-                - if: "parent::m:mscarries or self::m:none"
+                - if: "parent::m:mscarries or @data-blank"
                   then: []                                      # the speech for a carry or a blank cell includes its column
-                - else_if: "parent::m:msrow and (. = ../@data-decimalpoint or @data-separator) and not(ancestor::*[@data-not-place-value])"
+                - else_if: "parent::m:msrow and (. = ../@data-decimalpoint or @data-separator) and @data-col-name"
                   then: []                                      # saying that the decimal point is in the decimal point column is redundant (also a separator)
-                # the operator column has a number, but it isn't a place-value column (see data-operator-column)
-                - else_if: "parent::m:msrow and @data-operator-column and not(ancestor::*[@data-not-place-value])"
+                # the column's name (e.g., "tens" or "operator") if the columns are place values, otherwise its number
+                - else_if: "parent::m:msrow and DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != ''"
                   then:
-                  - phrase: {key: "PlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "'operator'"}]}
+                  - phrase: {key: "PlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}
                   - pause: short
-                - else_if: "parent::m:msrow and DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
-                  then:
-                  - phrase: {key: "PlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}
-                  - pause: short
-                - else_if: "parent::m:msrow and @data-digit-col"
+                - else_if: "parent::m:msrow and @data-col"
                   then:
                   - phrase: {key: "Column", slots: [x: "count(preceding-sibling::*)+1"]}
                   - pause: short
@@ -1514,7 +1509,6 @@
   replace:
   - with:
       variables:
-      - IsNext: "$NavCommand='MoveCellNext' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext'"
       - Target: "IfThenElse($IsNext, (following-sibling::*[1]), (preceding-sibling::*[1]))"
       replace:
       - test:
@@ -1523,16 +1517,9 @@
           - with:
               variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
               replace: [x: "."]
-          - test:
-              # a blank cell, a separator (e.g., a comma), and an operator are spoken by the speech for the cell
-              if: "$Target[IsBlank(.)] or $Target[@data-separator] or $Target[self::m:mo]"
-              then:
-              - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0"]
-              else:
-              - with:
-                  variables: [NavCommand: "'SayElemMathCell'"]
-                  replace: [x: "$Target"]
-              - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0", SpeakExpression: "'false'"]
+          - with:
+              variables: [NavCommand: "'LandOnElemMathCell'"]
+              replace: [x: "$Target"]
           else:
           - with:
               variables: [EdgePhrase: "IfThenElse($IsNext, 'NoNextColumn', 'NoPreviousColumn')"]
@@ -1549,15 +1536,14 @@
   replace:
   - with:
       variables:
-      - IsDown: "$NavCommand='MoveCellDown'"
       - OnLine: "boolean(self::m:msline)"
       - Row: "ancestor-or-self::*[parent::m:mstack or parent::m:mlongdiv][1]"
       - TargetRow: "IfThenElse($Row/parent::m:mlongdiv, LongDivNeighbor($Row, IfThenElse($IsDown, 'down', 'up')),
                                IfThenElse($IsDown, ($Row/following-sibling::*[1]), ($Row/preceding-sibling::*[1])))"
       - ToLine: "boolean($TargetRow[self::m:msline])"
-      - Column: "IfThenElse($OnLine, $NavColumn, string(@data-digit-col))"
+      - Column: "IfThenElse($OnLine, $NavColumn, string(@data-col))"
       - Position: "count(preceding-sibling::*)+1"
-      - HasPlace: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
+      - HasPlace: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != ''"
       - Is2DArithmetic: "boolean($Row/parent::m:mstack/@data-operator or $Row/parent::m:mlongdiv)"
       replace:
       - test:
@@ -1581,23 +1567,23 @@
               - pause: medium
           - with:
               # a row that isn't part of the grid doesn't have columns, so use the position in the row
-              variables: [Target: "$TargetRow/*[($Column != '' and @data-digit-col=$Column) or ($Column = '' and position()=$Position)][1]"]
+              variables: [Target: "$TargetRow/*[($Column != '' and @data-col=$Column) or ($Column = '' and position()=$Position)][1]"]
               replace:
               - test:
                 - if: "$ToLine"
                   then:
                   - phrase: "EqualsLine"
                   - set_variables: [NavNode: "$TargetRow/@id", NavNodeOffset: "0", NavColumn: "IfThenElse($Column = '', '0', $Column)", SpeakExpression: "'false'"]
-                # a blank cell and a separator (e.g., a comma) are spoken by the speech for the cell (from a line, so is an operator)
-                - else_if: "$Target[IsBlank(.)] or $Target[@data-separator] or ($OnLine and $Target[self::m:mo])"
-                  then:
-                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0"]
+                # from a line, the cell is said as it is when moving along a row
                 - else_if: "$Target and $OnLine"
                   then:
                   - with:
-                      variables: [NavCommand: "'SayElemMathCell'"]
+                      variables: [NavCommand: "'LandOnElemMathCell'"]
                       replace: [x: "$Target"]
-                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0", SpeakExpression: "'false'"]
+                # a blank cell and a separator (e.g., a comma) are spoken by the speech for the cell
+                - else_if: "$Target[@data-blank] or $Target[@data-separator]"
+                  then:
+                  - set_variables: [NavNode: "$Target/@id", NavNodeOffset: "0"]
                 - else_if: "$Target"
                   then:
                   - test:
@@ -1605,7 +1591,7 @@
                       then:
                       - test:
                           if: "$HasPlace"
-                          then: [phrase: {key: "PlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}]
+                          then: [phrase: {key: "PlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
                           else: [phrase: {key: "Column", slots: [x: "$Position"]}]
                       - pause: medium
                   # the row's sign is only spoken when moving to the sign itself or when moving by rows
@@ -1628,7 +1614,6 @@
   replace:
   - with:
       variables:
-      - IsDown: "$NavCommand='MoveCellDown'"
       - TargetRow: "LongDivNeighbor(., IfThenElse($IsDown, 'down', 'up'))"
       # the character of the divisor or result below or above this one
       - PartOffset: "IfThenElse(../@data-longdiv-layout = 'result-left', string-length($TargetRow) - string-length(.) + $NavNodeOffset, $NavNodeOffset)"
@@ -1667,7 +1652,6 @@
   replace:
   - with:
       variables:
-      - IsNext: "$NavCommand='MoveCellNext' or $NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext'"
       - Target: "IfThenElse($IsNext, (following-sibling::*[1]), (preceding-sibling::*[1]))"
       replace:
       - test:
@@ -1814,7 +1798,6 @@
 - name: read-at-edge-of-equation-row
   tag: "*"
   variables:
-  - IsNext: "$NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext'"
   - EdgeNode: "EdgeNode(., IfThenElse($IsNext, 'right', 'left'), '2D')"
   match:
   - "($NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious') and"
@@ -2341,8 +2324,7 @@
   replace:
   - test:
       # a blank cell in elementary math has no speech of its own
-      if: "(ancestor::m:mstack or ancestor::m:mlongdiv) and not(self::m:msline) and
-           (IsBlank(.) or (self::m:msrow and not(*[not(self::m:mo) and not(IsBlank(.))])))"
+      if: "@data-blank"
       then:
       - with:
           variables: [NavCommand: "'SayBlankCell'"]

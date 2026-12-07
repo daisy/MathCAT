@@ -273,9 +273,9 @@
   replace:
   - bookmark: "@id"
   - test:
-    - if: "UnitNumber(.) = 'one'"
+    - if: "PluralCategory(.) = 'one'"
       then: [x: "$CurrencyWord"]
-    - else_if: "UnitNumber(.) = 'few' and DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
+    - else_if: "PluralCategory(.) = 'few' and DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
       then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
     - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralGenitive') != ''"
       then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralGenitive')"]
@@ -305,7 +305,7 @@
     # Note: we have a special case for pseudo-scripts like "°" (degrees) which are not powers -- they are essentially "1^°"
     # The following "IfThenElse" logic returns the mrow that potentially contains the coefficient, if it exists
     # The tests are in the order A, B & E, C, D
-    # Polish plural category comes from UnitNumber (one / few / many).
+    # Polish plural category comes from PluralCategory (one / few / many).
     # The 'per-fraction' rule speaks the denominator after the preposition "na",
     # which governs the accusative: "na godzinę", not "na godzina". Only feminine
     # nouns change form, so AccusativeCase holds just those; a missing entry
@@ -361,12 +361,12 @@
       if: "$Prefix = ''"
       then:
       - test:
-        - if: "UnitNumber(.) = 'one' and $IsFractionDenominator and DefinitionValue($Word, 'Speech', 'AccusativeCase') != ''"
+        - if: "PluralCategory(.) = 'one' and $IsFractionDenominator and DefinitionValue($Word, 'Speech', 'AccusativeCase') != ''"
           then: [x: "DefinitionValue($Word, 'Speech', 'AccusativeCase')"]
-        - else_if: "UnitNumber(.) = 'one'"
+        - else_if: "PluralCategory(.) = 'one'"
           # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
           then: [x: "$Word"]
-        - else_if: "UnitNumber(.) = 'few' and DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
+        - else_if: "PluralCategory(.) = 'few' and DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
           then: [x: "DefinitionValue($Word, 'Speech', 'PluralForms')"]
         - else_if: "DefinitionValue($Word, 'Speech', 'PluralGenitive') != ''"
           then: [x: "DefinitionValue($Word, 'Speech', 'PluralGenitive')"]
@@ -377,12 +377,12 @@
       - x: "$Prefix"
       - ct: "-"
       - test:
-        - if: "UnitNumber(.) = 'one' and $IsFractionDenominator and DefinitionValue($Word, 'Speech', 'AccusativeCase') != ''"
+        - if: "PluralCategory(.) = 'one' and $IsFractionDenominator and DefinitionValue($Word, 'Speech', 'AccusativeCase') != ''"
           then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'AccusativeCase'))"]
-        - else_if: "UnitNumber(.) = 'one'"
+        - else_if: "PluralCategory(.) = 'one'"
           # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
           then: [x: "concat('\uF8FE', $Word)"]
-        - else_if: "UnitNumber(.) = 'few' and DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
+        - else_if: "PluralCategory(.) = 'few' and DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
           then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'PluralForms'))"]
         - else_if: "DefinitionValue($Word, 'Speech', 'PluralGenitive') != ''"
           then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'PluralGenitive'))"]

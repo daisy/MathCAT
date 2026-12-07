@@ -232,6 +232,9 @@ impl NavigationState {
         // used by nav rules for speech -- needs an initial value so tests don't fail
         context.set_variable("SayCommand", "" );
         context.set_variable("IsToggle", command.starts_with("Toggle"));    // these commands don't move
+        // the direction of the command (for the rules that handle both directions)
+        context.set_variable("IsNext", matches!(command, "MoveNext" | "MoveCellNext" | "ReadNext" | "DescribeNext"));
+        context.set_variable("IsDown", command == "MoveCellDown");
         context.set_variable("NavColumn", self.top().map_or("", |entry| entry.column.as_str()));
         context.set_variable("Move2D", "" );
         context.set_variable("EdgePhrase", "" );           // set when a command can't be done because of an edge (see say-cannot-move)
@@ -722,31 +725,24 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
     }
 }
 
-/// Returns true if there is nothing in a cell (or row) of elementary math. A row with only an operator doesn't have anything in it.
+/// Returns true if there is nothing in a cell (or row) of elementary math, or if `element` is inside of a blank cell.
+/// Canonicalization marks them with `data-blank` (a row with only an operator doesn't have anything in it).
 fn is_blank_in_elementary_math(element: Element) -> bool {
-    if matches!(as_str!(name(element)), "msline" | "mstack" | "mlongdiv") || !is_blank(element) {
-        return false;
+    if element.attribute_value(crate::canonicalize::DATA_BLANK_ATTR).is_some() {
+        return true;
     }
+    // e.g., the `none` in `<mscarry><none/></mscarry>`
     let mut ancestor = element.parent().and_then(|parent| parent.element());
     while let Some(parent) = ancestor {
-        if matches!(as_str!(name(parent)), "mstack" | "mlongdiv") {
+        if matches!(as_str!(name(parent)), "msrow" | "mscarries" | "mstack" | "mlongdiv" | "math") {
+            return false;
+        }
+        if parent.attribute_value(crate::canonicalize::DATA_BLANK_ATTR).is_some() {
             return true;
         }
         ancestor = parent.parent().and_then(|parent| parent.element());
     }
     return false;
-
-    fn is_blank(element: Element) -> bool {
-        let is_row = name(element) == "msrow";
-        return element.children().iter().all(|child| {
-            return match (child.element(), child.text()) {
-                (Some(child), _) if is_row && name(child) == "mo" => true,
-                (Some(child), _) => is_blank(child),
-                (_, Some(text)) => text.text().chars().all(|ch| matches!(ch, ' ' | '\u{00A0}' | '\u{202F}')),
-                _ => true,
-            };
-        });
-    }
 }
 
 /// Speak the intent tree at the nav_node_id if that id exists in the intent tree; otherwise use the mathml tree.
@@ -3381,6 +3377,36 @@ mod tests {
         return Ok(());
     }
 
+    /// A space between blocks of digits is a cell (a `none` with data-separator) that is navigated like a comma: moving left
+    /// or right stops on it and says "space", and reading the current entry doesn't name its column.
+    #[test]
+    fn elem_math_space_cells() -> Result<()> {
+        let mathml_str = "<math id='m'><mstack id='s'><mn id='a'>2\u{A0}327</mn><msrow id='r'><mn id='b'>99</mn></msrow>
+                <msline id='l'/><mn id='c'>2\u{A0}426</mn></mstack></math>";
+        assert_eq!("move right; space", elem_math_speech(mathml_str, "Enhanced", "a-1", 0, "MoveNext", "a-sep1")?);
+        assert_eq!("move right; 3 in the hundreds column", elem_math_speech(mathml_str, "Enhanced", "a-sep1", 0, "MoveNext", "a-2")?);
+        assert_eq!("move left; space", elem_math_speech(mathml_str, "Enhanced", "a-2", 0, "MovePrevious", "a-sep1")?);
+        assert_eq!("read current entry; row 1, space", elem_math_speech(mathml_str, "Enhanced", "a-sep1", 0, "ReadCellCurrent", "a-sep1")?);
+        assert_eq!("move down; row 2; nothing in the separator column", elem_math_speech(mathml_str, "Enhanced", "a-sep1", 0, "MoveCellDown", "r-none-3")?);
+        return Ok(());
+    }
+
+    /// A blank cell is the same however it is written: `<none/>`, an `mtext` with a no-break space, or an `mspace`
+    /// (canonicalization marks each one with data-blank). Reading the current entry says the column once.
+    #[test]
+    fn elem_math_blank_cells_are_the_same() -> Result<()> {
+        for cell in ["<none id='x'/>", "<mtext id='x'>\u{A0}</mtext>", "<mspace id='x' width='1em'/>"] {
+            let mathml_str = format!("<math id='m'><mstack id='s'><mn id='a'>123</mn>\
+                    <msrow id='r'><mo id='o'>+</mo><mn id='b'>4</mn>{cell}<mn id='c'>6</mn></msrow><msline id='l'/><mn id='d'>169</mn></mstack></math>");
+            assert_eq!("move right; nothing in the decimal point column", elem_math_speech(&mathml_str, "Enhanced", "b", 0, "MoveNext", "x")?, "{cell}");
+            assert_eq!("read current entry; row 2, nothing in the decimal point column",
+                       elem_math_speech(&mathml_str, "Enhanced", "x", 0, "ReadCellCurrent", "x")?, "{cell}");
+            assert_eq!("zoomed in all of the way; nothing in the decimal point column",
+                       elem_math_speech(&mathml_str, "Enhanced", "x", 0, "ZoomIn", "x")?, "{cell}");
+        }
+        return Ok(());
+    }
+
     /// Moving to the start of a line that starts with a leaf doesn't say "in part 1" (there is nothing to be in).
     #[test]
     fn move_line_start_to_leaf() -> Result<()> {
@@ -3927,7 +3953,7 @@ mod tests {
         return Ok(());
     }
 
-    /// Digits in an mlongdiv row line up by data-digit-col, the same way mstack cells do.
+    /// Digits in an mlongdiv row line up by data-col, the same way mstack cells do.
     /// 42 is columns 1 then 0; the 3 below it is column 0, with padding in column 1.
     #[test]
     fn elem_math_mlongdiv_columns_line_up() -> Result<()> {

@@ -406,7 +406,7 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "UnitNumber(.) = 'one'"
+      if: "PluralCategory(.) = 'one'"
       then: [x: "$CurrencyWord"]
       else: [x: "UnitPluralForm($CurrencyWord)"]
 
@@ -476,20 +476,20 @@
 
   # un millón de metros (millones exactos llevan "de")
   - test:
-      if: "UnitNumber(.) != 'one' and GetQuantity(.)[not(contains(., $DecimalSeparators))] and count(GetUnit(GetQuantity(.)) | .) = 1 and number(translate(GetQuantity(.), ' .\u00A0\u202F\u2009', '')) >= 1000000 and number(translate(GetQuantity(.), ' .\u00A0\u202F\u2009', '')) mod 1000000 = 0"
+      if: "PluralCategory(.) != 'one' and GetQuantity(.)[not(contains(., $DecimalSeparators))] and count(GetUnit(GetQuantity(.)) | .) = 1 and number(translate(GetQuantity(.), ' .\u00A0\u202F\u2009', '')) >= 1000000 and number(translate(GetQuantity(.), ' .\u00A0\u202F\u2009', '')) mod 1000000 = 0"
       then: [T: "de"]
   # PluralForms first, else PluralDefaultFromEnding / PluralSpellingDefaultSuffix
   - test:
       if: "$Prefix = ''"
       then:
       - test:
-        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "PluralCategory(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
           then: [x: "$Word"]
           else: [x: "UnitPluralForm($Word)"]
       else:
       - x: "$Prefix"
       - test:
-        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "PluralCategory(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
           then: [x: "concat('\uF8FE', $Word)"]
           else: [x: "concat('\uF8FE', UnitPluralForm($Word))"]
 

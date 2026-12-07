@@ -62,6 +62,8 @@
     UEB:
       StartMode: "Grade2"   # Grade1/Grade2 -- assumed starting mode UEB braille (Grade1 assumes we are in G1 passage mode)
       # Grade 1 indicators follow ICEB GTM 1.7 (also BANA 2026 math/science guidance)
+      UseSpatialNumericPassage: true  # true/false -- spatial arithmetic (mstack) uses a numeric passage (BANA 2026 §6),
+                                      #   otherwise a numeric indicator for each number, aligned in a column (GTM 4.1.1)
 
       # UEB Guide to Technical Material (https://iceb.org/Guidelines_for_Technical_Material_2008-10.pdf)
       #   says to normally treat Fraktur and DoubleStruck as Script

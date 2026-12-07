@@ -420,7 +420,7 @@
   replace:
   - bookmark: "@id"
   - test:
-    - if: "UnitNumber(.) = 'one'"
+    - if: "PluralCategory(.) = 'one'"
       then: [x: "$CurrencyWord"]
     - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
       then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]

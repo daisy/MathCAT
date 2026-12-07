@@ -328,7 +328,7 @@
   replace:
   - bookmark: "@id"
   - test:
-    - if: "UnitNumber(.) = 'one'"
+    - if: "PluralCategory(.) = 'one'"
       then: [x: "$CurrencyWord"]
     - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
       then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
@@ -419,7 +419,7 @@
           - else_if: "$Word='日'"
             then: [T: "にち"]
             else: [T: "ねん"]
-        - else_if: "UnitNumber(.) = 'one'"
+        - else_if: "PluralCategory(.) = 'one'"
           # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
           then: [x: "$Word"]
         - else_if: "DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
@@ -429,7 +429,7 @@
       - x: "$Prefix"
       - ct: ""
       - test:
-        - if: "UnitNumber(.) = 'one'"
+        - if: "PluralCategory(.) = 'one'"
           # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
           then: [x: "concat('\uF8FE', $Word)"]
         - else_if: "DefinitionValue($Word, 'Speech', 'PluralForms') != ''"

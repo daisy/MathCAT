@@ -39,6 +39,9 @@
    replace: 
    - t: "⠿"
 
+# The shared rules include elementary math (mstack), which must come before the rules for its cells (mn, mo, ...)
+- include: "../shared_rules.yaml"
+
 -
    name: default
    tag: msqrt
@@ -74,6 +77,24 @@
 # The invisible plus should produce an empty string
 
 # Mixed numbers can also use linear form. E.g., 3 1/2
+# A numeric fraction in an mstack: the opening indicators, numerators, fraction lines, denominators, and closing
+#   indicators are lined up (NC 25.3.7), as are the mixed number indicators (NC 25.3.8). See the spatial-mstack rules.
+- name: spatial-mstack-fraction
+  tag: mfrac
+  match: "$StackCell and parent::m:msrow and *[1][self::m:mn] and *[2][self::m:mn]"
+  replace:
+  - test:
+      if: "preceding-sibling::*[not(self::m:none)][1][self::m:mn]"
+      then: [t: "⠸⠹┊"]
+      else: [t: "⠹┊"]
+  - x: "*[1]"
+  - t: "┊⠌┊⇤"
+  - x: "*[2]"
+  - test:
+      if: "preceding-sibling::*[not(self::m:none)][1][self::m:mn]"
+      then: [t: "┊⠸⠼"]
+      else: [t: "┊⠼"]
+
 - name: linear-mixed-number
   tag: mrow
   match:
@@ -294,6 +315,8 @@
      - NewRadicalContext: "''"   # empty string -- it needs to be set
      - MatchingWhitespace: "false()"
      - SpatialArray: "false()"   # true inside of a spatially laid out array
+     - SpatialStack: "false()"   # true inside of a spatially laid out mstack (but not inside its cells)
+     - StackCell: "false()"      # true inside of a cell of a spatially laid out mstack
      - RowMatrixStart: "false()" # true inside of the first entry of a row matrix (see the mtd and mn rules)
   replace: [x: "*"]
 
@@ -1172,7 +1195,6 @@
   replace:
      - x: "*[1]" #/ FIX: should prioritize @encoding="MathML-Presentation" and @encoding="application/mathml-presentation+xml"
 
-- include: "../shared_rules.yaml"
 
 - name: default-children
   tag: "*"

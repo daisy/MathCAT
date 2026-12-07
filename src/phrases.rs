@@ -156,10 +156,10 @@ mod tests {
         crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
     }
 
-    /// The languages whose navigation uses the shared navigate.yaml (Rules/Languages/navigate.yaml): the language
+    /// The languages that use the shared rules (Languages/navigate.yaml and Languages/elem-math.yaml): the language
     /// directories (and their regional subdirectories) that have a definitions.yaml but not a navigate.yaml of their own.
     #[cfg(not(feature = "include-zip"))]
-    fn shared_navigation_languages() -> Vec<String> {
+    fn shared_rules_languages() -> Vec<String> {
         let languages_dir = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages");
         let mut languages = vec![];
         for entry in std::fs::read_dir(&languages_dir).unwrap() {
@@ -199,40 +199,49 @@ mod tests {
         }
     }
 
-    /// The words for navigation should all be in definitions.yaml: the shared navigate.yaml has no words in it.
-    /// For each language that uses it, each phrase that navigate.yaml uses should be in that language's definitions.yaml
+    /// The words for navigation and for elementary math should all be in definitions.yaml: the shared navigate.yaml and
+    /// elem-math.yaml have no words in them.
+    /// For each language that uses them, each phrase that they use should be in that language's definitions.yaml
     /// and use the same slots. So should each phrase that English has (a phrase can be used with a computed key).
     #[test]
     #[cfg(not(feature = "include-zip"))]
-    fn navigation_phrases_exist() {
-        let path = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages/navigate.yaml");
-        // read it the way the rules are read: when the rules are zipped, another test may be unzipping them at the same time
-        let contents = crate::shim_filesystem::read_to_string_shim(&path).unwrap();
-        let rules = yaml_rust::YamlLoader::load_from_str(&contents).unwrap();
+    fn shared_rule_phrases_exist() {
+        // the shared files and the fewest phrases each one should have (a check that the phrases are being found)
+        let shared_files = [("Languages/navigate.yaml", 50), ("Languages/elem-math.yaml", 20)];
+        let rules_dir = std::path::Path::new(&crate::abs_rules_dir_path()).to_path_buf();
+        // read them the way the rules are read: when the rules are zipped, another test may be unzipping them at the same time
+        let shared_rules: Vec<(&str, usize, Vec<yaml_rust::Yaml>)> = shared_files.iter()
+            .map(|&(file, min_phrases)| {
+                let contents = crate::shim_filesystem::read_to_string_shim(&rules_dir.join(file)).unwrap();
+                return (file, min_phrases, yaml_rust::YamlLoader::load_from_str(&contents).unwrap());
+            })
+            .collect();
         load_english_definitions();
         let english_phrases = english_phrases();
-        let languages = shared_navigation_languages();
+        let languages = shared_rules_languages();
         assert!(languages.len() > 10, "only found {languages:?}");
         for language in &languages {
             load_definitions(language);
-            let mut n_phrases = 0;
-            visit_pairs(&rules[0], &mut |key, value| {
-                assert!(!["t", "T", "ct", "CT", "tc", "TC", "ot", "OT"].contains(&key),
-                        "'{}: {:?}' in navigate.yaml should be a phrase in definitions.yaml", key, value);
-                if key != "phrase" {
-                    return;
-                }
-                n_phrases += 1;
-                let Some(phrase_key) = value.as_str().or_else(|| value["key"].as_str()) else {
-                    return;     // computed key
-                };
-                let phrase = find_phrase(phrase_key)
-                    .unwrap_or_else(|| panic!("no phrase '{phrase_key}' in {language}/definitions.yaml"));
-                let n_slots = value["slots"].as_vec().map_or(0, |slots| slots.len());
-                let expected = (1..=n_slots).collect::<Vec<usize>>();
-                assert_eq!(expected, slot_numbers(&phrase).unwrap(), "slots for phrase '{}: {}' in {}", phrase_key, phrase, language);
-            });
-            assert!(n_phrases > 50, "only found {n_phrases} phrases");
+            for (file, min_phrases, rules) in &shared_rules {
+                let mut n_phrases = 0;
+                visit_pairs(&rules[0], &mut |key, value| {
+                    assert!(!["t", "T", "ct", "CT", "tc", "TC", "ot", "OT"].contains(&key),
+                            "'{}: {:?}' in {} should be a phrase in definitions.yaml", key, value, file);
+                    if key != "phrase" {
+                        return;
+                    }
+                    n_phrases += 1;
+                    let Some(phrase_key) = value.as_str().or_else(|| value["key"].as_str()) else {
+                        return;     // computed key
+                    };
+                    let phrase = find_phrase(phrase_key)
+                        .unwrap_or_else(|| panic!("no phrase '{phrase_key}' in {language}/definitions.yaml"));
+                    let n_slots = value["slots"].as_vec().map_or(0, |slots| slots.len());
+                    let expected = (1..=n_slots).collect::<Vec<usize>>();
+                    assert_eq!(expected, slot_numbers(&phrase).unwrap(), "slots for phrase '{}: {}' in {}", phrase_key, phrase, language);
+                });
+                assert!(n_phrases > *min_phrases, "only found {n_phrases} phrases in {file}");
+            }
             for (key, english) in &english_phrases {
                 let phrase = definition(PHRASES, key)
                     .unwrap_or_else(|| panic!("no phrase '{key}' in {language}/definitions.yaml"));

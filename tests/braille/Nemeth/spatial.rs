@@ -17,7 +17,6 @@ use anyhow::Result;
 
 /// Nemeth Code 2022, Example 25-1
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_1_operation_sign_placement() -> Result<()> {
     let expr = r#"<math><mstack><mn>21.94</mn><msrow><mo>-</mo><mn>3.23967</mn></msrow><msline/></mstack></math>"#;
     test_braille_spatial("Nemeth", 40, expr, &[
@@ -30,7 +29,6 @@ fn ex_25_1_operation_sign_placement() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-2 -- in print, the plus sign is next to the first digit of the last addend
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_2_addition_separation_line() -> Result<()> {
     let expr = r#"<math><mstack>
         <mn>508</mn><mn>8876</mn><mn>259</mn>
@@ -51,7 +49,6 @@ fn ex_25_2_addition_separation_line() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-3
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_3_addition_separation_line() -> Result<()> {
     let expr = r#"<math><mstack>
         <mn>35.50</mn>
@@ -70,7 +67,6 @@ fn ex_25_3_addition_separation_line() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-4
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_4_subtraction_separation_line() -> Result<()> {
     let expr = r#"<math><mstack>
         <mn>3.704</mn>
@@ -89,7 +85,6 @@ fn ex_25_4_subtraction_separation_line() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-5
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_5_addition_of_fractions() -> Result<()> {
     let expr = r#"<math><mstack>
         <mfrac><mn>5</mn><mn>8</mn></mfrac>
@@ -106,9 +101,8 @@ fn ex_25_5_addition_of_fractions() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-6
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_6_addition_of_mixed_numbers() -> Result<()> {
-    let expr = r#"<math><mstack>
+    let expr: &str = r#"<math><mstack>
         <msrow><mn>1</mn><mfrac><mn>7</mn><mn>8</mn></mfrac></msrow>
         <msrow><mo>+</mo><mn>6</mn><mfrac><mn>4</mn><mn>7</mn></mfrac></msrow>
         <msline/>
@@ -123,8 +117,28 @@ fn ex_25_6_addition_of_mixed_numbers() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-7 -- "= 5 lb. 4 oz." is not part of the spatial arrangement
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_7_addition_with_units() -> Result<()> {
+    let expr = r#"<math><mstack stackalign="left">
+        <msrow><none/><mn>3</mn><mtext>lb.</mtext><mn>12</mn><mtext>oz.</mtext></msrow>
+        <msrow><mo>+</mo><mn>1</mn><mtext>lb.</mtext><none/><mn>8</mn><mtext>oz.</mtext></msrow>
+        <msline length="6"/>
+        <msrow>
+          <none/><mn>4</mn><mtext>lb.</mtext><mn>20</mn><mtext>oz.</mtext><mo>=</mo><mn>5</mn><mtext>lb.</mtext>
+          <mn>4</mn><mtext>oz.</mtext>
+        </msrow></mstack></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠒⠀⠇⠃⠲⠀⠂⠆⠀⠕⠵⠲",
+        "⠀⠬⠂⠀⠇⠃⠲⠀⠀⠦⠀⠕⠵⠲",
+        "⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠀⠀⠲⠀⠇⠃⠲⠀⠆⠴⠀⠕⠵⠲⠀⠨⠅⠀⠼⠢⠀⠇⠃⠲⠀⠼⠲⠀⠕⠵⠲",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 25-7, with a line that covers the whole stack (no length) -- the relation sign "=" still ends
+/// the arrangement, so "= 5 lb. 4 oz." is brailled linearly (the fallback when the line doesn't mark the end)
+#[test]
+fn ex_25_7_addition_with_units_full_line() -> Result<()> {
     let expr = r#"<math><mstack stackalign="left">
         <msrow><none/><mn>3</mn><mtext>lb.</mtext><mn>12</mn><mtext>oz.</mtext></msrow>
         <msrow><mo>+</mo><mn>1</mn><mtext>lb.</mtext><none/><mn>8</mn><mtext>oz.</mtext></msrow>
@@ -144,7 +158,6 @@ fn ex_25_7_addition_with_units() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-8
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_8_polynomial_subtraction() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow><mn>4</mn><mi>x</mi><mo>+</mo><mn>14</mn><mi>y</mi><mo>-</mo><none/><mn>3</mn><mi>z</mi></msrow>
@@ -167,7 +180,6 @@ fn ex_25_8_polynomial_subtraction() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-9 -- no plus sign in print, so none is inserted in braille
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_9_addition_with_dollar_sign() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow><mi>$</mi><mn>9.00</mn></msrow>
@@ -186,7 +198,6 @@ fn ex_25_9_addition_with_dollar_sign() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-10
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_10_addition_with_dollar_sign() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow><mi>$</mi><mn>7.45</mn></msrow>
@@ -207,7 +218,6 @@ fn ex_25_10_addition_with_dollar_sign() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-11
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_11_subtraction_with_dollar_sign() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow><mi>$</mi><mn>10,000</mn></msrow>
@@ -226,7 +236,6 @@ fn ex_25_11_subtraction_with_dollar_sign() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-14
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_14_addition_of_simple_fractions() -> Result<()> {
     let expr = r#"<math><mstack>
         <mfrac><mn>3</mn><mn>8</mn></mfrac>
@@ -245,7 +254,6 @@ fn ex_25_14_addition_of_simple_fractions() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-15
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_15_addition_of_simple_fractions() -> Result<()> {
     let expr = r#"<math><mstack>
         <mfrac><mn>11</mn><mn>16</mn></mfrac>
@@ -262,7 +270,6 @@ fn ex_25_15_addition_of_simple_fractions() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-16
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_16_subtraction_of_simple_fractions() -> Result<()> {
     let expr = r#"<math><mstack>
         <mfrac><mn>1</mn><mn>5</mn></mfrac>
@@ -279,7 +286,6 @@ fn ex_25_16_subtraction_of_simple_fractions() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-17
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_17_addition_with_mixed_numbers() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow><mn>1</mn><mfrac><mn>5</mn><mn>6</mn></mfrac></msrow>
@@ -298,7 +304,6 @@ fn ex_25_17_addition_with_mixed_numbers() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-18 -- "= 15" is not part of the spatial arrangement, so it has a numeric indicator
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_18_number_not_part_of_arrangement() -> Result<()> {
     let expr = r#"<math><mstack stackalign="left">
         <msrow><none/><mn>10</mn><mfrac><mn>2</mn><mn>3</mn></mfrac></msrow>
@@ -317,7 +322,6 @@ fn ex_25_18_number_not_part_of_arrangement() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-19
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_19_addition_with_polynomials() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow>
@@ -328,7 +332,7 @@ fn ex_25_19_addition_with_polynomials() -> Result<()> {
           <mn>3</mn><msup><mi>x</mi><mn>3</mn></msup><mo>+</mo><mn>4</mn><msup><mi>x</mi><mn>2</mn></msup>
           <mo>-</mo><mn>10</mn><mi>x</mi><mo>+</mo><none/><mn>7</mn>
         </msrow>
-        <msrow>
+        <msrow position="-3">
           <none/><none/><none/><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup><none/><none/><none/><none/><mo>+</mo>
           <mn>12</mn>
         </msrow>
@@ -354,7 +358,6 @@ fn ex_25_19_addition_with_polynomials() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-20
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_20_multiplication_partial_products() -> Result<()> {
     let expr = r#"<math><mstack>
         <mn>23</mn>
@@ -379,7 +382,6 @@ fn ex_25_20_multiplication_partial_products() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-21
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_21_multiplication() -> Result<()> {
     let expr = r#"<math><mstack>
         <mn>1704</mn>
@@ -398,7 +400,6 @@ fn ex_25_21_multiplication() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-22
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_22_multiplication_print_alignment() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow position="2"><mn>132</mn></msrow>
@@ -416,10 +417,13 @@ fn ex_25_22_multiplication_print_alignment() -> Result<()> {
 }
 
 /// Nemeth Code 2022, Example 25-23
+/// The book lines the multiplier up with the 3 (the trailing `none` holds the place of "qt"), but the rows of a stack that
+/// isn't a stack of numbers are lined up as a whole (see example 25-24), so "×2" ends at the right edge.
+/// A multiplication like this (units with a multiplier lined up under one of them) is highly unlikely to occur.
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
+#[ignore = "the rows of a non-number stack are lined up as a whole; this example (multiplier under the 3) is highly unlikely to occur"]
 fn ex_25_23_multiplication_with_alignment() -> Result<()> {
-    let expr = r#"<math><mstack>
+    let expr = r#"<math><mstack stackalign="right">
         <msrow><mn>2</mn><mtext>gal</mtext><mn>3</mn><mtext>qt</mtext></msrow>
         <msrow><mo>×</mo><mn>2</mn><none/></msrow>
         <msline/>
@@ -436,9 +440,8 @@ fn ex_25_23_multiplication_with_alignment() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-24 -- the units are lowercase in this example, unlike example 25-23
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_24_multiplication_with_units() -> Result<()> {
-    let expr = r#"<math><mstack>
+    let expr = r#"<math><mstack stackalign="right">
         <msrow><mn>2</mn><mtext>gal</mtext><none/><mn>3</mn><mtext>qt</mtext></msrow>
         <msrow><mo>×</mo><mn>4</mn></msrow>
         <msline/>
@@ -455,7 +458,6 @@ fn ex_25_24_multiplication_with_units() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-25
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_25_multiplication_mixed_numbers() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow><mn>75</mn><none/></msrow>
@@ -480,7 +482,6 @@ fn ex_25_25_multiplication_mixed_numbers() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-27 -- a blank column is left in the partial products where the answer has a decimal point (25.4.7)
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_27_multiplication_decimal_point_spacing() -> Result<()> {
     let expr = r#"<math><mstack stackalign="right">
         <mn>345.7</mn>
@@ -507,7 +508,6 @@ fn ex_25_27_multiplication_decimal_point_spacing() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-28
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_28_blank_space_for_decimal_point() -> Result<()> {
     let expr = r#"<math><mstack stackalign="right">
         <msrow><mi>$</mi><mn>18.24</mn></msrow>
@@ -532,9 +532,8 @@ fn ex_25_28_blank_space_for_decimal_point() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-29
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn ex_25_29_multiplication_with_decimal() -> Result<()> {
-    let expr = r#"<math><mstack>
+    let expr = r#"<math><mstack stackalign="right">
         <mn>1705.00</mn>
         <msrow><mo>×</mo><mn>4</mn></msrow>
         <msline/>

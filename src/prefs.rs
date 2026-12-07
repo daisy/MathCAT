@@ -80,6 +80,7 @@ impl Preferences{
         prefs.insert("BrailleCode".to_string(), Yaml::String("Nemeth".to_string()));
         prefs.insert("BrailleNavHighlight".to_string(), Yaml::String("EndPoints".to_string()));
         prefs.insert("UEB_START_MODE".to_string(), Yaml::String("Grade2".to_string()));
+        prefs.insert("UEB_UseSpatialNumericPassage".to_string(), Yaml::Boolean(true));
         prefs.insert("DecimalSeparators".to_string(), Yaml::String(".".to_string()));
         prefs.insert("BlockSeparators".to_string(), Yaml::String(", \u{00A0}\u{202F}".to_string()));
     
@@ -862,7 +863,7 @@ impl TempRulesDir {
         for subdir in ["Languages/en", "Languages/zz", "Intent", "Braille/Nemeth"] {
             copy_dir_all(&from.join(subdir), &dir.path().join(subdir));
         }
-        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Languages/navigate.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
+        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Languages/navigate.yaml", "Languages/elem-math.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
             std::fs::copy(from.join(file), dir.path().join(file)).unwrap();
         }
         return TempRulesDir { dir };

@@ -54,9 +54,9 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
             // TODO: since GTM 1.7.5(c), a passage can start after a leading word (e.g., "reliability = [matrix]"),
             //   so it doesn't start the braille and is missed here; the entries then get their own grade 1 indicators.
             //   Handle a passage that starts partway through (with line wrapping, step 6).
+            let style = code.map(|code| code.spatial_layout_style(&pref_manager)).unwrap_or_default();
             let is_ueb_passage = braille_code == "UEB" &&
                 ueb_cleanup(pref_manager, crate::spatial_braille::linearize(&braille_string)).starts_with("⠰⠰⠰");
-            let style = code.map(|code| code.spatial_layout_style()).unwrap_or_default();
             let mut cleanup = |raw: String| -> String {
                 let pref_manager = rules.pref_manager.borrow();
                 if is_ueb_passage {
@@ -284,7 +284,7 @@ trait BrailleCode: Sync {
     }
 
     /// How the code lays out spatial braille (see [`crate::spatial_braille`])
-    fn spatial_layout_style(&self) -> crate::spatial_braille::LayoutStyle {
+    fn spatial_layout_style(&self, _pref_manager: &PreferenceManager) -> crate::spatial_braille::LayoutStyle {
         return crate::spatial_braille::LayoutStyle::default();
     }
 }
@@ -323,13 +323,23 @@ impl BrailleCode for Nemeth {
     fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String { nemeth_cleanup(pref_manager, raw_braille) }
     fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_nemeth_chars(node, text_range) }
     fn highlight_first_indicator_len(&self, indicators: &str, first_ch: char) -> usize { i_start_nemeth(indicators, first_ch) }
-    fn spatial_layout_style(&self) -> crate::spatial_braille::LayoutStyle {
+    fn spatial_layout_style(&self, _pref_manager: &PreferenceManager) -> crate::spatial_braille::LayoutStyle {
         return crate::spatial_braille::LayoutStyle {
             // the English-letter indicator is not used with any English letter in an array (NFB Lesson 17.13.4):
             //   'l' is the marker for a letter that doesn't get one
             prepare_entry: |raw| raw.replace('L', "l"),
             // e.g., the baseline indicator in "a;1n\",)" (NC 25.8 examples)
             clean_entries_with_fences: true,
+            stack: crate::spatial_braille::StackStyle {
+                // the numeric indicator is not used in a spatial arrangement (NC 25.3.1, 25.4.1)
+                // the English-letter indicator isn't used for the letters in it either (NC 25-8, 25-19): 'l' is the
+                //   marker for a letter that doesn't get one
+                prepare_cell: |raw| raw.replace(['N', '𝑁'], "").replace('L', "l"),
+                has_digit: |raw| raw.contains(['N', '𝑁']),
+                clean_with_next_cell: true,  // e.g., the baseline indicator after a superscript (NC 25.3.10)
+                line_extends_past: true,     // NC 25.3.4
+                ..Default::default()
+            },
             ..Default::default()
         };
     }
@@ -344,15 +354,50 @@ impl BrailleCode for Ueb {
         // don't count the word or passage mode as part of an indicator
         if braille.starts_with("⠰⠰⠰") { return 9; } else if braille.starts_with("⠰⠰") { return 6; } else { return 0; }
     }
-    fn spatial_layout_style(&self) -> crate::spatial_braille::LayoutStyle {
+    fn spatial_layout_style(&self, pref_manager: &PreferenceManager) -> crate::spatial_braille::LayoutStyle {
+        // GTM 4.1.1: the columns of a calculation don't have numeric indicators in them: either they are aligned in a
+        //   column of their own or a numeric passage is used (BANA 2026 §6 prefers a passage); the arrangement is
+        //   indented in a passage to keep its columns clear of the indicators
+        let use_passage = pref_manager.pref_to_string("UEB_UseSpatialNumericPassage") != "false";
         return crate::spatial_braille::LayoutStyle {
             outdented_sign: Some("⠐⠤"),      // GTM 15.2: minus signs stand out to the left of the column
             space_after_number: true,       // e.g., "7 [matrix]" (APH UEB Math Tutorial, Lesson 7.3)
             // a letter that touches the right fence isn't standing alone (GTM 15.2)
             clean_entries_with_fences: true,
+            decimal_point: ueb_decimal_point,
+            stack: crate::spatial_braille::StackStyle {
+                prepare_cell: |raw| raw.replace('N', ""),
+                has_digit: |raw| raw.contains('N'),
+                line_start: "⠐",             // horizontal line mode (GTM 4.1)
+                line_extends_past: false,
+                number_indicator: if use_passage {None} else {Some("⠼")},
+                numeric_passage: if use_passage {Some(("⠼⠼", "⠼⠄", 2))} else {None},
+                ..Default::default()
+            },
             ..Default::default()
         };
     }
+}
+
+/// Where the decimal point is in the UEB braille of a matrix entry (the number of chars before it): the first one in a
+/// number, otherwise just after the first number (or the end of the entry if there isn't a number).
+fn ueb_decimal_point(braille: &[char]) -> usize {
+    let mut in_number = false;
+    let mut after_number = None;
+    for (i, &ch) in braille.iter().enumerate() {
+        match ch {
+            '⠼' => in_number = true,
+            '⠁' | '⠃' | '⠉' | '⠙' | '⠑' | '⠋' | '⠛' | '⠓' | '⠊' | '⠚' | '⠂' | '⠐' if in_number => after_number = Some(i + 1),
+            '⠲' if in_number => return i,
+            _ => {
+                if after_number.is_some() {
+                    break;
+                }
+                in_number = false;
+            },
+        }
+    }
+    return after_number.unwrap_or(braille.len());
 }
 
 impl BrailleCode for Vietnam {

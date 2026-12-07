@@ -250,6 +250,7 @@ pub fn test_braille_spatial_prefs(code: &str, line_length: usize, test_prefs: Ve
         set_preference("BrailleCode", code).unwrap();
         set_preference("LaTeX_UseShortName", "false").unwrap();
         set_preference("BrailleLineLength", line_length.to_string()).unwrap();
+        set_preference("UEB_UseSpatialNumericPassage", "true").unwrap();   // the default (a previous test might have changed it)
         set_language_for_braille_code(code);
         for &(pref_name, pref_value) in &test_prefs {
             set_preference(pref_name, pref_value).unwrap();

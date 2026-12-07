@@ -23,7 +23,7 @@ use anyhow::Result;
 
 /// ICEB Guidelines for Technical Material 2014, §4.1.1 (first version) -- numeric indicators are used instead of a numeric passage: an alternative style that would need a preference
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
+#[ignore = "question: this source starts the separation line at the numbers; for now, it is under the sign too (CNIB, BANA 6-1)"]
 fn gtm_4_1_1_addition_numeric_indicators() -> Result<()> {
     let expr = r#"<math><mstack><mn>456</mn><msrow><mo>+</mo><mn>34</mn></msrow><msline/><mn>490</mn></mstack></math>"#;
     test_braille_spatial_prefs("UEB", 40, vec![("UEB_UseSpatialNumericPassage", "false")], expr, &[
@@ -419,7 +419,7 @@ fn gtm_1_4_3_continuation_indicator() -> Result<()> {
 
 /// APH UEB Math Tutorial, Lesson 3.2 Spatial Arrangments, Example 1 (https://uebmath.aphtech.org/lesson3.2)
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
+#[ignore = "question: this source starts the separation line at the numbers; for now, it is under the sign too (CNIB, BANA 6-1)"]
 fn aph_3_2_example_1() -> Result<()> {
     let expr = r#"<math><mstack><mn>44</mn><msrow><mo>+</mo><mn>51</mn></msrow><msline/><mn>95</mn></mstack></math>"#;
     test_braille_spatial_prefs("UEB", 40, vec![("UEB_UseSpatialNumericPassage", "false")], expr, &[
@@ -433,7 +433,7 @@ fn aph_3_2_example_1() -> Result<()> {
 
 /// APH UEB Math Tutorial, Lesson 3.2 Spatial Arrangments, Example 2 (https://uebmath.aphtech.org/lesson3.2)
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
+#[ignore = "question: this source starts the separation line at the numbers; for now, it is under the sign too (CNIB, BANA 6-1)"]
 fn aph_3_2_example_2() -> Result<()> {
     let expr = r#"<math><mstack><mn>597</mn><msrow><mo>-</mo><mn>12</mn></msrow><msline/><mn>585</mn></mstack></math>"#;
     test_braille_spatial_prefs("UEB", 40, vec![("UEB_UseSpatialNumericPassage", "false")], expr, &[
@@ -485,7 +485,7 @@ fn aph_3_2_example_4() -> Result<()> {
 
 /// APH UEB Math Tutorial, Lesson 3.2 Spatial Arrangments, Example 5 (https://uebmath.aphtech.org/lesson3.2)
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
+#[ignore = "question: this source starts the separation line at the numbers; for now, it is under the sign too (CNIB, BANA 6-1)"]
 fn aph_3_2_example_5() -> Result<()> {
     let expr = r#"<math><mstack><mn>389</mn><msrow><mo>-</mo><mn>62</mn></msrow><msline/><mn>327</mn></mstack></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
@@ -501,7 +501,7 @@ fn aph_3_2_example_5() -> Result<()> {
 
 /// APH UEB Math Tutorial, Lesson 3.2 Spatial Arrangments, Example 6 (https://uebmath.aphtech.org/lesson3.2)
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
+#[ignore = "question: this source starts the separation line at the numbers; for now, it is under the sign too (CNIB, BANA 6-1)"]
 fn aph_3_2_example_6() -> Result<()> {
     let expr = r#"<math><mstack charspacing="loose">
         <mn>132</mn>
@@ -816,7 +816,6 @@ fn aph_10_7_example_8() -> Result<()> {
 
 /// CNIB UEB Technical (2016), Practice C, question 1 -- numeric indicators are used for each number; the space in the numbers is a numeric space
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn cnib_c1_addition_numeric_indicators() -> Result<()> {
     let expr = r#"<math><mstack>
         <mn>435&#xA0;639</mn>
@@ -833,7 +832,6 @@ fn cnib_c1_addition_numeric_indicators() -> Result<()> {
 
 /// CNIB UEB Technical (2016), Practice C, question 2 -- numeric indicators are used for each number
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn cnib_c2_multiplication_numeric_indicators() -> Result<()> {
     let expr = r#"<math><mstack>
         <mn>904</mn>
@@ -856,7 +854,9 @@ fn cnib_c2_multiplication_numeric_indicators() -> Result<()> {
     return Ok(());
 }
 
-/// CNIB UEB Technical (2016), Practice C, question 3 -- the length and position of the lines follow print
+/// CNIB UEB Technical (2016), Practice C, question 3 -- the length and position of the lines follow print.
+/// Golden changed: in the answer, the problem is placed after the question number ("#c4"); here, without it, the
+/// arrangement is indented two cells inside the numeric passage (as in GTM 4.1.1, BANA 2026 Example 6-1, APH 3.2)
 #[test]
 #[ignore = "step 4: long division (lefttop)"]
 fn cnib_c3_long_division_numeric_passage() -> Result<()> {
@@ -870,68 +870,72 @@ fn cnib_c3_long_division_numeric_passage() -> Result<()> {
       </mlongdiv></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
         "⠼⠼",
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠑⠑",
-        "⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒⠒",
-        "⠀⠀⠀⠀⠃⠀⠸⠀⠁⠁⠚",
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠁⠚",
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠐⠒⠒",
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠚",
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠚",
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠒",
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠚",
+        "⠀⠀⠀⠀⠀⠀⠀⠑⠑",
+        "⠀⠀⠀⠀⠐⠒⠒⠒⠒",
+        "⠀⠀⠃⠀⠸⠀⠁⠁⠚",
+        "⠀⠀⠀⠀⠀⠀⠁⠚",
+        "⠀⠀⠀⠀⠀⠀⠐⠒⠒",
+        "⠀⠀⠀⠀⠀⠀⠀⠁⠚",
+        "⠀⠀⠀⠀⠀⠀⠀⠁⠚",
+        "⠀⠀⠀⠀⠀⠀⠀⠐⠒",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠚",
         "⠼⠄",
     ])?;
     return Ok(());
 }
 
-/// CNIB UEB Technical (2016), Practice C, question 4 -- questions 4-7 share one numeric passage in the answer; here each has its own
+/// CNIB UEB Technical (2016), Practice C, question 4 -- in the answer, questions 4-7 are side by side in one numeric passage,
+/// each after its question number ("#d4" etc.); here each has its own passage. Golden changed: the arrangement is indented
+/// two cells inside the passage (as in GTM 4.1.1, BANA 2026 Example 6-1, APH 3.2), not placed after a question number
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn cnib_c4_addition_numeric_passage() -> Result<()> {
     let expr = r#"<math><mstack><mn>23</mn><msrow><mo>+</mo><mn>15</mn></msrow><msline/></mstack></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
         "⠼⠼",
-        "⠀⠀⠃⠉",
-        "⠐⠖⠁⠑",
-        "⠐⠒⠒⠒",
+        "⠀⠀⠀⠀⠃⠉",
+        "⠀⠀⠐⠖⠁⠑",
+        "⠀⠀⠐⠒⠒⠒",
         "⠼⠄",
     ])?;
     return Ok(());
 }
 
-/// CNIB UEB Technical (2016), Practice C, question 5 -- questions 4-7 share one numeric passage in the answer; here each has its own
+/// CNIB UEB Technical (2016), Practice C, question 5 -- in the answer, questions 4-7 are side by side in one numeric passage,
+/// each after its question number ("#d4" etc.); here each has its own passage. Golden changed: the arrangement is indented
+/// two cells inside the passage (as in GTM 4.1.1, BANA 2026 Example 6-1, APH 3.2), not placed after a question number
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn cnib_c5_decimal_subtraction_numeric_passage() -> Result<()> {
     let expr = r#"<math><mstack><mn>12.2</mn><msrow><mo>-</mo><mn>11.7</mn></msrow><msline/></mstack></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
         "⠼⠼",
-        "⠀⠀⠁⠃⠲⠃",
-        "⠐⠤⠁⠁⠲⠛",
-        "⠐⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠁⠃⠲⠃",
+        "⠀⠀⠐⠤⠁⠁⠲⠛",
+        "⠀⠀⠐⠒⠒⠒⠒⠒",
         "⠼⠄",
     ])?;
     return Ok(());
 }
 
-/// CNIB UEB Technical (2016), Practice C, question 6 -- questions 4-7 share one numeric passage in the answer; here each has its own
+/// CNIB UEB Technical (2016), Practice C, question 6 -- in the answer, questions 4-7 are side by side in one numeric passage,
+/// each after its question number ("#d4" etc.); here each has its own passage. Golden changed: the arrangement is indented
+/// two cells inside the passage (as in GTM 4.1.1, BANA 2026 Example 6-1, APH 3.2), not placed after a question number
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn cnib_c6_decimal_addition_numeric_passage() -> Result<()> {
     let expr = r#"<math><mstack><mn>93.94</mn><msrow><mo>+</mo><mn>3.83</mn></msrow><msline/></mstack></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
         "⠼⠼",
-        "⠀⠀⠊⠉⠲⠊⠙",
-        "⠐⠖⠀⠉⠲⠓⠉",
-        "⠐⠒⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠊⠉⠲⠊⠙",
+        "⠀⠀⠐⠖⠀⠉⠲⠓⠉",
+        "⠀⠀⠐⠒⠒⠒⠒⠒⠒",
         "⠼⠄",
     ])?;
     return Ok(());
 }
 
-/// CNIB UEB Technical (2016), Practice C, question 7 -- questions 4-7 share one numeric passage in the answer; here each has its own
+/// CNIB UEB Technical (2016), Practice C, question 7 -- in the answer, questions 4-7 are side by side in one numeric passage,
+/// each after its question number ("#d4" etc.); here each has its own passage. Golden changed: the arrangement is indented
+/// two cells inside the passage (as in GTM 4.1.1, BANA 2026 Example 6-1, APH 3.2), not placed after a question number
 #[test]
-#[ignore = "step 2: spatial mstack (+, -, ×)"]
 fn cnib_c7_money_subtraction_numeric_passage() -> Result<()> {
     let expr = r#"<math><mstack>
         <msrow><mi>$</mi><mn>4.99</mn></msrow>
@@ -940,9 +944,9 @@ fn cnib_c7_money_subtraction_numeric_passage() -> Result<()> {
       </mstack></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
         "⠼⠼",
-        "⠈⠎⠙⠲⠊⠊",
-        "⠐⠤⠁⠲⠚⠃",
-        "⠐⠒⠒⠒⠒⠒",
+        "⠀⠀⠈⠎⠙⠲⠊⠊",
+        "⠀⠀⠐⠤⠁⠲⠚⠃",
+        "⠀⠀⠐⠒⠒⠒⠒⠒",
         "⠼⠄",
     ])?;
     return Ok(());

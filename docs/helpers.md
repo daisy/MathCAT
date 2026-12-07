@@ -230,13 +230,14 @@ Most of your work will be in YAML rule files. If you're translating to Portugues
 
 * `ClearSpeak_Rules.yaml`
 * `definitions.yaml`
-* `navigate.yaml`
 * `overview.yaml` (optional)
 * `SimpleSpeak_Rules.yaml`
 * `unicode.yaml`
 * `unicode-full.yaml` (semi-optional)
 
 The subfolder `MathCAT\Rules\Languages\pt\SharedRules` contains shorter rules that are the building blocks that the rules in both `ClearSpeak_Rules.yaml` and `SimpleSpeak_Rules.yaml` are made from. All of these need translating as well.
+
+The rules for navigation (`MathCAT\Rules\Languages\navigate.yaml`) and for elementary math such as long division (`MathCAT\Rules\Languages\elem-math.yaml`) are shared by all languages, so there are no words in them. Their words are in the `Phrases` section of `definitions.yaml` (and the place-value names in `ColumnsPlace`): translate them there.
 
 ### Where to start
 

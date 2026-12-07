@@ -100,3 +100,89 @@ fn ueb_entries_follow_columnalign() -> Result<()> {
     ])?;
     return Ok(());
 }
+
+#[test]
+fn ueb_entries_aligned_on_decimal_point() -> Result<()> {
+    // Purpose: columnalign="decimalpoint" (not a valid value, but clearly what the author wants) lines up the decimal points
+    // of the numbers in the column; a whole number has an implied decimal point after it; a minus sign stays in front.
+    let expr = "<math><mrow><mo>(</mo><mtable columnalign='decimalpoint'>
+        <mtr><mtd><mn>12.5</mn></mtd></mtr>
+        <mtr><mtd><mn>3.25</mn></mtd></mtr>
+        <mtr><mtd><mo>-</mo><mn>100</mn></mtd></mtr>
+      </mtable><mo>)</mo></mrow></math>";
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠠⠐⠣⠀⠀⠀⠼⠁⠃⠲⠑⠀⠠⠐⠜",
+        "⠠⠐⠣⠀⠀⠀⠀⠼⠉⠲⠃⠑⠠⠐⠜",
+        "⠠⠐⠣⠐⠤⠼⠁⠚⠚⠀⠀⠀⠠⠐⠜",
+    ])?;
+    return Ok(());
+}
+
+#[test]
+fn mstack_is_spatial_with_linear_line_length() -> Result<()> {
+    // Purpose: an mstack has no linear form, so it is laid out spatially even when BrailleLineLength is 0.
+    let expr = "<math><mstack><mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline/><mn>15</mn></mstack></math>";
+    test_braille_spatial("Nemeth", 0, expr, &[
+        "⠀⠀⠂⠆",
+        "⠀⠬⠀⠒",
+        "⠒⠒⠒⠒⠒",
+        "⠀⠀⠂⠢",
+    ])?;
+    return Ok(());
+}
+
+#[test]
+fn nested_mstack_is_not_supported() -> Result<()> {
+    // Purpose: an mstack inside other notation (here, a fraction) isn't laid out spatially (yet), so the
+    // "not supported" message is used.
+    let expr = "<math><mfrac><mstack><mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline/></mstack><mn>2</mn></mfrac></math>";
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠷⠠⠑⠇⠑⠰⠞⠜⠽⠀⠍⠁⠹⠀⠢⠉⠨⠞⠻⠫⠀⠃⠥⠞⠀⠝⠕⠞⠀⠎⠥⠏⠏⠕⠗⠞⠫⠨⠌⠼⠃⠾",
+    ])?;
+    return Ok(());
+}
+
+#[test]
+fn ueb_mstack_numeric_indicator_columns() -> Result<()> {
+    // Purpose: with a numeric indicator for each number (no numeric passage), the indicators are lined up in a column left
+    // of the numbers, and the sign is left of that column (GTM 4.1.1); the line is under the sign too (for now -- see
+    // layout_stack).
+    let expr = "<math><mstack><mn>456</mn><msrow><mo>+</mo><mn>34</mn></msrow><msline/><mn>490</mn></mstack></math>";
+    test_braille_spatial_prefs("UEB", 40, vec![("UEB_UseSpatialNumericPassage", "false")], expr, &[
+        "⠀⠀⠼⠙⠑⠋",
+        "⠐⠖⠼⠀⠉⠙",
+        "⠐⠒⠒⠒⠒⠒",
+        "⠀⠀⠼⠙⠊⠚",
+    ])?;
+    return Ok(());
+}
+
+#[test]
+fn ueb_mstack_numeric_passage() -> Result<()> {
+    // Purpose: by default (UseSpatialNumericPassage), the numeric passage indicator and terminator are on lines of their
+    // own and the arrangement is indented two cells (GTM 4.1.1, BANA 2026 Example 6-1).
+    let expr = "<math><mstack><mn>456</mn><msrow><mo>+</mo><mn>34</mn></msrow><msline/><mn>490</mn></mstack></math>";
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠼",
+        "⠀⠀⠀⠀⠙⠑⠋",
+        "⠀⠀⠐⠖⠀⠉⠙",
+        "⠀⠀⠐⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠙⠊⠚",
+        "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+#[test]
+fn mstack_line_with_position_but_no_length() -> Result<()> {
+    // Purpose: a line without a length covers the whole stack, even if it has a position, so the answer's last digit is
+    // still part of the arrangement (it isn't moved after the row as if it were outside the line).
+    let expr = "<math><mstack><mn>12</mn><msrow><mo>+</mo><mn>3</mn></msrow><msline position='1'/><mn>15</mn></mstack></math>";
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠂⠆",
+        "⠀⠬⠀⠒",
+        "⠒⠒⠒⠒⠒",
+        "⠀⠀⠂⠢",
+    ])?;
+    return Ok(());
+}

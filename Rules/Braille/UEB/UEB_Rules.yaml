@@ -37,6 +37,10 @@
    replace: 
    - x: "@data-unicode"
 
+# The shared rules include elementary math (mstack), which must come before the rules for its cells (mn, mo, ...)
+-
+   include: "../shared_rules.yaml"
+
 -
    name: default
    tag: msqrt
@@ -189,11 +193,14 @@
       then: [t: "│"]
   - test:
       # GTM 15.4 says the layout "can follow the print": until there is better guidance, follow the MathML alignment
-      # (the 'columnalign' attrs, which default to centered). ⇤, ⇹, and ⇥ mark the alignment of the entry in its column.
+      # (the 'columnalign' attrs, which default to centered). ⇤, ⇹, ⇥, and ⇸ (decimal point) mark the alignment of the
+      # entry in its column.
     - if: "ColumnAlign(.) = 'left'"
       then: [t: "⇤"]
     - else_if: "ColumnAlign(.) = 'right'"
       then: [t: "⇥"]
+    - else_if: "ColumnAlign(.) = 'decimalpoint'"
+      then: [t: "⇸"]
     - else: [t: "⇹"]
   - test:
       if: "*[not(@data-empty-in-2D)]"
@@ -305,6 +312,8 @@
   - NewScriptContext: "''"    # empty string -- it needs to be set
   - MatchingWhitespace: "false()"
   - SpatialArray: "false()"   # true inside of a spatially laid out array
+  - SpatialStack: "false()"   # true inside of a spatially laid out mstack (but not inside its cells)
+  - StackCell: "false()"      # true inside of a cell of a spatially laid out mstack
   replace: [x: "*"]
 
 -
@@ -796,8 +805,6 @@
    replace: 
       - x: "*[1]"             #/ FIX: should prioritize @encoding="MathML-Presentation" and @encoding="application/mathml-presentation+xml"
 
--
-   include: "../shared_rules.yaml"
 
 -
    name: default-children

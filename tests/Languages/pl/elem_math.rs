@@ -91,6 +91,15 @@ fn line_shifted_5() -> Result<()> {
     return Ok(());
 }
 
+/// A line shifted by one digit uses the "one" form of the word for digit ("LineShiftedLeft:one").
+#[test]
+fn line_shifted_1() -> Result<()> {
+    test("pl", "ClearSpeak", "<math><mstack><mn>123</mn><msline position='1'/><mn>45</mn></mstack></math>",
+         // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
+         "wiersze liczb 123, kreska przesunięta w lewo o 1 cyfrę, 45; koniec liczb")?;
+    return Ok(());
+}
+
 /// Moving by cells in an addition problem says the row and the column of what is moved to. The line is said as 'equals'.
 #[test]
 fn navigate_addition() -> Result<()> {
