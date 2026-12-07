@@ -2004,6 +2004,17 @@ fn menclose_strikes() -> Result<()> {
     return Ok(());
 }
 
+/// Both diagonals together draw a cross. The rule spelled the letter x for it, as English
+/// does ("x cross out"), so a crossed-out x was "x, 取り消し線, 囲み x 囲み終了". The mark is a
+/// バツじるし; じるし is in kana because Open JTalk reads バツ印 as バツシルシ.
+#[test]
+fn menclose_crossed_out_both_ways() -> Result<()> {
+    let expr = "<math><menclose notation='updiagonalstrike downdiagonalstrike'><mi>x</mi></menclose></math>";
+    test("ja", "ClearSpeak", expr, "バツじるし, 取り消し線, 囲み x 囲み終了")?;
+    test("ja", "SimpleSpeak", expr, "バツじるし, 取り消し線, 囲み x")?;
+    return Ok(());
+}
+
 /// The shapes and the long division mark were transliterations of the English.
 #[test]
 fn menclose_shapes_and_long_division() -> Result<()> {
