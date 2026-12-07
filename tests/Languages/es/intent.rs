@@ -142,3 +142,14 @@ fn intent_prob_x() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn decimal_part_with_leading_zeros() -> Result<()> {
+    // "01" is not "1": the zeros of a decimal part are read (0,01 -> «0 coma 01»)
+    test("es", "SimpleSpeak", "<math><mn>01</mn></math>", "01")?;
+    let expr = "<math><mrow intent='0:number:prefix($next)'><mn>0</mn><mrow arg='next'><mrow intent='_coma:prefix($dp)'><mi mathvariant='normal'>,</mi><mrow arg='dp'><mi intent=':silent' mathvariant='normal'>\u{2063}</mi><mn intent='01:number'>01</mn></mrow></mrow></mrow></mrow></math>";
+    test("es", "SimpleSpeak", expr, "0 coma 01")?;
+    // 1 before a unit is still «un»
+    test("es", "SimpleSpeak", "<math><mn>1</mn><mi intent=':unit'>m</mi></math>", "un metro")?;
+    return Ok(());
+}
