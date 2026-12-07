@@ -2493,20 +2493,15 @@ impl CanonicalizeContext {
 				return None;
 			}
 
-			// skip whitespace between "arc" and the trig name (e.g., "arc\,cos")
-			let mut whitespace = Vec::new();
-			let mut following_sibling = None;
-			for child in leaf.following_siblings() {
-				let child = as_element(child);
-				let child_name = name(child);
-				if child_name == "mspace" || (child_name == "mtext" && as_text(child).trim().is_empty()) {
-					whitespace.push(child);
-				} else {
-					following_sibling = Some(child);
-					break;
-				}
+			// allow one space between "arc" and the trig name (e.g., "arc\,cos")
+			let following_siblings = leaf.following_siblings();
+			let mut following_sibling = as_element(*following_siblings.first()?);
+			let mut whitespace = None;
+			if name(following_sibling) == "mspace" ||
+			   (name(following_sibling) == "mtext" && as_text(following_sibling).trim().is_empty()) {
+				whitespace = Some(following_sibling);
+				following_sibling = as_element(*following_siblings.get(1)?);
 			}
-			let following_sibling = following_sibling?;
 			let following_sibling_name = name(following_sibling);
 			if !(following_sibling_name == "mi" || following_sibling_name == "mo" || following_sibling_name == "mtext") {
 				return None;
@@ -2519,7 +2514,9 @@ impl CanonicalizeContext {
 					let new_text = "arc".to_string() + as_str!(following_text);
 					set_mathml_name(leaf, "mi");
 					leaf.set_text(&new_text);
-					whitespace.iter().for_each(|ws| ws.remove_from_parent());
+					if let Some(ws) = whitespace {
+						ws.remove_from_parent();
+					}
 					following_sibling.remove_from_parent();
 					return Some(leaf);
 				}
