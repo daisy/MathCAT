@@ -122,6 +122,25 @@ fn ferric_chloride_aq() -> Result<()> {
   }
 
 #[test]
+fn ferric_chloride_ac() -> Result<()> {
+  // "(ac)" is the Spanish/Portuguese abbreviation for "aqueous" (#971)
+  let expr = "<math><mrow>
+        <mi>Fe</mi>
+        <msub><mi>Cl</mi><mn>3</mn></msub>
+        <mrow><mo>(</mo><mrow><mi>ac</mi></mrow><mo>)</mo></mrow>
+    </mrow></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "cap f e, cap c l, 3 aqueous")?;
+  return Ok(());
+}
+
+#[test]
+fn hydrochloric_acid_split_ac() -> Result<()> {
+  let expr = "<math><mi>H</mi><mi>Cl</mi><mo>(</mo><mi>a</mi><mi>c</mi><mo>)</mo></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "cap h, cap c l, aqueous")?;
+  return Ok(());
+}
+
+#[test]
 fn ethylene_with_colon_bond() -> Result<()> {
   let expr = "<math><mrow>
           <msub><mi>H</mi><mn>2</mn></msub><mi>C</mi>
