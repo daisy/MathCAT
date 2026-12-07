@@ -5,6 +5,7 @@ mod common;
 
 mod Languages {
     mod intent;
+    mod ar;
     mod zh;
     mod en;
     mod hu;
