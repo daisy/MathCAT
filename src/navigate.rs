@@ -3036,6 +3036,16 @@ mod tests {
         return Ok(());
     }
 
+    /// A blank cell written as an mtext (not a none) says its column once: the speech for a blank includes its column,
+    /// so reading the current entry must not add the column again.
+    #[test]
+    fn elem_math_read_mtext_blank_cell() -> Result<()> {
+        let mathml_str = "<math id='m'><mstack id='s'><mn id='a'>123</mn>                <msrow id='r'><mo id='op'>+</mo><mn id='b1'>4</mn><mtext id='bl'>&#xA0;</mtext><mn id='b2'>6</mn></msrow>                <msline id='l'/><mn id='c'>523</mn></mstack></math>";
+        let speech = elem_math_speech(mathml_str, "Enhanced", "bl", 0, "ReadCellCurrent", "bl")?;
+        assert_eq!(1, speech.matches("column").count(), "the column should be said once, got: {speech}");
+        return Ok(());
+    }
+
     /// When the columns aren't place values (here, right-aligned numbers whose decimal points don't line up), a column is
     /// spoken by its number, counting from the left like a table, instead of by its place-value name.
     #[test]
