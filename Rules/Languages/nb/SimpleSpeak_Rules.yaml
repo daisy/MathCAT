@@ -66,6 +66,9 @@
       then: [pause: short]
       else: [pause: short, T: "slutt rot", pause: short]      # phrase(start the fifth root of x 'end of root')
 
+# Calculus rules come first: the Leibniz derivative rules match fractions and must be tried before the fraction rules below.
+- include: "SharedRules/calculus.yaml"
+
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 # Note: if the bounds change for what is a common fraction, change them in general.yaml for units
@@ -342,7 +345,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

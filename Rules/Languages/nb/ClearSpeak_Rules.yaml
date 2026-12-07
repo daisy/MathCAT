@@ -113,6 +113,9 @@
           else: [T: "pluss"]      # phrase(7 is a 'positive' number)
   - x: "*[1]"
 
+# Calculus rules come first: the Leibniz derivative rules match fractions and must be tried before the fraction rules below.
+- include: "SharedRules/calculus.yaml"
+
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
     
@@ -820,7 +823,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

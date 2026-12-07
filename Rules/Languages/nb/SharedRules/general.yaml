@@ -16,6 +16,21 @@
   replace:
   - T: ""
 
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", T: "blank"]
+
+# Preserve operands while suppressing the default-silent operator, including a bare operator leaf.
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [T: ""]
+
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
 - name: pos-neg-number-sets   # audit-ignore
   tag: number-sets
@@ -215,14 +230,28 @@
   - pause: short
   - x: "*[2]"
   
-#NORWEGIAN: Added this rule from English.
+# W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  # number of digits in the repeated part (separators and spaces are not counted)
+  - RepeatLength: "string-length(translate(string(*[last()]), '., \u00A0\u202F', ''))"
   replace:
-  - x: "*[1]"
-  - T: "med repeterende siffer"      # phrase('with repeating digits')
-  - SPELL: "*[2]"
+  - test:
+    - if: "count(*)=2"
+      then: [x: "*[1]", T: "med repeterende siffer"]
+    # An explicitly annotated overbar can leave the decimal prefix in the surrounding row.
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "med repeterende siffer"]
+      else:
+      - test:
+          if: "$RepeatLength > 1"
+          then: [t: "repeterende desimaler"]
+          else: [T: "repeterende desimal"]
+  - spell: "*[last()]"
 
 - name: msubsup-skip-super    # audit-ignore
   # handles single, double, etc., prime
