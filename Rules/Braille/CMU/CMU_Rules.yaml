@@ -24,7 +24,8 @@
   tag: "!*"
   match:
   - "not(self::m:math) and not($MatchingWhitespace) and not(@data-previous-space-width >= 0.25) and"
-  - "(@class='MathML-unit' or contains(@intent, ':unit') or BaseNode(.)[@class='MathML-unit' or contains(@intent, ':unit')]) and"
+  - "(@class='MathML-unit' or contains(@intent, ':unit') or BaseNode(.)[@class='MathML-unit' or contains(@intent, ':unit')] or"
+  - " ((self::m:mrow or self::m:mfrac) and descendant::*[not(*)][1][@class='MathML-unit' or contains(@intent, ':unit')])) and"   # compound unit: kg·m/s, km/h
   - "not(BaseNode(.)[.='°' or .='′' or .='″' or"
   - "                (string-length(.)=1 and contains('$¢£¤¥€₡₤₦₩₪₫₭₱₲₴₵₸₹₺₼₽₿', .))]) and"   # currency has no blank (appendix 2.3)
   - "preceding-sibling::*[1][.='\u2062'] and preceding-sibling::*[2][self::m:mn]"

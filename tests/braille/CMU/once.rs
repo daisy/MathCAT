@@ -1881,6 +1881,11 @@ fn units_appendix_1_1_no_print_space() -> Result<()> {
     test_braille("CMU", expr, "⠼⠊⠚⠴")?;
     let expr = "<math><mn>500</mn><mo>€</mo></math>";
     test_braille("CMU", expr, "⠼⠑⠚⠚⠸⠑")?;
+    // a compound unit (kg/s, km/h) also gets the blank after the amount
+    let expr = "<math><mn>5</mn><mi intent=':unit'>kg</mi><mo>/</mo><mi mathvariant='normal' intent=':unit'>s</mi></math>";
+    test_braille("CMU", expr, "⠼⠑⠀⠅⠛⠲⠎")?;
+    let expr = "<math><mn>3</mn><mi intent=':unit'>km</mi><mo>/</mo><mi mathvariant='normal' intent=':unit'>h</mi></math>";
+    test_braille("CMU", expr, "⠼⠉⠀⠅⠍⠲⠓")?;
     return Ok(());
 }
 
