@@ -7264,8 +7264,8 @@ mod canonicalize_tests {
         let row = as_element(as_element(mathml.children()[0]).children()[0]);
         let cells: Vec<Element> = row.children().iter().map(|&cell| as_element(cell)).collect();
         assert_eq!(name(cells[3]), "none");
-        assert_eq!(cells[3].attribute_value("data-separator"), Some("true"));
-        assert_eq!(cells[6].attribute_value("data-number"), Some("435639"));
+        assert_eq!(cells[3].attribute_value("data-separator").as_deref(), Some("true"));
+        assert_eq!(cells[6].attribute_value("data-number").as_deref(), Some("435639"));
     }
 
     /// A row without digits isn't padded (and the grid isn't padded out to it on the left). It gets the `position` that puts it in the
