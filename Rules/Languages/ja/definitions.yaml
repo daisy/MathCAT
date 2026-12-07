@@ -121,9 +121,11 @@
 
 
     ### Calculus
-    # "definite-integral":"function=integral over || function=integral from; to", # Property ???
-    # "derivative":"function=the derivative; with respect to", # Property ???
-    # "partial-derivative":"function=partial", ## Note, included with infix, but separately under calculus tab has ??? for functionality
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (definite-integral-intent, derivative-intent).
+    # "definite-integral":"function=integral over || function=integral from; to",
+    # "derivative":"function=the derivative; with respect to",
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (partial-derivative); the prefix entry below covers a leaf.
+    # "partial-derivative":"function=partial",
 
     "limit": "prefix=極限|極限",
     "tends-to":"infix=近づく",
@@ -251,7 +253,8 @@
     ### Grouping
     "annotation":"infix=; である;",              # NOTE: Follows the same order as indexed-by, in site listed as function. Should it be infix?
     "braced-group":"function=グループ化された; グループ化された端",  # NOTE: not tested, site is missing "of" keyword function introduces
-    #"repeating-decimal":"function=repeating decimal", # NOTE: BREAKS TEST. Check again. Site is missing "of" keyword function introduces.
+    # Speech rules defined elsewhere: SharedRules/general.yaml (repeating-decimal).
+    # "repeating-decimal":"function=repeating decimal",
 
 
     ### Other
@@ -269,7 +272,7 @@
     "measured-angle": "prefix=測定角",
     "not": "prefix=ノット",
     "number-of": "prefix=個数",
-    "partial-derivative": "prefix=偏微分",
+    "partial-derivative": "prefix=偏微分",   # a partial-derivative leaf has no rule in calculus.yaml
     "right-angle": "prefix=直角",
     "square-root-of": "prefix=平方根 オブ",
     "there-does-not-exist": "prefix=存在しない",
