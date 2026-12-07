@@ -2128,6 +2128,18 @@ fn the_vertical_line_names_the_condition() -> Result<()> {
     return Ok(());
 }
 
+/// The fullwidth vertical line ｜ (U+FF5C) is a separate entry in unicode-full.yaml, and it
+/// said ギブン for "given" while the ASCII | says 条件は. Both now say 条件は.
+#[test]
+fn the_fullwidth_vertical_line_names_the_condition() -> Result<()> {
+    let expr = "<math><mn>1</mn><mo>&#xFF5C;</mo><mn>2</mn></math>";
+    test_ClearSpeak("ja", "ClearSpeak_VerticalLine", "Given", expr, "1 条件は 2")?;
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>&#xFF5C;</mo><mi>B</mi><mo>)</mo></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ p; 丸カッコ, おおもじ エー, 条件は おおもじ b; 丸カッコ閉じ")?;
+    test("ja", "SimpleSpeak", expr, "おおもじ p; 丸カッコ, おおもじ エー, 条件は おおもじ b; 丸カッコ閉じ")?;
+    return Ok(());
+}
+
 /// ラベルを使って is "using a label", which says the row does something with a
 /// label. The label is simply what the row is called.
 #[test]
