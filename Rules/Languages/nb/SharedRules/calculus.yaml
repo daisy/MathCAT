@@ -30,7 +30,7 @@
       then: [x: "ToOrdinal(*[3])", T: "deriverte av"]
       else: [T: "deriverte av grad", x: "*[3]", T: "av"]
   - x: "*[1]"
-  - t: "med hensyn på"
+  - T: "med hensyn på"
   - x: "*[2]"
 
 # Leibniz derivative of order 2 or more: d^k y / d x^k, with d or ⅆ as the differential.
@@ -67,7 +67,7 @@
       - x: "*[1]/*[last()]"
       - pause: short
       - T: "over"
-      - t: "d"
+      - T: "d"
       - x: "*[2]/*[last()]/*[1]"
       - test:
         - if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
@@ -126,7 +126,7 @@
       - T: "med hensyn på"
       - x: "*[1]/*[2]/*[last()]/*[1]"
       else:
-      - t: "d"
+      - T: "d"
       - test:
         - if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
           then: [T: "i", x: "ToOrdinal(*[1]/*[1]/*[2])"]
@@ -276,7 +276,7 @@
           then: [T: "i", x: "ToOrdinal(*[last()])"]
         - else: [T: "i", x: "*[last()]"]
 
-
+# Kept this rule, since it should be spoken "laplas av" in all verbosity forms.
 - name: laplacian
   tag: laplacian
   match: "count(*) <= 1"   # can be on ∇^2 or on enclosing mrow
@@ -291,32 +291,7 @@
           then: [pause: short]
       - x: "*[1]"
 
-- name: divergence      # audit-ignore
-  tag: divergence
-  match: "count(*) = 1"
-  replace:
-  - test:
-      if: "$Verbosity !='Terse'"
-      then: [T: "divergensen til"]      # phrase('divergence' from the mean)
-      else: [T: "div"]      # phrase('divergence' from the mean)
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
-
-- name: curl        # audit-ignore
-  tag: curl
-  match: "count(*) = 1"
-  replace:
-  - test: 
-      if: "$Verbosity !='Terse'"
-      then: [T: "curlen til"]
-      else: [T: "curl"]
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
-
+# Kept this rule, since it should be spoken "gradienten til" in all verbosity forms.
 - name: gradient        # audit-ignore
   tag: gradient
   match: "count(*) = 1"
@@ -326,4 +301,3 @@
       if: "not(IsNode(*[1], 'leaf'))"
       then: [pause: short]
   - x: "*[1]"
-

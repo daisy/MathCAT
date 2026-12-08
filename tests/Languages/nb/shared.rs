@@ -630,6 +630,39 @@ fn gradient() -> Result<()> {
 }
 
 #[test]
+fn laplace_no_children() -> Result<()> {
+  let expr = "<math>
+    <msup>
+      <mo>&#x2207;</mo>
+      <mn>2</mn>
+    </msup>
+  </math>";          
+  // may want to change this for another language
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "laplas")?;
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "laplas")?;
+  return Ok(());
+
+}
+
+#[test]
+fn laplace_children() -> Result<()> {
+  let expr = "<math>
+    <mrow>
+      <msup>
+        <mo>&#x2207;</mo>
+        <mn>2</mn>
+      </msup>
+      <mi>f</mi>
+    </mrow>
+  </math>";          
+  // may want to change this for another language
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "laplas av f")?;
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "laplas av f")?;
+  return Ok(());
+
+}
+
+#[test]
 fn literal_speak_perpendicular() -> Result<()> {
   let expr = r#"<math data-latex='\vec{A} \perp \vec{B}' display='block'>
   <mrow data-changed='added'>
