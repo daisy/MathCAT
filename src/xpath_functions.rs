@@ -4,7 +4,7 @@
 //! The variables defined are all the preferences and also variables set in speech rules via the `variables` keyword.
 //! The function defined here are:
 //! * `IsNode(node, kind)`:  returns true if the node matches the "kind".
-//!   Valid values are "leaf", "2D", "simple", "common_fraction", "trig_name".
+//!   Valid values are "leaf", "2D", "simple", "common_fraction", "trig_name", "silent" (says nothing: see `IsNode::is_silent`).
 //! * `ToOrdinal(number, fractional, plural)`: converts the number to an ordinal (e.g, third)
 //!   * `number` -- the number to translate, as a node or a numeric expression such as `sum(...)`
 //!   * `fractional` -- true if this is a fractional ordinal (e.g, "half")
@@ -277,6 +277,31 @@ impl IsNode {
     pub fn is_modified(elem: Element) -> bool {
         return MATHML_MODIFIED_NODES.contains(as_str!(elem.attribute_value(MATHML_FROM_NAME_ATTR).unwrap_or(name(elem))));
     }
+
+    /// True if the element says nothing when it is navigated to: an invisible operator (U+2061-U+2064), a leaf that is
+    /// ':silent' or that is a silent literal (its name starts with '_', e.g., intent="_-"), or an mrow made of only those.
+    /// Note: in Enhanced mode, invisible times and invisible plus are spoken when moved to (see move-next-invisible).
+    pub fn is_silent(elem: Element) -> bool {
+        let children = elem.children();
+        if children.is_empty() || (children.len() == 1 && children[0].text().is_some()) {
+            return IsNode::is_invisible_operator(elem) ||
+                   name(elem).starts_with('_') ||
+                   elem.attribute_value(crate::infer_intent::INTENT_PROPERTY).is_some_and(|properties| properties.contains(":silent:"));
+        }
+        if name(elem) != "mrow" {
+            return false;
+        }
+        return children.iter().all(|child| child.element().is_none_or(IsNode::is_silent));    // not an element: whitespace
+    }
+
+    /// True if the element is an `mo` with only invisible operators (U+2061-U+2064) in it
+    fn is_invisible_operator(elem: Element) -> bool {
+        if name(elem) != "mo" {
+            return false;
+        }
+        let text = elem.children().iter().filter_map(|child| child.text()).map(|text| text.text()).collect::<String>();
+        return !text.is_empty() && text.chars().all(|ch| ('\u{2061}'..='\u{2064}').contains(&ch));
+    }
     }
 
 /// All MathML elements, including a few that get cleaned away
@@ -336,7 +361,7 @@ impl Function for IsNode {
         // FIX: there is some conflict problem with xpath errors and error-chain
         //                .chain_err(|e| format!("Second arg to is_leaf is not a string: {}", e.to_string()))?;
         match kind.as_str() {
-            "simple" | "leaf" | "common_fraction" | "2D" | "modified" | "scripted" | "mathml" => (), 
+            "simple" | "leaf" | "common_fraction" | "2D" | "modified" | "scripted" | "mathml" | "silent" => (), 
             _ => return Err( Error::Other { what: format!("Unknown argument value '{}' for IsNode",  kind.as_str()) } ),
         };
 
@@ -356,6 +381,7 @@ impl Function for IsNode {
                                 "modified" => IsNode::is_modified(e),
                                 "scripted" => IsNode::is_scripted(e),
                                 "mathml" => IsNode::is_mathml(e),
+                                "silent" => IsNode::is_silent(e),
                                 "common_fraction" => IsNode::is_common_fraction(e, usize::MAX, usize::MAX), 
                                 _        => true,       // can't happen due to check above
                             }    
@@ -1137,12 +1163,14 @@ impl EdgeNode {
         // first check to see if we have the special case of punctuation as last child of math/mrow element
         // it only matters if we are looking at the right edge
 
+        // something that says nothing (e.g., an invisible separator or something that is ':silent') isn't heard, so it doesn't count
+        let is_heard = |child: &ChildOfElement| child.element().is_some_and(|child| !IsNode::is_silent(child));
         // debug!("EdgeNode: there are {} preceding siblings",element.preceding_siblings().len() );
-        if use_left_side  && !element.preceding_siblings().is_empty() {// not at left side
+        if use_left_side  && element.preceding_siblings().iter().any(is_heard) {// not at left side
             return None;
         };
 
-        if !use_left_side && !element.following_siblings().is_empty() {  // not at right side
+        if !use_left_side && element.following_siblings().iter().any(is_heard) {  // not at right side
             // check for the special case that the parent is an mrow and the grandparent is <math> and we have punctuation
             let grandparent = get_parent(parent);
             let grandparent_name = grandparent.attribute_value(MATHML_FROM_NAME_ATTR).unwrap_or(name(grandparent));

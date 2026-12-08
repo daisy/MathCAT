@@ -350,3 +350,15 @@ fn trailing_invisible_separator_navigation() -> anyhow::Result<()> {
 
 // From the spanish-mathml-intent test PDFs: many silent nodes in a row (it used to give
 // "Navigation exceeded limit of number of times no speech generated" in Simple mode).
+// Nothing says anything (intent="_-" drops the 6), so there is nothing to zoom into or move to.
+#[test]
+fn all_silent_navigation() -> anyhow::Result<()> {
+    let mathml = r#"<math><mi intent=":silent">D</mi><mo intent=":silent">(</mo><mrow intent="_-"><mn>6</mn></mrow><mo intent=":silent">)</mo></math>"#;
+    for mode in ["Enhanced", "Simple"] {
+        assert_nav_sequence_mode(mode, mathml,
+            &["ZoomIn", "MoveNext", "MovePrevious", "ZoomInAll", "MoveEnd"],
+            &["zoomed in all of the way", "cannot move right; end of math", "cannot move left; start of math",
+              "zoomed in all of the way", "move to end of math"])?;
+    }
+    return Ok(());
+}
