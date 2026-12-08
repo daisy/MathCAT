@@ -308,7 +308,7 @@
           - x: "$PreSubscript"
           - test:
               if: "$Subscript[self::m:none]"
-              then: [t: "ingen"]
+              then: [T: "ingen"]
               else: [x: "$Subscript"]
           - pause: short
           prescript-super:
@@ -316,7 +316,7 @@
           - x: "$PreSuperscript"
           - test:
               if: "$Superscript[self::m:none]"
-              then: [t: "ingen"]
+              then: [T: "ingen"]
               else: [x: "$Superscript"]
           - pause: short
           - test:
@@ -338,7 +338,7 @@
           - x: "$PostSubscript"
           - test:
               if: "$Subscript[self::m:none]"
-              then: [t: "ingen"]
+              then: [T: "ingen"]
               else: [x: "$Subscript"]
           - pause: short
           postscript-super:
@@ -346,7 +346,7 @@
           - x: "$PostSuperscript"
           - test:
               if: "$Superscript[self::m:none]"
-              then: [t: "ingen"]
+              then: [T: "ingen"]
               else: [x: "$Superscript"]
           - pause: short
 
@@ -364,7 +364,7 @@
       if: count(*)=1
       then: [T: "rad"]      # phrase(the table with 1 'row')
       else: [T: "rader"]      # phrase(the table with 3 'rows')
-  - t: "and"      # phrase(the table with 3 rows 'and' 4 columns)
+  - T: "og"      # phrase(the table with 3 rows 'and' 4 columns)
   - x: "$NumColumns"
   - test:
       if: "$NumColumns=1"

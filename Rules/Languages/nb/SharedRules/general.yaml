@@ -249,9 +249,9 @@
       else:
       - test:
           if: "$RepeatLength > 1"
-          then: [t: "repeterende desimaler"]
+          then: [T: "repeterende desimaler"]
           else: [T: "repeterende desimal"]
-  - spell: "*[last()]"
+  - SPELL: "*[last()]"
 
 - name: msubsup-skip-super    # audit-ignore
   # handles single, double, etc., prime

@@ -1176,7 +1176,7 @@ fn matrix_simple_table() -> Result<()> {
   let expr = "<math>
         <mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
     </math>";
-  test("nb", "ClearSpeak", expr, "tabell med 2 rader and 1 kolonne; rad 1; kolonne 1; 3; rad 2; kolonne 1; 2")
+  test("nb", "ClearSpeak", expr, "tabell med 2 rader og 1 kolonne; rad 1; kolonne 1; 3; rad 2; kolonne 1; 2")
 }
 
 #[test]
@@ -1201,7 +1201,7 @@ fn mtable_blank_op() -> Result<()>{
     let expr = "<math>
         <mo>\u{2062}</mo><mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
     </math>";
-    test("nb", "ClearSpeak", expr, "; tabell med 2 rader and 1 kolonne; rad 1; kolonne 1; 3; rad 2; kolonne 1; 2")
+    test("nb", "ClearSpeak", expr, "; tabell med 2 rader og 1 kolonne; rad 1; kolonne 1; 3; rad 2; kolonne 1; 2")
 }
 
 #[test]
@@ -1209,7 +1209,7 @@ fn mtable_colspan_table() -> Result<()>{
   let expr = "<math>
         <mtable><mtr><mtd colspan=\"2\"><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>4</mn></mtd></mtr></mtable>
     </math>";
-  test("nb", "ClearSpeak", expr, "tabell med 2 rader and 1 kolonne; rad 1; kolonne 1; 3; rad 2; kolonne 1; 2, kolonne 2; 4")
+  test("nb", "ClearSpeak", expr, "tabell med 2 rader og 1 kolonne; rad 1; kolonne 1; 3; rad 2; kolonne 1; 2, kolonne 2; 4")
 }
 
 #[test]
@@ -1230,7 +1230,7 @@ fn bug_mtable_rowspan_colspan() -> Result<()>{
         </mtable>
     </math>";
     test("nb", "ClearSpeak", expr,
-	 "tabell med 2 rader and 3 kolonner; rad 1; kolonne 1; a, kolonne 2; b, kolonne 3; c; rad 2; kolonne 1; d, kolonne 2; e")
+	 "tabell med 2 rader og 3 kolonner; rad 1; kolonne 1; a, kolonne 2; b, kolonne 3; c; rad 2; kolonne 1; d, kolonne 2; e")
 }
 
 #[test]
@@ -1249,9 +1249,9 @@ fn mtable_array_no_comma_between_rows() -> Result<()> {
       </mtable>
     </math>";
   test("nb", "ClearSpeak", expr,
-    "tabell med 2 rader and 2 kolonner; rad 1; kolonne 1; a, kolonne 2; b; rad 2; kolonne 1; c, kolonne 2; d")?;
+    "tabell med 2 rader og 2 kolonner; rad 1; kolonne 1; a, kolonne 2; b; rad 2; kolonne 1; c, kolonne 2; d")?;
   test("nb", "SimpleSpeak", expr,
-    "tabell med 2 rader and 2 kolonner; rad 1; kolonne 1; a, kolonne 2; b; rad 2; kolonne 1; c, kolonne 2; d")
+    "tabell med 2 rader og 2 kolonner; rad 1; kolonne 1; a, kolonne 2; b; rad 2; kolonne 1; c, kolonne 2; d")
 }
 
 #[test]
