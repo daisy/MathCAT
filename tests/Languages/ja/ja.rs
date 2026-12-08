@@ -685,6 +685,25 @@ fn roman_numeral_characters() -> Result<()> {
     return Ok(());
 }
 
+/// ASCII Roman numerals say their value like the characters above, instead of おおもじ i おおもじ x.
+/// A single letter says its value only when a longer numeral is in the same expression;
+/// otherwise (C + I + X) it stays a letter, because single capitals are more often variables.
+#[test]
+fn roman_numeral_ascii() -> Result<()> {
+    let expr = "<math><mi>IX</mi><mo>+</mo><mi>VIII</mi><mo>=</mo><mi>XVII</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ローマ数字の 9, プラス ローマ数字の 8; イコール ローマ数字の 17")?;
+    let expr = "<math><mn>MMXXVI</mn></math>";
+    test("ja", "SimpleSpeak", expr, "ローマ数字の 2026")?;
+    let expr = "<math><mi>iv</mi><mo>+</mo><mi>vi</mi><mo>=</mo><mi>x</mi></math>";
+    test("ja", "ClearSpeak", expr, "ローマ数字の 4, プラス ローマ数字の 6; イコール ローマ数字の 10")?;
+    let expr = "<math><mi>C</mi><mo>+</mo><mi>I</mi><mo>+</mo><mi>X</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ c プラス おおもじ i プラス おおもじ x")?;
+    // a no-break space after the letter does not make it a longer numeral
+    let expr = "<math><mi>C&#xA0;</mi><mo>+</mo><mi>X</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ c; プラス おおもじ x")?;
+    return Ok(());
+}
+
 /// The MathType arrows in U+EB00-EBFF use the words of the standard arrows they look like:
 /// 棒へ向かう and 棒から出る like ⤒ and ⥠, and eb13-eb15 say 折れる like ↴, because 角 was read カク.
 #[test]

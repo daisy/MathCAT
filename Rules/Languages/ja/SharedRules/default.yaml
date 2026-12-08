@@ -60,7 +60,11 @@
   replace:
   - bookmark: "@id"
   - test:
-    - if: "string-length(.) = 1 and text() != '_'"       # need unicode.tdl to kick in for single letter tokens
+    # an ASCII Roman numeral says its value, like U+2160-217F. A single letter does so only when the expression also has a longer numeral
+    # (iv + vi = x); otherwise it stays a letter, since C + I + X is more often variables
+    - if: "@data-roman-numeral and not(@data-chem-element) and (string-length(translate(., '\u00A0 ', '')) > 1 or ancestor::*[last()]//*[@data-roman-numeral and string-length(translate(., '\u00A0 ', '')) > 1]) and string(@data-number) != '' and translate(@data-number, '0123456789', '') = ''"
+      then: [T: "ローマ数字の", x: "@data-number"]
+    - else_if: "string-length(.) = 1 and text() != '_'"       # need unicode.tdl to kick in for single letter tokens
       then: [x: "text()"]
     - else_if: "@data-chem-element or @data-roman-numeral"                      # NavMode=Character needs this
       then: [spell: "text()", pause: "short"]
