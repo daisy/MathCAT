@@ -237,7 +237,7 @@
     # Speech rules defined elsewhere: SharedRules/general.yaml (blank-intent).
     # "blank": "nofix=blank",
     "fenced-group":"function=gruppert uttrykk", # appears both under general concepts and grouping
-     # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword #Norwegian: Not sure how to translate
+     # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
     "ordered-pair": "function=paret: og", # Needs to be tested
     # Simple last arg: "x sub k". Complex: "… end sub" (terse/medium) / "end subscript" (verbose) via infix-intent.
     "indexed-by": "infix= ; senket | senket | nedre indeks; slutt senket| slutt senket| slutt nedre indeks",

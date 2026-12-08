@@ -193,7 +193,6 @@ fn derivative_leibniz_nth_order_no_intent() -> Result<()> {
     return Ok(());
 }
 
-// Litt usikker
 #[test]
 fn derivative_operator_first_order_no_intent() -> Result<()> {
     // d/dx followed by y: the fraction is the operator and y is outside it.
@@ -205,7 +204,6 @@ fn derivative_operator_first_order_no_intent() -> Result<()> {
     return Ok(());
 }
 
-// Litt usikker
 #[test]
 fn derivative_operator_second_order_no_intent() -> Result<()> {
     // d^2/dx^2 followed by y.
@@ -217,7 +215,6 @@ fn derivative_operator_second_order_no_intent() -> Result<()> {
     return Ok(());
 }
 
-// Litt usikker
 #[test]
 fn derivative_operator_third_order_no_intent() -> Result<()> {
     // d^3/dx^3 followed by y.
@@ -229,7 +226,6 @@ fn derivative_operator_third_order_no_intent() -> Result<()> {
     return Ok(());
 }
 
-// Litt usikker
 #[test]
 fn derivative_operator_nth_order_no_intent() -> Result<()> {
     // d^n/dx^n followed by y, with a symbolic order.
@@ -241,7 +237,6 @@ fn derivative_operator_nth_order_no_intent() -> Result<()> {
     return Ok(());
 }
 
-// Litt usikker
 #[test]
 fn derivative_operator_function_no_intent() -> Result<()> {
     // d/dx and d^2/dx^2 followed by sin x: the operand outside the fraction is a function application,
@@ -259,7 +254,6 @@ fn derivative_operator_function_no_intent() -> Result<()> {
     return Ok(());
 }
 
-/// OK
 #[test]
 fn derivative_leibniz_function_in_numerator_no_intent() -> Result<()> {
     // d sin x / d x and d^2 sin x / d x^2: the function application is inside the numerator after the d.
