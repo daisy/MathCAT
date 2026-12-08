@@ -299,7 +299,8 @@ impl IsNode {
         if name(elem) != "mo" {
             return false;
         }
-        let text = elem.children().iter().filter_map(|child| child.text()).map(|text| text.text()).collect::<String>();
+        let leaf_text = crate::canonicalize::as_text(elem);       // only called on leaves
+        let text = as_str!(leaf_text);
         return !text.is_empty() && text.chars().all(|ch| ('\u{2061}'..='\u{2064}').contains(&ch));
     }
     }
