@@ -309,7 +309,7 @@
                  preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
       then: [T: "循環せつ"]      # phrase('with repeating digits')
       else: [T: "循環小数"]      # phrase('repeating decimal')
-  - spell: "*[last()]"
+  - SPELL: "*[last()]"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
@@ -362,7 +362,7 @@
   match: "$Verbosity = 'Terse' and string-length(.)=1"
   replace:
   - bookmark: "@id"
-  - spell: "text()"
+  - SPELL: "text()"
 
 # the order of matching is
 # 1. does it match the base of an SI unit
@@ -619,7 +619,7 @@
     - else_if: ".= 'Log'"
       then: [T: "対数のしゅち"]      # Log z is 対数(函数)の主値; 主値 is written in kana (Open JTalk reads it シュネ or アルジチ)
     - else_if: "$Verbosity='Terse'"
-      then: [spell: "'ln'"]
+      then: [SPELL: "'ln'"]
       else: [T: "自然対数"]      # phrase(the 'natural log' function is used in mathematics)
 
 
@@ -1151,7 +1151,7 @@
   match: "."
   replace:
   - bookmark: "@id"
-  - spell: text()
+  - SPELL: text()
   - pause: short
 
 - name: chemical-state

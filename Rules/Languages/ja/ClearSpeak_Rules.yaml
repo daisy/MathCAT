@@ -629,7 +629,7 @@
       then: [T: "ログ"]
     - else_if: "$ClearSpeak_Log = 'LnAsNaturalLog'"
       then: [T: "自然対数"]      # phrase(the 'natural log' of x)
-      else: [spell: "'ln'"]
+      else: [SPELL: "'ln'"]
 
 - name: ClearSpeak-multi-line
   tag: [piecewise, system-of-equations, lines] # these are ignored in favor of the ClearSpeak prefs
