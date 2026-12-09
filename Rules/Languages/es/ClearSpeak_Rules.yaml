@@ -270,7 +270,7 @@
   # en español el adjetivo va después y concuerda: "seno inverso", "tangente inversa",
   # así que TrigInverse y Auto se leen igual
   - test:
-      if: "$ClearSpeak_Trig = 'ArcTrig'"
+      if: "$ClearSpeak_Trig = 'ArcTrig' and IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"   # una función como f o log no es un arco
       then: [bookmark: "*[2]/@id", T: "arco", x: "*[1]"]      # phrase('arco' seno de x)
       else:
       - x: "*[1]"

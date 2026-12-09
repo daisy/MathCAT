@@ -583,3 +583,21 @@ fn parens_interval_neg_infinity_to_pos_infinity() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn inverse_function() -> Result<()> {
+    // a function such as f is not a trig function, so ArcTrig doesn't apply
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "f inverse of x")?;
+    test_ClearSpeak("en", "ClearSpeak_Trig", "ArcTrig", expr, "f inverse of x")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_log() -> Result<()> {
+    // log is in TrigFunctionNames, but it is not a trig function: no "arc", and "inverse" goes after it
+    let expr = "<math><msup><mi>log</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "the log inverse of x")?;
+    test_ClearSpeak("en", "ClearSpeak_Trig", "ArcTrig", expr, "the log inverse of x")?;
+    return Ok(());
+}

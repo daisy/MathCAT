@@ -149,8 +149,10 @@
   tag: inverse-function
   match: "."
   replace:
-  - T: "反"      # phrase(the 'inverse' of f)
-  - x: "*[1]"
+  - test:
+      if: "IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"
+      then: [T: "反", x: "*[1]"]      # phrase(the 'inverse' of f)
+      else: [x: "*[1]", t: "的反函數"]      # a function such as f or log: "f 的反函數"
 
 - name: function-squared-or-cubed
   tag: power
