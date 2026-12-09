@@ -474,3 +474,20 @@ fn block_separated_partial_after_line() -> Result<()> {
         "számsor kezdete 1234, egyenlő; 2468; számsor vége")?;
     return Ok(());
 }
+
+/// A single repeating digit can be marked with one dot (an mo, not a row of dots).
+#[test]
+fn repeating_decimal_one_dot() -> Result<()> {
+    let expr = r#"<math><mstack stackalign='right'><mo>.</mo><mn>0.13</mn></mstack></math>"#;
+    test("hu", "ClearSpeak", expr, r#"a szakaszos tizedestört, 0 pont 1, amit ismétlődő számjegyek követnek, 3"#)?;
+    return Ok(());
+}
+
+/// A stack whose first row starts and ends with a "." but that has more than a row of dots and a number
+/// isn't a repeating decimal.
+#[test]
+fn not_repeating_decimal_dots() -> Result<()> {
+    let expr = r#"<math><mstack><msrow><mo>.</mo><mn>5</mn><mo>.</mo></msrow><mn>12</mn><mn>34</mn></mstack></math>"#;
+    test("hu", "ClearSpeak", expr, "számsor kezdete 5 a tizedek oszlopában 12 34; számsor vége")?;
+    return Ok(());
+}
