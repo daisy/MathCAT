@@ -124,7 +124,17 @@ fn no_parts_prefix_unary_minus() -> Result<()> {
         </mrow>
       </math>
     "#;
-    assert_zoom_in("ZoomIn", expr, "zoom in; b")
+    assert_zoom_in("ZoomIn", expr, "zoom in; minus")   // the sign can be reached
+}
+
+#[test]
+fn zoom_in_negative_number() -> Result<()> {
+    // `<mn>−13</mn>` is split by canonicalize, so it is the same as `<mo>−</mo><mn>13</mn>`: the sign can be reached
+    for expr in ["<math><mn>&#x2212;13</mn></math>", "<math><mo>&#x2212;</mo><mn>13</mn></math>"] {
+        assert_nav_sequence("en", expr, &["ZoomIn", "MoveNext", "MovePrevious", "ZoomOut"],
+                            &["zoom in; minus", "move right; 13", "move left; minus", "zoom out; negative 13"])?;
+    }
+    return Ok(());
 }
 
 #[test]

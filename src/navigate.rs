@@ -509,6 +509,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // If this isn't attached to a root, xpaths such as "*" are in a random order when used for speech (e.g., "WhereAmI").
             // It needs its own document because a root can only have one element and 'intent' needs to be attached also.
             let nav_intent = add_fixity_children(copy_mathml(intent, nav_document));
+            add_prefix_minus_signs(nav_intent, mathml);
             nav_document.root().append_child(nav_intent);
             (intent, nav_intent)
         };
@@ -604,7 +605,9 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         };
 
         debug!("after match nav_position: {}", nav_position);
-        let nav_mathml = get_node_by_id(intent, &nav_position);
+        // the sign of a prefix minus is only in the MathML (see add_prefix_minus_signs)
+        let nav_mathml = get_node_by_id(intent, &nav_position).or_else(|| get_node_by_id(nav_intent, &nav_position)
+                                .and_then(|_| get_node_by_id(mathml, &nav_position)));
         // the column only needs to be remembered while on a line -- cells know what column they are in
         let column = if nav_mathml.is_some_and(|element| name(element) == "msline") {
             context_get_variable(context, "NavColumn", intent)?
@@ -752,6 +755,38 @@ fn is_blank_in_elementary_math(element: Element) -> bool {
 /// Speak the intent tree at the nav_node_id if that id exists in the intent tree; otherwise use the mathml tree.
 /// If full_read is true, we speak the tree, otherwise we use the overview rules.
 /// If literal_speak is true, we use the literal speak rules (and use the mathml tree).
+/// A prefix minus (`-13`, `-x`) has the operand as its only child in the intent tree, so the sign can't be reached.
+/// Put the MathML `mo` back in front of the operand so ZoomIn lands on the sign and MoveNext goes to the operand.
+fn add_prefix_minus_signs(nav_intent: Element, mathml: Element) {
+    for child in nav_intent.children() {
+        if let Some(child) = child.element() {
+            add_prefix_minus_signs(child, mathml);
+        }
+    }
+    if name(nav_intent) != "minus" || nav_intent.children().len() != 1 ||
+       !nav_intent.attribute_value(crate::infer_intent::INTENT_PROPERTY).is_some_and(|properties| properties.contains(":prefix:")) {
+        return;
+    }
+    let Some(id) = nav_intent.attribute_value("id") else { return; };
+    let position = NavigationPosition { current_node: id.to_string(), current_node_offset: 0 };
+    let Some(mrow) = get_node_by_id(mathml, &position) else { return; };
+    let mathml_children = mrow.children();
+    if name(mrow) != "mrow" || mathml_children.len() != 2 {
+        return;
+    }
+    let sign = crate::canonicalize::as_element(mathml_children[0]);
+    let Some(sign_id) = sign.attribute_value("id") else { return; };
+    if name(sign) != "mo" {
+        return;
+    }
+    let new_sign = crate::canonicalize::create_mathml_element(&nav_intent.document(), "mo");
+    new_sign.set_text(as_str!(crate::canonicalize::as_text(sign)));
+    new_sign.set_attribute_value("id", sign_id.as_ref());
+    let mut children = nav_intent.children();
+    children.insert(0, sxd_document_no_unsafe::dom::ChildOfElement::Element(new_sign));
+    nav_intent.replace_children(children);
+}
+
 /// Some nodes aren't spoken as part of the whole (e.g., the numerator when a fraction is described as "fraction").
 /// If that's the case, just the node is spoken.
 fn speak(mathml: Element, intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {

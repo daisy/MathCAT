@@ -128,7 +128,17 @@ fn no_parts_prefix_unary_minus() -> Result<()> {
         </mrow>
       </math>
     "#;
-    assert_zoom_in("ZoomIn", expr, "acercar; b")
+    assert_zoom_in("ZoomIn", expr, "acercar; menos")   // the sign can be reached
+}
+
+#[test]
+fn zoom_in_negative_number() -> Result<()> {
+    // `<mn>−13</mn>` es lo mismo que `<mo>−</mo><mn>13</mn>`: se llega al signo
+    for expr in ["<math><mn>&#x2212;13</mn></math>", "<math><mo>&#x2212;</mo><mn>13</mn></math>"] {
+        assert_nav_sequence(expr, &["ZoomIn", "MoveNext", "MovePrevious", "ZoomOut"],
+                            &["acercar; menos", "mover a la derecha; 13", "mover a la izquierda; menos", "alejar; menos 13"])?;
+    }
+    return Ok(());
 }
 
 #[test]
