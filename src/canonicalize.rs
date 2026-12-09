@@ -2061,6 +2061,11 @@ impl CanonicalizeContext {
 					mathml.set_attribute_value(SPACE_AFTER, "true");	// signal to at least Nemeth rules that this is punctuation
 				}
 
+			// the author says this is a time (e.g., intent=':time' on "9:30"), so ":" is not a ratio
+			if parent.attribute_value(INTENT_ATTR).is_some_and(|intent| intent.contains(":time")) {
+				return false;
+			}
+
 			let preceding = mathml.preceding_siblings();
 			let following = mathml.following_siblings();
 			if preceding.is_empty() || following.is_empty() {
@@ -8905,6 +8910,21 @@ mod canonicalize_tests {
 		</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
+
+	#[test]
+    fn colon_in_time_not_ratio() -> Result<()> {
+        // with intent=':time', "9:30" is a time, so ":" is not changed to the ratio "∶"
+        let test_str = "<math><mrow intent=':time'><mn>9</mn><mo>:</mo><mn>30</mn></mrow></math>";
+        let target_str = "<math><mrow intent=':time'><mn>9</mn><mo>:</mo><mn>30</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn colon_ratio() -> Result<()> {
+        let test_str = "<math><mn>9</mn><mo>:</mo><mn>30</mn></math>";
+        let target_str = "<math><mrow data-changed='added'><mn>9</mn><mo>∶</mo><mn>30</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
 
 	#[test]
     fn clean_up_arc_nospace() -> Result<()> {
