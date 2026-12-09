@@ -49,9 +49,9 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 /// A line over the last digit of a number marks a repeating decimal.
 #[test]
 fn repeating_decimal() -> Result<()> {
-    test("fi", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
+    test("fi", "ClearSpeak", r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Finnish speaker
-         "jaksollinen desimaaliluku, 0 piste 3 3 3, jakso, 3")?;
+         "jaksollinen desimaaliluku, 0 pilkku 3 3 3, jakso, 3")?;
     return Ok(());
 }
 

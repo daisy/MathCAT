@@ -105,7 +105,7 @@ fn multiplication_carries() -> Result<()> {
 
 #[test]
 fn repeating_decimal_line_over_3() -> Result<()> {
-    let expr = r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#;
+    let expr = r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#;
     test("es", "ClearSpeak", expr,
         "el decimal periódico, 0 coma 3 3 3, seguido del dígito periódico, 3")?;
     return Ok(());
@@ -113,7 +113,7 @@ fn repeating_decimal_line_over_3() -> Result<()> {
 
 #[test]
 fn repeating_decimal_line_over_fraction() -> Result<()> {
-    let expr = r#"<math><mstack stackalign='right'><msline length='6'/><mn>0.142857</mn></mstack></math>"#;
+    let expr = r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='6'/><mn>0,142857</mn></mstack></math>"#;
     test("es", "ClearSpeak", expr,
         "el decimal periódico, 0 coma, seguido de los dígitos periódicos, 1 4 2 8 5 7")?;
     return Ok(());
@@ -121,7 +121,7 @@ fn repeating_decimal_line_over_fraction() -> Result<()> {
 
 #[test]
 fn repeating_decimal_line_under_fraction() -> Result<()> {
-    let expr = r#"<math><mstack stackalign='right'><mn>0.142857</mn><msline length='6'/></mstack></math>"#;
+    let expr = r#"<math><mstack decimalcharacter=',' stackalign='right'><mn>0,142857</mn><msline length='6'/></mstack></math>"#;
     test("es", "ClearSpeak", expr,
         "el decimal periódico, 0 coma, seguido de los dígitos periódicos, 1 4 2 8 5 7")?;
     return Ok(());
@@ -138,9 +138,9 @@ fn repeating_decimal_dots_over_fraction() -> Result<()> {
 
 #[test]
 fn longdiv_lefttop() -> Result<()> {
-    let expr = r#"<math><mlongdiv longdivstyle='lefttop'>
+    let expr = r#"<math><mlongdiv decimalcharacter=',' longdivstyle='lefttop'>
                         <mn>3</mn>
-                        <mn>435.3</mn>
+                        <mn>435,3</mn>
                         <mn>1306</mn>
                         <msgroup position='2' shift='-1'>
                           <msgroup>
@@ -156,7 +156,7 @@ fn longdiv_lefttop() -> Result<()> {
                             <mn>16</mn>
                             <mn>15</mn>
                             <msline length='2'/>
-                            <mn>1.0</mn>
+                            <mn>1,0</mn>
                             </msgroup>
                             <msgroup position='-1'>
                             <mn>9</mn>
@@ -206,6 +206,7 @@ fn carry_formatted_subtraction() -> Result<()> {
     return Ok(());
 }
 
+/// Uses the default decimal point '.', so this checks that '435.3' is spoken with the Spanish ',' ("435,3").
 #[test]
 fn longdiv_msgroup() -> Result<()> {
     let expr = r#"<math><mlongdiv longdivstyle='lefttop'><mn>3</mn><mn>435.3</mn><mn>1306</mn><msgroup position='2' 
@@ -296,12 +297,12 @@ fn longdiv_shifted_row() -> Result<()> {
 
 #[test]
 fn carries_without_place_values() -> Result<()> {
-    let expr = r#"<math><mstack stackalign='right'>
+    let expr = r#"<math><mstack decimalcharacter=',' stackalign='right'>
                         <mscarries><mn>1</mn><none/><none/></mscarries>
-                        <mn>1204.5</mn>
-                        <msrow><mo>+</mo><mn>3.125</mn></msrow>
+                        <mn>1204,5</mn>
+                        <msrow><mo>+</mo><mn>3,125</mn></msrow>
                         <msline/>
-                        <mn>1207.625</mn>
+                        <mn>1207,625</mn>
                         </mstack></math>"#;
     test("es", "ClearSpeak", expr,
         "ejercicio de suma; reserva 1 en la columna 6; 1204,5, más, 3,125, es igual a; 1207,625; fin del ejercicio")?;

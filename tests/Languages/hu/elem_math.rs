@@ -49,9 +49,9 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 /// A line over the last digit of a number marks a repeating decimal.
 #[test]
 fn repeating_decimal() -> Result<()> {
-    test("hu", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
+    test("hu", "ClearSpeak", r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Hungarian speaker
-         "a végtelen szakaszos tizedes tört, 0 pont 3 3 3, ismétlődő szakasza, 3")?;
+         "a végtelen szakaszos tizedes tört, 0 vessző 3 3 3, ismétlődő szakasza, 3")?;
     return Ok(());
 }
 
