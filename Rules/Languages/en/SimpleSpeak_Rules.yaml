@@ -165,7 +165,7 @@
   match: "."
   replace:
   - test:
-      if: "IsInDefinition(*[1], 'TrigFunctionNames')"
+      if: "IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"
       then: [t: "inverse", x: "*[1]"]      # phrase(the 'inverse' of f)
       else: [x: "*[1]", t: "inverse"]      # a function such as f: "f inverse of x"
 
