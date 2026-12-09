@@ -236,7 +236,7 @@
   replace:
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
-      then: [t: "数量"]      # phrase(phrase(x 'quantity' with y above it)
+      then: [T: "式"]      # phrase(phrase(x 'quantity' with y above it)
   - x: "*[1]"
   - T: "付き"      # phrase(x 'with' z below it)
   - x: "*[2]"
@@ -255,7 +255,7 @@
   replace:
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
-      then: [t: "数量"]      # phrase(phrase(the 'quantity' x plus 1 with y above it)
+      then: [T: "式"]      # phrase(phrase(the 'quantity' x plus 1 with y above it)
   - x: "*[1]"
   - T: "付き"         # phrase(x modified 'with' y above it)
   - x: "*[2]"
@@ -267,7 +267,7 @@
   replace:
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
-      then: [t: "数量"]      # phrase(the 'quantity' x plus 1 with y above it)
+      then: [T: "式"]      # phrase(the 'quantity' x plus 1 with y above it)
   - x: "*[1]"
   - T: "付き"         # phrase(x modified 'with' y above it)
   - x: "*[2]"

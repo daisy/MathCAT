@@ -2047,12 +2047,18 @@ fn menclose_arrows() -> Result<()> {
 
 /// 詳しくはこちら is the web phrase "click here for details". The word wanted here
 /// is "above", the partner of the 下 in the rule next to it.
+/// When the base is more than one token, en starts it with "quantity" so the listener knows
+/// where it begins; 数量 means an amount, so ja says 式 (an expression) there, as pl and nb do.
 #[test]
 fn something_above_and_below_an_expression() -> Result<()> {
     let over = "<math><mover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>z</mi></mover></math>";
-    test("ja", "ClearSpeak", over, "数量 x プラス 1 付き z 上")?;
+    test("ja", "ClearSpeak", over, "式 x プラス 1 付き z 上")?;
     let both = "<math><munderover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>y</mi><mi>z</mi></munderover></math>";
-    test("ja", "ClearSpeak", both, "数量 x プラス 1 付き y 下および z 上")?;
+    test("ja", "ClearSpeak", both, "式 x プラス 1 付き y 下および z 上")?;
+    let hat = "<math><mover accent='true'><mrow><mi>x</mi><mi>y</mi></mrow><mo>^</mo></mover></math>";
+    test("ja", "SimpleSpeak", hat, "式 x y 付き ハット 上")?;
+    let brace = "<math><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>&#x23DF;</mo></munder><mi>n</mi></munder></math>";
+    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 付き 下側中カッコ 下 付き n 下")?;
     return Ok(());
 }
 
