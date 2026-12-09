@@ -28,16 +28,18 @@ pub const MAX_DEPTH: usize = 512;
 
 // Limits on the speech (or braille) and on the intent tree for an expression, to prevent DoS attacks.
 // Both are relative to the size of the MathML string given to `set_mathml` (not counting whitespace), with a minimum.
-// In MathCAT's tests (all languages and speech styles), the speech is at most about 4 bytes per byte of MathML, and
-//   building the intent tree counts at most about 0.8 nodes per byte of MathML, so the limits leave about 5x headroom.
+// The minimums cover short expressions, where the ratios vary the most. The per-byte limits only matter for long ones
+//   (over 2,000 bytes for speech, over 500 for intent), where the ratios average out. In MathCAT's tests (all languages
+//   and speech styles), expressions of 500 bytes or more have at most 1.5 bytes of speech and 0.4 intent nodes per byte.
+//   The largest ratios for any expression (4.1 and 0.8) are still under the limits.
 // Going past a limit means some part of the expression is being repeated many times (e.g., nested intervals in
 //   ClearSpeak, or a nested intent such as `_($a,$a)`), which can take time exponential in the size of the MathML.
 /// Most bytes of speech (or braille) per byte of MathML
-pub const SPEECH_BYTES_PER_MATHML_BYTE: usize = 20;
+pub const SPEECH_BYTES_PER_MATHML_BYTE: usize = 5;
 /// The speech (or braille) limit is never less than this
 pub const MIN_SPEECH_BYTES_LIMIT: usize = 10_000;
 /// Most intent tree nodes per byte of MathML
-pub const INTENT_NODES_PER_MATHML_BYTE: usize = 4;
+pub const INTENT_NODES_PER_MATHML_BYTE: usize = 2;
 /// The intent tree limit is never less than this
 pub const MIN_INTENT_NODES_LIMIT: usize = 1_000;
 
