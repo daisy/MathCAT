@@ -173,8 +173,8 @@
   match:
   - "($ClearSpeak_Fractions='Auto' or $ClearSpeak_Fractions='Ordinal' or $ClearSpeak_Fractions='EndFrac') and"
   - "*[1][self::m:mn][not(contains(., $DecimalSeparators)) and ($ClearSpeak_Fractions='Ordinal' or text()<20)]   and"
-  - "*[2][self::m:mn][not(contains(., $DecimalSeparators)) and ($ClearSpeak_Fractions='Ordinal' or (2<= text() and text()<=10))]"
-  variables: [IsPlural: "*[1]!=1"]
+  - "*[2][self::m:mn][not(contains(., $DecimalSeparators)) and ((2<= text() and text()<=10) or ($ClearSpeak_Fractions='Ordinal' and text()<=100))]"   # RAE: 1/100 centésimo; more is rare (ciento veintiunavo): partido por"
+  variables: [IsPlural: "*[1]!='1'"]   # text, as in the mn rule: "01" is not "1"
   replace:
   - test:
       if: "*[1][.='1']"
