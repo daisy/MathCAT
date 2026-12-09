@@ -66,7 +66,6 @@
      - tc: ""
      - spell: "translate('.', '𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝑕𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧', 'abcdefghijklmnopqrstuvwxyz')"
  - "ℎ":    # 0x210e (italic h, as LaTeX writes it; not in the 𝑎-𝑧 block)
-     - tc: ""
      - spell: "'h'"
  - "𝑨-𝒁":    # 0x1d468 - 0x1d481
      - tc: "BI"
