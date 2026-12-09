@@ -307,6 +307,22 @@
   - t: "⠜"
   
 -
+  # CMU 11.1: "ángulo aob" is "^:?aob}" -- more than one letter goes in auxiliary parentheses
+  name: angle-prefix
+  tag: mrow
+  match: "count(*)=2 and *[1][self::m:mo and (.='∠' or .='∡')]"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "*[2][IsNode(., 'leaf') and (self::m:mn or string-length(.) = 1)]"
+      then:
+      - x: "*[2]"
+      else:
+      - t: "⠢"
+      - x: "*[2]"
+      - t: "⠔"
+
+-
   name: default
   tag: mrow
   match: "."
