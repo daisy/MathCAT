@@ -289,6 +289,8 @@ struct Lexer<'a> {
     passage_typeform: Typeform,
     /// A typeform indicator came after the last token
     after_typeform: bool,
+    /// Indicators read since the last token, so not used yet
+    pending_indicators: Vec<&'a str>,
     /// Open radical nesting — only then is ⠬ a radical closer (else omission).
     radical_depth: i32,
     /// Open general fractions (`⠷` … `⠨⠌` … `⠾`). A grade-1 symbol indicator
@@ -310,6 +312,7 @@ impl<'a> Lexer<'a> {
             word_typeform: Typeform::default(),
             passage_typeform: Typeform::default(),
             after_typeform: false,
+            pending_indicators: Vec::new(),
             radical_depth: 0,
             general_frac_depth: 0,
             tokens: Vec::new(),
@@ -365,10 +368,19 @@ impl<'a> Lexer<'a> {
 
     fn lex(mut self) -> Result<Vec<Token>> {
         while !self.rest.is_empty() {
+            let n_tokens = self.tokens.len();
+            let start = self.rest;
             if self.try_indicators()? {
+                let cells = &start[..start.len() - self.rest.len()];
+                if self.tokens.len() > n_tokens {
+                    self.settle_pending_indicators(n_tokens);
+                } else if cells.ends_with('⠄') {
+                    self.pending_indicators.clear();    // terminator
+                } else {
+                    self.pending_indicators.push(cells);
+                }
                 continue;
             }
-            let n_tokens = self.tokens.len();
             if self.try_structure()? ||
                 self.try_number()? ||
                 self.try_operator()? ||
@@ -379,6 +391,7 @@ impl<'a> Lexer<'a> {
                     self.symbol_typeform = Typeform::default();
                     self.after_typeform = false;
                 }
+                self.settle_pending_indicators(n_tokens);
                 continue;
             }
             // Soft recovery: keep unknown cells as braille mtext (e.g. trailing prefix ⠐).
@@ -388,8 +401,79 @@ impl<'a> Lexer<'a> {
             self.symbol_typeform = Typeform::default();
             self.after_typeform = false;
             self.tokens.push(Token::BrailleText(ch.to_string()));
+            self.settle_pending_indicators(n_tokens);
         }
-        Ok(self.tokens)
+        // Nothing is left for these indicators to apply to (e.g., the user is still typing).
+        if !self.pending_indicators.is_empty() {
+            self.tokens.push(Token::BrailleText(self.pending_indicators.concat()));
+        }
+        return Ok(self.tokens);
+    }
+
+    /// Decide what happens to the indicators that come right before the token at `i_token`.
+    /// An indicator that can't apply to that token is kept as braille text in front of it,
+    /// and is turned off so that it doesn't apply to something later.
+    /// Other indicators were used or are redundant (e.g., grade 1 before an operator).
+    fn settle_pending_indicators(&mut self, i_token: usize) {
+        let pending = std::mem::take(&mut self.pending_indicators);
+        let Some(token) = self.tokens.get(i_token) else {
+            return;    // digits were added to the previous number
+        };
+        let is_letter = matches!(token, Token::Letter { .. });
+        let is_boundary =
+            matches!(token, Token::Space | Token::TableRowStart | Token::TableBound | Token::Grade1PassageEnd);
+        let mut unused = String::new();
+        for indicator in pending {
+            let is_capital = matches!(indicator, "⠠" | "⠠⠠");
+            // Passages can start before a space.
+            let is_passage = matches!(indicator, "⠰⠰⠰" | "⠠⠠⠠") || indicator.ends_with('⠶');
+            let is_unused = if is_boundary {
+                !is_passage
+            } else if is_capital {
+                !is_letter
+            } else {
+                indicator == "⠼" && is_letter
+            };
+            if !is_unused {
+                continue;
+            }
+            unused.push_str(indicator);
+            if is_capital {
+                if !matches!(self.capital, CapMode::Passage) {
+                    self.capital = CapMode::Off;
+                }
+            } else if indicator.starts_with('⠰') {
+                if !matches!(self.grade1, Grade1Mode::Passage) {
+                    self.grade1 = Grade1Mode::Off;
+                }
+            } else if indicator == "⠼" {
+                self.numeric = false;    // grade 1 stays on until a space, as it does after digits
+            } else {
+                self.symbol_typeform = Typeform::default();
+                self.word_typeform = Typeform::default();
+            }
+        }
+        if !unused.is_empty() {
+            self.tokens.insert(i_token, Token::BrailleText(unused));
+        }
+    }
+
+    /// True if the ⠠ at the lexer position is the first cell of a symbol (–, “, ∴, É, …)
+    /// and not a capital indicator.
+    fn starts_dot_6_symbol(&self) -> bool {
+        let Some((braille, print)) = crate::parser::ueb_symbols::match_ueb_symbol(self.rest) else {
+            return false;
+        };
+        if !braille.starts_with('⠠') || is_greek_letter_char(&print) || print == "∑" {
+            return false;
+        }
+        let mut cells = braille.chars().skip(1);
+        let second = cells.next();
+        if cells.next().is_some() {
+            return true;
+        }
+        // In grade 2, ⠠⠡ is "Ch".
+        return second.and_then(braille_cell_to_latin).is_none() && (second != Some('⠡') || self.in_grade1());
     }
 
     /// Grade 1, capital, numeric indicators.
@@ -418,6 +502,9 @@ impl<'a> Lexer<'a> {
         // recognized before treating ⠠ as a capital indicator.
         if self.try_enlarged_fence()? {
             return Ok(true);
+        }
+        if self.rest.starts_with('⠠') && self.starts_dot_6_symbol() {
+            return Ok(false);
         }
         // Grade 1 passage / word / symbol (longest first)
         if self.eat("⠰⠰⠰") {
@@ -1224,6 +1311,10 @@ impl<'a> Lexer<'a> {
             // Hyphen (bare ⠤) ends numeric-initiated grade 1; minus ⠐⠤ does not (GTM 1.2.2).
             if braille == "⠤" {
                 self.numeric_grade1 = false;
+            }
+            // Grade 1 was for this symbol (⠰⠠⠡ is ∴).
+            if braille.starts_with('⠠') {
+                self.consume_grade1_symbol_use();
             }
             // Letters / blackboard / large ops → identifiers so scripts can attach
             if is_identifier_symbol(&print) {

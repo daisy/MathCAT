@@ -231,6 +231,64 @@ fn greek_capital_with_no_letter() -> Result<()> {
     return Ok(());
 }
 
+/// Braille cells as they are written in MathML
+fn mtext(cells: &str) -> String {
+    let entities: String = cells.chars().map(|ch| format!("&#x{:X};", ch as u32)).collect();
+    return format!("<mtext>{entities}</mtext>");
+}
+
+#[test]
+fn unused_indicator_at_end() -> Result<()> {
+    // An indicator with nothing after it has nothing to apply to. It stays as braille text.
+    for indicator in ["⠠", "⠠⠠", "⠠⠠⠠", "⠰", "⠰⠰", "⠰⠰⠰", "⠼", "⠘⠆", "⠘⠂", "⠘⠶", "⠈⠆", "⠰⠠"] {
+        assert_contains(indicator, &[&mtext(indicator)])?;
+        assert_contains(&format!("⠭{indicator}"), &["<mi>x</mi>", &mtext(indicator)])?;
+    }
+    // It is the item of an unfinished script
+    assert_contains("⠭⠰⠔⠠", &["<msup>", &mtext("⠠")])?;
+    return Ok(());
+}
+
+#[test]
+fn unused_indicator_before_space() -> Result<()> {
+    // A space ends these indicators, so they stay as braille text and the y is a plain y.
+    for indicator in ["⠠⠠", "⠰", "⠼", "⠘⠆", "⠘⠂"] {
+        assert_contains(&format!("⠭{indicator}⠀⠽"), &["<mi>x</mi>", &mtext(indicator), "<mi>y</mi>"])?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn unused_indicator_before_wrong_item() -> Result<()> {
+    // A capital indicator doesn't skip over a number or an operator to reach a later letter.
+    assert_contains("⠠⠼⠁⠐⠖⠭", &[&mtext("⠠"), "<mn>1</mn>", "<mi>x</mi>"])?;
+    assert_contains("⠠⠠⠐⠖⠭", &[&mtext("⠠⠠"), "<mo>+</mo>", "<mi>x</mi>"])?;
+    // A numeric indicator needs a digit after it.
+    assert_contains("⠼⠭", &[&mtext("⠼"), "<mi>x</mi>"])?;
+    return Ok(());
+}
+
+#[test]
+fn used_or_redundant_indicators_leave_no_text() -> Result<()> {
+    // Indicators that apply to the next item, or that are just not needed, aren't shown as text.
+    for braille in ["⠠⠭", "⠠⠘⠆⠭", "⠭⠰⠐⠖⠽", "⠰⠰⠰⠭⠰⠄", "⠠⠠⠠⠭⠽⠠⠄", "⠘⠶⠀⠭⠘⠄"] {
+        let mml = parse_partial(braille)?;
+        assert!(!mml.contains("<mtext>"), "braille: {braille}\ngot: {mml}");
+    }
+    return Ok(());
+}
+
+#[test]
+fn symbols_that_start_with_dot_6() -> Result<()> {
+    // In these symbols, ⠠ is part of the symbol. It isn't a capital indicator.
+    assert_contains("⠰⠠⠡⠀⠭", &["<mo>&#x2234;</mo>", "<mi>x</mi>"])?;
+    assert_contains("⠭⠠⠤⠽", &["<mo>&#x2013;</mo>", "<mi>y</mi>"])?;
+    assert_contains("⠠⠘⠌⠑", &["<mi>&#xC9;</mi>"])?;
+    // Without grade 1, ⠠⠡ is "Ch".
+    assert_contains("⠠⠡", &["<mi>C</mi>", "<mi>h</mi>"])?;
+    return Ok(());
+}
+
 #[test]
 fn trailing_incomplete_prefix() -> Result<()> {
     // a+b⠐

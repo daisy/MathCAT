@@ -59,7 +59,9 @@ U+FFFD, when the parser does emit it, is brailled as that code's omission sign (
 
 The lexer is mode-aware. Capital mode is one symbol, one word, or a passage (`⠠`, `⠠⠠`, `⠠⠠⠠`). Grade 1 is the same three widths (`⠰`, `⠰⠰`, `⠰⠰⠰`, closed by `⠰⠄`). A typeform indicator (RUEB 9) is a prefix (`⠘` bold, `⠨` italic, `⠈` script, and the ones in the preferences) and a root: `⠆` is the next letter or digit only, `⠂` is up to the next space, `⠶` is a passage, and `⠄` ends the word or passage. By default `⠈` is also the prefix for fraktur and double-struck, so it is read as double-struck for digits and for the letters that name sets of numbers (ℂ ℍ ℕ ℙ ℚ ℝ ℤ), and as script for other letters. Those modes are consumed by the lexer. They are not nodes in the tree, which is why they reappear in different places on the way back out.
 
-Numbers start with `⠼`. Letters are one cell at a time unless capitals or a grade-1 word joins them. Print symbols that are not letters or digits come from the YAML table, longest match. A cell sequence the lexer does not recognize is `BrailleText` and becomes `<mtext>`, so a half-typed prefix such as a lone `⠐` does not fail the parse.
+Numbers start with `⠼`. Letters are one cell at a time unless capitals or a grade-1 word joins them. Print symbols that are not letters or digits come from the YAML table, longest match. A cell sequence the lexer does not recognize is `BrailleText` and becomes `<mtext>`, so a half-typed prefix such as a lone `⠐` does not fail the parse. An indicator that is never used is kept the same way: one at the end of the input, one before a space (except the start of a passage), a `⠠` or `⠠⠠` that no letter follows, and a `⠼` right before a letter. A redundant `⠰`, such as one before an operator, is dropped.
+
+Some symbols start with `⠠`, such as – (`⠠⠤`), ∴ (`⠰⠠⠡`), and É (`⠠⠘⠌⠑`). The lexer checks for them before it reads `⠠` as a capital indicator.
 
 Structure the grammar builds:
 
