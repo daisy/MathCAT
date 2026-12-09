@@ -135,7 +135,7 @@ fn backslash() -> Result<()> {
 #[test]
 fn text_and_space() -> Result<()> {
     let expr = r#"<math> <mi>a</mi> <mo>&#xA0;</mo> <mrow> <mtext>some text</mtext> </mrow> <mo>&#xA0;</mo> <mi>b</mi> </math>"#;
-    test_from_braille("ASCIIMath", expr, r#"a\ "some text"\ b"#)?;
+    test_from_braille("ASCIIMath", expr, r#"a\ text(some text) \ b"#)?;
     Ok(())
 }
 
