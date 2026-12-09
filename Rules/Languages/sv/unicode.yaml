@@ -1,6 +1,6 @@
 ---
  # Separate rule for "a" not needed in Swedish
- - "a-z":       # audit-ignore
+ - "a-z":       #  audit-ignore
     - test: 
         if: "$TTS='none'"
         then: [T: "."]                            #  (en: '.', google translation)
@@ -10,7 +10,7 @@
  # screen readers have options to use pitch changes or beeps instead of or in addition to say "cap"
  # Also, if a user can see the screen, they probably don't need to hear "cap", but if they specified an override, they must want to hear the override.
             
- - "A-Z":       # audit-ignore
+ - "A-Z":       #  audit-ignore
     - test: 
         if: "$CapitalLetters_Beep"
         then:
@@ -98,11 +98,13 @@
         if: "parent::*[1][self::m:mn]"
         then: [T: "punkt"]                       #  (en: 'point', google translation)
         else: [T: "prick"]                       #  (en: 'dot')
- - "/":                                          #  0x2f (en: 'divided by')
+ - "/":                                           # 0x2f
     - test:
-        if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
-        then: [T: "snedstreck"]                        # 0x2f
-        else: [T: "delat med"]                   # 0x2f
+        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+          then: [T: "smedstrecl"]                        # 0x2f
+        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [T: "per"]
+          else: [T: "delat med"]                   # 0x2f
  - ":": [T: "kolon"]                             #  0x3a (en: 'colon')
  - ";": [T: "semikolon"]                         #  0x3b (en: 'semicolon')
  - "<":                                          #  0x3c
@@ -190,24 +192,29 @@
  - "°": [T: "grader"]                              #  0xb0 (en: 'degrees')
  - "±": [T: "plus minus"]                        #  0xb1 (en: 'plus or minus')
  - "´": [T: "akut accent"]                       #  0xb4 (en: 'acute')
- - "·":                                          #  0xB7
+ - "·":                                            # 0xB7
     - test:
-        if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')] or not($SpeechStyle = 'ClearSpeak' and $ClearSpeak_MultSymbolDot = 'Auto')"
-        then: [T: "halvhög punkt"]                       
-        else: [T: "gånger"]               
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [T: ""]
+        - else_if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')] or not($SpeechStyle = 'ClearSpeak' and $ClearSpeak_MultSymbolDot = 'Auto')"
+          then: [T: "halvhög punkt"]
+          else: [T: "gånger"]             
  - "×":                                          # 0xd7
     - test:
-        if: "$SpeechStyle = 'ClearSpeak'"
-        then_test:
-        - if: "$ClearSpeak_MultSymbolX = 'Auto'"
-          then: [T: "gånger"]
-        - else_if: "$ClearSpeak_MultSymbolX = 'By'"
-          then: [T: "gånger"]
-          else: [T: "kryss"]
+        if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+        then: [t: ""]
         else_test:
-            if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
-            then: [T: "kryss"]
-            else: [T: "gånger"]
+            if: "$SpeechStyle = 'ClearSpeak'"
+            then_test:
+            - if: "$ClearSpeak_MultSymbolX = 'Auto'"
+              then: [T: "gånger"]
+            - else_if: "$ClearSpeak_MultSymbolX = 'By'"
+              then: [T: "gånger"]
+              else: [T: "kryss"]
+            else_test:
+                if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+                then: [T: "kryss"]
+                else: [T: "gånger"]
  - "÷": [T: "delat med"]                          #  0xf7 (en: 'divided by')
  - "̀": [T: "grav accent"]                #  0x300 (en: 'grave accent embellishment', google: 'allvarlig accentutsmyckning')
  - "́": [T: "akut accent"]            #  0x301 (en: 'acute accent embellishment', google: 'akut accentutsmyckning')
@@ -293,7 +300,7 @@
  - "℃": [T: "grader celsius"]                    #  0x2103 (en: 'degrees celsius')
  - "ℋℛℓ":                                        #  0x210b
     - T: "skrivstilt"                        #  (en: 'script', google: 'manus')
-    - spell: "translate('.', 'ℋℛℓ', 'HRl')"
+    - SPELL: "translate('.', 'ℋℛℓ', 'HRl')"
  - "ℜ":                                          #  0x211c
     - T: "fraktur"                       #  (en: 'fraktur', google: 'fraktur')
     - SPELL: "'R'"
@@ -302,11 +309,24 @@
     - SPELL: "translate('.', 'ⅆⅇⅈⅉ', 'deij')"
     - T: "med dubbelstreck kursiv"                     #  (en: 'double-struck italic')
 
- - "∥":                                          #  0x2225
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "är"]                         #  (en: 'is', google translation)
-     - T: "parallell med"                       #  (en: 'parallel to')
+ - "←": [T: "vänster-pil"]                     # 0x2190
+ - "↑": [T: "uppåt-pil"]                       # 0x2191
+ - "→":                                          # 0x2192
+     - test:
+        if: "ancestor::*[2][self::m:limit]"
+        then: [T: "går mot"]
+        else: [T: "höger-pil"]
+
+ - "↓": [T: "nedåt-pil"]                     # 0x2193
+ - "∥":                                           # 0x2225
+     - test:
+         if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+         then: [T: "dubbla lodstreck"]
+         else:
+         - test:
+              if: "$Verbosity!='Terse'"
+              then: [T: "är"]
+         - T: "parallell med"
  - "∦":                                          #  0x2226
      - test: 
          if: "$Verbosity!='Terse'"
@@ -341,7 +361,7 @@
         if: "ancestor::*[2][self::m:limit]"
         then: [T: "går mot"]               #  (en: 'approaches', google translation)
         else: [T: "höger-pil"]                #  (en: 'right arrow')
- - "∈":                                          #  0x2208
+ - "∈":                                          #  audit-ignore 0x2208
      - test:
         if: "$SpeechStyle != 'ClearSpeak'"
         then: [T: "tillhörande"]              #  (en: 'an element of', google translation)
@@ -410,16 +430,6 @@
          if: "$Verbosity!='Terse'"
          then: [T: "är"]                         #  (en: 'is', google translation)
      - T: "proportionell mot"                    #  (en: 'proportional to')
- - "≦": # [t: "mindre än över lika med"]           #  0x2266 (en: 'less than over equal to')
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "är"]                         #  (en: 'is', google translation)
-     - T:  "mindre än eller lika med"
- - "≧":                                          # audit-ignore 0x2267 (en: 'greater than over equal to')
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "är"]                         #  (en: 'is', google translation)
-     - T: "större än eller lika med"             #  (en: 'greater than or equal to')
  - "⊂":                                          #  0x2282
      - test: 
          if: "$Verbosity!='Terse'"
@@ -452,22 +462,15 @@
      - T: "övermängd till eller lika med"             #  (en: 'superset of or equal to')
 
  # --- restored short definitions that differ from unicode-full ---
- - "―": [T: "horisontellt streck"]                #  0x2015 (en: 'horizontal bar')
- - "″": [T: "bis"]                               #  0x2033 (en: 'double prime')
- - "‴": [T: "tris"]                              #  0x2034 (en: 'triple prime')
- - "ℎ": [T: "plancks konstant"]                   #  0x210e
- - "Å": [T: "ångström"]                         #  0x212b
- - "∂": [T: "dell"]                                         #  0x2202
+ - "∂": [T: "dell"]                                         #  audit-ignore  0x2202
      # SWEDISH: This is only refered to as "del" in Swedish, but we write "dell" for correct pronounciation.
- - "∆": [T: "laplacianen av"]                     # 0x2206 (en: 'laplacian of')
- - "∗": [T: "gånger"]                      #  0x2217 (en: 'times')
- - "∘": [T: "och"]                               #  0x2218 (en: 'composed with')
- - "√": [T: "kvadratroten ur"]                    #  0x221a (en: 'square root of')
- - "∮": [T: "kurvintegralen"]                      #  0x222e (en: 'contour integral')
- - "∽": [T: "spegelvänd tilde"]                     #  0x223d (en: 'reversed tilde')
- - "∾":                                          #  0x223e
-     # SWEDISH: Could not find any examples of how this character is used and what specific meaning it has. In ClearSpeak rules, it is
-     #          translated as "omvänt långdraget s".
-     - T: "omvänt långdraget s"                  #  (en: 'most positive', MathPlayer: 'inverted lazy s', google: 'mest positiva')
- - "≡":                                          #  0x2261
-     - T: "identisk med"                         #  (en: 'identical to')
+ - "∆": [T: "laplacianen av"]                     #  audit-ignore 0x2206 (en: 'laplacian of')
+ - "√": [T: "kvadratroten ur"]                    #  audit-ignore 0x221a (en: 'square root of')
+ - "∶": [T: "till"]  # audit-ignore
+ - "≠": [T: "inte lika med"]             #  audit-ignore 0x2260   (en: 'not equal to') 
+ - "⇒": [T: "medför"]                   #  0x21d2    (en: 'rightwards double arrow')
+ - "∐": [T: "koprodukten"]      
+ - "∾":                                          #  audit-ignore 0x223e
+     # SWEDISH: Could not find any examples of how this character is used and what specific meaning it has. Resorting to a literal description.
+     - T: "omvänt liggande s"                  #  (en: 'most positive', MathPlayer: 'inverted lazy s', google: 'mest positiva')
+ - "≡": [T: "identisk med"]                   #  audit-ignore 0x2261

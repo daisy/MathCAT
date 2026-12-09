@@ -116,12 +116,23 @@
     "dot-product": "infix=skalärt| skalärprodukt| skalärprodukt",
 
     "divergence": "function= ; div| divergens| divergens; slut divergens",
-    "curl": "function= ; rotation; slut rotation",
+    "curl": "function= ; rot| rotationen; slut rotation",
     "gradient": "function= ; grad| gradient| gradient; slut gradient",
     "laplacian": "function=laplacianen",   # speech engines don't do a good job with "laplacian" (swedish ones might)
   
     "chemistry-concentration": "function= ; koncentration| koncentrationen av| koncentrationen av; slut koncentration",
 }
+
+  # The connector word to say for functional 'IntentMappings' (in English, "of")
+  # This is likely the word used for U+2061 in unicode.yaml, but for technical reasons needs to be defined here
+  # vector of length=1 because scalars not supported
+- FunctionApplicationWord: ["av"]
+
+  # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
+- TerseFunctionNames: {
+    "curl", "divergence", "gradient",
+    "greatest-common-divisor", "least-common-multiple"
+  }
 
 # The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
 # The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
@@ -155,8 +166,8 @@
     # ------ Echo of the navigation command (the key is the name of the command) -------
     "ZoomIn": !T "zooma in",
     "ZoomOut": !T "zooma ut",
-    "ZoomInAll": !T "zoomat helt in",
-    "ZoomOutAll": !T "zoomat helt ut",
+    "ZoomInAll": !T "zooma in helt",
+    "ZoomOutAll": !T "zooma ut helt",
     "MoveNext": !T "gå höger",
     "MovePrevious": !T "gå vänster",
     "MoveStart": !T "gå till början av uttrycket",
@@ -179,10 +190,10 @@
     "ReadPlacemarker": !T "läs markör {1}",
     "DescribePlacemarker": !T "beskriv markör {1}",
 
-    "ZoomedInAll": !T "zoomat helt in",                      # can't zoom in any more
-    "ZoomedOutAll": !T "zoomat helt ut",                     # can't zoom out any more
-    "ZoomedToFirstCharacter": !T "zoomat in till första tecknet",
-    "ZoomedToCharacter": !T "zoomat in till tecken",
+    "ZoomedInAll": !T "inzoomat hela vägen",                      # can't zoom in any more
+    "ZoomedOutAll": !T "utzoomat hela vägen",                     # can't zoom out any more
+    "ZoomedToFirstCharacter": !T "inzoomat till första tecknet",
+    "ZoomedToCharacter": !T "inzoomat till tecken",
     "ZoomedToColumn": !T "zoomat in till {1}",               # {1} is a word from ColumnsPlace
     "ZoomedToPowerColumn": !t "zoomat in till platsen för tio upphöjt till {1}", # {1} is a number
 
@@ -284,11 +295,11 @@
     "Dividend": !T "täljare",
     # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
     "LongDivDividedBy": !t "delat med",                      # the ':' between the dividend and the divisor
-    "LongDivEquals": !t "är lika med",                       # the '=' before the result
+    "LongDivEquals": !t "lika med",                       # the '=' before the result
 
     # ------ Modes of navigation -------
-    "EnhancedMode": !T "utökat läge",
-    "SimpleMode": !T "enkelt läge",
+    "EnhancedMode": !T "översiktligt",
+    "SimpleMode": !T "enkelt",
     "CharacterMode": !T "teckenläge",
     "SpeakAfterMove": !T "läs uttryck efter navigering",
     "OverviewAfterMove": !T "översikt över uttryck efter navigering",
@@ -304,7 +315,8 @@
 
     # I asked bard and chatgpt for formula words that are alphabetical, and they failed.
     # Here are the words I managed to find, but it almost certainly not complete. Change the list for other languages.
-    "Abel", "aery", "ails", "airy", "amps", "ceil", "cents", "chop", "flux", "flow", "knot", "most"
+    # SWEDISH: replaced the list with Swedish words.
+    "abs", "art", "bil", "bit", "cos", "cot", "cov", "del", "det", "dim", "dos", "film", "flux", "gips", "grå", "klor", "klot", "knop", "kors", "mot", "ort", "två"
   }
 
 # =============================================================================
@@ -651,18 +663,18 @@
 
 
 # Swedish uses common vs neuter for “1” before units (`en` / `ett`).
-- GenderSystem: ["neuter_list"]
-- OneBeforeUnit: {
+- GenderSystem: ["neuter_list"]  # audit-ignore
+- OneBeforeUnit: {  # audit-ignore
     "neuter": "ett",
     "common": "en",
   }
 
-- NeuterUnits: {
+- NeuterUnits: {  # audit-ignore
     #SIUnits
      "g", "t", "a", "rpm",
   }
     
-- NeuterUnitsWithoutPrefixes: {
+- NeuterUnitsWithoutPrefixes: {  # audit-ignore
     #UnitsWithoutPrefixes
     "y", "yr",
     "ltyr", "ly", "l.y.",
@@ -672,7 +684,7 @@
   }
 
     # stop when regularity begins
-- OrdinalFractionalDenominatorsForUnits: {
+- OrdinalFractionalDenominatorsForUnits: {  # audit-ignore
           "0": "", "1": "", "2": "halv", "3": "tredjedels", "4": "fjärdedels", "5": "femtedels",
           "6": "sjättedels", "7": "sjundedels", "8": "åttondels", "9": "niondels", "10": "tiondels",
   }
@@ -796,8 +808,8 @@
     ]
 
 - BrailleMessages: {
-    "LongDivisionNotSupported": "Långdivision påträffad men stöds inte",
-    "ElementaryMathNotSupported": "Grundskolematte påträffad men stöds inte",
+    "LongDivisionNotSupported": "Divisionsuppställning upptäckt men stöds inte",
+    "ElementaryMathNotSupported": "Räkneuppställning upptäckt men stöds inte",
   }
 
 # Elementary math column names (always plural in speech)
