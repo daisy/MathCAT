@@ -3,18 +3,30 @@
 #![allow(clippy::needless_return)]
 #![allow(non_snake_case)]
 
-use super::Expr;
+use super::{symbols, Expr};
 use crate::errors::Result;
 
 // --- tokens -----------------------------------------------------------------
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
-    Number(String),
+    Number {
+        text: String,
+        /// `mathvariant` when Unicode has no digits in the typeform (italic)
+        mathvariant: Option<&'static str>,
+    },
+    /// Simple numeric fraction (`⠼⠁⠌⠃`)
+    Fraction {
+        num: String,
+        den: String,
+        typeform: Typeform,
+    },
     /// One letter (Latin or Greek). Consecutive letters may be merged later.
     Letter {
         ch: char,
         capital: bool,
+        /// `mathvariant` when Unicode has no letter in the typeform (script Greek)
+        mathvariant: Option<&'static str>,
     },
     Op(String),
     Space,
@@ -77,16 +89,188 @@ enum Grade1Mode {
     Passage,
 }
 
-/// Pending symbol-level typeform (GTM 2.7) applied to the next letter/number run.
+/// The typeforms in effect (RUEB 9). An indicator is a prefix that names the typeform and a
+/// root that gives its extent: ⠆ symbol, ⠂ word, ⠶ passage, ⠄ terminator. By default the
+/// script prefix ⠈ is also used for fraktur and double-struck, so one prefix can set several.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Typeform {
+    bold: bool,
+    italic: bool,
+    script: bool,
+    fraktur: bool,
+    double_struck: bool,
+    sans_serif: bool,
+}
+
+impl Typeform {
+    fn with(self, other: Typeform) -> Typeform {
+        return Typeform {
+            bold: self.bold || other.bold,
+            italic: self.italic || other.italic,
+            script: self.script || other.script,
+            fraktur: self.fraktur || other.fraktur,
+            double_struck: self.double_struck || other.double_struck,
+            sans_serif: self.sans_serif || other.sans_serif,
+        };
+    }
+
+    fn without(self, other: Typeform) -> Typeform {
+        return Typeform {
+            bold: self.bold && !other.bold,
+            italic: self.italic && !other.italic,
+            script: self.script && !other.script,
+            fraktur: self.fraktur && !other.fraktur,
+            double_struck: self.double_struck && !other.double_struck,
+            sans_serif: self.sans_serif && !other.sans_serif,
+        };
+    }
+
+    /// The alphabet to use for `ch`, a letter or digit.
+    ///
+    /// When ⠈ can mean script, fraktur or double-struck, the letters ℂ ℍ ℕ ℙ ℚ ℝ ℤ that name
+    /// sets of numbers (GTM 11.6) and digits are double-struck, and other letters are script.
+    fn alphabet(self, ch: char) -> Option<Alphabet> {
+        let shared = self.script || self.fraktur;
+        let names_set = !self.bold && matches!(ch, 'C' | 'H' | 'N' | 'P' | 'Q' | 'R' | 'Z' | '0'..='9');
+        return match self {
+            Typeform { double_struck: true, .. } if !shared || names_set => Some(Alphabet::DoubleStruck),
+            Typeform { script: true, bold: true, .. } => Some(Alphabet::BoldScript),
+            Typeform { script: true, .. } => Some(Alphabet::Script),
+            Typeform { fraktur: true, bold: true, .. } => Some(Alphabet::BoldFraktur),
+            Typeform { fraktur: true, .. } => Some(Alphabet::Fraktur),
+            Typeform { sans_serif: true, bold: true, italic: true, .. } => Some(Alphabet::SansSerifBoldItalic),
+            Typeform { sans_serif: true, bold: true, .. } => Some(Alphabet::SansSerifBold),
+            Typeform { sans_serif: true, italic: true, .. } => Some(Alphabet::SansSerifItalic),
+            Typeform { sans_serif: true, .. } => Some(Alphabet::SansSerif),
+            Typeform { bold: true, italic: true, .. } => Some(Alphabet::BoldItalic),
+            Typeform { bold: true, .. } => Some(Alphabet::Bold),
+            Typeform { italic: true, .. } => Some(Alphabet::Italic),
+            _ => None,
+        };
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum PendingTypeform {
-    None,
-    /// Fraktur symbol indicator ⠈⠆ — map Latin letters to fraktur print forms when possible.
+enum Alphabet {
+    Italic,
+    Bold,
+    BoldItalic,
+    Script,
+    BoldScript,
     Fraktur,
-    /// Bold symbol indicator ⠘⠂ — next number/letter only.
-    BoldSymbol,
-    /// Bold word indicator ⠘⠆ — until bold terminator ⠘⠄ or space.
-    BoldWord,
+    BoldFraktur,
+    DoubleStruck,
+    SansSerif,
+    SansSerifItalic,
+    SansSerifBold,
+    SansSerifBoldItalic,
+}
+
+impl Alphabet {
+    fn mathvariant(self) -> &'static str {
+        return match self {
+            Alphabet::Italic => "italic",
+            Alphabet::Bold => "bold",
+            Alphabet::BoldItalic => "bold-italic",
+            Alphabet::Script => "script",
+            Alphabet::BoldScript => "bold-script",
+            Alphabet::Fraktur => "fraktur",
+            Alphabet::BoldFraktur => "bold-fraktur",
+            Alphabet::DoubleStruck => "double-struck",
+            Alphabet::SansSerif => "sans-serif",
+            Alphabet::SansSerifItalic => "sans-serif-italic",
+            Alphabet::SansSerifBold => "bold-sans-serif",
+            Alphabet::SansSerifBoldItalic => "sans-serif-bold-italic",
+        };
+    }
+
+    /// Code points of this alphabet's `A`, `0` and `Α`, or 0 when Unicode has none.
+    fn code_points(self) -> (u32, u32, u32) {
+        return match self {
+            Alphabet::Italic => (0, 0, 0),
+            // A one-letter variable is italic in print and UEB does not say so (GTM 1.5), so
+            // a bold letter is bold italic. The Nemeth parser does the same.
+            Alphabet::Bold => (0x1D468, 0x1D7CE, 0x1D71C),
+            Alphabet::BoldItalic => (0x1D468, 0, 0x1D71C),
+            Alphabet::Script => (0x1D49C, 0, 0),
+            Alphabet::BoldScript => (0x1D4D0, 0, 0),
+            Alphabet::Fraktur => (0x1D504, 0, 0),
+            Alphabet::BoldFraktur => (0x1D56C, 0, 0),
+            Alphabet::DoubleStruck => (0x1D538, 0x1D7D8, 0),
+            Alphabet::SansSerif => (0x1D5A0, 0x1D7E2, 0),
+            Alphabet::SansSerifItalic => (0x1D608, 0, 0),
+            Alphabet::SansSerifBold => (0x1D5D4, 0x1D7EC, 0x1D756),
+            Alphabet::SansSerifBoldItalic => (0x1D63C, 0, 0x1D790),
+        };
+    }
+}
+
+/// `ch` in `typeform`: its math alphanumeric character, or `ch` and a `mathvariant` when
+/// Unicode has no such character.
+fn style_letter(ch: char, typeform: Typeform) -> (char, Option<&'static str>) {
+    let Some(alphabet) = typeform.alphabet(ch) else {
+        return (ch, None);
+    };
+    // In a typeform, capital sigma is a letter, not the summation sign.
+    let ch = if ch == '∑' { 'Σ' } else { ch };
+    let is_greek = ch.is_alphabetic() && (0x0370..=0x03FF).contains(&(ch as u32));
+    if alphabet == Alphabet::Italic || !(ch.is_ascii_alphabetic() || is_greek) {
+        return (ch, None);
+    }
+    if alphabet == Alphabet::DoubleStruck &&
+        let Some(letterlike) = match ch {
+            'γ' => Some('ℽ'),
+            'π' => Some('ℼ'),
+            'Γ' => Some('ℾ'),
+            'Π' => Some('ℿ'),
+            _ => None,
+        }
+    {
+        return (letterlike, None);
+    }
+    let (letters, digits, greek) = alphabet.code_points();
+    let styled = symbols::math_alphanumeric(ch, letters, digits, greek);
+    return (styled, if styled == ch { Some(alphabet.mathvariant()) } else { None });
+}
+
+/// Like [`style_letter`], for a number. Styled digits are used only when the whole number is
+/// digits: `12.5` keeps its digits and gets a `mathvariant`, which also covers the `.`.
+fn style_number(number: &str, typeform: Typeform) -> (String, Option<&'static str>) {
+    let Some(alphabet) = typeform.alphabet('0') else {
+        return (number.to_string(), None);
+    };
+    let (_, digits, _) = alphabet.code_points();
+    if digits == 0 || !number.chars().all(|c| c.is_ascii_digit()) {
+        return (number.to_string(), Some(alphabet.mathvariant()));
+    }
+    return (number.chars().map(|c| symbols::math_alphanumeric(c, 0, digits, 0)).collect(), None);
+}
+
+/// Typeform prefixes (RUEB 9), longest first. Underlining (⠸) and transcriber-defined
+/// typeforms that no preference assigns have no MathML equivalent, so they set nothing.
+fn typeform_prefixes() -> Vec<(String, Typeform)> {
+    let prefs = crate::parser::ueb_symbols::TypeformPrefs::current();
+    let mut prefixes: Vec<String> = ["⠈⠼", "⠘⠼", "⠸⠼", "⠐⠼", "⠨⠼", "⠨", "⠘", "⠸", "⠈"].map(String::from).to_vec();
+    for prefix in [&prefs.double_struck, &prefs.fraktur, &prefs.sans_serif] {
+        if !prefixes.contains(prefix) {
+            prefixes.push(prefix.clone());
+        }
+    }
+    prefixes.sort_by_key(|prefix| std::cmp::Reverse(prefix.len()));
+    return prefixes
+        .into_iter()
+        .map(|prefix| {
+            let typeform = Typeform {
+                bold: prefix == "⠘",
+                italic: prefix == "⠨",
+                script: prefix == "⠈",
+                fraktur: prefix == prefs.fraktur,
+                double_struck: prefix == prefs.double_struck,
+                sans_serif: prefix == prefs.sans_serif,
+            };
+            return (prefix, typeform);
+        })
+        .collect();
 }
 
 struct Lexer<'a> {
@@ -96,7 +280,15 @@ struct Lexer<'a> {
     numeric_grade1: bool,
     grade1: Grade1Mode,
     capital: CapMode,
-    pending_typeform: PendingTypeform,
+    typeform_prefixes: Vec<(String, Typeform)>,
+    /// Applies to the next letter, digit or symbol only
+    symbol_typeform: Typeform,
+    /// Applies until a space or its terminator
+    word_typeform: Typeform,
+    /// Applies until its terminator
+    passage_typeform: Typeform,
+    /// A typeform indicator came after the last token
+    after_typeform: bool,
     /// Open radical nesting — only then is ⠬ a radical closer (else omission).
     radical_depth: i32,
     /// Open general fractions (`⠷` … `⠨⠌` … `⠾`). A grade-1 symbol indicator
@@ -113,7 +305,11 @@ impl<'a> Lexer<'a> {
             numeric_grade1: false,
             grade1: Grade1Mode::Off,
             capital: CapMode::Off,
-            pending_typeform: PendingTypeform::None,
+            typeform_prefixes: typeform_prefixes(),
+            symbol_typeform: Typeform::default(),
+            word_typeform: Typeform::default(),
+            passage_typeform: Typeform::default(),
+            after_typeform: false,
             radical_depth: 0,
             general_frac_depth: 0,
             tokens: Vec::new(),
@@ -146,9 +342,8 @@ impl<'a> Lexer<'a> {
         if matches!(self.capital, CapMode::Word) {
             self.capital = CapMode::Off;
         }
-        if matches!(self.pending_typeform, PendingTypeform::BoldWord) {
-            self.pending_typeform = PendingTypeform::None;
-        }
+        self.symbol_typeform = Typeform::default();
+        self.word_typeform = Typeform::default();
     }
 
     fn consume_cap_for_letter(&mut self) -> bool {
@@ -173,25 +368,25 @@ impl<'a> Lexer<'a> {
             if self.try_indicators()? {
                 continue;
             }
-            if self.try_structure()? {
-                continue;
-            }
-            if self.try_number()? {
-                continue;
-            }
-            if self.try_operator()? {
-                continue;
-            }
-            if self.try_letter()? {
-                continue;
-            }
-            if self.try_contraction()? {
+            let n_tokens = self.tokens.len();
+            if self.try_structure()? ||
+                self.try_number()? ||
+                self.try_operator()? ||
+                self.try_letter()? ||
+                self.try_contraction()?
+            {
+                if self.tokens.len() > n_tokens {
+                    self.symbol_typeform = Typeform::default();
+                    self.after_typeform = false;
+                }
                 continue;
             }
             // Soft recovery: keep unknown cells as braille mtext (e.g. trailing prefix ⠐).
             let ch = self.peek_char().unwrap();
             self.rest = &self.rest[ch.len_utf8()..];
             self.numeric = false;
+            self.symbol_typeform = Typeform::default();
+            self.after_typeform = false;
             self.tokens.push(Token::BrailleText(ch.to_string()));
         }
         Ok(self.tokens)
@@ -267,6 +462,7 @@ impl<'a> Lexer<'a> {
                 self.tokens.push(Token::Letter {
                     ch: 'Å',
                     capital: true,
+                    mathvariant: None,
                 });
                 return Ok(true);
             }
@@ -279,29 +475,102 @@ impl<'a> Lexer<'a> {
             self.numeric_grade1 = true;
             return Ok(true);
         }
-        // Bold / typeform symbol/word/passage indicators (GTM 2.7).
-        if self.eat("⠈⠆") {
-            self.pending_typeform = PendingTypeform::Fraktur;
-            return Ok(true);
+        return Ok(self.try_typeform_indicator());
+    }
+
+    /// Typeform indicator (RUEB 9): a prefix and then the root ⠆, ⠂, ⠶ or ⠄.
+    fn try_typeform_indicator(&mut self) -> bool {
+        let indicator = self.typeform_prefixes.iter().find_map(|(prefix, typeform)| {
+            let root = self.rest.strip_prefix(prefix.as_str())?.chars().next()?;
+            return matches!(root, '⠆' | '⠂' | '⠶' | '⠄').then(|| (prefix.len(), *typeform, root));
+        });
+        let Some((prefix_len, typeform, root)) = indicator else {
+            return false;
+        };
+        // In grade 1 mode ⠸⠶ is the arrow ⥂, not an underlined passage.
+        if root == '⠶' && self.in_grade1() && self.rest.starts_with("⠸⠶") {
+            return false;
         }
-        if self.eat("⠘⠆") {
-            self.pending_typeform = PendingTypeform::BoldWord;
-            return Ok(true);
+        self.rest = &self.rest[prefix_len + root.len_utf8()..];
+        self.numeric = false;
+        self.after_typeform = true;
+        // Only letters continue a capitalized word (RUEB 8.4.2).
+        if matches!(self.capital, CapMode::Word) && matches!(self.tokens.last(), Some(Token::Letter { .. })) {
+            self.capital = CapMode::Off;
         }
-        if self.eat("⠘⠂") {
-            self.pending_typeform = PendingTypeform::BoldSymbol;
-            return Ok(true);
+        match root {
+            '⠆' => self.symbol_typeform = self.symbol_typeform.with(typeform),
+            '⠂' => self.word_typeform = self.word_typeform.with(typeform),
+            '⠶' => self.passage_typeform = self.passage_typeform.with(typeform),
+            _ => {
+                self.symbol_typeform = self.symbol_typeform.without(typeform);
+                self.word_typeform = self.word_typeform.without(typeform);
+                self.passage_typeform = self.passage_typeform.without(typeform);
+            }
         }
-        if self.eat("⠘⠄") {
-            self.pending_typeform = PendingTypeform::None;
-            return Ok(true);
+        return true;
+    }
+
+    /// The word and passage typeforms, without the one for the next symbol only.
+    fn lasting_typeform(&self) -> Typeform {
+        return self.word_typeform.with(self.passage_typeform);
+    }
+
+    fn push_letter(&mut self, ch: char, capital: bool) {
+        let typeform = self.symbol_typeform.with(self.lasting_typeform());
+        let (ch, mathvariant) = style_letter(ch, typeform);
+        self.symbol_typeform = Typeform::default();
+        self.tokens.push(Token::Letter { ch, capital, mathvariant });
+    }
+
+    fn push_number(&mut self, number: &str) {
+        let lasting = self.lasting_typeform();
+        let first = self.symbol_typeform.with(lasting);
+        if first == lasting || !number.starts_with(|c: char| c.is_ascii_digit()) {
+            let (text, mathvariant) = style_number(number, lasting);
+            // Underlining has no MathML equivalent, so `⠸⠂⠼⠋⠛⠓⠸⠄⠼⠙⠑` is just 67845.
+            if mathvariant.is_none() &&
+                text.is_ascii() &&
+                let Some(previous) = self.number_to_continue() &&
+                previous.is_ascii()
+            {
+                previous.push_str(&text);
+                return;
+            }
+            self.tokens.push(Token::Number { text, mathvariant });
+            return;
         }
-        return Ok(self.eat("⠨⠂") ||
-            self.eat("⠨⠆") ||
-            self.eat("⠸⠂") ||
-            self.eat("⠸⠆") ||
-            self.eat("⠈⠂") ||
-            self.eat("⠈⠄"));
+        // A symbol indicator covers one digit: `⠼⠋⠛⠘⠆⠼⠓⠙⠑` is 67𝟖45 (GTM 2.7).
+        let (mut digit, digit_variant) = style_number(&number[..1], first);
+        let (rest, rest_variant) = style_number(&number[1..], lasting);
+        if digit_variant.is_some() || (rest_variant.is_some() && !rest.is_empty()) {
+            self.tokens.push(Token::Number { text: digit, mathvariant: digit_variant });
+            if !rest.is_empty() {
+                self.tokens.push(Token::Number { text: rest, mathvariant: rest_variant });
+            }
+            return;
+        }
+        digit.push_str(&rest);
+        if let Some(previous) = self.number_to_continue() {
+            previous.push_str(&digit);
+            return;
+        }
+        self.tokens.push(Token::Number { text: digit, mathvariant: None });
+    }
+
+    /// The number that the next digits continue, when only typeform indicators separate them.
+    /// A number that is a script is complete.
+    fn number_to_continue(&mut self) -> Option<&mut String> {
+        let n_tokens = self.tokens.len();
+        if !self.after_typeform ||
+            n_tokens >= 2 && matches!(self.tokens[n_tokens - 2], Token::LevelUp | Token::LevelDown)
+        {
+            return None;
+        }
+        return match self.tokens.last_mut() {
+            Some(Token::Number { text, mathvariant: None }) => Some(text),
+            _ => None,
+        };
     }
 
     fn try_structure(&mut self) -> Result<bool> {
@@ -376,7 +645,8 @@ impl<'a> Lexer<'a> {
         if !self.in_grade1() &&
             matches!(
                 self.tokens.last(),
-                Some(Token::Letter { .. } | Token::Number(_) | Token::Close(_) | Token::FracClose | Token::SqrtClose)
+                Some(Token::Letter { .. } | Token::Number { .. } | Token::Fraction { .. } | Token::Close(_) |
+                    Token::FracClose | Token::SqrtClose)
             )
         {
             if self.eat("⠨⠔") {
@@ -854,27 +1124,12 @@ impl<'a> Lexer<'a> {
             return Ok(false);
         }
 
-        let bold = matches!(
-            self.pending_typeform,
-            PendingTypeform::BoldSymbol | PendingTypeform::BoldWord
-        );
-        if matches!(self.pending_typeform, PendingTypeform::BoldSymbol) {
-            self.pending_typeform = PendingTypeform::None;
-        }
-
         match den {
-            Some(d) => {
-                let (num, d) = if bold {
-                    (to_bold_digits(&num), to_bold_digits(&d))
-                } else {
-                    (num, d)
-                };
-                self.tokens.push(Token::Number(format!("FRAC:{num}/{d}")));
+            Some(den) => {
+                let typeform = self.symbol_typeform.with(self.lasting_typeform());
+                self.tokens.push(Token::Fraction { num, den, typeform });
             }
-            None => {
-                let num = if bold { to_bold_digits(&num) } else { num };
-                self.tokens.push(Token::Number(num));
-            }
+            None => self.push_number(&num),
         }
         // Numeric mode continues until a non-numeric symbol; we've stopped at such a boundary.
         // Keep numeric=true only if we ended mid-number (we didn't). GTM: mode ends on other symbols.
@@ -973,11 +1228,15 @@ impl<'a> Lexer<'a> {
             // Letters / blackboard / large ops → identifiers so scripts can attach
             if is_identifier_symbol(&print) {
                 let ch = print.chars().next().unwrap();
-                self.tokens.push(Token::Letter {
-                    ch,
-                    capital: ch.is_uppercase(),
-                });
+                self.push_letter(ch, ch.is_uppercase());
             } else {
+                // ∇ and ∂ are the only operators that Unicode has in bold.
+                let is_bold = self.symbol_typeform.with(self.lasting_typeform()).bold;
+                let print = match print.as_str() {
+                    "∇" if is_bold => "𝛁".to_string(),
+                    "∂" if is_bold => "𝛛".to_string(),
+                    _ => print,
+                };
                 self.tokens.push(Token::Op(print));
             }
             return Ok(true);
@@ -1022,10 +1281,7 @@ impl<'a> Lexer<'a> {
             // Cap+Greek s is the summation sign in UEB math (not variable Σ).
             let greek = if capital && greek == 'Σ' { '∑' } else { greek };
             self.numeric = false;
-            self.tokens.push(Token::Letter {
-                ch: greek,
-                capital: false,
-            });
+            self.push_letter(greek, false);
             return Ok(true);
         }
 
@@ -1041,20 +1297,13 @@ impl<'a> Lexer<'a> {
             // If we get here without G1 for a-j after number, still accept as letter (tests use ⠰).
             self.eat_char();
             let capital = self.consume_cap_for_letter();
-            let mut out = if capital {
+            let out = if capital {
                 latin.to_ascii_uppercase()
             } else {
                 latin
             };
-            if self.pending_typeform == PendingTypeform::Fraktur {
-                out = latin_to_fraktur(out);
-                self.pending_typeform = PendingTypeform::None;
-            }
             self.numeric = false;
-            self.tokens.push(Token::Letter {
-                ch: out,
-                capital,
-            });
+            self.push_letter(out, capital);
             // Standing-alone G1 symbol was for this letter
             if matches!(self.grade1, Grade1Mode::Symbol) {
                 // letter itself consumed the symbol-mode purpose
@@ -1101,10 +1350,7 @@ impl<'a> Lexer<'a> {
             } else {
                 c
             };
-            self.tokens.push(Token::Letter {
-                ch,
-                capital: i == 0 && capital_first,
-            });
+            self.push_letter(ch, i == 0 && capital_first);
         }
         Ok(true)
     }
@@ -1290,42 +1536,6 @@ fn braille_greek_only_cell(cell: char) -> Option<char> {
         '⠹' => Some('θ'),
         '⠯' => Some('χ'),
         _ => None,
-    }
-}
-
-/// Map Latin letters to common fraktur / black-letter print forms used by UEB.
-fn latin_to_fraktur(ch: char) -> char {
-    match ch {
-        'C' => 'ℭ',
-        'H' => 'ℌ',
-        'I' => 'ℑ',
-        'R' => 'ℜ',
-        'Z' => 'ℨ',
-        // Mathematical Fraktur capitals U+1D504–1D51C (skipping C,H,I,R,Z holes)
-        'A' => '\u{1D504}',
-        'B' => '\u{1D505}',
-        'D' => '\u{1D507}',
-        'E' => '\u{1D508}',
-        'F' => '\u{1D509}',
-        'G' => '\u{1D50A}',
-        'J' => '\u{1D50D}',
-        'K' => '\u{1D50E}',
-        'L' => '\u{1D50F}',
-        'M' => '\u{1D510}',
-        'N' => '\u{1D511}',
-        'O' => '\u{1D512}',
-        'P' => '\u{1D513}',
-        'Q' => '\u{1D514}',
-        'S' => '\u{1D516}',
-        'T' => '\u{1D517}',
-        'U' => '\u{1D518}',
-        'V' => '\u{1D519}',
-        'W' => '\u{1D51A}',
-        'X' => '\u{1D51B}',
-        'Y' => '\u{1D51C}',
-        // Mathematical Fraktur small letters U+1D51E–1D537
-        c @ 'a'..='z' => char::from_u32(0x1D51E + (c as u32 - 'a' as u32)).unwrap_or(c),
-        c => c,
     }
 }
 
@@ -1536,7 +1746,7 @@ fn token_to_braille(t: &Token) -> String {
             other => other.to_string(),
         },
         Token::Grade1PassageEnd => "⠰⠄".into(),
-        Token::Letter { ch, capital } => {
+        Token::Letter { ch, capital, .. } => {
             let lower = ch.to_ascii_lowercase();
             let cell = latin_to_braille_cell(lower).unwrap_or(*ch);
             if *capital {
@@ -1545,16 +1755,9 @@ fn token_to_braille(t: &Token) -> String {
                 cell.to_string()
             }
         }
-        Token::Number(n) => {
-            if let Some((num, den)) = n.strip_prefix("FRAC:").and_then(|s| s.split_once('/')) {
-                format!(
-                    "⠼{}⠌{}",
-                    digits_to_braille(num),
-                    digits_to_braille(den)
-                )
-            } else {
-                format!("⠼{}", digits_to_braille(n))
-            }
+        Token::Number { text, .. } => format!("⠼{}", digits_to_braille(text)),
+        Token::Fraction { num, den, .. } => {
+            format!("⠼{}⠌{}", digits_to_braille(num), digits_to_braille(den))
         }
         Token::Op(s) => s.clone(),
         Token::SimpleOver(s) | Token::SimpleUnder(s) => s.clone(),
@@ -1619,17 +1822,6 @@ fn skip_noise(input: Toks<'_>) -> Toks<'_> {
         i = &i[1..];
     }
     i
-}
-
-fn digit_to_bold(c: char) -> char {
-    match c {
-        '0'..='9' => char::from_u32(0x1D7CE + (c as u32 - '0' as u32)).unwrap_or(c),
-        _ => c,
-    }
-}
-
-fn to_bold_digits(s: &str) -> String {
-    s.chars().map(digit_to_bold).collect()
 }
 
 /// `100` + `°` → `<msup><mn>100</mn><mo>°</mo></msup>` so C/F stay separate units.
@@ -1898,12 +2090,18 @@ fn parse_scripted(
     let expr = if pre_sub.is_none() {
         if let Some(pre_sup) = pre_sup {
             let empty_msup_base = match &expr {
-                Expr::Identifier(_) | Expr::Number(_) => true,
+                Expr::Identifier(_) | Expr::StyledIdent { .. } | Expr::Number(_) | Expr::StyledNumber { .. } => true,
                 Expr::Sub(b, _) | Expr::Sup(b, _) | Expr::MultiScripts { base: b, .. } => {
-                    matches!(b.as_ref(), Expr::Identifier(_) | Expr::Number(_))
+                    matches!(
+                        b.as_ref(),
+                        Expr::Identifier(_) | Expr::StyledIdent { .. } | Expr::Number(_) | Expr::StyledNumber { .. }
+                    )
                 }
                 Expr::SubSup(b, _, _) => {
-                    matches!(b.as_ref(), Expr::Identifier(_) | Expr::Number(_))
+                    matches!(
+                        b.as_ref(),
+                        Expr::Identifier(_) | Expr::StyledIdent { .. } | Expr::Number(_) | Expr::StyledNumber { .. }
+                    )
                 }
                 _ => false,
             };
@@ -1961,14 +2159,32 @@ fn parse_item(input: Toks<'_>) -> std::result::Result<(Toks<'_>, Expr), crate::e
         return Err(parse_err(input, "expected item"));
     }
     match input.first().unwrap() {
-        Token::Number(_) | Token::FracOpen | Token::SqrtOpen | Token::Open(_) | Token::VertBar => {
+        Token::Number { .. } | Token::Fraction { .. } | Token::FracOpen | Token::SqrtOpen | Token::Open(_) |
+        Token::VertBar => {
             parse_atom(input)
         }
-        Token::Letter { ch, .. } => Ok((&input[1..], Expr::Identifier(ch.to_string()))),
+        Token::Letter { ch, mathvariant, .. } => Ok((&input[1..], letter_expr(*ch, *mathvariant))),
         Token::Op(s) => Ok((&input[1..], Expr::Operator(s.clone()))),
         Token::BrailleText(s) => Ok((&input[1..], Expr::Text(s.clone()))),
         _ => parse_atom(input),
     }
+}
+
+fn letter_expr(ch: char, mathvariant: Option<&'static str>) -> Expr {
+    return match mathvariant {
+        Some(mathvariant) => Expr::StyledIdent {
+            text: ch.to_string(),
+            mathvariant: mathvariant.to_string(),
+        },
+        None => Expr::Identifier(ch.to_string()),
+    };
+}
+
+fn number_expr(text: String, mathvariant: Option<&'static str>) -> Expr {
+    return match mathvariant {
+        Some(mathvariant) => Expr::StyledNumber { text, mathvariant: mathvariant.to_string() },
+        None => Expr::Number(text),
+    };
 }
 
 fn parse_item_or_missing(input: Toks<'_>) -> (Toks<'_>, Expr) {
@@ -1986,19 +2202,13 @@ fn parse_atom(input: Toks<'_>) -> std::result::Result<(Toks<'_>, Expr), crate::e
         return Err(parse_err(input, "expected atom"));
     }
     match input.first().unwrap() {
-        Token::Number(n) => {
-            let rest = &input[1..];
-            if let Some((num, den)) = n.strip_prefix("FRAC:").and_then(|s| s.split_once('/')) {
-                Ok((
-                    rest,
-                    Expr::Frac(
-                        Box::new(Expr::Number(num.to_string())),
-                        Box::new(Expr::Number(den.to_string())),
-                    ),
-                ))
-            } else {
-                Ok((rest, Expr::Number(n.clone())))
-            }
+        Token::Number { text, mathvariant } => Ok((&input[1..], number_expr(text.clone(), *mathvariant))),
+        Token::Fraction { num, den, typeform } => {
+            let [num, den] = [num, den].map(|part| {
+                let (text, mathvariant) = style_number(part, *typeform);
+                return Box::new(number_expr(text, mathvariant));
+            });
+            return Ok((&input[1..], Expr::Frac(num, den)));
         }
         Token::Letter { .. } => parse_identifier(input),
         Token::FracOpen => parse_general_fraction(input),
@@ -2138,9 +2348,12 @@ fn parse_identifier(
     // Collect consecutive letters; stop *before* a following script/accent token
     // (the letter that precedes the modifier is included so names like log/lim stay intact).
     // Also stop before switching between ASCII and non-ASCII letters (sinθ → sin + θ).
+    if let Some(Token::Letter { ch, mathvariant: Some(mathvariant), .. }) = input.first() {
+        return Ok((&input[1..], letter_expr(*ch, Some(mathvariant))));
+    }
     let mut letters: Vec<(char, bool)> = Vec::new();
     let mut i = 0;
-    while let Some(Token::Letter { ch, capital }) = input.get(i) {
+    while let Some(Token::Letter { ch, capital, mathvariant: None }) = input.get(i) {
         if let Some((prev, _)) = letters.last() &&
             prev.is_ascii_alphabetic() != ch.is_ascii_alphabetic() {
                 break;
@@ -2969,7 +3182,7 @@ fn cell_looks_matrix_entry(cell: &Expr) -> bool {
     match cell {
         Expr::Number(_) | Expr::Frac(_, _) | Expr::BinomFrac(_, _) => true,
         Expr::Row(parts) => parts.iter().any(cell_looks_matrix_entry),
-        Expr::Identifier(_) | Expr::Text(_) | Expr::Space | Expr::Operator(_) => false,
+        Expr::Identifier(_) | Expr::StyledIdent { .. } | Expr::Text(_) | Expr::Space | Expr::Operator(_) => false,
         // Scripted / fenced / radical cells still count as matrix entries.
         _ => true,
     }

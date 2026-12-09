@@ -8,6 +8,7 @@ mod FromBraille {
         mod iceb;
         mod other;
         mod partial;
+        mod typeface;
     }
     mod Nemeth {
         mod rules;

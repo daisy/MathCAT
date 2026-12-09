@@ -229,8 +229,8 @@ fn roman_numeral_2_6_3() -> Result<()> {
 
 #[test]
 fn bold_2_7_1() -> Result<()> {
-    // Forward packs mixed bold into one <mn>; reverse recovers 67 + bold word 845.
-    let expr = "<math><mn>67</mn><mn mathvariant='bold'>845</mn></math>";
+    // The symbol indicator ⠘⠆ makes only the next digit bold.
+    let expr = "<math><mn>67𝟖45</mn></math>";
     test_from_braille("UEB", expr, "⠼⠋⠛⠘⠆⠼⠓⠙⠑")?;
     Ok(())
 }
@@ -987,14 +987,15 @@ fn example_11_5_6() -> Result<()> {
 
 #[test]
 fn example_11_6_math_variant() -> Result<()> {
-    let expr = "<math><mi mathvariant='fraktur'>R</mi></math>";
+    // ⠈⠆ is used for script, fraktur and double-struck. Here it is the set of real numbers.
+    let expr = "<math><mi mathvariant='double-struck'>R</mi></math>";
     test_from_braille("UEB", expr, "⠈⠆⠰⠠⠗")?;
     Ok(())
 }
 
 #[test]
 fn example_11_6() -> Result<()> {
-    let expr = "<math><mi>ℜ</mi></math>";
+    let expr = "<math><mi>ℝ</mi></math>";
     test_from_braille("UEB", expr, "⠈⠆⠰⠠⠗")?;
     Ok(())
 }

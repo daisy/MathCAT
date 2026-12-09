@@ -245,20 +245,26 @@ fn should_skip_mapping(ch: &str, braille: &str) -> bool {
     if symbols::is_only_latin_letter_cells(braille) {
         return true;
     }
+    // A typeform prefix with nothing after it is not a symbol (`𝞩` is only the bold
+    // prefix ⠘ in unicode-full.yaml, so every unmatched ⠘ would read as 𝞩).
+    if matches!(braille, "⠘" | "⠈" | "⠸" | "⠨") {
+        return true;
+    }
     let _ = ch;
     false
 }
 
 
-struct TypeformPrefs {
-    double_struck: String,
-    sans_serif: String,
-    fraktur: String,
+/// Typeform prefixes that the transcriber can choose (`UEB_DoubleStruck`, …).
+pub(super) struct TypeformPrefs {
+    pub(super) double_struck: String,
+    pub(super) sans_serif: String,
+    pub(super) fraktur: String,
     greek_variant: String,
 }
 
 impl TypeformPrefs {
-    fn current() -> Self {
+    pub(super) fn current() -> Self {
         let defaults = Self {
             double_struck: "⠈".to_string(),
             sans_serif: "⠈⠼".to_string(),

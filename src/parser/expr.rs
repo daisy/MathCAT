@@ -433,12 +433,12 @@ fn flatten_juxtaposed_letter_rows(parts: Vec<Expr>) -> Vec<Expr> {
 
 fn is_letterish_factor(e: &Expr) -> bool {
     match e {
-        Expr::Identifier(_) => true,
+        Expr::Identifier(_) | Expr::StyledIdent { .. } => true,
         Expr::Over(b, _) | Expr::Under(b, _) | Expr::Sup(b, _) | Expr::Sub(b, _) => {
-            matches!(b.as_ref(), Expr::Identifier(_))
+            matches!(b.as_ref(), Expr::Identifier(_) | Expr::StyledIdent { .. })
         }
         Expr::SubSup(b, _, _) | Expr::UnderOver(b, _, _) => {
-            matches!(b.as_ref(), Expr::Identifier(_))
+            matches!(b.as_ref(), Expr::Identifier(_) | Expr::StyledIdent { .. })
         }
         _ => false,
     }

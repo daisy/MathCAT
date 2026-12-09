@@ -8,7 +8,7 @@
 
 #![allow(clippy::needless_return)]
 
-use super::Expr;
+use super::{symbols, Expr};
 use crate::errors::Result;
 use crate::parser::latex_symbols::{self, Out};
 
@@ -1305,122 +1305,8 @@ fn map_text_face(s: &str, face: Face) -> String {
 
 fn map_text(s: &str, letters: u32, digits: u32, greek: u32) -> String {
     s.chars()
-        .map(|c| map_char(c, letters, digits, greek))
+        .map(|c| symbols::math_alphanumeric(c, letters, digits, greek))
         .collect()
-}
-
-fn map_char(c: char, letters: u32, digits: u32, greek: u32) -> char {
-    let cp = if c.is_ascii_uppercase() && letters != 0 {
-        letters + (c as u32 - 'A' as u32)
-    } else if c.is_ascii_lowercase() && letters != 0 {
-        letters + 26 + (c as u32 - 'a' as u32)
-    } else if c.is_ascii_digit() && digits != 0 {
-        digits + (c as u32 - '0' as u32)
-    } else if greek != 0 &&
-        let Some(slot) = greek_slot(c)
-    {
-        greek + slot
-    } else {
-        return c;
-    };
-    hole_char(cp)
-}
-
-/// Index in the Mathematical Alphanumeric Greek run (bold capital alpha is 0).
-fn greek_slot(c: char) -> Option<u32> {
-    Some(match c {
-        'Α' => 0,
-        'Β' => 1,
-        'Γ' => 2,
-        'Δ' => 3,
-        'Ε' => 4,
-        'Ζ' => 5,
-        'Η' => 6,
-        'Θ' => 7,
-        'Ι' => 8,
-        'Κ' => 9,
-        'Λ' => 10,
-        'Μ' => 11,
-        'Ν' => 12,
-        'Ξ' => 13,
-        'Ο' => 14,
-        'Π' => 15,
-        'Ρ' => 16,
-        'ϴ' => 17,
-        'Σ' => 18,
-        'Τ' => 19,
-        'Υ' => 20,
-        'Φ' => 21,
-        'Χ' => 22,
-        'Ψ' => 23,
-        'Ω' => 24,
-        '∇' => 25,
-        'α' => 26,
-        'β' => 27,
-        'γ' => 28,
-        'δ' => 29,
-        'ε' => 30,
-        'ζ' => 31,
-        'η' => 32,
-        'θ' => 33,
-        'ι' => 34,
-        'κ' => 35,
-        'λ' => 36,
-        'μ' => 37,
-        'ν' => 38,
-        'ξ' => 39,
-        'ο' => 40,
-        'π' => 41,
-        'ρ' => 42,
-        'ς' => 43,
-        'σ' => 44,
-        'τ' => 45,
-        'υ' => 46,
-        'φ' => 47,
-        'χ' => 48,
-        'ψ' => 49,
-        'ω' => 50,
-        '∂' => 51,
-        'ϵ' => 52,
-        'ϑ' => 53,
-        'ϰ' => 54,
-        'ϕ' => 55,
-        'ϱ' => 56,
-        'ϖ' => 57,
-        _ => return None,
-    })
-}
-
-/// Holes in the Mathematical Alphanumeric Symbols block point at legacy BMP letters.
-fn hole_char(cp: u32) -> char {
-    let mapped = match cp {
-        0x1D455 => 0x210E,
-        0x1D49D => 0x212C,
-        0x1D4A0 => 0x2130,
-        0x1D4A1 => 0x2131,
-        0x1D4A3 => 0x210B,
-        0x1D4A4 => 0x2110,
-        0x1D4A7 => 0x2112,
-        0x1D4A8 => 0x2133,
-        0x1D4AD => 0x211B,
-        0x1D4BA => 0x212F,
-        0x1D4BC => 0x210A,
-        0x1D4C4 => 0x2134,
-        0x1D506 => 0x212D,
-        0x1D50B => 0x210C,
-        0x1D50C => 0x2111,
-        0x1D515 => 0x211C,
-        0x1D51D => 0x2128,
-        0x1D53A => 0x2102,
-        0x1D53F => 0x210D,
-        0x1D545 => 0x2115,
-        0x1D547 => 0x2119,
-        0x1D548 => 0x211A,
-        0x1D549 => 0x211D,
-        0x1D551 => 0x2124,
-        other => other,
-    };
-    char::from_u32(mapped).unwrap_or(char::REPLACEMENT_CHARACTER)
 }
 
 fn decl_face(name: &str) -> Option<Face> {
