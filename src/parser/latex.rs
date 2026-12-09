@@ -117,6 +117,12 @@ impl Parser {
             rest[head.len()..].chars().next().is_none_or(|c| !c.is_ascii_alphabetic())
     }
 
+    /// True if an `\end` comes later in the input (used to tell a stray `}` in a table from one
+    /// that closes a group the table is in).
+    fn is_end_ahead(&self) -> bool {
+        return self.rest().contains("\\end");
+    }
+
     fn at_stop(&self, stop: &Stop) -> bool {
         match stop {
             Stop::Top => false,
@@ -717,13 +723,23 @@ impl Parser {
         let mut rows = Vec::new();
         loop {
             self.skip_ws();
-            if self.eof() || self.at_cmd("end") {
+            // A cell stops at a `}` without eating it. With no `\end` to come, the `}` closes a group
+            // the table is in, so the table ends; otherwise each pass would add another empty row,
+            // forever (#1204).
+            if self.eof() || self.at_cmd("end") || (self.peek() == Some('}') && !self.is_end_ahead()) {
                 break;
             }
             let mut cells = Vec::new();
             let mut broke = false;
             loop {
-                cells.push(list(self.parse_list(Stop::Cell)));
+                let mut cell = self.parse_list(Stop::Cell);
+                // A stray `}` before the `\end` is kept, as it is outside a table, and the cell goes on.
+                while self.peek() == Some('}') && self.is_end_ahead() {
+                    let brace = self.parse_atom();
+                    cell.push(self.parse_postscripts(brace));
+                    cell.extend(self.parse_list(Stop::Cell));
+                }
+                cells.push(list(cell));
                 self.skip_ws();
                 if self.eat("&") {
                     continue;
@@ -2349,6 +2365,34 @@ mod tests {
         assert_eq!(
             mml(r"{\bf \mathrm{x}}"),
             "<math><mi mathvariant=\"normal\">x</mi></math>"
+        );
+    }
+
+    #[test]
+    fn stray_close_brace_in_table() {
+        // A stray `}` in a table used to add empty rows forever (#1204). With an `\end` still to come,
+        // it is kept as an operator in its cell, as it would be outside a table.
+        assert_eq!(
+            mml(r"\begin{matrix} a} \end{matrix}"),
+            "<math><mtable intent=\":matrix\"><mtr><mtd><mrow><mi>a</mi><mo>}</mo></mrow></mtd></mtr></mtable></math>"
+        );
+        assert_eq!(
+            mml(r"\begin{aligned} a} b} c} \end{aligned}"),
+            "<math><mtable><mtr><mtd><mrow><mi>a</mi><mo>}</mo><mi>b</mi><mo>}</mo><mi>c</mi><mo>}</mo></mrow></mtd></mtr></mtable></math>"
+        );
+        assert_eq!(
+            mml(r"\begin{cases} a & b} \\ c \end{cases}"),
+            "<math><mrow><mo>{</mo><mtable intent=\":piecewise\"><mtr><mtd><mi>a</mi></mtd><mtd><mrow><mi>b</mi><mo>}</mo></mrow></mtd></mtr><mtr><mtd><mi>c</mi></mtd></mtr></mtable></mrow></math>"
+        );
+        // ... including one that starts a row.
+        assert_eq!(
+            mml(r"\begin{matrix} a \\ } \end{matrix}"),
+            "<math><mtable intent=\":matrix\"><mtr><mtd><mi>a</mi></mtd></mtr><mtr><mtd><mo>}</mo></mtd></mtr></mtable></math>"
+        );
+        // With no `\end` to come, the `}` closes a group the table is in, so the table ends there.
+        assert_eq!(
+            mml(r"\frac{\begin{matrix} a }{b}"),
+            "<math><mfrac><mtable intent=\":matrix\"><mtr><mtd><mi>a</mi></mtd></mtr></mtable><mi>b</mi></mfrac></math>"
         );
     }
 
