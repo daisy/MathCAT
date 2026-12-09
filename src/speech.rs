@@ -1355,7 +1355,7 @@ impl ReplacementArray {
     }
 
     pub fn replace_array_tree<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<Element<'m>> {
-        rules_with_context.count_intent_node()?;
+        crate::infer_intent::count_intent_node(rules_with_context)?;
         // shortcut for common case (don't build a new tree node)
         if self.replacements.len() == 1 {
             return rules_with_context.replace::<Element<'m>>(&self.replacements[0], mathml);
@@ -2485,8 +2485,8 @@ pub struct SpeechRulesWithContext<'c, 's:'c, 'm:'c> {
     pub inside_spell: bool,     // hack to allow 'spell' to avoid infinite loop (see 'spell' implementation in tts.rs)
     pub translate_count: usize, // hack to avoid 'translate' infinite loop (see 'spell' implementation in tts.rs)
     speech_bytes_limit: usize,  // most bytes the speech (or braille) can be (see crate::interface::speech_bytes_limit)
-    intent_nodes_limit: usize,  // most nodes the intent tree can have (see crate::interface::intent_nodes_limit)
-    intent_nodes_built: usize,  // number of nodes built so far for the intent tree
+    pub(crate) intent_nodes_limit: usize,  // most nodes the intent tree can have (see crate::interface::intent_nodes_limit)
+    pub(crate) intent_nodes_built: usize,  // number of nodes built so far for the intent tree
 }
 
 impl<'c, 's:'c, 'm:'c> fmt::Display for SpeechRulesWithContext<'c, 's,'m> {
@@ -2781,18 +2781,6 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             intent_nodes_limit: crate::interface::intent_nodes_limit(),
             intent_nodes_built: 0,
         }
-    }
-
-    /// Counts a node built for the intent tree. It is an error to build more than `intent_nodes_limit` of them:
-    ///   that means some part of the expression is repeated many times (e.g., a nested intent such as `_($a,$a)`),
-    ///   and building the tree could take time exponential in the size of the MathML.
-    pub fn count_intent_node(&mut self) -> Result<()> {
-        self.intent_nodes_built += 1;
-        if self.intent_nodes_built > self.intent_nodes_limit {
-            bail!("The intent tree is too large to build (over {} nodes): part of the math is probably repeated many times.",
-                  self.intent_nodes_limit);
-        }
-        return Ok(());
     }
 
     pub fn get_rules(&mut self) -> &SpeechRules {
