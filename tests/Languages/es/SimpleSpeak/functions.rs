@@ -7,6 +7,18 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn product_of_functions_applied() -> Result<()> {
+    // (fg)(x): the parentheses say that the function is the product fg (OpenStax, Precálculo 1.4)
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "abrir paréntesis, f g cerrar paréntesis de x")?;
+    test("es", "ClearSpeak", expr, "abrir paréntesis, f g cerrar paréntesis de x")?;
+    // one letter: no parentheses
+    let expr = "<math><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "f de x")?;
+    return Ok(());
+}
+
+#[test]
 fn trig_names() -> Result<()> {
     let expr = "<math><mrow>
     <mi>sin</mi><mi>x</mi><mo>+</mo>
@@ -461,12 +473,12 @@ fn arc_trig_names() -> Result<()> {
 
 #[test]
 fn arc_trig_babel_split() -> Result<()> {
-    // babel en español escribe \arcsen como "arc\,sen" (parche temporal en general.yaml)
+    // babel en español escribe \arcsen como "arc\,sen"; se lee igual que \arcsen
     let expr = "<math><mrow><mi mathvariant='normal'>arc</mi><mspace width='0.167em'></mspace><mi mathvariant='normal'>sen</mi></mrow><mspace width='0.167em'></mspace><mi>x</mi></math>";
     test("es", "SimpleSpeak", expr, "arco seno de x")?;
     let expr = "<math><mi>arc</mi><mspace width='0.167em'></mspace><mi>tg</mi><mspace width='0.167em'></mspace><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></math>";
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")],
-                expr, "arco tangente; abrir paréntesis, x más 1, cerrar paréntesis")?;
+                expr, "arco tangente, abrir paréntesis, x más 1, cerrar paréntesis")?;
     return Ok(());
 }
 
@@ -494,5 +506,20 @@ fn signs_without_positivo_negativo() -> Result<()> {
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "2 negativo más 1 positivo")?;
     let expr = "<math><msup><mrow><mo>(</mo><mo>-</mo><mn>2</mn><mo>)</mo></mrow><mn>2</mn></msup></math>";
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "2 negativo elevado al cuadrado")?;
+    return Ok(());
+}
+
+#[test]
+fn hyperbolic_terse() -> Result<()> {
+    // en Terse las hiperbólicas se leen «… hache»
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], "<math><mi>sinh</mi><mi>x</mi></math>", "sen hache x")?;
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], "<math><mi>cosh</mi><mi>x</mi></math>", "cos hache x")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_function() -> Result<()> {
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "f inversa de x")?;
     return Ok(());
 }

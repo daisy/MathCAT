@@ -518,7 +518,24 @@ fn confirm_likely_units(mathml: Element<'_>) {
 				name(children[0]) == "mn" &&
 				name(children[1]) == "mn";
 		}
+		if tag == "msup" {
+			// a power of ten, as in scientific notation (`3.23·10⁶ kg`): the unit comes right after it
+			let children = mathml_element_children(el);
+			return children.len() == 2 &&
+				name(children[0]) == "mn" && as_str!(as_text(children[0])) == "10" &&
+				is_integer_exponent(children[1]);
+		}
 		return false;
+
+		fn is_integer_exponent(el: Element<'_>) -> bool {
+			if name(el) == "mn" {
+				return true;
+			}
+			let children = mathml_element_children(el);
+			return name(el) == "mrow" && children.len() == 2 &&
+				name(children[0]) == "mo" && matches!(as_str!(as_text(children[0])), "-" | "\u{2212}") &&
+				name(children[1]) == "mn";
+		}
 	}
 
 	/// `$ ⁢ 5` or `5 ⁢ €` — currency bound to an amount (used to confirm `/ l` as a unit).
@@ -574,13 +591,17 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		}
 
 		// quantity ⁢ unit  (also allow longer products after the times; single factor OK here)
-		if children.len() >= 3 &&
-		   is_numeric_quantity(children[0]) &&
-		   is_unit_join_op(children[1]) &&
-		   as_str!(as_text(children[1])) == "\u{2062}" &&
-		   is_unit_product_or_quotient_children(&children[2..]) {
-			for child in &children[2..] {
-				promote_likely_leaves_in(*child);
+		// In scientific notation the quantity ends with a power of ten (`3.23 × 10⁶ ⁢ kg`), so it can start later.
+		for start in 0..children.len().saturating_sub(2) {
+			if (start == 0 || name(children[start]) == "msup") &&
+			   is_numeric_quantity(children[start]) &&
+			   is_unit_join_op(children[start + 1]) &&
+			   as_str!(as_text(children[start + 1])) == "\u{2062}" &&
+			   is_unit_product_or_quotient_children(&children[start + 2..]) {
+				for child in &children[start + 2..] {
+					promote_likely_leaves_in(*child);
+				}
+				break;
 			}
 		}
 
@@ -2061,6 +2082,11 @@ impl CanonicalizeContext {
 					mathml.set_attribute_value(SPACE_AFTER, "true");	// signal to at least Nemeth rules that this is punctuation
 				}
 
+			// the author says this is a time (e.g., intent=':time' on "9:30"), so ":" is not a ratio
+			if parent.attribute_value(INTENT_ATTR).is_some_and(|intent| intent.contains(":time")) {
+				return false;
+			}
+
 			let preceding = mathml.preceding_siblings();
 			let following = mathml.following_siblings();
 			if preceding.is_empty() || following.is_empty() {
@@ -2493,12 +2519,15 @@ impl CanonicalizeContext {
 				return None;
 			}
 
+			// allow one space between "arc" and the trig name (e.g., "arc\,cos")
 			let following_siblings = leaf.following_siblings();
-			if following_siblings.is_empty() {
-				return None;
+			let mut following_sibling = as_element(*following_siblings.first()?);
+			let mut whitespace = None;
+			if name(following_sibling) == "mspace" ||
+			   (name(following_sibling) == "mtext" && as_text(following_sibling).trim().is_empty()) {
+				whitespace = Some(following_sibling);
+				following_sibling = as_element(*following_siblings.get(1)?);
 			}
-
-			let following_sibling = as_element(following_siblings[0]);
 			let following_sibling_name = name(following_sibling);
 			if !(following_sibling_name == "mi" || following_sibling_name == "mo" || following_sibling_name == "mtext") {
 				return None;
@@ -2511,6 +2540,9 @@ impl CanonicalizeContext {
 					let new_text = "arc".to_string() + as_str!(following_text);
 					set_mathml_name(leaf, "mi");
 					leaf.set_text(&new_text);
+					if let Some(ws) = whitespace {
+						ws.remove_from_parent();
+					}
 					following_sibling.remove_from_parent();
 					return Some(leaf);
 				}
@@ -3579,7 +3611,8 @@ impl CanonicalizeContext {
 			return mrow;
 
 			fn is_pseudo_script(child: Element) -> bool {
-				if name(child) == "mo" {
+				// an author intent on the "mo" says how to read it, so it is not turned into a script (e.g., intent='minutes')
+				if name(child) == "mo" && child.attribute(INTENT_ATTR).is_none() {
 					let text = as_text(child);
 					if let Some(ch) = single_char(as_str!(text))
 						&& is_pseudo_script_char(ch) {
@@ -4630,6 +4663,12 @@ impl CanonicalizeContext {
 			let only = as_element(children[0]);
 			if name(only) == "mrow" {
 				return self.is_infix_of_functions(&only.children());
+			}
+			// the quotient of two functions, e.g. "(g/f)(x)" written with mfrac
+			if name(only) == "mfrac" {
+				let parts = only.children();
+				return self.is_function_expression(as_element(parts[0])) &&
+				       self.is_function_expression(as_element(parts[1]));
 			}
 			return false;
 		}
@@ -8593,6 +8632,47 @@ mod canonicalize_tests {
 		return are_strs_canonically_equal_result(test_str, target_str, &[]);
 	}
 
+	/// The quotient of two functions written with mfrac, applied to an argument: "(g/f)(x)".
+	/// A fraction of names that are not functions stays invisible times.
+	#[test]
+	fn function_quotient_application() -> Result<()> {
+		let test_str = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+		let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mrow>
+			<mo>(</mo>
+			<mfrac><mi>g</mi><mi>f</mi></mfrac>
+			<mo>)</mo>
+		  </mrow>
+		  <mo data-changed='added'>&#x2061;</mo>
+		  <mrow>
+			<mo>(</mo>
+			<mi>x</mi>
+			<mo>)</mo>
+		  </mrow>
+		</mrow>
+	   </math>";
+		are_strs_canonically_equal_result(test_str, target_str, &[])?;
+
+		let test_str = "<math><mrow><mo>(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+		let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mrow>
+			<mo>(</mo>
+			<mfrac><mi>a</mi><mi>b</mi></mfrac>
+			<mo>)</mo>
+		  </mrow>
+		  <mo data-changed='added'>&#x2062;</mo>
+		  <mrow>
+			<mo>(</mo>
+			<mi>x</mi>
+			<mo>)</mo>
+		  </mrow>
+		</mrow>
+	   </math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
 	/// Names that are not functions, and a composition with no following parens, stay invisible times.
 	#[test]
 	fn function_composition_not_applied() -> Result<()> {
@@ -8900,6 +8980,21 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+    fn colon_in_time_not_ratio() -> Result<()> {
+        // with intent=':time', "9:30" is a time, so ":" is not changed to the ratio "∶"
+        let test_str = "<math><mrow intent=':time'><mn>9</mn><mo>:</mo><mn>30</mn></mrow></math>";
+        let target_str = "<math><mrow intent=':time'><mn>9</mn><mo>:</mo><mn>30</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn colon_ratio() -> Result<()> {
+        let test_str = "<math><mn>9</mn><mo>:</mo><mn>30</mn></math>";
+        let target_str = "<math><mrow data-changed='added'><mn>9</mn><mo>∶</mo><mn>30</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
     fn clean_up_arc_nospace() -> Result<()> {
         let test_str = "<math><mtext>arc</mtext><mi>cos</mi><mi>x</mi></math>";
         let target_str = "<math>
@@ -8909,6 +9004,22 @@ mod canonicalize_tests {
 			<mi>x</mi>
 			</mrow>
 		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn clean_up_arc_mspace() -> Result<()> {
+        // "arc\,cos": the space between "arc" and the trig name is dropped
+        let test_str = "<math><mi>arc</mi><mspace width='0.167em'/><mi>cos</mi><mspace width='0.167em'/><mi>x</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>arccos</mi><mo data-changed='added'>&#x2061;</mo><mi data-previous-space-width='0.167'>x</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn clean_up_arc_mspace_not_trig() -> Result<()> {
+        // nothing is merged (and the space stays) if the next element is not a trig function
+        let test_str = "<math><mi>arc</mi><mspace width='0.167em'/><mi>AB</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>arc</mi><mo data-changed='added'>&#x2061;</mo><mi data-previous-space-width='0.167'>AB</mi></mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
@@ -9485,6 +9596,14 @@ mod canonicalize_tests {
 			</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
+
+	#[test]
+    fn prime_with_intent_not_script() -> Result<()> {
+        // an author intent on the prime says how to read it, so it is not made a superscript
+        let test_str = "<math><mrow intent='_minutes:postfix($m)'><mn arg='m'>30</mn><mo intent='minutes'>′</mo></mrow></math>";
+        let target_str = "<math><mrow intent='_minutes:postfix($m)'><mn arg='m'>30</mn><mo intent='minutes'>′</mo></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
 
 	#[test]
     fn primes_uncommon() -> Result<()> {

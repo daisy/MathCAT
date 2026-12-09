@@ -264,7 +264,7 @@
       if: $ClearSpeak_Trig = 'TrigInverse'
       then: [x: "*[1]", bookmark: "*[2]/@id", T: "invers"]      # phrase(8 over 5 is the 'inverse' of 5 over 8)
       else_test:
-        if: $ClearSpeak_Trig = 'ArcTrig'
+        if: "$ClearSpeak_Trig = 'ArcTrig' and IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"   # "arc" only for a trig name, not for f or log
         then: [bookmark: "*[2]/@id", T: "arcus", x: "*[1]"]      # phrase(the 'buelenge' of a circle)
         else: [bookmark: "*[2]/@id", T: "invers", x: "*[1]"] # default/Auto      # phrase(8 over 5 is the 'inverse' of 5 over 8)
 

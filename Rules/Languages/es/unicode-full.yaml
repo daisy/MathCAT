@@ -723,7 +723,7 @@
  - "∞": [T: "infinito"]                         	#  0x221e	(en: 'infinity')
  - "∟": [T: "ángulo recto"]                     	#  0x221f	(en: 'right angle')
  - "∠": [T: "ángulo"]                           	#  0x2220	(en: 'angle')
- - "∡": [T: "ángulo medido"]                    	#  0x2221	(en: 'measured angle')
+ - "∡": [T: "medida del ángulo"]                	#  0x2221	(en: 'measured angle')
  - "∢": [T: "ángulo esférico"]                  	#  0x2222	(en: 'spherical angle')
  - "∣": [T: "divide a"]                         	#  0x2223	(en: 'divides')
  - "∤":                                           	#  0x2224	(en: 'does not divide')

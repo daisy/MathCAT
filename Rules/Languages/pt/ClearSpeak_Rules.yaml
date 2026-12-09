@@ -244,7 +244,7 @@
       if: $ClearSpeak_Trig = 'TrigInverse'
       then: [x: "*[1]", bookmark: "*[2]/@id", T: "inverso"]
       else_test:
-        if: $ClearSpeak_Trig = 'ArcTrig'
+        if: "$ClearSpeak_Trig = 'ArcTrig' and IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"   # "arc" only for a trig name, not for f or log
         then: [bookmark: "*[2]/@id", T: "arco", x: "*[1]"]
         else: [bookmark: "*[2]/@id", T: "inversa de", x: "*[1]"] # default/Auto
 

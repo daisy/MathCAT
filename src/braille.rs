@@ -668,6 +668,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         "P" => "⠸",     // punctuation
         "𝐏" => "⠸",     // hack for punctuation after a roman numeral -- never removed
         "L" => "",      // letter
+        "A" => "",      // end of a word or abbreviation (no punctuation indicator after it)
         "l" => "",      // letter inside enclosed list
         "M" => "",      // multipurpose indicator
         "m" => "⠐",     // required multipurpose indicator
@@ -711,7 +712,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // 149 -- consecutive comparison operators have no space -- instead a multipurpose indicator is used (doesn't require a regex)
 
     // 177.2 -- add after a letter and before a digit (or decimal pt) -- digits will start with N
-    static MULTI_177_2: Lazy<Regex> = lazy_regex!(r"([Ll].)[N𝑁]");
+    static MULTI_177_2: Lazy<Regex> = lazy_regex!(r"([Ll].A?)[N𝑁]");
 
     // keep between numeric subscript and digit ('M' added by subscript rule)
     static MULTI_177_3: Lazy<Regex> = lazy_regex!(r"([N𝑁].)M([N𝑁].)");
@@ -729,8 +730,8 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // 4. number (N)
     static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>⠤?)N");
 
-    // Needed after section mark(§), paragraph mark(¶), #, or *
-    static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠤?)(⠠⠷|⠠⠳|⠠⠈⠷)N");
+    // Needed after the left (enlarged) grouping symbol of a matrix/determinant, and after a minus that follows it (3.3.3)
+    static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠠⠷|⠠⠳|⠠⠈⠷)(⠤?)N");
 
     // Needed after section mark(§), paragraph mark(¶), #, or *
     static NUM_IND_9D: Lazy<Regex> = lazy_regex!(r"(⠈⠠⠎|⠈⠠⠏|⠨⠼|⠈⠼)N");
@@ -741,7 +742,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
     // Needed after hyphen that follows a word, abbreviation, or punctuation (caution about rule 11d)
     // Note -- hyphen might encode as either "P⠤" or "⠤" depending on the tag used
-    static NUM_IND_9F: Lazy<Regex> = lazy_regex!(r"([Ll].[Ll].|P.)(P?⠤)N");
+    static NUM_IND_9F: Lazy<Regex> = lazy_regex!(r"(A|P.)(P?⠤)N");
 
     // Enclosed list exception
     // Normally we don't add numeric indicators in enclosed lists (done in get_braille_nemeth_chars).
@@ -769,10 +770,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Except for the four chars above, the unicode rules always include a punctuation indicator.
     // The cases to remove them (that seem relevant to MathML) are:
     //   Beginning of line or after a space (V 38.1)
-    //   After a word (38.4)
+    //   After a word or abbreviation (38.4) -- 'A' marks the end of one (added by the rules)
     //   2nd or subsequent punctuation (includes, "-", etc) (38.7)
-    static REMOVE_AFTER_PUNCT_IND: Lazy<Regex> = lazy_regex!(r"(^|[Ww]|[Ll].[Ll].)P(.)");
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏CLlMmb𝑏↑↓Nn𝑁Ww,])");
+    static REMOVE_AFTER_PUNCT_IND: Lazy<Regex> = lazy_regex!(r"(^|[Ww]|A)P(.)");
+    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏CLlAMmb𝑏↑↓Nn𝑁Ww,])");
     static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
 //   debug!("Before:  \"{}\"", raw_braille);
@@ -1246,6 +1247,53 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
             }
         }
 
+        /// True if there is a run of 4+ lowercase letters (a word, not a formula such as "HNCO")
+        fn contains_lowercase_word(raw_word: &str) -> bool {
+            let chars: Vec<char> = raw_word.chars().collect();
+            let mut run = 0;
+            for i in 0..chars.len() {
+                if chars[i] == 'L' && !(i > 0 && (chars[i-1] == 'C' || chars[i-1] == '𝐶')) {
+                    run += 1;
+                    if run >= 4 {
+                        return true;
+                    }
+                } else if !(i > 0 && chars[i-1] == 'L') {
+                    run = 0;
+                }
+            }
+            return false;
+        }
+
+        /// GTM 1.7.5(b): if a symbols-sequence starts with a word (4+ letters) that needs no grade 1
+        /// indicator, return the sequence with the word in grade 2 followed by a grade 1 word
+        /// indicator and the rest of the sequence. `None` if the sequence doesn't start that way.
+        fn leading_word_split(count_word: &str, apply_word: &str) -> Option<String> {
+            fn leading_word_end(chars: &[char]) -> Option<usize> {
+                let mut n_letters = 0;
+                let mut i = 0;
+                while i < chars.len() {
+                    match chars[i] {
+                        'C' | '𝐶' => i += 1,
+                        'L' if i + 1 < chars.len() => { n_letters += 1; i += 2; },
+                        _ => break,
+                    }
+                }
+                return if n_letters >= 4 && i < chars.len() { Some(i) } else { None };
+            }
+            let count_chars: Vec<char> = count_word.chars().collect();
+            let apply_chars: Vec<char> = apply_word.chars().collect();
+            let count_end = leading_word_end(&count_chars)?;
+            let apply_end = leading_word_end(&apply_chars)?;
+            let count_word_part: String = count_chars[..count_end].iter().collect();
+            if grade1_count(&count_word_part) != 0 {
+                return None;
+            }
+            let word: String = apply_chars[..apply_end].iter().collect();
+            let rest: String = apply_chars[apply_end..].iter().collect();
+            return Some(remove_unneeded_mode_changes(&word, UEB_Mode::Grade2, UEB_Duration::Symbol) +
+                        "⠰⠰" + &remove_unneeded_mode_changes(&rest, UEB_Mode::Grade1, UEB_Duration::Word));
+        }
+
         /// ICEB GTM 1.7 grade 1 indicator placement (per symbols-sequence).
         /// GTM 1.7.3: one grade 1 symbol per sequence, or a word indicator if more than one.
         /// GTM 1.7.5(a): for a sequence containing word(s), allow two grade 1 symbol
@@ -1264,13 +1312,16 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
             // GTM 1.7.3(b) / 1.7.5(c): use a grade 1 passage if three or more sequences
             // each need grade 1. 1.7.5(c) starts the passage at the first such sequence so
-            // preceding words (e.g. "speed") stay contracted. That delayed start is used when
-            // spaced units (𝐖) joined the expression; otherwise a passage wraps the whole
-            // expression (chem, roots, labelled equations).
+            // preceding words (e.g. "speed", "reliability") stay contracted. That delayed start is
+            // used when spaced units (𝐖) joined the expression or a lowercase word comes first;
+            // otherwise a passage wraps the whole expression (chem, roots, labelled equations).
             if n_seq_needing >= 3 {
                 let first = count_words.iter().position(|w| grade1_count(w) >= 1)
                     .expect("n_seq_needing >= 3 implies a sequence that needs grade 1");
-                let delay_start = had_unit_break && first > 0;
+                // GTM 1.7.5(c): also delay the start when a word precedes the first sequence
+                // that needs grade 1, so that word stays contracted.
+                let delay_start = first > 0 &&
+                    (had_unit_break || count_words[..first].iter().any(|w| contains_lowercase_word(w)));
                 if delay_start {
                     let prefix: Vec<String> = apply_words[..first].iter()
                         .map(|w| remove_unneeded_mode_changes(w, UEB_Mode::Grade2, UEB_Duration::Symbol))
@@ -1300,6 +1351,10 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
                         if sequence_contains_word(count_word)
                             && let Some(g2) = g2_two_symbol_form(apply_word) {
                                 g2
+                            } else if let Some(split) = leading_word_split(count_word, apply_word) {
+                                // GTM 1.7.5(b): the word indicator goes just before the first symbol
+                                // that could be misread, so a leading word stays contracted.
+                                split
                             } else {
                                 "⠰⠰".to_string() + &remove_unneeded_mode_changes(apply_word, UEB_Mode::Grade1, UEB_Duration::Word)
                             }
@@ -2610,8 +2665,8 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     return result.to_string();
 
     fn has_left_dots(ch: char) -> bool {
-        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc
-        return ( (ch as u32 - 0x2800) >> 4 ) > 0;
+        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc -- the left dots are 1, 2, and 3
+        return ( (ch as u32 - 0x2800) & 0b111 ) > 0;
     }
 }
 
@@ -3406,11 +3461,45 @@ impl BrailleChars {
             return nemeth_chars;
         });
         // debug!("  result: {}", &result);
+        let result = if node_name == "mtext" || node_name == "ms" {
+            mark_word_ends(&result)
+        } else {
+            result.to_string()
+        };
         let mut text_chars = text.chars();     // see if more than one char
         if is_all_caps_valid && is_all_caps && text_chars.next().is_some() &&  text_chars.next().is_some() {
             return Ok( "CC".to_string() + &result.replace('C', ""));
         } else {
-            return Ok( result.to_string() );
+            return Ok( result );
+        }
+
+        /// Add 'A' after the last letter of each word so that the cleanup code knows not to add a punctuation
+        /// indicator after it (8.3.2). A word has at least two letters: a single letter might be an abbreviation
+        /// (Example 8-28, "c."), but it is usually a letter, which does get a punctuation indicator.
+        /// The indicators that can come between the letters of a word are typeface, language, and capital indicators.
+        fn mark_word_ends(braille: &str) -> String {
+            let chars: Vec<char> = braille.chars().collect();
+            let mut result = String::with_capacity(braille.len() + 4);
+            let mut n_letters = 0;      // letters so far in the current word
+            let mut i = 0;
+            while i < chars.len() {
+                result.push(chars[i]);
+                if (chars[i] == 'L' || chars[i] == 'l') && i + 1 < chars.len() {
+                    i += 1;
+                    result.push(chars[i]);      // the letter
+                    n_letters += 1;
+                    let next_letter = chars[i+1..].iter()
+                        .find(|&&ch| !"SB𝔹TIREDGVHUC".contains(ch));
+                    if !matches!(next_letter, Some('L') | Some('l')) {
+                        if n_letters > 1 {
+                            result.push('A');
+                        }
+                        n_letters = 0;
+                    }
+                }
+                i += 1;
+            }
+            return result;
         }
     }
 

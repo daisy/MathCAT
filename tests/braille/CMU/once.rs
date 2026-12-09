@@ -3,6 +3,54 @@
 use crate::common::*;
 use anyhow::Result;
 
+// CMU symbols added to unicode.yaml (∣, ∠, ∡, ℃, ⊾, ◯) and the blank after "|"
+#[test]
+fn divides() -> Result<()> {
+    // CMU 14.2: "6|x" is "#f% x"; "∣" (\mid) is the same sign
+    let expr = "<math><mn>6</mn><mo>∣</mo><mi>x</mi></math>";
+    test_braille("CMU", expr, "⠼⠋⠸⠀⠭")?;
+    // the blank is added only when the next sign has dots 1, 2 or 3
+    let expr = "<math><mi>a</mi><mo>|</mo><mi>b</mi></math>";
+    test_braille("CMU", expr, "⠁⠸⠀⠃")?;
+    let expr = "<math><mi>A</mi><mo>|</mo><mi>B</mi></math>";
+    test_braille("CMU", expr, "⠨⠁⠸⠨⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn angle() -> Result<()> {
+    // CMU 11.1: "ángulo A" is "^:{a"
+    let expr = "<math><mo>∠</mo><mi>A</mi></math>";
+    test_braille("CMU", expr, "⠘⠒⠨⠁")?;
+    // "ángulo aob" is "^:?aob}": more than one letter goes in auxiliary parentheses
+    let expr = "<math><mo>∠</mo><mi>a</mi><mi>o</mi><mi>b</mi></math>";
+    test_braille("CMU", expr, "⠘⠒⠢⠁⠕⠃⠔")?;
+    let expr = "<math><mo>∠</mo><mi>A</mi><mi>B</mi><mi>C</mi></math>";
+    test_braille("CMU", expr, "⠘⠒⠢⠨⠁⠨⠃⠨⠉⠔")?;
+    // ∡ (medida del ángulo) uses the same sign
+    let expr = "<math><mo>∡</mo><mi>A</mi><mi>B</mi><mi>C</mi></math>";
+    test_braille("CMU", expr, "⠘⠒⠢⠨⠁⠨⠃⠨⠉⠔")?;
+    return Ok(());
+}
+
+#[test]
+fn degree_celsius() -> Result<()> {
+    // CMU apéndice 1.2: "°C" is ">{c"
+    let expr = "<math><mn>25</mn><mo>℃</mo></math>";
+    test_braille("CMU", expr, "⠼⠃⠑⠴⠨⠉")?;
+    return Ok(());
+}
+
+#[test]
+fn right_angle_and_circle_variants() -> Result<()> {
+    // CMU 11.1 «ángulo recto» (∟⦜⦝ = %-) and 11.6 «círculo» (= 9o): ⊾ and ◯ use the same signs
+    test_braille("CMU", "<math><mo>⊾</mo><mi>A</mi></math>", "⠸⠤⠨⠁")?;
+    test_braille("CMU", "<math><mo>◯</mo><mi>A</mi></math>", "⠪⠕⠨⠁")?;
+    // ⨀ is how the circle (circunferencia) is written in school
+    test_braille("CMU", "<math><mo>⨀</mo><mi>O</mi></math>", "⠪⠕⠨⠕")?;
+    return Ok(());
+}
+
 #[test]
 fn letter_number_1_0_1() -> Result<()> {
     let expr = "<math><mn>234a5</mn></math>";
@@ -1865,6 +1913,36 @@ fn units_appendix_1_3_1() -> Result<()> {
 
 }
 #[test]
+fn units_appendix_1_1_no_print_space() -> Result<()> {
+    // appendix 1.1: a non-breaking blank between the amount and the unit, even with no space in the print
+    let expr = "<math><mn>10</mn><mi intent=':unit'>km</mi></math>";
+    test_braille("CMU", expr, "⠼⠁⠚⠀⠅⠍")?;
+    let expr = "<math><mn>40</mn><mi intent=':unit'>cd</mi></math>";
+    test_braille("CMU", expr, "⠼⠙⠚⠀⠉⠙")?;
+    // appendix 1.3
+    let expr = "<math><mn>1002</mn><mi intent=':unit'>hPa</mi></math>";
+    test_braille("CMU", expr, "⠼⠁⠚⠚⠃⠀⠓⠨⠏⠁")?;
+    let expr = "<math><mn>1</mn><mi mathvariant='normal' intent=':unit'>m</mi><mo>=</mo><mn>100</mn><mi intent=':unit'>cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mi intent=':unit'>km</mi></math>";
+    test_braille_prefs("CMU", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠁⠀⠍⠶⠼⠁⠚⠚⠀⠉⠍⠶⠼⠚⠂⠁⠀⠅⠍")?;
+    // 11.5: no blank for angle degrees; appendix 2.3: no blank for currency
+    let expr = "<math><mn>90</mn><mi intent=':unit'>°</mi></math>";
+    test_braille("CMU", expr, "⠼⠊⠚⠴")?;
+    let expr = "<math><mn>500</mn><mo>€</mo></math>";
+    test_braille("CMU", expr, "⠼⠑⠚⠚⠸⠑")?;
+    // a compound unit (kg/s, km/h) also gets the blank after the amount
+    let expr = "<math><mn>5</mn><mi intent=':unit'>kg</mi><mo>/</mo><mi mathvariant='normal' intent=':unit'>s</mi></math>";
+    test_braille("CMU", expr, "⠼⠑⠀⠅⠛⠲⠎")?;
+    let expr = "<math><mn>3</mn><mi intent=':unit'>km</mi><mo>/</mo><mi mathvariant='normal' intent=':unit'>h</mi></math>";
+    test_braille("CMU", expr, "⠼⠉⠀⠅⠍⠲⠓")?;
+    // scientific notation: the amount ends with the power of ten (the unit is inferred, no intent)
+    let expr = "<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant='normal'>g</mi></math>";
+    test_braille("CMU", expr, "⠼⠉⠦⠼⠁⠚⠡⠼⠋⠀⠛")?;
+    let expr = "<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant='normal'>m</mi></math>";
+    test_braille("CMU", expr, "⠼⠃⠦⠼⠁⠚⠡⠤⠼⠉⠀⠍")?;
+    return Ok(());
+}
+
+#[test]
 #[ignore]  // remove 'ignore' once MathCAT adds code to deal with Units/inferring units
 fn units_appendix_1_3_1_auto_intent() -> Result<()> {
     // manually added "intent" -- should have another test
@@ -1925,4 +2003,12 @@ fn money_appendix_2_3_2() -> Result<()> {
     test_braille("CMU", expr, "⠼⠑⠸⠎⠶⠼⠙⠂⠃⠉⠸⠑")?;
     return Ok(());
 
+}
+
+#[test]
+fn italic_h_planck() -> Result<()> {
+    // LaTeX writes an italic h as U+210E (ℎ), not in the 𝑎-𝑧 block
+    let expr = "<math><mi>ℎ</mi><mo>=</mo><mi>𝑔</mi></math>";
+    test_braille("CMU", expr, "⠓⠶⠛")?;
+    return Ok(());
 }

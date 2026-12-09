@@ -108,6 +108,11 @@
     "sec", "sech", "sin", "sinh", "tan", "tang", "tanh", "tg", "ln", "log", "lg"    
   }
 
+  # the log functions in TrigFunctionNames: they are not trig functions, so their inverse is not an "arc" function
+- LogFunctionNames: {
+    "ln", "log", "lg"
+  }
+
 - AdditionalFunctionNames: {
     # the arcXXX functions aren't really trig functions (they are inverse functions)
     "arccos", "arccosec", "arccosech", "arccosh",
