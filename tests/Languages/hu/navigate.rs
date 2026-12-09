@@ -141,7 +141,7 @@ fn no_parts_prefix_unary_minus() -> Result<()> {
         </mrow>
       </math>
     "#;
-    assert_zoom_in("ZoomIn", expr, "nagyítás; b")
+    assert_zoom_in("ZoomIn", expr, "nagyítás; mínusz")   // the sign can be reached
 }
 
 #[test]
