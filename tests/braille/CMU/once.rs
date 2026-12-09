@@ -278,10 +278,11 @@ fn number_base_2_5_d_1() -> Result<()> {
 fn number_set_2_6() -> Result<()> {
     // Double Struck N, Z, Q, R, C , I, P, D
     // this combines all the examples in the 3.5 into a set, so not exactly the example in the guide
+    // ℭ is Fraktur C (1.3) unless it is marked as the octonions
     let expr = "<math><mo>{</mo>
             <mi>&#x2115;</mi><mo>,</mo><mi>&#x2124;</mi><mo>,</mo><mi>&#x211A;</mi><mo>,</mo>
             <mi>&#x211D;</mi><mo>,</mo><mi>&#x2102;</mi><mo>,</mo><mi>&#x210D;</mi><mo>,</mo>
-            <mi>&#x212D;</mi><mo>,</mo><mi>&#x2119;</mi>
+            <mi intent='octonions'>&#x212D;</mi><mo>,</mo><mi>&#x2119;</mi>
             return Ok(());
         <mo>}</mo></math>";
     test_braille("CMU", expr, "⠐⠇⠸⠝⠀⠂⠸⠵⠀⠂⠸⠟⠀⠂⠸⠗⠀⠂⠸⠉⠀⠂⠸⠓⠀⠂⠸⠕⠀⠂⠸⠏⠸⠂")?;
@@ -2010,5 +2011,43 @@ fn italic_h_planck() -> Result<()> {
     // LaTeX writes an italic h as U+210E (ℎ), not in the 𝑎-𝑧 block
     let expr = "<math><mi>ℎ</mi><mo>=</mo><mi>𝑔</mi></math>";
     test_braille("CMU", expr, "⠓⠶⠛")?;
+    return Ok(());
+}
+
+#[test]
+fn ordinals_appendix_2_1() -> Result<()> {
+    // the number in the lower position, then the letter
+    test_braille("CMU", "<math><mn>1</mn><msup><mo>.</mo><mtext>o</mtext></msup></math>", "⠼⠂⠕")?;
+    test_braille("CMU", "<math><mn>2</mn><mtext>.ª</mtext></math>", "⠼⠆⠁")?;
+    test_braille("CMU", "<math><mn>10</mn><msup><mo>.</mo><mtext>a</mtext></msup></math>", "⠼⠂⠴⠁")?;
+    test_braille("CMU", "<math><mn>1</mn><msup><mo>.</mo><mtext>er</mtext></msup></math>", "⠼⠂⠗")?;
+    test_braille("CMU", "<math><mn>3</mn><mo>.</mo><mi>º</mi></math>", "⠼⠒⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn tends_to_9_2() -> Result<()> {
+    // "x tiende a c" uses 25-2 also outside a limit; a map between sets keeps 25-25-2 (9.1)
+    test_braille("CMU", "<math><mi>x</mi><mo>→</mo><mi>c</mi></math>", "⠭⠒⠂⠉")?;
+    test_braille("CMU", "<math><mi>x</mi><mo>→</mo><mi>∞</mi></math>", "⠭⠒⠂⠼⠳")?;
+    test_braille("CMU", "<math><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>B</mi></math>", "⠋⠐⠂⠨⠁⠒⠒⠂⠨⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn power_set_7_4() -> Result<()> {
+    // only when marked as the power set: 𝒫 is also used for other things (e.g., a perimeter)
+    test_braille("CMU", "<math><mi intent='power-set'>𝒫</mi><mo>(</mo><mi>A</mi><mo>)</mo></math>", "⠼⠏⠣⠨⠁⠜")?;
+    test_braille("CMU", "<math><mi>𝒫</mi></math>", "⠨⠏")?;
+    return Ok(());
+}
+
+#[test]
+fn typeface_variants_1_3() -> Result<()> {
+    // Fraktur takes the first variant (6/56), bold the second (346/146); bold Fraktur is Fraktur
+    test_braille("CMU", "<math><mi>ℭ</mi></math>", "⠰⠉")?;
+    test_braille("CMU", "<math><mi>𝕬</mi></math>", "⠰⠁")?;
+    test_braille("CMU", "<math><mi>𝐯</mi></math>", "⠬⠧")?;
+    test_braille("CMU", "<math><mi>𝐀</mi></math>", "⠩⠁")?;
     return Ok(());
 }

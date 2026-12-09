@@ -926,7 +926,7 @@
 
 # Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
 - CurrencySymbols: {
-    "$": "dólar", "¢": "centavo", "€": "euro", "£": "libra", "₡": "colón", "₤": "lira", "₨": "rupia",
+    "$": "peso", "US$": "dólar", "¢": "centavo", "€": "euro", "£": "libra", "₡": "colón", "₤": "lira", "₨": "rupia",
     "₩": "won", "R$": "real", "¥": "yen", "₲": "guaraní", "₪": "séquel", "₱": "peso", "₹": "rupia", "₺": "lira", "₽": "rublo", "₴": "grivna", "₿": "bitcóin",
     # nombres del Libro de estilo interinstitucional de la UE (anexo A5)
     "֏": "dram", "؋": "afgani", "৳": "taka", "฿": "baht", "៛": "riel", "₦": "naira", "₫": "dong", "₭": "kip",
