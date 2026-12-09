@@ -847,6 +847,7 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
     // Essentially, the grammar we deal with here is:
     // intent := property+ | (concept-or-literal | number | reference) property* '('?
     // debug!("  start build_intent: state: {}", lex_state);
+    rules_with_context.count_intent_node()?;
     let doc = rules_with_context.get_document();
     let mut intent;
     // debug!("    build_intent: start mathml name={}, intent_offset={}", name(mathml), intent_offset);
