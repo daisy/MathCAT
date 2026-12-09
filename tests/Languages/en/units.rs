@@ -961,3 +961,13 @@ fn derived_unit_farad_base_expansion() -> Result<()> {
     test("en", "ClearSpeak", expr, "farads is equal to; kilo-gram to the negative 1 power, metre to the negative 2 power, second to the fourth power, amps squared")?;
     return Ok(());
 }
+
+#[test]
+fn unit_after_power_of_ten() -> Result<()> {
+    // scientific notation: the unit comes right after the power of ten (#391)
+    test("en", "ClearSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 times 10 to the sixth power, grams")?;
+    test("en", "ClearSpeak", r#"<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant="normal">m</mi></math>"#, "2 times 10 to the negative 3 power, metres")?;
+    test("en", "ClearSpeak", r#"<math><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">kg</mi></math>"#, "10 to the sixth power, kilo-grams")?;
+    test("en", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 times 10 to the sixth grams")?;
+    return Ok(());
+}
