@@ -1250,8 +1250,10 @@ fn likely_chem_formula(mathml: Element) -> i32 {
         "mtext" => 0,    // definitely need to skip empty mtext, but others are probably neutral also
         "mn" => 0,       // no info
         "msub" | "msup" | "msubsup" | "mmultiscripts" => {
-            likely_chem_formula(as_element(mathml.children()[0]));  // set MAYBE_CHEMISTRY attribute
-            likely_adorned_chem_formula(mathml)
+            // Score the base once and hand that score on: a negative score isn't cached, so scoring the base again
+            //   in likely_adorned_chem_formula makes nested bases (e.g., ((x^2)^2)^2...) take exponential time (#1206)
+            let base_likelihood = likely_chem_formula(as_element(mathml.children()[0]));  // also sets MAYBE_CHEMISTRY attribute
+            likely_adorned_chem_formula_with_base(mathml, Some(base_likelihood))
         },
         "mrow" => {
             let chem_state = likely_chem_state(mathml);
@@ -1509,6 +1511,12 @@ fn is_ordered_by_electronegativity(elements: &[NameStr<'_>]) -> bool {
 ///
 /// Note: 'mathml' is not necessarily canonicalized   
 pub fn likely_adorned_chem_formula(mathml: Element) -> i32 {
+    return likely_adorned_chem_formula_with_base(mathml, None);
+}
+
+/// Same as `likely_adorned_chem_formula`, but `base_likelihood` is the base's `likely_chem_formula` score
+///   if the caller has already computed it (it isn't used if the base is regrouped, as that can change the score)
+fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Option<i32>) -> i32 {
     if !matches!(as_str!(name(mathml)), "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover") {
         return NOT_CHEMISTRY;
     }
@@ -1632,10 +1640,12 @@ pub fn likely_adorned_chem_formula(mathml: Element) -> i32 {
             let inside_of_parens = children.drain(1..children.len()-1);
             inner_mrow.append_children(inside_of_parens);
             base.replace_children(vec![children[0], ChildOfElement::Element(inner_mrow), children[children.len()-1]]);
+            likelihood += likely_chem_formula(base);    // the regrouping can change the score, so score it again
+        } else {
+            likelihood += base_likelihood.unwrap_or_else(|| likely_chem_formula(base));
         }
-        likelihood += likely_chem_formula(base);
     } else {
-        likelihood += likely_chem_formula(base);
+        likelihood += base_likelihood.unwrap_or_else(|| likely_chem_formula(base));
     }
     
     // debug!("returning from likely_adorned_chem_formula: likelihood={}, mathml\n{}", likelihood, mml_to_string(mathml));
@@ -3718,6 +3728,25 @@ mod chem_tests {
             </mtable>
         </math>";
         are_strs_canonically_equal_result(test, target, &[])
+    }
+
+    #[test]
+    fn deeply_nested_script_bases() -> Result<()> {
+        // A script nested in the base of a script, such as ((x^2)^2)^2..., used to take time exponential in the depth (#1206):
+        //   each level scored its base twice. With 24 levels, that took several seconds (much more in a debug build);
+        //   it should now take a few milliseconds.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for script in ["msup", "msub"] {
+            let mut tower = "<mi>x</mi>".to_string();
+            for _ in 0..24 {
+                tower = format!("<{script}>{tower}<mn>2</mn></{script}>");
+            }
+            let start = std::time::Instant::now();
+            crate::interface::set_mathml(format!("<math>{tower}</math>"))?;
+            let elapsed = start.elapsed();
+            assert!(elapsed < std::time::Duration::from_secs(2), "{script} tower took {elapsed:?}");
+        }
+        return Ok( () );
     }
 
 }
