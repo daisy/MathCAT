@@ -1039,6 +1039,10 @@ impl DefinitionValue {
                     Some(str) => str.clone(),
                 });
             }
+            // an empty dictionary in definitions.yaml is stored as an empty set: it has no values, so there is nothing to find
+            if definitions.borrow().get_hashset(set_name).is_some_and(|set| set.is_empty()) {
+                return Ok( "".to_string() );
+            }
             return Err( Error::Other { what: format!("\n  DefinitionValue: '{set_name}' is not defined in definitions.yaml") } );
         });
     }
