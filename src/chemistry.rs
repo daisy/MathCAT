@@ -101,6 +101,13 @@ static CHEMISTRY_THRESHOLD: i32 = 5;   // if this changes, change CHEMISTRY_THRE
 /// this might be chemistry -- should only exist during canonicalization
 pub static MAYBE_CHEMISTRY: &str = "data-maybe-chemistry";
 
+/// Marks a table whose cells have been scanned for chemistry -- only exists while scanning (see `likely_chem_table`)
+static CHEM_TABLE_SCANNED: &str = "data-chem-table-scanned";
+thread_local! {
+    /// true if `likely_chem_table` has marked a table since the marks were last removed
+    static IS_CHEM_TABLE_SCANNED_MARKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Attr flag to indicate chemical equation
 static CHEM_EQUATION: &str = "data-chem-equation";
 /// Attr flag to indicate chemical formula
@@ -582,6 +589,12 @@ pub fn convert_leaves_to_chem_elements(mathml: Element) -> Option<Vec<Element>> 
 /// 
 /// Returns true if not chemistry -- added attrs, mrows, and leaves are removed in preparation for a second parse
 pub fn scan_and_mark_chemistry(mathml: Element) -> bool {
+    let result = scan_and_mark_chemistry_without_cleanup(mathml);
+    remove_chem_table_scanned_marks(mathml);
+    return result;
+}
+
+fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     // `\ce` was turned into `:chemical-equation` during cleaning via `is_chemistry_off` /
     // `mhchem_ce_as_chemical_equation` (including lifting intent onto `math`).
     if is_chemistry_off(mathml) {
@@ -1058,7 +1071,7 @@ fn likely_chem_equation(mathml: Element) -> i32 {
                     has_equilibrium_constant = true;
                     2
                 } else {
-                    likely_adorned_chem_formula(child)
+                    likely_adorned_chem_formula_with_base(child, None)
                 }
             },
             "mfrac" => {
@@ -1077,22 +1090,7 @@ fn likely_chem_equation(mathml: Element) -> i32 {
                 }     
             },
             // no need to check for mtr or mtd because they only exist in a table and the recursion is dealt with here.
-            "mtable" => {
-                for mrow in child.children() {
-                    let mrow = as_element(mrow);
-                    for mtd in mrow.children() {
-                        let mtd = as_element(mtd);
-                        let mut likely = likely_chem_formula(mtd);
-                        if likely < CHEMISTRY_THRESHOLD {
-                            likely = likely_chem_equation(mtd);
-                        }     
-                        if likely < CHEMISTRY_THRESHOLD {
-                            is_changed_after_unmarking_chemistry(mtd);
-                        }     
-                    }
-                }
-                NOT_CHEMISTRY
-            },
+            "mtable" => likely_chem_table(child),
             "semantics" => {
                 likely_chem_equation(get_presentation_element(mathml).1)
             },
@@ -1113,6 +1111,49 @@ fn likely_chem_equation(mathml: Element) -> i32 {
     return likelihood;
 }
 
+
+/// Marks the cells of a table that are likely chemistry. A table itself is never chemistry, so this returns NOT_CHEMISTRY.
+///
+/// A table can be reached several times (e.g., by both `likely_chem_formula` and `likely_chem_equation` of what it is in).
+/// Scanning it each time made tables nested in tables take time exponential in the nesting depth, so it is scanned only
+/// the first time and marked with `CHEM_TABLE_SCANNED`, which `remove_chem_table_scanned_marks` removes.
+fn likely_chem_table(mtable: Element) -> i32 {
+    if mtable.attribute(CHEM_TABLE_SCANNED).is_some() {
+        return NOT_CHEMISTRY;
+    }
+    mtable.set_attribute_value(CHEM_TABLE_SCANNED, "true");
+    IS_CHEM_TABLE_SCANNED_MARKED.with(|is_marked| is_marked.set(true));
+    for mtr in mtable.children() {
+        for mtd in as_element(mtr).children() {
+            let mtd = as_element(mtd);
+            let mut likely = likely_chem_formula(mtd);
+            if likely < CHEMISTRY_THRESHOLD {
+                likely = likely_chem_equation(mtd);
+            }
+            if likely < CHEMISTRY_THRESHOLD {
+                is_changed_after_unmarking_chemistry(mtd);
+            }
+        }
+    }
+    return NOT_CHEMISTRY;
+}
+
+/// Removes the `CHEM_TABLE_SCANNED` marks `likely_chem_table` added in `mathml` (if it added any since the last removal).
+fn remove_chem_table_scanned_marks(mathml: Element) {
+    if !IS_CHEM_TABLE_SCANNED_MARKED.with(|is_marked| is_marked.replace(false)) {
+        return;
+    }
+    remove_marks(mathml);
+
+    fn remove_marks(mathml: Element) {
+        mathml.remove_attribute(CHEM_TABLE_SCANNED);
+        for child in mathml.children() {
+            if let Some(child) = child.element() {
+                remove_marks(child);
+            }
+        }
+    }
+}
 
 /// could be a number, a state ("(l)", "(g)", etc), or a number followed by a state
 fn likely_chem_subscript(subscript: Element) -> i32 {
@@ -1277,22 +1318,7 @@ fn likely_chem_formula(mathml: Element) -> i32 {
             }
             likely
         }
-        "mtable" => {
-            for mrow in mathml.children() {
-                let mrow = as_element(mrow);
-                for mtd in mrow.children() {
-                    let mtd = as_element(mtd);
-                    let mut likely = likely_chem_formula(mtd);
-                    if likely < CHEMISTRY_THRESHOLD {
-                        likely = likely_chem_equation(mtd);
-                    }     
-                    if likely < CHEMISTRY_THRESHOLD {
-                        is_changed_after_unmarking_chemistry(mtd);
-                    }     
-                }
-            }
-            NOT_CHEMISTRY
-        },
+        "mtable" => likely_chem_table(mathml),
         "semantics" => {
             likely_chem_formula(get_presentation_element(mathml).1)
         },
@@ -1511,7 +1537,9 @@ fn is_ordered_by_electronegativity(elements: &[NameStr<'_>]) -> bool {
 ///
 /// Note: 'mathml' is not necessarily canonicalized   
 pub fn likely_adorned_chem_formula(mathml: Element) -> i32 {
-    return likely_adorned_chem_formula_with_base(mathml, None);
+    let likelihood = likely_adorned_chem_formula_with_base(mathml, None);
+    remove_chem_table_scanned_marks(mathml);
+    return likelihood;
 }
 
 /// Same as `likely_adorned_chem_formula`, but `base_likelihood` is the base's `likely_chem_formula` score
@@ -3746,6 +3774,25 @@ mod chem_tests {
             let elapsed = start.elapsed();
             assert!(elapsed < std::time::Duration::from_secs(2), "{script} tower took {elapsed:?}");
         }
+        return Ok( () );
+    }
+
+    #[test]
+    fn deeply_nested_tables() -> Result<()> {
+        // Tables in table cells next to chemical elements used to take time exponential in the depth:
+        //   each table was scanned again every time something containing it was scored.
+        //   With 10 levels, that took several seconds in a release build; it should now take a few milliseconds.
+        // The table marks used while scanning must not be left in the result.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        let mut nested = "<mi>x</mi>".to_string();
+        for _ in 0..10 {
+            nested = format!("<mtable><mtr><mtd><mi>H</mi><mo>+</mo>{nested}</mtd></mtr></mtable>");
+        }
+        let start = std::time::Instant::now();
+        let result = crate::interface::set_mathml(format!("<math>{nested}</math>"))?;
+        let elapsed = start.elapsed();
+        assert!(elapsed < std::time::Duration::from_secs(2), "nested tables took {elapsed:?}");
+        assert!(!result.contains(CHEM_TABLE_SCANNED), "{result}");
         return Ok( () );
     }
 
