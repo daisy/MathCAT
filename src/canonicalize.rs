@@ -8649,7 +8649,7 @@ mod canonicalize_tests {
 		  </mrow>
 		</mrow>
 	   </math>";
-		are_strs_canonically_equal_result(test_str, target_str, &[])
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
 	}
 
 	/// Names that are not functions, and a composition with no following parens, stay invisible times.
