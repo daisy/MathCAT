@@ -49,9 +49,9 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 /// A line over the last digit of a number marks a repeating decimal.
 #[test]
 fn repeating_decimal() -> Result<()> {
-    test("vi", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
+    test("vi", "ClearSpeak", r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Vietnamese speaker
-         "số thập phân vô hạn tuần hoàn, 0 chấm 3 3 3, với chu kỳ, 3")?;
+         "số thập phân vô hạn tuần hoàn, 0 phẩy 3 3 3, với chu kỳ, 3")?;
     return Ok(());
 }
 

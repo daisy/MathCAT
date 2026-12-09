@@ -49,9 +49,9 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 /// A line over the last digit of a number marks a repeating decimal.
 #[test]
 fn repeating_decimal() -> Result<()> {
-    test("pl", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
+    test("pl", "ClearSpeak", r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
-         "ułamek dziesiętny okresowy, 0 kropka 3 3 3, z okresem, 3")?;
+         "ułamek dziesiętny okresowy, 0 przecinek 3 3 3, z okresem, 3")?;
     return Ok(());
 }
 
