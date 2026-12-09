@@ -3398,6 +3398,8 @@ impl BrailleChars {
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let node_name = as_str!(name(node));
         let italic_ok = BrailleChars::uses_italic_typeform(node_name, &text);
+        // Fraktur is the German alphabet in Nemeth, not a typeform (Rule 7.1 lists six typeforms),
+        // so digits in fraktur are regular type and digits in bold fraktur are bold.
         let  attr_typeface = match math_variant {
             None => "R",
             Some(variant) => match variant {
@@ -3406,9 +3408,12 @@ impl BrailleChars {
                 "bold-italic" => if italic_ok {"BI"} else {"B"},
                 "double-struck" => "𝔹",
                 "script" => "T",
-                "fraktur" => "D",
-                "sans-serif" => "S",
-                _ => "R",       // normal and unknown
+                "bold-script" => "BT",
+                "fraktur" => if italic_ok {"R"} else {"D"},
+                "bold-fraktur" => if italic_ok {"B"} else {"BD"},
+                "sans-serif" | "sans-serif-italic" => "S",
+                "bold-sans-serif" | "sans-serif-bold-italic" => "SB",
+                _ => "R",       // normal, monospace, and unknown
             },
         };
         let braille_chars = braille_replace_chars(&text, node)?;
