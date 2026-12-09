@@ -7,6 +7,17 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn operations_with_functions() -> Result<()> {
+    // OpenStax Precalculus, 1.4: (fg)(x) and (g/f)(x) are functions applied to x
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "open paren f g close paren of x")?;
+    test("en", "SimpleSpeak", expr, "open paren f g close paren of x")?;
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "open paren g over f close paren of x")?;
+    return Ok(());
+}
+
+#[test]
 fn trig_names() -> Result<()> {
     let expr = "<math><mrow>
     <mi>sin</mi><mi>x</mi><mo>+</mo>
