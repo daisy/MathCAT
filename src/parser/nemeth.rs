@@ -37,6 +37,10 @@ enum PendingTypeform {
     SansSerif,
     /// `⠠⠨⠸⠼…` sans-serif bold digits
     SansSerifBold,
+    /// `⠨⠼…` italic digits
+    Italic,
+    /// `⠸⠈⠼…` bold script digits
+    BoldScript,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +53,12 @@ enum Token {
     Letter {
         ch: char,
         capital: bool,
+    },
+    /// A Greek letter in a typeform that has no Unicode math letter (script `⠈⠨⠁`,
+    /// sans-serif `⠠⠨⠨⠁`, double-struck `⠠⠸⠨⠁`): `<mi mathvariant="…">`.
+    StyledLetter {
+        ch: char,
+        mathvariant: &'static str,
     },
     Op(String),
     Space,
@@ -136,6 +146,7 @@ impl<'a> Lexer<'a> {
                 self.try_structure() ||
                 self.try_typeform_before_number() ||
                 self.try_number() ||
+                self.try_typeform_greek() ||
                 self.try_symbol() ||
                 self.try_letter()
             {
@@ -158,12 +169,19 @@ impl<'a> Lexer<'a> {
             ("⠠⠨⠸", PendingTypeform::SansSerifBold),
             ("⠠⠸", PendingTypeform::DoubleStruck),
             ("⠠⠨", PendingTypeform::SansSerif),
+            ("⠨", PendingTypeform::Italic),
+            ("⠸⠈", PendingTypeform::BoldScript),
             ("⠸", PendingTypeform::Bold),
             ("⠈", PendingTypeform::Script),
         ];
         for &(prefix, tf) in prefixes {
             if self.rest.starts_with(prefix) {
                 let after = &self.rest[prefix.len()..];
+                // ⠨⠼ is also `#`; `3#4` is `⠼⠒⠨⠼⠼⠲`. Italic digits need a digit right after ⠼.
+                if tf == PendingTypeform::Italic &&
+                    after.chars().nth(1).and_then(braille_cell_to_digit).is_none() {
+                    continue;
+                }
                 if after.starts_with('⠼') {
                     self.rest = after;
                     self.pending_typeform = tf;
@@ -172,6 +190,55 @@ impl<'a> Lexer<'a> {
             }
         }
         false
+    }
+
+    /// A typeform indicator before a Greek letter when Unicode has no letter in that
+    /// typeform: script `⠈⠨⠁`, sans-serif `⠠⠨⠨⠁`, double-struck `⠠⠸⠨⠁`. A longer entry
+    /// in the symbol table is left for `try_symbol`.
+    fn try_typeform_greek(&mut self) -> bool {
+        let prefixes: &[(&str, &'static str)] = &[
+            ("⠠⠸", "double-struck"),
+            ("⠠⠨", "sans-serif"),
+            ("⠈", "script"),
+        ];
+        for &(prefix, mathvariant) in prefixes {
+            let Some(after) = self.rest.strip_prefix(prefix) else {
+                continue;
+            };
+            if !after.starts_with('⠨') {
+                continue;
+            }
+            let Some((braille, print)) = crate::parser::nemeth_symbols::match_nemeth_symbol(after) else {
+                continue;
+            };
+            let mut chars = print.chars();
+            let Some(ch) = chars.next() else {
+                continue;
+            };
+            if chars.next().is_some() || !ch.is_alphabetic() || !(0x0370..=0x03FF).contains(&(ch as u32)) {
+                continue;
+            }
+            let len = prefix.len() + braille.len();
+            if crate::parser::nemeth_symbols::match_nemeth_symbol(self.rest).is_some_and(|(b, _)| b.len() >= len) {
+                return false;
+            }
+            self.rest = &self.rest[len..];
+            // Four double-struck Greek letters are in Unicode's Letterlike Symbols block.
+            let letterlike = match (mathvariant, ch) {
+                ("double-struck", 'γ') => Some('ℽ'),
+                ("double-struck", 'π') => Some('ℼ'),
+                ("double-struck", 'Γ') => Some('ℾ'),
+                ("double-struck", 'Π') => Some('ℿ'),
+                _ => None,
+            };
+            if let Some(ch) = letterlike {
+                self.tokens.push(Token::Letter { ch, capital: ch.is_uppercase() });
+            } else {
+                self.tokens.push(Token::StyledLetter { ch, mathvariant });
+            }
+            return true;
+        }
+        return false;
     }
 
     fn try_space(&mut self) -> bool {
@@ -479,6 +546,7 @@ impl<'a> Lexer<'a> {
             self.tokens.last(),
             Some(
                 Token::Letter { .. }
+                    | Token::StyledLetter { .. }
                     | Token::Word(_)
                     | Token::Number { .. }
                     | Token::Close(_)
@@ -583,7 +651,7 @@ impl<'a> Lexer<'a> {
             // Don't consume ⠼ if it is a simple-fraction closer (already handled).
             self.eat("⠼");
         } else if self.peek_char() == Some('⠨') &&
-            matches!(self.tokens.last(), Some(Token::Letter { .. } | Token::Word(_)))
+            matches!(self.tokens.last(), Some(Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_)))
         {
             // After a letter, ⠨ is Greek/italic, not an unmarked decimal.
             return false;
@@ -682,7 +750,8 @@ impl<'a> Lexer<'a> {
         }
         match self.tokens.last() {
             Some(Token::FracOpen(_)) | Some(Token::FracLine { .. }) | Some(Token::Open(_))
-            | Some(Token::Level(_)) | Some(Token::Letter { .. }) | Some(Token::Word(_))
+            | Some(Token::Level(_)) | Some(Token::Letter { .. }) | Some(Token::StyledLetter { .. })
+            | Some(Token::Word(_))
             | Some(Token::RadicalIndex)
             | Some(Token::SqrtOpen) | Some(Token::EnlargedFence(_)) | Some(Token::TableRowSep)
             | Some(Token::Above) | Some(Token::Below) => true,
@@ -871,6 +940,8 @@ fn apply_pending_typeform(
     match tf {
         PendingTypeform::None => (ascii_num, None),
         PendingTypeform::Script => (ascii_num, Some("script")),
+        PendingTypeform::Italic => (ascii_num, Some("italic")),
+        PendingTypeform::BoldScript => (ascii_num, Some("bold-script")),
         PendingTypeform::Bold => (map_digits(&ascii_num, |d| 0x1D7CE + d), None),
         PendingTypeform::DoubleStruck => (map_digits(&ascii_num, |d| 0x1D7D8 + d), None),
         PendingTypeform::SansSerif => (map_digits(&ascii_num, |d| 0x1D7E2 + d), None),
@@ -1288,7 +1359,8 @@ fn parse_scripted(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
         if input.first().is_some_and(|t| {
             matches!(
                 t,
-                Token::Letter { .. } | Token::Word(_) | Token::Number { .. } | Token::Open(_) | Token::SqrtOpen
+                Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
+                    Token::Open(_) | Token::SqrtOpen
             )
         }) {
             break;
@@ -1618,6 +1690,13 @@ fn parse_atom(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
     match input.first() {
         Some(Token::Number { .. }) => Ok((&input[1..], number_token_to_expr(&input[0]))),
         Some(Token::Letter { .. }) => parse_identifier(input),
+        Some(Token::StyledLetter { ch, mathvariant }) => Ok((
+            &input[1..],
+            Expr::StyledIdent {
+                text: ch.to_string(),
+                mathvariant: (*mathvariant).to_string(),
+            },
+        )),
         Some(Token::Word(s)) => Ok((&input[1..], Expr::Identifier(s.clone()))),
         Some(Token::Op(s)) => Ok((&input[1..], Expr::Operator(s.clone()))),
         Some(Token::Omission) => Ok((&input[1..], Expr::Operator("?".into()))),

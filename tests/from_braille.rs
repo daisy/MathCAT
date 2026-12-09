@@ -14,6 +14,7 @@ mod FromBraille {
         mod other;
         mod chemistry;
         mod partial;
+        mod typeface;
     }
     mod ASCIIMath {
         mod augenbit;

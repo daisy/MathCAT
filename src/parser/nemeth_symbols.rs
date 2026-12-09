@@ -31,6 +31,8 @@ pub const SPACE_SENSITIVE_RELATIONS: &[(&str, &str, Option<&str>)] = &[
     // Nemeth 2022 Examples 21-34 and 21-35: `1 : 2 :: 3 : 6`.
     ("⠐⠂", "∶", None),
     ("⠰⠆", "∷", None),
+    // ⠸⠇ is also the German (fraktur) l.
+    ("⠸⠇", "≡", Some("𝔩")),
 ];
 
 /// The relation and alternative for `cells` when `cells` is in
@@ -77,8 +79,21 @@ fn load_nemeth_symbols() -> Result<Vec<(String, String)>> {
     let full_text = read_to_string_shim(&full_path)
         .with_context(|| format!("cannot read '{}'", full_path.display()))?;
 
-    let full_pairs = collect_unicode_file(&full_text)?;
-    let short_pairs = collect_unicode_file(&unicode_text)?;
+    // Ranges of styled Greek letters (`𝛂-𝛒`) spell each letter with its plain Greek
+    // template (`α` → `GL⠁`), so those templates are read first.
+    let mut letter_templates: HashMap<char, String> = HashMap::new();
+    for text in [&unicode_text, &full_text] {
+        for (ch, raw) in collect_unicode_file(text, &HashMap::new())? {
+            let mut chars = ch.chars();
+            if let (Some(c), None) = (chars.next(), chars.next()) &&
+                !c.is_ascii() &&
+                c.is_alphabetic() {
+                letter_templates.entry(c).or_insert(raw);
+            }
+        }
+    }
+    let full_pairs = collect_unicode_file(&full_text, &letter_templates)?;
+    let short_pairs = collect_unicode_file(&unicode_text, &letter_templates)?;
 
     let mut braille_to_print: HashMap<String, String> = HashMap::new();
     insert_pairs(&mut braille_to_print, &full_pairs, false);
@@ -109,6 +124,14 @@ fn preference_rank(s: &str) -> i32 {
     // and `≪` over `«`). The parser decides by spacing; see `space_sensitive_print`.
     if c == '≪' || SPACE_SENSITIVE_RELATIONS.iter().any(|(_, relation, _)| *relation == s) {
         return 8;
+    }
+    // ª is ⠸⠰⠁ in `unicode-full.yaml`, the same cells as a bold a. The bold letter wins.
+    if c == 'ª' {
+        return 1;
+    }
+    // ⠸⠨⠫ is a bold nabla (𝛁, and the bold italic 𝜵) and also ▼. The bold nabla wins.
+    if c == '𝛁' {
+        return 5;
     }
     if (0x1D400..=0x1D7FF).contains(&o) {
         return 2;
@@ -223,11 +246,30 @@ fn expand_flags(raw: &str) -> String {
     out
 }
 
-fn collect_unicode_file(text: &str) -> Result<Vec<(String, String)>> {
-    symbols::collect_templates(text, Some("[^']+"), raw_template_for_translated_glyph)
+/// `letter_templates` holds the raw template of each non-ASCII letter (`α` → `GL⠁`),
+/// used for ranges that spell a styled letter with its plain one.
+fn collect_unicode_file(text: &str, letter_templates: &HashMap<char, String>) -> Result<Vec<(String, String)>> {
+    symbols::collect_templates(text, Some("[^']+"), |glyph, letter, yaml_prefix| {
+        raw_template_for_translated_glyph(glyph, letter, yaml_prefix, letter_templates)
+    })
 }
 
-fn raw_template_for_translated_glyph(_glyph: char, letter: char, yaml_prefix: &str) -> String {
+fn raw_template_for_translated_glyph(
+    _glyph: char,
+    letter: char,
+    yaml_prefix: &str,
+    letter_templates: &HashMap<char, String>,
+) -> String {
+    // A range spelled with braille cells (`а-я` → `⠁⠃⠺…`) takes the cell as it is.
+    if symbols::is_braille(letter) {
+        return format!("{yaml_prefix}{letter}");
+    }
+    if !letter.is_ascii() {
+        return match letter_templates.get(&letter) {
+            Some(template) => format!("{yaml_prefix}{template}"),
+            None => String::new(),
+        };
+    }
     if letter.is_ascii_digit() {
         let cell = symbols::nemeth_digit_cell(letter);
         return format!("{yaml_prefix}N{cell}");
