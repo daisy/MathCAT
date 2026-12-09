@@ -267,7 +267,7 @@ MathCAT reads the following files for critical information:
 * Rules/[lang]
   * Unicode.yaml -- a (long) list for how to pronounce each Unicode character that is encountered (not used for multi-char strings).
   * XXX_rules.yaml -- the rules used to speak math. MathCAT will scan every subdirectory of the `Rules` directory for files that have the suffix `_rules.yaml` and add them to the list of options for people to choose. The `XXX` should reflect the speech style. E.g., `ClearSpeak_rules.yaml` and `MathSpeak_rules.yaml` will result in user options to choose "ClearSpeak" and "MathSpeak" for the speech style.
-  * definitions.yaml -- language specific definitions such as how to speak ordinal numbers ("first", "half", etc).
+  * definitions.yaml -- language specific definitions such as how to speak ordinal numbers ("first", "half", etc). An optional `Contractions` map joins whole words in the final speech string when they come from different rules (e.g. Spanish `"de el": "del"`). Languages without `Contractions` are unchanged.
   * navigate.yaml -- rules that define what happens for each navigation command along with the speech that is said
 
 The `lang` subdirectory should follow the two letter language and language-region [ISO naming convention](https://en.wikipedia.org/wiki/Language_localisation#Language_tags_and_codes). E.g, there is a `en` subdirectory of the `Rules` directory. If region-specific speech is needed, there can be a region subdirectory such as `gb` that will be used if the language specified is `en-gb`.
