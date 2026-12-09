@@ -164,8 +164,10 @@
   tag: inverse-function
   match: "."
   replace:
-  - t: "inverse"      # phrase(the 'inverse' of f)
-  - x: "*[1]"
+  - test:
+      if: "IsInDefinition(*[1], 'TrigFunctionNames')"
+      then: [t: "inverse", x: "*[1]"]      # phrase(the 'inverse' of f)
+      else: [x: "*[1]", t: "inverse"]      # a function such as f: "f inverse of x"
 
 - name: function-squared-or-cubed
   tag: power

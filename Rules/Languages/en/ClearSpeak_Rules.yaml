@@ -240,7 +240,7 @@
   match: "."
   replace:
   - test:
-      if: "$ClearSpeak_Trig = 'TrigInverse'"
+      if: "$ClearSpeak_Trig = 'TrigInverse' or not(IsInDefinition(*[1], 'TrigFunctionNames'))"   # a function such as f: "f inverse of x"
       then: [x: "*[1]", bookmark: "*[2]/@id", t: "inverse"]      # phrase(8 over 5 is the 'inverse' of 5 over 8)
       else_test:
         if: "$ClearSpeak_Trig = 'ArcTrig'"

@@ -568,3 +568,12 @@ fn parens_interval_neg_infinity_to_pos_infinity() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn inverse_function() -> Result<()> {
+    // f no es una función trigonométrica: ArcTrig no se aplica
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("es", "ClearSpeak", expr, "f inversa de x")?;
+    test_ClearSpeak("es", "ClearSpeak_Trig", "ArcTrig", expr, "f inversa de x")?;
+    return Ok(());
+}

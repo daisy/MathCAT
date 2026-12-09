@@ -516,3 +516,10 @@ fn hyperbolic_terse() -> Result<()> {
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], "<math><mi>cosh</mi><mi>x</mi></math>", "cos hache x")?;
     return Ok(());
 }
+
+#[test]
+fn inverse_function() -> Result<()> {
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "f inversa de x")?;
+    return Ok(());
+}
