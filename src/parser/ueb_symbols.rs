@@ -417,9 +417,10 @@ mod tests {
         ensure_ueb_symbols_loaded().unwrap();
         let n = cached_symbol_count();
         // Short file alone is ~370 entries; full alphabets plus G1-stripped aliases
-        // dedupe to ~788 unique braille keys (collision resolution drops some YAML rows).
+        // dedupe to ~694 unique braille keys (collision resolution drops some YAML rows, such
+        // as script letters, which have the same cells as fraktur and double-struck ones).
         assert!(
-            n > 750,
+            n > 650,
             "expected full unicode.yaml + unicode-full.yaml coverage, got {n}"
         );
     }
