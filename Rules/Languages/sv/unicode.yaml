@@ -455,7 +455,7 @@
  - "―": [T: "horisontellt streck"]                #  0x2015 (en: 'horizontal bar')
  - "″": [T: "bis"]                               #  0x2033 (en: 'double prime')
  - "‴": [T: "tris"]                              #  0x2034 (en: 'triple prime')
- - "ℎ": [T: "plancks konstant"]                   #  0x210e
+ - "ℎ": [spell: "'h'"]                   #  0x210e
  - "Å": [T: "ångström"]                         #  0x212b
  - "∂": [T: "dell"]                                         #  0x2202
      # SWEDISH: This is only refered to as "del" in Swedish, but we write "dell" for correct pronounciation.
