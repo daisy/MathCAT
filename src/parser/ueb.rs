@@ -1000,6 +1000,13 @@ impl<'a> Lexer<'a> {
             if letter_cell == Some('⠠') {
                 capital = true;
                 letter_cell = chars.next();
+                // ⠨ ⠠ is a capital Greek letter only when a letter cell follows
+                let is_letter = letter_cell.is_some_and(|cell| {
+                    return braille_cell_to_latin(cell).is_some() || braille_greek_only_cell(cell).is_some();
+                });
+                if !is_letter {
+                    return Ok(false);
+                }
                 // consume ⠨ ⠠ letter
                 self.eat_char();
                 self.eat_char();

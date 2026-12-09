@@ -215,6 +215,23 @@ fn unmatched_shape_prefixes_stay_braille() -> Result<()> {
 }
 
 #[test]
+fn greek_capital_with_no_letter() -> Result<()> {
+    // ⠨⠠ is a capital Greek letter only when a letter cell follows it.
+    // With no letter cell after ⠨⠠, the parser must not panic, and ⠨ stays as that cell.
+    for braille in ["⠨⠠", "⠭⠨⠠", "⠨⠠⠼⠁", "⠨⠠⠀⠭"] {
+        let mml = parse_partial(braille)?;
+        assert!(
+            mml.contains("<mtext>&#x2828;</mtext>"),
+            "expected the cell ⠨ in MathML\nbraille: {braille}\ngot: {mml}"
+        );
+    }
+    // A capital Greek letter is still one letter: capital alpha and capital theta.
+    assert_contains("⠨⠠⠁", &["<mi>&#x391;</mi>"])?;
+    assert_contains("⠨⠠⠹", &["<mi>&#x398;</mi>"])?;
+    return Ok(());
+}
+
+#[test]
 fn trailing_incomplete_prefix() -> Result<()> {
     // a+b⠐
     let mml = parse_partial("⠁⠐⠖⠃⠐")?;
