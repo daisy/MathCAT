@@ -42,7 +42,8 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
         let braille_string = rules_with_context.match_pattern::<String>(mathml)
                         .context("Pattern match/replacement failure!")?;
         // debug!("braille_mathml: braille string: {}", &braille_string);
-        let braille_string = braille_string.replace(' ', "");
+        // braille from 'tc:' in an 'mo' still has the concat indicator (leaf text does not)
+        let braille_string = braille_string.replace(' ', "").replace(POSTFIX_CONCAT_INDICATOR, "");
         let pref_manager = rules_with_context.get_rules().pref_manager.borrow();
         let highlight_style = pref_manager.pref_to_string("BrailleNavHighlight");
         let braille_code = pref_manager.pref_to_string("BrailleCode");

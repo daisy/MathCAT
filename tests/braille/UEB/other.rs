@@ -305,3 +305,60 @@ fn italic_h_planck() -> Result<()> {
     test_braille("UEB", expr, "⠰⠓⠀⠐⠶⠀⠰⠛")?;
     return Ok(());
 }
+
+#[test]
+fn script_letters() -> Result<()> {
+    // Script letters have one typeform symbol indicator (⠈⠆). It used to be ⠈⠆⠆.
+    test_braille("UEB", "<math><mi>𝓍</mi></math>", "⠈⠆⠰⠭")?;
+    test_braille("UEB", "<math><mi>𝒳</mi></math>", "⠈⠆⠰⠠⠭")?;
+    test_braille("UEB", "<math><mi>𝓐</mi></math>", "⠘⠆⠈⠆⠠⠁")?;
+    test_braille("UEB", "<math><mi>𝓪</mi></math>", "⠘⠆⠈⠆⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // These are not in the 𝒜-𝒵 and 𝒶-𝓏 blocks, so each has its own entry.
+    test_braille("UEB", "<math><mi>ℋ</mi></math>", "⠈⠆⠰⠠⠓")?;
+    test_braille("UEB", "<math><mi>ℊ</mi></math>", "⠈⠆⠰⠛")?;
+    test_braille("UEB", "<math><mi>ℬ</mi></math>", "⠈⠆⠰⠠⠃")?;
+    test_braille("UEB", "<math><mi>ℐ</mi></math>", "⠈⠆⠠⠊")?;
+    return Ok(());
+}
+
+#[test]
+fn double_struck_greek() -> Result<()> {
+    // Unicode has these four double-struck Greek letters.
+    test_braille("UEB", "<math><mi>ℽ</mi></math>", "⠈⠆⠨⠛")?;
+    test_braille("UEB", "<math><mi>ℼ</mi></math>", "⠈⠆⠨⠏")?;
+    test_braille("UEB", "<math><mi>ℾ</mi></math>", "⠈⠆⠠⠨⠛")?;
+    test_braille("UEB", "<math><mi>ℿ</mi></math>", "⠈⠆⠠⠨⠏")?;
+    return Ok(());
+}
+
+#[test]
+fn styled_nabla() -> Result<()> {
+    // ∇ is ⠘⠙ (GTM 11). A bold one has the bold symbol indicator first; italic is not shown.
+    test_braille("UEB", "<math><mo>𝛻</mo></math>", "⠘⠙")?;
+    for nabla in ["𝛁", "𝜵", "𝝯", "𝞩"] {
+        test_braille("UEB", &format!("<math><mo>{nabla}</mo></math>"), "⠘⠆⠘⠙")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn styled_theta_and_kappa_symbols() -> Result<()> {
+    // Bold italic ϑ and ϰ were swapped, and capital ϴ was a sigma.
+    test_braille("UEB", "<math><mi>𝝑</mi></math>", "⠘⠆⠨⠹")?;
+    test_braille("UEB", "<math><mi>𝝒</mi></math>", "⠘⠆⠨⠅")?;
+    test_braille("UEB", "<math><mi>𝚹</mi></math>", "⠘⠆⠠⠨⠹")?;
+    test_braille("UEB", "<math><mi>𝛳</mi></math>", "⠠⠨⠹")?;
+    return Ok(());
+}
+
+#[test]
+fn no_concat_indicator_in_mo() -> Result<()> {
+    // Rules with 'tc:' end in an internal character (U+F8FF) that must not reach the braille.
+    test_braille("UEB", "<math><mi>x</mi><mo>⨯</mo><mi>y</mi></math>", "⠭⠐⠦⠽")?;
+    return Ok(());
+}
