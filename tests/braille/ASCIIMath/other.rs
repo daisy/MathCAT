@@ -266,7 +266,7 @@ fn text_and_space() -> Result<()> {
         <mo>&#xA0;</mo>
         <mi>b</mi>
     </math>"#;
-    test_braille("ASCIIMath", expr, r#"a\ "some text"\ b"#)?;
+    test_braille("ASCIIMath", expr, r#"a\ text(some text) \ b"#)?;
     return Ok(());
 
 }
@@ -364,4 +364,22 @@ fn invisible_parens_mmultiscripts() -> Result<()> {
         </math>"#;
         test_braille("ASCIIMath", expr, r#"{::}_92^235"U""#)?;
     Ok(())
+}
+
+#[test]
+fn nbsp_thousands_in_mn() -> Result<()> {
+    let expr = r#"<math><mn>10&#xA0;000</mn></math>"#;
+    test_braille("ASCIIMath", expr, r#"10\ 000"#)?;
+    return Ok(());
+}
+
+#[test]
+fn nbsp_in_mtext_and_mn() -> Result<()> {
+    // NBSP inside mtext is a plain space in text(...); NBSP inside mn stays a forced `\ `.
+    let expr = r#"<math>
+        <mtext>My&#xA0;answer:&#xA0;</mtext>
+        <mn>10&#xA0;000</mn>
+    </math>"#;
+    test_braille("ASCIIMath", expr, r#"text(My answer: ) 10\ 000"#)?;
+    return Ok(());
 }

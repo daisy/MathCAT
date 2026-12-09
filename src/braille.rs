@@ -3243,11 +3243,58 @@ fn ASCIIMath_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String)
     let result = REMOVE_SPACE_AFTER_OP.replace_all(&result, "$1$2");
     let result = result.replace('𝐰', " ");     // spaces around relational operators
     let result = COLLAPSE_SPACES.replace_all(&result, " ");
+    // NBSP maps to `\𝐰` (forced space). Inside text(...), that should be a plain space, not `\ `.
+    let result = plain_spaces_inside_asciimath_text(&result);
     // debug!("After remove: {}", &result);
     // let result = result.trim_matches('⠀');
     let result = result.trim_matches(' ');
    
     return result.to_string();
+}
+
+/// Replace `\ ` with ` ` inside `text(...)` arguments only (keep forced spaces elsewhere, e.g. `10\ 000`).
+fn plain_spaces_inside_asciimath_text(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut result = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if i + 5 <= chars.len() &&
+            chars[i] == 't' &&
+            chars[i + 1] == 'e' &&
+            chars[i + 2] == 'x' &&
+            chars[i + 3] == 't' &&
+            chars[i + 4] == '('
+        {
+            result.push_str("text(");
+            i += 5;
+            let mut depth = 1;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '(' {
+                    depth += 1;
+                    result.push('(');
+                    i += 1;
+                } else if chars[i] == ')' {
+                    depth -= 1;
+                    result.push(')');
+                    i += 1;
+                } else if depth == 1 &&
+                    chars[i] == '\\' &&
+                    i + 1 < chars.len() &&
+                    chars[i + 1] == ' '
+                {
+                    result.push(' ');
+                    i += 2;
+                } else {
+                    result.push(chars[i]);
+                    i += 1;
+                }
+            }
+        } else {
+            result.push(chars[i]);
+            i += 1;
+        }
+    }
+    return result;
 }
 
 

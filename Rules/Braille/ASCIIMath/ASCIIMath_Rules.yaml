@@ -216,6 +216,19 @@
   - t: "\""
 
 -
+  # Longer mtext uses text(...). A following sibling gets a kept space (𝐰) so "text(...)" and the next token stay separate.
+  name: mtext-multi
+  tag: mtext
+  match: "string-length(.) > 1"
+  replace:
+  - t: "text("
+  - x: "text()"
+  - t: ")"
+  - test:
+      if: "following-sibling::*"
+      then: [t: "𝐰"]
+
+-
   name: default
   tag: [mi, mtext]
   match: "."
