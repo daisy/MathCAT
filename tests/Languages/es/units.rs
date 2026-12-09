@@ -738,3 +738,13 @@ fn am_pm() -> Result<()> {
     test("es", "SimpleSpeak", "<math><mn>5</mn><mi>㏘</mi></math>", "5 p. m.")?;
     return Ok(());
 }
+
+#[test]
+fn unit_after_power_of_ten() -> Result<()> {
+    // notación científica: la unidad va justo después de la potencia de diez (#391)
+    test("es", "ClearSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 por 10 a la sexta potencia, gramos")?;
+    test("es", "ClearSpeak", r#"<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant="normal">m</mi></math>"#, "2 por 10 elevado a menos 3, metros")?;
+    test("es", "ClearSpeak", r#"<math><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">kg</mi></math>"#, "10 a la sexta potencia, kilogramos")?;
+    test("es", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 por 10 a la sexta gramos")?;
+    return Ok(());
+}

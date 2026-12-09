@@ -1934,6 +1934,11 @@ fn units_appendix_1_1_no_print_space() -> Result<()> {
     test_braille("CMU", expr, "⠼⠑⠀⠅⠛⠲⠎")?;
     let expr = "<math><mn>3</mn><mi intent=':unit'>km</mi><mo>/</mo><mi mathvariant='normal' intent=':unit'>h</mi></math>";
     test_braille("CMU", expr, "⠼⠉⠀⠅⠍⠲⠓")?;
+    // scientific notation: the amount ends with the power of ten (the unit is inferred, no intent)
+    let expr = "<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant='normal'>g</mi></math>";
+    test_braille("CMU", expr, "⠼⠉⠦⠼⠁⠚⠡⠼⠋⠀⠛")?;
+    let expr = "<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant='normal'>m</mi></math>";
+    test_braille("CMU", expr, "⠼⠃⠦⠼⠁⠚⠡⠤⠼⠉⠀⠍")?;
     return Ok(());
 }
 

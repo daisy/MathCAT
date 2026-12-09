@@ -28,7 +28,8 @@
   - " ((self::m:mrow or self::m:mfrac) and descendant::*[not(*)][1][@class='MathML-unit' or contains(@intent, ':unit')])) and"   # compound unit: kg·m/s, km/h
   - "not(BaseNode(.)[.='°' or .='′' or .='″' or"
   - "                (string-length(.)=1 and contains('$¢£¤¥€₡₤₦₩₪₫₭₱₲₴₵₸₹₺₼₽₿', .))]) and"   # currency has no blank (appendix 2.3)
-  - "preceding-sibling::*[1][.='\u2062'] and preceding-sibling::*[2][self::m:mn]"
+  - "preceding-sibling::*[1][.='\u2062'] and"
+  - "preceding-sibling::*[2][self::m:mn or (self::m:msup and *[1][self::m:mn][.='10'])]"   # also scientific notation: 3·10⁶ kg
   replace:
   - with:
       variables: [MatchingWhitespace: "true()"]

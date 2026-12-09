@@ -518,7 +518,24 @@ fn confirm_likely_units(mathml: Element<'_>) {
 				name(children[0]) == "mn" &&
 				name(children[1]) == "mn";
 		}
+		if tag == "msup" {
+			// a power of ten, as in scientific notation (`3.23·10⁶ kg`): the unit comes right after it
+			let children = mathml_element_children(el);
+			return children.len() == 2 &&
+				name(children[0]) == "mn" && as_str!(as_text(children[0])) == "10" &&
+				is_integer_exponent(children[1]);
+		}
 		return false;
+
+		fn is_integer_exponent(el: Element<'_>) -> bool {
+			if name(el) == "mn" {
+				return true;
+			}
+			let children = mathml_element_children(el);
+			return name(el) == "mrow" && children.len() == 2 &&
+				name(children[0]) == "mo" && matches!(as_str!(as_text(children[0])), "-" | "\u{2212}") &&
+				name(children[1]) == "mn";
+		}
 	}
 
 	/// `$ ⁢ 5` or `5 ⁢ €` — currency bound to an amount (used to confirm `/ l` as a unit).
@@ -574,13 +591,17 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		}
 
 		// quantity ⁢ unit  (also allow longer products after the times; single factor OK here)
-		if children.len() >= 3 &&
-		   is_numeric_quantity(children[0]) &&
-		   is_unit_join_op(children[1]) &&
-		   as_str!(as_text(children[1])) == "\u{2062}" &&
-		   is_unit_product_or_quotient_children(&children[2..]) {
-			for child in &children[2..] {
-				promote_likely_leaves_in(*child);
+		// In scientific notation the quantity ends with a power of ten (`3.23 × 10⁶ ⁢ kg`), so it can start later.
+		for start in 0..children.len().saturating_sub(2) {
+			if (start == 0 || name(children[start]) == "msup") &&
+			   is_numeric_quantity(children[start]) &&
+			   is_unit_join_op(children[start + 1]) &&
+			   as_str!(as_text(children[start + 1])) == "\u{2062}" &&
+			   is_unit_product_or_quotient_children(&children[start + 2..]) {
+				for child in &children[start + 2..] {
+					promote_likely_leaves_in(*child);
+				}
+				break;
 			}
 		}
 
