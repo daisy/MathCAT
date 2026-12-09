@@ -382,6 +382,20 @@ fn sine_function() -> Result<()> {
     return Ok(());
 }
 
+/// (fg)(x) and (g/f)(x) are a product or a quotient of functions applied to x
+/// (OpenStax Precalculus 1.4). The parentheses are spoken so that f g is heard
+/// as one function, as en does since #1188.
+#[test]
+fn operations_with_functions() -> Result<()> {
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", expr, "丸カッコ f g 丸カッコ閉じ; オブ x")?;
+    test("ja", "SimpleSpeak", expr, "丸カッコ f g 丸カッコ閉じ; オブ x")?;
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", expr, "丸カッコ g オーバー f, 丸カッコ閉じ; オブ x")?;
+    test("ja", "SimpleSpeak", expr, "丸カッコ g オーバー f; 丸カッコ閉じ; オブ x")?;
+    return Ok(());
+}
+
 /// Verifies Japanese speech for the less-than comparison operator.
 /// No は before the relation: = is already x イコール 5, and 小なり on its own means "less than".
 #[test]
