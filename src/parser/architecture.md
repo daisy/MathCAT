@@ -55,7 +55,7 @@ U+FFFD, when the parser does emit it, is brailled as that code's omission sign (
 
 ## UEB
 
-`src/parser/ueb.rs` implements the ICEB Guidelines for Technical Material. The symbol table is `src/ueb_symbols.rs`.
+`src/parser/ueb.rs` implements the ICEB Guidelines for Technical Material. The symbol table is `src/parser/ueb_symbols.rs`.
 
 The lexer is mode-aware. Capital mode is one symbol, one word, or a passage (`⠠`, `⠠⠠`, `⠠⠠⠠`). Grade 1 is the same three widths (`⠰`, `⠰⠰`, `⠰⠰⠰`, closed by `⠰⠄`). A typeform indicator (`⠘` bold, and the other GTM 2.7 prefixes) applies to the next letter or number run. Those modes are consumed by the lexer. They are not nodes in the tree, which is why they reappear in different places on the way back out.
 
@@ -92,7 +92,7 @@ The saved audit in `notes/_from_braille_roundtrip.json` is a UEB snapshot (the `
 
 ## Nemeth
 
-`src/parser/nemeth.rs` implements BANA Nemeth. The symbol table is `src/nemeth_symbols.rs`.
+`src/parser/nemeth.rs` implements BANA Nemeth. The symbol table is `src/parser/nemeth_symbols.rs`.
 
 The lexer has to know which mode a cell is in, because the same cells are numbers, fraction closers, or English-letter indicators.
 
@@ -113,7 +113,7 @@ Structure:
 
 Special cases:
 
-- **Space-sensitive relations.** Some relation cells are also used by a non-relation character. `SPACE_SENSITIVE_RELATIONS` in `src/nemeth_symbols.rs` lists them as (cells, relation, alternative): `⠨⠅` (`=` or κ), `⠈⠑` (`∈` or `€`), and `⠈⠱` (`∼` or ASCII `~`). `preference_rank` makes the table keep the relation print, so the file order does not matter. `space_sensitive_print` in `src/parser/nemeth.rs` then picks the relation when `is_spaced_relation` holds, and the alternative otherwise. The relation needs a blank on both sides. A blank is the braille space `⠀` or any Unicode whitespace; U+2800 is not Unicode whitespace, so both have to be checked. End of string is not a blank, with one exception: Nemeth cleanup trims a trailing `⠀`, so a relation at the end of the generated braille (`…2 =`) has a blank before and nothing after, and stays the relation. For `⠨⠅` only, `⠀⠨⠅⠀⠨⠅` at the end is `= κ` (the second sign follows an equals that already had blanks on both sides). If indicators are glued on (`⠐`, `⠘`, `⠰`, `⠈`, and similar before; `⠣`, `⠩`, `⠐` after; a punctuation `⠠` after a blank), the reading is unclear and stays the relation. A punctuated list (rule 151.16, `( < , = , > )`) is also the relation. Longer symbols that are not a pure run of `⠨⠅` (`⠌⠨⠅` for ≠, `⠠⠨⠅` for Κ) win by longest match before this rule runs. `⠨⠅⠨⠅` and `⠨⠅⠨⠅⠨⠅` are split into single `⠨⠅` cells first, so `⠭⠀⠨⠅⠀⠨⠅⠨⠅` is x = κκ rather than x = ⩵.
+- **Space-sensitive relations.** Some relation cells are also used by a non-relation character. `SPACE_SENSITIVE_RELATIONS` in `src/parser/nemeth_symbols.rs` lists them as (cells, relation, alternative): `⠨⠅` (`=` or κ), `⠈⠑` (`∈` or `€`), and `⠈⠱` (`∼` or ASCII `~`). `preference_rank` makes the table keep the relation print, so the file order does not matter. `space_sensitive_print` in `src/parser/nemeth.rs` then picks the relation when `is_spaced_relation` holds, and the alternative otherwise. The relation needs a blank on both sides. A blank is the braille space `⠀` or any Unicode whitespace; U+2800 is not Unicode whitespace, so both have to be checked. End of string is not a blank, with one exception: Nemeth cleanup trims a trailing `⠀`, so a relation at the end of the generated braille (`…2 =`) has a blank before and nothing after, and stays the relation. For `⠨⠅` only, `⠀⠨⠅⠀⠨⠅` at the end is `= κ` (the second sign follows an equals that already had blanks on both sides). If indicators are glued on (`⠐`, `⠘`, `⠰`, `⠈`, and similar before; `⠣`, `⠩`, `⠐` after; a punctuation `⠠` after a blank), the reading is unclear and stays the relation. A punctuated list (rule 151.16, `( < , = , > )`) is also the relation. Longer symbols that are not a pure run of `⠨⠅` (`⠌⠨⠅` for ≠, `⠠⠨⠅` for Κ) win by longest match before this rule runs. `⠨⠅⠨⠅` and `⠨⠅⠨⠅⠨⠅` are split into single `⠨⠅` cells first, so `⠭⠀⠨⠅⠀⠨⠅⠨⠅` is x = κκ rather than x = ⩵.
 - **Ratio and proportion are spaced too.** `⠐⠂` is `∶` and `⠰⠆` is `∷` when a blank sits on both sides (Nemeth 2022 Examples 21-34 and 21-35, `1 : 2 :: 3 : 6`). Unspaced, they stay what they were: `⠐⠂` is the multipurpose indicator and digit 1, and `⠰⠆` is a subscript level indicator and digit 2. `try_structure` checks `at_spaced_proportion` before it reads a `⠰` as a level indicator. Only `⠨⠅` also accepts the glued-indicator rule; the other cells need real blanks.
 - **`⠐⠅⠈⠐⠅⠻` is `≪`, not `«`.** `preference_rank` ranks `≪` above `«`, whatever the spacing.
 - `should_leave_for_lexer` keeps `⠐` plus a digit, decimal, or plus for the multipurpose indicator instead of letting the symbol table swallow them. `⠠⠠` plus one letter with more letters after is a capital word, not a Hebrew letter.
@@ -132,7 +132,7 @@ Special cases:
 
 ## ASCIIMath
 
-`src/parser/asciimath.rs` follows the grammar at <https://asciimath.org/>, the same recursive descent as ASCIIMathML.js. The symbol table is `src/asciimath_symbols.rs`.
+`src/parser/asciimath.rs` follows the grammar at <https://asciimath.org/>, the same recursive descent as ASCIIMathML.js. The symbol table is `src/parser/asciimath_symbols.rs`.
 
 Built-in names (`sin`, `frac`, `sum`, `hat`, …) are fixed at a rank the YAML cannot override, so a unicode file cannot change a function into a constant. New names loaded from YAML are constants. Load order is LaTeX `unicode-full.yaml`, LaTeX `unicode.yaml`, ASCIIMath `unicode-full.yaml`, ASCIIMath `unicode.yaml`. The short file wins. `𝐖` / `𝐰` are stripped. A template with an internal space or with braces (other than `\{` and `\}`) is not a single name. Apostrophe-only names are skipped so `f'` stays a superscript.
 
@@ -164,7 +164,7 @@ Special cases:
 
 ## LaTeX
 
-`src/parser/latex.rs` accepts the LaTeX that `Rules/Braille/LaTeX` emits, not a full TeX grammar. The symbol table is `src/latex_symbols.rs`.
+`src/parser/latex.rs` accepts the LaTeX that `Rules/Braille/LaTeX` emits, not a full TeX grammar. The symbol table is `src/parser/latex_symbols.rs`.
 
 The table is every template that is one token after `𝐖` / `𝐰` are turned into spaces and trimmed. Grouped composites (`\acute{\eta}`) are skipped; the pieces are parsed on their own. A backslash command that ends in a letter does not match inside a longer command (`\in` does not consume `\infty`). Both the long form and the short form are loaded, so `\frac` and `\f`, `\pi` and `~p`, `\le` and `<=`, `\mathbb Z` and `\Z` are all accepted regardless of `LaTeX_UseShortName`. `\mathbb Z` includes the space and the letter in one key. `\not=` is one key for ≠.
 

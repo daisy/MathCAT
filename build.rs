@@ -115,7 +115,8 @@ fn check_from_braille_features(parser_dir: &Path, manifest: &str) {
             continue;
         }
         let name = path.file_stem().unwrap().to_string_lossy().to_ascii_lowercase();
-        if PARSER_SHARED_MODULES.contains(&name.as_str()) {
+        // `<notation>_symbols.rs` is the symbol table for that notation's parser.
+        if PARSER_SHARED_MODULES.contains(&name.as_str()) || name.ends_with("_symbols") {
             continue;
         }
         parser_names.push(name);

@@ -10,7 +10,7 @@
 
 use super::Expr;
 use crate::errors::Result;
-use crate::latex_symbols::{self, Out};
+use crate::parser::latex_symbols::{self, Out};
 
 struct Parser {
     input: String,

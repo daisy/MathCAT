@@ -26,6 +26,14 @@ mod latex;
 #[cfg(feature = "from-braille-nemeth")]
 mod nemeth;
 pub(crate) mod symbols;
+#[cfg(feature = "from-braille-asciimath")]
+pub(crate) mod asciimath_symbols;
+#[cfg(feature = "from-braille-latex")]
+pub(crate) mod latex_symbols;
+#[cfg(feature = "from-braille-nemeth")]
+pub(crate) mod nemeth_symbols;
+#[cfg(feature = "from-braille-ueb")]
+pub(crate) mod ueb_symbols;
 #[cfg(feature = "from-braille-ueb")]
 mod ueb;
 
@@ -42,25 +50,25 @@ const NOTATIONS: &[Notation] = &[
     Notation {
         code: "UEB",
         parse: ueb::braille_to_expr,
-        clear_symbols: crate::ueb_symbols::clear_ueb_symbol_cache,
+        clear_symbols: crate::parser::ueb_symbols::clear_ueb_symbol_cache,
     },
     #[cfg(feature = "from-braille-nemeth")]
     Notation {
         code: "Nemeth",
         parse: nemeth::braille_to_expr,
-        clear_symbols: crate::nemeth_symbols::clear_nemeth_symbol_cache,
+        clear_symbols: crate::parser::nemeth_symbols::clear_nemeth_symbol_cache,
     },
     #[cfg(feature = "from-braille-asciimath")]
     Notation {
         code: "ASCIIMath",
         parse: asciimath::braille_to_expr,
-        clear_symbols: crate::asciimath_symbols::clear_asciimath_symbol_cache,
+        clear_symbols: crate::parser::asciimath_symbols::clear_asciimath_symbol_cache,
     },
     #[cfg(feature = "from-braille-latex")]
     Notation {
         code: "LaTeX",
         parse: latex::braille_to_expr,
-        clear_symbols: crate::latex_symbols::clear_latex_symbol_cache,
+        clear_symbols: crate::parser::latex_symbols::clear_latex_symbol_cache,
     },
 ];
 

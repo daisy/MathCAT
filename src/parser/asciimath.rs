@@ -9,7 +9,7 @@
 #![allow(clippy::needless_return)]
 
 use super::Expr;
-use crate::asciimath_symbols::{self, Kind, Sym};
+use crate::parser::asciimath_symbols::{self, Kind, Sym};
 use crate::errors::Result;
 use crate::prefs::PreferenceManager;
 

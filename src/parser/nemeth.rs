@@ -2,7 +2,7 @@
 //!
 //! Lexer is mode-aware (numeric indicator vs fraction closer, English-letter
 //! indicator vs subscript). Print symbols other than letters/digits come from
-//! [`crate::nemeth_symbols`].
+//! [`crate::parser::nemeth_symbols`].
 
 #![allow(clippy::needless_return)]
 #![allow(non_snake_case)]
@@ -130,7 +130,7 @@ impl<'a> Lexer<'a> {
     }
 
     fn lex(mut self) -> Result<Vec<Token>> {
-        crate::nemeth_symbols::ensure_nemeth_symbols_loaded()?;
+        crate::parser::nemeth_symbols::ensure_nemeth_symbols_loaded()?;
         while !self.rest.is_empty() {
             if self.try_space() ||
                 self.try_structure() ||
@@ -345,7 +345,7 @@ impl<'a> Lexer<'a> {
         // Leave longer ⠤… operators (`⠤⠬` ∓, `⠤⠐⠂` ∹) to try_symbol. `⠤⠤` stays two
         // minus signs (`x − −y`), not a dash.
         if self.rest.starts_with('⠤') &&
-            let Some((braille, _)) = crate::nemeth_symbols::match_nemeth_symbol(self.rest) &&
+            let Some((braille, _)) = crate::parser::nemeth_symbols::match_nemeth_symbol(self.rest) &&
             braille.chars().count() > 1 &&
             !braille.starts_with("⠤⠤")
         {
@@ -704,7 +704,7 @@ impl<'a> Lexer<'a> {
 
     fn try_symbol(&mut self) -> bool {
         // Baseline ⠐ is 1 cell; YAML may have longer ⠐… operators (e.g. ⠐⠅ = <).
-        if let Some((braille, print)) = crate::nemeth_symbols::match_nemeth_symbol(self.rest) {
+        if let Some((braille, print)) = crate::parser::nemeth_symbols::match_nemeth_symbol(self.rest) {
             // A run of ⠨⠅ (`=`, ⩵, ⩶) is one comparison only when each ⠨⠅
             // has a blank on both sides. ⠭⠀⠨⠅⠀⠨⠅⠨⠅ is x = κκ: the second
             // ⠨⠅ is followed by another ⠨⠅, not a blank, and the third has
@@ -718,7 +718,7 @@ impl<'a> Lexer<'a> {
             // Cells shared with a non-relation (`=`/κ, `∈`/€, `∼`/~, `∶`, `∷`) are decided by
             // spacing. None (unspaced, no alternative) and other multipurpose cases go to the lexer.
             let print = space_sensitive_print(self.input, start, &braille, print).filter(|_| {
-                crate::nemeth_symbols::space_sensitive_relation(&braille).is_some() ||
+                crate::parser::nemeth_symbols::space_sensitive_relation(&braille).is_some() ||
                     !should_leave_for_lexer(&braille, self.rest)
             });
             if let Some(mut print) = print {
@@ -945,7 +945,7 @@ fn is_quote_char(s: &str) -> bool {
 ///
 /// `start` is the byte index of `braille` in `input`.
 fn space_sensitive_print(input: &str, start: usize, braille: &str, print: String) -> Option<String> {
-    let Some((relation, other)) = crate::nemeth_symbols::space_sensitive_relation(braille) else {
+    let Some((relation, other)) = crate::parser::nemeth_symbols::space_sensitive_relation(braille) else {
         return Some(print);
     };
     if is_spaced_relation(input, start, braille) {

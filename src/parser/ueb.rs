@@ -461,7 +461,7 @@ impl<'a> Lexer<'a> {
             // Omission / visible blank "?" (GTM 3.6) — bare ⠦ in G1.
             // Do not steal multi-cell symbols that start with ⠦ (e.g. ≟ = ⠦⠻⠐⠶).
             if self.rest.starts_with('⠦') {
-                let longer_symbol = crate::ueb_symbols::match_ueb_symbol(self.rest)
+                let longer_symbol = crate::parser::ueb_symbols::match_ueb_symbol(self.rest)
                     .is_some_and(|(b, _)| b.starts_with('⠦') && b != "⠦");
                 if !longer_symbol && self.eat("⠦") {
                     self.consume_grade1_symbol_use();
@@ -652,7 +652,7 @@ impl<'a> Lexer<'a> {
         ];
         // Arrows with unusual shafts or tips (GTM 13.2, 13.3), e.g. ⠳⠈⠗⠕ ⇀ (barb, upper half,
         // in line) come from the symbol table when it has a longer match than the list below.
-        if let Some((braille, print)) = crate::ueb_symbols::match_ueb_symbol(self.rest) &&
+        if let Some((braille, print)) = crate::parser::ueb_symbols::match_ueb_symbol(self.rest) &&
             braille.starts_with('⠳') &&
             !arrows.iter().any(|&(b, _)| b.len() >= braille.len() && self.rest.starts_with(b))
         {
@@ -684,7 +684,7 @@ impl<'a> Lexer<'a> {
     fn try_shape(&mut self) -> Result<bool> {
         // Prefer full reverse-map match so typeformed shapes (⠨⠫⠿⠱ → ◍, ⠸⠫⠼⠉⠱ → ▲)
         // emit the Unicode characters forward UEB already uses.
-        if let Some((braille, print)) = crate::ueb_symbols::match_ueb_symbol(self.rest) &&
+        if let Some((braille, print)) = crate::parser::ueb_symbols::match_ueb_symbol(self.rest) &&
             braille.contains('⠫') &&
             (self.in_grade1() || braille.starts_with('⠨') ||
                 braille.starts_with('⠘') || braille.starts_with('⠸') ||
@@ -928,7 +928,7 @@ impl<'a> Lexer<'a> {
 
     fn try_operator(&mut self) -> Result<bool> {
         // Full symbol table from Rules/Braille/UEB/unicode.yaml + unicode-full.yaml.
-        if let Some((braille, print)) = crate::ueb_symbols::match_ueb_symbol(self.rest) {
+        if let Some((braille, print)) = crate::parser::ueb_symbols::match_ueb_symbol(self.rest) {
             // Without grade 1, ⠔ / ⠢ are grade-2 contractions ("in" / "en"), not the
             // start of scripted unicode superscripts (¹ ² ³ from stripped `⠰⠔⠼…`).
             if !self.in_grade1() {
@@ -1111,7 +1111,7 @@ impl<'a> Lexer<'a> {
 }
 
 fn tokenize(input: &str) -> Result<Vec<Token>> {
-    crate::ueb_symbols::ensure_ueb_symbols_loaded()?;
+    crate::parser::ueb_symbols::ensure_ueb_symbols_loaded()?;
     Lexer::new(input).lex()
 }
 
@@ -1162,7 +1162,7 @@ fn starts_numeric_indicator_symbol(rest: &str) -> bool {
         Some(cell) if braille_cell_to_digit(cell).is_some() => return false,
         Some(_) => {}
     }
-    return crate::ueb_symbols::match_ueb_symbol(rest)
+    return crate::parser::ueb_symbols::match_ueb_symbol(rest)
         .is_some_and(|(braille, _)| braille.starts_with('⠼'));
 }
 
