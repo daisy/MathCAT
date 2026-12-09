@@ -7,6 +7,18 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn product_of_functions_applied() -> Result<()> {
+    // (fg)(x): the parentheses say that the function is the product fg (OpenStax, Precálculo 1.4)
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "abrir paréntesis, f g cerrar paréntesis de x")?;
+    test("es", "ClearSpeak", expr, "abrir paréntesis, f g cerrar paréntesis de x")?;
+    // one letter: no parentheses
+    let expr = "<math><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "f de x")?;
+    return Ok(());
+}
+
+#[test]
 fn trig_names() -> Result<()> {
     let expr = "<math><mrow>
     <mi>sin</mi><mi>x</mi><mo>+</mo>
