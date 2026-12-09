@@ -2582,7 +2582,7 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
 static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // "S" => "XXX",    // sans-serif -- from prefs
-    "B" => "⠔",     // bold
+    "B" => "⠬",     // bold: CMU 1.3 has only two typeface prefixes; the first (6/56) is for Fraktur, so bold takes the second (346/146)
     "𝔹" => "⠬",     // blackboard -- from prefs
     // "T" => "⠈",     // script
     "I" => "⠔",     // italic -- used for digits (not math letters); same cell as bold in CMU
@@ -2625,8 +2625,13 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     // let result = typeface_to_word_mode(&raw_braille);
 
     // let result = result.replace("tW", "W");
-    let result = raw_braille.replace("CG", "⠘")
+    // bold Fraktur is just Fraktur (CMU 1.3 uses it as the example), and bold sans-serif/script is just bold
+    let result = raw_braille.replace("BD", "D")
+                                .replace("BTs", "B")
+                                .replace("BS", "B")
+                                .replace("CG", "⠘")
                                 .replace("𝔹C", "⠩")
+                                .replace("BC", "⠩")
                                 .replace("DC", "⠰");
     // let result = result.replace("CC", "⠸");
 

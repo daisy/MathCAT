@@ -2,7 +2,11 @@
  - "ⅆ": [t: "⠙"]                # 0x2146
  - "ⅇ": [t: "⠑"]                # 0x2147
  - "ⅈ": [t: "⠊"]                # 0x2148
- - "ℭ": [t: "⠸⠕"]               # 0x212D (números de Cailey (octoniones))
+ - "ℭ":                          # 0x212D: Fraktur Capital C (CMU 1.3); with an intent it can be the octonions (CMU 2.6)
+    - test:
+        if: "contains(@intent, 'octonion')"
+        then: [t: "⠸⠕"]
+        else: [t: "DCL⠉"]
 
  - "𝐚-𝐳": # 0x1d41a - 0x1d433
    - tc: "B"
@@ -35,9 +39,17 @@
    - tc: "Ts"
    - spell: "translate('.', '𝒶𝒷𝒸𝒹𝒺𝒻𝒼𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓄𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏', 'abcdefghijklmnopqrstuvwxyz')"
 
- - "𝒜-𝒵": # 0x1d49c - 0x1d4b5
+ - "𝒜-𝒪": # 0x1d49c - 0x1d4aa
    - tc: "TsC"
-   - spell: "translate('.', '𝒜𝒝𝒞𝒟𝒠𝒡𝒢𝒣𝒤𝒥𝒦𝒧𝒨𝒩𝒪𝒫𝒬𝒭𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵', 'abcdefghijklmnopqrstuvwxyz')"
+   - spell: "translate('.', '𝒜𝒝𝒞𝒟𝒠𝒡𝒢𝒣𝒤𝒥𝒦𝒧𝒨𝒩𝒪', 'abcdefghijklmno')"
+ - "𝒫":                          # 0x1d4ab: the power set has its own sign (CMU 7.4), but 𝒫 is also used for other things (e.g., a perimeter)
+    - test:
+        if: "contains(@intent, 'power-set') or contains(@intent, 'potencia') or contains(@intent, 'partes')"
+        then: [t: "⠼⠏"]
+        else: [tc: "TsC", spell: "'p'"]
+ - "𝒬-𝒵": # 0x1d4ac - 0x1d4b5
+   - tc: "TsC"
+   - spell: "translate('.', '𝒬𝒭𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵', 'qrstuvwxyz')"
 
  - "ℊ": [t: "TL⠛⠁"]             # 0x210a (Script Small G)
  - "ℋ": [t: "TCL⠓⠁"]            # 0x210b (Script Capital H)

@@ -341,7 +341,8 @@
         - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
         - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
         - ") and"
-        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]])"
+        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
+        - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
         then: [t: "⠒⠒⠂"]  # 9.1
         else: [t: "⠒⠂"]   # 9.2
  - "⟶":                       # 0x27F6 (Long rightwards arrow)
@@ -351,7 +352,8 @@
         - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
         - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
         - ") and"
-        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]])"
+        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
+        - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
         then: [t: "⠒⠒⠂"]  # 9.1
         else: [t: "⠒⠂"]   # 9.2
  - "⇀":                       # 0x21C0 (RIGHTWARDS HARPOON WITH BARB UPWARDS)  [not mentioned in spec]

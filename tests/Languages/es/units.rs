@@ -410,8 +410,9 @@ fn metro() -> Result<()> {
 // pruebas propias del español: plurales de monedas y unidades
 #[test]
 fn currency_plural() -> Result<()> {
-    test("es", "SimpleSpeak", "<math><mo>$</mo><mn>1</mn></math>", "un dólar")?;
-    test("es", "SimpleSpeak", "<math><mo>$</mo><mn>3</mn></math>", "3 dólares")?;
+    test("es", "SimpleSpeak", "<math><mo>$</mo><mn>1</mn></math>", "un peso")?;
+    test("es", "SimpleSpeak", "<math><mo>$</mo><mn>3</mn></math>", "3 pesos")?;
+    test("es", "SimpleSpeak", "<math><mi>US$</mi><mn>3</mn></math>", "3 dólares")?;
     test("es", "SimpleSpeak", "<math><mo>€</mo><mn>20</mn></math>", "20 euros")?;
     test("es", "SimpleSpeak", "<math><mo>₡</mo><mn>5</mn></math>", "5 colones")?;
     return Ok(());
@@ -420,7 +421,7 @@ fn currency_plural() -> Result<()> {
 /// Variable coefficient with prefix/postfix currency uses the plural currency word.
 #[test]
 fn currency_variable_amount_is_plural() -> Result<()> {
-    test("es", "SimpleSpeak", "<math><mo>$</mo><mi>x</mi></math>", "x dólares")?;
+    test("es", "SimpleSpeak", "<math><mo>$</mo><mi>x</mi></math>", "x pesos")?;
     test("es", "SimpleSpeak", "<math><mi>x</mi><mo>€</mo></math>", "x euros")?;
     return Ok(());
 }
@@ -571,11 +572,11 @@ fn currency_after_amount() -> Result<()> {
         ("<math><mn>2</mn><mi>₽</mi></math>", "2 rublos"),
         ("<math><mn>1</mn><mi>₴</mi></math>", "una grivna"),
         ("<math><mi>₴</mi><mn>2</mn></math>", "2 grivnas"),
-        ("<math><mo>$</mo><mn>1000000</mn></math>", "1000000 de dólares"),
-        ("<math><mo>$</mo><mn>3 000 000</mn></math>", "3000000 de dólares"),
+        ("<math><mo>$</mo><mn>1000000</mn></math>", "1000000 de pesos"),
+        ("<math><mo>$</mo><mn>3 000 000</mn></math>", "3000000 de pesos"),
         ("<math><mn>1 000 000</mn><mo>€</mo></math>", "1000000 de euros"),
-        ("<math><mo>$</mo><mn>1 500 000</mn></math>", "1500000 dólares"),
-        ("<math><mo>$</mo><mn>1 000 000,50</mn></math>", "1000000,50 dólares"),
+        ("<math><mo>$</mo><mn>1 500 000</mn></math>", "1500000 pesos"),
+        ("<math><mo>$</mo><mn>1 000 000,50</mn></math>", "1000000,50 pesos"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
@@ -624,7 +625,7 @@ fn currency_per_unit() -> Result<()> {
         ("<math><mrow><mi>€</mi><mn>1</mn><mo>/</mo><mi mathvariant=\"normal\">l</mi></mrow></math>", "un euro por litro"),
         ("<math><mrow><mn>5</mn><mi>€</mi><mo>/</mo><mi mathvariant=\"normal\">l</mi></mrow></math>", "5 euros por litro"),
         ("<math><mfrac><mrow><mn>5</mn><mi>€</mi></mrow><mi mathvariant=\"normal\">kg</mi></mfrac></math>", "5 euros por kilogramo"),
-        ("<math><mo>$</mo><mn>5</mn><mo>/</mo><mi>gal</mi></math>", "5 dólares por galón"),
+        ("<math><mo>$</mo><mn>5</mn><mo>/</mo><mi>gal</mi></math>", "5 pesos por galón"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
