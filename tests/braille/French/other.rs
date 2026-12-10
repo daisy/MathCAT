@@ -366,3 +366,14 @@ fn perpendicular_lines_6e_12_3_01() -> Result<()> {
     test_braille("French", expr, "⠦⠨⠁⠨⠃⠴⠘⠳⠦⠨⠉⠨⠙⠴")?;
     return Ok(());
 }
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and ℊ don't have a ⠁ at the end.
+    test_braille("French", "<math><mi>ℋ</mi></math>", "⠈⠨⠓")?;
+    test_braille("French", "<math><mi>ℊ</mi></math>", "⠈⠛")?;
+    // ℬ and ℐ are like the other script letters (they were hex codes).
+    test_braille("French", "<math><mi>ℬ</mi></math>", "⠈⠨⠃")?;
+    test_braille("French", "<math><mi>ℐ</mi></math>", "⠈⠨⠊")?;
+    return Ok(());
+}

@@ -1813,3 +1813,14 @@ fn wikipedia_sqrt_source_section() -> Result<()> {
     test_braille("Russian", expr, "⠩⠱⠼⠁⠚⠄⠚⠚⠚⠹⠀⠪⠀⠼⠁⠚⠁")?;
     return Ok(());
 }
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and ℊ don't have a ⠁ at the end.
+    test_braille("Russian", "<math><mi>ℋ</mi></math>", "⠸⠨⠓⠸")?;
+    test_braille("Russian", "<math><mi>ℊ</mi></math>", "⠸⠛⠸")?;
+    // ℬ and ℐ are like the other script letters (they were hex codes).
+    test_braille("Russian", "<math><mi>ℬ</mi></math>", "⠸⠨⠃⠸")?;
+    test_braille("Russian", "<math><mi>ℐ</mi></math>", "⠸⠨⠊⠸")?;
+    return Ok(());
+}
