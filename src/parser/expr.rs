@@ -23,6 +23,11 @@ pub enum Expr {
     },
     /// Operator / punctuation character(s) for `<mo>`.
     Operator(String),
+    /// `<mo mathvariant="…">` for an operator in a typeform, for example the Nemeth bold equals sign `⠸⠨⠅`.
+    StyledOperator {
+        text: String,
+        mathvariant: String,
+    },
     /// Horizontal list (implicit `<mrow>` when length ≠ 1).
     Row(Vec<Expr>),
     /// Braille grouping `⠣…⠜` (not printed as fences). Scripts/accents bind to the
@@ -127,6 +132,7 @@ fn row_parts_to_mathml(parts: &[Expr]) -> String {
 fn space_is_auto_added_by_mo_rule(parts: &[Expr], space_idx: usize) -> bool {
     let neighbor_is_auto = |e: Option<&Expr>| match e {
         Some(Expr::Operator(op)) => operator_gets_auto_spaces(op),
+        Some(Expr::StyledOperator { text, .. }) => operator_gets_auto_spaces(text),
         Some(Expr::Under(base, _) | Expr::Over(base, _) | Expr::UnderOver(base, _, _)) => {
             match base.as_ref() {
                 Expr::Operator(op) => operator_gets_auto_spaces(op),
@@ -238,6 +244,11 @@ impl Expr {
                 xml_escape(text)
             ),
             Expr::Operator(s) => format!("<mo>{}</mo>", xml_escape(s)),
+            Expr::StyledOperator { text, mathvariant } => format!(
+                "<mo mathvariant=\"{}\">{}</mo>",
+                xml_escape(mathvariant),
+                xml_escape(text)
+            ),
             Expr::Text(s) => format!("<mtext>{}</mtext>", xml_escape(s)),
             Expr::Enclose { notation, body } => format!(
                 "<menclose notation=\"{}\">{}</menclose>",

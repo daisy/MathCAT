@@ -61,6 +61,12 @@ enum Token {
         mathvariant: &'static str,
     },
     Op(String),
+    /// An operator in a typeform: the bold equals sign `⠸⠨⠅` (`<mo mathvariant="bold">=</mo>`). Where the parser looks at the
+    /// last token, it counts as `Op`.
+    StyledOp {
+        text: String,
+        mathvariant: &'static str,
+    },
     Space,
     Open(char),
     Close(char),
@@ -553,6 +559,7 @@ impl<'a> Lexer<'a> {
                     | Token::FracClose(_)
                     | Token::SqrtClose
                     | Token::Op(_)
+                    | Token::StyledOp { .. }
                     | Token::VertBar
             )
         )
@@ -616,6 +623,7 @@ impl<'a> Lexer<'a> {
                 true
             }
             Some(Token::Op(s)) if !is_prime_op(s) => true,
+            Some(Token::StyledOp { .. }) => true,
             _ => false,
         }
     }
@@ -759,6 +767,7 @@ impl<'a> Lexer<'a> {
             // after a vertical bar or the termination indicator.
             Some(Token::VertBar) | Some(Token::ModEnd) => true,
             Some(Token::Op(s)) if !is_prime_op(s) => true,
+            Some(Token::StyledOp { .. }) => true,
             Some(Token::Baseline) => true,
             Some(Token::Space) => {
                 // Enclosed list: space after comma inside fences
@@ -784,6 +793,13 @@ impl<'a> Lexer<'a> {
                 (braille, print)
             };
             let start = self.input.len() - self.rest.len();
+            // A bold equals sign (dots 456 before ⠨⠅, Nemeth Rule 7.5) has the cells of a bold kappa. As for ⠨⠅,
+            // the blanks decide: it is the sign when `is_spaced_relation` holds, and the letter otherwise.
+            if braille == "⠸⠨⠅" && is_spaced_relation(self.input, start, &braille) {
+                self.rest = &self.rest[braille.len()..];
+                self.tokens.push(Token::StyledOp { text: "=".to_string(), mathvariant: "bold" });
+                return true;
+            }
             // Cells shared with a non-relation (`=`/κ, `∈`/€, `∼`/~, `∶`, `∷`) are decided by
             // spacing. None (unspaced, no alternative) and other multipurpose cases go to the lexer.
             let print = space_sensitive_print(self.input, start, &braille, print).filter(|_| {
@@ -798,7 +814,7 @@ impl<'a> Lexer<'a> {
             if braille == "⠸⠴" {
                 let after = self.rest[braille.len()..].chars().next();
                 let closes_quote = self.last_is_atom_like() &&
-                    !matches!(self.tokens.last(), Some(Token::Op(_))) &&
+                    !matches!(self.tokens.last(), Some(Token::Op(_) | Token::StyledOp { .. })) &&
                     (self.quote_is_open() || after.is_none_or(|c| c == '⠀' || c.is_whitespace()));
                 print = if closes_quote { "”" } else { "∅" }.to_string();
             }
@@ -1699,6 +1715,13 @@ fn parse_atom(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
         )),
         Some(Token::Word(s)) => Ok((&input[1..], Expr::Identifier(s.clone()))),
         Some(Token::Op(s)) => Ok((&input[1..], Expr::Operator(s.clone()))),
+        Some(Token::StyledOp { text, mathvariant }) => Ok((
+            &input[1..],
+            Expr::StyledOperator {
+                text: text.clone(),
+                mathvariant: (*mathvariant).to_string(),
+            },
+        )),
         Some(Token::Omission) => Ok((&input[1..], Expr::Operator("?".into()))),
         Some(Token::BrailleText(s)) => Ok((&input[1..], Expr::Text(s.clone()))),
         Some(Token::Open(c)) => parse_fenced(input, *c),
@@ -2084,6 +2107,24 @@ mod tests {
         for (src, expect) in cases {
             let mml = crate::parser::Braille_to_MathML(src, "Nemeth").unwrap();
             assert_eq!(mml, expect, "{src:?}");
+        }
+    }
+
+    #[test]
+    fn spaced_bold_equals_otherwise_bold_kappa() {
+        // The bold equals sign is dots 456 before ⠨⠅ (Nemeth Rule 7.5), so it has the cells of a bold kappa.
+        // A blank on each side makes it the sign, as for the plain ⠨⠅. With no blank it stays the letter.
+        assert_nemeth(
+            "⠭⠀⠸⠨⠅⠀⠽",
+            &["<mi>x</mi>", "<mo mathvariant=\"bold\">=</mo>", "<mi>y</mi>"],
+        );
+        assert_nemeth("⠭⠀⠨⠅⠀⠽", &["<mo>=</mo>"]);
+        for braille in ["⠸⠨⠅", "⠭⠸⠨⠅⠽", "⠭⠀⠸⠨⠅⠽"] {
+            let mml = Braille_to_MathML(braille, "Nemeth").unwrap();
+            assert!(
+                !mml.contains("mathvariant=\"bold\">=</mo>"),
+                "{braille:?} has no blank on each side, so it is a letter\ngot: {mml}"
+            );
         }
     }
 

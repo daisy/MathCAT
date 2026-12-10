@@ -31,6 +31,15 @@ fn bold_a_before_letter_issue_1208() -> Result<()> {
 }
 
 #[test]
+fn bold_equals_sign_between_blanks() -> Result<()> {
+    // Dots 456 before ⠨⠅ is the bold equals sign (Nemeth Rule 7.5). It has the cells of a bold kappa,
+    // so a blank on each side decides, as it does for the plain ⠨⠅.
+    let expr = "<math><mrow><mi>x</mi><mo mathvariant='bold'>=</mo><mi>y</mi></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠭⠀⠸⠨⠅⠀⠽")?;
+    Ok(())
+}
+
+#[test]
 fn bold_greek_alpha() -> Result<()> {
     // Bold Greek: the boldface indicator, then the Greek letter.
     let expr = "<math><mi>𝜶</mi></math>";
