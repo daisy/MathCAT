@@ -439,8 +439,8 @@ fn mn_with_block_and_decimal_separators() -> Result<()> {
 #[test]
 fn divergence() -> Result<()> {
   let expr = "<math><mo>&#x2207;</mo><mo>&#xB7;</mo><mi mathvariant='normal'>F</mi></math>";                                       // may want to change this for another language
-  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "eltérés nagy f")?;
-  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "eltérés nagy f")?;
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "divergencia nagy f")?;
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "divergencia nagy f")?;
   return Ok(());
 
 }
@@ -646,4 +646,128 @@ fn dots() -> Result<()> {
     </math>";
   test("hu", "SimpleSpeak",expr, "x pont, plusz x .., plusz x ...")?;
   return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_first_order_no_intent() -> Result<()> {
+    // dy/dx, az y a törten belül.
+    let expr = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("hu", "ClearSpeak", expr, "d y per d x")?;
+    test("hu", "SimpleSpeak", expr, "d y per d x")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti első deriváltja")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti első deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_second_order_no_intent() -> Result<()> {
+    // d²y/dx², az y a törten belül.
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("hu", "ClearSpeak", expr, "d négyzet y per d x négyzet")?;
+    test("hu", "SimpleSpeak", expr, "d négyzet y per d x négyzet")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti második deriváltja")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti második deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_third_order_no_intent() -> Result<()> {
+    // d³y/dx³, az y a törten belül.
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mn>3</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>";
+    test("hu", "ClearSpeak", expr, "d köb y per d x köb")?;
+    test("hu", "SimpleSpeak", expr, "d köb y per d x köb")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti harmadik deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_nth_order_no_intent() -> Result<()> {
+    // dⁿy/dxⁿ, az y a törten belül, szimbolikus renddel.
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    test("hu", "ClearSpeak", expr, "d n-edik hatvány y per d x n-edik hatvány")?;
+    test("hu", "SimpleSpeak", expr, "d n-edik hatvány y per d x n-edik hatvány")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti n-edik deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_first_order_no_intent() -> Result<()> {
+    // d/dx, utána y: a tört az operátor, az y rajta kívül áll.
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "ClearSpeak", expr, "d y per d x")?;
+    test("hu", "SimpleSpeak", expr, "d y per d x")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti első deriváltja")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti első deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_second_order_no_intent() -> Result<()> {
+    // d²/dx², utána y.
+    let expr = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "ClearSpeak", expr, "d négyzet y per d x négyzet")?;
+    test("hu", "SimpleSpeak", expr, "d négyzet y per d x négyzet")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti második deriváltja")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti második deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_third_order_no_intent() -> Result<()> {
+    // d³/dx³, utána y.
+    let expr = "<math><mfrac><msup><mi>d</mi><mn>3</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "ClearSpeak", expr, "d köb y per d x köb")?;
+    test("hu", "SimpleSpeak", expr, "d köb y per d x köb")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti harmadik deriváltja")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti harmadik deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_nth_order_no_intent() -> Result<()> {
+    // dⁿ/dxⁿ, utána y, szimbolikus renddel.
+    let expr = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "ClearSpeak", expr, "d n-edik hatvány y per d x n-edik hatvány")?;
+    test("hu", "SimpleSpeak", expr, "d n-edik hatvány y per d x n-edik hatvány")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti n-edik deriváltja")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y x szerinti n-edik deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_function_no_intent() -> Result<()> {
+    // d/dx és d²/dx² utána sin x: a törten kívüli operandus függvényalkalmazás, egy egységként mondjuk ki.
+    let first = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
+    test("hu", "ClearSpeak", first, "d szinusz x per d x")?;
+    test("hu", "SimpleSpeak", first, "d szinusz x per d x")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "szinusz x x szerinti első deriváltja")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
+    test("hu", "ClearSpeak", second, "d négyzet szinusz x per d x négyzet")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], second, "szinusz x x szerinti második deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_function_in_numerator_no_intent() -> Result<()> {
+    // d sin x / d x és d² sin x / d x²: a függvényalkalmazás a számlálóban áll, a d után.
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("hu", "ClearSpeak", first, "d szinusz x per d x")?;
+    test("hu", "SimpleSpeak", first, "d szinusz x per d x")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "szinusz x x szerinti első deriváltja")?;
+    let second = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("hu", "ClearSpeak", second, "d négyzet szinusz x per d x négyzet")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], second, "szinusz x x szerinti második deriváltja")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_prime_notation_no_intent() -> Result<()> {
+    // f'(x) és f''(x) prím szavakkal hangzik el, és nem ismeri fel deriváltként.
+    let first = "<math><msup><mi>f</mi><mo>&#x2032;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>";
+    test("hu", "ClearSpeak", first, "f prím, x")?;
+    test("hu", "SimpleSpeak", first, "f prím, x")?;
+    let second = "<math><msup><mi>f</mi><mo>&#x2033;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>";
+    test("hu", "ClearSpeak", second, "f dupla prím, x")?;
+    test("hu", "SimpleSpeak", second, "f dupla prím, x")?;
+    return Ok(());
 }
