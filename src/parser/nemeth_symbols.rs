@@ -20,8 +20,8 @@ type SymbolTableLoad = std::result::Result<Vec<(String, String)>, String>;
 /// Each entry is (cells, relation print, alternative print).
 ///
 /// The relation is used only when a blank sits on both sides (or the other
-/// rules in `is_spaced_relation` in `parser/nemeth.rs` hold). Otherwise the
-/// alternative is used. `None` means there is no alternative: the unspaced
+/// rules in `is_relation_next` and `is_spaced_relation` in `parser/nemeth.rs`
+/// hold). Otherwise the alternative is used. `None` means there is no alternative: the unspaced
 /// cells belong to the lexer (⠐⠂ is the multipurpose indicator and digit 1;
 /// ⠰⠆ is a level indicator and digit 2).
 pub const SPACE_SENSITIVE_RELATIONS: &[(&str, &str, Option<&str>)] = &[
