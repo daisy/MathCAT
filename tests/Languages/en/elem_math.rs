@@ -203,6 +203,15 @@ fn repeating_decimal_line_over_all_digits() -> Result<()> {
     return Ok(());
 }
 
+/// A stack whose first row starts and ends with a "." but that has more than a row of dots and a number
+/// isn't a repeating decimal.
+#[test]
+fn not_repeating_decimal_dots() -> Result<()> {
+    let expr = r#"<math><mstack><msrow><mo>.</mo><mn>5</mn><mo>.</mo></msrow><mn>12</mn><mn>34</mn></mstack></math>"#;
+    test("en", "ClearSpeak", expr, "rows of numbers 5 in the tenths column 12 34; end of numbers")?;
+    return Ok(());
+}
+
 #[test]
 fn longdiv_lefttop() -> Result<()> {
     let expr = r#"<math><mlongdiv longdivstyle='lefttop'>

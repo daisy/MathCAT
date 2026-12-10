@@ -21,8 +21,8 @@ fn silent_intent_underscore() -> Result<()> {
             <mi arg='H' mathvariant='normal'>H</mi>
             <mn arg='n'>2</mn>
         </msup></math>";
-    test("hu", "SimpleSpeak", expr, "nagy h vessző, 2")?;
-    test("hu", "ClearSpeak", expr, "nagy h vessző, 2")?;
+    test("hu", "SimpleSpeak", expr, "nagy h 2")?;
+    test("hu", "ClearSpeak", expr, "nagy h 2")?;
     return Ok(());
 
 }

@@ -33,7 +33,7 @@ fn addition() -> Result<()> {
 fn subtraction_with_borrows() -> Result<()> {
     test("zh-tw", "ClearSpeak", SUBTRACTION,
          // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker
-         "減法直式; 劃掉並進位 2 在百位, 劃掉並進位 12 在十位; 2327, 減, 1156, 等於; 1171; 直式結束")?;
+         "減法直式; 百位劃掉並進位 2, 十位劃掉並進位 12; 2327, 減, 1156, 等於; 1171; 直式結束")?;
     return Ok(());
 }
 
@@ -42,7 +42,7 @@ fn subtraction_with_borrows() -> Result<()> {
 fn subtraction_crossout_without_carry() -> Result<()> {
     test("zh-tw", "ClearSpeak", r#"<math><mstack><mscarries><mscarry crossout='updiagonalstrike'><none/></mscarry><menclose notation='bottom'><mn>10</mn></menclose></mscarries><mn>52</mn><msrow><mo>-</mo><mn>7</mn></msrow><msline/><mn>45</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker
-         "減法直式; 劃掉 在十位, 進位 10 在個位, 52, 減, 7, 等於; 45; 直式結束")?;
+         "減法直式; 十位劃掉, 個位進位 10, 52, 減, 7, 等於; 45; 直式結束")?;
     return Ok(());
 }
 
@@ -69,7 +69,7 @@ fn simple_long_division() -> Result<()> {
 fn long_division_steps() -> Result<()> {
     test("zh-tw", "ClearSpeak", LONG_DIVISION,
          // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker
-         "1305, 除以 3, 等於, 435; 計算步驟; 3 乘以, 4 在百位 等於 12 在百位; 1305 在個位, 減, 12 在百位 等於 1 在百位; 下一步: 3 乘以, 3 在十位 等於 9 在十位; 10 在十位, 減, 9 在十位 等於 1 在十位; 下一步: 3 乘以, 5 在個位 等於 15; 15 在個位, 減, 15 在個位 等於 0 在個位, 除法直式結束")?;
+         "1305, 除以 3, 等於, 435; 計算步驟; 3 乘以, 百位的 4 等於 百位的 12; 個位的 1305, 減, 百位的 12 等於 百位的 1; 下一步: 3 乘以, 十位的 3 等於 十位的 9; 十位的 10, 減, 十位的 9 等於 十位的 1; 下一步: 3 乘以, 個位的 5 等於 15; 個位的 15, 減, 個位的 15 等於 個位的 0, 除法直式結束")?;
     return Ok(());
 }
 
@@ -121,11 +121,11 @@ fn navigate_borrows() -> Result<()> {
         &["ZoomIn", "ZoomIn", "MoveCellNext", "MoveCellNext", "MoveCellDown", "MoveCellPrevious"],
         &[
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker
-            "放大; 列 1, 劃掉並進位 2 在百位, 劃掉並進位 12 在十位",
+            "放大; 列 1, 百位劃掉並進位 2, 十位劃掉並進位 12",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker
             "放大; 百位劃掉並進位 2",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker
-            "移到下一項; 劃掉並進位 12 在十位",
+            "移到下一項; 十位劃掉並進位 12",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker
             "移到下一項; 個位沒有劃掉也沒有進位",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Traditional) speaker

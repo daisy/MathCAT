@@ -23,15 +23,15 @@
      - spell: "translate('.', '𝚨𝚩𝚪𝚫𝚬𝚭𝚮𝚯𝚰𝚱𝚲𝚳𝚴𝚵𝚶𝚷𝚸𝚹𝚺𝚻𝚼𝚽𝚾𝚿𝛀', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
  - "𝛂-𝛒":    # 0x1d6c2 - 0x1d6d2
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝛂𝛃𝛄𝛅𝛆𝛇𝛈𝛉𝛊𝛋𝛌𝛍𝛎𝛏𝛐𝛑𝛒', 'αβγδεζηθικλμνξοπρ')"
 
  - "𝛔-𝛖":    # 0x1d6d4 - 0x1d6d6
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝛔𝛕𝛖', 'στυ')"
 
  - "𝛘-𝛚":    # 0x1d6d8 - 0x1d6da
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝛘𝛙𝛚', 'χψω')"
 
  - "𝛁": [tc: "BGL⠫"]             # 0x1d6c1
@@ -75,19 +75,19 @@
  - "𝜵": [tc: "BGL⠫"]            # 0x1d735
 
  - "𝜶-𝝆":    # 0x1d736 - 0x1d746
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝜶𝜷𝜸𝜹𝜺𝜻𝜼𝜽𝜾𝜿𝝀𝝁𝝂𝝃𝝄𝝅𝝆', 'αβγδεζηθικλμνξοπρ')"
 
  - "𝝇": [tc: "BVL⠎"]            # 0x1d747
 
  - "𝝈-𝝊":    # 0x1d748 - 0x1d74a
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝝈𝝉𝝊', 'στυ')"
 
  - "𝝋": [tc: "BVL⠋"]            # 0x1d74b
 
  - "𝝌-𝝎":    # 0x1d74c - 0x1d74e
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝝌𝝍𝝎', 'χψω')"
 
  - "𝝏": [tc: "BVL⠙"]             # 0x1d74f
@@ -95,7 +95,7 @@
  - "𝝑": [tc: "BVL⠹"]            # 0x1d751
 
  - "𝝒-𝝕":    # 0x1d752 - 0x1d755
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝝒𝝓𝝔𝝕', 'κφρπ')"
 
   # --- Nemeth Default Alphabet bold-script chars. ---
@@ -109,18 +109,21 @@
      - spell: "translate('.', '𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝚤-𝚥":    # 0x1d6a4 - 0x1d6a5
-     - tc: ""
+     - tc: "L"
      - spell: "translate('.', '𝚤𝚥', '⠊⠚')"
 
-# Russian Alphabet (from Nemeth book) 
-# NOTE: is this translation needed?
+# Russian (Cyrillic) alphabet: the Russian-letter indicator ⠈⠈ (Nemeth 6.1.3, Appendix C), then the
+# letter's cell from Russian braille (л is ⠇ and ш is ⠱ in the Nemeth book).
  - "А-Я":    # 0x410 - 0x42f
-     - tc: "U"
-     - spell: "translate('.', 'АБВГДЕЗИЙКЛМНОПРСТУФЭ', 'ABVGDEZIYKLMNOPRSTUFE')"
+     - tc: "UCL"
+     - spell: "translate('.', 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', '⠁⠃⠺⠛⠙⠑⠚⠵⠊⠯⠅⠇⠍⠝⠕⠏⠗⠎⠞⠥⠋⠓⠉⠟⠱⠭⠷⠮⠾⠪⠳⠫')"
 
  - "а-я":    # 0x430 - 0x44f
-     - tc: "U"
-     - spell: "translate('.', 'абвгдезийклмнопрстуфэ', 'abvgdeziylkmnoprstufye')"
+     - tc: "UL"
+     - spell: "translate('.', 'абвгдежзийклмнопрстуфхцчшщъыьэюя', '⠁⠃⠺⠛⠙⠑⠚⠵⠊⠯⠅⠇⠍⠝⠕⠏⠗⠎⠞⠥⠋⠓⠉⠟⠱⠭⠷⠮⠾⠪⠳⠫')"
+
+ - "Ё": [t: "UCL⠡"]             # 0x401
+ - "ё": [t: "UL⠡"]              # 0x451
 
  - "①-⑨":    # 0x2460 - 0x2473
     - tc: "⠫⠉⠸⠫⠼"
@@ -255,26 +258,23 @@
   # --- Nemeth Default Alphabet fullwidth chars. ---
 
  - "Ａ-Ｚ":    # 0xff21 - 0xff3a
-     - tc: ""
      - spell: "translate('.', 'ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "ａ-ｚ":    # 0xff41 - 0xff5a
-     - tc: ""
      - spell: "translate('.', 'ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "０-９":    # 0xff10 - 0xff19
-     - tc: ""
      - spell: "translate('.', '０１２３４５６７８９', '0123456789')"
 
-  # --- Nemeth Default Alphabet italic chars -- treat as non-italic. ---
+  # --- Nemeth Default Alphabet italic chars -- treat as non-italic (Nemeth 7.4.3). ---
 
  - "𝐴-𝑍":    # 0x1d434 - 0x1d44d
-     - tc: "E"
      - spell: "translate('.', '𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝑎-𝑧":    # 0x1d44e - 0x1d467
-     - tc: "E"
      - spell: "translate('.', '𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧', 'abcdefghijklmnopqrstuvwxyz')"
+ - "ℎ":    # 0x210e (italic h, as LaTeX writes it; not in the 𝑎-𝑧 block)
+     - spell: "'h'"
 
  - "𝛢-𝛺":    # 0x1d6e2 - 0x1d6fa
      - spell: "translate('.', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹𝛺', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
@@ -282,7 +282,6 @@
  - "𝛻": [tc: "GL⠫"]             # 0x1d6fb
 
  - "𝛼-𝜌":    # 0x1d6fc - 0x1d70c
-     - tc: "G"
      - spell: "translate('.', '𝛼𝛽𝛾𝛿𝜀𝜁𝜂𝜃𝜄𝜅𝜆𝜇𝜈𝜉𝜊𝜋𝜌', 'αβγδεζηθικλμνξοπρ')"
  - "𝜍": [tc: "VL⠎"]             # 0x1d70d
 
@@ -310,15 +309,12 @@
   # --- Nemeth Default Alphabet monospace chars. ---
 
  - "𝙰-𝚉":    # 0x1d670 - 0x1d689
-     - tc: ""
      - spell: "translate('.', '𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝚊-𝚣":    # 0x1d68a - 0x1d6a3
-     - tc: ""
      - spell: "translate('.', '𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝟶-𝟿":    # 0x1d7f6 - 0x1d7ff
-     - tc: ""
      - spell: "translate('.', '𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿', '0123456789')"
 
 
@@ -471,7 +467,7 @@
      - spell: "translate('.', '𝝖𝝗𝝘𝝙𝝚𝝛𝝜𝝝𝝞𝝟𝝠𝝡𝝢𝝣𝝤𝝥𝝦𝝧𝝨𝝩𝝪𝝫𝝬𝝭𝝮', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
  - "𝝰-𝞀":    # 0x1d770 - 0x1d780
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝝰𝝱𝝲𝝳𝝴𝝵𝝶𝝷𝝸𝝹𝝺𝝻𝝼𝝽𝝾𝝿𝞀', 'αβγδεζηθικλμνξοπρ')"
  
  - "𝝯": [tc: "SBGL⠫"]            # 0x1d76f
@@ -479,13 +475,13 @@
  - "𝞁": [tc: "SBVL⠎"]            # 0x1d781
 
  - "𝞂-𝞄":    # 0x1d782 - 0x1d784
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝞂𝞃𝞄', 'στυ')"
 
  - "𝞅": [tc: "SBVL⠋"]            # 0x1d785
 
  - "𝞆-𝞈":    # 0x1d786 - 0x1d788
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝞆𝞇𝞈', 'χψω')"
 
  - "𝞉": [tc: "⠠⠨⠸⠈⠙"]            # 0x1d789
@@ -493,7 +489,7 @@
  - "𝞋": [tc: "SBVL⠹"]            # 0x1d78b
 
  - "𝞌-𝞏":    # 0x1d78c - 0x1d78f
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝞌𝞍𝞎𝞏', 'κφρπ')"
 
  - "𝟬-𝟵":    # 0x1d7ec - 0x1d7f5
@@ -517,7 +513,7 @@
  - "𝞩": [t: "SBGL⠫"]           # 0x1d7a9
 
  - "𝞪-𝞺":    # 0x1d7aa - 0x1d7ba
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝞪𝞫𝞬𝞭𝞮𝞯𝞰𝞱𝞲𝞳𝞴𝞵𝞶𝞷𝞸𝞹𝞺', 'αβγδεζηθικλμνξοπρ')"
 
  - "𝞻": [t: "SBVL⠎"]           # 0x1d7bb
@@ -995,9 +991,10 @@
  - "⇾": [t: "⠫⠒⠒⠳"]             # 0x21fe
  - "⇿": [t: "⠫⠳⠒⠒⠳"]            # 0x21ff
 
- - "ⅆ": [t: "⠙"]                # 0x2146
- - "ⅇ": [t: "⠑"]                # 0x2147
- - "ⅈ": [t: "⠊"]                # 0x2148
+ - "ⅆ": [t: "L⠙"]               # 0x2146
+ - "ⅇ": [t: "L⠑"]               # 0x2147
+ - "ⅈ": [t: "L⠊"]               # 0x2148
+ - "ⅉ": [t: "L⠚"]               # 0x2149
  - "⌜": [t: "⠈⠘⠷"]              # 0x231c
  - "⌝": [t: "⠈⠘⠾"]              # 0x231d
  - "⌞": [t: "⠈⠰⠷"]              # 0x231e

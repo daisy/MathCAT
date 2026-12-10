@@ -42,7 +42,8 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
         let braille_string = rules_with_context.match_pattern::<String>(mathml)
                         .context("Pattern match/replacement failure!")?;
         // debug!("braille_mathml: braille string: {}", &braille_string);
-        let braille_string = braille_string.replace(' ', "");
+        // braille from 'tc:' in an 'mo' still has the concat indicator (leaf text does not)
+        let braille_string = braille_string.replace(' ', "").replace(POSTFIX_CONCAT_INDICATOR, "");
         let pref_manager = rules_with_context.get_rules().pref_manager.borrow();
         let highlight_style = pref_manager.pref_to_string("BrailleNavHighlight");
         let braille_code = pref_manager.pref_to_string("BrailleCode");
@@ -2681,7 +2682,7 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
 static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // "S" => "XXX",    // sans-serif -- from prefs
-    "B" => "⠔",     // bold
+    "B" => "⠬",     // bold: CMU 1.3 has only two typeface prefixes; the first (6/56) is for Fraktur, so bold takes the second (346/146)
     "𝔹" => "⠬",     // blackboard -- from prefs
     // "T" => "⠈",     // script
     "I" => "⠔",     // italic -- used for digits (not math letters); same cell as bold in CMU
@@ -2724,8 +2725,13 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     // let result = typeface_to_word_mode(&raw_braille);
 
     // let result = result.replace("tW", "W");
-    let result = raw_braille.replace("CG", "⠘")
+    // bold Fraktur is just Fraktur (CMU 1.3 uses it as the example), and bold sans-serif/script is just bold
+    let result = raw_braille.replace("BD", "D")
+                                .replace("BTs", "B")
+                                .replace("BS", "B")
+                                .replace("CG", "⠘")
                                 .replace("𝔹C", "⠩")
+                                .replace("BC", "⠩")
                                 .replace("DC", "⠰");
     // let result = result.replace("CC", "⠸");
 
@@ -2764,8 +2770,8 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     return result.to_string();
 
     fn has_left_dots(ch: char) -> bool {
-        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc
-        return ( (ch as u32 - 0x2800) >> 4 ) > 0;
+        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc -- the left dots are 1, 2, and 3
+        return ( (ch as u32 - 0x2800) & 0b111 ) > 0;
     }
 }
 
@@ -3342,11 +3348,58 @@ fn ASCIIMath_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String)
     let result = REMOVE_SPACE_AFTER_OP.replace_all(&result, "$1$2");
     let result = result.replace('𝐰', " ");     // spaces around relational operators
     let result = COLLAPSE_SPACES.replace_all(&result, " ");
+    // NBSP maps to `\𝐰` (forced space). Inside text(...), that should be a plain space, not `\ `.
+    let result = plain_spaces_inside_asciimath_text(&result);
     // debug!("After remove: {}", &result);
     // let result = result.trim_matches('⠀');
     let result = result.trim_matches(' ');
    
     return result.to_string();
+}
+
+/// Replace `\ ` with ` ` inside `text(...)` arguments only (keep forced spaces elsewhere, e.g. `10\ 000`).
+fn plain_spaces_inside_asciimath_text(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut result = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if i + 5 <= chars.len() &&
+            chars[i] == 't' &&
+            chars[i + 1] == 'e' &&
+            chars[i + 2] == 'x' &&
+            chars[i + 3] == 't' &&
+            chars[i + 4] == '('
+        {
+            result.push_str("text(");
+            i += 5;
+            let mut depth = 1;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '(' {
+                    depth += 1;
+                    result.push('(');
+                    i += 1;
+                } else if chars[i] == ')' {
+                    depth -= 1;
+                    result.push(')');
+                    i += 1;
+                } else if depth == 1 &&
+                    chars[i] == '\\' &&
+                    i + 1 < chars.len() &&
+                    chars[i + 1] == ' '
+                {
+                    result.push(' ');
+                    i += 2;
+                } else {
+                    result.push(chars[i]);
+                    i += 1;
+                }
+            }
+        } else {
+            result.push(chars[i]);
+            i += 1;
+        }
+    }
+    return result;
 }
 
 
@@ -3497,6 +3550,8 @@ impl BrailleChars {
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let node_name = as_str!(name(node));
         let italic_ok = BrailleChars::uses_italic_typeform(node_name, &text);
+        // Fraktur is the German alphabet in Nemeth, not a typeform (Rule 7.1 lists six typeforms),
+        // so digits in fraktur are regular type and digits in bold fraktur are bold.
         let  attr_typeface = match math_variant {
             None => "R",
             Some(variant) => match variant {
@@ -3505,9 +3560,12 @@ impl BrailleChars {
                 "bold-italic" => if italic_ok {"BI"} else {"B"},
                 "double-struck" => "𝔹",
                 "script" => "T",
-                "fraktur" => "D",
-                "sans-serif" => "S",
-                _ => "R",       // normal and unknown
+                "bold-script" => "BT",
+                "fraktur" => if italic_ok {"R"} else {"D"},
+                "bold-fraktur" => if italic_ok {"B"} else {"BD"},
+                "sans-serif" | "sans-serif-italic" => "S",
+                "bold-sans-serif" | "sans-serif-bold-italic" => "SB",
+                _ => "R",       // normal, monospace, and unknown
             },
         };
         let braille_chars = braille_replace_chars(&text, node)?;

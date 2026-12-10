@@ -114,7 +114,7 @@ fn not_gradient() -> Result<()> {
   <mi>a</mi>
 </math>
 "#;
-  test("hu", "SimpleSpeak", expr, "nyitott zárójel, b szorozva nahblah, zárt zárójel; szorozva a")?;
+  test("hu", "SimpleSpeak", expr, "nyitott zárójel, b szorozva nabla, zárt zárójel; szorozva a")?;
   return Ok(());
 
 }

@@ -149,82 +149,8 @@
           else: [T: "más"]      # phrase('más' 7)
   - x: "*[1]"
 
-- name: derivada
-  # dy/dx, d²y/dx² (CMU): "la derivada (segunda) de y respecto de x"
-  tag: fraction
-  match:
-  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
-  - "*[1][self::m:mrow][count(*)=3][*[2]='⁢'] and *[2][self::m:mrow][count(*)=3][*[2]='⁢'] and"
-  - "*[2]/*[1][self::m:mi][.='d' or .='𝑑' or .='ⅆ'] and"
-  - "( (*[1]/*[1][self::m:mi][.='d' or .='𝑑' or .='ⅆ'] and *[2]/*[3][self::m:mi]) or"
-  - "  (*[1]/*[1][self::m:msup or self::m:power][*[1][self::m:mi][.='d' or .='𝑑' or .='ⅆ']] and *[2]/*[3][self::m:msup or self::m:power][*[1][self::m:mi]] and *[1]/*[1]/*[2] = *[2]/*[3]/*[2]) )"
-  variables:
-  - Orden: "*[1]/*[1][self::m:msup or self::m:power]/*[2]"
-  replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: "la"]      # phrase('la' derivada de y respecto de x)
-  - T: "derivada"      # phrase(la 'derivada' de y respecto de x)
-  - test:
-    - if: "$Orden = 2"
-      then: [T: "segunda"]      # phrase(la derivada 'segunda' de y respecto de x)
-    - else_if: "$Orden = 3"
-      then: [T: "tercera"]      # phrase(la derivada 'tercera' de y respecto de x)
-    - else_if: "$Orden = 4"
-      then: [T: "cuarta"]      # phrase(la derivada 'cuarta' de y respecto de x)
-    - else_if: "$Orden[self::m:mi][.='n' or .='𝑛']"
-      then: [T: "enésima"]      # phrase(la derivada 'enésima' de y respecto de x)
-    - else_if: "$Orden"
-      then: [T: "de orden", x: "$Orden"]      # phrase(la derivada 'de orden' n de y respecto de x)
-  - T: "de"      # phrase(la derivada 'de' y respecto de x)
-  - x: "*[1]/*[2]"   # visit silent invisible times so MoveNext can mark/skip it
-  - x: "*[1]/*[3]"
-  - T: "respecto de"      # phrase(la derivada de y 'respecto de' x)
-  - x: "*[2]/*[2]"   # visit silent invisible times so MoveNext can mark/skip it
-  - test:
-      if: "$Orden"
-      then: [x: "*[2]/*[3]/*[1]"]
-      else: [x: "*[2]/*[3]"]
-
-- name: derivada-parcial
-  # ∂f/∂x, ∂²f/∂x² (CMU): "la derivada parcial (segunda) de f respecto de x"
-  tag: fraction
-  match:
-  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
-  - "*[1][self::m:mrow][count(*)=2 or count(*)=3 and *[2]='\u2062'] and *[2][self::m:mrow][count(*)=2 or count(*)=3 and *[2]='\u2062'] and *[2]/*[1][.='∂' or .='𝜕'] and"
-  - "( (*[1]/*[1][.='∂' or .='𝜕'] and *[2]/*[last()][self::m:mi]) or"
-  - "  (*[1]/*[1][self::m:msup or self::m:power][*[1][.='∂' or .='𝜕']] and *[2]/*[last()][self::m:msup or self::m:power][*[1][self::m:mi]] and *[1]/*[1]/*[2] = *[2]/*[last()]/*[2]) )"
-  variables:
-  - Orden: "*[1]/*[1][self::m:msup or self::m:power]/*[2]"
-  replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: "la"]      # phrase('la' derivada parcial de f respecto de x)
-  - T: "derivada parcial"      # phrase(la 'derivada parcial' de f respecto de x)
-  - test:
-    - if: "$Orden = 2"
-      then: [T: "segunda"]      # phrase(la derivada 'segunda' de y respecto de x)
-    - else_if: "$Orden = 3"
-      then: [T: "tercera"]      # phrase(la derivada 'tercera' de y respecto de x)
-    - else_if: "$Orden = 4"
-      then: [T: "cuarta"]      # phrase(la derivada 'cuarta' de y respecto de x)
-    - else_if: "$Orden[self::m:mi][.='n' or .='𝑛']"
-      then: [T: "enésima"]      # phrase(la derivada 'enésima' de y respecto de x)
-    - else_if: "$Orden"
-      then: [T: "de orden", x: "$Orden"]      # phrase(la derivada 'de orden' n de y respecto de x)
-  - T: "de"      # phrase(la derivada parcial 'de' f respecto de x)
-  - test:
-      if: "count(*[1]/*)=3"
-      then: [x: "*[1]/*[2]"]   # visit silent invisible times so MoveNext can mark/skip it
-  - x: "*[1]/*[last()]"
-  - T: "respecto de"      # phrase(la derivada parcial de f 'respecto de' x)
-  - test:
-      if: "count(*[2]/*)=3"
-      then: [x: "*[2]/*[2]"]   # visit silent invisible times so MoveNext can mark/skip it
-  - test:
-      if: "$Orden"
-      then: [x: "*[2]/*[last()]/*[1]"]
-      else: [x: "*[2]/*[last()]"]
+# Cálculo primero: las derivadas de Leibniz son fracciones y deben probarse antes que las reglas de fracciones.
+- include: "SharedRules/calculus.yaml"
 
 - name: per-fraction
   tag: fraction
@@ -247,8 +173,8 @@
   match:
   - "($ClearSpeak_Fractions='Auto' or $ClearSpeak_Fractions='Ordinal' or $ClearSpeak_Fractions='EndFrac') and"
   - "*[1][self::m:mn][not(contains(., $DecimalSeparators)) and ($ClearSpeak_Fractions='Ordinal' or text()<20)]   and"
-  - "*[2][self::m:mn][not(contains(., $DecimalSeparators)) and ($ClearSpeak_Fractions='Ordinal' or (2<= text() and text()<=10))]"
-  variables: [IsPlural: "*[1]!=1"]
+  - "*[2][self::m:mn][not(contains(., $DecimalSeparators)) and ((2<= text() and text()<=10) or ($ClearSpeak_Fractions='Ordinal' and text()<=100))]"   # RAE: 1/100 centésimo; more is rare (ciento veintiunavo): partido por"
+  variables: [IsPlural: "*[1]!='1'"]   # text, as in the mn rule: "01" is not "1"
   replace:
   - test:
       if: "*[1][.='1']"
@@ -344,7 +270,7 @@
   # en español el adjetivo va después y concuerda: "seno inverso", "tangente inversa",
   # así que TrigInverse y Auto se leen igual
   - test:
-      if: "$ClearSpeak_Trig = 'ArcTrig'"
+      if: "$ClearSpeak_Trig = 'ArcTrig' and IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"   # una función como f o log no es un arco
       then: [bookmark: "*[2]/@id", T: "arco", x: "*[1]"]      # phrase('arco' seno de x)
       else:
       - x: "*[1]"
@@ -902,6 +828,7 @@
   - "not( $ClearSpeak_ImpliedTimes = 'None' and "
   - "     (preceding-sibling::*[1][.='⁢'] or following-sibling::*[1][.='⁢']) ) and "
   - "IsNode(*[2], 'simple') and"
+  - "not(following-sibling::*[1][.='\u2061'] and not(IsNode(*[2], 'leaf'))) and"   # (fg)(x): the parentheses say what the function is
   - "not(preceding-sibling::*[1][.='\u2062' and @data-function-guess]) and"
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   # missing clause: 'a positive fraction that is spoken as an ordinal

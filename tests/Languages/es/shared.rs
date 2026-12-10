@@ -4,6 +4,18 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn contractions() -> Result<()> {
+    // "de" + "el" vienen de reglas distintas y se contraen en "del"
+    let expr = "<math><mi>max</mi><mrow><mo>{</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>}</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "el máximo del conjunto a coma, b")?;
+    test("es", "ClearSpeak", expr, "el máximo del conjunto a coma, b")?;
+    // "de él" no se toca
+    let expr = "<math><mi>f</mi><mo>(</mo><mtext>de él</mtext><mo>)</mo></math>";
+    test("es", "SimpleSpeak", expr, "f de, abrir paréntesis de él cerrar paréntesis")?;
+    return Ok(());
+}
+
+#[test]
 fn modified_vars() -> Result<()> {
     let expr = "<math> <mrow>
         <mover> <mi>a</mi> <mo>`</mo> </mover>
@@ -875,9 +887,84 @@ fn time_and_date() -> Result<()> {
         ("<math><mtext intent=\":date\">13/13/2000</mtext></math>", "13/13/2000"),
         ("<math><mtext intent=\":time\">23:45</mtext><mi intent=\"_minutos\">⁣</mi></math>", "las 23 y 45 minutos"),
         ("<math><mtext intent=\":time:literal\">9:30</mtext></math>", "9:30"),
+        // en un mrow, con "." como separador de fecha (#1151), o con "−" y "/"
+        ("<math><mrow intent=\":date\"><mn>15</mn><mo>.</mo><mn>03</mn><mo>.</mo><mn>2002</mn></mrow></math>", "15 de marzo de 2002"),
+        ("<math><mrow intent=\":date\"><mn>15</mn><mo>/</mo><mn>03</mn><mo>/</mo><mn>2002</mn></mrow></math>", "15 de marzo de 2002"),
+        ("<math><mrow intent=\":date\"><mn>2002</mn><mo>−</mo><mn>03</mn><mo>−</mo><mn>15</mn></mrow></math>", "15 de marzo de 2002"),
+        ("<math><mn intent=\":date\">15.03.2002</mn></math>", "15 de marzo de 2002"),
+        ("<math><mrow intent=\":date\"><mn>45</mn><mo>.</mo><mn>13</mn><mo>.</mo><mn>2002</mn></mrow></math>", "45 punto 13 punto 2002"),
+        ("<math><mrow intent=\":time\"><mn>13</mn><mo>:</mo><mn>05</mn><mo>:</mo><mn>07</mn></mrow></math>", "las 13 y 5 con 7 segundos"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
     }
+    return Ok(());
+}
+
+/// Cálculo (#938): Leibniz, forma de operador, primas y partial-derivative con intent
+#[test]
+fn calculus_derivatives() -> Result<()> {
+    let cases = [
+        ("<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>", "la derivada de y respecto de x", "la derivada de y respecto de x"),
+        ("<math><msup><mi>f</mi><mo>&#x2033;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>", "f segunda, de x", "f segunda, de x"),
+        ("<math><msup><mi>f</mi><mo>&#x2032;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>", "f prima, de x", "f prima, de x"),
+        ("<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>", "la derivada de y respecto de x", "la derivada de y respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>", "la derivada parcial de f respecto de x", "la derivada parcial de f respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,4)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>4</mn></mrow></math>", "la derivada parcial cuarta de f respecto de x", "la derivada parcial cuarta de f respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>", "la derivada parcial segunda de f respecto de x", "la derivada parcial segunda de f respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>", "la derivada parcial de orden n de f respecto de x", "la derivada parcial de orden n de f respecto de x"),
+        ("<math><mfrac><mrow><mi>d</mi><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>", "la derivada de seno x respecto de x", "la derivada de seno de x respecto de x"),
+        ("<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>", "la derivada de seno x respecto de x", "la derivada de seno de x respecto de x"),
+        ("<math><mfrac><msup><mi>d</mi><mn>3</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac><mi>y</mi></math>", "la derivada tercera de y respecto de x", "la derivada tercera de y respecto de x"),
+        ("<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>", "la derivada segunda de y respecto de x", "la derivada segunda de y respecto de x"),
+        ("<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>", "la derivada enésima de y respecto de x", "la derivada enésima de y respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mn>3</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>", "la derivada tercera de y respecto de x", "la derivada tercera de y respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>", "la derivada segunda de y respecto de x", "la derivada segunda de y respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>", "la derivada enésima de y respecto de x", "la derivada enésima de y respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>", "la derivada parcial cuarta de f respecto de x 3 veces y respecto de y una vez", "la derivada parcial cuarta de f respecto de x 3 veces y respecto de y una vez"),
+        ("<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>", "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez", "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez"),
+        ("<math><mrow intent='partial-derivative($f,$x,$n,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi><mi arg='y'>y</mi><mn>1</mn></mrow></math>", "la derivada parcial de orden n más 1 de f respecto de x n veces y respecto de y una vez", "la derivada parcial de orden n más 1 de f respecto de x n veces y respecto de y una vez"),
+        ("<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>", "la derivada parcial de orden m más n de f respecto de x m veces y respecto de y n veces", "la derivada parcial de orden m más n de f respecto de x m veces y respecto de y n veces"),
+        ("<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>", "la derivada segunda de seno x respecto de x", "la derivada segunda de seno de x respecto de x"),
+        ("<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>", "la derivada segunda de seno x respecto de x", "la derivada segunda de seno de x respecto de x"),
+        ("<math><mrow intent='partial-derivative($f,$x,2,$y,1,$z,3)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn><mi arg='z'>z</mi><mn>3</mn></mrow></math>", "la derivada parcial de orden 6 de f respecto de x dos veces y respecto de y una vez y respecto de z 3 veces", "la derivada parcial de orden 6 de f respecto de x dos veces y respecto de y una vez y respecto de z 3 veces"),
+    ];
+    for (expr, clearspeak, simplespeak) in cases {
+        test("es", "ClearSpeak", expr, clearspeak)?;
+        test("es", "SimpleSpeak", expr, simplespeak)?;
+    }
+    // en Terse, sin "la"
+    let expr = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "derivada de y respecto de x")?;
+    let expr = "<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "derivada parcial tercera de f respecto de x dos veces y respecto de y una vez")?;
+    test_prefs("es", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez")?;
+    return Ok(());
+}
+
+/// Intents de W3C (#938): definite-integral, blank, operadores invisibles y decimal periódico de un argumento
+#[test]
+fn w3c_general_intents() -> Result<()> {
+    let cases = [
+        ("<math><mrow intent='definite-integral($a,$b)'><mi arg='a'>a</mi><mi arg='b'>b</mi></mrow></math>", "la integral desde a hasta b"),
+        ("<math><mrow intent='definite-integral($d)'><mi arg='d'>D</mi></mrow></math>", "la integral sobre mayúscula d"),
+        ("<math><mi intent='blank'>_</mi><mo>+</mo><mn>2</mn></math>", "espacio en blanco más 2"),
+        ("<math><mrow intent='invisible-times($a,$b)'><mi arg='a'>a</mi><mi arg='b'>b</mi></mrow></math>", "a b"),
+        ("<math><mrow intent='repeating-decimal($p)'><mn arg='p'>142857</mn></mrow></math>", "decimal periódico 1 4 2 8 5 7"),
+        ("<math><mn>0,</mn><mover intent='repeating-decimal($p)'><mn arg='p'>3</mn><mo>¯</mo></mover></math>", "0, con período 3"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn angle_quotes_and_braces() -> Result<()> {
+    // « » (#1085) y llaves en plural, como el CMU
+    let expr = "<math><mo>«</mo><mi>x</mi><mo>»</mo></math>";
+    test("es", "SimpleSpeak", expr, "abrir comillas angulares, x cerrar comillas angulares")?;
+    let expr = "<math><mo>{</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>}</mo></math>";
+    test("es", "SimpleSpeak", expr, "abrir llaves x más 1, cerrar llaves")?;
     return Ok(());
 }

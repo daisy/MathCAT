@@ -33,7 +33,7 @@ fn addition() -> Result<()> {
 fn subtraction_with_borrows() -> Result<()> {
     test("nb", "ClearSpeak", SUBTRACTION,
          // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-         "oppstilt subtraksjon; overstreking og mente 2 på hundrerplassen, overstreking og mente 12 på tierplassen; 2327, minus, 1156, er lik; 1171; slutt på oppgaven")?;
+         "oppstilt subtraksjon; utstryking og 2 i mente på hundrerplassen, utstryking og 12 i mente på tierplassen; 2327, minus, 1156, er lik; 1171; slutt på oppgaven")?;
     return Ok(());
 }
 
@@ -42,7 +42,7 @@ fn subtraction_with_borrows() -> Result<()> {
 fn subtraction_crossout_without_carry() -> Result<()> {
     test("nb", "ClearSpeak", r#"<math><mstack><mscarries><mscarry crossout='updiagonalstrike'><none/></mscarry><menclose notation='bottom'><mn>10</mn></menclose></mscarries><mn>52</mn><msrow><mo>-</mo><mn>7</mn></msrow><msline/><mn>45</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-         "oppstilt subtraksjon; overstreking på tierplassen, mente 10 på enerplassen, 52, minus, 7, er lik; 45; slutt på oppgaven")?;
+         "oppstilt subtraksjon; utstryking på tierplassen, 10 i mente på enerplassen, 52, minus, 7, er lik; 45; slutt på oppgaven")?;
     return Ok(());
 }
 
@@ -121,17 +121,17 @@ fn navigate_borrows() -> Result<()> {
         &["ZoomIn", "ZoomIn", "MoveCellNext", "MoveCellNext", "MoveCellDown", "MoveCellPrevious"],
         &[
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "zoom inn; rad 1, overstreking og mente 2 på hundrerplassen, overstreking og mente 12 på tierplassen",
+            "zoom inn; rad 1, utstryking og 2 i mente på hundrerplassen, utstryking og 12 i mente på tierplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "zoom inn; overstreking og mente 2 på hundrerplassen",
+            "zoom inn; utstryking og 2 i mente på hundrerplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "gå høyre; overstreking og mente 12 på tierplassen",
+            "gå høyre; utstryking og 12 i mente på tierplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "gå høyre; ingen overstreking eller mente på enerplassen",
+            "gå høyre; ingen utstryking eller tall i mente på enerplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
             "gå ned; rad 2; enerplassen; 7",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "gå venstre; overstreket 2 på tierplassen",
+            "gå venstre; utstrøket 2 på tierplassen",
         ]);
 }
 

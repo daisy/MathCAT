@@ -33,7 +33,7 @@ fn addition() -> Result<()> {
 fn subtraction_with_borrows() -> Result<()> {
     test("zh-cn", "ClearSpeak", SUBTRACTION,
          // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker
-         "减法竖式; 划去并进位 2 在百位, 划去并进位 12 在十位; 2327, 减, 1156, 等于; 1171; 竖式结束")?;
+         "减法竖式; 百位上划去并进位 2, 十位上划去并进位 12; 2327, 减, 1156, 等于; 1171; 竖式结束")?;
     return Ok(());
 }
 
@@ -42,7 +42,7 @@ fn subtraction_with_borrows() -> Result<()> {
 fn subtraction_crossout_without_carry() -> Result<()> {
     test("zh-cn", "ClearSpeak", r#"<math><mstack><mscarries><mscarry crossout='updiagonalstrike'><none/></mscarry><menclose notation='bottom'><mn>10</mn></menclose></mscarries><mn>52</mn><msrow><mo>-</mo><mn>7</mn></msrow><msline/><mn>45</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker
-         "减法竖式; 划去 在十位, 进位 10 在个位, 52, 减, 7, 等于; 45; 竖式结束")?;
+         "减法竖式; 十位上划去, 个位上进位 10, 52, 减, 7, 等于; 45; 竖式结束")?;
     return Ok(());
 }
 
@@ -69,7 +69,7 @@ fn simple_long_division() -> Result<()> {
 fn long_division_steps() -> Result<()> {
     test("zh-cn", "ClearSpeak", LONG_DIVISION,
          // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker
-         "1305, 除以 3, 等于, 435; 计算步骤; 3 乘以, 4 在百位 等于 12 在百位; 1305 在个位, 减, 12 在百位 等于 1 在百位; 下一步: 3 乘以, 3 在十位 等于 9 在十位; 10 在十位, 减, 9 在十位 等于 1 在十位; 下一步: 3 乘以, 5 在个位 等于 15; 15 在个位, 减, 15 在个位 等于 0 在个位, 除法竖式结束")?;
+         "1305, 除以 3, 等于, 435; 计算步骤; 3 乘以, 百位上的 4 等于 百位上的 12; 个位上的 1305, 减, 百位上的 12 等于 百位上的 1; 下一步: 3 乘以, 十位上的 3 等于 十位上的 9; 十位上的 10, 减, 十位上的 9 等于 十位上的 1; 下一步: 3 乘以, 个位上的 5 等于 15; 个位上的 15, 减, 个位上的 15 等于 个位上的 0, 除法竖式结束")?;
     return Ok(());
 }
 
@@ -121,11 +121,11 @@ fn navigate_borrows() -> Result<()> {
         &["ZoomIn", "ZoomIn", "MoveCellNext", "MoveCellNext", "MoveCellDown", "MoveCellPrevious"],
         &[
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker
-            "进入下一层; 第 1 行, 划去并进位 2 在百位, 划去并进位 12 在十位",
+            "进入下一层; 第 1 行, 百位上划去并进位 2, 十位上划去并进位 12",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker
             "进入下一层; 百位上划去并进位 2",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker
-            "移到后一项; 划去并进位 12 在十位",
+            "移到后一项; 十位上划去并进位 12",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker
             "移到后一项; 个位上没有划去也没有进位",
             // NOT VERIFIED: the expected speech below has not been checked by a Chinese (Simplified) speaker

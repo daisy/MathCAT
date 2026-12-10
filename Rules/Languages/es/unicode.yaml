@@ -48,7 +48,7 @@
             then: [T: "cardinal de"]
             else: [T: "el cardinal de"]
         else: [T: "almohadilla"]          # (en: 'number')
- - "$": [T: "dólar"]                            	#  0x24	(en: 'dollars')
+ - "$": [T: "peso"]                            	#  0x24	(en: 'dollars')
  - "%": [T: "por ciento"]                        	#  0x25	(en: 'percent')
  - "&": [T: "ampersand"]                        	#  0x26
  - "'": [T: "apóstrofo"]                            	#  0x27	(en: 'apostrophe', MathPlayer: 'apóstrofo', google: 'apóstrofe')

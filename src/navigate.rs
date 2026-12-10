@@ -1238,7 +1238,30 @@ mod tests {
         })?;
         return Ok( () );
     }
-    
+
+    /// In Simple mode, zooming into a row of a table goes to what is in the first cell, as in Enhanced mode: a cell (mtd)
+    /// isn't a level of its own, and stopping on it said its column twice ("column 1; column 1; a sub 1").
+    #[test]
+    fn zoom_in_table_row_simple() -> Result<()> {
+        let mathml_str = "<math id='m'><mrow id='r'><mo>[</mo><mtable id='t'>\
+                <mtr id='r1'><mtd id='c11'><msub id='a1'><mi id='a'>a</mi><mn id='a-sub'>1</mn></msub></mtd>\
+                    <mtd id='c12'><msub id='b1'><mi>b</mi><mn>1</mn></msub></mtd></mtr>\
+                <mtr id='r2'><mtd id='c21'><msub id='c1'><mi>c</mi><mn>1</mn></msub></mtd>\
+                    <mtd id='c22'><msub id='d1'><mi>d</mi><mn>1</mn></msub></mtd></mtr>\
+            </mtable><mo>]</mo></mrow></math>";
+        init_default_prefs(mathml_str, "Simple")?;
+        set_navigation_node("r1", 0)?;
+        let speech = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("ZoomIn", get_element(&package_instance.borrow()), "a1");
+        })?;
+        assert_eq!(speech.matches("column 1").count(), 1, "the column is said once, got: {speech}");
+        let speech = MATHML_INSTANCE.with(|package_instance| {
+            return test_command("ZoomOut", get_element(&package_instance.borrow()), "r1");
+        })?;
+        assert!(speech.contains("row 1"), "zooming out goes back to the row, got: {speech}");
+        return Ok( () );
+    }
+
     #[test]
     fn zoom_in_parens() -> Result<()> {
         // (a+b)(c+d) + 1
@@ -3006,6 +3029,16 @@ mod tests {
         assert!(line_speech.starts_with("read current entry; row 3"), "the line is row 3, got: {line_speech}");
         assert_eq!("read current entry; row 1, no carry in the ones column",
                    elem_math_speech(ELEM_ADD_CARRIES, "Enhanced", "c2", 0, "ReadCellCurrent", "c2")?);
+        return Ok(());
+    }
+
+    /// A blank cell written as an mtext (not a none) says its column once: the speech for a blank includes its column,
+    /// so reading the current entry must not add the column again.
+    #[test]
+    fn elem_math_read_mtext_blank_cell() -> Result<()> {
+        let mathml_str = "<math id='m'><mstack id='s'><mn id='a'>123</mn>                <msrow id='r'><mo id='op'>+</mo><mn id='b1'>4</mn><mtext id='bl'>&#xA0;</mtext><mn id='b2'>6</mn></msrow>                <msline id='l'/><mn id='c'>523</mn></mstack></math>";
+        let speech = elem_math_speech(mathml_str, "Enhanced", "bl", 0, "ReadCellCurrent", "bl")?;
+        assert_eq!(1, speech.matches("column").count(), "the column should be said once, got: {speech}");
         return Ok(());
     }
 
@@ -4787,6 +4820,54 @@ mod tests {
             test_command("MoveNext", mathml, "n")?; // at edge -- cannot move right
             test_command("ZoomOut", mathml, "math-literal-0")?;
             return Ok(());
+        });
+    }
+
+    /// Everything is silent except the "6" that only Character mode sees (`intent="_-"` drops it in the other modes).
+    /// When every place a command goes says nothing, the command doesn't move, and it says what it says when it can't be done.
+    #[test]
+    fn navigate_all_silent() -> Result<()> {
+        let mathml_str = "<math id='math'><mi id='d' intent=':silent'>D</mi><mo id='open' intent=':silent'>(</mo>                <mrow id='inner' intent='_-'><mn id='six'>6</mn></mrow><mo id='close' intent=':silent'>)</mo></math>";
+        for mode in ["Enhanced", "Simple"] {
+            init_default_prefs(mathml_str, mode)?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                assert_eq!("zoomed in all of the way", test_command("ZoomIn", mathml, "math")?, "{mode}");
+                assert_eq!("cannot move right; end of math", test_command("MoveNext", mathml, "math")?, "{mode}");
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        init_default_prefs(mathml_str, "Character")?;
+        // As an app would, speak it first (Character mode says "D" if navigation comes first -- a separate problem)
+        crate::interface::get_spoken_text()?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert_eq!("zoom in; 6", test_command("ZoomIn", mathml, "six")?);
+            assert_eq!("cannot move right; end of math", test_command("MoveNext", mathml, "six")?);
+            assert_eq!("cannot move left; start of math", test_command("MovePrevious", mathml, "six")?);
+            // the moves that didn't happen aren't remembered: going back undoes the zoom in
+            test_command("MoveLastLocation", mathml, "math")?;
+            return Ok( () );
+        });
+    }
+
+    /// Zooming in goes past what says nothing to the next thing that says something; the silent parentheses around x
+    /// are at the edges of the math, so moving left or right can't be done.
+    #[test]
+    fn navigate_past_silent() -> Result<()> {
+        let mathml_str = "<math id='math'><mi id='d' intent=':silent'>D</mi><mo id='open' intent=':silent'>(</mo>                <mi id='x'>x</mi><mo id='close' intent=':silent'>)</mo></math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            // skips "D" and the (added) function application, and lands on "(x)" (an added mrow)
+            assert_eq!("zoom in; x", test_command("ZoomIn", mathml, "")?);
+            assert_eq!("zoom in; x", test_command("ZoomIn", mathml, "x")?);
+            assert_eq!("cannot move right; end of math", test_command("MoveNext", mathml, "x")?);
+            assert_eq!("cannot move left; start of math", test_command("MovePrevious", mathml, "x")?);
+            return Ok( () );
         });
     }
 }

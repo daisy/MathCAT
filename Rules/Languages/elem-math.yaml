@@ -5,8 +5,9 @@
 # There are no words in it: they are in "Phrases" (and "ColumnsPlace") in each language's definitions.yaml, so a translation
 # only needs to translate those. For example:
 #   - phrase: "AdditionProblem"                                                                        (addition problem)
-#   - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}   (in the tens column)
-#   - phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}                      (in column 3)
+#   - phrase: {key: "DigitInColumn", slots: [x: "$Digits", lookup: {map: "ColumnsPlace", key: "$Column"}]}   (4 in the tens column)
+#   - phrase: {key: "DigitInColumnNumber", slots: [x: "$Digits", x: "count(preceding-sibling::*)+1"]}      (4 in column 3)
+# The digits and the column are slots of one phrase because some languages (e.g., Japanese) say the column first.
 # A key can be computed (xpath-key). If there is no phrase for it, the part after the last ':' is dropped and that key is
 # tried (e.g., "LineShiftedLeft:many" falls back to "LineShiftedLeft"). That is how a language can have forms that other
 # languages don't need (e.g., the "few" plural form of Polish and Russian).
@@ -244,23 +245,21 @@
   variables:
   - Crossout: "../@crossout and ../@crossout!='none'"
   replace:
-  - phrase:
-      xpath-key: "IfThenElse($Crossout, 'CrossoutCarry', 'Carry')"
-      slots: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"]
   - test:
       # a column has a name if it is a place value (if the columns aren't place values, it is said by its number)
       if: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != '' or (@data-col and not(@data-col-name))"
       then:
       - test:
           if: "not(@data-col-name)"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
+          then: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumnNumber')", slots: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')", x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumn')", slots: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
       # a short pause before what comes next: another carry, or the rows the carries are over
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose] or
                ((../@position or ../@data-position) and . != ../m:mn[last()]) or
                ../following-sibling::*[self::m:mn or self::m:msrow]"
           then: [pause: 200]
+      else: [phrase: {xpath-key: "IfThenElse($Crossout, 'CrossoutCarry', 'Carry')", slots: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"]}]
 
 # The steps are only explained when the whole long division is read. A row that is navigated to is spoken like a row of mstack.
 - name: msrow-longdiv-step-ab
@@ -284,46 +283,37 @@
   - x: "../*[1]"
   - phrase: "Times"
   - pause: 100
-  - x: "substring($ResultText, $DigitPos, 1)"
-  - test:
-      if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
-      then:
-      - test:
-          if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
-  - phrase: "Equals"
-  - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
     - if: "ancestor::*[@data-not-place-value]"
-      then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
-    - else_if: "$RowPos=0"
-      then: []
-    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
-      then:
-      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "substring($ResultText, $DigitPos, 1)", x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "substring($ResultText, $DigitPos, 1)", lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+      else: [x: "substring($ResultText, $DigitPos, 1)"]
+  - phrase: "Equals"
+  - test:
+    - if: "ancestor::*[@data-not-place-value]"
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "$RowPos!=0 and DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+      else: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"]
   - pause: 800
-  - x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
     - if: "ancestor::*[@data-not-place-value] and preceding-sibling::*[1][self::m:msrow]"
-      then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*[1]/m:mn[last()]/preceding-sibling::*)+1"]}]
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)", x: "count(preceding-sibling::*[1]/m:mn[last()]/preceding-sibling::*)+1"]}]
     - else_if: "preceding-sibling::*[1][self::m:mn]"
-      then:
-      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "'0'"}]}
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "'0'"}]}]
     - else_if: "DefinitionValue(string($PrevRowPos), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
-      then:
-      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($PrevRowPos)"}]}
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "string($PrevRowPos)"}]}]
+      else: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)"]
   - pause: 100
   - phrase: "Minus"
   - pause: 100
-  - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
-      if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
-      then:
-      - test:
-          if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+    - if: "ancestor::*[@data-not-place-value]"
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+      else: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"]
 
 - name: msrow-longdiv-step-c
   tag: msrow
@@ -337,14 +327,12 @@
                 number(preceding-sibling::*[2]/@data-position))"
   - HasMore: "$RowIndex < count(../*) - 1"
   replace:
-  - x: "substring(string(@data-row-digits), 1, 1)"
   - test:
-      if: "DefinitionValue(string($LinePos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
-      then:
-      - test:
-          if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*[2]/m:mn[last()]/preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($LinePos)"}]}]
+    - if: "ancestor::*[@data-not-place-value]"
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "substring(string(@data-row-digits), 1, 1)", x: "count(preceding-sibling::*[2]/m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "DefinitionValue(string($LinePos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "substring(string(@data-row-digits), 1, 1)", lookup: {map: "ColumnsPlace", key: "string($LinePos)"}]}]
+      else: [x: "substring(string(@data-row-digits), 1, 1)"]
   - test:
       if: "$HasMore"
       then:
@@ -454,18 +442,18 @@
   tag: menclose
   match: "parent::*[self::m:mscarries] and m:mn"
   replace:
-  - phrase: {key: "Carry", slots: [x: "m:mn"]}
   - test:
       # a column has a name if it is a place value (if the columns aren't place values, it is said by its number)
       if: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != '' or (@data-col and not(@data-col-name))"
       then:
       - test:
           if: "not(@data-col-name)"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
+          then: [phrase: {key: "CarryInColumnNumber", slots: [x: "m:mn", x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "CarryInColumn", slots: [x: "m:mn", lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
           then: [pause: 200]
+      else: [phrase: {key: "Carry", slots: [x: "m:mn"]}]
 
 - name: none-in-mscarries
   tag: none
@@ -473,18 +461,18 @@
   - "parent::*[self::m:mscarries] and not(@data-blank='padding') and"
   - "following-sibling::* and ../@crossout and ../@crossout!='none'"
   replace:
-  - phrase: "Crossout"
   - test:
       # a column has a name if it is a place value (if the columns aren't place values, it is said by its number)
       if: "DefinitionValue(string(@data-col-name), 'Speech', 'ColumnsPlace') != '' or (@data-col and not(@data-col-name))"
       then:
       - test:
           if: "not(@data-col-name)"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
+          then: [phrase: {key: "CrossoutInColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "CrossoutInColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-col-name)"}]}]
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
           then: [pause: 200]
+      else: [phrase: "Crossout"]
 
 - name: none-in-mscarries-silent
   tag: none
@@ -506,17 +494,17 @@
   - test:
       if: "$Crossout"
       then:
-      - phrase: "Crossout"
       - test:
           if: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != '' or (@data-col and not(@data-col-name))"
           then:
           - test:
               if: "not(@data-col-name)"
-              then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-              else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}]
+              then: [phrase: {key: "CrossoutInColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+              else: [phrase: {key: "CrossoutInColumn", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}]
           - test:
               if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
               then: [pause: 200]
+          else: [phrase: "Crossout"]
 
 - name: mscarry-in-mscarries
   tag: mscarry
@@ -526,19 +514,17 @@
   - Crossout: "IfThenElse(boolean(@crossout), @crossout!='none', boolean(../@crossout) and ../@crossout!='none')"
   replace:
   - bookmark: "@id"
-  - phrase:
-      xpath-key: "IfThenElse($Crossout, 'CrossoutCarry', 'Carry')"
-      slots: [x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')"]
   - test:
       if: "DefinitionValue($Column, 'Speech', 'ColumnsPlace') != '' or (@data-col and not(@data-col-name))"
       then:
       - test:
           if: "not(@data-col-name)"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "$Column"}]}]
+          then: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumnNumber')", slots: [x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')", x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumn')", slots: [x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')", lookup: {map: "ColumnsPlace", key: "$Column"}]}]
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
           then: [pause: 200]
+      else: [phrase: {xpath-key: "IfThenElse($Crossout, 'CrossoutCarry', 'Carry')", slots: [x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')"]}]
 
 # A row of carries. The pause after it is long:
 # - before another row of carries in a subtraction or a multiplication (in a multiplication, "next row" is said too);

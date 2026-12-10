@@ -107,7 +107,7 @@ fn si_derived_1() -> Result<()> {
         <mn>1</mn><mi intent=":unit">lx</mi><mo>,</mo><mn>2</mn><mi intent=":unit">lx</mi>
     </math>"#;
     test("hu", "SimpleSpeak", expr, 
-        "1 becquerel, vessző; 2 becquerel, vessző, 1 Coulomb, vessző, 2 Coulomb, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző, 1 farád, vessző, 2 farád, vessző, 1 gray, vessző, 2 gray, vessző, 1 henry, vessző, 2 henry, vessző, 1 hertz, vessző, 2 hertz, vessző, 1 joule, vessző, 2 joule, vessző, 1 katal, vessző, 2 katal, vessző, 1 lumen, vessző, 2 lumen, vessző, 1 lux, vessző, 2 lux")?;
+        "1 becquerel, vessző; 2 becquerel, vessző, 1 coulomb, vessző, 2 coulomb, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző; 1 Celsius fok, vessző; 2 Celsius fok, vessző, 1 farád, vessző, 2 farád, vessző, 1 gray, vessző, 2 gray, vessző, 1 henry, vessző, 2 henry, vessző, 1 hertz, vessző, 2 hertz, vessző, 1 joule, vessző, 2 joule, vessző, 1 katal, vessző, 2 katal, vessző, 1 lumen, vessző, 2 lumen, vessző, 1 lux, vessző, 2 lux")?;
                 return Ok(());
 
 }
@@ -130,7 +130,7 @@ fn si_derived_1_with_prefixes() -> Result<()> {
         <mn>1</mn><mi intent=":unit">p℃</mi><mo>,</mo><mn>2</mn><mi intent=":unit">n℃</mi>
     </math>"#;
     test("hu", "SimpleSpeak", expr, 
-        "1 quetta-becquerel, vessző; 2 ronna-becquerel, vessző; 1 yotta-Coulomb, vessző; 2 zetta-Coulomb, vessző; 1 exa-farád, vessző; 2 peta-farád, vessző; 1 tera-gray, vessző; 2 giga-gray, vessző; 1 mega-henry, vessző; 2 kiló-henry, vessző; 1 deka-hertz, vessző; 2 deci-hertz, vessző; 1 centi-joule, vessző; 2 milli-joule, vessző; 1 mikro-katal, vessző; 2 nano-katal, vessző; 1 pikó-lumen, vessző; 2 femto-lumen, vessző; 1 atto-lux, vessző; 2 zepto-lux, vessző; 1 milli-Celsius fok, vessző; 2 mikro-Celsius fok, vessző; 1 pikó-Celsius fok, vessző; 2 nano-Celsius fok")?;
+        "1 quetta-becquerel, vessző; 2 ronna-becquerel, vessző; 1 yotta-coulomb, vessző; 2 zetta-coulomb, vessző; 1 exa-farád, vessző; 2 peta-farád, vessző; 1 tera-gray, vessző; 2 giga-gray, vessző; 1 mega-henry, vessző; 2 kiló-henry, vessző; 1 deka-hertz, vessző; 2 deci-hertz, vessző; 1 centi-joule, vessző; 2 milli-joule, vessző; 1 mikro-katal, vessző; 2 nano-katal, vessző; 1 pikó-lumen, vessző; 2 femto-lumen, vessző; 1 atto-lux, vessző; 2 zepto-lux, vessző; 1 milli-Celsius fok, vessző; 2 mikro-Celsius fok, vessző; 1 pikó-Celsius fok, vessző; 2 nano-Celsius fok")?;
                 return Ok(());
 
 }
@@ -416,13 +416,400 @@ fn compound_unit_plural_none_and_uncounted() -> Result<()> {
         <mn>5</mn><mspace width="0.167em"></mspace>
         <mrow intent=":unit"><mi>N</mi><mo>·</mo><mi>m</mi></mrow>
     </math>"#;
-    test("hu", "ClearSpeak", counted, "5, newton szorozva méter")?;
-    test("hu", "SimpleSpeak", counted, "5, newton szorozva méter")?;
+    test("hu", "ClearSpeak", counted, "5 newton méter")?;
+    test("hu", "SimpleSpeak", counted, "5 newton méter")?;
 
     let uncounted = r#"<math>
         <mrow intent=":unit"><mi>m</mi><mo>/</mo><mi>s</mi></mrow>
     </math>"#;
     test("hu", "ClearSpeak", uncounted, "méter per másodperc")?;
     test("hu", "SimpleSpeak", uncounted, "méter per másodperc")?;
+    return Ok(());
+}
+
+// ---- Az angol tesztkészlet újabb unit-tesztjei (honosított MathML).
+
+#[test]
+fn derived_unit_watts_per_metre_squared() -> Result<()> {
+    let expr = r#"<math>
+        <mrow intent=":unit">
+            <mi>W</mi>
+            <mo>/</mo>
+            <msup>
+                <mi>m</mi>
+                <mn>2</mn>
+            </msup>
+        </mrow>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "watt per négyzet méter")?;
+    test("hu", "ClearSpeak", expr, "watt per négyzet méter")?;
+    Ok(())
+}
+
+#[test]
+fn variable_before_unit_is_plural() -> Result<()> {
+    let expr = r#"<math>
+        <mi>x</mi>
+        <mi intent=":unit">m</mi>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "x méter")?;
+    test("hu", "ClearSpeak", expr, "x méter")?;
+    return Ok(());
+}
+
+#[test]
+fn unit_quotient_grouping_parens_are_silent() -> Result<()> {
+    let expr = r#"<math>
+        <mn>5</mn>
+        <mi intent=":unit">J</mi>
+        <mo>/</mo>
+        <mo>(</mo>
+        <mi intent=":unit">kg</mi>
+        <mo>·</mo>
+        <mi intent=":unit">K</mi>
+        <mo>)</mo>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "5, joule per, kiló-gram kelvin")?;
+    test("hu", "ClearSpeak", expr, "5, joule per, kiló-gram kelvin")?;
+    let numerator = r#"<math>
+        <mo>(</mo>
+        <mi intent=":unit">N</mi>
+        <mo>·</mo>
+        <mi intent=":unit">m</mi>
+        <mo>)</mo>
+        <mo>/</mo>
+        <mi intent=":unit">s</mi>
+    </math>"#;
+    test("hu", "SimpleSpeak", numerator, "newton méter, per másodperc")?;
+    test("hu", "ClearSpeak", numerator, "newton méter, per másodperc")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_newton_metres() -> Result<()> {
+    let expr = r#"<math>
+        <mrow intent=":unit">
+            <mi>N</mi>
+            <mo>⋅</mo>
+            <mi>m</mi>
+        </mrow>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "newton méter")?;
+    test("hu", "ClearSpeak", expr, "newton méter")?;
+    Ok(())
+}
+
+#[test]
+fn derived_unit_watt_hours_invisible_times() -> Result<()> {
+    let expr = r#"<math>
+        <mrow intent=":unit">
+            <mi>W</mi>
+            <mi>h</mi>
+        </mrow>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "watt óra")?;
+    test("hu", "ClearSpeak", expr, "watt óra")?;
+    Ok(())
+}
+
+#[test]
+fn derived_unit_kelvin_wh() -> Result<()> {
+    let expr = r#"<math>
+        <mrow intent=":unit">
+            <mi>K</mi>
+            <mo>·</mo>
+            <mi>Wh</mi>
+        </mrow>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "kelvin Wh")?;
+    test("hu", "ClearSpeak", expr, "kelvin Wh")?;
+    Ok(())
+}
+
+#[test]
+fn derived_unit_kg_m_per_s_squared() -> Result<()> {
+    let expr = r#"<math>
+        <mrow intent=":unit">
+            <mi>kg</mi>
+            <mo>⋅</mo>
+            <mi>m</mi>
+            <mo>/</mo>
+            <msup>
+                <mi>s</mi>
+                <mn>2</mn>
+            </msup>
+        </mrow>
+    </math>"#;
+    // "kg" is spoken via SI prefix + unit ("kilo-gram"); a short pause separates product factors.
+    test("hu", "SimpleSpeak", expr, "kiló-gram, méter per másodperc a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "kiló-gram, méter per másodperc a négyzeten")?;
+    Ok(())
+}
+
+#[test]
+fn derived_unit_one_newton_metre() -> Result<()> {
+    let expr = r#"<math>
+        <mn>1</mn>
+        <mrow intent=":unit">
+            <mi>N</mi>
+            <mo>⋅</mo>
+            <mi>m</mi>
+        </mrow>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "1 newton méter")?;
+    test("hu", "ClearSpeak", expr, "1 newton méter")?;
+    return Ok(());
+}
+
+#[test]
+fn lone_likely_unit_not_spoken_as_unit() -> Result<()> {
+    let expr = r#"<math><mi mathvariant="normal">m</mi></math>"#;
+    test("hu", "SimpleSpeak", expr, "m")?;
+    test("hu", "ClearSpeak", expr, "m")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_newton_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">N</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">kg</mi>
+        <mo>&#xB7;</mo>
+        <mi mathvariant="normal">m</mi>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>2</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "newton egyenlő; kiló-gram méter, másodperc a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "newton egyenlő; kiló-gram méter, másodperc a mínusz második hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_joule_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">J</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">kg</mi>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">m</mi>
+            <mn>2</mn>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>2</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "joule egyenlő; kiló-gram négyzet méter, másodperc a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "joule egyenlő; kiló-gram négyzet méter, másodperc a mínusz második hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_watt_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">W</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">kg</mi>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">m</mi>
+            <mn>2</mn>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>3</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "watt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon")?;
+    test("hu", "ClearSpeak", expr, "watt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_pascal_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">Pa</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">kg</mi>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">m</mi>
+            <mrow><mo>-</mo><mn>1</mn></mrow>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>2</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "pascal egyenlő; kiló-gram méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "pascal egyenlő; kiló-gram méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_hertz_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">Hz</mi>
+        <mo>=</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>1</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "hertz egyenlő, másodperc a mínusz első hatványon")?;
+    test("hu", "ClearSpeak", expr, "hertz egyenlő, másodperc a mínusz első hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_coulomb_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">C</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">s</mi>
+        <mo>&#xB7;</mo>
+        <mi mathvariant="normal">A</mi>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "coulomb egyenlő, másodperc amper")?;
+    test("hu", "ClearSpeak", expr, "coulomb egyenlő, másodperc amper")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_volt_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">V</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">kg</mi>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">m</mi>
+            <mn>2</mn>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>3</mn></mrow>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">A</mi>
+            <mrow><mo>-</mo><mn>1</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "volt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
+    test("hu", "ClearSpeak", expr, "volt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_ohm_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">&#x3A9;</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">kg</mi>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">m</mi>
+            <mn>2</mn>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>3</mn></mrow>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">A</mi>
+            <mrow><mo>-</mo><mn>2</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_tesla_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">T</mi>
+        <mo>=</mo>
+        <mi mathvariant="normal">kg</mi>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mrow><mo>-</mo><mn>2</mn></mrow>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">A</mi>
+            <mrow><mo>-</mo><mn>1</mn></mrow>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "tesla egyenlő; kiló-gram, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
+    test("hu", "ClearSpeak", expr, "tesla egyenlő; kiló-gram, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
+    return Ok(());
+}
+
+#[test]
+fn currency_per_unit() -> Result<()> {
+    let expr = r#"<math><mfrac><mrow><mi>€</mi><mn>5</mn></mrow><mi mathvariant="normal">l</mi></mfrac></math>"#;
+    test("hu", "SimpleSpeak", expr, "5 euró per liter")?;
+    test("hu", "ClearSpeak", expr, "5 euró per liter")?;
+
+    let expr = r#"<math><mn>5</mn><mfrac><mi>€</mi><mi mathvariant="normal">l</mi></mfrac></math>"#;
+    test("hu", "SimpleSpeak", expr, "5 euró per liter")?;
+    test("hu", "ClearSpeak", expr, "5 euró per liter")?;
+
+    let expr = r#"<math><mrow><mi>€</mi><mn>5</mn><mo>/</mo><mi mathvariant="normal">l</mi></mrow></math>"#;
+    test("hu", "SimpleSpeak", expr, "5 euró per liter")?;
+    test("hu", "ClearSpeak", expr, "5 euró per liter")?;
+
+    let expr = r#"<math><mrow><mi>€</mi><mn>1</mn><mo>/</mo><mi mathvariant="normal">l</mi></mrow></math>"#;
+    test("hu", "SimpleSpeak", expr, "1 euró per liter")?;
+    test("hu", "ClearSpeak", expr, "1 euró per liter")?;
+
+    // Postfix amount binds before the solidus: `(5 €) / l`.
+    let expr = r#"<math><mrow><mn>5</mn><mi>€</mi><mo>/</mo><mi mathvariant="normal">l</mi></mrow></math>"#;
+    test("hu", "SimpleSpeak", expr, "5 euró per liter")?;
+    test("hu", "ClearSpeak", expr, "5 euró per liter")?;
+    return Ok(());
+}
+
+#[test]
+fn derived_unit_farad_base_expansion() -> Result<()> {
+    let expr = r#"<math>
+        <mi mathvariant="normal">F</mi>
+        <mo>=</mo>
+        <msup>
+            <mi mathvariant="normal">kg</mi>
+            <mrow><mo>-</mo><mn>1</mn></mrow>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">m</mi>
+            <mrow><mo>-</mo><mn>2</mn></mrow>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">s</mi>
+            <mn>4</mn>
+        </msup>
+        <mo>&#xB7;</mo>
+        <msup>
+            <mi mathvariant="normal">A</mi>
+            <mn>2</mn>
+        </msup>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "farád egyenlő; kiló-gram a mínusz első hatványon; méter a mínusz második hatványon; másodperc a(z) negyedik hatványon, amper a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "farád egyenlő; kiló-gram a mínusz első hatványon; méter a mínusz második hatványon; másodperc a(z) negyedik hatványon, amper a négyzeten")?;
     return Ok(());
 }

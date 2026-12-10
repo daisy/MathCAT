@@ -193,3 +193,93 @@ fn styled_greek_capitals_bug_1016() -> Result<()> {
     }
     return Ok(());
 }
+
+#[test]
+fn italic_h_planck() -> Result<()> {
+    // LaTeX writes an italic h as U+210E (ℎ), not in the 𝑎-𝑧 block
+    let expr = "<math><mi>ℎ</mi><mo>=</mo><mi>𝑔</mi></math>";
+    test_braille("Nemeth", expr, "⠓⠀⠨⠅⠀⠛")?;
+    return Ok(());
+}
+
+#[test]
+fn styled_greek_lowercase() -> Result<()> {
+    // Styled lowercase Greek is the typeform indicator, then the Greek letter (⠨ + letter).
+    // The Greek letter indicator was doubled (𝛂 was ⠸⠨⠨⠁, and 𝛼 was ⠨⠨⠁).
+    let letter_cells = "⠁⠃⠛⠙⠑⠵⠱⠹⠊⠅⠇⠍⠝⠭⠕⠏⠗";      // α through ρ
+    for (lowercase, typeface) in [
+        ('𝛂'..='𝛒', "⠸"),    // bold
+        ('𝛼'..='𝜌', ""),     // italic
+        ('𝜶'..='𝝆', "⠸"),    // bold italic
+        ('𝝰'..='𝞀', "⠠⠨⠸"),  // sans-serif bold
+        ('𝞪'..='𝞺', "⠠⠨⠸"),  // sans-serif bold italic
+    ] {
+        for (letter, cell) in lowercase.zip(letter_cells.chars()) {
+            let mathml = format!("<math><mi>{letter}</mi></math>");
+            let expected = format!("{typeface}⠨{cell}");
+            test_braille("Nemeth", &mathml, &expected)
+                .with_context(|| format!("styled Greek letter {letter} (U+{:04X})", u32::from(letter)))?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn russian_alphabet() -> Result<()> {
+    // Russian letters are the Russian-letter indicator ⠈⠈, then the letter's cell (Nemeth 6.1.3).
+    // A capital letter puts the capital indicator after ⠈⠈. Most letters were wrong or missing.
+    let lowercase = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+    let uppercase = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ";
+    let cells = "⠁⠃⠺⠛⠙⠑⠡⠚⠵⠊⠯⠅⠇⠍⠝⠕⠏⠗⠎⠞⠥⠋⠓⠉⠟⠱⠭⠷⠮⠾⠪⠳⠫";
+    for ((lower, upper), cell) in lowercase.chars().zip(uppercase.chars()).zip(cells.chars()) {
+        test_braille("Nemeth", &format!("<math><mi>{lower}</mi></math>"), &format!("⠈⠈{cell}"))
+            .with_context(|| format!("Russian letter {lower}"))?;
+        test_braille("Nemeth", &format!("<math><mi>{upper}</mi></math>"), &format!("⠈⠈⠠{cell}"))
+            .with_context(|| format!("Russian letter {upper}"))?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn russian_letters_typeforms() -> Result<()> {
+    // Nemeth Example 7-3 (boldface sha) and Appendix C (script Russian is ⠈⠈⠈).
+    test_braille("Nemeth", "<math><mi mathvariant='bold'>ш</mi></math>", "⠸⠈⠈⠱")?;
+    test_braille("Nemeth", "<math><mi mathvariant='script'>ш</mi></math>", "⠈⠈⠈⠱")?;
+    return Ok(());
+}
+
+#[test]
+fn fraktur_digits() -> Result<()> {
+    // Fraktur is the German alphabet, not a typeform (Nemeth 7.1), so a fraktur digit is a
+    // regular digit and a bold fraktur digit is a bold digit. A fraktur 7 was ⠸⠶.
+    test_braille("Nemeth", "<math><mn mathvariant='fraktur'>7</mn></math>", "⠼⠶")?;
+    test_braille("Nemeth", "<math><mn mathvariant='bold-fraktur'>7</mn></math>", "⠸⠼⠶")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_script_and_sans_serif_digits() -> Result<()> {
+    // Each typeform indicator is followed by the numeric indicator (Nemeth 7.2.2).
+    // Bold script and sans-serif italic digits had lost their typeforms.
+    test_braille("Nemeth", "<math><mn mathvariant='bold-script'>7</mn></math>", "⠸⠈⠼⠶")?;
+    test_braille("Nemeth", "<math><mn mathvariant='sans-serif-italic'>7</mn></math>", "⠠⠨⠼⠶")?;
+    return Ok(());
+}
+
+#[test]
+fn math_italic_letters_are_regular() -> Result<()> {
+    // Italic letters for variables are transcribed as regular type (Nemeth 7.4.3), so 𝑎𝑏 is
+    // the same as ab, with no English-letter indicator.
+    test_braille("Nemeth", "<math><mrow><mi>𝑎</mi><mi>b</mi></mrow></math>", "⠁⠃")?;
+    test_braille("Nemeth", "<math><mrow><mi>𝐴</mi><mi>b</mi></mrow></math>", "⠠⠁⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn single_letters_get_english_letter_indicator() -> Result<()> {
+    // Like a, a single dotless i or a double-struck italic d takes the English-letter indicator.
+    test_braille("Nemeth", "<math><mi>𝚤</mi></math>", "⠰⠊")?;
+    test_braille("Nemeth", "<math><mi>ⅆ</mi></math>", "⠰⠙")?;
+    test_braille("Nemeth", "<math><mrow><mi>ⅆ</mi><mi>x</mi></mrow></math>", "⠙⠭")?;
+    return Ok(());
+}

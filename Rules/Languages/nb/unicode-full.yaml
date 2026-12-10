@@ -471,6 +471,7 @@
  - "Ω": [T: "ohm"]                                  #  0x2126    (en: 'ohms')
  - "℧": [T: "mho"]                           #  0x2127    (en: 'mhos')
  - "℩": [T: "rotert iota"]                         #  0x2129    (en: 'turned iota', google: 'vände iota')
+ - "K": [T: "kelvin"]                     #  0x212a (en: 'kelvin')
  - "Å": [T: "ångstrøm"]                            #  0x212b
  - "ℯ": [T: "script font e"]                             #  0x212f    (en: 'script e')
 
@@ -553,9 +554,6 @@
  - "↉": [T: "null tredjedeler"]                     #  0x2189    (en: 'zero thirds')
  #-----------------------------------------------------------------------------------------------------
  #Arrows OK
- - "←": [T: "venstrepil"]                       #  0x2190    (en: 'leftwards arrow')
- - "↑": [T: "oppoverpil"]                            #  0x2191    (en: 'upwards arrow')
- - "↓": [T: "nedoverpil"]                            #  0x2193    (en: 'downwards arrow')
  - "↔": [T: "venstre-høyre-pil"]                    #  0x2194    (en: 'left right arrow')
  - "↕": [T: "opp-ned-pil"]                    #  0x2195    (en: 'up down arrow')
  - "↖": [T: "nordvest-pil"]                      #  0x2196    (en: 'north west arrow')
@@ -628,7 +626,6 @@
  - "⇏": [T: "overstrøket dobbeltstreket høyrepil"]           #  0x21cf    (en: 'rightwards double arrow with stroke')
  - "⇐": [T: "dobbeltstreket venstrepil"]                 #  0x21d0    (en: 'leftwards double arrow')
  - "⇑": [T: "dobbeltstreket oppoverpil"]                      #  0x21d1    (en: 'upwards double arrow')
- - "⇒": [T: "impliserer"]                   #  0x21d2    (en: 'rightwards double arrow')
  - "⇓": [T: "dobbeltstreket nedoverpil"]                      #  0x21d3    (en: 'downwards double arrow')
  - "⇔": [T: "er ekvivalent med"]       #  0x21d4    (en: 'left right double arrow')
  - "⇕": [T: "dobbeltstreket opp-ned-pil"]            #  0x21d5    (en: 'up down double arrow')
@@ -688,20 +685,27 @@
  - "∍": [T: "inneholder elementet"]               #  0x220d    (en: 'contains the member')
  - "∎": [T: "som skulle bevises"]                #  0x220e    (en: 'end of proof')
  - "∏": [T: "produktet"]                              #  0x220f    (en: 'product')
- - "∐": [T: "koproduktet"]                      #  0x2210    (en: 'coproduct', MathPlayer: 'coproduct', google: 'coprodukt')
  - "∑": [T: "sum"]                                #  0x2211    (en: 'sum')
  - "−": [T: "minus"]                                #  0x2212
  - "∓": [T: "minus pluss"]                           #  0x2213    (en: 'minus or plus')
  - "∔": [T: "prikk pluss"]                           #  0x2214    (en: 'dot plus')
- - "∕": [T: "delt på"]                      #  0x2215    (en: 'divided by')
+ - "∕":                                           # 0x2215
+    - test:
+        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+          then: [T: "skråstrek"]
+        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [T: "per"]
+          else: [T: "delt på"]
  - "∖": [T: "minus"]                                #  0x2216    (en: 'set minus')
  - "∗": [T: "ganger"]                    #  0x2217    (en: 'times')
  - "∘": [T: "sammensatt med"]                                  #  0x2218    (en: 'composed with')
- - "∙":                                             #  0x2219   
-    - test: 
-        if: "@data-chem-formula-op"
-        then: [T: "ganger"]                          #     (en: 'dot', google translation)
-        else: [T: "ganger"]          #     (en: 'times')
+ - "∙":                                            # 0x2219
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [T: ""]
+        - else_if: "@data-chem-formula-op"
+          then: [T: "ganger"]
+          else: [T: "ganger"]
 
  - "∛":                                             #  0x221b       # audit-ignore
      - T: "kubikkroten av"                                #     (en: 'cube root of')
@@ -729,8 +733,6 @@
  - "∳": [T: "kurveintegralet mot klokken"]    #  0x2233    (en: 'anticlockwise contour integral', MathPlayer: 'anticlockwise contour integral', google: 'antikvis konturintegral')
  - "∴": [T: "derfor"]                               #  0x2234    (en: 'therefore')
  - "∵": [T: "ettersom"]                         #  0x2235    (en: 'because')
- - "∶":                                             #  0x2236       # audit-ignore
-     - T: "til"                             #     (en: 'to')
  - "∷": [T: "som"]                          #  0x2237    (en: 'as', MathPlayer: 'proportion', google: 'som')
  - "∸": [T: "prikk minus"]                          #  0x2238    (en: 'dot minus')
  - "∹": [T: "har overskudd sammenlignet med"]                            #  0x2239    (en: 'has excess compared to', MathPlayer: 'excess', google: 'har överskott jämfört med')
@@ -744,9 +746,12 @@
          if: "$Verbosity!='Terse'"
          then: [T: "er"]                            #     (en: 'is', google translation)
      - T: "homotetisk til"                              #     (en: 'homothetic to', MathPlayer: 'homothetic', google: 'homotetisk till')
+ - "∼":                                   #  0x223c (en: 'varies with')  # audit-ignore
+     - test: 
+        if: "$Verbosity!='Terse'"
+        then: [T: "er"]
+     - T: "proporsjonal med"
  - "∽": [T: "omvendt tilde"]                        #  0x223d    (en: 'reversed tilde')
- - "∾":                                             #  0x223e       # audit-ignore
-     - T: "omvendt langstrakt s"                     #     (en: 'most positive', MathPlayer: 'inverted lazy s', google: 'mest positiva')
  - "∿": [T: "sinuskurve"]                           #  0x223f    (en: 'sine wave')
  - "≀": [T: "kransprodukt"]                         #  0x2240    (en: 'wreath product')
  - "≁":                                            #  0x2241    (en: 'not tilde')       # audit-ignore
@@ -845,6 +850,16 @@
          if: "$Verbosity!='Terse'"
          then: [T: "er"]                            #     (en: 'is', google translation)
      - T: "strengt ekvivalent med"                    #     (en: 'strictly equivalent to')
+ - "≦":                                    #  0x2266 (en: 'less than over equal to') # audit-ignore
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [T: "er"] 
+     - T: "mindre enn eller lik"
+ - "≧":                                    #  0x2267 (en: 'greater than over equal to') # audit-ignore
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [T: "er"]
+     - T: "større enn eller lik"
  - "≨":                                             #  0x2268
      - test: 
          if: "$Verbosity!='Terse'"
@@ -991,8 +1006,6 @@
  - "⊢": [T: "beviser"]                           #  0x22a2    (en: 'proves')
  - "⊣": [T: "beviser ikke"]                         #  0x22a3    (en: 'does not yield')
  - "⊤": [T: "topp"]                             #  0x22a4    (en: 'top')
- - "⊥":                                             #  0x22a5        # audit-ignore
-     - T: "bunn"                       #     (en: 'bottom', MathPlayer: 'up tack', google: 'botten')
  - "⊦": [T: "reduseres til"]                            #  0x22a6    (en: 'reduces to')
  - "⊧": [T: "modellerer"]                             #  0x22a7    (en: 'models', MathPlayer: 'models')
  - "⊨":                                             #  0x22a8
@@ -1049,11 +1062,13 @@
  - "⋂": [T: "snitt"]                                #  0x22c2    (en: 'intersection')
  - "⋃": [T: "union"]                                #  0x22c3
  - "⋄": [T: "diamant-operator"]                     #  0x22c4
- - "⋅":                                             #  0x22c5
-    - test: 
-        if: "@data-chem-formula-op"
-        then: [T: "ganger"]                          #     (en: 'dot', google translation)
-        else: [T: "ganger"]                          #     (en: 'times')
+ - "⋅":                                             # 0x22c5
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [T: ""]
+        - else_if: "@data-chem-formula-op"
+          then: [T: "ganger"]
+          else: [T: "ganger"]
 
  - "⋆": [T: "stjerne"]                              #  0x22c6    (en: 'times')
  - "⋇": [T: "divisjon ganger"]                      #  0x22c7    (en: 'division times')
@@ -1575,11 +1590,15 @@
  #Miscellaneous mathematical symbols-A OK
  - "⟀": [T: "tredimensjonal vinkel"]               #  0x27c0    (en: 'three dimensional angle')
  - "⟁": [T: "hvit trekant med liten hvit trekant"]    #  0x27c1    (en: 'white triangle containing small white triangle')
- - "⟂":                                             #  0x27c2
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "er"]                            #     (en: 'is', google translation)
-     - T: "vinkelrett på"                             #     (en: 'perpendicular to')
+ - "⟂⊥":                                          # 0x27c2, 22A5 (22A5 wrongly used for perpendicular by most editors)
+     - test:
+        - if: "$SpeechStyle = 'LiteralSpeak' and text()='⊥'"   # 22A5 (up tack/bottom)
+          then: [T: "bunn"]
+        - else:
+          - test:
+              if: "$Verbosity!='Terse'"
+              then: [T: "er"]
+          - T: "vinkelrett på"
  - "⟃":                                             #  0x27c3
      - test: 
          if: "$Verbosity!='Terse'"

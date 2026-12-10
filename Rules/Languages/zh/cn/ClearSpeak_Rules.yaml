@@ -252,12 +252,9 @@
   match: "."
   replace:
   - test:
-      if: $ClearSpeak_Trig = 'TrigInverse'
+      if: "($ClearSpeak_Trig = 'TrigInverse' or $ClearSpeak_Trig = 'ArcTrig') and IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"
       then: [T: "反", x: "*[1]", bookmark: "*[2]/@id"]      # Use the standard mainland names such as 反正弦.
-      else_test:
-        if: $ClearSpeak_Trig = 'ArcTrig'
-        then: [bookmark: "*[2]/@id", T: "反", x: "*[1]"]
-        else: [bookmark: "*[2]/@id", x: "*[1]", T: "的反函数"] # default/Auto
+      else: [bookmark: "*[2]/@id", x: "*[1]", T: "的反函数"] # default/Auto, and a function such as f or log
 
 - name: squared-or-cubed-unit
   tag: power

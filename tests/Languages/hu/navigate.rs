@@ -56,7 +56,7 @@ fn parts_prefix_logarithm_with_base() -> Result<()> {
       </math>
     "#;
     // NEEDS HUMAN VERIFICATION: the shared part names call a logarithm's base just 'alap' (it was 'alap logaritmus')
-    assert_zoom_in("ZoomIn", expr, "nagyítás; alap; b")
+    assert_zoom_in("ZoomIn", expr, "nagyítás; alap logaritmus; b")
 }
 
 #[test]
