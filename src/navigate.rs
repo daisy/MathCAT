@@ -589,6 +589,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         nav_state.speak_overview = context_get_variable(context, "Overview", intent)? == "true";
         nav_state.mode = context_get_variable(context, "NavMode", intent)?;
         rules.pref_manager.as_ref().borrow_mut().set_user_prefs("NavMode", &nav_state.mode)?;
+        rules.pref_manager.as_ref().borrow_mut().set_api_boolean_pref("Overview", nav_state.speak_overview);
 
         // debug!("context value of NavNodeOffset: {:?}", context_get_variable(context, "NavNodeOffset", intent)?);
         let nav_position = get_nav_node(context, "NavNode", mathml, intent, start_node, nav_command, &nav_state.mode)?;
@@ -4690,6 +4691,26 @@ mod tests {
             })?;
             return Ok( () );
         }
+    }
+
+    /// ToggleSpeakMode must switch back on the second press (issue #531)
+    #[test]
+    fn toggle_speak_mode() -> Result<()> {
+        let mathml_str = "<math id='math'><mfrac id='frac'>
+                <mrow id='num'><mi id='x'>x</mi><mo id='plus'>+</mo><mn id='one'>1</mn></mrow>
+                <mrow id='den'><mi id='y'>y</mi><mo id='minus'>-</mo><mn id='two'>2</mn></mrow>
+            </mfrac></math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert!(test_command("ToggleSpeakMode", mathml, "math")?.starts_with("overview of expression after move"));
+            assert!(test_command("ToggleSpeakMode", mathml, "math")?.starts_with("speak expression after move"));
+            test_command("ZoomIn", mathml, "num")?;
+            assert!(test_command("ToggleSpeakMode", mathml, "num")?.starts_with("overview of expression after move"));
+            assert!(test_command("ToggleSpeakMode", mathml, "num")?.starts_with("speak expression after move"));
+            return Ok( () );
+        });
     }
 
     // --- intent on <math> (keeps a math wrapper; leaf nav matches intent-on-mrow) ---
