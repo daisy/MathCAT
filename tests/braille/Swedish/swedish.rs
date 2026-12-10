@@ -732,3 +732,23 @@ fn division_sign() -> Result<()> {
     test_braille("Swedish", "<math><mn>7</mn><mo>÷</mo><mn>8</mn></math>", "⠼⠛⠌⠼⠓")?;
     return Ok(());
 }
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and others aren't in the 𝒜-𝒵 block, but have the same braille as if they were (they were hex codes).
+    test_braille("Swedish", "<math><mi>𝒜</mi></math>", "⠈⠠⠁")?;
+    test_braille("Swedish", "<math><mi>ℊ</mi></math>", "⠈⠛")?;
+    test_braille("Swedish", "<math><mi>ℋ</mi></math>", "⠈⠠⠓")?;
+    test_braille("Swedish", "<math><mi>ℬ</mi></math>", "⠈⠠⠃")?;
+    test_braille("Swedish", "<math><mi>ℐ</mi></math>", "⠈⠠⠊")?;
+    test_braille("Swedish", "<math><mi>ℒ</mi></math>", "⠈⠠⠇")?;
+    test_braille("Swedish", "<math><mi>ℓ</mi></math>", "⠈⠇")?;
+    test_braille("Swedish", "<math><mi>℘</mi></math>", "⠈⠠⠏")?;
+    test_braille("Swedish", "<math><mi>ℛ</mi></math>", "⠈⠠⠗")?;
+    test_braille("Swedish", "<math><mi>ℯ</mi></math>", "⠈⠑")?;
+    test_braille("Swedish", "<math><mi>ℰ</mi></math>", "⠈⠠⠑")?;
+    test_braille("Swedish", "<math><mi>ℱ</mi></math>", "⠈⠠⠋")?;
+    test_braille("Swedish", "<math><mi>ℳ</mi></math>", "⠈⠠⠍")?;
+    test_braille("Swedish", "<math><mi>ℴ</mi></math>", "⠈⠕")?;
+    return Ok(());
+}
