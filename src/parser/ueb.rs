@@ -1730,6 +1730,11 @@ fn parse_tokens(tokens: &[Token]) -> Result<Expr> {
     if let Some(expr) = try_parse_unbracketed_mtable(tokens) {
         return Ok(expr);
     }
+    return parse_sequence(tokens);
+}
+
+/// Parse all of `tokens`. Closers and other tokens that don't belong here are kept, not dropped.
+fn parse_sequence(tokens: &[Token]) -> Result<Expr> {
     let mut parts = Vec::new();
     let mut input = tokens;
     loop {
@@ -2638,6 +2643,9 @@ fn expect_token<'a>(
     }
 }
 
+/// Parse up to the first token that satisfies `end` and is not inside a nested fence, fraction
+/// or root. An enlarged closer closes the innermost enlarged opener. If there is none, it
+/// counts as an ordinary closer.
 fn parse_until<'a, F>(
     input: Toks<'a>,
     end: F,
@@ -2646,21 +2654,41 @@ where
     F: Fn(&Token) -> bool,
 {
     let mut depth = 0i32;
+    let mut enlarged_depth = 0i32;
     let mut idx = 0;
     while let Some(t) = input.get(idx) {
-        if depth == 0 && end(t) {
+        if depth == 0 && enlarged_depth == 0 && end(t) {
             break;
         }
         match t {
             Token::FracOpen | Token::SqrtOpen | Token::Open(_) => depth += 1,
-            Token::FracClose | Token::SqrtClose | Token::Close(_) => depth -= 1,
+            // A stray closer must not hide the end (e.g., the line of the fraction it is in).
+            Token::FracClose | Token::SqrtClose | Token::Close(_) => depth = (depth - 1).max(0),
+            // Enlarged open and close bars are the same token, so they can't be counted.
+            Token::EnlargedFence('|') => {}
+            Token::EnlargedFence(c) if is_open_fence_char(*c) => enlarged_depth += 1,
+            Token::EnlargedFence(_) if enlarged_depth > 0 => enlarged_depth -= 1,
+            Token::EnlargedFence(_) => depth = (depth - 1).max(0),
             _ => {}
         }
         idx += 1;
     }
     let (inner, rest) = input.split_at(idx);
-    let (_, expr) = parse_expr(inner)?;
-    Ok((rest, expr))
+    let (unparsed, expr) = parse_expr(inner)?;
+    if unparsed.is_empty() {
+        return Ok((rest, expr));
+    }
+    // parse_expr() stops at tokens such as stray closers. Keep them and what follows them.
+    let mut parts = match expr {
+        Expr::Row(parts) => parts,
+        expr => vec![expr],
+    };
+    match parse_sequence(unparsed) {
+        Ok(Expr::Row(more)) => parts.extend(more),
+        Ok(expr) => parts.push(expr),
+        Err(_) => parts.push(Expr::Text(unparsed.iter().map(token_to_braille).collect())),
+    }
+    return Ok((rest, Expr::row(parts)));
 }
 
 fn parse_radical(
@@ -2708,6 +2736,7 @@ fn parse_fenced(
 
     let is_close = |t: &Token| match t {
         Token::Close(c) if *c == close => true,
+        Token::EnlargedFence(c) if *c == close && close != '|' => true,
         Token::VertBar if open == '|' => true,
         _ => false,
     };

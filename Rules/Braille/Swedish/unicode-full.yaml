@@ -23,6 +23,21 @@
  - 𝒶-𝓏: # 0x1d4b6 - 0x1d4cf
    - tc: Ts
    - spell: translate('.', '𝒶𝒷𝒸𝒹𝒺𝒻𝒼𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓄𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏', 'abcdefghijklmnopqrstuvwxyz')
+ # script letters that aren't in the math alphanumeric block
+ - "ℊ": [t: "TL⠛"]            # 0x210a (Script Small G)
+ - "ℋ": [t: "TCL⠓"]           # 0x210b (Script Capital H)
+ - "ℬ": [t: "TCL⠃"]           # 0x212c (Script Capital B)
+ - "ℐ": [t: "TCL⠊"]           # 0x2110 (Script Capital I)
+ - "ℒ": [t: "TCL⠇"]           # 0x2112 (Script Capital L)
+ - "ℓ": [t: "TL⠇"]            # 0x2113 (Script Small L)
+ - "℘": [t: "TCL⠏"]           # 0x2118 (Script Capital P)
+ - "ℛ": [t: "TCL⠗"]           # 0x211b (Script Capital R)
+ - "ℯ": [t: "TL⠑"]            # 0x212f (Script Small E)
+ - "ℰ": [t: "TCL⠑"]           # 0x2130 (Script Capital E)
+ - "ℱ": [t: "TCL⠋"]           # 0x2131 (Script Capital F)
+ - "ℳ": [t: "TCL⠍"]           # 0x2133 (Script Capital M)
+ - "ℴ": [t: "TL⠕"]            # 0x2134 (Script Small O)
+
  - 𝓐-𝓩: # 0x1d4d0 - 0x1d4e9
    - tc: BTsC
    - spell: translate('.', '𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩', 'abcdefghijklmnopqrstuvwxyz')

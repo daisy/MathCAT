@@ -159,6 +159,31 @@ fn trailing_stray_close_after_sum() -> Result<()> {
 }
 
 #[test]
+fn enlarged_close_for_normal_open() -> Result<()> {
+    // An enlarged closer closes a normal opener, and what follows it isn't lost.
+    assert_contains("⠐⠣⠠⠐⠜", &["<mo>(</mo>", "<mo>)</mo>"])?;
+    assert_contains("⠐⠣⠭⠐⠖⠽⠠⠐⠜⠐⠖⠵", &["<mi>y</mi></mrow><mo>)</mo></mrow><mo>+</mo><mi>z</mi>"])?;
+    assert_contains("⠨⠣⠭⠠⠨⠜", &["<mo>[</mo><mi>x</mi><mo>]</mo>"])?;
+    // In a fraction, the denominator is kept
+    assert_contains("⠰⠷⠐⠣⠭⠠⠐⠜⠨⠌⠽⠰⠾", &["<mo>(</mo><mi>x</mi><mo>)</mo></mrow><mi>y</mi></mfrac>"])?;
+    return Ok(());
+}
+
+#[test]
+fn stray_close_inside_structure() -> Result<()> {
+    // A closer with no opener is kept, along with what follows it, inside a fence, fraction, or root.
+    assert_contains("⠨⠣⠭⠐⠜⠐⠖⠽⠨⠜", &["<mo>[</mo>", "<mi>x</mi><mo>)</mo><mo>+</mo><mi>y</mi>", "<mo>]</mo>"])?;
+    for close in ["⠐⠜", "⠠⠐⠜"] {
+        assert_contains(
+            &format!("⠰⠷⠭{close}⠨⠌⠽⠰⠾"),
+            &["<mfrac><mrow><mi>x</mi><mo>)</mo></mrow><mi>y</mi></mfrac>"],
+        )?;
+        assert_contains(&format!("⠰⠩⠭{close}⠰⠬"), &["<msqrt><mrow><mi>x</mi><mo>)</mo></mrow></msqrt>"])?;
+    }
+    return Ok(());
+}
+
+#[test]
 fn assigned_shapes_gtm_14() -> Result<()> {
     // ICEB 3.19 / GTM 14. Side count is the regular polygon. The terminator is optional.
     assert_contains("⠰⠫⠼⠉", &["&#x25B3;"])?; // triangle

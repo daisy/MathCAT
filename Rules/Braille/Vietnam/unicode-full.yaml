@@ -47,19 +47,19 @@
    - spell: translate('.', '𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁', 'abcdefghijklmnopqrstuvwxyz')
 
  - 𝒶-𝓏: # 0x1d4b6 - 0x1d4cf
-   - tc: "Ts"
+   - tc: "T"
    - spell: translate('.', '𝒶𝒷𝒸𝒹𝒺𝒻𝒼𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓄𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏', 'abcdefghijklmnopqrstuvwxyz')
 
  - 𝒜-𝒵: # 0x1d49c - 0x1d4b5
-   - tc: "TsC"
+   - tc: "TC"
    - spell: translate('.', '𝒜𝒝𝒞𝒟𝒠𝒡𝒢𝒣𝒤𝒥𝒦𝒧𝒨𝒩𝒪𝒫𝒬𝒭𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵', 'abcdefghijklmnopqrstuvwxyz')
 
  - 𝓐-𝓩: # 0x1d4d0 - 0x1d4e9
-   - tc: "BTsC"
+   - tc: "BTC"
    - spell: translate('.', '𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩', 'abcdefghijklmnopqrstuvwxyz')
    
  - 𝓪-𝔃: # 0x1d4ea - 0x1d503
-   - tc: "BTs"
+   - tc: "BT"
    - spell: translate('.', '𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃', 'abcdefghijklmnopqrstuvwxyz')
  - 𝔄-𝔝: # 0x1d504 - 0x1d51d
    - tc: "DC"
@@ -68,8 +68,10 @@
    - tc: "D"
    - spell: translate('.', '𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷', 'abcdefghijklmnopqrstuvwxyz')
 
- - "ℊ": [t: "TL⠛⠁"]             # 0x210a (Script Small G)
- - "ℋ": [t: "TCL⠓⠁"]            # 0x210b (Script Capital H)
+ - "ℊ": [t: "TL⠛"]              # 0x210a (Script Small G)
+ - "ℋ": [t: "TCL⠓"]             # 0x210b (Script Capital H)
+ - "ℬ": [t: "TCL⠃"]             # 0x212c (Script Capital B)
+ - "ℐ": [t: "TCL⠊"]             # 0x2110 (Script Capital I)
  - "ℒ": [t: "TCL⠇"]             # 0x2113 (Script Capital L)
  - "ℓ": [t: "TL⠇"]              # 0x2113 (Script Small L)
  - "℘": [t: "TCL⠏"]             # 0x2118 (Script Capital P)

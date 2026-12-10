@@ -1926,3 +1926,14 @@ fn money_appendix_2_3_2() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and ℊ don't have a ⠁ at the end.
+    test_braille("CMU", "<math><mi>ℋ</mi></math>", "⠨⠓")?;
+    test_braille("CMU", "<math><mi>ℊ</mi></math>", "⠛")?;
+    // ℬ and ℐ are like the other script letters (they were hex codes).
+    test_braille("CMU", "<math><mi>ℬ</mi></math>", "⠨⠃")?;
+    test_braille("CMU", "<math><mi>ℐ</mi></math>", "⠨⠊")?;
+    return Ok(());
+}
