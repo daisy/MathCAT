@@ -212,7 +212,7 @@ fn load_comparison_operators() -> crate::errors::Result<std::collections::HashSe
     return Ok(set);
 }
 
-fn is_braille_comparison_operator(op: &str) -> bool {
+pub(crate) fn is_braille_comparison_operator(op: &str) -> bool {
     let loaded = COMPARISON_OPERATORS.with(|cell| {
         let _ = crate::parser::symbols::ensure(cell, load_comparison_operators, "Comparison operators");
         crate::parser::symbols::with_ok(cell, |set| set.contains(op))

@@ -40,6 +40,22 @@ fn bold_equals_sign_between_blanks() -> Result<()> {
 }
 
 #[test]
+fn fraktur_l_after_relation() -> Result<()> {
+    // After a relation and a blank, ⠸⠇ is the fraktur l, not ≡: no blank separates two relations in a row.
+    let expr = "<math><mrow><mi>x</mi><mo>=</mo><mi>𝔩</mi></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠭⠀⠨⠅⠀⠸⠇")?;
+    Ok(())
+}
+
+#[test]
+fn kappa_between_relations() -> Result<()> {
+    // The second ⠨⠅ has a blank on each side, but it follows a relation, so it is the letter.
+    let expr = "<math><mrow><mi>x</mi><mo>&lt;</mo><mi>κ</mi><mo>=</mo><mi>y</mi></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠭⠀⠐⠅⠀⠨⠅⠀⠨⠅⠀⠽")?;
+    Ok(())
+}
+
+#[test]
 fn bold_greek_alpha() -> Result<()> {
     // Bold Greek: the boldface indicator, then the Greek letter.
     let expr = "<math><mi>𝜶</mi></math>";

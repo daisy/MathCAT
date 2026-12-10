@@ -780,6 +780,51 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// The print for cells listed in `SPACE_SENSITIVE_RELATIONS`: the relation when
+    /// `is_relation_next` holds, otherwise the alternative (`None` when there is
+    /// none, so the lexer reads the cells). Cells not in the table keep `print`
+    /// from the symbol table.
+    fn space_sensitive_print(&self, braille: &str, print: String) -> Option<String> {
+        let Some((relation, other)) = crate::parser::nemeth_symbols::space_sensitive_relation(braille) else {
+            return Some(print);
+        };
+        let is_relation = if other.is_some() {
+            self.is_relation_next(braille)
+        } else {
+            is_spaced_relation(self.input, self.input.len() - self.rest.len(), braille)
+        };
+        return if is_relation { Some(relation.to_string()) } else { other.map(str::to_string) };
+    }
+
+    /// True when `braille`, the next cells, is a relation and not the letter (or other character) with the same
+    /// cells: `=`/κ, bold `=`/𝛋, `≡`/𝔩, `∈`/€, `∼`/~. What comes before the blank is checked first:
+    /// * `x = κ`: no blank separates two relations in a row, so after a relation and a blank it is the letter.
+    /// * `x, κ`: a list item is the letter, unless the item before it is a relation (Rule 151.16, `( < , = , > )`).
+    /// * `x_{i ∈ s}`: after a blank, only a relation needs a level indicator to stay in the script (Examples 14-112
+    ///   and 14-113), so there it is the relation.
+    ///
+    /// Otherwise the blanks around the cells decide (`is_spaced_relation`).
+    fn is_relation_next(&self, braille: &str) -> bool {
+        let start = self.input.len() - self.rest.len();
+        let after = self.rest[braille.len()..].chars().next();
+        let ends_item = after.is_none() || after == Some('⠠');
+        let mut previous = self.tokens.iter().rev().peekable();
+        if previous.next_if(|token| matches!(token, Token::Level(_))).is_some() {
+            if matches!(previous.next(), Some(Token::Space)) && (is_nemeth_blank(after) || ends_item) {
+                return true;
+            }
+        } else if is_nemeth_blank(self.input[..start].chars().next_back()) {
+            // the blank after a comma is part of the comma's cells, so it isn't a token
+            let mut previous = previous.skip_while(|token| matches!(token, Token::Space));
+            let before_blank = previous.next();
+            let is_list_item = ends_item && matches!(before_blank, Some(Token::Op(s)) if s == ",");
+            if is_relation_token(before_blank) || (is_list_item && !is_relation_token(previous.next())) {
+                return false;
+            }
+        }
+        return is_spaced_relation(self.input, start, braille);
+    }
+
     fn try_symbol(&mut self) -> bool {
         // Baseline ⠐ is 1 cell; YAML may have longer ⠐… operators (e.g. ⠐⠅ = <).
         if let Some((braille, print)) = crate::parser::nemeth_symbols::match_nemeth_symbol(self.rest) {
@@ -792,17 +837,16 @@ impl<'a> Lexer<'a> {
             } else {
                 (braille, print)
             };
-            let start = self.input.len() - self.rest.len();
             // A bold equals sign (dots 456 before ⠨⠅, Nemeth Rule 7.5) has the cells of a bold kappa. As for ⠨⠅,
-            // the blanks decide: it is the sign when `is_spaced_relation` holds, and the letter otherwise.
-            if braille == "⠸⠨⠅" && is_spaced_relation(self.input, start, &braille) {
+            // the context decides: it is the sign when `is_relation_next` holds, and the letter otherwise.
+            if braille == "⠸⠨⠅" && self.is_relation_next(&braille) {
                 self.rest = &self.rest[braille.len()..];
                 self.tokens.push(Token::StyledOp { text: "=".to_string(), mathvariant: "bold" });
                 return true;
             }
             // Cells shared with a non-relation (`=`/κ, `∈`/€, `∼`/~, `∶`, `∷`) are decided by
             // spacing. None (unspaced, no alternative) and other multipurpose cases go to the lexer.
-            let print = space_sensitive_print(self.input, start, &braille, print).filter(|_| {
+            let print = self.space_sensitive_print(&braille, print).filter(|_| {
                 crate::parser::nemeth_symbols::space_sensitive_relation(&braille).is_some() ||
                     !should_leave_for_lexer(&braille, self.rest)
             });
@@ -1025,20 +1069,13 @@ fn is_quote_char(s: &str) -> bool {
     matches!(s, "“" | "”" | "\"")
 }
 
-/// The print for cells listed in `SPACE_SENSITIVE_RELATIONS`: the relation when
-/// `is_spaced_relation` holds, otherwise the alternative (`None` when there is
-/// none, so the lexer reads the cells). Cells not in the table keep `print`
-/// from the symbol table.
-///
-/// `start` is the byte index of `braille` in `input`.
-fn space_sensitive_print(input: &str, start: usize, braille: &str, print: String) -> Option<String> {
-    let Some((relation, other)) = crate::parser::nemeth_symbols::space_sensitive_relation(braille) else {
-        return Some(print);
+/// True for a comparison sign (`NemethComparisonOperators` in `Rules/Braille/definitions.yaml`), plain or bold.
+fn is_relation_token(token: Option<&Token>) -> bool {
+    return match token {
+        Some(Token::Op(s)) => super::expr::is_braille_comparison_operator(s),
+        Some(Token::StyledOp { text, .. }) => super::expr::is_braille_comparison_operator(text),
+        _ => false,
     };
-    if is_spaced_relation(input, start, braille) {
-        return Some(relation.to_string());
-    }
-    return other.map(str::to_string);
 }
 
 /// True when `⠰⠆` at the lexer position is the spaced proportion sign, so the
@@ -1057,9 +1094,9 @@ fn at_spaced_proportion(input: &str, rest: &str) -> bool {
 ///
 /// Blanks on both sides make it a relation. Nemeth cleanup trims a trailing
 /// blank, so a relation at the end of the string (`2 =` → `…⠆⠀⠨⠅`) has a blank
-/// before it and nothing after; that is still the relation. The exception is
-/// `= κ`, written `⠀⠨⠅⠀⠨⠅` at the end: the second `⠨⠅` follows a spaced equals,
-/// so it is κ. Rule 151.16 (a punctuated list, `( < , = , > )`) is also a relation.
+/// before it and nothing after; that is still the relation.
+/// Rule 151.16 (a punctuated list, `( < , = , > )`) is also a relation.
+/// `is_relation_next` handles the cases that depend on what is before the blank, such as `= κ`.
 ///
 /// For `⠨⠅` only, indicators glued to the cells are not a clear letter context,
 /// so those stay the relation. The other cells need blanks: a glued `⠰⠆` or `⠐⠂`
@@ -1077,19 +1114,7 @@ fn is_spaced_relation(input: &str, start: usize, braille: &str) -> bool {
     if is_nemeth_blank(before) && after == Some('⠠') {
         return true;
     }
-    if is_nemeth_blank(before) && after.is_none() {
-        return !(braille == "⠨⠅" && preceded_by_spaced_equals(input, start));
-    }
-    return false;
-}
-
-/// True when this `⠨⠅` is the κ in `= κ` (`⠀⠨⠅⠀⠨⠅` at the end).
-fn preceded_by_spaced_equals(input: &str, start: usize) -> bool {
-    let head = input[..start].trim_end_matches(|c: char| c == '⠀' || c.is_whitespace());
-    let Some(head) = head.strip_suffix("⠨⠅") else {
-        return false;
-    };
-    is_nemeth_blank(head.chars().next_back())
+    return is_nemeth_blank(before) && after.is_none();
 }
 
 fn is_nemeth_blank(c: Option<char>) -> bool {
@@ -2126,6 +2151,44 @@ mod tests {
                 "{braille:?} has no blank on each side, so it is a letter\ngot: {mml}"
             );
         }
+    }
+
+    #[test]
+    fn letter_after_relation_and_blank() {
+        // Two relations in a row have no blank between them, so after a relation and a blank, cells that a relation
+        // and a letter share are the letter: x = 𝛋, x = 𝛋 = y, x ∈ 𝛋, x < κ, x → κ, x = 𝔩.
+        for (braille, relations) in [
+            ("⠭⠀⠨⠅⠀⠸⠨⠅", 1), ("⠭⠀⠨⠅⠀⠸⠨⠅⠀⠨⠅⠀⠽", 2), ("⠭⠀⠸⠨⠅⠀⠸⠨⠅", 1), ("⠭⠀⠨⠅⠀⠨⠅⠀⠨⠅⠀⠽", 2), ("⠭⠀⠨⠅⠀⠸⠇", 1),
+            ("⠭⠀⠈⠑⠀⠸⠨⠅", 0), ("⠭⠀⠐⠅⠀⠨⠅", 0), ("⠭⠀⠐⠅⠱⠀⠨⠅", 0), ("⠭⠀⠫⠕⠀⠨⠅", 0),
+        ] {
+            let mml = Braille_to_MathML(braille, "Nemeth").unwrap();
+            assert_eq!(mml.matches(">=</mo>").count(), relations, "{braille:?}\ngot: {mml}");
+            assert_eq!(mml.matches("<mi>").count(), if braille.ends_with('⠽') { 3 } else { 2 }, "{braille:?}\ngot: {mml}");
+        }
+    }
+
+    #[test]
+    fn letter_or_relation_in_list() {
+        // A list item is the letter (x, 𝛋 and x, κ, y), unless the item before it is a relation (<, =).
+        for braille in ["⠭⠠⠀⠸⠨⠅", "⠭⠠⠀⠨⠅⠠⠀⠽"] {
+            let mml = Braille_to_MathML(braille, "Nemeth").unwrap();
+            assert!(!mml.contains(">=</mo>"), "{braille:?}\ngot: {mml}");
+        }
+        assert_nemeth("⠷⠐⠅⠠⠀⠸⠨⠅⠠⠀⠨⠂⠾", &["<mo mathvariant=\"bold\">=</mo>"]);
+    }
+
+    #[test]
+    fn relation_after_blank_and_level_indicator() {
+        // Nemeth Examples 14-112 and 14-113: the level indicator after the blank keeps the relation in the script, as in
+        // x_{i ∈ s}. It is not €, 𝔩, ~ or a bold kappa.
+        // FIX: the parser ends the script at the blank, so only the sign is checked here.
+        assert_nemeth("⠭⠰⠊⠀⠰⠈⠑⠀⠎", &["<mo>&#x2208;</mo>"]);
+        assert_nemeth("⠭⠰⠊⠀⠰⠸⠇⠀⠎", &["<mo>&#x2261;</mo>"]);
+        assert_nemeth("⠭⠰⠊⠀⠰⠈⠱⠀⠎", &["<mo>&#x223C;</mo>"]);
+        assert_nemeth("⠭⠘⠁⠀⠘⠸⠨⠅⠀⠃", &["<mo mathvariant=\"bold\">=</mo>"]);
+        // With no blank before the level indicator, it is a script: x to the bold kappa.
+        let mml = Braille_to_MathML("⠭⠘⠸⠨⠅", "Nemeth").unwrap();
+        assert!(!mml.contains(">=</mo>"), "got: {mml}");
     }
 
     #[test]
