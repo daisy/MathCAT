@@ -70,7 +70,12 @@ enum Token {
     Space,
     Open(char),
     Close(char),
+    /// Vertical bar `⠳` as the lexer reads it. `resolve_bars` replaces it before parsing.
     VertBar,
+    /// Left vertical bar `|`, or `‖` for two that belong together.
+    BarOpen(char),
+    /// Right vertical bar. Every one has a `BarOpen` before it.
+    BarClose(char),
     /// Boldface left bracket `⠸⠈⠷` or left bar `⠸⠳` (`|`) / `⠸⠳⠸⠳` (`‖`).
     BoldOpen(char),
     /// Boldface right bracket `⠸⠈⠾` or right bar.
@@ -1276,8 +1281,357 @@ fn tokenize(input: &str) -> Result<Vec<Token>> {
 }
 
 pub(super) fn braille_to_expr(braille: &str) -> Result<Expr> {
-    let tokens = tokenize(braille)?;
+    let tokens = resolve_bars(tokenize(braille)?);
     parse_tokens(&tokens)
+}
+
+/// What a vertical bar `⠳` is. The print is the same for the left, the right, and the operator.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BarRole {
+    Open(char),
+    Close(char),
+    /// `|` (such that, evaluated at) or `∣` (divides).
+    Operator(char),
+    /// The second cell of `‖`.
+    Merged,
+}
+
+/// A left bar that has no right bar yet.
+struct OpenBar {
+    index: usize,
+    level: Vec<ScriptDir>,
+}
+
+/// Bars pair only inside the same fence, radical, or fraction part.
+struct BarFrame {
+    kind: BarFrameKind,
+    level: Vec<ScriptDir>,
+    bars: Vec<OpenBar>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BarFrameKind {
+    Top,
+    Fence,
+    BoldFence,
+    Fraction,
+    Radical,
+    Enlarged,
+}
+
+/// Decides for each vertical bar whether it is a left bar, a right bar, or an operator, so that the parser knows
+/// where `|x|` ends and puts a script after it on all of it (`⠳⠭⠳⠘⠆` is |x|²).
+struct BarResolver {
+    tokens: Vec<Token>,
+    roles: Vec<Option<BarRole>>,
+    /// Level indicators that only say that the script before a right bar is over (the `⠐` in `⠳⠭⠘⠆⠐⠳`).
+    removed: Vec<bool>,
+    pairs: Vec<(usize, usize)>,
+    frames: Vec<BarFrame>,
+    /// Script level at the current token, and the level before the last indicator.
+    level: Vec<ScriptDir>,
+    previous_level: Vec<ScriptDir>,
+}
+
+fn resolve_bars(tokens: Vec<Token>) -> Vec<Token> {
+    if !tokens.contains(&Token::VertBar) {
+        return tokens;
+    }
+    return BarResolver::new(tokens).resolve();
+}
+
+impl BarResolver {
+    fn new(tokens: Vec<Token>) -> Self {
+        let n = tokens.len();
+        return BarResolver {
+            tokens,
+            roles: vec![None; n],
+            removed: vec![false; n],
+            pairs: Vec::new(),
+            frames: vec![BarFrame { kind: BarFrameKind::Top, level: Vec::new(), bars: Vec::new() }],
+            level: Vec::new(),
+            previous_level: Vec::new(),
+        };
+    }
+
+    fn resolve(mut self) -> Vec<Token> {
+        for i in 0..self.tokens.len() {
+            match &self.tokens[i] {
+                Token::VertBar => {
+                    let role = self.bar_role(i);
+                    self.roles[i] = Some(role);
+                }
+                Token::Level(dirs) => {
+                    let dirs = dirs.clone();
+                    self.tokens[i] = self.relative_to_open_bar(&dirs);
+                    self.previous_level = std::mem::replace(&mut self.level, dirs);
+                }
+                Token::Baseline => {
+                    self.previous_level = std::mem::take(&mut self.level);
+                    self.drop_deeper_bars();
+                }
+                Token::Space => self.level.clear(),
+                Token::Open(_) => self.open_frame(BarFrameKind::Fence),
+                Token::BoldOpen(_) => self.open_frame(BarFrameKind::BoldFence),
+                Token::FracOpen(_) => self.open_frame(BarFrameKind::Fraction),
+                Token::SqrtOpen => self.open_frame(BarFrameKind::Radical),
+                Token::Close(_) => self.close_frame(BarFrameKind::Fence),
+                Token::BoldClose(_) => self.close_frame(BarFrameKind::BoldFence),
+                Token::FracClose(_) => self.close_frame(BarFrameKind::Fraction),
+                Token::SqrtClose => self.close_frame(BarFrameKind::Radical),
+                Token::FracLine { .. } => {
+                    self.level = self.frame().level.clone();
+                    self.frame().bars.clear();
+                }
+                Token::TableRowSep => {
+                    self.level.clear();
+                    self.frame().bars.clear();
+                }
+                Token::EnlargedFence(ch) => {
+                    let is_close = matches!(ch, ')' | ']' | '}') ||
+                        (*ch == '|' && self.frame().kind == BarFrameKind::Enlarged);
+                    if is_close {
+                        self.close_frame(BarFrameKind::Enlarged);
+                    } else {
+                        self.open_frame(BarFrameKind::Enlarged);
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.merge_double_bars();
+        return self.into_tokens();
+    }
+
+    fn frame(&mut self) -> &mut BarFrame {
+        return self.frames.last_mut().expect("the top frame is never removed");
+    }
+
+    fn open_frame(&mut self, kind: BarFrameKind) {
+        self.frames.push(BarFrame { kind, level: self.level.clone(), bars: Vec::new() });
+    }
+
+    fn close_frame(&mut self, kind: BarFrameKind) {
+        if self.frame().kind != kind {
+            // A stray closer. No bar pairs across it.
+            self.frame().bars.clear();
+            return;
+        }
+        if let Some(frame) = self.frames.pop() {
+            // `⠷⠳⠭⠾` is ( | x ): the bar must not take the parenthesis as its right side.
+            for bar in frame.bars {
+                self.roles[bar.index] = Some(BarRole::Operator('|'));
+            }
+            if matches!(kind, BarFrameKind::Fraction | BarFrameKind::Radical) {
+                self.level = frame.level;
+            }
+        }
+    }
+
+    /// A left bar in a script has no right bar after the script is over.
+    fn drop_deeper_bars(&mut self) {
+        let depth = self.level.len();
+        let bars = &mut self.frame().bars;
+        while bars.last().is_some_and(|bar| bar.level.len() > depth) {
+            bars.pop();
+        }
+    }
+
+    /// Level indicators count from the baseline of the whole expression, but what is between bars is parsed by itself.
+    /// In `⠭⠘⠳⠽⠘⠘⠆⠘⠳` (x to the |y²|), the 2 is a superscript of y, so `⠘⠘` becomes `⠘`.
+    fn relative_to_open_bar(&self, dirs: &[ScriptDir]) -> Token {
+        let base = self.frames.iter().rev().find_map(|frame| frame.bars.last()).map_or(&[][..], |bar| &bar.level);
+        return match dirs.strip_prefix(base) {
+            Some([]) => Token::Baseline,
+            Some(rest) => Token::Level(rest.to_vec()),
+            None => Token::Level(dirs.to_vec()),
+        };
+    }
+
+    fn bar_role(&mut self, i: usize) -> BarRole {
+        let previous = i.checked_sub(1).map(|j| &self.tokens[j]);
+        let next = self.tokens.get(i + 1);
+        let after_blank = matches!(previous, Some(Token::Space));
+        // "Such that" has a blank on both sides (Rule 21.7).
+        if after_blank && matches!(next, Some(Token::Space)) {
+            return BarRole::Operator('|');
+        }
+        let script_is_over = matches!(previous, Some(Token::Level(_) | Token::Baseline)) &&
+            is_level_return(&self.previous_level, &self.level);
+        let after_operand = script_is_over || match previous {
+            Some(Token::VertBar) => matches!(self.roles[i - 1], Some(BarRole::Close(_))),
+            other => ends_operand(other),
+        };
+        let before_operand = starts_operand(next);
+        let before_script = matches!(next, Some(Token::Level(_)));
+        if after_operand {
+            let level = self.level.clone();
+            let closes = self.frame().bars.last().is_some_and(|bar| !script_is_over || bar.level == level);
+            if closes {
+                return self.close_bar(i, script_is_over);
+            }
+            // `⠋⠷⠭⠾⠳⠰⠁` is f(x) evaluated at a (Example 19-28).
+            if before_script {
+                return BarRole::Operator('|');
+            }
+            if !self.right_bar_ahead(i) {
+                // Unspaced, it is an operation sign (Example 20-19).
+                return BarRole::Operator(if before_operand { '∣' } else { '|' });
+            }
+        } else if after_blank && !before_operand {
+            if !self.frame().bars.is_empty() {
+                return self.close_bar(i, false);
+            }
+            if before_script {
+                return BarRole::Operator('|');
+            }
+        }
+        let level = self.level.clone();
+        self.frame().bars.push(OpenBar { index: i, level });
+        return BarRole::Open('|');
+    }
+
+    fn close_bar(&mut self, i: usize, remove_indicator: bool) -> BarRole {
+        if let Some(bar) = self.frame().bars.pop() {
+            self.pairs.push((bar.index, i));
+        }
+        if remove_indicator {
+            self.removed[i - 1] = true;
+        }
+        return BarRole::Close('|');
+    }
+
+    /// True when the bar at `i`, which follows an operand, has a right bar: `2|x|` and not `2|x`. The right bar is not
+    /// looked for past a comma, a comparison sign, or the end of the fence (`a|b, c|d`).
+    fn right_bar_ahead(&self, i: usize) -> bool {
+        let mut depth = 0;
+        let mut open_bars = 0;
+        let mut last_bar_closed = false;
+        let mut level = self.level.clone();
+        let mut previous_level = level.clone();
+        for j in i + 1..self.tokens.len() {
+            match &self.tokens[j] {
+                Token::Open(_) | Token::BoldOpen(_) | Token::FracOpen(_) | Token::SqrtOpen => depth += 1,
+                Token::Close(_) | Token::BoldClose(_) | Token::FracClose(_) | Token::SqrtClose => {
+                    if depth == 0 {
+                        return false;
+                    }
+                    depth -= 1;
+                }
+                _ if depth > 0 => {}
+                Token::FracLine { .. } | Token::TableRowSep | Token::EnlargedFence(_) => return false,
+                Token::Op(s) if s == "," => return false,
+                Token::Level(dirs) => previous_level = std::mem::replace(&mut level, dirs.clone()),
+                Token::Baseline => previous_level = std::mem::take(&mut level),
+                Token::Space => {
+                    level.clear();
+                    let next = self.tokens[j + 1..].iter().find(|t| !matches!(t, Token::Level(_) | Token::Baseline));
+                    if is_relation_token(next) ||
+                        matches!(self.tokens.get(j + 1..j + 3), Some([Token::VertBar, Token::Space]))
+                    {
+                        return false;
+                    }
+                }
+                Token::VertBar => {
+                    last_bar_closed = match &self.tokens[j - 1] {
+                        Token::VertBar => last_bar_closed,
+                        Token::Level(_) | Token::Baseline => is_level_return(&previous_level, &level),
+                        other => ends_operand(Some(other)),
+                    };
+                    if !last_bar_closed {
+                        open_bars += 1;
+                    } else if open_bars == 0 {
+                        return true;
+                    } else {
+                        open_bars -= 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+        return false;
+    }
+
+    /// `⠳⠳⠋⠳⠳` is ‖f‖: two left bars in a row whose right bars are also in a row.
+    fn merge_double_bars(&mut self) {
+        // The right bar of an inner pair comes first, so inner pairs are merged before outer ones.
+        for k in 0..self.pairs.len() {
+            let (inner_open, inner_close) = self.pairs[k];
+            if self.roles[inner_open] != Some(BarRole::Open('|')) {
+                continue;
+            }
+            let outer = self.pairs[k + 1..].iter().copied().find(|(open, _)| open + 1 == inner_open);
+            if let Some((outer_open, outer_close)) = outer &&
+                outer_close == inner_close + 1
+            {
+                self.roles[outer_open] = Some(BarRole::Open('‖'));
+                self.roles[inner_open] = Some(BarRole::Merged);
+                self.roles[inner_close] = Some(BarRole::Close('‖'));
+                self.roles[outer_close] = Some(BarRole::Merged);
+            }
+        }
+    }
+
+    fn into_tokens(self) -> Vec<Token> {
+        let mut tokens = Vec::with_capacity(self.tokens.len());
+        for ((token, role), removed) in self.tokens.into_iter().zip(self.roles).zip(self.removed) {
+            if removed {
+                continue;
+            }
+            match role {
+                None => tokens.push(token),
+                Some(BarRole::Open(ch)) => tokens.push(Token::BarOpen(ch)),
+                Some(BarRole::Close(ch)) => tokens.push(Token::BarClose(ch)),
+                Some(BarRole::Operator(ch)) => tokens.push(Token::Op(ch.to_string())),
+                Some(BarRole::Merged) => {}
+            }
+        }
+        return tokens;
+    }
+}
+
+/// True when a level indicator goes back from a script to the level that the script is on.
+fn is_level_return(from: &[ScriptDir], to: &[ScriptDir]) -> bool {
+    return to.len() < from.len() && from.starts_with(to);
+}
+
+/// True when an item can end with `token`, so a vertical bar after it is a right bar or an operator.
+fn ends_operand(token: Option<&Token>) -> bool {
+    return match token {
+        Some(Token::Op(s)) => !needs_operand_after(s),
+        Some(Token::StyledOp { text, .. }) => !needs_operand_after(text),
+        Some(
+            Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
+            Token::Close(_) | Token::BoldClose(_) | Token::FracClose(_) | Token::SqrtClose | Token::ModEnd |
+            Token::Omission | Token::BrailleText(_),
+        ) => true,
+        _ => false,
+    };
+}
+
+/// True when an item can start with `token`, so a vertical bar before it can be a left bar.
+fn starts_operand(token: Option<&Token>) -> bool {
+    return match token {
+        Some(Token::Op(s)) | Some(Token::StyledOp { text: s, .. }) => {
+            crate::canonicalize::operator_positions(s).is_none_or(|(prefix, _, _)| prefix)
+        }
+        Some(
+            Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
+            Token::Open(_) | Token::BoldOpen(_) | Token::FracOpen(_) | Token::SqrtOpen | Token::RadicalIndex |
+            Token::VertBar | Token::Baseline | Token::Omission | Token::BrailleText(_),
+        ) => true,
+        _ => false,
+    };
+}
+
+/// True for an operator such as `+`, `=`, or `∑` that an item has to follow. `!`, `′`, and shapes such as △ end an item.
+fn needs_operand_after(op: &str) -> bool {
+    return match op {
+        "," | ";" | ":" | "." => true,
+        "%" => false,
+        _ => crate::canonicalize::operator_positions(op)
+            .is_some_and(|(prefix, infix, postfix)| (prefix || infix) && !postfix),
+    };
 }
 
 type Toks<'a> = &'a [Token];
@@ -1480,6 +1834,7 @@ fn is_stop_token(t: Option<&Token>) -> bool {
                 | Token::FracClose(_)
                 | Token::SqrtClose
                 | Token::Close(_)
+                | Token::BarClose(_)
                 | Token::BoldClose(_)
                 | Token::TableRowSep
                 | Token::EnlargedFence(_)
@@ -1504,7 +1859,7 @@ fn parse_scripted(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
             matches!(
                 t,
                 Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
-                    Token::Open(_) | Token::BoldOpen(_) | Token::SqrtOpen
+                    Token::Open(_) | Token::BarOpen(_) | Token::BoldOpen(_) | Token::SqrtOpen
             )
         }) {
             break;
@@ -1669,6 +2024,7 @@ fn parse_script_content(input: Toks<'_>) -> (Toks<'_>, Expr) {
             | Some(Token::FracClose(_))
             | Some(Token::SqrtClose)
             | Some(Token::Close(_))
+            | Some(Token::BarClose(_))
             | Some(Token::BoldClose(_))
             | Some(Token::ModEnd)
             | Some(Token::Above)
@@ -1854,7 +2210,7 @@ fn parse_atom(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
         Some(Token::Omission) => Ok((&input[1..], Expr::Operator("?".into()))),
         Some(Token::BrailleText(s)) => Ok((&input[1..], Expr::Text(s.clone()))),
         Some(Token::Open(c)) => parse_fenced(input, *c),
-        Some(Token::VertBar) => parse_vertbar(input),
+        Some(Token::BarOpen(c)) => parse_fenced(input, *c),
         Some(Token::BoldOpen(c)) => parse_bold_fenced(input, *c),
         Some(Token::FracOpen(_)) => parse_fraction(input),
         Some(Token::RadicalIndex) => parse_root(input),
@@ -1971,8 +2327,7 @@ fn parse_fenced(input: Toks<'_>, open: char) -> Result<(Toks<'_>, Expr)> {
     let input = &input[1..];
     let (input, body) = parse_expr(input)?;
     let (input, close) = match input.first() {
-        Some(Token::Close(c)) => (&input[1..], Some(c.to_string())),
-        Some(Token::VertBar) if open == '|' => (&input[1..], Some("|".into())),
+        Some(Token::Close(c) | Token::BarClose(c)) => (&input[1..], Some(c.to_string())),
         _ => (input, None),
     };
     Ok((
@@ -1998,10 +2353,6 @@ fn parse_bold_fenced(input: Toks<'_>, open: char) -> Result<(Toks<'_>, Expr)> {
         input = &input[1..];
     }
     return Ok((input, Expr::Group(Box::new(Expr::row(parts)))));
-}
-
-fn parse_vertbar(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    parse_fenced(input, '|')
 }
 
 fn parse_fraction(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
@@ -2396,6 +2747,68 @@ mod tests {
         assert_nemeth("⠳⠆⠤⠖⠳", &["<mn>2</mn>", "<mn>6</mn>"]);
         // |x|2: no numeric indicator after the closing bar either.
         assert_nemeth("⠳⠭⠳⠆", &["<mi>x</mi>", "<mn>2</mn>"]);
+    }
+
+    /// A script after a right bar is on everything between the bars, also when the content ends with a script of its own.
+    #[test]
+    fn script_after_vertical_bars() {
+        let abs = "<mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow>";
+        assert_nemeth("⠳⠭⠳⠘⠆", &[&format!("<msup>{abs}<mn>2</mn></msup>")]);
+        assert_nemeth("⠳⠭⠳⠰⠝", &[&format!("<msub>{abs}<mi>n</mi></msub>")]);
+        assert_nemeth("⠳⠭⠳⠰⠁⠘⠃", &[&format!("<msubsup>{abs}<mi>a</mi><mi>b</mi></msubsup>")]);
+        assert_nemeth("⠳⠭⠳⠄", &[&format!("<msup>{abs}<mo>&#x2032;</mo></msup>")]);
+        assert_nemeth("⠼⠆⠳⠭⠳⠘⠆⠐⠬⠂", &["<mn>2</mn>", &format!("<msup>{abs}<mn>2</mn></msup>"), "<mo>+</mo>"]);
+        assert_nemeth(
+            "⠳⠭⠘⠆⠐⠳⠘⠒",
+            &["<msup><mrow><mo>|</mo><msup><mi>x</mi><mn>2</mn></msup><mo>|</mo></mrow><mn>3</mn></msup>"],
+        );
+        assert_nemeth("⠳⠳⠋⠳⠳⠰⠆", &["<msub><mrow><mo>&#x2016;</mo><mi>f</mi><mo>&#x2016;</mo></mrow><mn>2</mn></msub>"]);
+    }
+
+    /// The script is also on the whole when the bars are in a fraction, a radical, parentheses, a script, or other bars.
+    #[test]
+    fn script_after_nested_vertical_bars() {
+        let squared = "<msup><mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow><mn>2</mn></msup>";
+        assert_nemeth("⠹⠳⠭⠳⠌⠳⠽⠳⠘⠆⠐⠼", &["<mfrac>", &format!("{squared}</mfrac>")]);
+        assert_nemeth("⠜⠳⠽⠳⠘⠆⠐⠻", &[&format!("<msqrt>{squared}</msqrt>")]);
+        assert_nemeth("⠷⠳⠽⠳⠘⠆⠐⠾", &[&format!("<mo>(</mo>{squared}<mo>)</mo>")]);
+        assert_nemeth("⠳⠭⠤⠳⠽⠳⠘⠆⠐⠳", &[&format!("<mo>-</mo>{squared}</mrow><mo>|</mo></mrow>")]);
+        // x to the |y²|: ⠘⠘ is the second level of the whole, and the first level of what is between the bars.
+        assert_nemeth(
+            "⠭⠘⠳⠽⠘⠘⠆⠘⠳",
+            &["<msup><mi>x</mi><mrow><mo>|</mo><msup><mi>y</mi><mn>2</mn></msup><mo>|</mo></mrow></msup>"],
+        );
+    }
+
+    /// One bar with a script is "evaluated at" (Rule 19.5). The script is on the bar.
+    #[test]
+    fn evaluation_bar() {
+        assert_nemeth("⠋⠷⠭⠾⠳⠰⠁", &["<msub><mo>|</mo><mi>a</mi></msub>"]);
+        assert_nemeth("⠭⠘⠆⠐⠳⠰⠴⠘⠂", &["<msubsup><mo>|</mo><mn>0</mn><mn>1</mn></msubsup>"]);
+        assert_nemeth("⠹⠙⠵⠌⠙⠞⠼⠳⠰⠞⠀⠨⠅⠀⠼⠴", &["<msub><mo>|</mo><mi>t</mi></msub><mo>=</mo>"]);
+    }
+
+    /// With a blank on both sides the bar is "such that" (Rule 21.7). Unspaced after an item, with no bar to pair
+    /// with, it is the operation sign "divides" (Example 20-19).
+    #[test]
+    fn vertical_bar_operator() {
+        assert_nemeth("⠨⠷⠭⠀⠳⠀⠳⠭⠳⠀⠐⠅⠀⠼⠂⠨⠾", &["<mi>x</mi><mo>|</mo><mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow>"]);
+        assert_nemeth("⠁⠳⠃", &["<mi>a</mi><mo>&#x2223;</mo><mi>b</mi>"]);
+        assert_nemeth("⠁⠳⠃⠠⠀⠉⠳⠙", &["<mi>a</mi><mo>&#x2223;</mo><mi>b</mi>", "<mi>c</mi><mo>&#x2223;</mo><mi>d</mi>"]);
+    }
+
+    /// Side by side bars pair from the inside (Examples 24-19 and 24-20). A bar with no pair stays open while typing.
+    #[test]
+    fn adjacent_and_unfinished_vertical_bars() {
+        let abs = |x: &str| format!("<mrow><mo>|</mo><mi>{x}</mi><mo>|</mo></mrow>");
+        assert_nemeth("⠳⠭⠳⠐⠳⠽⠳", &[&format!("{}{}", abs("x"), abs("y"))]);
+        assert_nemeth("⠳⠳⠭⠳⠤⠳⠽⠳⠳", &[&format!("<mo>|</mo><mrow>{}<mo>-</mo>{}</mrow><mo>|</mo>", abs("x"), abs("y"))]);
+        assert_nemeth(
+            "⠳⠳⠭⠳⠳⠐⠳⠳⠽⠳⠳",
+            &["<mo>&#x2016;</mo><mi>x</mi><mo>&#x2016;</mo></mrow><mrow><mo>&#x2016;</mo><mi>y</mi><mo>&#x2016;</mo>"],
+        );
+        assert_nemeth("⠳⠭", &["<mrow><mo>|</mo><mi>x</mi></mrow>"]);
+        assert_nemeth("⠷⠳⠭⠾", &["<mo>(</mo><mrow><mo>|</mo><mi>x</mi></mrow><mo>)</mo>"]);
     }
 
     #[test]

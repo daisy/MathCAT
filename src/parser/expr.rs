@@ -163,9 +163,11 @@ pub(crate) fn clear_comparison_operator_cache() {
 
 /// The forward rules space these operators, so the spaces around them in braille are not
 /// content. Both Nemeth and UEB use `NemethComparisonOperators`. UEB leaves the ratio `∶`
-/// unspaced and also spaces `∴`, `∵` and `∎` (UEB_Rules.yaml `mo` rule).
+/// unspaced and also spaces `∴`, `∵` and `∎` (UEB_Rules.yaml `mo` rule). Nemeth also spaces
+/// the "such that" bar (the `|` in `Rules/Braille/Nemeth/unicode.yaml`).
 fn operator_gets_auto_spaces(op: &str) -> bool {
-    let is_ueb = PARSE_CODE.with(|c| c.get()) == "UEB";
+    let code = PARSE_CODE.with(|c| c.get());
+    let is_ueb = code == "UEB";
     if is_ueb && op == "∶" {
         return false;
     }
@@ -173,6 +175,9 @@ fn operator_gets_auto_spaces(op: &str) -> bool {
         return true;
     }
     if is_ueb && matches!(op, "∴" | "∵" | "∎") {
+        return true;
+    }
+    if code == "Nemeth" && op == "|" {
         return true;
     }
     return is_braille_comparison_operator(op);

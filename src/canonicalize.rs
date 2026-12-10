@@ -781,6 +781,13 @@ impl<'op> OperatorPair<'op> {
 	}
 }
 
+/// Whether the operator dictionary lists `op` as a prefix, infix, and postfix operator. None if it is not in the dictionary.
+#[cfg(feature = "from-braille-nemeth")]
+pub(crate) fn operator_positions(op: &str) -> Option<(bool, bool, bool)> {
+	let versions = OperatorVersions::new(OPERATORS.get(op)?);
+	return Some((versions.prefix.is_some(), versions.infix.is_some(), versions.postfix.is_some()));
+}
+
 // OperatorVersions is a convenient data structure when looking to see whether the operator should be prefix, infix, or postfix.
 // It is only used in one place in the code, so this could maybe be eliminated and the code localized to where it is used.
 #[derive(Debug)]

@@ -1733,16 +1733,14 @@ fn tilde_144_1() -> Result<()> {
 
 #[test]
 fn set_vertical_bar_145_1() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mo>{</mo><mrow><mi>x</mi><mo>&#xA0;</mo><mrow><mo>|</mo><mrow><mo>&#xA0;</mo><mrow><mo>|</mo><mrow><mi>x</mi><mrow><mo>|</mo><mrow><mo>&lt;</mo><mn>10</mn></mrow><mo>}</mo></mrow></mrow></mrow></mrow></mrow></mrow></mrow></math>";
+    let expr = "<math><mo>{</mo><mi>x</mi><mo>|</mo><mo>|</mo><mi>x</mi><mo>|</mo><mo>&lt;</mo><mn>10</mn><mo>}</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠷⠭⠀⠳⠀⠳⠭⠳⠀⠐⠅⠀⠼⠂⠴⠨⠾")?;
     Ok(())
 }
 
 #[test]
 fn vertical_bar_145_4() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mi>P</mi><mrow><mo>(</mo><mrow><mi>A</mi><mo>&#xA0;</mo><mrow><mo>|</mo><mrow><mo>&#xA0;</mo><mi>B</mi></mrow><mo>)</mo></mrow></mrow></mrow></mrow></math>";
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>|</mo><mi>B</mi><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠀⠳⠀⠠⠃⠾")?;
     Ok(())
 }
@@ -1816,8 +1814,7 @@ fn proportional_151_12() -> Result<()> {
 
 #[test]
 fn comparison_ops_151_14() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mo>{</mo><mrow><mi>x</mi><mo>&#xA0;</mo><mrow><mo>|</mo><mrow><mo>&#xA0;</mo><mn>0</mn><mo>&#x2264;</mo><mi>x</mi><mo>&#x2264;</mo><mn>1</mn></mrow><mo>}</mo></mrow></mrow></mrow></math>";
+    let expr = "<math><mo>{</mo><mi>x</mi><mo>|</mo><mn>0</mn><mo>≤</mo><mi>x</mi><mo>≤</mo><mn>1</mn><mo>}</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠷⠭⠀⠳⠀⠼⠴⠀⠐⠅⠱⠀⠭⠀⠐⠅⠱⠀⠼⠂⠨⠾")?;
     Ok(())
 }
@@ -1927,16 +1924,14 @@ fn multipurpose_177_5_6() -> Result<()> {
 
 #[test]
 fn multipurpose_177_7_1() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mo>|</mo><mrow><mi>x</mi><mrow><mo>|</mo><mrow><mo>|</mo><mrow><mi>y</mi><mo>|</mo></mrow></mrow></mrow></mrow></mrow></math>";
+    let expr = "<math><mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow><mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠳⠭⠳⠐⠳⠽⠳")?;
     Ok(())
 }
 
 #[test]
 fn multipurpose_177_7_2() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mo>|</mo><mrow><mo>|</mo><mrow><mi>x</mi><mrow><mo>|</mo><mrow><mo>|</mo><mrow><mo>|</mo><mrow><mo>|</mo><mrow><mi>y</mi><mrow><mo>|</mo><mo>|</mo></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></mrow></math>";
+    let expr = "<math><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mrow><mo>‖</mo><mi>y</mi><mo>‖</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠳⠳⠭⠳⠳⠐⠳⠳⠽⠳⠳")?;
     Ok(())
 }
