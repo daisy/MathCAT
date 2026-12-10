@@ -726,10 +726,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
     // Pattern for rule II.9a (add numeric indicator at start of line or after a space)
     // 1. start of line
-    // 2. optional minus sign (⠤)
+    // 2. optional minus sign (⠤), which might be bold
     // 3. optional typeface indicator
     // 4. number (N)
-    static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>⠤?)N");
+    static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>(?:B?⠤)?)N");
 
     // Needed after the left (enlarged) grouping symbol of a matrix/determinant, and after a minus that follows it (3.3.3)
     static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠠⠷|⠠⠳|⠠⠈⠷)(⠤?)N");
@@ -3524,11 +3524,43 @@ impl BrailleChars {
         } else {
             result.to_string()
         };
+        let result = if node_name == "mo" && attr_typeface == "B" {
+            place_bold_sign_indicator(result, &text)
+        } else {
+            result
+        };
         let mut text_chars = text.chars();     // see if more than one char
         if is_all_caps_valid && is_all_caps && text_chars.next().is_some() &&  text_chars.next().is_some() {
             return Ok( "CC".to_string() + &result.replace('C', ""));
         } else {
             return Ok( result );
+        }
+
+        /// Put the 'B' of a boldface sign where Nemeth has it (Rules 19, 20, and 22.3):
+        /// * after a blank or multipurpose indicator that comes before the sign
+        /// * on both bars of a double bar
+        /// * in an arrow, after the shape and direction indicators (bold → is ⠫⠸⠒⠒⠕, which can't use the contracted form)
+        fn place_bold_sign_indicator(braille: String, text: &str) -> String {
+            static ARROW: Lazy<Regex> = lazy_regex!(r"⠫(?P<direction>[⠣⠩⠘⠰]*)(?P<rest>[^⠫⠐]+)");
+            let Some(sign) = braille.strip_prefix('B') else {
+                return braille;
+            };
+            let unspaced = sign.trim_start_matches(['w', 'm']);
+            let before = &sign[..sign.len() - unspaced.len()];
+            if unspaced == "⠳⠳" {
+                return format!("{before}B⠳B⠳");
+            }
+            // a negated arrow (↛) doesn't start with the shape indicator, and other shapes (□) aren't listed in boldface
+            if !unspaced.starts_with('⠫') || !text.chars().all(|ch| matches!(ch, '←'..='⇿' | '⟰'..='⟿' | '⤀'..='⥿' | '⬀'..='⯿')) {
+                return format!("{before}B{unspaced}");
+            }
+            let arrow = if unspaced == "⠫⠕" { "⠫⠒⠒⠕" } else { unspaced };
+            let bold_arrow = ARROW.replace_all(arrow, |caps: &Captures| {
+                let rest = &caps["rest"];
+                let bold = if rest.starts_with('⠸') { "" } else { "B" };    // some, such as ⇨, are already like bold arrows
+                return format!("⠫{}{bold}{rest}", &caps["direction"]);
+            });
+            return format!("{before}{bold_arrow}");
         }
 
         /// Add 'A' after the last letter of each word so that the cleanup code knows not to add a punctuation

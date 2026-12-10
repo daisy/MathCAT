@@ -283,3 +283,75 @@ fn single_letters_get_english_letter_indicator() -> Result<()> {
     test_braille("Nemeth", "<math><mrow><mi>ⅆ</mi><mi>x</mi></mrow></math>", "⠙⠭")?;
     return Ok(());
 }
+
+#[test]
+fn bold_plus() -> Result<()> {
+    // Nemeth 20-2: boldface plus.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠸⠬⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_minus() -> Result<()> {
+    // Nemeth 20-1: boldface minus.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>-</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠸⠤⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_minus_before_number() -> Result<()> {
+    // The numeric indicator follows a minus that is first, also when it is boldface.
+    let expr = "<math><mo mathvariant='bold'>-</mo><mn>2</mn></math>";
+    test_braille("Nemeth", expr, "⠸⠤⠼⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_plus_then_bold_minus() -> Result<()> {
+    // Nemeth 20-2: boldface plus followed by boldface minus. The multipurpose indicator is before dots 456.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mrow><mo mathvariant='bold'>-</mo><mi>b</mi></mrow></math>";
+    test_braille("Nemeth", expr, "⠁⠸⠬⠐⠸⠤⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_brackets_19_21() -> Result<()> {
+    // Nemeth Example 19-21: boldface brackets.
+    let expr = "<math><mo mathvariant='bold'>[</mo><mi>x</mi><mo mathvariant='bold'>]</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠈⠷⠭⠸⠈⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_bars() -> Result<()> {
+    // Nemeth 19-1: boldface single vertical bars.
+    let expr = "<math><mo mathvariant='bold'>|</mo><mi>x</mi><mo mathvariant='bold'>|</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠳⠭⠸⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_double_bars_19_25() -> Result<()> {
+    // Nemeth Example 19-25: boldface double vertical bars. Each bar has dots 456.
+    let expr = "<math><mo mathvariant='bold'>‖</mo><mi>f</mi><mo mathvariant='bold'>‖</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠳⠸⠳⠋⠸⠳⠸⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_right_arrow() -> Result<()> {
+    // Nemeth 22.1 and 22.3: a boldface right arrow has dots 456 before the shaft, and is not contracted.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>→</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠸⠒⠒⠕⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_vertical_arrow_22_1() -> Result<()> {
+    // Nemeth Example 22-1: the direction comes before the arrow type. It is spaced as a comparison sign.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>↕</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠣⠸⠪⠒⠒⠕⠀⠃")?;
+    return Ok(());
+}
