@@ -78,6 +78,9 @@
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
       then: [t: "end root", pause: medium]  # phrase(start the square root of x 'end of root')
 
+# Calculus rules come first: the Leibniz derivative rules match fractions and must be tried before the fraction rules below.
+- include: "SharedRules/calculus.yaml"
+
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 - name: common-fraction
@@ -161,8 +164,10 @@
   tag: inverse-function
   match: "."
   replace:
-  - t: "inverse"      # phrase(the 'inverse' of f)
-  - x: "*[1]"
+  - test:
+      if: "IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"
+      then: [t: "inverse", x: "*[1]"]      # phrase(the 'inverse' of f)
+      else: [x: "*[1]", t: "inverse"]      # a function such as f: "f inverse of x"
 
 - name: function-squared-or-cubed
   tag: power
@@ -339,6 +344,7 @@
   - "          not(self::m:math) ] and "       # rule out [x] standing alone
   - "( IsBracketed(., '(', ')') or IsBracketed(., '[', ']') ) and "
   - "( IsNode(*[2], 'simple')  ) and"
+  - "not(following-sibling::*[1][.='\u2061'] and not(IsNode(*[2], 'leaf'))) and"   # (fg)(x): the parentheses say what the function is
   - "not(preceding-sibling::*[1][.='\u2062' and @data-function-guess]) and"
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   # missing clause: 'a positive fraction that is spoken as an ordinal

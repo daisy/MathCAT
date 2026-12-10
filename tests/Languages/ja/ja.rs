@@ -133,8 +133,8 @@ fn gradient() -> Result<()> {
 
 /// These four reach the generic function-application rule through the
 /// function= entries in definitions.yaml, so they take オブ like any other
-/// function. SharedRules/calculus.yaml also names them, but neither ja nor en
-/// includes that file today, so it is not the path under test here.
+/// function. SharedRules/calculus.yaml has no rules for them (it only holds
+/// the integral and derivative rules, as in en).
 #[test]
 fn vector_calculus_operators() -> Result<()> {
     for (intent, expected) in [
@@ -379,6 +379,20 @@ fn subscript() -> Result<()> {
 fn sine_function() -> Result<()> {
     let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></math>";
     test("ja", "SimpleSpeak", expr, "サイン オブ x")?;
+    return Ok(());
+}
+
+/// (fg)(x) and (g/f)(x) are a product or a quotient of functions applied to x
+/// (OpenStax Precalculus 1.4). The parentheses are spoken so that f g is heard
+/// as one function, as en does since #1188.
+#[test]
+fn operations_with_functions() -> Result<()> {
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", expr, "丸カッコ f g 丸カッコ閉じ; オブ x")?;
+    test("ja", "SimpleSpeak", expr, "丸カッコ f g 丸カッコ閉じ; オブ x")?;
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", expr, "丸カッコ g オーバー f, 丸カッコ閉じ; オブ x")?;
+    test("ja", "SimpleSpeak", expr, "丸カッコ g オーバー f; 丸カッコ閉じ; オブ x")?;
     return Ok(());
 }
 
@@ -664,6 +678,24 @@ fn cjk_compatibility_squares() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "午前")?;
     let expr = "<math><mn>3</mn><mi>&#x33de;</mi></math>";
     test("ja", "SimpleSpeak", expr, "3 ボルト 毎 メートル")?;
+    return Ok(());
+}
+
+/// The Roman numeral characters (U+2160-217F) say their value. Read letter by letter (アイ ブイ for Ⅳ),
+/// they could not be told from the variables i, v and x, and Ⅼ was エル like the Cyrillic л.
+/// Capital and small numerals are read the same way, as in en.
+#[test]
+fn roman_numeral_characters() -> Result<()> {
+    let expr = "<math><mi>&#x2163;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ローマ数字の 4")?;
+    let expr = "<math><mi>&#x217b;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ローマ数字の 12")?;
+    let expr = "<math><mi>&#x216f;</mi></math>";
+    test("ja", "ClearSpeak", expr, "ローマ数字の 1000")?;
+    let expr = "<math><mi>a</mi><mo>+</mo><mi>&#x2162;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "エー プラス ローマ数字の 3")?;
+    let expr = "<math><mi>&#x2161;</mi><mo>+</mo><mi>i</mi></math>";
+    test("ja", "ClearSpeak", expr, "ローマ数字の 2, プラス i")?;
     return Ok(());
 }
 
@@ -1986,6 +2018,17 @@ fn menclose_strikes() -> Result<()> {
     return Ok(());
 }
 
+/// Both diagonals together draw a cross. The rule spelled the letter x for it, as English
+/// does ("x cross out"), so a crossed-out x was "x, 取り消し線, 囲み x 囲み終了". The mark is a
+/// バツじるし; じるし is in kana because Open JTalk reads バツ印 as バツシルシ.
+#[test]
+fn menclose_crossed_out_both_ways() -> Result<()> {
+    let expr = "<math><menclose notation='updiagonalstrike downdiagonalstrike'><mi>x</mi></menclose></math>";
+    test("ja", "ClearSpeak", expr, "バツじるし, 取り消し線, 囲み x 囲み終了")?;
+    test("ja", "SimpleSpeak", expr, "バツじるし, 取り消し線, 囲み x")?;
+    return Ok(());
+}
+
 /// The shapes and the long division mark were transliterations of the English.
 #[test]
 fn menclose_shapes_and_long_division() -> Result<()> {
@@ -2018,12 +2061,18 @@ fn menclose_arrows() -> Result<()> {
 
 /// 詳しくはこちら is the web phrase "click here for details". The word wanted here
 /// is "above", the partner of the 下 in the rule next to it.
+/// When the base is more than one token, en starts it with "quantity" so the listener knows
+/// where it begins; 数量 means an amount, so ja says 式 (an expression) there, as pl and nb do.
 #[test]
 fn something_above_and_below_an_expression() -> Result<()> {
     let over = "<math><mover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>z</mi></mover></math>";
-    test("ja", "ClearSpeak", over, "数量 x プラス 1 付き z 上")?;
+    test("ja", "ClearSpeak", over, "式 x プラス 1 付き z 上")?;
     let both = "<math><munderover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>y</mi><mi>z</mi></munderover></math>";
-    test("ja", "ClearSpeak", both, "数量 x プラス 1 付き y 下および z 上")?;
+    test("ja", "ClearSpeak", both, "式 x プラス 1 付き y 下および z 上")?;
+    let hat = "<math><mover accent='true'><mrow><mi>x</mi><mi>y</mi></mrow><mo>^</mo></mover></math>";
+    test("ja", "SimpleSpeak", hat, "式 x y 付き ハット 上")?;
+    let brace = "<math><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>&#x23DF;</mo></munder><mi>n</mi></munder></math>";
+    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 付き 下側中カッコ 下 付き n 下")?;
     return Ok(());
 }
 
@@ -2107,6 +2156,18 @@ fn set_builder_says_the_condition_is_a_condition() -> Result<()> {
 fn the_vertical_line_names_the_condition() -> Result<()> {
     let expr = "<math><mn>1</mn><mo>|</mo><mn>2</mn></math>";
     test_ClearSpeak("ja", "ClearSpeak_VerticalLine", "Given", expr, "1 条件は 2")?;
+    return Ok(());
+}
+
+/// The fullwidth vertical line ｜ (U+FF5C) is a separate entry in unicode-full.yaml, and it
+/// said ギブン for "given" while the ASCII | says 条件は. Both now say 条件は.
+#[test]
+fn the_fullwidth_vertical_line_names_the_condition() -> Result<()> {
+    let expr = "<math><mn>1</mn><mo>&#xFF5C;</mo><mn>2</mn></math>";
+    test_ClearSpeak("ja", "ClearSpeak_VerticalLine", "Given", expr, "1 条件は 2")?;
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>&#xFF5C;</mo><mi>B</mi><mo>)</mo></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ p; 丸カッコ, おおもじ エー, 条件は おおもじ b; 丸カッコ閉じ")?;
+    test("ja", "SimpleSpeak", expr, "おおもじ p; 丸カッコ, おおもじ エー, 条件は おおもじ b; 丸カッコ閉じ")?;
     return Ok(());
 }
 
@@ -2848,5 +2909,216 @@ fn wavy_dash_and_wave_dash() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "波形のダッシュ")?;
     let expr = "<math><mi>&#x301C;</mi></math>";
     test("ja", "SimpleSpeak", expr, "波ダッシュ")?;
+    return Ok(());
+}
+
+// Calculus: the ja side of #938 (SharedRules/calculus.yaml, blank and invisible operators, repeating-decimal).
+// d y / d x is said ディー y バイ ディー x, the English "d y by d x" with バイ in katakana
+// (Yamaguchi et al. 1996 bring English prepositions in as katakana). A power of d or x is said の 2 乗
+// as everywhere else in ja; the order of a derivative is 2 階. 導関数 is written どう関数 because
+// Open JTalk reads 導 alone as シルベ.
+
+#[test]
+fn derivative_leibniz_first_order_no_intent() -> Result<()> {
+    let expr = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "ディー y バイ ディー x")?;
+    test("ja", "SimpleSpeak", expr, "ディー y バイ ディー x")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y の x に関する 1 階 どう関数")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y の x に関する 1 階 どう関数")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_second_order_no_intent() -> Result<()> {
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "ディー の 2 乗 y バイ ディー x の 2 乗")?;
+    test("ja", "SimpleSpeak", expr, "ディー の 2 乗 y バイ ディー x の 2 乗")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y の x に関する 2 階 どう関数")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y の x に関する 2 階 どう関数")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_nth_order_no_intent() -> Result<()> {
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "ディー の n 乗 y バイ ディー x の n 乗")?;
+    test("ja", "SimpleSpeak", expr, "ディー の n 乗 y バイ ディー x の n 乗")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y の x に関する n 階 どう関数")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_first_order_no_intent() -> Result<()> {
+    // d/dx followed by y: y is outside the fraction and is said in the same place as in d y / d x.
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "ClearSpeak", expr, "ディー y バイ ディー x")?;
+    test("ja", "SimpleSpeak", expr, "ディー y バイ ディー x")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "y の x に関する 1 階 どう関数")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_third_order_no_intent() -> Result<()> {
+    let expr = "<math><mfrac><msup><mi>d</mi><mn>3</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "ClearSpeak", expr, "ディー の 3 乗 y バイ ディー x の 3 乗")?;
+    test("ja", "SimpleSpeak", expr, "ディー の 3 乗 y バイ ディー x の 3 乗")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "y の x に関する 3 階 どう関数")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_function_operand_no_intent() -> Result<()> {
+    // sin x as the operand, outside the fraction and inside the numerator.
+    let outside = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
+    test("ja", "ClearSpeak", outside, "ディー サイン x バイ ディー x")?;
+    test("ja", "SimpleSpeak", outside, "ディー サイン オブ x バイ ディー x")?;
+    let inside = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("ja", "ClearSpeak", inside, "ディー の 2 乗 サイン x バイ ディー x の 2 乗")?;
+    // A pause after the operand when it is not a single letter (see derivative_verbose_pause_after_sum).
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], inside, "サイン オブ x, の x に関する 2 階 どう関数")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_orders_must_match_no_intent() -> Result<()> {
+    // d^2 y / d x^3 is not a derivative (the orders differ), so it stays a fraction.
+    // This checks that the Leibniz rules do not match too much.
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "分数; d の 2 乗 y; オーバー d x の 3 乗")?;
+    return Ok(());
+}
+
+#[test]
+fn partial_derivative_intent_non_verbose() -> Result<()> {
+    // The total order comes first, as in the Leibniz form: ∂³f/∂x²∂y.
+    let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for verbosity in ["Terse", "Medium"] {
+            test_prefs("ja", style, vec![("Verbosity", verbosity)], first, "偏微分 f バイ 偏微分 x")?;
+        }
+    }
+    let second = "<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>";
+    test("ja", "ClearSpeak", second, "偏微分 の 2 乗 f バイ 偏微分 x の 2 乗")?;
+    let mixed = "<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test("ja", "ClearSpeak", mixed, "偏微分 の 3 乗 f バイ 偏微分 x の 2 乗 偏微分 y")?;
+    let three = "<math><mrow intent='partial-derivative($f,$x,2,$y,1,$z,3)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn><mi arg='z'>z</mi><mn>3</mn></mrow></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], three, "偏微分 の 6 乗 f バイ 偏微分 x の 2 乗 偏微分 y 偏微分 z の 3 乗")?;
+    let symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
+    test("ja", "ClearSpeak", symbolic, "偏微分 の m プラス n 乗 f バイ 偏微分 x の m 乗 偏微分 y の n 乗")?;
+    let symbolic_plus_one = "<math><mrow intent='partial-derivative($f,$x,$n,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test("ja", "ClearSpeak", symbolic_plus_one, "偏微分 の n プラス 1 乗 f バイ 偏微分 x の n 乗 偏微分 y")?;
+    let variable = "<math><mrow intent='partial-derivative($x)'><mo>∂</mo><mi arg='x'>x</mi></mrow></math>";
+    test("ja", "ClearSpeak", variable, "偏微分 x")?;
+    return Ok(());
+}
+
+#[test]
+fn partial_derivative_intent_verbose() -> Result<()> {
+    // エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数: how many times for each variable, then the total.
+    let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f の x について 1 回 の 1 階 偏導関数")?;
+    let fourth = "<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], fourth, "f の x について 3 回 y について 1 回 の 4 階 偏導関数")?;
+    let symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], symbolic, "f の x について m 回 y について n 回 の m プラス n 階 偏導関数")?;
+    return Ok(());
+}
+
+fn test_w3c_speech_ja(mathml: &str, expected: &str) -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for verbosity in ["Terse", "Medium", "Verbose"] {
+            test_prefs("ja", style, vec![("Verbosity", verbosity), ("IntentErrorRecovery", "Error")], mathml, expected)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn w3c_definite_integral() -> Result<()> {
+    // インテグラル a から b まで is the appendix reading of ∫ with bounds (Yamaguchi et al. 1996).
+    test_w3c_speech_ja("<math><msub intent='definite-integral($d)'><mo>∫</mo><mi arg='d'>x</mi></msub></math>", "インテグラル オーバー x")?;
+    test_w3c_speech_ja("<math><msubsup intent='definite-integral($lo,$hi)'><mo>∫</mo><mn arg='lo'>0</mn><mn arg='hi'>1</mn></msubsup></math>", "インテグラル 0 から 1 まで")?;
+    test_w3c_speech_ja("<math><msubsup intent='definite-integral($lo,$hi)'><mo>∫</mo><mrow arg='lo'><mo>−</mo><mi>∞</mi></mrow><mi arg='hi'>∞</mi></msubsup></math>", "インテグラル マイナス 無限大 から 無限大 まで")
+}
+
+#[test]
+fn w3c_derivative() -> Result<()> {
+    test_w3c_speech_ja("<math><mfrac intent='derivative($f,$x,$n)'><mrow><msup><mi>d</mi><mn arg='n'>2</mn></msup><mi arg='f'>y</mi></mrow><mrow><mi>d</mi><msup><mi arg='x'>x</mi><mn>2</mn></msup></mrow></mfrac></math>", "y の x に関する 2 階 どう関数")?;
+    test_w3c_speech_ja("<math><mrow intent='derivative($f,$x,1)'><msup><mi arg='f'>f</mi><mo>′</mo></msup><mo>(</mo><mi arg='x'>x</mi><mo>)</mo></mrow></math>", "f の x に関する どう関数")?;
+    test_w3c_speech_ja("<math><mrow intent='derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>", "f の x に関する n 階 どう関数")
+}
+
+#[test]
+fn w3c_blank_and_invisible_operators() -> Result<()> {
+    // 空欄 is the blank to fill in (クーラン in Open JTalk).
+    test_w3c_speech_ja("<math><mi intent='blank'>__</mi></math>", "空欄")?;
+    test_w3c_speech_ja("<math><mspace intent='blank' width='3em'/></math>", "空欄")?;
+    test_w3c_speech_ja("<math><mrow intent='invisible-times($x,$y)'><mi arg='x'>x</mi><mi arg='y'>y</mi></mrow></math>", "x y")?;
+    test_w3c_speech_ja("<math><mo intent='invisible-separator'>&#x2063;</mo></math>", "")
+}
+
+#[test]
+fn w3c_repeating_decimal() -> Result<()> {
+    // With only the repeating digits the whole thing is a 循環小数; after a decimal prefix the digits are its 循環せつ.
+    test_w3c_speech_ja("<math><mrow intent='repeating-decimal(45)'/></math>", "循環小数 4 5")?;
+    test_w3c_speech_ja("<math><mover intent='repeating-decimal:function($repeat)'><mn arg='repeat'>003</mn><mo>¯</mo></mover></math>", "循環小数 0 0 3")?;
+    test_w3c_speech_ja("<math><mrow intent='repeating-decimal($prefix,$repeat)'><mn arg='prefix'>12</mn><mn arg='repeat'>003</mn></mrow></math>", "12 循環せつ 0 0 3")?;
+    // The W3C form: only the repeating digits carry the intent, and the 0.0 before them is left in the row.
+    let mathml = "<math><mn>0.0</mn><mover intent='repeating-decimal($repeat)'><mn arg='repeat'>45</mn><mo>_</mo></mover></math>";
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for verbosity in ["Terse", "Medium", "Verbose"] {
+            test_prefs("ja", style, vec![("Verbosity", verbosity), ("IntentErrorRecovery", "Error"), ("DecimalSeparators", "."), ("BlockSeparators", ", ")], mathml, "0.0 循環せつ 4 5")?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn derivative_operator_needs_invisible_times() -> Result<()> {
+    // d/dx + y is not a derivative of y, and the plus must not be dropped.
+    let plus = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("ja", "ClearSpeak", plus, "d オーバー d x, プラス y")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_orders_compared_by_structure() -> Result<()> {
+    // The order on d is n squared and the order on x is n sub 2: they are the same text but not the same order.
+    let orders = "<math><mfrac><mrow><msup><mi>d</mi><msup><mi>n</mi><mn>2</mn></msup></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><msub><mi>n</mi><mn>2</mn></msub></msup></mrow></mfrac></math>";
+    test("ja", "ClearSpeak", orders, "分数; d の上付き n の 2 乗 上付き終了, y; オーバー d 掛ける, x の上付き n 下付き 2, 上付き終了")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_literal_keeps_fraction() -> Result<()> {
+    // :literal: keeps the fraction reading.
+    let literal = "<math intent=':literal'><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>&#x2062;</mo><mi>y</mi></math>";
+    test("ja", "ClearSpeak", literal, "分数, d オーバー, d x, 分数終了; y")?;
+    return Ok(());
+}
+
+#[test]
+fn partial_derivative_compound_order() -> Result<()> {
+    // An order of 2 cubed is not added up as 23.
+    let expr = "<math><mrow intent='partial-derivative($f,$x,$k)'><mi arg='f'>f</mi><mi arg='x'>x</mi><msup arg='k'><mn>2</mn><mn>3</mn></msup></mrow></math>";
+    test("ja", "ClearSpeak", expr, "偏微分 の 2 の 3 乗 乗 f バイ 偏微分 x の 2 の 3 乗 乗")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_verbose_pause_after_sum() -> Result<()> {
+    // A pause after a sum operand, so x の 2 乗 プラス 1 is not heard as x squared plus the derivative of 1.
+    let expr = "<math><mrow intent='derivative($f,$x,1)'><mrow arg='f'><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow><mi arg='x'>x</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "x の 2 乗 プラス 1, の x に関する どう関数")?;
+    return Ok(());
+}
+
+#[test]
+fn partial_derivative_leaf_and_bold_order() -> Result<()> {
+    // A partial-derivative leaf has no rule in calculus.yaml and is said through the prefix entry in definitions.yaml.
+    test("ja", "ClearSpeak", "<math><mo intent='partial-derivative'>&#x2202;</mo></math>", "偏微分")?;
+    // A bold 2 does not convert to a number, so the orders are said as a sum instead of NaN.
+    let bold = "<math><mrow intent='partial-derivative($f,$x,$a,$y,$b)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn arg='a'>&#x1D7D0;</mn><mi arg='y'>y</mi><mn arg='b'>1</mn></mrow></math>";
+    test("ja", "ClearSpeak", bold, "偏微分 の 太字 2 プラス 1 乗 f バイ 偏微分 x の 太字 2 乗 偏微分 y")?;
     return Ok(());
 }

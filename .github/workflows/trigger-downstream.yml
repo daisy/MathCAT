@@ -1,4 +1,4 @@
-# After a successful Rust push on main / braille-parser, start rebuilds in
+# After a successful Rust push on main / braille-parser / beta-* / rc-*, start rebuilds in
 # dependent daisy repos. Direct pushes to those repos are unchanged.
 name: Trigger downstream
 
@@ -36,6 +36,36 @@ jobs:
               repo: '${{ matrix.repo }}',
               workflow_id: '${{ matrix.workflow }}',
               ref: 'main',
+            });
+
+  # A beta-* or rc-* build of MathCAT is mirrored by the same-named branch in MathCATForC and MathCATForPython
+  # (their automaticRelease.yaml builds against the MathCAT branch with the same name as their own branch).
+  # Those repos must have a branch with this name or the dispatch fails.
+  dispatch-release-branch:
+    name: Dispatch ${{ matrix.repo }} (${{ github.event.workflow_run.head_branch }})
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      (startsWith(github.event.workflow_run.head_branch, 'beta-') ||
+       startsWith(github.event.workflow_run.head_branch, 'rc-'))
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        repo: [MathCATForC, MathCATForPython]
+    steps:
+      - name: workflow_dispatch ${{ matrix.repo }}
+        uses: actions/github-script@v7
+        env:
+          RELEASE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        with:
+          github-token: ${{ secrets.DOWNSTREAM_DISPATCH_TOKEN }}
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: 'daisy',
+              repo: '${{ matrix.repo }}',
+              workflow_id: 'automaticRelease.yaml',
+              ref: process.env.RELEASE_BRANCH,
             });
 
   dispatch-braille-parser:

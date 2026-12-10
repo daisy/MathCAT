@@ -142,3 +142,61 @@ fn intent_prob_x() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn partial_derivative_non_verbose() -> Result<()> {
+    // The total order is an ordinal. An order of 1 is left off after its variable.
+    let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for verbosity in ["Terse", "Medium"] {
+            test_prefs("en", style, vec![("Verbosity", verbosity)], first, "partial first f partial x")?;
+        }
+    }
+
+    // A second-order variable is "squared" after its variable; the total order is still an ordinal.
+    let second = "<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], second, "partial second f partial x squared")?;
+
+    // The orders add. 2 + 1 is third; "squared" is spoken for the 2 and the order of 1 is omitted.
+    let mixed = "<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], mixed, "partial third f partial x squared partial y")?;
+
+    // Three variables: 2 + 1 + 3 is sixth; 3 is "cubed".
+    let three = "<math><mrow intent='partial-derivative($f,$x,2,$y,1,$z,3)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn><mi arg='z'>z</mi><mn>3</mn></mrow></math>";
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], three, "partial sixth f partial x squared partial y partial z cubed")?;
+
+    // Other integers are "to the <ordinal>", without the word "power".
+    let fourth = "<math><mrow intent='partial-derivative($f,$x,4)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>4</mn></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], fourth, "partial fourth f partial x to the fourth")?;
+
+    // A symbolic order is not turned into an ordinal. It is spoken as "to the n" beside its variable.
+    let symbolic = "<math><mrow intent='partial-derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>";
+    // A symbolic total is spoken as the sum of the orders: "n-th" for a single symbolic order.
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], symbolic, "partial n-th f partial x to the n")?;
+
+    // Two symbolic orders: the total is "m plus n-th", and each order follows its variable.
+    let two_symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], two_symbolic, "partial m plus n-th f partial x to the m partial y to the n")?;
+
+    // A numeric last order in a symbolic total is an ordinal word: "n plus first".
+    let symbolic_plus_one = "<math><mrow intent='partial-derivative($f,$x,$n,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], symbolic_plus_one, "partial n plus first f partial x to the n partial y")?;
+
+    // Verbose names the derivative and says how many times each variable is differentiated.
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "the first partial derivative of f with respect to x once")?;
+
+    // Verbose: the orders are summed for the ordinal; "times" follows each count.
+    let verbose_fourth = "<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Verbose")], verbose_fourth, "the fourth partial derivative of f with respect to x three times and y once")?;
+
+    // Verbose with symbolic orders: the total is spoken as the sum of the orders, with "-th".
+    let verbose_symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Verbose")], verbose_symbolic, "the m plus n-th partial derivative of f with respect to x m times and y n times")?;
+
+    // Verbose with a numeric last order in a symbolic total: "the n plus first".
+    let verbose_symbolic_plus_one = "<math><mrow intent='partial-derivative($f,$x,$n,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Verbose")], verbose_symbolic_plus_one, "the n plus first partial derivative of f with respect to x n times and y once")?;
+    return Ok(());
+}
+
+mod w3c;

@@ -197,21 +197,9 @@
 
     # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
     "in": !T "i {1}",                                        # phrase('in' the denominator)
-    "in:intent": !T "i {1}",
-    "in:part": !T "i del {1}",
-    "in:row": !t "i rad {1}",
     "out": !t "ut ur {1}",                                   # phrase('out of' the denominator)
-    "out:intent": !t "ut ur {1}",
-    "out:part": !t "ut ur del {1}",
-    "out:row": !t "ut ur rad {1}",
     "start": !t "början av {1}",                             # phrase('start of' the denominator)
-    "start:intent": !t "början av {1}",
-    "start:part": !t "början av del {1}",
-    "start:row": !t "början av rad {1}",
     "end": !T "slut på {1}",                                 # phrase('end of' the denominator)
-    "end:intent": !T "slut på {1}",
-    "end:part": !t "slut på del {1}",
-    "end:row": !t "slut på rad {1}",
     "start:equation": !t "början av ekvation {1}",
     "end:equation": !t "slut på ekvation {1}",
     "start:line": !t "början av rad {1}",

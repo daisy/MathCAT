@@ -3199,7 +3199,12 @@ fn parse_matrix_row_cells(
         if parts.is_empty() {
             break;
         }
-        cells.push(Expr::row(parts));
+        // … and ⋯ are both ⠲⠲⠲; the dots for omitted columns are centered in print (GTM 15.4)
+        let cell = match Expr::row(parts) {
+            Expr::Operator(s) if s == "…" => Expr::Operator("⋯".to_string()),
+            cell => cell,
+        };
+        cells.push(cell);
     }
     if cells.is_empty() {
         cells.push(Expr::Row(vec![]));
@@ -3732,6 +3737,15 @@ mod tests {
         assert!(mml.contains("<mtd>"), "{mml}");
         assert!(mml.matches("<mtr>").count() == 2, "{mml}");
         assert!(mml.contains("<mo>(</mo>"), "{mml}");
+    }
+
+    /// … and ⋯ have the same braille: it is ⋯ as a whole matrix cell, and … everywhere else.
+    #[test]
+    fn ellipsis_in_matrix_cell() {
+        let mml = Braille_to_MathML("⠠⠸⠳⠁⠀⠲⠲⠲⠀⠃⠠⠸⠳⠸⠀⠠⠸⠳⠉⠀⠲⠲⠲⠀⠙⠠⠸⠳", "UEB").unwrap();
+        assert_eq!(mml.matches("⋯").count() + mml.matches("&#x22EF;").count(), 2, "{mml}");
+        let mml = Braille_to_MathML("⠼⠁⠂⠀⠲⠲⠲⠂⠀⠼⠊", "UEB").unwrap();
+        assert!(mml.contains('…') || mml.contains("&#x2026;"), "{mml}");
     }
 
     #[test]

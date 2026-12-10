@@ -425,3 +425,13 @@ fn enclosed_numbers() -> Result<()> {
   return Ok(());
 
 }
+
+#[test]
+fn greek_reviewed_names() -> Result<()> {
+    // χ/Χ «ji»; ϰ/ϱ «variante de kappa/rho» (revisión de unicode-full, #1085)
+    test("es", "SimpleSpeak", "<math><mi>χ</mi></math>", "ji")?;
+    test("es", "SimpleSpeak", "<math><mi>Χ</mi></math>", "mayúscula ji")?;
+    test("es", "SimpleSpeak", "<math><mi>ϰ</mi></math>", "variante de kappa")?;
+    test("es", "SimpleSpeak", "<math><mi>ϱ</mi></math>", "variante de rho")?;
+    return Ok(());
+}

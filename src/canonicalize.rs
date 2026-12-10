@@ -518,7 +518,24 @@ fn confirm_likely_units(mathml: Element<'_>) {
 				name(children[0]) == "mn" &&
 				name(children[1]) == "mn";
 		}
+		if tag == "msup" {
+			// a power of ten, as in scientific notation (`3.23·10⁶ kg`): the unit comes right after it
+			let children = mathml_element_children(el);
+			return children.len() == 2 &&
+				name(children[0]) == "mn" && as_str!(as_text(children[0])) == "10" &&
+				is_integer_exponent(children[1]);
+		}
 		return false;
+
+		fn is_integer_exponent(el: Element<'_>) -> bool {
+			if name(el) == "mn" {
+				return true;
+			}
+			let children = mathml_element_children(el);
+			return name(el) == "mrow" && children.len() == 2 &&
+				name(children[0]) == "mo" && matches!(as_str!(as_text(children[0])), "-" | "\u{2212}") &&
+				name(children[1]) == "mn";
+		}
 	}
 
 	/// `$ ⁢ 5` or `5 ⁢ €` — currency bound to an amount (used to confirm `/ l` as a unit).
@@ -574,13 +591,17 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		}
 
 		// quantity ⁢ unit  (also allow longer products after the times; single factor OK here)
-		if children.len() >= 3 &&
-		   is_numeric_quantity(children[0]) &&
-		   is_unit_join_op(children[1]) &&
-		   as_str!(as_text(children[1])) == "\u{2062}" &&
-		   is_unit_product_or_quotient_children(&children[2..]) {
-			for child in &children[2..] {
-				promote_likely_leaves_in(*child);
+		// In scientific notation the quantity ends with a power of ten (`3.23 × 10⁶ ⁢ kg`), so it can start later.
+		for start in 0..children.len().saturating_sub(2) {
+			if (start == 0 || name(children[start]) == "msup") &&
+			   is_numeric_quantity(children[start]) &&
+			   is_unit_join_op(children[start + 1]) &&
+			   as_str!(as_text(children[start + 1])) == "\u{2062}" &&
+			   is_unit_product_or_quotient_children(&children[start + 2..]) {
+				for child in &children[start + 2..] {
+					promote_likely_leaves_in(*child);
+				}
+				break;
 			}
 		}
 
@@ -1297,9 +1318,20 @@ impl CanonicalizeContext {
 			}
 		}
 		else if element_name == "mmultiscripts" {
-			let has_prescripts = mathml.children().iter()
-					.any(|&child| name(as_element(child)) == "mprescripts");
-			if has_prescripts ^ (n_children.is_multiple_of(2)) {
+			let n_mprescripts = mathml.children().iter()
+					.filter(|&&child| name(as_element(child)) == "mprescripts")
+					.count();
+			if n_mprescripts > 1 {
+				bail!("{} has more than one mprescripts:\n{}", element_name, mml_to_string(mathml));
+			}
+			// expected: base, postscript pairs [, mprescripts, prescript pairs]; <none/> is the way to skip a script
+			let i_mprescripts = mathml.children().iter()
+					.position(|&child| name(as_element(child)) == "mprescripts")
+					.unwrap_or(n_children);
+			let n_postscripts = i_mprescripts.saturating_sub(1);
+			let n_prescripts = n_children.saturating_sub(i_mprescripts + 1);
+			if i_mprescripts == 0 ||	// no base
+			   !n_postscripts.is_multiple_of(2) || !n_prescripts.is_multiple_of(2) {
 				bail!("{} has the wrong number of children:\n{}", element_name, mml_to_string(mathml));
 			}
 		} else if element_name == "mlongdiv" {
@@ -1407,6 +1439,11 @@ impl CanonicalizeContext {
 
 	/// "lift" the child up into the mrow so all the links (e.g., siblings) are correct
 	fn lift_single_child<'a>(mrow: Element<'a>, child: Element<'a>) -> Element<'a> {
+		// The synthesized wrapper can disappear, but its original token must
+		// not inherit a marker that chemistry cleanup uses to delete added leaves.
+		if is_leaf(child) && mrow.attribute_value(CHANGED_ATTR).as_deref() == Some(ADDED_ATTR_VALUE) {
+			mrow.remove_attribute(CHANGED_ATTR);
+		}
 		mrow.replace_children(child.children());
 		set_mathml_name(mrow, as_str!(name(child)));
 		return add_attrs(mrow, &child.attributes());
@@ -2045,6 +2082,11 @@ impl CanonicalizeContext {
 					mathml.set_attribute_value(SPACE_AFTER, "true");	// signal to at least Nemeth rules that this is punctuation
 				}
 
+			// the author says this is a time (e.g., intent=':time' on "9:30"), so ":" is not a ratio
+			if parent.attribute_value(INTENT_ATTR).is_some_and(|intent| intent.contains(":time")) {
+				return false;
+			}
+
 			let preceding = mathml.preceding_siblings();
 			let following = mathml.following_siblings();
 			if preceding.is_empty() || following.is_empty() {
@@ -2312,19 +2354,16 @@ impl CanonicalizeContext {
 		/// MathML core changed <none/> to <mrow/>. For now (since MathCAT has lots of "none" tests), <mrow/> => <mtext> => <none/>
 		/// (used https://chem.libretexts.org/Courses/Saint_Francis_University/CHEM_113%3A_Human_Chemistry_I_(Muino)/13%3A_Nuclear_Chemistry12/13.04%3A_Nuclear_Decay)
 		///
-		/// This does some dubious repairs when the structure is bad, but not sure what else to do
+		/// The scripts come in pairs and there is at most one mprescripts (checked in assure_mathml).
+		/// This also removes a trailing mprescripts (no prescripts follow it).
 		fn clean_mmultiscripts(mathml: Element) -> Option<Element> {
 			let mut mathml = mathml;
 			let children = mathml.children();
 			let n = children.len();
-			let i_mprescripts =
-				if let Some((i,_)) = children.iter().enumerate()
-					.find(|&(_,&el)| name(as_element(el)) == "mprescripts") { i } else { n };
-			let has_misplaced_mprescripts = i_mprescripts & 1 == 0;  // should be first, third, ... child
-			let mut has_proper_number_of_children = if i_mprescripts == n { n & 1 == 0} else { n & 1 != 0 }; // should be odd else even #
-			if has_misplaced_mprescripts || !has_proper_number_of_children || has_none_none_script_pair(&children) {
+			let has_trailing_mprescripts = name(as_element(children[n-1])) == "mprescripts";
+			if has_trailing_mprescripts || has_none_none_script_pair(&children) {
 				// need to reset the children
-				let mut new_children = Vec::with_capacity(n+2); // adjusting position of mprescripts might add two children
+				let mut new_children = Vec::with_capacity(n);
 				new_children.push(children[0]);
 				// drop none, none script pairs
 				let mut i = 1;
@@ -2332,14 +2371,9 @@ impl CanonicalizeContext {
 					let child = as_element(children[i]);
 					let child_name = name(child);
 					if child_name == "mprescripts" {
-						if has_misplaced_mprescripts {
-							let mtext = CanonicalizeContext::create_empty_element(&mathml.document());
-							new_children.push(ChildOfElement::Element(mtext));
-							has_proper_number_of_children = !has_proper_number_of_children;
-						}
 						new_children.push(children[i]);
 						i += 1;
-					} else if i+1 < n && child_name == "none" && name(as_element(children[i+1])) == "none" {
+					} else if child_name == "none" && name(as_element(children[i+1])) == "none" {
 						i += 2;		// found none, none pair
 					} else {
 						// copy pair
@@ -2348,7 +2382,10 @@ impl CanonicalizeContext {
 						i += 2;
 					}
 				}
-				if new_children.len() <= 2 {  // base only, or base and </mprescripts>
+				if let Some(&last) = new_children.last() && name(as_element(last)) == "mprescripts" {
+					new_children.pop();
+				}
+				if new_children.len() == 1 {  // only the base is left
 					mathml = as_element(new_children[0]);
 				} else {
 					mathml.replace_children(new_children);
@@ -2482,12 +2519,15 @@ impl CanonicalizeContext {
 				return None;
 			}
 
+			// allow one space between "arc" and the trig name (e.g., "arc\,cos")
 			let following_siblings = leaf.following_siblings();
-			if following_siblings.is_empty() {
-				return None;
+			let mut following_sibling = as_element(*following_siblings.first()?);
+			let mut whitespace = None;
+			if name(following_sibling) == "mspace" ||
+			   (name(following_sibling) == "mtext" && as_text(following_sibling).trim().is_empty()) {
+				whitespace = Some(following_sibling);
+				following_sibling = as_element(*following_siblings.get(1)?);
 			}
-
-			let following_sibling = as_element(following_siblings[0]);
 			let following_sibling_name = name(following_sibling);
 			if !(following_sibling_name == "mi" || following_sibling_name == "mo" || following_sibling_name == "mtext") {
 				return None;
@@ -2500,6 +2540,9 @@ impl CanonicalizeContext {
 					let new_text = "arc".to_string() + as_str!(following_text);
 					set_mathml_name(leaf, "mi");
 					leaf.set_text(&new_text);
+					if let Some(ws) = whitespace {
+						ws.remove_from_parent();
+					}
 					following_sibling.remove_from_parent();
 					return Some(leaf);
 				}
@@ -3568,7 +3611,8 @@ impl CanonicalizeContext {
 			return mrow;
 
 			fn is_pseudo_script(child: Element) -> bool {
-				if name(child) == "mo" {
+				// an author intent on the "mo" says how to read it, so it is not turned into a script (e.g., intent='minutes')
+				if name(child) == "mo" && child.attribute(INTENT_ATTR).is_none() {
 					let text = as_text(child);
 					if let Some(ch) = single_char(as_str!(text))
 						&& is_pseudo_script_char(ch) {
@@ -4247,6 +4291,12 @@ impl CanonicalizeContext {
 				"\u{02C6}"| "\u{0302}" => "^",
 				"\u{0307}" => "\u{02D9}",	// Nemeth distinguishes this from "." -- \u{02D9} is generated for over dots by most generators
 				"\u{0308}" => "¨",
+				// combining arrows/harpoons (KaTeX and math-core generate U+20D7 for \vec) -> the spacing versions the rules use
+				"\u{20D0}" => "\u{21BC}",
+				"\u{20D1}" => "\u{21C0}",
+				"\u{20D6}" => "\u{2190}",
+				"\u{20D7}" => "\u{2192}",
+				"\u{20E1}" => "\u{2194}",
 				_ => mo_text,
 			}
 			// FIX: MathType generates the wrong version of union and intersection ops (binary instead of unary)
@@ -4613,6 +4663,12 @@ impl CanonicalizeContext {
 			let only = as_element(children[0]);
 			if name(only) == "mrow" {
 				return self.is_infix_of_functions(&only.children());
+			}
+			// the quotient of two functions, e.g. "(g/f)(x)" written with mfrac
+			if name(only) == "mfrac" {
+				let parts = only.children();
+				return self.is_function_expression(as_element(parts[0])) &&
+				       self.is_function_expression(as_element(parts[1]));
 			}
 			return false;
 		}
@@ -7107,6 +7163,49 @@ mod canonicalize_tests {
         are_strs_canonically_equal_result(target_str, target_str, &[])
     }
 
+    /// Sets a preference and restores the previous value when dropped, including on panic.
+    struct RestorePreference {
+        name: &'static str,
+        previous: String,
+    }
+
+    impl RestorePreference {
+        fn set(name: &'static str, value: &str) -> Result<Self> {
+            let previous = crate::interface::get_preference(name)?;
+            crate::interface::set_preference(name, value)?;
+            return Ok(RestorePreference { name, previous });
+        }
+    }
+
+    impl Drop for RestorePreference {
+        fn drop(&mut self) {
+            let _ = crate::interface::set_preference(self.name, &self.previous);
+            return;
+        }
+    }
+
+    #[test]
+    fn mstyle_split_function_preserves_content() -> Result<()> {
+        // A style wrapper must preserve a split function name when its mi children merge.
+        crate::interface::set_rules_dir(abs_rules_dir_path())?;
+        let _restore_language = RestorePreference::set("Language", "ru")?;
+        let canonical = crate::interface::set_mathml("<math><mi>a</mi><mo>=</mo><mstyle mathvariant='normal'><mi>R</mi><mi>e</mi></mstyle><mspace width='0.28em'/><mi>z</mi><mo>,</mo><mi>b</mi><mo>=</mo><mstyle mathvariant='normal'><mi>I</mi><mi>m</mi></mstyle><mspace width='0.28em'/><mi>z</mi></math>")?;
+        assert!(canonical.contains(">Re</mi>"), "{canonical}");
+        assert!(canonical.contains(">Im</mi>"), "{canonical}");
+        return Ok(());
+    }
+
+    #[test]
+    fn mpadded_split_function_preserves_content() -> Result<()> {
+        // mpadded follows the same wrapper cleanup path; chemistry rollback must keep both names.
+        crate::interface::set_rules_dir(abs_rules_dir_path())?;
+        let _restore_language = RestorePreference::set("Language", "ru")?;
+        let canonical = crate::interface::set_mathml("<math><mi>a</mi><mo>=</mo><mpadded><mi>R</mi><mi>e</mi></mpadded><mi>z</mi><mo>,</mo><mi>b</mi><mo>=</mo><mpadded><mi>I</mi><mi>m</mi></mpadded><mi>z</mi></math>")?;
+        assert!(canonical.contains(">Re</mi>"), "{canonical}");
+        assert!(canonical.contains(">Im</mi>"), "{canonical}");
+        return Ok(());
+    }
+
 	#[test]
     fn plane1_common() -> Result<()> {
         let test_str = "<math>
@@ -8533,6 +8632,47 @@ mod canonicalize_tests {
 		return are_strs_canonically_equal_result(test_str, target_str, &[]);
 	}
 
+	/// The quotient of two functions written with mfrac, applied to an argument: "(g/f)(x)".
+	/// A fraction of names that are not functions stays invisible times.
+	#[test]
+	fn function_quotient_application() -> Result<()> {
+		let test_str = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+		let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mrow>
+			<mo>(</mo>
+			<mfrac><mi>g</mi><mi>f</mi></mfrac>
+			<mo>)</mo>
+		  </mrow>
+		  <mo data-changed='added'>&#x2061;</mo>
+		  <mrow>
+			<mo>(</mo>
+			<mi>x</mi>
+			<mo>)</mo>
+		  </mrow>
+		</mrow>
+	   </math>";
+		are_strs_canonically_equal_result(test_str, target_str, &[])?;
+
+		let test_str = "<math><mrow><mo>(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+		let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mrow>
+			<mo>(</mo>
+			<mfrac><mi>a</mi><mi>b</mi></mfrac>
+			<mo>)</mo>
+		  </mrow>
+		  <mo data-changed='added'>&#x2062;</mo>
+		  <mrow>
+			<mo>(</mo>
+			<mi>x</mi>
+			<mo>)</mo>
+		  </mrow>
+		</mrow>
+	   </math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
 	/// Names that are not functions, and a composition with no following parens, stay invisible times.
 	#[test]
 	fn function_composition_not_applied() -> Result<()> {
@@ -8840,6 +8980,21 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+    fn colon_in_time_not_ratio() -> Result<()> {
+        // with intent=':time', "9:30" is a time, so ":" is not changed to the ratio "∶"
+        let test_str = "<math><mrow intent=':time'><mn>9</mn><mo>:</mo><mn>30</mn></mrow></math>";
+        let target_str = "<math><mrow intent=':time'><mn>9</mn><mo>:</mo><mn>30</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn colon_ratio() -> Result<()> {
+        let test_str = "<math><mn>9</mn><mo>:</mo><mn>30</mn></math>";
+        let target_str = "<math><mrow data-changed='added'><mn>9</mn><mo>∶</mo><mn>30</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
     fn clean_up_arc_nospace() -> Result<()> {
         let test_str = "<math><mtext>arc</mtext><mi>cos</mi><mi>x</mi></math>";
         let target_str = "<math>
@@ -8849,6 +9004,22 @@ mod canonicalize_tests {
 			<mi>x</mi>
 			</mrow>
 		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn clean_up_arc_mspace() -> Result<()> {
+        // "arc\,cos": the space between "arc" and the trig name is dropped
+        let test_str = "<math><mi>arc</mi><mspace width='0.167em'/><mi>cos</mi><mspace width='0.167em'/><mi>x</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>arccos</mi><mo data-changed='added'>&#x2061;</mo><mi data-previous-space-width='0.167'>x</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn clean_up_arc_mspace_not_trig() -> Result<()> {
+        // nothing is merged (and the space stays) if the next element is not a trig function
+        let test_str = "<math><mi>arc</mi><mspace width='0.167em'/><mi>AB</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>arc</mi><mo data-changed='added'>&#x2061;</mo><mi data-previous-space-width='0.167'>AB</mi></mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
@@ -9427,6 +9598,14 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+    fn prime_with_intent_not_script() -> Result<()> {
+        // an author intent on the prime says how to read it, so it is not made a superscript
+        let test_str = "<math><mrow intent='_minutes:postfix($m)'><mn arg='m'>30</mn><mo intent='minutes'>′</mo></mrow></math>";
+        let target_str = "<math><mrow intent='_minutes:postfix($m)'><mn arg='m'>30</mn><mo intent='minutes'>′</mo></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
     fn primes_uncommon() -> Result<()> {
         let test_str = "<math><msup><mn>5</mn><mo>''′</mo></msup>
 							<msup><mn>5</mn><mo>''''</mo></msup>
@@ -9758,6 +9937,30 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+	fn combining_arrows_1065() -> Result<()> {
+		// KaTeX and math-core use combining arrows (e.g., U+20D7 for \vec) as the accent of mover/munder.
+		// They should become the spacing arrows that the speech and braille rules look for.
+		are_strs_canonically_equal_result(
+			"<math><mover accent='true'><mi>F</mi><mo stretchy='false'>\u{20D7}</mo></mover></math>",
+			"<math><mover accent='true'><mi>F</mi><mo stretchy='false'>\u{2192}</mo></mover></math>", &[])?;
+		are_strs_canonically_equal_result(
+			"<math><mover accent='true'><mi>F</mi><mo>\u{20D6}</mo></mover></math>",
+			"<math><mover accent='true'><mi>F</mi><mo>\u{2190}</mo></mover></math>", &[])?;
+		are_strs_canonically_equal_result(
+			"<math><mover accent='true'><mi>F</mi><mo>\u{20E1}</mo></mover></math>",
+			"<math><mover accent='true'><mi>F</mi><mo>\u{2194}</mo></mover></math>", &[])?;
+		are_strs_canonically_equal_result(
+			"<math><mover accent='true'><mi>F</mi><mo>\u{20D0}</mo></mover></math>",
+			"<math><mover accent='true'><mi>F</mi><mo>\u{21BC}</mo></mover></math>", &[])?;
+		are_strs_canonically_equal_result(
+			"<math><mover accent='true'><mi>F</mi><mo>\u{20D1}</mo></mover></math>",
+			"<math><mover accent='true'><mi>F</mi><mo>\u{21C0}</mo></mover></math>", &[])?;
+		are_strs_canonically_equal_result(
+			"<math><munder accentunder='true'><mi>F</mi><mo>\u{20D7}</mo></munder></math>",
+			"<math><munder accentunder='true'><mi>F</mi><mo>\u{2192}</mo></munder></math>", &[])
+	}
+
+	#[test]
     fn lift_script() -> Result<()> {
         let test_str = "<math xmlns='http://www.w3.org/1998/Math/MathML' >
 		<mrow>
@@ -10057,6 +10260,33 @@ mod canonicalize_tests {
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
+
+	#[test]
+    fn unpaired_scripts_in_mmultiscripts() -> Result<()> {
+        // a script without a partner (sub or super?) is rejected; <none/> is the way to skip one
+        let test_str = "<math><mmultiscripts><mi>C</mi><mi>k</mi><mprescripts/><mi>n</mi></mmultiscripts></math>";
+        let target_str = ""; // shouldn't get to the point of comparing because the input is illegal.
+        let err = are_strs_canonically_equal_result(test_str, target_str, &[])
+            .expect_err("mmultiscripts with unpaired scripts should be rejected");
+        assert!(
+            err.to_string().contains("mmultiscripts has the wrong number of children:"),
+            "unexpected error message: {err}"
+        );
+        return Ok(());
+	}
+
+	#[test]
+    fn duplicate_mprescripts_in_mmultiscripts() -> Result<()> {
+        let test_str = "<math><mmultiscripts><mi>C</mi><mi>k</mi><none/><mprescripts/><mprescripts/><mi>n</mi><none/></mmultiscripts></math>";
+        let target_str = ""; // shouldn't get to the point of comparing because the input is illegal.
+        let err = are_strs_canonically_equal_result(test_str, target_str, &[])
+            .expect_err("mmultiscripts with two mprescripts should be rejected");
+        assert!(
+            err.to_string().contains("mmultiscripts has more than one mprescripts:"),
+            "unexpected error message: {err}"
+        );
+        return Ok(());
+	}
 
 	#[test]
     fn tensor() -> Result<()> {

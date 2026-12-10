@@ -277,6 +277,7 @@
 #  - "¦": [t: "⠨⠳"]               # 0x00A6 (Broken bar)
 #  - "¬": [t: "⠈⠹"]               # 0x00AC (Not sign)
  - "°": [t: "⠴"]                 # 0x00B0 (Degree sign)
+ - "℃": [t: "⠴⠨⠉"]               # 0x2103 (grado Celsius; CMU apéndice 1.2: °C = >{c)
  - "²": [t: "⠡⠼⠃⠉"]              # 0x00B2 (superscripted 2)
  - "³": [t: "⠡⠼⠉"]               # 0x00B3 (superscripted 3)
 #  - "†": [t: "⠈⠠⠹"]              # 0x2020 (Dagger)
@@ -294,9 +295,9 @@
 #  - "∅": [t: "⠈⠚"]               # 0x2205 (Empty set)
 #  - "∎": [t: "⠸⠫⠼⠙t"]            # 0x220E (End of proof)
 #  - "√": [t: "⠐⠩"]               # 0x221A (Square root (radical) without vinculum)
-#  - "∠": [t: "⠸⠪"]               # 0x2220 (Angle)
-#  - "∡": [t: "⠨⠸⠪"]              # 0x2221 (Measured angle)
-#  - "⊾": [t: "⠼⠸⠪"]              # 0x22BE (Right angle with arc)
+ - "∠": [t: "⠘⠒"]                # 0x2220 (ángulo; CMU 11.1: ángulo A = ^:{a)
+ - "∡": [t: "⠘⠒"]                # 0x2221 (medida del ángulo; el CMU tiene un solo signo de ángulo)
+ - "⊾": [t: "⠸⠤"]                # 0x22BE (ángulo recto, como ∟ y ⦜; CMU 11.1)
  - "∫":                            # 0x222B (Integral)
     - t: "⠯"
     - test:
@@ -318,7 +319,7 @@
         if: "not(IsNode(.., 'modified'))"
         then: [t: "⠱"]
 #  - "∷": [t: "⠒⠒"]              # 0x2237 (Proportion)
-#  - "∣": [t: "⠸⠳"]               # 0x2223 (Divides)
+ - "∣": [t: "⠸𝘄"]                # 0x2223 (divide a; CMU 14.2: 6|x = #f% x)
 #  - "∤": [t: "⠸⠳⠈⠱"]             # 0x2224 (Does not divide)
  - "←":                            # 0x2190 (Leftwards arrow)
     - test:  # this is a guess as to when to use each
@@ -341,7 +342,8 @@
         - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
         - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
         - ") and"
-        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]])"
+        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
+        - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
         then: [t: "⠒⠒⠂"]  # 9.1
         else: [t: "⠒⠂"]   # 9.2
  - "⟶":                       # 0x27F6 (Long rightwards arrow)
@@ -351,7 +353,8 @@
         - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
         - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
         - ") and"
-        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]])"
+        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
+        - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
         then: [t: "⠒⠒⠂"]  # 9.1
         else: [t: "⠒⠂"]   # 9.2
  - "⇀":                       # 0x21C0 (RIGHTWARDS HARPOON WITH BARB UPWARDS)  [not mentioned in spec]
@@ -511,6 +514,8 @@
  
  - "א": [t: "⠠⠳"]                # 0x05D0 (aleph)
  - "○": [t: "⠪⠕"]                # 0x25CB (círculo)
+ - "◯": [t: "⠪⠕"]                # 0x25EF (círculo grande, como ○; CMU 11.6)
+ - "⨀": [t: "⠪⠕"]                # 0x2A00 (circunferencia, como se escribe en la pizarra; CMU 11.6 círculo)
  - "∞": [t: "⠼⠳"]                # 0x221E (infinito)
  - "⎔": [t: "⠯⠕"]                # 0x2394 (polígono)
  - "‰": [t: "⠸⠴⠴"]                # 0x2030 (tanto por mil)

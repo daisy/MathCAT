@@ -26,6 +26,38 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 /// Maximum depth to prevent stack overflow on deeply nested MathML
 pub const MAX_DEPTH: usize = 512;
 
+// Limits on the speech (or braille) and on the intent tree for an expression, to prevent DoS attacks.
+// Both are relative to the size of the MathML string given to `set_mathml` (not counting whitespace), with a minimum.
+// The minimums cover short expressions, where the ratios vary the most. The per-byte limits only matter for long ones
+//   (over 2,000 bytes for speech, over 500 for intent), where the ratios average out. In MathCAT's tests (all languages
+//   and speech styles), expressions of 500 bytes or more have at most 1.5 bytes of speech and 0.4 intent nodes per byte.
+//   The largest ratios for any expression (4.1 and 0.8) are still under the limits.
+// Going past a limit means some part of the expression is being repeated many times (e.g., nested intervals in
+//   ClearSpeak, or a nested intent such as `_($a,$a)`), which can take time exponential in the size of the MathML.
+/// Most bytes of speech (or braille) per byte of MathML
+pub const SPEECH_BYTES_PER_MATHML_BYTE: usize = 5;
+/// The speech (or braille) limit is never less than this
+pub const MIN_SPEECH_BYTES_LIMIT: usize = 10_000;
+/// Most intent tree nodes per byte of MathML
+pub const INTENT_NODES_PER_MATHML_BYTE: usize = 2;
+/// The intent tree limit is never less than this
+pub const MIN_INTENT_NODES_LIMIT: usize = 1_000;
+
+thread_local! {
+    /// The size of the MathML string given to `set_mathml`, not counting whitespace (used for the limits above)
+    static MATHML_SIZE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The most bytes of speech (or braille) that can be generated for the current MathML
+pub fn speech_bytes_limit() -> usize {
+    return MATHML_SIZE.with(|size| MIN_SPEECH_BYTES_LIMIT.max(SPEECH_BYTES_PER_MATHML_BYTE * size.get()));
+}
+
+/// The most nodes that can be built for the intent tree of the current MathML
+pub fn intent_nodes_limit() -> usize {
+    return MATHML_SIZE.with(|size| MIN_INTENT_NODES_LIMIT.max(INTENT_NODES_PER_MATHML_BYTE * size.get()));
+}
+
 #[cfg(feature = "enable-logs")]
 use std::sync::Once;
 #[cfg(feature = "enable-logs")]
@@ -196,6 +228,7 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
         if mathml_str.len() > 1024 * 1024 {
             bail!("MathML string of size {} bytes exceeds length limit of 1MB", mathml_str.len());
         }
+        MATHML_SIZE.with(|size| size.set(mathml_str.bytes().filter(|b| !b.is_ascii_whitespace()).count()));
 
         return MATHML_INSTANCE.with(|old_package| {
             static HTML_ENTITIES_MAPPING: phf::Map<&str, &str> = include!("entities.in");
@@ -1343,6 +1376,57 @@ mod tests {
         }
         bad_mathml.push_str("</math>");
         assert_eq!(set_mathml(bad_mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
+        return Ok( () );
+        });
+    }
+
+    #[test]
+    fn speech_size_limit() -> Result<()> {
+        // ClearSpeak says each endpoint of an interval twice, so the speech of nested intervals doubles with each level
+        //   (16 levels used to take seconds). The speech size limit stops it quickly with an error (see #1213).
+        return interface_test(|| {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        set_preference("Language", "en")?;
+        set_preference("SpeechStyle", "ClearSpeak")?;
+        let mut nested = "<mi>x</mi>".to_string();
+        for _ in 0..30 {
+            nested = format!("<mo>[</mo><mn>1</mn><mo>,</mo>{nested}<mo>)</mo>");
+        }
+        set_mathml(format!("<math>{nested}</math>"))?;
+        let start = std::time::Instant::now();
+        let error = errors_to_string(&get_spoken_text().unwrap_err());
+        assert!(start.elapsed() < std::time::Duration::from_secs(2), "took {:?}", start.elapsed());
+        assert!(error.contains("The speech is too long to generate"), "{error}");
+
+        // ordinary intervals are still spoken
+        set_mathml("<math><mo>[</mo><mn>1</mn><mo>,</mo><mi>x</mi><mo>)</mo></math>")?;
+        assert_eq!(get_spoken_text()?, "the interval from 1 to x, including 1 but not including x");
+        return Ok( () );
+        });
+    }
+
+    #[test]
+    fn intent_size_limit() -> Result<()> {
+        // An intent that refers to an argument twice copies it, so nesting it doubles the intent tree with each level
+        //   (10 levels used to take seconds to navigate). The intent size limit stops it quickly with an error.
+        return interface_test(|| {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        set_preference("Language", "en")?;
+        let mut nested = "<mi>x</mi>".to_string();
+        for _ in 0..30 {
+            nested = format!("<mrow intent='_($a,$a)'><mrow arg='a'>{nested}</mrow></mrow>");
+        }
+        set_mathml(format!("<math>{nested}</math>"))?;
+        let start = std::time::Instant::now();
+        let error = errors_to_string(&get_spoken_text().unwrap_err());
+        assert!(error.contains("The intent tree is too large to build"), "{error}");
+        let error = errors_to_string(&do_navigate_command("ZoomIn").unwrap_err());
+        assert!(error.contains("The intent tree is too large to build"), "{error}");
+        assert!(start.elapsed() < std::time::Duration::from_secs(2), "took {:?}", start.elapsed());
+
+        // referring to an argument twice is fine if it isn't nested deeply
+        set_mathml("<math><mrow intent='_($a,$a)'><mi arg='a'>x</mi></mrow></math>")?;
+        assert_eq!(get_spoken_text()?, "x x");
         return Ok( () );
         });
     }

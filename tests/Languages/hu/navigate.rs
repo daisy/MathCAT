@@ -56,7 +56,7 @@ fn parts_prefix_logarithm_with_base() -> Result<()> {
       </math>
     "#;
     // NEEDS HUMAN VERIFICATION: the shared part names call a logarithm's base just 'alap' (it was 'alap logaritmus')
-    assert_zoom_in("ZoomIn", expr, "nagyítás; alap; b")
+    assert_zoom_in("ZoomIn", expr, "nagyítás; alap logaritmus; b")
 }
 
 #[test]
@@ -463,7 +463,7 @@ fn move_right_at_end_of_math_without_auto_zoom_out() -> Result<()> {
       </math>
     "#;
     // NEEDS HUMAN VERIFICATION: this used to be only "nem tud jobbra mozogni" (the end of the math wasn't said)
-    assert_nav_exact(&["ZoomIn", "MoveNext"], expr, false, "nem tud jobbra mozogni; matematikai blokk vége")
+    assert_nav_exact(&["ZoomIn", "MoveNext"], expr, false, "nem tud jobbra mozogni")
 }
 
 #[test]

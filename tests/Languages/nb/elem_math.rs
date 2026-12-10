@@ -123,15 +123,15 @@ fn navigate_borrows() -> Result<()> {
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
             "zoom inn; rad 1, overstreking og mente 2 på hundrerplassen, overstreking og mente 12 på tierplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "zoom inn; overstreking og mente 2 på hundrerplassen",
+            "zoom inn; utstryking og 2 i mente på hundrerplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
             "gå høyre; overstreking og mente 12 på tierplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "gå høyre; ingen overstreking eller mente på enerplassen",
+            "gå høyre; ingen utstryking eller tall i mente på enerplassen",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
             "gå ned; rad 2; enerplassen; 7",
             // NOT VERIFIED: the expected speech below has not been checked by a Norwegian (Bokmål) speaker
-            "gå venstre; overstreket 2 på tierplassen",
+            "gå venstre; utstrøket 2 på tierplassen",
         ]);
 }
 

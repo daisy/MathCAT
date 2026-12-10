@@ -327,13 +327,14 @@
         if: "not(following-sibling::*[1][IsBracketed(., '', '')]) or preceding-sibling::*[1][IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames')]" 
         then: [t: "w"]      # follows a function name, so lowercase
  - "⁢": [t: ""]                 # 0x2062
- - "⁣":                         # 0x2063 (Invisible Comma -- treat like a normal comma when in a subscript[issue #40]) else ignore
+ - "⁣":                         # 0x2063 (Invisible Comma) -- in a script, a comma between numbers (issue #40); else ignore
     - test:
-          # test if first ancestor that isn't an mrow is a script tag (rule 78)
-      - if: "self::m:mn"
-        then: [t: ""]
-      - else_if: "ancestor-or-self::*[not(parent::m:mrow)][1][parent::m:msub or parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts][preceding-sibling::*]"
-        then: [t: "⠪"]        # Rule 78
+          # rule 78: an invisible comma in the source is brailled (issue #40); one added by canonicalization is only needed
+          #   between numbers (b_{12} is b_{1,2}), not between letters (a_{KK} is a_{K,K} but is brailled without the comma)
+          # test if first ancestor that isn't an mrow is a script tag
+        if: "(not(@data-changed='added') or (preceding-sibling::*[1][self::m:mn] and following-sibling::*[1][self::m:mn])) and
+             ancestor-or-self::*[not(parent::m:mrow)][1][parent::m:msub or parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts][preceding-sibling::*]"
+        then: [t: "⠪"]
         else: [t: ""]
  - "⁤": [t: ""]                 # 0x2064
 

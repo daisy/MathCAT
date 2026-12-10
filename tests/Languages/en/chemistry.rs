@@ -122,6 +122,25 @@ fn ferric_chloride_aq() -> Result<()> {
   }
 
 #[test]
+fn ferric_chloride_ac() -> Result<()> {
+  // "(ac)" is the Spanish/Portuguese abbreviation for "aqueous" (#971)
+  let expr = "<math><mrow>
+        <mi>Fe</mi>
+        <msub><mi>Cl</mi><mn>3</mn></msub>
+        <mrow><mo>(</mo><mrow><mi>ac</mi></mrow><mo>)</mo></mrow>
+    </mrow></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "cap f e, cap c l, 3 aqueous")?;
+  return Ok(());
+}
+
+#[test]
+fn hydrochloric_acid_split_ac() -> Result<()> {
+  let expr = "<math><mi>H</mi><mi>Cl</mi><mo>(</mo><mi>a</mi><mi>c</mi><mo>)</mo></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "cap h, cap c l, aqueous")?;
+  return Ok(());
+}
+
+#[test]
 fn ethylene_with_colon_bond() -> Result<()> {
   let expr = "<math><mrow>
           <msub><mi>H</mi><mn>2</mn></msub><mi>C</mi>
@@ -167,6 +186,29 @@ fn beta_decay() -> Result<()> {
     test_prefs("en", "ClearSpeak", vec![("Verbosity", "Verbose")], expr,
       "superscript 14, subscript 6, cap c; reacts to form; superscript 14, subscript 7, cap n; plus, superscript 0, subscript negative 1, e")?;
       return Ok(());
+
+}
+
+#[test]
+fn beta_decay_atomic_number_sum() -> Result<()> {
+  let expr = "<math>
+      <mmultiscripts><mi>C</mi><mprescripts/><mn>6</mn><mn>14</mn></mmultiscripts>
+      <mo>&#x2192;</mo>
+      <mmultiscripts><mi>N</mi><mprescripts/><mrow><mn>6</mn><mo>+</mo><mn>1</mn></mrow><mn>14</mn></mmultiscripts>
+      <mo>+</mo>
+      <mmultiscripts><mi>e</mi><mprescripts/><mrow><mo>&#x2212;</mo><mn>1</mn></mrow><mn>0</mn></mmultiscripts>
+    </math>";
+  test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
+    "super 14, sub 6, cap c; reacts to form; super 14, sub 6 plus 1, cap n; plus super 0, sub negative 1, e")?;
+  return Ok(());
+
+}
+
+#[test]
+fn sulfate_empty_prescripts() -> Result<()> {
+  let expr = "<math><mn>2</mn><mi>S</mi><mmultiscripts><mi>O</mi><mn>4</mn><mrow><mn>2</mn><mo>&#x2212;</mo></mrow><mprescripts/></mmultiscripts></math>";
+  test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium")], expr, "2, cap s; cap o, sub 4, super 2 minus")?;
+  return Ok(());
 
 }
 

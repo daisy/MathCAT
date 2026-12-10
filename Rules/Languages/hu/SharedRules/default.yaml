@@ -98,7 +98,7 @@
   tag: mfrac
   match: "."
   replace:
-  - T: "Tört kezdete"              # phrase("'start'  fraction x over y end of fraction")
+  - T: "tört kezdete"              # phrase("'start'  fraction x over y end of fraction")
   - pause: short
   - x: "*[1]"
   - test:
@@ -209,7 +209,7 @@
       else_test:
           if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"  # FIX: is this test necessary?
           then:
-          - T: "alsó index"      # phrase(x 'super' 2)
+          - T: "felső index"      # phrase(x 'super' 2)
           - x: "*[last()]"
           - test:
               if: "not(IsNode(*[last()], 'simple')) or $Impairment = 'Blindness'"
@@ -340,14 +340,17 @@
               then: [T: "semmi"]
               else: [x: "$Superscript"]
 
-- name: default
+- name: default # audit-ignore
   tag: [mtable, array]
   variables:
   - IsColumnSilent: "false()"
   - NumColumns: "count(*[1]/*) - IfThenElse(*/self::m:mlabeledtr, 1, 0)"
   match: "."
   replace:
-  - T: "táblázat"      # phrase(the 'table with' 3 rows)
+  - test:
+      if: "self::m:mtable"
+      then: [T: "táblázat"]      # phrase(the 'table with' 3 rows)
+      else: [T: "tömb"]      # phrase(the 'array with' 3 rows)
   - x: count(*)
   - test:
       if: count(*)=1
@@ -562,16 +565,23 @@
   - x: "*[position() > 1]"
  
 # Here are the intent hints that need to be handled: 'prefix' | 'infix' | 'postfix' | 'function' | 'silent'
-- name: silent-intent # audit-ignore
+- name: silent-intent
   # uncaught intent -- the args have been inserted in the order of speech 
   tag: "*"
-  match: "count(*)>0 and contains(@data-intent-property, ':silent:')"
+  match: "count(*)>0 and (contains(@data-intent-property, ':silent:') or translate(name(.), '-_', '')='')"
   replace:
   - x: "*"
   - test:
       if: "IsNode(., '2D')"
       then: [pause: short]
       else: [pause: auto]
+
+- name: nofix-intent
+  # uncaught intent -- the args have been inserted in the order of speech 
+  tag: "*"
+  match: "contains(@data-intent-property, ':nofix:') "
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'nofix')"
 
 - name: prefix-intent
   # uncaught intent -- the args have been inserted in the order of speech 
@@ -587,13 +597,6 @@
       if: "IsNode(., '2D')"
       then: [pause: short]
       else: [pause: auto]
-
-- name: nofix-intent # audit-ignore
-  # uncaught intent -- the args have been inserted in the order of speech 
-  tag: "*"
-  match: "contains(@data-intent-property, ':nofix:') "
-  replace:
-  - x: "SpeakIntentName(name(.), $Verbosity, 'nofix')"
 
 - name: postfix-intent
   # uncaught intent -- the args have been inserted in the order of speech 

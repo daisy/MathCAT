@@ -183,6 +183,13 @@ fn preference_rank(s: &str) -> i32 {
         if c == '˙' {
             return 2;
         }
+        // Prefer … over ⋯ (both are ⠲⠲⠲). A matrix cell that is only dots is read as ⋯: see parse_matrix_row_cells.
+        if c == '…' {
+            return 5;
+        }
+        if c == '⋯' {
+            return 2;
+        }
         // Prefer n-ary ∑ over Greek Σ (same Cap+Greek s braille).
         if c == '∑' {
             return 6;

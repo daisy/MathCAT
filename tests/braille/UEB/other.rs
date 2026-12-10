@@ -323,6 +323,14 @@ fn multiple_lines() -> Result<()> {
 }
 
 #[test]
+fn italic_h_planck() -> Result<()> {
+    // LaTeX writes an italic h as U+210E (ℎ), not in the 𝑎-𝑧 block
+    let expr = "<math><mi>ℎ</mi><mo>=</mo><mi>𝑔</mi></math>";
+    test_braille("UEB", expr, "⠰⠓⠀⠐⠶⠀⠰⠛")?;
+    return Ok(());
+}
+
+#[test]
 fn script_letters() -> Result<()> {
     // Script letters have one typeform symbol indicator (⠈⠆). It used to be ⠈⠆⠆.
     test_braille("UEB", "<math><mi>𝓍</mi></math>", "⠈⠆⠰⠭")?;

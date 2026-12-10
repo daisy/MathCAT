@@ -519,7 +519,7 @@
   match:
     - "(@data-chem-formula or @data-chem-equation) and"
     - "IsBracketed(., '(', ')') and"
-    - "*[2][.='s' or .='l' or .='g' or .='aq']"
+    - "*[2][.='s' or .='l' or .='g' or .='aq' or .='ac']"
   replace:
   - intent:
       name: "chemical-state"
@@ -615,7 +615,7 @@
   - "*[2][self::m:mrow][count(*)=2] and"                        # exponent is an mrow with children...
   - "*[2]/*[1][self::m:mo][.='-'] and"                     #   '-'
   - "*[2]/*[2][self::m:mn][.=1] and"                       #  and '1'
-  - "*[1][self::m:mi] and IsInDefinition(*[1], 'TrigFunctionNames') and"        # base is a trig function name (e.g, sin, sinh)
+  - "*[1][self::m:mi] and"                                  # base is a name (a trig function name such as sin, or a function such as f)
   - "following-sibling::*[1][self::m:mo][.='\u2061']"      # and msup is followed by invisible function apply
   replace:
   - intent:

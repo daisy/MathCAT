@@ -648,3 +648,11 @@ fn parens_interval_neg_infinity_to_pos_infinity() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn principal_value_log() -> Result<()> {
+    let expr = "<math><mrow><mi>Log</mi><mi>z</mi></mrow></math>";
+    test("hu", "ClearSpeak", expr, "logaritmus főértéke, z")?;
+    return Ok(());
+
+}

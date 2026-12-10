@@ -130,6 +130,27 @@ fn intent_rules<'m>(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>,
     })
 }
 
+/// Join words that the language contracts ("Contractions" in definitions.yaml), e.g., Spanish "de el" → "del".
+/// The words usually come from different rules (a function says "de", its argument starts with "el"),
+/// so this is done on the final speech. Only whole words separated by spaces are joined,
+/// so a pause or a bookmark between them blocks it. Languages without "Contractions" don't change.
+fn apply_contractions(speech: &str) -> String {
+    return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        let Some(contractions) = definitions.get_hashmap("Contractions") else {
+            return speech.to_string();
+        };
+        let mut result = speech.to_string();
+        for (from, to) in contractions.iter() {
+            let words = from.split_whitespace().map(regex::escape).collect::<Vec<String>>();
+            if let Ok(pattern) = Regex::new(&format!(r"\b{}\b", words.join(" +"))) {
+                result = pattern.replace_all(&result, regex::NoExpand(to)).into_owned();
+            }
+        }
+        return result;
+    });
+}
+
 /// Speak the MathML
 /// If 'nav_node_id' is not an empty string, then the element with that id will have [[...]] around it
 fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, mathml: Element, nav_node_id: &str, nav_node_offset: usize) -> Result<String> {
@@ -151,7 +172,7 @@ fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, math
             .trim_start().trim_end_matches([' ', ',', ';']));
         // something that says nothing (e.g., a blank carry in elementary math) leaves the spaces around it next to each other
         static EXTRA_SPACES: Lazy<Regex> = lazy_regex!(r" {2,}");
-        return Ok( EXTRA_SPACES.replace_all(&speech, " ").into_owned() );
+        return Ok( apply_contractions(&EXTRA_SPACES.replace_all(&speech, " ")) );
     });
 
     fn nestable_speak_rules<'c, 's:'c, 'm:'c>(rules_with_context: &mut SpeechRulesWithContext<'c, 's, 'm>, mathml: Element<'c>) -> Result<String> {
@@ -1250,9 +1271,17 @@ impl ReplacementArray {
         // * add/replace auto-pauses
         // * join the remaining vector together
         let mut replacement_strings = Vec::with_capacity(self.replacements.len());   // probably conservative guess
+        let mut n_bytes = 0;
         for replacement in self.replacements.iter() {
             let string: String = rules_with_context.replace(replacement, mathml)?;
             if !string.is_empty() {
+                // Speech that keeps growing means some part of the expression is repeated many times (e.g., nested
+                //   intervals in ClearSpeak), which can take time exponential in the size of the MathML
+                n_bytes += string.len() + 1;
+                if n_bytes > rules_with_context.speech_bytes_limit {
+                    bail!("The speech is too long to generate (over {} bytes): part of the math is probably repeated many times.",
+                          rules_with_context.speech_bytes_limit);
+                }
                 replacement_strings.push(string);
             }
         }
@@ -1326,6 +1355,7 @@ impl ReplacementArray {
     }
 
     pub fn replace_array_tree<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<Element<'m>> {
+        crate::infer_intent::count_intent_node(rules_with_context)?;
         // shortcut for common case (don't build a new tree node)
         if self.replacements.len() == 1 {
             return rules_with_context.replace::<Element<'m>>(&self.replacements[0], mathml);
@@ -2454,6 +2484,9 @@ pub struct SpeechRulesWithContext<'c, 's:'c, 'm:'c> {
     nav_node_offset: usize,
     pub inside_spell: bool,     // hack to allow 'spell' to avoid infinite loop (see 'spell' implementation in tts.rs)
     pub translate_count: usize, // hack to avoid 'translate' infinite loop (see 'spell' implementation in tts.rs)
+    speech_bytes_limit: usize,  // most bytes the speech (or braille) can be (see crate::interface::speech_bytes_limit)
+    pub(crate) intent_nodes_limit: usize,  // most nodes the intent tree can have (see crate::interface::intent_nodes_limit)
+    pub(crate) intent_nodes_built: usize,  // number of nodes built so far for the intent tree
 }
 
 impl<'c, 's:'c, 'm:'c> fmt::Display for SpeechRulesWithContext<'c, 's,'m> {
@@ -2746,6 +2779,9 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             nav_node_offset,
             inside_spell: false,
             translate_count: 0,
+            speech_bytes_limit: crate::interface::speech_bytes_limit(),
+            intent_nodes_limit: crate::interface::intent_nodes_limit(),
+            intent_nodes_built: 0,
         }
     }
 

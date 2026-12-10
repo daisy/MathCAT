@@ -66,6 +66,9 @@
       then: [pause: short]
       else: [pause: short, T: "slutt rot", pause: short]      # phrase(start the fifth root of x 'end of root')
 
+# Calculus rules come first: the Leibniz derivative rules match fractions and must be tried before the fraction rules below.
+- include: "SharedRules/calculus.yaml"
+
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 # Note: if the bounds change for what is a common fraction, change them in general.yaml for units
@@ -106,16 +109,18 @@
   tag: fraction
   match:
   - "BaseNode(*[1])[contains(@data-intent-property, ':unit') or"
-  - "               ( self::m:mrow and count(*)=3 and"  # maybe a bit paranoid checking the structure...
-  - "                 *[1][self::m:mn] and *[2][.='\u2062'] and BaseNode(*[3])[contains(@data-intent-property, ':unit')] ) ] and"
-  - "BaseNode(*[2])[contains(@data-intent-property, ':unit') or (contains(@data-intent-property, ':unit') and .='t')] "
+  - "               ( self::m:mrow and count(*)=3 and"
+  - "                 *[1][self::m:mn] and *[2][.='\u2062'] and BaseNode(*[3])[contains(@data-intent-property, ':unit')] ) or"
+  - "               ( self::m:mrow and count(*)=3 and"
+  - "                 DefinitionValue(*[1], 'Speech', 'CurrencySymbols') != '' and *[2][.='\u2062'] and *[3][self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by] ) ] and"
+  - "BaseNode(*[2])[contains(@data-intent-property, ':unit')]"
   replace:
   - x: "*[1]"
   - T: "per"      # phrase('5 meters 'per' second)
-  - test: 
+  - test:
       if: "*[2]='t'"
       then: [T: "time"]
-      else: 
+      else:
        - x: "*[2]"
  
 - name: simple
@@ -340,7 +345,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

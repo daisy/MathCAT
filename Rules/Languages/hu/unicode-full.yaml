@@ -636,7 +636,7 @@
  - "∃": [T: "létezik"]                          	#  0x2203	(en: 'there exists', DeepL translation)
  - "∄": [T: "nem létezik"]                      	#  0x2204	(en: 'there does not exist', DeepL translation)
  - "∅": [T: "üres halmaz"]                     	#  0x2205	(en: 'empty set', DeepL translation)
- - "∇": [T: "nahblah"]                          	#  0x2207	(DeepL translation)
+ - "∇": [T: "nabla"]                          	#  0x2207	(DeepL translation)
  - "∋": [T: "tagként tartalmazza"]              	#  0x220b	(en: 'contains the member', DeepL translation)
  - "∌": [T: "tagként nem tartalmazza"]          	#  0x220c	(en: 'does not contain the member', DeepL translation)
  - "∍": [T: "részben tagként tartalmazza"]              	#  0x220d	(en: 'contains the member', DeepL translation)
@@ -683,7 +683,7 @@
  - "∤": [T: "nem osztója"]                       	#  0x2224	(en: 'does not divide', DeepL translation)
  - "∧": [T: "logikai és"]                               	#  0x2227	(en: 'and', DeepL translation)
  - "∨": [T: "logikai vagy"]                             	#  0x2228	(en: 'or', DeepL translation)
- - "∩": [T: "metszéspont"]                    	#  0x2229	(en: 'intersection', DeepL translation)
+ - "∩": [T: "metszet"]                    	#  0x2229	(en: 'intersection', DeepL translation)
  - "∪": [T: "unió"]                             	#  0x222a	(en: 'union', DeepL translation)
  - "∫": [T: "integrált"]                        	#  0x222b	(en: 'integral', DeepL translation)
  - "∬": [T: "kettős integrál"]                  	#  0x222c	(en: 'double integral', DeepL translation)
@@ -805,13 +805,13 @@
      - T: "egyenlő szögű"                       	# 	(en: 'equiangular to', DeepL translation)
  - "≛": [T: "csillag egyenlő"]                  	#  0x225b	(en: 'star equals', DeepL translation)
  - "≜": [T: "delta egyenlő"]                    	#  0x225c	(en: 'delta equals', DeepL translation)
- - "≝": [T: "a következőképpen van definiálva"] 	#  0x225d	(en: 'is defined to be', DeepL translation)
+ - "≝": [T: "definíció szerint egyenlő"] 	#  0x225d	(en: 'is defined to be', DeepL translation)
  - "≞":                                         	#  0x225e
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "a(z)"]                        	# 	(en: 'is', DeepL translation)
      - T: "mért"                                	# 	(en: 'measured by', DeepL translation)
- - "≟": [T: "ismeretlen kapcsolatban áll"]      	#  0x225f	(en: 'has an unknown relationship with', DeepL translation)
+ - "≟": [T: "kérdőjelesen egyenlő"]      	#  0x225f	(en: 'has an unknown relationship with', DeepL translation)
  - "≢":                                         	#  0x2262
      - test: 
          if: "$Verbosity!='Terse'"
@@ -941,8 +941,8 @@
  - "⊐": [T: "négyzet eredetije"]                  	#  0x2290	(en: 'square original of', DeepL translation)
  - "⊑": [T: "négyzet képe vagy egyenlő ezzel:"]  	#  0x2291	(en: 'square image of or equal to', DeepL translation)
  - "⊒": [T: "négyzet eredetije vagy egyenlő ezzel:"]     	#  0x2292	(en: 'square original of or equal to', DeepL translation)
- - "⊓": [T: "négyzet alakú sapka"]                	#  0x2293	(en: 'square cap', DeepL translation)
- - "⊔": [T: "négyzet alakú csésze"]                 	#  0x2294	(en: 'square cup', DeepL translation)
+ - "⊓": [T: "négyzetes metszet"]                	#  0x2293	(en: 'square cap', DeepL translation)
+ - "⊔": [T: "négyzetes unió"]                 	#  0x2294	(en: 'square cup', DeepL translation)
  - "⊕": [T: "bekarikázott plusz"]                  	#  0x2295	(en: 'circled plus', DeepL translation)
  - "⊖": [T: "bekarikázott mínusz"]              	#  0x2296	(en: 'circled minus', DeepL translation)
  - "⊗": [T: "bekarikázott szorzás"]                	#  0x2297	(en: 'circled times', DeepL translation)
@@ -957,9 +957,9 @@
  - "⊠": [T: "szorzásjel négyzetben"]                    	#  0x22a0	(en: 'squared times', DeepL translation)
  - "⊡": [T: "négyzetes pont operátor"]           	#  0x22a1	(en: 'squared dot operator', DeepL translation)
  - "⊢": [T: "bizonyítja"]                       	#  0x22a2	(en: 'proves', DeepL translation)
- - "⊣": [T: "nem enged"]                        	#  0x22a3	(en: 'does not yield', DeepL translation)
+ - "⊣": [T: "rajzszeg balra"]                        	#  0x22a3	(en: 'does not yield', DeepL translation)
  - "⊤": [T: "felső"]                            	#  0x22a4	(en: 'top', DeepL translation)
- - "⊦": [T: "redukálódik"]                      	#  0x22a6	(en: 'reduces to', DeepL translation)
+ - "⊦": [T: "állítás"]                      	#  0x22a6	(en: 'reduces to', DeepL translation)
  - "⊧": [T: "modellezi"]                         	#  0x22a7	(en: 'models', DeepL translation)
  - "⊨":                                         	#  0x22a8
      - test: 

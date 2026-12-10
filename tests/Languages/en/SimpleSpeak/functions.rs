@@ -415,3 +415,10 @@ fn parens_interval_closed_closed() -> Result<()> {
 
 }
 
+
+#[test]
+fn inverse_function() -> Result<()> {
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "SimpleSpeak", expr, "f inverse of x")?;
+    return Ok(());
+}
