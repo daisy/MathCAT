@@ -356,7 +356,7 @@
   # Note: ASCII "~" has been canonicalized to occur only in a diacritical position
   name: dashes
   tag: mo
-  match: "translate(., '-', '')=''"
+  match: "translate(., '-', '')='' and not(@mathvariant='bold')"   # a bold minus needs its typeform (20-1)
   replace:
   - x: "text()"
 
