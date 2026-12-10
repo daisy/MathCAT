@@ -61,8 +61,8 @@ enum Token {
         mathvariant: &'static str,
     },
     Op(String),
-    /// An operator in a typeform: the bold equals sign `⠸⠨⠅` (`<mo mathvariant="bold">=</mo>`). Where the parser looks at the
-    /// last token, it counts as `Op`.
+    /// An operator in a typeform: the bold equals sign `⠸⠨⠅` (`<mo mathvariant="bold">=</mo>`), bold plus `⠸⠬`, bold minus
+    /// `⠸⠤`, and bold arrows (`⠫⠸⠒⠒⠕`). Where the parser looks at the last token, it counts as `Op`.
     StyledOp {
         text: String,
         mathvariant: &'static str,
@@ -71,6 +71,10 @@ enum Token {
     Open(char),
     Close(char),
     VertBar,
+    /// Boldface left bracket `⠸⠈⠷` or left bar `⠸⠳` (`|`) / `⠸⠳⠸⠳` (`‖`).
+    BoldOpen(char),
+    /// Boldface right bracket `⠸⠈⠾` or right bar.
+    BoldClose(char),
     /// Superscript/subscript indicator (baseline-relative components).
     Level(Vec<ScriptDir>),
     /// Baseline / multipurpose `⠐` (parser decides which).
@@ -149,6 +153,7 @@ impl<'a> Lexer<'a> {
         crate::parser::nemeth_symbols::ensure_nemeth_symbols_loaded()?;
         while !self.rest.is_empty() {
             if self.try_space() ||
+                self.try_bold_sign() ||
                 self.try_structure() ||
                 self.try_typeform_before_number() ||
                 self.try_number() ||
@@ -260,6 +265,97 @@ impl<'a> Lexer<'a> {
         } else {
             false
         }
+    }
+
+    /// The signs that Nemeth lists in boldface (Rules 7.5, 19, 20, and 22): dots 456 before the sign, or for an arrow,
+    /// before its arrowheads and shaft. The bold equals sign shares its cells with a letter, so it is in `try_symbol`.
+    fn try_bold_sign(&mut self) -> bool {
+        for (cells, text) in [("⠸⠬", "+"), ("⠸⠤", "-")] {
+            if self.eat(cells) {
+                self.tokens.push(Token::StyledOp { text: text.to_string(), mathvariant: "bold" });
+                return true;
+            }
+        }
+        if self.eat("⠸⠈⠷") {
+            self.tokens.push(Token::BoldOpen('['));
+            return true;
+        }
+        if self.eat("⠸⠈⠾") {
+            self.tokens.push(if self.innermost_open_bold_fence() == Some('[') {
+                Token::BoldClose(']')
+            } else {
+                Token::StyledOp { text: "]".to_string(), mathvariant: "bold" }      // no bold left bracket to match
+            });
+            return true;
+        }
+        return self.try_bold_bar() || self.try_bold_arrow();
+    }
+
+    /// Boldface bars: `⠸⠳` and the double bar `⠸⠳⠸⠳` (the norm, Example 19-25). `⠸⠳` is also ∎, which it is when
+    /// it can't be one of a pair and nothing is attached to it.
+    fn try_bold_bar(&mut self) -> bool {
+        const BAR: &str = "⠸⠳";
+        let Some(after) = self.rest.strip_prefix(BAR) else {
+            return false;
+        };
+        let innermost_open = self.innermost_open_bold_fence();
+        if let Some(after_double) = after.strip_prefix(BAR) && innermost_open != Some('|') {
+            self.rest = after_double;
+            self.tokens.push(if innermost_open == Some('‖') { Token::BoldClose('‖') } else { Token::BoldOpen('‖') });
+            return true;
+        }
+        let token = if innermost_open == Some('|') {
+            Token::BoldClose('|')
+        } else if after.contains(BAR) {
+            Token::BoldOpen('|')
+        } else if after.starts_with(['⠘', '⠰']) {
+            // "evaluated at", e.g., f(x)| with a subscript
+            Token::StyledOp { text: "|".to_string(), mathvariant: "bold" }
+        } else {
+            return false;
+        };
+        self.rest = after;
+        self.tokens.push(token);
+        return true;
+    }
+
+    /// The innermost boldface fence that is still open.
+    fn innermost_open_bold_fence(&self) -> Option<char> {
+        let mut open = Vec::new();
+        for token in &self.tokens {
+            match token {
+                Token::BoldOpen(ch) => open.push(*ch),
+                Token::BoldClose(_) => { open.pop(); },
+                _ => (),
+            }
+        }
+        return open.pop();
+    }
+
+    /// A boldface arrow: the shape indicator `⠫`, the direction, `⠸`, and then the rest of the arrow (Rule 22.3), e.g.,
+    /// `⠫⠸⠒⠒⠕` is a bold →. The symbol table has only ⇨ and a few others for these cells, so look up the regular arrow.
+    /// A shape that isn't an arrow (`⠫⠸⠲` is ■) is left for the symbol table.
+    fn try_bold_arrow(&mut self) -> bool {
+        let Some(after_shape) = self.rest.strip_prefix('⠫') else {
+            return false;
+        };
+        let after_direction = after_shape.trim_start_matches(['⠣', '⠩', '⠘', '⠰']);
+        let direction = &after_shape[..after_shape.len() - after_direction.len()];
+        let Some(arrow) = after_direction.strip_prefix('⠸') else {
+            return false;
+        };
+        // a second arrow (`⠫⠸⠒⠒⠕⠫⠪⠒⠒`) has its own typeform, so stop before it
+        let arrow = arrow.split('⠫').next().unwrap_or_default();
+        let regular = format!("⠫{direction}{arrow}");
+        let Some((braille, print)) = crate::parser::nemeth_symbols::match_nemeth_symbol(&regular) else {
+            return false;
+        };
+        if !print.chars().all(is_arrow) {
+            return false;
+        }
+        self.rest = &self.rest[braille.len() + "⠸".len()..];
+        self.tokens.push(Token::StyledOp { text: print, mathvariant: "bold" });
+        return true;
     }
 
     fn try_structure(&mut self) -> bool {
@@ -561,6 +657,7 @@ impl<'a> Lexer<'a> {
                     | Token::Op(_)
                     | Token::StyledOp { .. }
                     | Token::VertBar
+                    | Token::BoldClose(_)
             )
         )
     }
@@ -618,12 +715,12 @@ impl<'a> Lexer<'a> {
             return false;
         }
         match self.tokens.last() {
-            None | Some(Token::Space) | Some(Token::Open(_))
+            None | Some(Token::Space) | Some(Token::Open(_)) | Some(Token::BoldOpen(_))
             | Some(Token::FracOpen(_)) | Some(Token::FracLine { .. }) | Some(Token::Baseline) => {
                 true
             }
             Some(Token::Op(s)) if !is_prime_op(s) => true,
-            Some(Token::StyledOp { .. }) => true,
+            Some(Token::StyledOp { text, .. }) => !matches!(text.as_str(), "|" | "]"),
             _ => false,
         }
     }
@@ -765,7 +862,7 @@ impl<'a> Lexer<'a> {
             | Some(Token::Above) | Some(Token::Below) => true,
             // `⠳⠆⠤⠖⠳` (|2−6|), `⠳⠭⠳⠆` (|x|2), `⠐⠮⠩⠴⠣⠂⠻⠒⠭` (∫₀¹3x): no numeric indicator
             // after a vertical bar or the termination indicator.
-            Some(Token::VertBar) | Some(Token::ModEnd) => true,
+            Some(Token::VertBar) | Some(Token::ModEnd) | Some(Token::BoldOpen(_)) => true,
             Some(Token::Op(s)) if !is_prime_op(s) => true,
             Some(Token::StyledOp { .. }) => true,
             Some(Token::Baseline) => true,
@@ -1067,6 +1164,11 @@ fn is_prime_op(s: &str) -> bool {
 
 fn is_quote_char(s: &str) -> bool {
     matches!(s, "“" | "”" | "\"")
+}
+
+/// True for a character in one of the Unicode arrow blocks.
+fn is_arrow(ch: char) -> bool {
+    return matches!(ch, '←'..='⇿' | '⟰'..='⟿' | '⤀'..='⥿' | '⬀'..='⯿');
 }
 
 /// True for a comparison sign (`NemethComparisonOperators` in `Rules/Braille/definitions.yaml`), plain or bold.
@@ -1378,6 +1480,7 @@ fn is_stop_token(t: Option<&Token>) -> bool {
                 | Token::FracClose(_)
                 | Token::SqrtClose
                 | Token::Close(_)
+                | Token::BoldClose(_)
                 | Token::TableRowSep
                 | Token::EnlargedFence(_)
         )
@@ -1401,7 +1504,7 @@ fn parse_scripted(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
             matches!(
                 t,
                 Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
-                    Token::Open(_) | Token::SqrtOpen
+                    Token::Open(_) | Token::BoldOpen(_) | Token::SqrtOpen
             )
         }) {
             break;
@@ -1566,6 +1669,7 @@ fn parse_script_content(input: Toks<'_>) -> (Toks<'_>, Expr) {
             | Some(Token::FracClose(_))
             | Some(Token::SqrtClose)
             | Some(Token::Close(_))
+            | Some(Token::BoldClose(_))
             | Some(Token::ModEnd)
             | Some(Token::Above)
             | Some(Token::Below)
@@ -1751,6 +1855,7 @@ fn parse_atom(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
         Some(Token::BrailleText(s)) => Ok((&input[1..], Expr::Text(s.clone()))),
         Some(Token::Open(c)) => parse_fenced(input, *c),
         Some(Token::VertBar) => parse_vertbar(input),
+        Some(Token::BoldOpen(c)) => parse_bold_fenced(input, *c),
         Some(Token::FracOpen(_)) => parse_fraction(input),
         Some(Token::RadicalIndex) => parse_root(input),
         Some(Token::SqrtOpen) => parse_sqrt(input),
@@ -1878,6 +1983,21 @@ fn parse_fenced(input: Toks<'_>, open: char) -> Result<(Toks<'_>, Expr)> {
             body: Box::new(body),
         },
     ))
+}
+
+/// Boldface brackets or bars. It is a `Group` so that scripts are on all of it.
+fn parse_bold_fenced(input: Toks<'_>, open: char) -> Result<(Toks<'_>, Expr)> {
+    let bold = |ch: char| Expr::StyledOperator { text: ch.to_string(), mathvariant: "bold".to_string() };
+    let (mut input, body) = parse_expr(&input[1..])?;
+    let mut parts = vec![bold(open)];
+    if !body.is_empty_row() {
+        parts.push(body);
+    }
+    if let Some(Token::BoldClose(close)) = input.first() {
+        parts.push(bold(*close));
+        input = &input[1..];
+    }
+    return Ok((input, Expr::Group(Box::new(Expr::row(parts)))));
 }
 
 fn parse_vertbar(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
@@ -2151,6 +2271,28 @@ mod tests {
                 "{braille:?} has no blank on each side, so it is a letter\ngot: {mml}"
             );
         }
+    }
+
+    #[test]
+    fn bold_bar_or_end_of_proof() {
+        // ⠸⠳ is a boldface bar when there is a pair or a script is attached to it, and otherwise ∎.
+        assert_nemeth("⠸⠳⠭⠸⠳⠘⠆", &["<msup><mrow><mo mathvariant=\"bold\">|</mo><mi>x</mi><mo mathvariant=\"bold\">|</mo></mrow>"]);
+        assert_nemeth("⠋⠷⠭⠾⠸⠳⠰⠁", &["<msub><mo mathvariant=\"bold\">|</mo><mi>a</mi></msub>"]);
+        assert_nemeth("⠭⠸⠳", &["<mo>&#x220E;</mo>"]);
+    }
+
+    #[test]
+    fn unmatched_bold_bracket() {
+        // Nothing is lost when a boldface bracket has no match, as while typing or in a half-open interval.
+        assert_nemeth("⠸⠈⠷⠭⠬⠂", &["<mo mathvariant=\"bold\">[</mo>", "<mi>x</mi>", "<mn>1</mn>"]);
+        assert_nemeth("⠭⠸⠈⠾⠬⠂", &["<mi>x</mi>", "<mo mathvariant=\"bold\">]</mo>", "<mn>1</mn>"]);
+    }
+
+    #[test]
+    fn bold_shape_is_not_an_arrow() {
+        // ⠫⠸ also starts filled-in shapes: ⠫⠸⠲ is ■ and ⠫⠸⠞ is ▲.
+        assert_nemeth("⠫⠸⠲", &["&#x25A0;"]);
+        assert_nemeth("⠫⠸⠞", &["&#x25B2;"]);
     }
 
     #[test]

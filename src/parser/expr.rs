@@ -135,7 +135,7 @@ fn space_is_auto_added_by_mo_rule(parts: &[Expr], space_idx: usize) -> bool {
         Some(Expr::StyledOperator { text, .. }) => operator_gets_auto_spaces(text),
         Some(Expr::Under(base, _) | Expr::Over(base, _) | Expr::UnderOver(base, _, _)) => {
             match base.as_ref() {
-                Expr::Operator(op) => operator_gets_auto_spaces(op),
+                Expr::Operator(op) | Expr::StyledOperator { text: op, .. } => operator_gets_auto_spaces(op),
                 _ => false,
             }
         }
