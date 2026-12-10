@@ -70,7 +70,7 @@ enum Token {
     Space,
     Open(char),
     Close(char),
-    /// Vertical bar `⠳` as the lexer reads it. `resolve_bars` replaces it before parsing.
+    /// Vertical bar `⠳` as the lexer reads it. `resolve_context` replaces it before parsing.
     VertBar,
     /// Left vertical bar `|`, or `‖` for two that belong together.
     BarOpen(char),
@@ -1281,7 +1281,7 @@ fn tokenize(input: &str) -> Result<Vec<Token>> {
 }
 
 pub(super) fn braille_to_expr(braille: &str) -> Result<Expr> {
-    let tokens = resolve_bars(tokenize(braille)?);
+    let tokens = resolve_context(tokenize(braille)?);
     parse_tokens(&tokens)
 }
 
@@ -1302,15 +1302,16 @@ struct OpenBar {
     level: Vec<ScriptDir>,
 }
 
-/// Bars pair only inside the same fence, radical, or fraction part.
-struct BarFrame {
-    kind: BarFrameKind,
+/// A fence, radical, or fraction. Bars pair only inside the same one (and the same part of a fraction).
+struct Frame {
+    kind: FrameKind,
+    /// Script level at the opener. What is inside is parsed by itself, so this is its baseline.
     level: Vec<ScriptDir>,
     bars: Vec<OpenBar>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BarFrameKind {
+enum FrameKind {
     Top,
     Fence,
     BoldFence,
@@ -1319,36 +1320,41 @@ enum BarFrameKind {
     Enlarged,
 }
 
-/// Decides for each vertical bar whether it is a left bar, a right bar, or an operator, so that the parser knows
-/// where `|x|` ends and puts a script after it on all of it (`⠳⠭⠳⠘⠆` is |x|²).
-struct BarResolver {
+/// Resolves the two things that depend on more than the next tokens, so that the parser doesn't have to:
+/// * Whether a vertical bar is a left bar, a right bar, or an operator. The parser then knows where `|x|` ends and puts
+///   a script after it on all of it (`⠳⠭⠳⠘⠆` is |x|²).
+/// * Level indicators inside a fence, fraction, or radical that is in a script (`relative_level`).
+struct ContextResolver {
     tokens: Vec<Token>,
     roles: Vec<Option<BarRole>>,
     /// Level indicators that only say that the script before a right bar is over (the `⠐` in `⠳⠭⠘⠆⠐⠳`).
     removed: Vec<bool>,
     pairs: Vec<(usize, usize)>,
-    frames: Vec<BarFrame>,
+    frames: Vec<Frame>,
+    /// Script level at the start of each token that was seen.
+    levels: Vec<Vec<ScriptDir>>,
     /// Script level at the current token, and the level before the last indicator.
     level: Vec<ScriptDir>,
     previous_level: Vec<ScriptDir>,
 }
 
-fn resolve_bars(tokens: Vec<Token>) -> Vec<Token> {
-    if !tokens.contains(&Token::VertBar) {
+fn resolve_context(tokens: Vec<Token>) -> Vec<Token> {
+    if !tokens.iter().any(|t| matches!(t, Token::VertBar | Token::Level(_))) {
         return tokens;
     }
-    return BarResolver::new(tokens).resolve();
+    return ContextResolver::new(tokens).resolve();
 }
 
-impl BarResolver {
+impl ContextResolver {
     fn new(tokens: Vec<Token>) -> Self {
         let n = tokens.len();
-        return BarResolver {
+        return ContextResolver {
             tokens,
             roles: vec![None; n],
             removed: vec![false; n],
             pairs: Vec::new(),
-            frames: vec![BarFrame { kind: BarFrameKind::Top, level: Vec::new(), bars: Vec::new() }],
+            levels: Vec::with_capacity(n),
+            frames: vec![Frame { kind: FrameKind::Top, level: Vec::new(), bars: Vec::new() }],
             level: Vec::new(),
             previous_level: Vec::new(),
         };
@@ -1356,6 +1362,7 @@ impl BarResolver {
 
     fn resolve(mut self) -> Vec<Token> {
         for i in 0..self.tokens.len() {
+            self.levels.push(self.level.clone());
             match &self.tokens[i] {
                 Token::VertBar => {
                     let role = self.bar_role(i);
@@ -1363,37 +1370,52 @@ impl BarResolver {
                 }
                 Token::Level(dirs) => {
                     let dirs = dirs.clone();
-                    self.tokens[i] = self.relative_to_open_bar(&dirs);
+                    let after_blank = i > 0 && self.tokens[i - 1] == Token::Space;
+                    if !after_blank && dirs == self.level && self.base_level() == dirs {
+                        // It starts a script, so the blank before the fence had ended the script with the function name
+                        // (`⠭⠘⠍⠁⠭⠀⠷⠽⠘⠆⠐⠾`, x to the max times (y²)).
+                        self.move_base_to_baseline();
+                    }
+                    self.tokens[i] = self.relative_level(&dirs);
+                    // After a blank, an indicator for the baseline of the content says that the next sign is there
+                    // (`⠭⠘⠷⠽⠘⠘⠆⠀⠘⠨⠅⠀⠵⠾`, x to the (y² = z)). The script ends before the blank.
+                    if after_blank && self.tokens[i] == Token::Baseline {
+                        self.tokens.swap(i - 1, i);
+                    }
                     self.previous_level = std::mem::replace(&mut self.level, dirs);
+                }
+                // The ⠐ of a modified expression does not end a script.
+                Token::Baseline if looks_like_modifier_start(&self.tokens[i..]) => {
+                    self.previous_level = self.level.clone();
                 }
                 Token::Baseline => {
                     self.previous_level = std::mem::take(&mut self.level);
                     self.drop_deeper_bars();
                 }
-                Token::Space => self.level.clear(),
-                Token::Open(_) => self.open_frame(BarFrameKind::Fence),
-                Token::BoldOpen(_) => self.open_frame(BarFrameKind::BoldFence),
-                Token::FracOpen(_) => self.open_frame(BarFrameKind::Fraction),
-                Token::SqrtOpen => self.open_frame(BarFrameKind::Radical),
-                Token::Close(_) => self.close_frame(BarFrameKind::Fence),
-                Token::BoldClose(_) => self.close_frame(BarFrameKind::BoldFence),
-                Token::FracClose(_) => self.close_frame(BarFrameKind::Fraction),
-                Token::SqrtClose => self.close_frame(BarFrameKind::Radical),
+                Token::Space => self.level = self.level_after_blank(i),
+                Token::Open(_) => self.open_frame(FrameKind::Fence),
+                Token::BoldOpen(_) => self.open_frame(FrameKind::BoldFence),
+                Token::FracOpen(_) => self.open_frame(FrameKind::Fraction),
+                Token::SqrtOpen => self.open_frame(FrameKind::Radical),
+                Token::Close(_) => self.close_frame(FrameKind::Fence),
+                Token::BoldClose(_) => self.close_frame(FrameKind::BoldFence),
+                Token::FracClose(_) => self.close_frame(FrameKind::Fraction),
+                Token::SqrtClose => self.close_frame(FrameKind::Radical),
                 Token::FracLine { .. } => {
                     self.level = self.frame().level.clone();
                     self.frame().bars.clear();
                 }
                 Token::TableRowSep => {
-                    self.level.clear();
+                    self.level = self.frame().level.clone();
                     self.frame().bars.clear();
                 }
                 Token::EnlargedFence(ch) => {
                     let is_close = matches!(ch, ')' | ']' | '}') ||
-                        (*ch == '|' && self.frame().kind == BarFrameKind::Enlarged);
+                        (*ch == '|' && self.frame().kind == FrameKind::Enlarged);
                     if is_close {
-                        self.close_frame(BarFrameKind::Enlarged);
+                        self.close_frame(FrameKind::Enlarged);
                     } else {
-                        self.open_frame(BarFrameKind::Enlarged);
+                        self.open_frame(FrameKind::Enlarged);
                     }
                 }
                 _ => {}
@@ -1403,15 +1425,15 @@ impl BarResolver {
         return self.into_tokens();
     }
 
-    fn frame(&mut self) -> &mut BarFrame {
+    fn frame(&mut self) -> &mut Frame {
         return self.frames.last_mut().expect("the top frame is never removed");
     }
 
-    fn open_frame(&mut self, kind: BarFrameKind) {
-        self.frames.push(BarFrame { kind, level: self.level.clone(), bars: Vec::new() });
+    fn open_frame(&mut self, kind: FrameKind) {
+        self.frames.push(Frame { kind, level: self.level.clone(), bars: Vec::new() });
     }
 
-    fn close_frame(&mut self, kind: BarFrameKind) {
+    fn close_frame(&mut self, kind: FrameKind) {
         if self.frame().kind != kind {
             // A stray closer. No bar pairs across it.
             self.frame().bars.clear();
@@ -1422,9 +1444,7 @@ impl BarResolver {
             for bar in frame.bars {
                 self.roles[bar.index] = Some(BarRole::Operator('|'));
             }
-            if matches!(kind, BarFrameKind::Fraction | BarFrameKind::Radical) {
-                self.level = frame.level;
-            }
+            self.level = frame.level;
         }
     }
 
@@ -1437,15 +1457,66 @@ impl BarResolver {
         }
     }
 
-    /// Level indicators count from the baseline of the whole expression, but what is between bars is parsed by itself.
-    /// In `⠭⠘⠳⠽⠘⠘⠆⠘⠳` (x to the |y²|), the 2 is a superscript of y, so `⠘⠘` becomes `⠘`.
-    fn relative_to_open_bar(&self, dirs: &[ScriptDir]) -> Token {
-        let base = self.frames.iter().rev().find_map(|frame| frame.bars.last()).map_or(&[][..], |bar| &bar.level);
-        return match dirs.strip_prefix(base) {
+    /// The script level of the innermost left bar, fence, fraction, or radical that is open.
+    fn base_level(&self) -> &[ScriptDir] {
+        let frame = self.frames.last().expect("the top frame is never removed");
+        return frame.bars.last().map_or(&frame.level, |bar| &bar.level);
+    }
+
+    /// Everything that is open at the current level is on the baseline instead.
+    fn move_base_to_baseline(&mut self) {
+        let level = std::mem::take(&mut self.level);
+        for frame in &mut self.frames {
+            if frame.level == level {
+                frame.level.clear();
+            }
+            for bar in &mut frame.bars {
+                if bar.level == level {
+                    bar.level.clear();
+                }
+            }
+        }
+    }
+
+    /// Level indicators count from the baseline of the whole expression, but what is inside a fence, fraction, or
+    /// radical is parsed by itself. In `⠭⠘⠷⠽⠘⠘⠆⠘⠾` (x to the (y²)), the 2 is a superscript of y, so `⠘⠘` becomes
+    /// `⠘`, and `⠘` is the baseline.
+    fn relative_level(&self, dirs: &[ScriptDir]) -> Token {
+        return match dirs.strip_prefix(self.base_level()) {
             Some([]) => Token::Baseline,
             Some(rest) => Token::Level(rest.to_vec()),
             None => Token::Level(dirs.to_vec()),
         };
+    }
+
+    /// A blank ends a script, except after a comparison sign and after a function name, which can have a script:
+    /// `⠑⠘⠎⠊⠝⠀⠷⠭⠘⠘⠆⠘⠾` is e to the sin (x²).
+    fn level_after_blank(&self, blank: usize) -> Vec<ScriptDir> {
+        if is_relation_token(blank.checked_sub(1).map(|j| &self.tokens[j])) {
+            return self.level.clone();
+        }
+        let mut end = blank;
+        loop {
+            let letters: Vec<char> = self.tokens[..end].iter().rev()
+                .map_while(|t| if let Token::Letter { ch, .. } = t { Some(*ch) } else { None })
+                .collect();
+            if is_function_name(&letters.iter().rev().collect::<String>()) {
+                return self.levels[end - 1].clone();
+            }
+            // Go back over a script on the name: `⠎⠊⠝⠘⠘⠆⠀` and `⠇⠕⠛⠆⠀`.
+            let script = self.tokens[..end].iter().rev()
+                .take_while(|t| match t {
+                    Token::Level(_) | Token::Number { .. } => true,
+                    Token::Op(s) => is_prime_op(s) || s == "-",
+                    _ => false,
+                })
+                .count();
+            let script = if script == 0 && letters.len() == 1 { 1 } else { script };
+            if script == 0 {
+                return self.base_level().to_vec();
+            }
+            end -= script;
+        }
     }
 
     fn bar_role(&mut self, i: usize) -> BarRole {
@@ -2778,6 +2849,36 @@ mod tests {
             "⠭⠘⠳⠽⠘⠘⠆⠘⠳",
             &["<msup><mi>x</mi><mrow><mo>|</mo><msup><mi>y</mi><mn>2</mn></msup><mo>|</mo></mrow></msup>"],
         );
+    }
+
+    /// Level indicators count from the baseline of the whole expression. Inside parentheses, a fraction, or a radical
+    /// in a script, a second-level script is on the item before it, and the first level is the baseline there.
+    #[test]
+    fn script_inside_fence_in_script() {
+        let y2 = "<msup><mi>y</mi><mn>2</mn></msup>";
+        assert_nemeth("⠭⠘⠷⠽⠘⠘⠆⠘⠾", &[&format!("<msup><mi>x</mi><mrow><mo>(</mo>{y2}<mo>)</mo></mrow></msup>")]);
+        assert_nemeth("⠭⠘⠷⠽⠘⠘⠆⠘⠬⠂⠾⠐⠬⠂", &[&format!("<mrow>{y2}<mo>+</mo><mn>1</mn></mrow><mo>)</mo></mrow></msup><mo>+</mo>")]);
+        assert_nemeth("⠭⠰⠷⠽⠰⠰⠝⠰⠾", &["<mo>(</mo><msub><mi>y</mi><mi>n</mi></msub><mo>)</mo>"]);
+        assert_nemeth("⠭⠘⠷⠽⠘⠰⠂⠘⠾", &["<mo>(</mo><msub><mi>y</mi><mn>1</mn></msub><mo>)</mo>"]);
+        assert_nemeth("⠭⠘⠷⠽⠘⠘⠆⠘⠾⠘⠘⠆", &[&format!("<msup><mrow><mo>(</mo>{y2}<mo>)</mo></mrow><mn>2</mn></msup>")]);
+        assert_nemeth(
+            "⠑⠘⠤⠹⠷⠭⠤⠍⠾⠘⠘⠆⠘⠌⠆⠎⠘⠘⠆⠘⠼",
+            &["<mo>)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow></mfrac>"],
+        );
+        assert_nemeth("⠭⠘⠜⠽⠘⠘⠆⠘⠻", &[&format!("<msqrt>{y2}</msqrt>")]);
+    }
+
+    /// The same two and three levels deep, and after a blank.
+    #[test]
+    fn script_inside_fence_in_deeper_script() {
+        let z2 = "<msup><mi>z</mi><mn>2</mn></msup>";
+        assert_nemeth("⠭⠘⠷⠽⠘⠘⠷⠵⠘⠘⠘⠆⠘⠘⠾⠘⠾", &[&format!("<msup><mi>y</mi><mrow><mo>(</mo>{z2}<mo>)</mo></mrow></msup>")]);
+        assert_nemeth("⠭⠘⠷⠽⠘⠘⠆⠀⠘⠨⠅⠀⠵⠾", &["<msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mi>z</mi>"]);
+        assert_nemeth("⠭⠘⠷⠽⠀⠘⠨⠅⠀⠷⠵⠘⠘⠆⠘⠾⠾", &[&format!("<mi>y</mi><mo>=</mo><mrow><mo>(</mo>{z2}<mo>)</mo></mrow>")]);
+        assert_nemeth("⠭⠘⠷⠽⠘⠘⠵⠘⠘⠘⠆⠘⠾", &[&format!("<mo>(</mo><msup><mi>y</mi>{z2}</msup><mo>)</mo>")]);
+        // After a function name, only the indicators inside the parentheses say whether the script goes on.
+        assert_nemeth("⠑⠘⠎⠊⠝⠀⠷⠵⠘⠘⠆⠘⠾", &[&format!("<mo>(</mo>{z2}<mo>)</mo>")]);
+        assert_nemeth("⠭⠘⠍⠁⠭⠀⠷⠵⠘⠆⠐⠾", &[&format!("<mo>(</mo>{z2}<mo>)</mo>")]);
     }
 
     /// One bar with a script is "evaluated at" (Rule 19.5). The script is on the bar.

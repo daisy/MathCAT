@@ -828,8 +828,8 @@ fn product_77_4_24() -> Result<()> {
 
 #[test]
 fn integral_77_4_26() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><msubsup><mo>&#x222B;</mo><mn>0</mn><msqrt><mrow><mn>1</mn><mo>-</mo><msup><mi>x</mi><msup><msup><mtext>&#xFFFD;</mtext><mn>2</mn></msup><mrow></mrow></msup></msup></mrow></msqrt></msubsup><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mi>dx</mi></mrow></math>";
+    // The braille does not separate the d and the x, so they are one identifier.
+    let expr = "<math><msubsup><mo>&#x222B;</mo><mn>0</mn><msqrt><mn>1</mn><mo>-</mo><msup><mi>x</mi><mn>2</mn></msup></msqrt></msubsup><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mi>dx</mi></math>";
     test_from_braille("Nemeth", expr, "⠮⠰⠴⠘⠜⠂⠤⠭⠘⠘⠆⠘⠻⠐⠋⠷⠭⠾⠙⠭")?;
     Ok(())
 }
@@ -996,8 +996,7 @@ fn baseline_80_a_1() -> Result<()> {
 
 #[test]
 fn superscript_80_a_2() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><msup><mi>e</mi><msqrt><msup><mi>x</mi><msup><msup><msup><msup><mtext>&#xFFFD;</mtext><mn>2</mn></msup><mrow><mo>+</mo><mi>y</mi></mrow></msup><mn>2</mn></msup><mrow></mrow></msup></msup></msqrt></msup></math>";
+    let expr = "<math><msup><mi>e</mi><msqrt><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></msqrt></msup></math>";
     test_from_braille("Nemeth", expr, "⠑⠘⠜⠭⠘⠘⠆⠘⠬⠽⠘⠘⠆⠘⠻")?;
     Ok(())
 }
