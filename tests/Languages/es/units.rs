@@ -590,7 +590,7 @@ fn units_with_exact_millions() -> Result<()> {
     let cases = [
         ("<math><mn>1000000</mn><mi intent=\":unit\">m</mi></math>", "1000000 de metros"),
         ("<math><mn>2 000 000</mn><mspace width=\"0.167em\"></mspace><mi mathvariant=\"normal\">km</mi></math>", "2000000 de kilómetros"),
-        ("<math><mn>1000000</mn><msup><mi intent=\":unit\">m</mi><mn>2</mn></msup></math>", "1000000 de metros al cuadrado"),
+        ("<math><mn>1000000</mn><msup><mi intent=\":unit\">m</mi><mn>2</mn></msup></math>", "1000000 de metros cuadrados"),
         ("<math><mn>1000000</mn><mrow><mi mathvariant=\"normal\">m</mi><mo>/</mo><mi mathvariant=\"normal\">s</mi></mrow></math>", "1000000 de metros por segundo"),
         ("<math><mn>1500000</mn><mi intent=\":unit\">m</mi></math>", "1500000 metros"),
         ("<math><mn>1000000,5</mn><mi intent=\":unit\">m</mi></math>", "1000000,5 metros"),
@@ -658,9 +658,9 @@ fn unit_negative_power() -> Result<()> {
         ("<math><mn>1</mn><mi mathvariant=\"normal\">m</mi><msup><mi mathvariant=\"normal\">s</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>",
             "un metro por segundo"),
         ("<math><mn>9,8</mn><mi mathvariant=\"normal\">m</mi><msup><mi mathvariant=\"normal\">s</mi><mrow><mo>-</mo><mn>2</mn></mrow></msup></math>",
-            "9,8 metros por segundo al cuadrado"),
+            "9,8 metros por segundo cuadrado"),
         ("<math><mn>3</mn><mi mathvariant=\"normal\">kg</mi><msup><mi mathvariant=\"normal\">m</mi><mrow><mo>-</mo><mn>3</mn></mrow></msup></math>",
-            "3 kilogramos por metro al cubo"),
+            "3 kilogramos por metro cúbico"),
         ("<math><mn>5</mn><mi mathvariant=\"normal\">W</mi><msup><mi mathvariant=\"normal\">m</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><msup><mi mathvariant=\"normal\">K</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>",
             "5 vatios por metro kelvin"),
         // sin unidad delante, se lee el exponente
@@ -763,12 +763,34 @@ fn unit_without_number_and_compound_units() -> Result<()> {
         (format!("<math>{kg}<mo>⋅</mo>{m}<mo>/</mo>{s}</math>"), "kilogramo metro por segundo"),
         (format!("<math><mi>x</mi><mo>\u{2062}</mo>{m}</math>"), "x metros"),
         (format!("<math><mn>5</mn><mo>\u{2062}</mo>{kg}<mo>⋅</mo>{m}<mo>/</mo>{s}</math>"), "5, kilogramos metro por segundo"),
-        (format!("<math><mn>23</mn><mo>\u{2062}</mo>{m}<mo intent=\"_por\">\u{2063}</mo><msup>{s}<mn>2</mn></msup></math>"), "23 metros, por segundo al cuadrado"),
+        (format!("<math><mn>23</mn><mo>\u{2062}</mo>{m}<mo intent=\"_por\">\u{2063}</mo><msup>{s}<mn>2</mn></msup></math>"), "23 metros, por segundo cuadrado"),
         (format!("<math><mfrac><mn>3</mn><mn>10</mn></mfrac><mo>\u{2062}</mo>{farad}</math>"), "3 décimos faradios"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", &expr, speech)?;
         test("es", "SimpleSpeak", &expr, speech)?;
     }
+    return Ok(());
+}
+
+#[test]
+fn unit_squared_and_cubed() -> Result<()> {
+    // nombres del SI: metro cuadrado, metro cúbico, metro por segundo cuadrado; concuerda en género y número
+    let cases = [
+        (r#"<math><mn>25</mn><mo>&#x2062;</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "25 metros cuadrados"),
+        (r#"<math><mn>1</mn><mo>&#x2062;</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "un metro cuadrado"),
+        (r#"<math><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "metro cuadrado"),
+        (r#"<math><mn>8</mn><mo>&#x2062;</mo><msup><mi intent=":unit">cm</mi><mn>3</mn></msup></math>"#, "8 centímetros cúbicos"),
+        (r#"<math><mn>1</mn><mo>&#x2062;</mo><msup><mi intent=":unit">mi</mi><mn>2</mn></msup></math>"#, "una milla cuadrada"),
+        (r#"<math><mn>3</mn><mo>&#x2062;</mo><msup><mi intent=":unit">mi</mi><mn>2</mn></msup></math>"#, "3 millas cuadradas"),
+        (r#"<math><mn>2</mn><mo>&#x2062;</mo><msup><mi intent=":unit">in</mi><mn>3</mn></msup></math>"#, "2 pulgadas cúbicas"),
+        (r#"<math><mn>5</mn><mo>&#x2062;</mo><mi intent=":unit">kg</mi><mo>⋅</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "5, kilogramos metro cuadrado"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+        test("es", "SimpleSpeak", expr, speech)?;
+    }
+    // exponente 4 o más: potencia genérica
+    test("es", "ClearSpeak", r#"<math><mn>5</mn><mo>&#x2062;</mo><msup><mi intent=":unit">m</mi><mn>4</mn></msup></math>"#, "5 metros a la cuarta potencia")?;
     return Ok(());
 }
