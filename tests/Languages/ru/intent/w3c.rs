@@ -1,6 +1,60 @@
 use crate::common::*;
 use anyhow::Result;
 
+// ClearSpeak uses the classroom fractional form; SimpleSpeak keeps a concise decimal reading.
+fn test_repeating_decimal(mathml: &str, clear: &str, simple: &str) -> Result<()> {
+    for (style, expected) in [("ClearSpeak", clear), ("SimpleSpeak", simple)] {
+        for verbosity in ["Terse", "Medium", "Verbose"] {
+            test_prefs("ru", style,
+                vec![("Verbosity", verbosity), ("IntentErrorRecovery", "Error"),
+                     ("DecimalSeparators", ".,"), ("BlockSeparators", " ")], mathml, expected)?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn w3c_repeating_decimal_feminine_prefix() -> Result<()> {
+    // Both the whole number and the fractional numerator must agree with their feminine nouns.
+    test_repeating_decimal("<math><mrow intent='repeating-decimal($p,45)'><mn arg='p'>21.01</mn></mrow></math>",
+        "двадцать одна целая одна сотая и сорок пять в периоде",
+        "двадцать один запятая ноль один, сорок пять в периоде")?;
+    return test_repeating_decimal("<math><mrow intent='repeating-decimal($p,45)'><mn arg='p'>22.02</mn></mrow></math>",
+        "двадцать две целых две сотых и сорок пять в периоде",
+        "двадцать два запятая ноль два, сорок пять в периоде");
+}
+
+#[test]
+fn w3c_repeating_decimal_comma_prefix() -> Result<()> {
+    // A decimal comma and a decimal point denote the same prefix; zero thousandths keeps three places.
+    return test_repeating_decimal("<math><mn>0,000</mn><mover intent='repeating-decimal($r)'><mn arg='r'>03</mn><mo>¯</mo></mover></math>",
+        "ноль целых ноль тысячных и ноль три в периоде",
+        "ноль запятая ноль ноль ноль, ноль три в периоде");
+}
+
+#[test]
+fn w3c_repeating_decimal_negative_prefix() -> Result<()> {
+    // The sign belongs to the complete decimal, and a numerator of two takes the feminine form.
+    return test_repeating_decimal("<math><mrow intent='repeating-decimal($p,6)'><mn arg='p'>-1.02</mn></mrow></math>",
+        "минус одна целая две сотых и шесть в периоде",
+        "минус один запятая ноль два, шесть в периоде");
+}
+
+#[test]
+fn w3c_repeating_decimal_long_period() -> Result<()> {
+    // A multi-group period is a cardinal number, with feminine agreement in its thousands group.
+    return test_w3c_speech("<math><mrow intent='repeating-decimal(142857)'/></math>",
+        "сто сорок две тысячи восемьсот пятьдесят семь в периоде");
+}
+
+#[test]
+fn w3c_repeating_decimal_zero_period() -> Result<()> {
+    // A zero period remains an explicit repeating digit, including the length of an all-zero block.
+    test_w3c_speech("<math><mrow intent='repeating-decimal(0)'/></math>", "ноль в периоде")?;
+    return test_w3c_speech("<math><mrow intent='repeating-decimal($r)'><mn arg='r'>000</mn></mrow></math>",
+        "ноль ноль ноль в периоде");
+}
+
 // Check this language's W3C speech in both styles and at every verbosity.
 fn test_w3c_speech(mathml: &str, expected: &str) -> Result<()> {
     for style in ["ClearSpeak", "SimpleSpeak"] {
@@ -14,41 +68,37 @@ fn test_w3c_speech(mathml: &str, expected: &str) -> Result<()> {
 #[test]
 fn w3c_repeating_decimal_one_argument() -> Result<()> {
     // W3C supplies the period alone; a missing second child must never cause an XPath error.
-    test_w3c_speech("<math><mover intent='repeating-decimal($repeat)'><mn arg='repeat'>45</mn><mo>_</mo></mover></math>", "период 4 5")?;
-    return test_w3c_speech("<math><mrow intent='repeating-decimal(45)'/></math>", "период 4 5");
+    test_w3c_speech("<math><mover intent='repeating-decimal($repeat)'><mn arg='repeat'>45</mn><mo>_</mo></mover></math>", "сорок пять в периоде")?;
+    return test_w3c_speech("<math><mrow intent='repeating-decimal(45)'/></math>", "сорок пять в периоде");
 }
 
 #[test]
 fn w3c_repeating_decimal_leading_zeroes() -> Result<()> {
     // A period is a digit sequence: 003 must retain both leading zeroes rather than become 3.
-    return test_w3c_speech("<math><mover intent='repeating-decimal:function($repeat)'><mn arg='repeat'>003</mn><mo>¯</mo></mover></math>", "период 0 0 3");
+    return test_w3c_speech("<math><mover intent='repeating-decimal:function($repeat)'><mn arg='repeat'>003</mn><mo>¯</mo></mover></math>", "ноль ноль три в периоде");
 }
 
 #[test]
 fn w3c_repeating_decimal_legacy_arguments() -> Result<()> {
     // Keep the existing prefix/period extension used by automatic inference.
-    test_w3c_speech("<math><mrow intent='repeating-decimal($prefix,$repeat)'><mn arg='prefix'>12</mn><mn arg='repeat'>003</mn></mrow></math>", "12 с повторяющимися цифрами 0 0 3")?;
-    return test_w3c_speech("<math><mn>12</mn><mover><mn>45</mn><mo>¯</mo></mover></math>", "12 с повторяющимися цифрами 4 5");
+    test_repeating_decimal("<math><mrow intent='repeating-decimal($prefix,$repeat)'><mn arg='prefix'>12</mn><mn arg='repeat'>003</mn></mrow></math>",
+        "двенадцать целых и ноль ноль три в периоде", "двенадцать запятая ноль ноль три в периоде")?;
+    return test_repeating_decimal("<math><mn>12</mn><mover><mn>45</mn><mo>¯</mo></mover></math>",
+        "двенадцать целых и сорок пять в периоде", "двенадцать запятая сорок пять в периоде");
 }
 
 #[test]
 fn w3c_repeating_decimal_complete_w3c_example() -> Result<()> {
     // The W3C surrounding decimal must retain its prefix as well as both period digits.
     let mathml="<math><mn>0.0</mn><mover intent='repeating-decimal($repeat)'><mn arg='repeat'>45</mn><mo>_</mo></mover></math>";
-    // NEEDS HUMAN VERIFICATION: golden changed from "0.0 с повторяющимися цифрами 4 5" to match current output "0.0 период 4 5".
-    let (language,expected) = ("ru","0.0 период 4 5");
-    for style in ["ClearSpeak","SimpleSpeak"] {
-        for verbosity in ["Terse","Medium","Verbose"] {
-            test_prefs(language,style,vec![("Verbosity",verbosity),("IntentErrorRecovery","Error"),("DecimalSeparators","."),("BlockSeparators",", ")],mathml,expected)?;
-        }
-    }
-    return Ok(());
+    return test_repeating_decimal(mathml, "ноль целых ноль десятых и сорок пять в периоде",
+        "ноль запятая ноль, сорок пять в периоде");
 }
 
 #[test]
 fn w3c_repeating_decimal_semantic_navigation() -> Result<()> {
     // Semantic reading must use the same one-argument rule when revisiting the current expression.
-    let (language,expected) = ("ru","период 4 5");
+    let (language,expected) = ("ru","сорок пять в периоде");
     for style in ["ClearSpeak","SimpleSpeak"] {
         init_nav(language,"<math><mrow intent='repeating-decimal(45)'/></math>")?;
         set_preference("SpeechStyle",style)?;
