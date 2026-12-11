@@ -355,3 +355,19 @@ fn bold_vertical_arrow_22_1() -> Result<()> {
     test_braille("Nemeth", expr, "⠁⠀⠫⠣⠸⠪⠒⠒⠕⠀⠃")?;
     return Ok(());
 }
+
+#[test]
+fn undefined_bmp_char_is_four_hex_digits() -> Result<()> {
+    // ≒ (U+2252) has no Nemeth braille. MathCAT spells it as \x2252: digits are lower cells after ⠐, with no numeric indicator.
+    let expr = "<math><mi>x</mi><mo>≒</mo><mi>y</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠀⠸⠡⠭⠐⠆⠆⠢⠆⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn undefined_astral_char_is_six_hex_digits() -> Result<()> {
+    // 😀 (U+1F600) is above U+FFFF, so it is \y01f600: six hex digits. The letter f comes between two runs of digits.
+    let expr = "<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠸⠡⠽⠐⠴⠂⠋⠐⠖⠴⠴⠽")?;
+    return Ok(());
+}

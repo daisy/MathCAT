@@ -2334,3 +2334,54 @@ fn row_matrix_number_not_first_3_3_3() -> Result<()> {
     test_braille("Nemeth", expr, "⠈⠷⠭⠬⠒⠀⠼⠲⠈⠾")?;
     return Ok(());
 }
+
+#[test]
+fn cancellation_12_3() -> Result<()> {
+    // Example 12-3, linear form: what is canceled is between ⠪ and ⠻.
+    let expr = "<math><mfrac><menclose notation='updiagonalstrike'><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>)</mo></mrow></menclose><mrow><menclose notation='updiagonalstrike'><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>)</mo></mrow></menclose><mrow><mo>(</mo><mrow><mi>y</mi><mo>+</mo><mi>z</mi></mrow><mo>)</mo></mrow></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mi>y</mi><mo>+</mo><mi>z</mi></mrow></mfrac></math>";
+    test_braille("Nemeth", expr, "⠹⠪⠷⠭⠬⠽⠾⠻⠌⠪⠷⠭⠬⠽⠾⠻⠷⠽⠬⠵⠾⠼⠀⠨⠅⠀⠹⠂⠌⠽⠬⠵⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn cancellation_12_5() -> Result<()> {
+    // Example 12-5, linear form: letters that are canceled one at a time each have their own indicators.
+    let expr = "<math><mfrac><mrow><menclose notation='updiagonalstrike'><mi>x</mi></menclose><menclose notation='updiagonalstrike'><mi>y</mi></menclose></mrow><mrow><menclose notation='updiagonalstrike'><mi>x</mi></menclose><menclose notation='updiagonalstrike'><mi>y</mi></menclose><mi>z</mi></mrow></mfrac></math>";
+    test_braille("Nemeth", expr, "⠹⠪⠭⠻⠪⠽⠻⠌⠪⠭⠻⠪⠽⠻⠵⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn cancellation_14_100() -> Result<()> {
+    // Example 14-100: the cancellation indicators are both on the baseline, so ⠐ comes before each of them.
+    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><menclose notation='updiagonalstrike'><msup><mi>y</mi><mn>2</mn></msup></menclose></math>";
+    test_braille("Nemeth", expr, "⠭⠘⠆⠐⠪⠽⠘⠆⠐⠻")?;
+    return Ok(());
+}
+
+/// A unit has a blank after it before a sign of operation (Rule 10.6.1).
+#[test]
+fn unit_before_minus_10_46() -> Result<()> {
+    // Example 10-46: the blank between "yds" and the minus is only braille spacing.
+    let expr = "<math><mn>6</mn><mo>&#xA0;</mo><mi>yds</mi><mo>-</mo><mn>2</mn><mo>&#xA0;</mo><mi>ft</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠖⠀⠽⠙⠎⠀⠤⠼⠆⠀⠋⠞")?;
+    return Ok(());
+}
+
+/// A unit with an exponent has a blank after it before a sign of operation (Rule 10.6.1).
+#[test]
+fn unit_with_exponent_before_plus_10_48() -> Result<()> {
+    // Example 10-48: the exponent does not return to the baseline before the blank, and the blank before ⠬ is only braille spacing.
+    let expr = "<math><mn>5</mn><mo>&#xA0;</mo><msup><mi>ft</mi><mn>2</mn></msup><mo>+</mo><mn>4</mn><mo>&#xA0;</mo><msup><mi>ft</mi><mn>2</mn></msup><mo>+</mo><mn>2</mn><mo>&#xA0;</mo><msup><mi>ft</mi><mn>2</mn></msup></math>";
+    test_braille("Nemeth", expr, "⠼⠢⠀⠋⠞⠘⠆⠀⠬⠲⠀⠋⠞⠘⠆⠀⠬⠆⠀⠋⠞⠘⠆")?;
+    return Ok(());
+}
+
+/// Canceled units with exponents, and a multiplication dot with a blank before it (Rules 10.6.2 and 12).
+#[test]
+fn canceled_units_10_51() -> Result<()> {
+    // Example 10-51, linear form: the blank before a canceled unit is before the ⠪, and the exponent of "in." is ⠘⠒, not ⠘⠼⠒.
+    let expr = "<math><mn>7888</mn><mo>&#xA0;</mo><menclose notation='updiagonalstrike'><msup><mrow><mi>in</mi><mo>.</mo></mrow><mn>3</mn></msup></menclose><mo>&#x22C5;</mo><mfrac><mrow><mn>1</mn><mo>&#xA0;</mo><msup><mi>ft</mi><mn>3</mn></msup></mrow><mrow><mn>1728</mn><mo>&#xA0;</mo><menclose notation='updiagonalstrike'><msup><mrow><mi>in</mi><mo>.</mo></mrow><mn>3</mn></msup></menclose></mrow></mfrac></math>";
+    test_braille("Nemeth", expr, "⠼⠶⠦⠦⠦⠀⠪⠊⠝⠲⠘⠒⠐⠻⠀⠡⠹⠂⠀⠋⠞⠘⠒⠐⠌⠂⠶⠆⠦⠀⠪⠊⠝⠲⠘⠒⠐⠻⠼")?;
+    return Ok(());
+}
