@@ -835,7 +835,8 @@
   tag: mi
   match:
   - "(.='max' or .='máx' or .='min' or .='mín' or .='mcd' or .='mcm' or .='gcd' or .='lcm' or"
-  - " .='sgn' or .='Dom' or .='dom' or .='Rec' or .='rec' or .='rg' or .='Adj' or .='adj' or .='antilog' or .='colog') and"   # CMU
+  - " .='sgn' or .='Dom' or .='dom' or .='Rec' or .='rec' or .='rg' or .='Adj' or .='adj' or .='antilog' or .='colog' or"   # CMU
+  - " .='arg' or .='rot' or .='div' or .='grad' or .='Img' or .='det' or .='rank') and"   # CMU (det, rank: como rg)
   - "(parent::m:apply-function or following-sibling::*[1][.='⁡'] or"
   - " (not(preceding-sibling::*) and parent::*[self::m:munder or self::m:munderover or self::m:msub or self::m:msubsup or self::m:indexed-by]))"   # no "m sub min"
   replace:
@@ -843,7 +844,7 @@
   - test:
       if: "$Verbosity!='Terse'"
       then_test:
-        if: ".='Adj' or .='adj'"
+        if: ".='Adj' or .='adj' or .='div' or .='Img'"
         then: [T: "la"]      # phrase('la' adjunta de A)
         else: [T: "el"]      # phrase('el' máximo de a coma b)
   - test:
@@ -861,8 +862,20 @@
       then: [T: "dominio"]      # phrase(el 'dominio' de f)
     - else_if: ".='Rec' or .='rec'"
       then: [T: "recorrido"]      # phrase(el 'recorrido' de f)
-    - else_if: ".='rg'"
+    - else_if: ".='rg' or .='rank'"
       then: [T: "rango"]      # phrase(el 'rango' de A)
+    - else_if: ".='arg'"
+      then: [T: "argumento"]      # phrase(el 'argumento' de z)
+    - else_if: ".='rot'"
+      then: [T: "rotacional"]      # phrase(el 'rotacional' de F)
+    - else_if: ".='div'"
+      then: [T: "divergencia"]      # phrase(la 'divergencia' de F)
+    - else_if: ".='grad'"
+      then: [T: "gradiente"]      # phrase(el 'gradiente' de f)
+    - else_if: ".='Img'"
+      then: [T: "imagen"]      # phrase(la 'imagen' de f)
+    - else_if: ".='det'"
+      then: [T: "determinante"]      # phrase(el 'determinante' de A)
     - else_if: ".='Adj' or .='adj'"
       then: [T: "adjunta"]      # phrase(la 'adjunta' de A)
     - else_if: ".='antilog'"
