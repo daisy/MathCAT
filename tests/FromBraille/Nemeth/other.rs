@@ -45,8 +45,25 @@ fn double_struck_bug_334() -> Result<()> {
 
 #[test]
 fn extra_indicators_bug_343() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><msup><mi>e</mi><msup><mrow><mo>-</mo><mi>x</mi></mrow><mn>2</mn></msup></msup><mo>+</mo><msub><mi>C</mi><mn>1</mn></msub></mrow></math>";
+    let expr = "<math xmlns='http://www.w3.org/1998/Math/MathML'>
+                        <mrow>
+                        <msup>
+                            <mi>e</mi>
+                            <mrow>
+                            <mo>-</mo>
+                            <msup>
+                                <mi>x</mi>
+                                <mn>2</mn>
+                            </msup>
+                            </mrow>
+                        </msup>
+                        <mo>+</mo>
+                        <msub>
+                            <mi>C</mi>
+                            <mn>1</mn>
+                        </msub>
+                        </mrow>
+                    </math>";
     test_from_braille("Nemeth", expr, "⠑⠘⠤⠭⠘⠘⠆⠐⠬⠠⠉⠂")?;
     Ok(())
 }

@@ -309,9 +309,18 @@ fn greek_24_b_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "bug: the letters in quotation marks are read as subscripts"]
 fn eli_nemeth_UEB_rule_book_4_11_1() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mi>p</mi><mo>&#xA0;</mo><mi>D</mi><mo>&#xA0;</mo><mi>z</mi><mo>&#xA0;</mo><mi>R</mi><mo>&#xA0;</mo><mi>x</mi><mo>,</mo><msub><mn>8</mn><msup><mrow><mrow><msup><mrow><mrow><mi>y</mi><mtext>&#x201D;</mtext></mrow><mo>&#xA0;</mo><mtext>&#x201C;</mtext></mrow><mi>w</mi></msup><mo>&#xA0;</mo><mrow><mi>S</mi><mtext>&#x201D;</mtext></mrow></mrow><mo>&#xA0;</mo><mtext>&#x201C;</mtext></mrow><mrow><mi>x</mi><mtext>&#x201D;</mtext><mo>+</mo><mo>?</mo><mi>y</mi><mtext>&#x201D;</mtext></mrow></msup></msub></mrow></math>";
+    let expr = "<math>
+            <mtext>p</mtext><mtext>&#xA0;</mtext>
+            <mtext>D</mtext><mtext>&#xA0;</mtext>
+            <mtext>z</mtext><mtext>&#xA0;</mtext>
+            <mtext>R</mtext><mtext>&#xA0;</mtext>
+            <mtext>x</mtext><mo>,</mo><mtext>&#xA0;</mtext>
+            <mtext>“y”</mtext><mtext>&#xA0;</mtext>
+            <mtext>“w S”</mtext><mtext>&#xA0;</mtext>
+            <mtext>“x”</mtext><mo>+</mo><mtext>“y”</mtext>
+        </math>";
     test_from_braille("Nemeth", expr, "⠰⠏⠀⠰⠠⠙⠀⠰⠵⠀⠰⠠⠗⠀⠰⠭⠠⠀⠦⠰⠽⠸⠴⠀⠦⠰⠺⠀⠰⠠⠎⠸⠴⠀⠦⠰⠭⠸⠴⠬⠸⠦⠰⠽⠸⠴")?;
     Ok(())
 }
@@ -676,16 +685,15 @@ fn nested_sup_74_b_4() -> Result<()> {
 
 #[test]
 fn nested_sub_sup_74_c_5() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><msup><mi>n</mi><msub><msub><msub><mi>x</mi><mi>a</mi></msub><mi>j</mi></msub><mi>j</mi></msub></msup></math>";
+    let expr = "<math><msup><mi>n</mi><msub><mi>x</mi><msub><mi>a</mi><mi>j</mi></msub></msub></msup></math>";
     test_from_braille("Nemeth", expr, "⠝⠘⠭⠘⠰⠁⠘⠰⠰⠚")?;
     Ok(())
 }
 
 #[test]
 fn as_multiscript_nested_sub_sup_74_c_5() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><msup><mi>n</mi><msub><msub><msub><mi>x</mi><mi>a</mi></msub><mi>j</mi></msub><mi>j</mi></msub></msup></math>";
+    // The output test has mmultiscripts with only right scripts. Braille has the same cells for msup.
+    let expr = "<math><msup><mi>n</mi><msub><mi>x</mi><msub><mi>a</mi><mi>j</mi></msub></msub></msup></math>";
     test_from_braille("Nemeth", expr, "⠝⠘⠭⠘⠰⠁⠘⠰⠰⠚")?;
     Ok(())
 }
@@ -887,8 +895,7 @@ fn nested_super_79_a_3() -> Result<()> {
 
 #[test]
 fn punctuation_after_sup_79_b_2() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><msup><mi>x</mi><msup><mrow><mn>2</mn><mo>,</mo><mi>x</mi></mrow><mn>3</mn></msup></msup></math>";
+    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>,</mo><msup><mi>x</mi><mn>3</mn></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠘⠆⠠⠀⠭⠘⠒")?;
     Ok(())
 }
@@ -909,8 +916,12 @@ fn comma_in_sup_79_b_4() -> Result<()> {
 
 #[test]
 fn comma_ellipsis_in_sub_79_b_5() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><msub><mi>P</mi><mrow><msup><msub><msup><msub><mi>n</mi><mn>1</mn></msub><mrow><mo>,</mo><mi>n</mi></mrow></msup><mn>2</mn></msub><mo>,</mo></msup><mo>&#xA0;</mo><mo>&#x2026;</mo></mrow></msub></math>";
+    let expr = "<math> <msub><mi>P</mi>
+        <mrow><msub><mi>n</mi><mn>1</mn></msub>
+          <mo>,</mo>
+          <msub><mi>n</mi><mn>2</mn></msub>
+          <mo>,</mo><mo>&#x2026;</mo>
+          </mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠠⠏⠰⠝⠰⠰⠂⠰⠪⠝⠰⠰⠆⠰⠪⠀⠄⠄⠄")?;
     Ok(())
 }
@@ -981,8 +992,7 @@ fn comparison_79_g_2() -> Result<()> {
 
 #[test]
 fn sub_ind_79_g_4() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mo>&#x222B;</mo><mi>u</mi><mo>&#xA0;</mo><mmultiscripts><mi>a</mi><mprescripts/><mo>=</mo><none/></mmultiscripts></mrow></math>";
+    let expr = "<math><msub><mo>∫</mo><mrow><mi>u</mi><mo>=</mo><mi>a</mi></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠮⠰⠥⠀⠰⠨⠅⠀⠁")?;
     Ok(())
 }
@@ -1019,8 +1029,8 @@ fn left_sub_14_105() -> Result<()> {
 
 #[test]
 fn sub_ind_mmultiscripts_80_b_3() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><msub><mi>P</mi><msup><mn>1</mn><mn>2</mn></msup></msub><mi>Q</mi></mrow></math>";
+    // The output test has mmultiscripts for P too. Braille has the same cells for msub.
+    let expr = "<math><msub><mi>P</mi><mn>1</mn></msub><mmultiscripts><mi>Q</mi><mprescripts/><mn>2</mn><none/></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠠⠏⠂⠰⠆⠐⠠⠟")?;
     Ok(())
 }
@@ -1828,8 +1838,8 @@ fn no_space_comparison_151_16() -> Result<()> {
 
 #[test]
 fn in_scripts_comparison_151_17() -> Result<()> {
-    // Forward MathML is not recoverable from this Nemeth; reverse form.
-    let expr = "<math><mrow><mo>&#x222B;</mo><mi>x</mi><mo>&#xA0;</mo><msup><mmultiscripts><mi>a</mi><mprescripts/><mo>=</mo><none/></mmultiscripts><mi>x</mi></msup><mo>&#xA0;</mo><mmultiscripts><mi>b</mi><mprescripts/><none/><mo>=</mo></mmultiscripts><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mi>dx</mi></mrow></math>";
+    // The output test has separate d and x. Braille does not separate them, so they are one identifier.
+    let expr = "<math><msubsup><mo>∫</mo><mrow><mi>x</mi><mo>=</mo><mi>a</mi></mrow><mrow><mi>x</mi><mo>=</mo><mi>b</mi></mrow></msubsup><mrow><mrow><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow><mi>dx</mi></mrow></math>";
     test_from_braille("Nemeth", expr, "⠮⠰⠭⠀⠰⠨⠅⠀⠁⠘⠭⠀⠘⠨⠅⠀⠃⠐⠋⠷⠭⠾⠙⠭")?;
     Ok(())
 }

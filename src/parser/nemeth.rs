@@ -724,7 +724,8 @@ impl<'a> Lexer<'a> {
             | Some(Token::FracOpen(_)) | Some(Token::FracLine { .. }) | Some(Token::Baseline) => {
                 true
             }
-            Some(Token::Op(s)) if !is_prime_op(s) => true,
+            // `⠮⠰⠭⠀⠰⠨⠅⠀⠁` is the integral with the subscript x = a, and `⠭⠱⠰⠝` is x̄ with the subscript n.
+            Some(Token::Op(s)) if !is_prime_op(s) => !is_big_operator(s) && !is_contracted_modifier(s),
             Some(Token::StyledOp { text, .. }) => !matches!(text.as_str(), "|" | "]"),
             _ => false,
         }
@@ -1167,6 +1168,16 @@ fn is_prime_op(s: &str) -> bool {
     matches!(s, "'" | "′" | "″" | "‴" | "⁗")
 }
 
+/// True for a sign over the item before it, with no ⠐ or ⠻ (`⠭⠱`, Rule 15.2).
+fn is_contracted_modifier(s: &str) -> bool {
+    return matches!(s, "¯" | "‾" | "˙" | "^");
+}
+
+/// True for an operator that usually has limits, such as ∫, ∑, or ⋃.
+fn is_big_operator(s: &str) -> bool {
+    return !s.is_empty() && s.chars().all(|ch| matches!(ch, '∏'..='∑' | '∫'..='∳' | '⋀'..='⋃' | '⨀'..='⨜'));
+}
+
 fn is_quote_char(s: &str) -> bool {
     matches!(s, "“" | "”" | "\"")
 }
@@ -1489,10 +1500,12 @@ impl ContextResolver {
         };
     }
 
-    /// A blank ends a script, except after a comparison sign and after a function name, which can have a script:
+    /// A blank ends a script, except next to an ellipsis, after a comparison sign, and after a function name, which can
+    /// have a script (`is_blank_in_script` has the same rules for the parser):
     /// `⠑⠘⠎⠊⠝⠀⠷⠭⠘⠘⠆⠘⠾` is e to the sin (x²).
     fn level_after_blank(&self, blank: usize) -> Vec<ScriptDir> {
-        if is_relation_token(blank.checked_sub(1).map(|j| &self.tokens[j])) {
+        let previous = blank.checked_sub(1).map(|j| &self.tokens[j]);
+        if is_relation_token(previous) || is_ellipsis_token(previous) || is_ellipsis_token(self.tokens.get(blank + 1)) {
             return self.level.clone();
         }
         let mut end = blank;
@@ -1688,8 +1701,8 @@ fn starts_operand(token: Option<&Token>) -> bool {
         }
         Some(
             Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
-            Token::Open(_) | Token::BoldOpen(_) | Token::FracOpen(_) | Token::SqrtOpen | Token::RadicalIndex |
-            Token::VertBar | Token::Baseline | Token::Omission | Token::BrailleText(_),
+            Token::Open(_) | Token::BarOpen(_) | Token::BoldOpen(_) | Token::FracOpen(_) | Token::SqrtOpen |
+            Token::RadicalIndex | Token::VertBar | Token::Baseline | Token::Omission | Token::BrailleText(_),
         ) => true,
         _ => false,
     };
@@ -1744,6 +1757,8 @@ fn parse_expr(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
             }
             Some(Token::Baseline) if looks_like_modifier_start(input) => {
                 let (rest, e) = parse_modified(input)?;
+                // A script after `⠻` is on the modified expression (`⠐⠭⠬⠽⠣⠱⠻⠘⠆`).
+                let (rest, e) = parse_right_scripts(rest, e, None, None);
                 input = rest;
                 parts.push(e);
             }
@@ -1942,6 +1957,8 @@ fn parse_scripted(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
         Err(_) if pre_sub.is_some() || pre_sup.is_some() => (input, Expr::Missing),
         Err(e) => return Err(e),
     };
+    // A contracted bar is on the item, and the scripts after it are on both (`⠭⠱⠘⠆`, Example 15-13).
+    (input, base) = fold_simple_over(input, base);
 
     let mut sub: Option<Expr> = None;
     let mut sup: Option<Expr> = None;
@@ -1976,14 +1993,30 @@ fn parse_scripted(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
             }
         }
 
+    if pre_sub.is_some() || pre_sup.is_some() {
+        base = Expr::Prescripts {
+            base: Box::new(base),
+            sub: pre_sub.map(Box::new),
+            sup: pre_sup.map(Box::new),
+        };
+    }
+    return Ok(parse_right_scripts(input, base, sub, sup));
+}
+
+/// The scripts and primes that follow `base`, which can already have a numeric subscript or primes.
+fn parse_right_scripts(
+    input: Toks<'_>,
+    base: Expr,
+    sub: Option<Expr>,
+    sup: Option<Expr>,
+) -> (Toks<'_>, Expr) {
+    let (mut input, mut base, mut sub, mut sup) = (input, base, sub, sup);
     loop {
         match input.first() {
+            // A second script that is not on the first one is a left script of the next item (P₁ ₂Q, `⠠⠏⠂⠰⠆⠐⠠⠟`).
+            Some(Token::Level(dirs)) if matches!(dirs[..], [ScriptDir::Down]) && sub.is_some() => break,
             Some(Token::Level(dirs)) => {
-                let dirs = dirs.clone();
-                input = &input[1..];
-                let (rest, script) = parse_script_content(input);
-                input = rest;
-                apply_level_dirs(&mut sub, &mut sup, &dirs, script);
+                input = parse_script(input, &dirs[..1], &mut sub, &mut sup);
             }
             Some(Token::Op(s)) if is_prime_op(s) => {
                 let p = Expr::Operator(s.clone());
@@ -2033,45 +2066,12 @@ fn parse_scripted(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
                     }
                 }
             }
-            Some(Token::Space) => {
-                // Space after a simple script → baseline (`⠉⠕⠎⠘⠆⠀⠭`, `⠼⠆⠘⠭⠀⠐⠅`).
-                // Space after a nested/complex script stays in that script (Rule 79d).
-                let open = match (&sub, &sup) {
-                    (_, Some(s)) => Some(s),
-                    (Some(s), None) => Some(s),
-                    (None, None) => None,
-                };
-                if open.is_some_and(|s| !is_simple_script(s)) {
-                    input = &input[1..];
-                    let (rest, more) = parse_script_content(input);
-                    input = rest;
-                    if let Some(slot) = if sup.is_some() {
-                        sup.as_mut()
-                    } else {
-                        sub.as_mut()
-                    } {
-                        let prev = std::mem::replace(slot, Expr::Missing);
-                        *slot = Expr::row(vec![prev, Expr::Space, more]);
-                    }
-                } else {
-                    break;
-                }
-            }
             _ => break,
         }
     }
 
-    if pre_sub.is_some() || pre_sup.is_some() {
-        base = Expr::Prescripts {
-            base: Box::new(base),
-            sub: pre_sub.map(Box::new),
-            sup: pre_sup.map(Box::new),
-        };
-    }
-
     let expr = combine_scripts(base, sub, sup);
-    let (input, expr) = fold_simple_over(input, expr);
-    Ok((input, expr))
+    return fold_simple_over(input, expr);
 }
 
 fn combine_scripts(base: Expr, sub: Option<Expr>, sup: Option<Expr>) -> Expr {
@@ -2083,55 +2083,180 @@ fn combine_scripts(base: Expr, sub: Option<Expr>, sup: Option<Expr>) -> Expr {
     }
 }
 
-fn parse_script_content(input: Toks<'_>) -> (Toks<'_>, Expr) {
+/// Parses the script at `level` that starts at `input` and adds it to `sub` or `sup`. The level indicator at the start of
+/// `input` can be for a deeper level: in `⠭⠂⠰⠘⠆`, it says that the 2 is on the subscript that is already there.
+fn parse_script<'a>(
+    input: Toks<'a>,
+    level: &[ScriptDir],
+    sub: &mut Option<Expr>,
+    sup: &mut Option<Expr>,
+) -> Toks<'a> {
+    let slot = if level.last() == Some(&ScriptDir::Up) { sup } else { sub };
+    let (rest, script) = parse_script_content(input, level, slot.take());
+    *slot = Some(script);
+    return rest;
+}
+
+/// The last item in a script, which can get scripts of its own.
+struct ScriptItem {
+    base: Expr,
+    sub: Option<Expr>,
+    sup: Option<Expr>,
+}
+
+impl ScriptItem {
+    fn new(base: Expr) -> Self {
+        return ScriptItem { base, sub: None, sup: None };
+    }
+
+    fn into_expr(self) -> Expr {
+        return combine_scripts(self.base, self.sub, self.sup);
+    }
+}
+
+/// Everything at `level`. An indicator for a deeper level starts a script on the last item (`⠑⠘⠤⠭⠘⠘⠆` is e to the −x²),
+/// one for `level` goes back to it (`⠭⠘⠃⠘⠘⠆⠘⠬⠉` is x to the b²+c), and any other one ends the script.
+fn parse_script_content<'a>(input: Toks<'a>, level: &[ScriptDir], start: Option<Expr>) -> (Toks<'a>, Expr) {
     let mut input = input;
-    let mut parts = Vec::new();
+    let mut parts = match start {
+        Some(Expr::Row(parts)) => parts,
+        Some(e) => vec![e],
+        None => Vec::new(),
+    };
+    let mut last: Option<ScriptItem> = parts.pop().map(ScriptItem::new);
     loop {
         match input.first() {
             None
-            | Some(Token::Level(_))
             | Some(Token::Baseline)
-            | Some(Token::FracLine { .. })
-            | Some(Token::FracClose(_))
-            | Some(Token::SqrtClose)
-            | Some(Token::Close(_))
-            | Some(Token::BarClose(_))
-            | Some(Token::BoldClose(_))
             | Some(Token::ModEnd)
             | Some(Token::Above)
-            | Some(Token::Below)
-            | Some(Token::TableRowSep)
-            | Some(Token::EnlargedFence(_)) => break,
-            Some(Token::Space) => {
-                // Digit-group spaces stay in the script (Rule 79e). Other spaces
-                // are handled by `parse_scripted` (baseline vs continued script).
-                if matches!(input.get(1), Some(Token::Number { .. })) {
-                    input = &input[1..];
-                    parts.push(Expr::Space);
+            | Some(Token::Below) => break,
+            t if is_stop_token(t) => break,
+            // The comma with a blank ends a script. In a script, the comma is `⠪` (Rule 14.8.2).
+            Some(Token::Op(s)) if s == "," => break,
+            Some(Token::Level(dirs)) if dirs == level => {
+                input = &input[1..];
+                // A script after this is on the item with the scripts that it has.
+                last = last.map(|item| ScriptItem::new(item.into_expr()));
+            }
+            Some(Token::Level(dirs)) if dirs.starts_with(level) => {
+                let inner = &dirs[..level.len() + 1];
+                if let Some(item) = &mut last {
+                    input = parse_script(input, inner, &mut item.sub, &mut item.sup);
                 } else {
+                    // A left script: `⠼⠂⠴⠘⠘⠤⠘⠲`, Example 14-27.
+                    let (rest, e) = parse_left_script(input, level, inner);
+                    input = rest;
+                    last = Some(ScriptItem::new(e));
+                }
+            }
+            Some(Token::Level(_)) => break,
+            Some(Token::Space) => {
+                if !is_blank_in_script(last.as_ref(), &input[1..], level) {
                     break;
                 }
+                input = &input[1..];
+                parts.extend(last.take().map(ScriptItem::into_expr));
+                parts.push(Expr::Space);
             }
             Some(Token::ScriptComma) => {
                 input = &input[1..];
+                parts.extend(last.take().map(ScriptItem::into_expr));
                 parts.push(Expr::Operator(",".into()));
             }
-            _ => match parse_atom(input) {
-                Ok((rest, e)) => {
-                    let stop_after = is_degree_like(&e);
-                    input = rest;
-                    parts.push(e);
-                    // `⠘⠨⠡` is a complete degree superscript; following punct /
-                    // atoms are baseline (`⠼⠂⠘⠨⠡⠠⠀⠎⠊⠝`).
-                    if stop_after {
-                        break;
-                    }
+            Some(Token::Op(s)) if is_prime_op(s) && last.is_some() => {
+                let prime = Expr::Operator(s.clone());
+                input = &input[1..];
+                if let Some(item) = &mut last {
+                    item.sup = Some(match item.sup.take() {
+                        Some(previous) => Expr::row(vec![previous, prime]),
+                        None => prime,
+                    });
                 }
-                Err(_) => break,
-            },
+            }
+            first => {
+                let is_letter = matches!(first, Some(Token::Letter { .. }));
+                let Ok((rest, e)) = parse_atom(input) else {
+                    break;
+                };
+                input = rest;
+                parts.extend(last.take().map(ScriptItem::into_expr));
+                // `⠘⠨⠡` is a complete degree superscript; following punct / atoms are baseline (`⠼⠂⠘⠨⠡⠠⠀⠎⠊⠝`).
+                if is_degree_like(&e) {
+                    parts.push(e);
+                    break;
+                }
+                let e = match e {
+                    // Letters that were split, such as sin x. A script is on the last one.
+                    Expr::Row(mut letters) if is_letter && letters.len() > 1 => {
+                        let last_letters = letters.pop().unwrap_or(Expr::Missing);
+                        parts.append(&mut letters);
+                        last_letters
+                    }
+                    e => e,
+                };
+                let (rest, e) = fold_simple_over(input, e);
+                input = rest;
+                last = Some(ScriptItem::new(e));
+            }
         }
     }
-    (input, Expr::row(parts))
+    parts.extend(last.map(ScriptItem::into_expr));
+    return (input, Expr::row(parts));
+}
+
+/// A script in a script before the item that it is on. Without an item after it, the item is missing.
+fn parse_left_script<'a>(input: Toks<'a>, level: &[ScriptDir], inner: &[ScriptDir]) -> (Toks<'a>, Expr) {
+    let (mut sub, mut sup) = (None, None);
+    let input = parse_script(input, inner, &mut sub, &mut sup);
+    if let [Token::Level(dirs), next, ..] = input &&
+        dirs == level && starts_operand(Some(next)) &&
+        let Ok((rest, base)) = parse_atom(&input[1..])
+    {
+        return (rest, Expr::Prescripts { base: Box::new(base), sub: sub.map(Box::new), sup: sup.map(Box::new) });
+    }
+    return (input, combine_scripts(Expr::Missing, sub, sup));
+}
+
+/// True when the blank before `rest` does not end the script at `level` (Rules 14.8.3 to 14.8.7).
+fn is_blank_in_script(last: Option<&ScriptItem>, rest: Toks<'_>, level: &[ScriptDir]) -> bool {
+    let Some(next) = rest.first() else {
+        return false;
+    };
+    if let Token::Level(dirs) = next {
+        // The level is stated again (`⠭⠰⠊⠀⠰⠨⠅⠀⠎`). `⠭⠘⠆⠀⠘⠝⠐⠽` is x², and then y with a left superscript.
+        let is_left_script = matches!(rest.get(2), Some(Token::Baseline)) && starts_operand(rest.get(3));
+        return dirs == level && !is_left_script;
+    }
+    if is_relation_token(Some(next)) {
+        return false;
+    }
+    if is_ellipsis_token(Some(next)) {
+        return true;
+    }
+    return match last.map(|item| &item.base) {
+        Some(Expr::Identifier(s)) => is_function_name(s) && starts_operand(Some(next)),
+        Some(Expr::Operator(s) | Expr::StyledOperator { text: s, .. }) => {
+            super::expr::is_braille_comparison_operator(s) || is_ellipsis(s) ||
+                (is_shape(s) && starts_operand(Some(next)))
+        }
+        // The blank in a number such as 3.14159 26535.
+        Some(Expr::Number(_)) => matches!(next, Token::Number { .. }),
+        _ => false,
+    };
+}
+
+fn is_ellipsis(s: &str) -> bool {
+    return matches!(s, "…" | "⋯");
+}
+
+fn is_ellipsis_token(token: Option<&Token>) -> bool {
+    return matches!(token, Some(Token::Op(s)) if is_ellipsis(s));
+}
+
+/// True for a sign of shape, such as △ or ∠. A blank separates it from the name of the shape.
+fn is_shape(s: &str) -> bool {
+    return s.chars().all(|ch| matches!(ch, '■'..='◿' | '∠'..='∢'));
 }
 
 fn is_degree_like(e: &Expr) -> bool {
@@ -2141,21 +2266,9 @@ fn is_degree_like(e: &Expr) -> bool {
     )
 }
 
-/// Single number / letter / degree — space after these returns to baseline.
-/// Nested or multi-part scripts keep going (Rule 79d: `⠑⠘⠉⠕⠎⠘⠘⠆⠀⠭`).
-fn is_simple_script(e: &Expr) -> bool {
-    match e {
-        Expr::Number(_) | Expr::StyledNumber { .. } | Expr::Identifier(_) => true,
-        Expr::Operator(_) if is_degree_like(e) => true,
-        Expr::Row(v) if v.len() == 1 => is_simple_script(&v[0]),
-        Expr::Row(v) if v.is_empty() => true,
-        _ => false,
-    }
-}
-
 fn fold_simple_over(input: Toks<'_>, expr: Expr) -> (Toks<'_>, Expr) {
     match input.first() {
-        Some(Token::Op(s)) if s == "¯" || s == "‾" || s == "˙" || s == "^" => {
+        Some(Token::Op(s)) if is_contracted_modifier(s) => {
             (
                 &input[1..],
                 Expr::Over(Box::new(expr), Box::new(Expr::Operator(s.clone()))),
@@ -2879,6 +2992,58 @@ mod tests {
         // After a function name, only the indicators inside the parentheses say whether the script goes on.
         assert_nemeth("⠑⠘⠎⠊⠝⠀⠷⠵⠘⠘⠆⠘⠾", &[&format!("<mo>(</mo>{z2}<mo>)</mo>")]);
         assert_nemeth("⠭⠘⠍⠁⠭⠀⠷⠵⠘⠆⠐⠾", &[&format!("<mo>(</mo>{z2}<mo>)</mo>")]);
+    }
+
+    /// A deeper script is on the item before it and not on the whole exponent, and going back to the level of the
+    /// exponent continues it.
+    #[test]
+    fn script_on_last_item_of_exponent() {
+        let x2 = "<msup><mi>x</mi><mn>2</mn></msup>";
+        assert_nemeth("⠑⠘⠤⠭⠘⠘⠆", &[&format!("<msup><mi>e</mi><mrow><mo>-</mo>{x2}</mrow></msup>")]);
+        assert_nemeth("⠑⠘⠤⠳⠭⠳⠘⠘⠆", &["<mo>-</mo><msup><mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow><mn>2</mn></msup>"]);
+        assert_nemeth("⠁⠘⠭⠘⠘⠆⠘⠬⠉⠐⠬⠂", &[&format!("<msup><mi>a</mi><mrow>{x2}<mo>+</mo><mi>c</mi></mrow></msup><mo>+</mo><mn>1</mn>")]);
+        assert_nemeth("⠁⠰⠃⠰⠰⠝⠰⠬⠉", &["<msub><mi>a</mi><mrow><msub><mi>b</mi><mi>n</mi></msub><mo>+</mo><mi>c</mi></mrow></msub>"]);
+        // Examples 14-13 (n to the x to the y to the z), 14-15, and 14-27 (10 to the ⁻4).
+        assert_nemeth("⠝⠘⠭⠘⠘⠽⠘⠘⠘⠵", &["<msup><mi>n</mi><msup><mi>x</mi><msup><mi>y</mi><mi>z</mi></msup></msup></msup>"]);
+        assert_nemeth("⠭⠘⠽⠘⠰⠁⠘⠰⠘⠝", &["<msup><mi>x</mi><msub><mi>y</mi><msup><mi>a</mi><mi>n</mi></msup></msub></msup>"]);
+        assert_nemeth("⠼⠂⠴⠘⠘⠤⠘⠲", &["<msup><mn>10</mn><mmultiscripts><mn>4</mn><mprescripts/><none/><mo>-</mo></mmultiscripts></msup>"]);
+    }
+
+    /// A blank before a comparison sign ends a script of any length, unless the level is stated again (Rule 14.8.7).
+    #[test]
+    fn comparison_after_script() {
+        let power = "<msup><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup>";
+        assert_nemeth("⠭⠘⠝⠬⠂⠀⠨⠅⠀⠼⠒", &[&format!("<mrow>{power}<mo>=</mo><mn>3</mn></mrow>")]);
+        assert_nemeth("⠭⠘⠽⠘⠘⠆⠀⠐⠅⠀⠼⠒", &["</msup></msup><mo>&lt;</mo><mn>3</mn>"]);
+        assert_nemeth("⠭⠰⠊⠀⠰⠨⠅⠀⠎⠐⠬⠂", &["<msub><mi>x</mi><mrow><mi>i</mi><mo>=</mo><mi>s</mi></mrow></msub><mo>+</mo>"]);
+        // Example 14-113: e to the (sin x = a), > y
+        assert_nemeth("⠑⠘⠎⠊⠝⠀⠭⠀⠘⠨⠅⠀⠁⠀⠨⠂⠀⠽", &["<mo>=</mo><mi>a</mi></mrow></msup><mo>&gt;</mo><mi>y</mi>"]);
+        assert_nemeth(
+            "⠮⠰⠭⠀⠰⠨⠅⠀⠁⠘⠭⠀⠘⠨⠅⠀⠃⠐⠽",
+            &["<msubsup><mo>&#x222B;</mo><mrow><mi>x</mi><mo>=</mo><mi>a</mi></mrow><mrow><mi>x</mi><mo>=</mo><mi>b</mi></mrow></msubsup>"],
+        );
+    }
+
+    /// The blank after a function name keeps the level (Rule 14.8.4), and the one next to an ellipsis does too
+    /// (Rule 14.8.6). The comma with a blank ends the script (Rule 14.8.2).
+    #[test]
+    fn blank_and_comma_after_script() {
+        assert_nemeth("⠑⠘⠎⠊⠝⠘⠘⠆⠀⠭⠐⠬⠂", &["<msup><mi>sin</mi><mn>2</mn></msup>", "<mi>x</mi></mrow></msup><mo>+</mo>"]);
+        assert_nemeth("⠭⠘⠂⠬⠀⠄⠄⠄⠀⠬⠝", &["<mo>+</mo><mi>n</mi></mrow></msup>"]);
+        assert_nemeth("⠭⠘⠆⠠⠀⠭⠘⠒", &["<msup><mi>x</mi><mn>2</mn></msup><mo>,</mo><msup><mi>x</mi><mn>3</mn></msup>"]);
+        // P with the subscript 1, then Q with the left subscript 2
+        assert_nemeth("⠠⠏⠂⠰⠆⠐⠠⠟", &["<msub><mi>P</mi><mn>1</mn></msub><mmultiscripts><mi>Q</mi><mprescripts/><mn>2</mn>"]);
+    }
+
+    /// A script after a bar is on the item with the bar (Examples 15-13 to 15-16).
+    #[test]
+    fn script_after_overbar() {
+        let bar = "<mover><mi>x</mi><mo>&#xAF;</mo></mover>";
+        assert_nemeth("⠭⠱⠘⠆", &[&format!("<msup>{bar}<mn>2</mn></msup>")]);
+        assert_nemeth("⠭⠱⠰⠂", &[&format!("<msub>{bar}<mn>1</mn></msub>")]);
+        assert_nemeth("⠭⠱⠰⠝", &[&format!("<msub>{bar}<mi>n</mi></msub>")]);
+        assert_nemeth("⠑⠘⠭⠱⠘⠘⠆", &[&format!("<msup><mi>e</mi><msup>{bar}<mn>2</mn></msup></msup>")]);
+        assert_nemeth("⠐⠭⠬⠽⠣⠱⠻⠘⠆⠐⠬⠂", &["<mo>&#xAF;</mo></mover><mn>2</mn></msup><mo>+</mo><mn>1</mn>"]);
     }
 
     /// One bar with a script is "evaluated at" (Rule 19.5). The script is on the bar.
