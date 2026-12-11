@@ -355,6 +355,24 @@
       attrs: "data-intent-property='concat(data-intent-property, \":prefix:\")'"
       children: [x: "*[2]"]
 
+# A decimal followed by a parenthesized digit block denotes a repeating decimal.
+# Only infer this for the active decimal separator and implicit multiplication;
+# explicit multiplication and author-supplied intents retain their meaning.
+- name: repeating-decimal-parentheses
+  tag: mrow
+  match: "count(*)=3 and not(@intent) and *[1][self::m:mn and not(@intent)] and
+          string-length(*[1]) - string-length(translate(*[1], $DecimalSeparators, ''))=1 and
+          number(translate(*[1], ',', '.'))=number(translate(*[1], ',', '.')) and
+          *[2][.='\u2062'] and
+          *[3][self::m:mrow and not(@intent) and count(*)=3 and *[1][.='('] and *[3][.=')'] and
+               *[2][self::m:mn and not(@intent) and string-length(.)>0 and translate(., '0123456789', '')='']]"
+  replace:
+  - intent:
+      name: "repeating-decimal"
+      children:
+      - x: "*[1]"
+      - x: "*[3]/*[2]"
+
 - name: repeating-decimal
   tag: mrow
   match: "count(*)=3 and *[1][self::m:mn] and 

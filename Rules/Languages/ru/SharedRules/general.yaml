@@ -516,17 +516,85 @@
   match: "(count(*)=2 or (count(*)=3 and *[2][self::m:mo and .='\u2062'])) and
           *[1][self::m:mn] and *[last()][self::m:repeating-decimal and count(*)=1] and
           not(contains(*[last()]/@data-intent-property, ':silent:'))"
+  variables:
+  - Prefix: "*[1]"
+  - Period: "*[last()]/*[1]"
+  - TrailingSeparator: "string-length($Prefix)>0 and contains('.,', substring($Prefix, string-length($Prefix)))"
+  - WholePrefix: "translate($Prefix, '.,', '')"
   replace:
   - bookmark: "@id"
-  - x: "RussianRepeatingDecimal(*[1], ./*[last()]/*[1], $SpeechStyle='SimpleSpeak')"
+  - test:
+      if: "string($Prefix)!=''"
+      then:
+      - test:
+          if: "$TrailingSeparator"
+          then:
+          - test:
+              if: "$Prefix[self::m:minus]"
+              then: [T: "минус"]
+          - test:
+              if: "$Prefix[self::m:plus]"
+              then: [T: "плюс"]
+          - x: "substring($Prefix, 1, string-length($Prefix)-1)"
+          else: [x: "$Prefix"]
+      - test:
+          if: "$TrailingSeparator or (not(contains($Prefix, '.')) and not(contains($Prefix, ',')))"
+          then:
+          - test:
+              if: "substring($WholePrefix, string-length($WholePrefix))='1' and substring($WholePrefix, string-length($WholePrefix)-1)!='11'"
+              then: [T: "целая"]
+              else: [T: "целых"]
+      - test:
+          if: "$SpeechStyle='SimpleSpeak'"
+          then: [pause: short]
+          else: [T: "и"]
+  - test:
+      if: "starts-with($Period, '0') and string-length($Period) > 1"
+      then: [spell: "$Period"]
+      else: [x: "$Period"]
+  - T: "в периоде"
 
 # W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
   match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  - Prefix: "*[1][count(../*)=2]"
+  - Period: "*[last()]"
+  - TrailingSeparator: "string-length($Prefix)>0 and contains('.,', substring($Prefix, string-length($Prefix)))"
+  - WholePrefix: "translate($Prefix, '.,', '')"
   replace:
   - bookmark: "@id"
-  - x: "RussianRepeatingDecimal(*[1][count(../*)=2], ./*[last()], $SpeechStyle='SimpleSpeak')"
+  - test:
+      if: "string($Prefix)!=''"
+      then:
+      - test:
+          if: "$TrailingSeparator"
+          then:
+          - test:
+              if: "$Prefix[self::m:minus]"
+              then: [T: "минус"]
+          - test:
+              if: "$Prefix[self::m:plus]"
+              then: [T: "плюс"]
+          - x: "substring($Prefix, 1, string-length($Prefix)-1)"
+          else: [x: "$Prefix"]
+      - test:
+          if: "$TrailingSeparator or (not(contains($Prefix, '.')) and not(contains($Prefix, ',')))"
+          then:
+          - test:
+              if: "substring($WholePrefix, string-length($WholePrefix))='1' and substring($WholePrefix, string-length($WholePrefix)-1)!='11'"
+              then: [T: "целая"]
+              else: [T: "целых"]
+      - test:
+          if: "$SpeechStyle='SimpleSpeak'"
+          then: [pause: short]
+          else: [T: "и"]
+  - test:
+      if: "starts-with($Period, '0') and string-length($Period) > 1"
+      then: [spell: "$Period"]
+      else: [x: "$Period"]
+  - T: "в периоде"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime

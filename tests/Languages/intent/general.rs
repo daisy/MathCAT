@@ -7,6 +7,20 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn repeating_decimal_parentheses() -> Result<()> {
+    // Recognize a decimal and parenthesized digits before language-specific speech rules run.
+    let mathml = "<math><mrow><mn>0,58</mn><mo>(</mo><mn>003</mn><mo>)</mo></mrow></math>";
+    let intent = "<math data-from-mathml='math'>
+      <repeating-decimal data-from-mathml='mrow'>
+        <mn data-from-mathml='mn'>0,58</mn>
+        <mn data-from-mathml='mn'>003</mn>
+      </repeating-decimal>
+    </math>";
+    test_intent(mathml, intent, vec![("DecimalSeparators", ","), ("BlockSeparators", " ")])?;
+    return Ok(());
+}
+
+#[test]
 fn binomial() -> Result<()> {
   let mathml = "<math><mrow>
         <mo>(</mo>

@@ -8,44 +8,48 @@
 
 # --- repeating decimals ---
 
-- name: repeating-decimal-msline-over-mn
+# Use the row's complete digit string, rather than speaking each grid cell separately.
+- name: repeating-decimal-mstack
   tag: mstack
-  match:
-  - "count(*)=2 and *[1][self::m:msline] and *[2][self::m:msrow] and"
-  - "count(*[2]/*)=count(*[2]/m:mn) and number(*[1]/@length) > 0 and number(*[1]/@length) < count(*[2]/m:mn)"
   variables:
-  - LineLength: "number(*[1]/@length)"
-  - DigitCount: "count(*[2]/m:mn)"
-  - NonRepeatEnd: "$DigitCount - $LineLength"
+  - Row: "*[self::m:msrow and m:mn]"
+  - Marks: "*[not(self::m:msrow and m:mn)]"
+  - RepeatLength: "IfThenElse($Marks[self::m:msline], number($Marks/@length), IfThenElse($Marks[self::m:mo], 1, count($Marks/*)))"
+  - NonRepeatEnd: "string-length($Row/@data-row-digits) - $RepeatLength"
+  - Prefix: "substring($Row/@data-row-digits, 1, $NonRepeatEnd)"
+  - Period: "substring($Row/@data-row-digits, $NonRepeatEnd + 1)"
+  - TrailingSeparator: "string-length($Prefix)>0 and contains('.,', substring($Prefix, string-length($Prefix)))"
+  - WholePrefix: "translate($Prefix, '.,', '')"
+  match: "count(*)=2 and count($Row)=1 and count($Row/*)=count($Row/m:mn) and
+          ($Marks[self::m:msline] or $Marks[self::m:mo and .='.'] or
+           $Marks[self::m:msrow and count(*)>0 and count(*)=count(m:mo[.='.'])]) and
+          $RepeatLength>0 and $RepeatLength<=count($Row/m:mn)"
   replace:
   - bookmark: "@id"
-  - x: "RussianRepeatingDecimal(*[2]/m:mn[position() <= $NonRepeatEnd], ./*[2]/m:mn[position() > $NonRepeatEnd], $SpeechStyle='SimpleSpeak')"
-
-- name: repeating-decimal-msline-over-mn-reversed
-  tag: mstack
-  match:
-  - "count(*)=2 and *[2][self::m:msline] and *[1][self::m:msrow] and"
-  - "count(*[1]/*)=count(*[1]/m:mn) and number(*[2]/@length) > 0 and number(*[2]/@length) < count(*[1]/m:mn)"
-  variables:
-  - LineLength: "number(*[2]/@length)"
-  - DigitCount: "count(*[1]/m:mn)"
-  - NonRepeatEnd: "$DigitCount - $LineLength"
-  replace:
-  - bookmark: "@id"
-  - x: "RussianRepeatingDecimal(*[1]/m:mn[position() <= $NonRepeatEnd], ./*[1]/m:mn[position() > $NonRepeatEnd], $SpeechStyle='SimpleSpeak')"
-
-- name: repeating-decimal-dots-over-mn
-  tag: mstack
-  match:
-  - "count(*)=2 and *[2][self::m:msrow] and count(*[2]/m:mn)>0 and"
-  - "(*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.']))"
-  variables:
-  - DotCount: "IfThenElse(*[1][self::m:mo], 1, count(*[1]/*))"
-  - DigitCount: "count(*[2]/m:mn)"
-  - NonRepeatEnd: "$DigitCount - $DotCount"
-  replace:
-  - bookmark: "@id"
-  - x: "RussianRepeatingDecimal(*[2]/m:mn[position() <= $NonRepeatEnd], ./*[2]/m:mn[position() > $NonRepeatEnd], $SpeechStyle='SimpleSpeak')"
+  - test:
+      if: "string($Prefix)!=''"
+      then:
+      - test:
+          if: "$TrailingSeparator"
+          then:
+          - x: "substring($Prefix, 1, string-length($Prefix)-1)"
+          else: [x: "$Prefix"]
+      - test:
+          if: "$TrailingSeparator or (not(contains($Prefix, '.')) and not(contains($Prefix, ',')))"
+          then:
+          - test:
+              if: "substring($WholePrefix, string-length($WholePrefix))='1' and substring($WholePrefix, string-length($WholePrefix)-1)!='11'"
+              then: [T: "целая"]
+              else: [T: "целых"]
+      - test:
+          if: "$SpeechStyle='SimpleSpeak'"
+          then: [pause: short]
+          else: [T: "и"]
+  - test:
+      if: "starts-with($Period, '0') and string-length($Period) > 1"
+      then: [spell: "$Period"]
+      else: [x: "$Period"]
+  - T: "в периоде"
 
 # --- mstack ---
 
