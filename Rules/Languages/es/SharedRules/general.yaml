@@ -438,8 +438,9 @@
   match: "$CurrencyWord != '' and ../*[self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by]"
   replace:
   - bookmark: "@id"
+  # singular con 1 o sin cantidad delante ni detrás ($ solo: «peso»)
   - test:
-      if: "UnitNumber(.) = 'one'"
+      if: "UnitNumber(.) = 'one' or not(GetQuantity(.) or preceding-sibling::*[1][self::m:mo][.='\u2062'] or following-sibling::*[1][self::m:mo][.='\u2062'])"
       then: [x: "$CurrencyWord"]
       else: [x: "UnitPluralForm($CurrencyWord)"]
 

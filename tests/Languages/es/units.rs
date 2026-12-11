@@ -794,3 +794,21 @@ fn unit_squared_and_cubed() -> Result<()> {
     test("es", "ClearSpeak", r#"<math><mn>5</mn><mo>&#x2062;</mo><msup><mi intent=":unit">m</mi><mn>4</mn></msup></math>"#, "5 metros a la cuarta potencia")?;
     return Ok(());
 }
+
+#[test]
+fn currency_without_number_and_unit_characters() -> Result<()> {
+    // la moneda sin cantidad va en singular, como las unidades; ㎨ y ㎯ dicen lo mismo que m/s² y rad/s²
+    let cases = [
+        ("<math><mo>$</mo></math>", "peso"),
+        ("<math><mo>€</mo></math>", "euro"),
+        ("<math><mo>$</mo><mn>5</mn></math>", "5 pesos"),
+        ("<math><mi>x</mi><mo>&#x2062;</mo><mo>$</mo></math>", "x pesos"),
+        ("<math><mi>㎨</mi></math>", "metros por segundo cuadrado"),
+        ("<math><mi>㎯</mi></math>", "radianes por segundo cuadrado"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+        test("es", "SimpleSpeak", expr, speech)?;
+    }
+    return Ok(());
+}
