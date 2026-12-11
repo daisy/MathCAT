@@ -40,7 +40,7 @@ fn prefix_sweep() -> Result<()> {
         <mi intent=":unit">qg</mi>
         </math>"#;
     test("es", "SimpleSpeak", expr, 
-        "quettagramos coma, ronnagramos coma, yottagramos coma, zettagramos coma, exagramos coma, petagramos coma, teragramos coma, gigagramos coma, megagramos coma, kilogramos coma, hectogramos coma, decagramos coma, decigramos coma, centigramos coma, miligramos coma, microgramos coma, nanogramos coma, picogramos coma, femtogramos coma, attogramos coma, zeptogramos coma, yoctogramos coma, rontogramos coma, quectogramos")?;
+        "quettagramo coma, ronnagramo coma, yottagramo coma, zettagramo coma, exagramo coma, petagramo coma, teragramo coma, gigagramo coma, megagramo coma, kilogramo coma, hectogramo coma, decagramo coma, decigramo coma, centigramo coma, miligramo coma, microgramo coma, nanogramo coma, picogramo coma, femtogramo coma, attogramo coma, zeptogramo coma, yoctogramo coma, rontogramo coma, quectogramo")?;
                 return Ok(());
 
 }
@@ -342,11 +342,11 @@ fn si_other_numbers() -> Result<()> {
                             <mn>2,5</mn><mi intent=":unit">&#xB5;sec</mi><mo>,</mo>
                             <mn>32,34</mn><mi intent=":unit">mol</mi></math>"#;
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr,
-            "1,0 l coma, 2,0 m coma; x milisegundos, coma; y microsegundos, coma, decagramos coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1,0 l coma, 2,0 m coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
     test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
-            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramos coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramos coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
                     return Ok(());
 
 }
@@ -747,5 +747,28 @@ fn unit_after_power_of_ten() -> Result<()> {
     test("es", "ClearSpeak", r#"<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant="normal">m</mi></math>"#, "2 por 10 elevado a menos 3, metros")?;
     test("es", "ClearSpeak", r#"<math><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">kg</mi></math>"#, "10 a la sexta potencia, kilogramos")?;
     test("es", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 por 10 a la sexta gramos")?;
+    return Ok(());
+}
+
+#[test]
+fn unit_without_number_and_compound_units() -> Result<()> {
+    // sin número la unidad va en singular (m, m/s); en una unidad compuesta solo el primer factor va en plural
+    let m = r#"<mi intent=":unit" mathvariant="normal">m</mi>"#;
+    let s = r#"<mi intent=":unit" mathvariant="normal">s</mi>"#;
+    let kg = r#"<mi intent=":unit" mathvariant="normal">kg</mi>"#;
+    let farad = r#"<mi intent=":unit" mathvariant="normal">F</mi>"#;
+    let cases = [
+        (format!("<math>{m}</math>"), "metro"),
+        (format!("<math>{m}<mo>/</mo>{s}</math>"), "metro por segundo"),
+        (format!("<math>{kg}<mo>⋅</mo>{m}<mo>/</mo>{s}</math>"), "kilogramo metro por segundo"),
+        (format!("<math><mi>x</mi><mo>\u{2062}</mo>{m}</math>"), "x metros"),
+        (format!("<math><mn>5</mn><mo>\u{2062}</mo>{kg}<mo>⋅</mo>{m}<mo>/</mo>{s}</math>"), "5, kilogramos metro por segundo"),
+        (format!("<math><mn>23</mn><mo>\u{2062}</mo>{m}<mo intent=\"_por\">\u{2063}</mo><msup>{s}<mn>2</mn></msup></math>"), "23 metros, por segundo al cuadrado"),
+        (format!("<math><mfrac><mn>3</mn><mn>10</mn></mfrac><mo>\u{2062}</mo>{farad}</math>"), "3 décimos faradios"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", &expr, speech)?;
+        test("es", "SimpleSpeak", &expr, speech)?;
+    }
     return Ok(());
 }

@@ -512,17 +512,18 @@
       if: "UnitNumber(.) != 'one' and GetQuantity(.)[not(contains(., $DecimalSeparators))] and count(GetUnit(GetQuantity(.)) | .) = 1 and number(translate(GetQuantity(.), ' .\u00A0\u202F\u2009', '')) >= 1000000 and number(translate(GetQuantity(.), ' .\u00A0\u202F\u2009', '')) mod 1000000 = 0"
       then: [T: "de"]
   # PluralForms first, else PluralDefaultFromEnding / PluralSpellingDefaultSuffix
+  # singular con 1, en el denominador, sin número delante (m, m/s) o detrás de otra unidad (5 kg·m/s: solo «kilogramos»)
   - test:
       if: "$Prefix = ''"
       then:
       - test:
-        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']] or not(ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='\u2062']][preceding-sibling::*[2][not(self::m:unit or .//m:unit)]]) or ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='⋅' or .='·' or .='\u2062']][preceding-sibling::*[2][self::m:unit or .//m:unit]]"
           then: [x: "$Word"]
           else: [x: "UnitPluralForm($Word)"]
       else:
       - x: "$Prefix"
       - test:
-        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']] or not(ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='\u2062']][preceding-sibling::*[2][not(self::m:unit or .//m:unit)]]) or ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='⋅' or .='·' or .='\u2062']][preceding-sibling::*[2][self::m:unit or .//m:unit]]"
           then: [x: "concat('\uF8FE', $Word)"]
           else: [x: "concat('\uF8FE', UnitPluralForm($Word))"]
 
