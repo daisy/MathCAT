@@ -274,9 +274,25 @@ fn without_prefix_distance() -> Result<()> {
         <mn>1</mn><mi intent=":unit">fm</mi><mo>,</mo><mn>2</mn><mi intent=":unit">fm</mi>
     </math>"#;
     test("es", "SimpleSpeak", expr, 
-        "una unidad astronómica, coma; 2 unidades astronómicas, coma, un año luz, coma, 2 años luz, coma, un parsec, coma, 2 parsecs, coma, un ángstrom, coma, 2 ángstroms, coma, un ángstrom, coma, 2 ángstroms, coma, un fermio, coma, 2 fermios")?;
+        "una unidad astronómica, coma; 2 unidades astronómicas, coma, un año luz, coma, 2 años luz, coma, un parsec, coma, 2 parsecs, coma, un ángstrom, coma, 2 ángstroms, coma, un ángstrom, coma, 2 ángstroms, coma, un femtómetro, coma, 2 femtómetros")?;
                 return Ok(());
 
+}
+
+#[test]
+fn unit_names_and_unit_characters() -> Result<()> {
+    // fm es femtómetro (nombre del SI, como ㎙); ㎚ ㏃ ㏉ con el mismo nombre que la unidad escrita
+    let cases = [
+        (r#"<math><mn>2</mn><mo>&#x2062;</mo><mi intent=":unit">fm</mi></math>"#, "2 femtómetros"),
+        (r#"<math><mi>㎚</mi></math>"#, "nanómetros"),
+        (r#"<math><mi>㏃</mi></math>"#, "becquereles"),
+        (r#"<math><mi>㏉</mi></math>"#, "grays"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+        test("es", "SimpleSpeak", expr, speech)?;
+    }
+    return Ok(());
 }
 
 #[test]
