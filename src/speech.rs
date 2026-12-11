@@ -3226,12 +3226,23 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         }
         self.translate_count = 0;     // not in loop
         // debug!("*** Did not find unicode {} for char '{}'/{:#06x}", rules.name, ch, ch_as_u32);
-        if rules.translate_single_chars_only || ch.is_ascii() ||  // speech or if braille, avoid loop (ASCII remains ASCII if not found)
-           ('\u{2800}'..='\u{28ff}').contains(&ch) {             // braille -- leave as braille
+        if rules.translate_single_chars_only || ch.is_ascii() {  // speech or if braille, avoid loop (ASCII remains ASCII if not found)
             return Ok(self.escape_string_for_safety(String::from(ch)));
-        } else {                                    // Emulate what NVDA does: generate (including single quotes) '\xhhhh' or '\yhhhhhh'
-            let prefix_indicator = if ch_as_u32 < 1<<16 {'x'} else {'y'};
-            return self.replace_chars( &format!("'\\{prefix_indicator}{:06x}'", ch_as_u32), mathml);
+        } else if ('\u{2800}'..='\u{28ff}').contains(&ch) {   // braille -- leave as braille
+            return Ok(self.escape_string_for_safety(String::from(ch)));
+        } else if matches!(rules.pref_manager.borrow().pref_to_string("BrailleCode").as_str(), "LaTeX" | "ASCIIMath") {
+            // LaTeX and ASCIIMath are print notations that take any Unicode character (and their
+            // input parsers read it back), so the character is written as is, not spelled in hex
+            return Ok(self.escape_string_for_safety(String::from(ch)));
+        } else {
+            // Undefined print char: spell the code point with no quotes.
+            // BMP is four hex digits (\xhhhh); above the BMP is six (\yhhhhhh).
+            let spelling = if ch_as_u32 < 1 << 16 {
+                format!("\\x{ch_as_u32:04x}")
+            } else {
+                format!("\\y{ch_as_u32:06x}")
+            };
+            return self.replace_chars(&spelling, mathml);
         }
     }
 }
