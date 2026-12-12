@@ -830,6 +830,22 @@
   - T: "doble factorial de"      # phrase('doble factorial de' n)
   - x: "*[1]"
 
+- name: mcd-mcm-upper-case
+  # MCD y MCM en mayúsculas (CMU: mcd, mcm), como en la regla max-min
+  tag: mi
+  match:
+  - "(.='MCD' or .='MCM') and"
+  - "(parent::m:apply-function or following-sibling::*[1][.='⁡'])"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "el"]      # phrase('el' máximo común divisor de 28 y 34)
+  - test:
+      if: ".='MCD'"
+      then: [T: "máximo común divisor"]      # phrase(el 'máximo común divisor' de 28 y 34)
+      else: [T: "mínimo común múltiplo"]      # phrase(el 'mínimo común múltiplo' de 4 y 6)
+
 - name: max-min
   # propia del español: "máx" y "mín" se leen enteros ("el máximo de a coma b"); el sintetizador diría "max"
   tag: mi

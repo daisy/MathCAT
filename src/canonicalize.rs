@@ -2665,6 +2665,22 @@ impl CanonicalizeContext {
 		/// Note: Nemeth has some rules about roman numerals (capitalization and punctuation after)
 		fn is_roman_numeral_number_context(mathml: Element) -> bool {
 			assert!(name(mathml)=="mtext" || name(mathml)=="mi");
+			// a function name such as Spanish "mcd" (máximo común divisor) is not a number,
+			// nor is a lower case name followed by "(" such as Portuguese "mdc(12, 18)"
+			let raw = as_text(mathml);
+			let raw_text = raw.trim();
+			let text = raw_text.to_ascii_lowercase();
+			let is_function_name = crate::definitions::SPEECH_DEFINITIONS.with(|defs|
+				defs.borrow().get_hashset("FunctionNames").is_some_and(|names| names.contains(&text)));
+			if is_function_name {
+				return false;
+			}
+			if raw_text == text &&
+			   let Some(next) = mathml.following_siblings().first() &&
+			   let Some(next) = next.element() &&
+			   name(next) == "mo" && as_text(next).trim() == "(" {
+				return false;
+			}
 			let mut parent = mathml;
 			loop {
 				parent = get_parent(parent);
@@ -9117,6 +9133,24 @@ mod canonicalize_tests {
 			<mo>=</mo>
 			<mn data-roman-numeral='true' data-number='17'>XVII</mn>
 			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_function_name_is_not_number() -> Result<()> {
+        // "mdc(12, 18)" (Portuguese gcd) is a function call, not 1600 times (12, 18)
+        let test_str = "<math><mi>mdc</mi><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>mdc</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>18</mn></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
