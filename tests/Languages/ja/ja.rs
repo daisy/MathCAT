@@ -681,6 +681,19 @@ fn cjk_compatibility_squares() -> Result<()> {
     return Ok(());
 }
 
+/// ㏍ is SQUARE KK, the K.K. of a Japanese company name (株式会社), not a kelvin unit, so it is read ケーケー
+/// (株式会社 is already ㍿). ㍺ is SQUARE IU, with the units ㍱-㍹ around it, so it is the international unit.
+#[test]
+fn square_kk_and_iu() -> Result<()> {
+    let expr = "<math><mi>&#x33cd;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ケーケー")?;
+    let expr = "<math><mn>100</mn><mi>&#x337a;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "100 国際単位")?;
+    let expr = "<math><mn>400</mn><mi>&#x337a;</mi></math>";
+    test("ja", "ClearSpeak", expr, "400 国際単位")?;
+    return Ok(());
+}
+
 /// The Roman numeral characters (U+2160-217F) say their value. Read letter by letter (アイ ブイ for Ⅳ),
 /// they could not be told from the variables i, v and x, and Ⅼ was エル like the Cyrillic л.
 /// Capital and small numerals are read the same way, as in en.
