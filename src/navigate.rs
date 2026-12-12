@@ -476,7 +476,19 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
                 let nav_position = NavigationPosition { current_node: mathml.attribute_value("id").unwrap().to_string(), current_node_offset: 0 };
                 get_node_by_id(mathml, &nav_position)
             },
-            Some(entry) => get_node_by_id(mathml, &entry.position),
+            Some(entry) => get_node_by_id(mathml, &entry.position).or_else(|| {
+                // A node made when inferring intent (e.g., the "id-indexed-by" made for msubsup) is not in the MathML, so after
+                // switching to Character mode start at the node it was made from: drop "-..." parts of the id until it is found
+                let mut id = entry.position.current_node.as_str();
+                while let Some((parent_id, _)) = id.rsplit_once('-') {
+                    id = parent_id;
+                    let position = NavigationPosition { current_node: id.to_string(), current_node_offset: 0 };
+                    if let Some(node) = get_node_by_id(mathml, &position) {
+                        return Some(node);
+                    }
+                }
+                None
+            }),
         };
 
         return match element {
@@ -4789,6 +4801,24 @@ mod tests {
             test_command("MoveLastLocation", mathml, "math")?;
             return Ok( () );
         });
+    }
+
+    /// msubsup becomes a power of a subscripted base in the intent tree: that base is not in the MathML.
+    /// Switching to Character mode while on it must not fail (issue #444).
+    #[test]
+    fn switch_to_character_mode_on_inferred_node() -> Result<()> {
+        let mathml_str = "<math id='math'><msubsup id='msubsup'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomIn", mathml, "msubsup-indexed-by")?;
+            test_command("ToggleZoomLockUp", mathml, "msubsup-indexed-by")?;
+            test_command("ZoomIn", mathml, "v")?;
+            test_command("ZoomOutAll", mathml, "msubsup")?;
+            return Ok::<(), Error>( () );
+        })?;
+        return Ok( () );
     }
 
     /// Zooming in goes past what says nothing to the next thing that says something; the silent parentheses around x
