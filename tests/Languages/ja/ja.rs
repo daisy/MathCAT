@@ -712,6 +712,19 @@ fn roman_numeral_characters() -> Result<()> {
     return Ok(());
 }
 
+/// ℎ (U+210E) is the italic h of the math alphabet, so it is read h (#1226). Planck's constant is said only
+/// when the author writes the planck-constant intent, which had no ja entry and was spoken in English.
+#[test]
+fn italic_h_and_planck_constant() -> Result<()> {
+    let expr = "<math><munder><mo>lim</mo><mrow><mi>ℎ</mi><mo>→</mo><mn>0</mn></mrow></munder><mi>g</mi><mo>(</mo><mi>ℎ</mi><mo>)</mo></math>";
+    test("ja", "SimpleSpeak", expr, "極限 h 近づく 0; g オブ h")?;
+    let expr = "<math><mi intent='planck-constant'>ℎ</mi></math>";
+    test("ja", "ClearSpeak", expr, "プランク定数")?;
+    let expr = "<math><mi>E</mi><mo>=</mo><mi intent='planck-constant'>h</mi><mi>ν</mi></math>";
+    test("ja", "SimpleSpeak", expr, "おおもじ e イコール, プランク定数 ニュー")?;
+    return Ok(());
+}
+
 /// The MathType arrows in U+EB00-EBFF use the words of the standard arrows they look like:
 /// 棒へ向かう and 棒から出る like ⤒ and ⥠, and eb13-eb15 say 折れる like ↴, because 角 was read カク.
 #[test]

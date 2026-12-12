@@ -359,6 +359,7 @@
     "imaginary-i":"nofix=アイ",
     "differential-d":"nofix=ディー",
     "golden-ratio":"nofix=黄金比",
+    "planck-constant":"nofix=プランク定数",   # an open concept; the character ℎ itself is just h (#1226)
     
 
     ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
