@@ -458,7 +458,7 @@
          then: [T: "doppelt geschlagen"]        	# 	(en: 'double struck', google translation)
     - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "Planck-Konstante"]                 	#  0x210e	(en: 'planck constant', MathPlayer: 'planck constant', google: 'planck konstant')
+ - "ℎ": [spell: "'h'"]                 	#  0x210e	(en: 'planck constant', MathPlayer: 'planck constant', google: 'planck konstant')
  - "ℏ":                                         	#  0x210f
      - test: 
          if: "($Verbosity='Terse')"

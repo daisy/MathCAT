@@ -391,7 +391,7 @@
          then: [T: "kaksiviivainen"]      	# 	(en: 'double struck', google translation)
     - SPELL: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "planckin vakio"]                   	#  0x210e	(en: 'planck constant', google: 'planck constant')
+ - "ℎ": [spell: "'h'"]                   	#  0x210e	(en: 'planck constant', google: 'planck constant')
  - "ℏ":                                         	#  0x210f
      - test: 
          if: "($Verbosity='Terse')"

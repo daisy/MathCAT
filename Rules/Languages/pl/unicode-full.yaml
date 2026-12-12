@@ -461,7 +461,7 @@
     - T: "dwukreskowe"
     - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "stała Plancka"]                     # 0x210e
+ - "ℎ": [spell: "'h'"]                     # 0x210e
  - "ℏ": [T: "h kreślone"]                               # 0x210f
 
  - "ℐℒ℘ℬℰℱℳ":                          # 0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133
