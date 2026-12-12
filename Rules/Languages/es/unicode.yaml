@@ -392,19 +392,19 @@
         if: "$SpeechStyle != 'ClearSpeak'"
         then_test:
             if: "ancestor::*[self::m:set]"
-            then: [T: "perteneciente a"]      # 	el conjunto de todos los x perteneciente a...
+            then: [T: "pertenecientes a"]      # 	el conjunto de todos los x perteneciente a...
             else: [T: "pertenece a"]      # 	(en: 'is an element of')
         # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
         else_test:
             if: "../../self::m:set or ../../../self::m:set" # inside a set
             then_test:
-              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+              - if: $ClearSpeak_SetMemberSymbol = 'In'
                 then: [T: "en"]      # 	(en: 'in')
               - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
                 then: [T: "miembro de"]      # 	(en: 'member of')
               - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
                 then: [T: "elemento de"]      # 	(en: 'element of')
-              - else: [T: "perteneciente a"]      # $ClearSpeak_SetMemberSymbol = 'Belongs'
+              - else: [T: "pertenecientes a"]      # $ClearSpeak_SetMemberSymbol = 'Auto' o 'Belongs'
             else_test:
               - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Belongs'
                 then: [T: "pertenece a"]      # 	(en: 'is a member of')
@@ -419,19 +419,19 @@
         if: "$SpeechStyle != 'ClearSpeak'"
         then_test:
             if: "ancestor::*[self::m:set]"
-            then: [T: "no perteneciente a"]      # 	el conjunto de todos los x perteneciente a...
+            then: [T: "no pertenecientes a"]      # 	el conjunto de todos los x perteneciente a...
             else: [T: "no pertenece a"]      # 	(en: 'is not an element of')
         # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
         else_test:
             if: "../../self::m:set or ../../../self::m:set" # inside a set
             then_test:
-              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+              - if: $ClearSpeak_SetMemberSymbol = 'In'
                 then: [T: "no en"]      # 	(en: 'not in')
               - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
                 then: [T: "no miembro de"]      # 	(en: 'not member of')
               - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
                 then: [T: "no elemento de"]      # 	(en: 'not element of')
-              - else: [T: "no perteneciente a"]      # $ClearSpeak_SetMemberSymbol = 'Belongs'
+              - else: [T: "no pertenecientes a"]      # $ClearSpeak_SetMemberSymbol = 'Auto' o 'Belongs'
             else_test:
               - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Belongs'
                 then: [T: "no pertenece a"]      # 	(en: 'is not a member of')
@@ -446,19 +446,19 @@
         if: "$SpeechStyle != 'ClearSpeak'"
         then_test:
             if: "ancestor::*[self::m:set]"
-            then: [T: "perteneciente a"]      # 	el conjunto de todos los x perteneciente a...
+            then: [T: "pertenecientes a"]      # 	el conjunto de todos los x perteneciente a...
             else: [T: "pertenece a"]      # 	(en: 'is an element of')
         # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
         else_test:
             if: "../../self::m:set or ../../../self::m:set" # inside a set
             then_test:
-              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+              - if: $ClearSpeak_SetMemberSymbol = 'In'
                 then: [T: "en"]      # 	(en: 'in')
               - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
                 then: [T: "miembro de"]      # 	(en: 'member of')
               - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
                 then: [T: "elemento de"]      # 	(en: 'element of')
-              - else: [T: "perteneciente a"]      # $ClearSpeak_SetMemberSymbol = 'Belongs'
+              - else: [T: "pertenecientes a"]      # $ClearSpeak_SetMemberSymbol = 'Auto' o 'Belongs'
             else_test:
               - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Belongs'
                 then: [T: "pertenece a"]      # 	(en: 'is a member of')
