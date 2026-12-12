@@ -859,12 +859,13 @@
   - x: "*[1]"
 
 - name: max-min
-  # propia del español: "máx" y "mín" se leen enteros ("el máximo de a coma b"); el sintetizador diría "max"
+  # propia del español: "máx", "mcd", "det"... se leen enteros ("el máximo de a coma b"); el sintetizador diría "max"
+  # los nombres y su lectura están en SpokenFunctionNames (definitions.yaml); «la» para FeminineFunctionNames
   tag: mi
+  variables:
+  - Word: "DefinitionValue(., 'Speech', 'SpokenFunctionNames')"
   match:
-  - "(.='max' or .='máx' or .='min' or .='mín' or .='mcd' or .='mcm' or .='gcd' or .='lcm' or"
-  - " .='sgn' or .='Dom' or .='dom' or .='Rec' or .='rec' or .='rg' or .='Adj' or .='adj' or .='antilog' or .='colog' or"   # CMU
-  - " .='arg' or .='rot' or .='div' or .='grad' or .='Img' or .='det' or .='rank') and"   # CMU (det, rank: como rg)
+  - "$Word != '' and"
   - "(parent::m:apply-function or following-sibling::*[1][.='⁡'] or"
   - " (not(preceding-sibling::*) and parent::*[self::m:munder or self::m:munderover or self::m:msub or self::m:msubsup or self::m:indexed-by]))"   # no "m sub min"
   replace:
@@ -872,43 +873,10 @@
   - test:
       if: "$Verbosity!='Terse'"
       then_test:
-        if: ".='Adj' or .='adj' or .='div' or .='Img'"
+        if: "IsInDefinition($Word, 'FeminineFunctionNames')"
         then: [T: "la"]      # phrase('la' adjunta de A)
         else: [T: "el"]      # phrase('el' máximo de a coma b)
-  - test:
-    - if: ".='max' or .='máx'"
-      then: [T: "máximo"]      # phrase(el 'máximo' de a coma b)
-    - else_if: ".='min' or .='mín'"
-      then: [T: "mínimo"]      # phrase(el 'mínimo' de a coma b)
-    - else_if: ".='mcd' or .='gcd'"
-      then: [T: "máximo común divisor"]      # phrase(el 'máximo común divisor' de 28 y 34)
-    - else_if: ".='mcm' or .='lcm'"
-      then: [T: "mínimo común múltiplo"]      # phrase(el 'mínimo común múltiplo' de 4 y 6)
-    - else_if: ".='sgn'"
-      then: [T: "signo"]      # phrase(el 'signo' de x)
-    - else_if: ".='Dom' or .='dom'"
-      then: [T: "dominio"]      # phrase(el 'dominio' de f)
-    - else_if: ".='Rec' or .='rec'"
-      then: [T: "recorrido"]      # phrase(el 'recorrido' de f)
-    - else_if: ".='rg' or .='rank'"
-      then: [T: "rango"]      # phrase(el 'rango' de A)
-    - else_if: ".='arg'"
-      then: [T: "argumento"]      # phrase(el 'argumento' de z)
-    - else_if: ".='rot'"
-      then: [T: "rotacional"]      # phrase(el 'rotacional' de F)
-    - else_if: ".='div'"
-      then: [T: "divergencia"]      # phrase(la 'divergencia' de F)
-    - else_if: ".='grad'"
-      then: [T: "gradiente"]      # phrase(el 'gradiente' de f)
-    - else_if: ".='Img'"
-      then: [T: "imagen"]      # phrase(la 'imagen' de f)
-    - else_if: ".='det'"
-      then: [T: "determinante"]      # phrase(el 'determinante' de A)
-    - else_if: ".='Adj' or .='adj'"
-      then: [T: "adjunta"]      # phrase(la 'adjunta' de A)
-    - else_if: ".='antilog'"
-      then: [T: "antilogaritmo"]      # phrase(el 'antilogaritmo' de x)
-      else: [T: "cologaritmo"]      # phrase(el 'cologaritmo' de x)
+  - x: "$Word"
 
 - name: existe-un-unico
   # ∃!x (CMU): "existe un único x"; sin esto se lee "existe factorial x"
