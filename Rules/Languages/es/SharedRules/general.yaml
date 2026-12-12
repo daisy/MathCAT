@@ -438,8 +438,9 @@
   match: "$CurrencyWord != '' and ../*[self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by]"
   replace:
   - bookmark: "@id"
+  # singular con 1 o sin cantidad delante ni detrás ($ solo: «peso»)
   - test:
-      if: "UnitNumber(.) = 'one'"
+      if: "UnitNumber(.) = 'one' or not(GetQuantity(.) or preceding-sibling::*[1][self::m:mo][.='\u2062'] or following-sibling::*[1][self::m:mo][.='\u2062'])"
       then: [x: "$CurrencyWord"]
       else: [x: "UnitPluralForm($CurrencyWord)"]
 
@@ -466,6 +467,8 @@
     # If in a fraction, only look in the numerator to find the coefficient
   - Prefix: "''"
   - Word: "''"  
+  # singular con 1, en el denominador, sin número delante (m, m/s) o detrás de otra unidad (5 kg·m/s: solo «kilogramos»)
+  - Singular: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']] or not(ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='\u2062']][preceding-sibling::*[2][not(self::m:unit or .//m:unit)]]) or ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='⋅' or .='·' or .='\u2062']][preceding-sibling::*[2][self::m:unit or .//m:unit]]"
   replace:
   - bookmark: "@id"
   - test:
@@ -516,15 +519,40 @@
       if: "$Prefix = ''"
       then:
       - test:
-        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "$Singular"
           then: [x: "$Word"]
           else: [x: "UnitPluralForm($Word)"]
       else:
       - x: "$Prefix"
       - test:
-        - if: "UnitNumber(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "$Singular"
           then: [x: "concat('\uF8FE', $Word)"]
           else: [x: "concat('\uF8FE', UnitPluralForm($Word))"]
+  # m², cm³, s⁻² tras otra unidad: «metros cuadrados», «millas cuadradas», «por segundo cuadrado» (nombres del SI)
+  - test:
+      if: "parent::m:power[not(preceding-sibling::*[1][self::m:mo][.='\u2061'])][*[2][self::m:mn or self::m:minus[count(*)=1]][.='2' or .='3' or *[1][.='2' or .='3']]] and not(preceding-sibling::*)"
+      then:
+      - test:
+        - if: "../*[2][.='2' or *[1][.='2']] and UnitGender(.) = 'feminine'"
+          then_test:
+            if: "$Singular"
+            then: [T: "cuadrada"]      # phrase(una milla 'cuadrada')
+            else: [T: "cuadradas"]     # phrase(3 millas 'cuadradas')
+        - else_if: "../*[2][.='2' or *[1][.='2']]"
+          then_test:
+            if: "$Singular"
+            then: [T: "cuadrado"]      # phrase(un metro 'cuadrado')
+            else: [T: "cuadrados"]     # phrase(25 metros 'cuadrados')
+        - else_if: "UnitGender(.) = 'feminine'"
+          then_test:
+            if: "$Singular"
+            then: [T: "cúbica"]        # phrase(una pulgada 'cúbica')
+            else: [T: "cúbicas"]       # phrase(2 pulgadas 'cúbicas')
+        - else:
+          - test:
+              if: "$Singular"
+              then: [T: "cúbico"]      # phrase(un metro 'cúbico')
+              else: [T: "cúbicos"]     # phrase(8 centímetros 'cúbicos')
 
 # need to reverse the order of speech: $ 3 -> 3 dólares
 - name: un-grado

@@ -761,7 +761,7 @@
     "ltyr": "año luz", "ly": "año luz",
     "pc": "parsec",
     "Å": "ángstrom", "Å": "ángstrom",           # U+00C5 and U+212B
-    "fm": "fermio",
+    "fm": "femtómetro",   # nombre del SI, como pm, nm (fermi: con intent)
 
     # others
     "ha": "hectárea",
@@ -809,7 +809,7 @@
     "Qm": "quettámetro", "Rm": "ronnámetro", "Ym": "yottámetro", "Zm": "zettámetro", "Em": "exámetro", "Pm": "petámetro",
       "Tm": "terámetro", "Gm": "gigámetro", "Mm": "megámetro", "km": "kilómetro", "hm": "hectómetro", "dam": "decámetro",
     "dm": "decímetro", "cm": "centímetro", "mm": "milímetro", "µm": "micrómetro", "μm": "micrómetro", "nm": "nanómetro", "pm": "picómetro",
-    #  conflicts: "fm": "femtómetro", "am": "attómetro",
+    #  conflicts: "am": "attómetro",
     "zm": "zeptómetro", "ym": "yoctómetro", "rm": "rontómetro", "qm": "quectómetro",
   
     # powers of 2 used with bits and bytes
