@@ -3232,6 +3232,10 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             return Ok(self.escape_string_for_safety(String::from(ch)));
         } else if ('\u{2800}'..='\u{28ff}').contains(&ch) {   // braille -- leave as braille
             return Ok(self.escape_string_for_safety(String::from(ch)));
+        } else if matches!(rules.pref_manager.borrow().pref_to_string("BrailleCode").as_str(), "LaTeX" | "ASCIIMath") {
+            // LaTeX and ASCIIMath are print notations that take any Unicode character (and their
+            // input parsers read it back), so the character is written as is, not spelled in hex
+            return Ok(self.escape_string_for_safety(String::from(ch)));
         } else {
             // Undefined print char: spell the code point with no quotes.
             // BMP is four hex digits (\xhhhh); above the BMP is six (\yhhhhhh).

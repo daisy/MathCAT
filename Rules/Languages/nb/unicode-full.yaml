@@ -457,7 +457,7 @@
     - T: "dobbeltstreket"                   #     (en: 'double struck', google translation)
     - SPELL: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "plancks konstant"]                      #  0x210e
+ - "ℎ": [spell: "'h'"]                      #  0x210e
  - "ℏ": [T: "h strek"]                                            #  0x210f
     # SWEDISH: finns bara ett sätt att säga h strek
 

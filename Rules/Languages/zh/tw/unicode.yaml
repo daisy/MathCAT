@@ -343,7 +343,7 @@
  - "ℋℛℓ":                                       	#  0x210b
     - T: "草體"                                   	# 	(en: 'script', google translation)
     - SPELL: "translate('.', 'ℋℛℓ', 'HRl')"
- - "ℎ": [T: "普朗克常數"]                            	#  0x210e	(en: 'planck constant', google translation)
+ - "ℎ": [spell: "'h'"]                            	#  0x210e	(en: 'planck constant', google translation)
  - "ℜ":                                         	#  0x211c
     - T: "fraktur"                              	# 	(google translation)
     - SPELL: "'R'"

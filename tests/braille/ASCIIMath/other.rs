@@ -383,3 +383,13 @@ fn nbsp_in_mtext_and_mn() -> Result<()> {
     test_braille("ASCIIMath", expr, r#"text(My answer: ) 10\ 000"#)?;
     return Ok(());
 }
+
+#[test]
+fn undefined_char_is_written_as_is() -> Result<()> {
+    // ASCIIMath has no name for a capital Alpha or for an emoji; they are written as themselves, not spelled in hex.
+    let expr = r#"<math><mi>Α</mi><mo>+</mo><mn>1</mn></math>"#;
+    test_braille("ASCIIMath", expr, r"Α+1")?;
+    let expr = r#"<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>"#;
+    test_braille("ASCIIMath", expr, r"x😀y")?;
+    return Ok(());
+}

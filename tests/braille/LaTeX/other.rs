@@ -106,3 +106,11 @@ fn gather_lines_keep_begin_end() -> Result<()> {
     test_braille("LaTeX", cases, r"\begin{cases} a \\ b \end{cases}")?;
     return Ok(());
 }
+
+#[test]
+fn undefined_char_is_written_as_is() -> Result<()> {
+    // LaTeX has no command for an emoji; it is written as itself, not spelled in hex.
+    let expr = r#"<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>"#;
+    test_braille("LaTeX", expr, r"x 😀y")?;
+    return Ok(());
+}

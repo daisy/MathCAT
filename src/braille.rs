@@ -759,7 +759,16 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Rule II.9b (add numeric indicator after punctuation [optional minus[optional .][digit]
     //  because this is run after the above rule, some cases are already caught, so don't
     //  match if there is already a numeric indicator
-    static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P..?)(?P<minus>⠤?)N");
+    //  Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
+    //  a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
+    static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P(?:⠤⠤|⠠[⠦⠴]|.))(?P<minus>⠤?)N");
+
+    // Rule 10.6.1: a space on each side of an abbreviation. One with a number before it already has the space before it ('W'),
+    //   and 'A' marks its end. Add the space before +, −, or a multiplication dot after it. The abbreviation's period, scripts,
+    //   and closing cancellation indicator come before the space (Examples 10-46, 10-48, and 10-51).
+    //   Rule 10.6.2: no space before a multiplication dot that has an abbreviation with no value after it (`kg⋅m`).
+    static ABBREVIATION_SPACE_10_6: Lazy<Regex> =
+        lazy_regex!(r"(W⠪?(?:C?L.)+A(?:P⠲)?(?:[↑↓][^Wwb]*b)?⠻?)(B?(?:⠬|⠤|⠡[^CLE]))");
 
     // Before 79b (punctuation)
     static REMOVE_LEVEL_IND_BEFORE_SPACE_COMMA_PUNCT: Lazy<Regex> = lazy_regex!(r"(?:[↑↓]+[b𝑏]?|[b𝑏])([Ww,P]|$)");
@@ -797,6 +806,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 //   debug!("ELIs:    \"{}\"", result);
 
     let result = NUM_IND_ENCLOSED_LIST.replace_all(&result, "wn${1}");
+    let result = ABBREVIATION_SPACE_10_6.replace_all(&result, "${1}W${2}");
 
     // Remove blanks before and after braille indicators
     let result = REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
@@ -3552,7 +3562,9 @@ impl BrailleChars {
             }
             // a negated arrow (↛) doesn't start with the shape indicator, and other shapes (□) aren't listed in boldface
             if !unspaced.starts_with('⠫') || !text.chars().all(|ch| matches!(ch, '←'..='⇿' | '⟰'..='⟿' | '⤀'..='⥿' | '⬀'..='⯿')) {
-                return format!("{before}B{unspaced}");
+                // Rule 7.5.1: only the signs that Rules 19, 20, and 21 list have a boldface form. Any other sign is written as usual.
+                let is_listed = matches!(text, "+" | "-" | "−" | "‒" | "=" | "[" | "]" | "|" | "‖");
+                return if is_listed { format!("{before}B{unspaced}") } else { format!("{before}{unspaced}") };
             }
             let arrow = if unspaced == "⠫⠕" { "⠫⠒⠒⠕" } else { unspaced };
             let bold_arrow = ARROW.replace_all(arrow, |caps: &Captures| {

@@ -435,3 +435,14 @@ fn enclosed_numbers() -> Result<()> {
   return Ok(());
 
 }
+
+#[test]
+fn italic_h() -> Result<()> {
+  // U+210E is the italic h of the math alphabet (the hole at U+1D455), not Planck's constant (#1172)
+  let expr = "<math><munder><mo>lim</mo><mrow><mi>ℎ</mi><mo>→</mo><mn>0</mn></mrow></munder><mi>g</mi><mo>(</mo><mi>ℎ</mi><mo>)</mo></math>";
+  test("en", "ClearSpeak", expr, "the limit as h approaches 0, of g of h")?;
+  test("en", "SimpleSpeak", expr, "the limit as h approaches 0, of g of h")?;
+  let expr = "<math><mi intent='planck-constant'>ℎ</mi></math>";
+  test("en", "ClearSpeak", expr, "planck constant")?;
+  return Ok(());
+}

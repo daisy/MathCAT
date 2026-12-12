@@ -296,6 +296,14 @@ fn undefined_bmp_char_is_four_hex_digits() -> Result<()> {
 }
 
 #[test]
+fn undefined_astral_char_is_six_hex_digits() -> Result<()> {
+    // 😀 (U+1F600) is above U+FFFF, so it is \y01f600: six hex digits. f needs a grade-1 indicator after the digits.
+    let expr = "<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>";
+    test_braille("UEB", expr, "⠭⠸⠡⠽⠼⠚⠁⠰⠋⠼⠋⠚⠚⠽")?;
+    return Ok(());
+}
+
+#[test]
 fn polygon_shapes() -> Result<()> {
     // White polygons use the shape indicator; black polygons use the filled indicator.
     // Horizontal black hexagon adds ⠈ so it is not the same cells as the regular black hexagon.

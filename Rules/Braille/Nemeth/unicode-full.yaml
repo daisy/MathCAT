@@ -913,8 +913,8 @@
  - "↗": [t: "⠫⠘⠒⠒⠕"]            # 0x2197
  - "↘": [t: "⠫⠰⠒⠒⠕"]            # 0x2198
  - "↙": [t: "⠫⠰⠪⠒⠒"]            # 0x2199
- - "↚": [t: "⠳⠈⠫⠪⠒⠒⠻"]          # 0x219a
- - "↛": [t: "⠳⠈⠫⠒⠒⠕⠻"]          # 0x219b
+ - "↚": [t: "⠌⠫⠪⠒⠒"]            # 0x219a (Rule 21.1: a negated comparison sign has ⠌ before it)
+ - "↛": [t: "⠌⠫⠒⠒⠕"]            # 0x219b
  - "↜": [t: "⠫⠪⠔⠒⠢"]            # 0x219c
  - "↝": [t: "⠫⠔⠒⠢⠕"]            # 0x219d
  - "↞": [t: "⠫⠪⠪⠒⠒"]            # 0x219e
@@ -927,13 +927,13 @@
  - "↥": [t: "⠫⠣⠳⠒⠒⠕"]           # 0x21a5
  - "↦": [t: "⠫⠳⠒⠒⠕"]            # 0x21a6
  - "↧": [t: "⠫⠩⠳⠒⠒⠕"]           # 0x21a7
- - "↨": [t: "⠫⠪⠒⠳⠒⠕"]           # 0x21a8
+ - "↨": [t: "⠫⠣⠪⠒⠳⠒⠕"]         # 0x21a8 (Rule 22.4.2: a vertical arrow has the directly-over indicator)
  - "↩": [t: "⠫⠪⠒⠒⠠⠕"]           # 0x21a9
  - "↪": [t: "⠫⠠⠪⠒⠒⠕"]           # 0x21aa
  - "↫": [t: "⠫⠪⠒⠒⠨⠡"]           # 0x21ab
  - "↬": [t: "⠫⠨⠡⠒⠒⠕"]           # 0x21ac
  - "↭": [t: "⠫⠪⠔⠒⠢⠕"]           # 0x21ad
- - "↮": [t: "⠳⠈⠫⠪⠒⠒⠕"]          # 0x21ae
+ - "↮": [t: "⠌⠫⠪⠒⠒⠕"]          # 0x21ae
  - "↯": [t: "⠫⠩⠔⠢⠔"]            # 0x21af
  - "↴": [t: "⠫⠠⠳⠒⠒⠕"]           # 0x21b4
  - "↵": [t: "⠫⠩⠠⠳⠒⠒⠕"]          # 0x21b5
@@ -948,9 +948,9 @@
  - "⇈": [t: "⠫⠣⠒⠒⠕⠐⠫⠣⠒⠒⠕"]      # 0x21c8
  - "⇉": [t: "⠫⠒⠒⠕⠫⠒⠒⠕"]         # 0x21c9
  - "⇊": [t: "⠫⠩⠒⠒⠕⠐⠫⠩⠒⠒⠕"]      # 0x21ca
- - "⇍": [t: "⠳⠈⠫⠪⠶⠶⠻"]          # 0x21cd
- - "⇎": [t: "⠳⠈⠫⠪⠶⠶⠕⠻"]        # 0x21ce
- - "⇏": [t: "⠳⠈⠫⠶⠶⠕⠻"]          # 0x21cf
+ - "⇍": [t: "⠌⠫⠪⠶⠶"]            # 0x21cd
+ - "⇎": [t: "⠌⠫⠪⠶⠶⠕"]          # 0x21ce
+ - "⇏": [t: "⠌⠫⠶⠶⠕"]            # 0x21cf
  - "⇐": [t: "⠫⠪⠶⠶"]             # 0x21d0
  - "⇑": [t: "⠫⠣⠶⠶⠕"]           # 0x21d1
  - "⇒": [t: "⠫⠶⠶⠕"]            # 0x21d2
@@ -960,7 +960,7 @@
  - "⇖": [t: "⠫⠘⠪⠶⠶"]           # 0x21d6
  - "⇗": [t: "⠫⠘⠶⠶⠕"]           # 0x21d7
  - "⇘": [t: "⠫⠰⠶⠶⠕"]           # 0x21d8
- - "⇙": [t: "⠫⠰⠪⠪⠒⠒"]           # 0x21d9
+ - "⇙": [t: "⠫⠰⠪⠶⠶"]            # 0x21d9
  - "⇚": [t: "⠫⠪⠪⠶⠶"]           # 0x21da  FIX: how to represent triple shafts?
  - "⇛": [t: "⠫⠶⠶⠕⠕"]           # 0x21db  FIX: how to represent triple shafts?
  - "⇜": [t: "⠫⠪⠢⠤⠔⠒⠢"]          # 0x21dc
@@ -981,9 +981,9 @@
  - "⇴": [t: "⠫⠒⠒⠕⠨⠡"]           # 0x21f4
  - "⇵": [t: "⠫⠩⠒⠒⠕⠐⠫⠣⠒⠒⠕"]      # 0x21f5
  - "⇶": [t: "⠫⠒⠒⠕⠫⠒⠒⠕⠫⠒⠒⠕"]     # 0x21f6
- - "⇷": [t: "⠳⠈⠫⠪⠒⠒⠻"]          # 0x21f7
- - "⇸": [t: "⠳⠈⠫⠒⠒⠕⠻"]          # 0x21f8
- - "⇹": [t: "⠳⠈⠫⠪⠒⠒⠕"]          # 0x21f9
+ - "⇷": [t: "⠌⠫⠪⠒⠒"]            # 0x21f7 (Rule 21.1: a vertical stroke is also ⠌)
+ - "⇸": [t: "⠌⠫⠒⠒⠕"]            # 0x21f8
+ - "⇹": [t: "⠌⠫⠪⠒⠒⠕"]          # 0x21f9
  - "⇺": [t: "⠳⠳⠈⠫⠪⠒⠒⠻"]         # 0x21fa
  - "⇻": [t: "⠳⠳⠈⠫⠒⠒⠕⠻"]         # 0x21fb
  - "⇼": [t: "⠳⠳⠈⠫⠪⠒⠒⠕"]         # 0x21fc
@@ -1026,12 +1026,12 @@
      - test:
         if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
         then: [t: "⠫⠪⠒⠫⠒⠕"]
-        else: [t: "⠫⠈⠪⠒⠒⠫⠒⠒⠈⠕"]
+        else: [t: "⠫⠈⠪⠒⠒⠫⠒⠒⠠⠕"]
  - "⇌":                          # 0x21cc
      - test:
         if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
         then: [t: "⠫⠒⠕⠫⠪⠒"]
-        else: [t: "⠫⠒⠒⠈⠕⠫⠈⠪⠒⠒"]
+        else: [t: "⠫⠒⠒⠈⠕⠫⠠⠪⠒⠒"]       # the list in Rule 21: right-pointing with upper barb over left-pointing with lower barb
 
  - "℔": [t: "⠳"]                # 0x2114
  - "™": [t: "⠘⠞"]               # 0x2122
@@ -1193,51 +1193,40 @@
  - "⟿": [t: "⠀⠫⠢⠤⠔⠒⠢⠤⠔⠒⠢⠕⠀"]    # 0x27FF (Long rightwards squiggle arrow)
  - "⤡": [t: "⠀⠫⠘⠪⠒⠒⠕⠀"]         # 0x2921 (North west and south east arrow)
  - "⤢": [t: "⠀⠫⠰⠪⠒⠒⠕⠀"]         # 0x2922 (North east and south west arrow)
+ # Outside chemistry: the long arrows have a long shaft (⠒⠒⠒), and the lower harpoon has its lower barb (the list in Rule 21).
  - "🣐":                            # 0x1f8d0 (Long rightwards arrow over leftwards arrow (equilibrium))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠠⠪⠒⠒"]
+          else: [t: "⠫⠒⠒⠒⠕⠫⠪⠒⠒⠒"]
  - "🣑":                            # 0x1f8d1 (Long rightwards harpoon over leftwards harpoon (equilibrium))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠠⠪⠒⠒"]
+          else: [t: "⠫⠒⠒⠒⠈⠕⠫⠠⠪⠒⠒⠒"]
  - "🣒":                            # 0x1f8d2 (Long rightwards harpoon over short leftwards harpoon (equilibrium))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠈⠪⠒⠒"]
+          else: [t: "⠫⠒⠒⠒⠈⠕⠫⠠⠪⠒"]
  - "🣓":                            # 0x1f8d3 (Short rightwards harpoon over long leftwards harpoon (equilibrium, trend to the right))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠕⠫⠪⠒⠒"]
-          else: [t: "⠫⠒⠈⠕⠫⠠⠪⠒⠒"]
+          else: [t: "⠫⠒⠈⠕⠫⠠⠪⠒⠒⠒"]
  - "🣔":                            # 0x1f8d4 (Long leftwards harpoon over short rightwards harpoon (equilibrium, trend to the left))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠪⠒⠒⠫⠒⠕"]
-          else: [t: "⠫⠈⠪⠒⠒⠫⠒⠠⠕"]
+          else: [t: "⠫⠈⠪⠒⠒⠒⠫⠒⠠⠕"]
  - "🣕":                             # 0x1f8d5 (Short leftwards harpoon over long rightwards harpoon (equilibrium, trend to the left))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠪⠒⠫⠒⠒⠕"]
-          else: [t: "⠫⠈⠪⠒⠫⠒⠒⠠⠕"]
- - "⥂":                            # 0x2942 (Long rightwards harpoon over short leftwards harpoon (equilibrium))
-      - test:
-          if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
-          then: [t: "⠫⠒⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠈⠪⠒⠒"]
- - "⥄":                            # 0x2944 (Short rightwards harpoon over long leftwards harpoon (equilibrium, trend to the right))
-      - test:
-          if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
-          then: [t: "⠫⠒⠕⠫⠪⠒⠒"]
-          else: [t: "⠫⠒⠈⠕⠫⠠⠪⠒⠒"]
- - "⥃":                            # 0x2943 (Long leftwards harpoon over short rightwards harpoon (equilibrium, trend to the left))
-      - test:
-          if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
-          then: [t: "⠫⠪⠒⠒⠫⠒⠕"]
-          else: [t: "⠫⠈⠪⠒⠒⠫⠒⠠⠕"]
+          else: [t: "⠫⠈⠪⠒⠫⠒⠒⠒⠠⠕"]
+ - "⥂": [t: "⠫⠒⠒⠕⠫⠪⠒"]          # 0x2942 (Rightwards arrow above short leftwards arrow)
+ - "⥄": [t: "⠫⠒⠕⠫⠪⠒⠒"]          # 0x2944 (Short rightwards arrow above leftwards arrow)
+ - "⥃": [t: "⠫⠪⠒⠒⠫⠒⠕"]          # 0x2943 (Leftwards arrow above short rightwards arrow)
  - "🣖": [t: "⠌⠫⠒⠒⠕"]            # 0x1f8d6 (long rightwards arrow with through X)
  - "🣗": [t: "⠌⠫⠒⠒⠕"]            # 0x1f8d7 (long rightwards arrow with double slash) chem code says it is same as 0x1f8d6
 

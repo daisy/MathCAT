@@ -40,7 +40,7 @@ fn prefix_sweep() -> Result<()> {
         <mi intent=":unit">qg</mi>
         </math>"#;
     test("es", "SimpleSpeak", expr, 
-        "quettagramos coma, ronnagramos coma, yottagramos coma, zettagramos coma, exagramos coma, petagramos coma, teragramos coma, gigagramos coma, megagramos coma, kilogramos coma, hectogramos coma, decagramos coma, decigramos coma, centigramos coma, miligramos coma, microgramos coma, nanogramos coma, picogramos coma, femtogramos coma, attogramos coma, zeptogramos coma, yoctogramos coma, rontogramos coma, quectogramos")?;
+        "quettagramo coma, ronnagramo coma, yottagramo coma, zettagramo coma, exagramo coma, petagramo coma, teragramo coma, gigagramo coma, megagramo coma, kilogramo coma, hectogramo coma, decagramo coma, decigramo coma, centigramo coma, miligramo coma, microgramo coma, nanogramo coma, picogramo coma, femtogramo coma, attogramo coma, zeptogramo coma, yoctogramo coma, rontogramo coma, quectogramo")?;
                 return Ok(());
 
 }
@@ -274,9 +274,25 @@ fn without_prefix_distance() -> Result<()> {
         <mn>1</mn><mi intent=":unit">fm</mi><mo>,</mo><mn>2</mn><mi intent=":unit">fm</mi>
     </math>"#;
     test("es", "SimpleSpeak", expr, 
-        "una unidad astronómica, coma; 2 unidades astronómicas, coma, un año luz, coma, 2 años luz, coma, un parsec, coma, 2 parsecs, coma, un ángstrom, coma, 2 ángstroms, coma, un ángstrom, coma, 2 ángstroms, coma, un fermio, coma, 2 fermios")?;
+        "una unidad astronómica, coma; 2 unidades astronómicas, coma, un año luz, coma, 2 años luz, coma, un parsec, coma, 2 parsecs, coma, un ángstrom, coma, 2 ángstroms, coma, un ángstrom, coma, 2 ángstroms, coma, un femtómetro, coma, 2 femtómetros")?;
                 return Ok(());
 
+}
+
+#[test]
+fn unit_names_and_unit_characters() -> Result<()> {
+    // fm es femtómetro (nombre del SI, como ㎙); ㎚ ㏃ ㏉ con el mismo nombre que la unidad escrita
+    let cases = [
+        (r#"<math><mn>2</mn><mo>&#x2062;</mo><mi intent=":unit">fm</mi></math>"#, "2 femtómetros"),
+        (r#"<math><mi>㎚</mi></math>"#, "nanómetros"),
+        (r#"<math><mi>㏃</mi></math>"#, "becquereles"),
+        (r#"<math><mi>㏉</mi></math>"#, "grays"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+        test("es", "SimpleSpeak", expr, speech)?;
+    }
+    return Ok(());
 }
 
 #[test]
@@ -342,11 +358,11 @@ fn si_other_numbers() -> Result<()> {
                             <mn>2,5</mn><mi intent=":unit">&#xB5;sec</mi><mo>,</mo>
                             <mn>32,34</mn><mi intent=":unit">mol</mi></math>"#;
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr,
-            "1,0 l coma, 2,0 m coma; x milisegundos, coma; y microsegundos, coma, decagramos coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1,0 l coma, 2,0 m coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
     test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
-            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramos coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramos coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
                     return Ok(());
 
 }
@@ -590,7 +606,7 @@ fn units_with_exact_millions() -> Result<()> {
     let cases = [
         ("<math><mn>1000000</mn><mi intent=\":unit\">m</mi></math>", "1000000 de metros"),
         ("<math><mn>2 000 000</mn><mspace width=\"0.167em\"></mspace><mi mathvariant=\"normal\">km</mi></math>", "2000000 de kilómetros"),
-        ("<math><mn>1000000</mn><msup><mi intent=\":unit\">m</mi><mn>2</mn></msup></math>", "1000000 de metros al cuadrado"),
+        ("<math><mn>1000000</mn><msup><mi intent=\":unit\">m</mi><mn>2</mn></msup></math>", "1000000 de metros cuadrados"),
         ("<math><mn>1000000</mn><mrow><mi mathvariant=\"normal\">m</mi><mo>/</mo><mi mathvariant=\"normal\">s</mi></mrow></math>", "1000000 de metros por segundo"),
         ("<math><mn>1500000</mn><mi intent=\":unit\">m</mi></math>", "1500000 metros"),
         ("<math><mn>1000000,5</mn><mi intent=\":unit\">m</mi></math>", "1000000,5 metros"),
@@ -658,9 +674,9 @@ fn unit_negative_power() -> Result<()> {
         ("<math><mn>1</mn><mi mathvariant=\"normal\">m</mi><msup><mi mathvariant=\"normal\">s</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>",
             "un metro por segundo"),
         ("<math><mn>9,8</mn><mi mathvariant=\"normal\">m</mi><msup><mi mathvariant=\"normal\">s</mi><mrow><mo>-</mo><mn>2</mn></mrow></msup></math>",
-            "9,8 metros por segundo al cuadrado"),
+            "9,8 metros por segundo cuadrado"),
         ("<math><mn>3</mn><mi mathvariant=\"normal\">kg</mi><msup><mi mathvariant=\"normal\">m</mi><mrow><mo>-</mo><mn>3</mn></mrow></msup></math>",
-            "3 kilogramos por metro al cubo"),
+            "3 kilogramos por metro cúbico"),
         ("<math><mn>5</mn><mi mathvariant=\"normal\">W</mi><msup><mi mathvariant=\"normal\">m</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><msup><mi mathvariant=\"normal\">K</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>",
             "5 vatios por metro kelvin"),
         // sin unidad delante, se lee el exponente
@@ -747,5 +763,68 @@ fn unit_after_power_of_ten() -> Result<()> {
     test("es", "ClearSpeak", r#"<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant="normal">m</mi></math>"#, "2 por 10 elevado a menos 3, metros")?;
     test("es", "ClearSpeak", r#"<math><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">kg</mi></math>"#, "10 a la sexta potencia, kilogramos")?;
     test("es", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 por 10 a la sexta gramos")?;
+    return Ok(());
+}
+
+#[test]
+fn unit_without_number_and_compound_units() -> Result<()> {
+    // sin número la unidad va en singular (m, m/s); en una unidad compuesta solo el primer factor va en plural
+    let m = r#"<mi intent=":unit" mathvariant="normal">m</mi>"#;
+    let s = r#"<mi intent=":unit" mathvariant="normal">s</mi>"#;
+    let kg = r#"<mi intent=":unit" mathvariant="normal">kg</mi>"#;
+    let farad = r#"<mi intent=":unit" mathvariant="normal">F</mi>"#;
+    let cases = [
+        (format!("<math>{m}</math>"), "metro"),
+        (format!("<math>{m}<mo>/</mo>{s}</math>"), "metro por segundo"),
+        (format!("<math>{kg}<mo>⋅</mo>{m}<mo>/</mo>{s}</math>"), "kilogramo metro por segundo"),
+        (format!("<math><mi>x</mi><mo>\u{2062}</mo>{m}</math>"), "x metros"),
+        (format!("<math><mn>5</mn><mo>\u{2062}</mo>{kg}<mo>⋅</mo>{m}<mo>/</mo>{s}</math>"), "5, kilogramos metro por segundo"),
+        (format!("<math><mn>23</mn><mo>\u{2062}</mo>{m}<mo intent=\"_por\">\u{2063}</mo><msup>{s}<mn>2</mn></msup></math>"), "23 metros, por segundo cuadrado"),
+        (format!("<math><mfrac><mn>3</mn><mn>10</mn></mfrac><mo>\u{2062}</mo>{farad}</math>"), "3 décimos faradios"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", &expr, speech)?;
+        test("es", "SimpleSpeak", &expr, speech)?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn unit_squared_and_cubed() -> Result<()> {
+    // nombres del SI: metro cuadrado, metro cúbico, metro por segundo cuadrado; concuerda en género y número
+    let cases = [
+        (r#"<math><mn>25</mn><mo>&#x2062;</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "25 metros cuadrados"),
+        (r#"<math><mn>1</mn><mo>&#x2062;</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "un metro cuadrado"),
+        (r#"<math><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "metro cuadrado"),
+        (r#"<math><mn>8</mn><mo>&#x2062;</mo><msup><mi intent=":unit">cm</mi><mn>3</mn></msup></math>"#, "8 centímetros cúbicos"),
+        (r#"<math><mn>1</mn><mo>&#x2062;</mo><msup><mi intent=":unit">mi</mi><mn>2</mn></msup></math>"#, "una milla cuadrada"),
+        (r#"<math><mn>3</mn><mo>&#x2062;</mo><msup><mi intent=":unit">mi</mi><mn>2</mn></msup></math>"#, "3 millas cuadradas"),
+        (r#"<math><mn>2</mn><mo>&#x2062;</mo><msup><mi intent=":unit">in</mi><mn>3</mn></msup></math>"#, "2 pulgadas cúbicas"),
+        (r#"<math><mn>5</mn><mo>&#x2062;</mo><mi intent=":unit">kg</mi><mo>⋅</mo><msup><mi intent=":unit">m</mi><mn>2</mn></msup></math>"#, "5, kilogramos metro cuadrado"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+        test("es", "SimpleSpeak", expr, speech)?;
+    }
+    // exponente 4 o más: potencia genérica
+    test("es", "ClearSpeak", r#"<math><mn>5</mn><mo>&#x2062;</mo><msup><mi intent=":unit">m</mi><mn>4</mn></msup></math>"#, "5 metros a la cuarta potencia")?;
+    return Ok(());
+}
+
+#[test]
+fn currency_without_number_and_unit_characters() -> Result<()> {
+    // la moneda sin cantidad va en singular, como las unidades; ㎨ y ㎯ dicen lo mismo que m/s² y rad/s²
+    let cases = [
+        ("<math><mo>$</mo></math>", "peso"),
+        ("<math><mo>€</mo></math>", "euro"),
+        ("<math><mo>$</mo><mn>5</mn></math>", "5 pesos"),
+        ("<math><mi>x</mi><mo>&#x2062;</mo><mo>$</mo></math>", "x pesos"),
+        ("<math><mi>㎨</mi></math>", "metros por segundo cuadrado"),
+        ("<math><mi>㎯</mi></math>", "radianes por segundo cuadrado"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+        test("es", "SimpleSpeak", expr, speech)?;
+    }
     return Ok(());
 }

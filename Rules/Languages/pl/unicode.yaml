@@ -353,7 +353,7 @@
  - "ℋℛℓ":                                          # 0x210b
     - T: "pisane"
     - spell: "translate('.', 'ℋℛℓ', 'HRl')"
- - "ℎ": [T: "stała Plancka"]                     # 0x210e
+ - "ℎ": [spell: "'h'"]                     # 0x210e
  - "ℜ":                                          # 0x211c
     - T: "fraktura"
     - spell: "'R'"

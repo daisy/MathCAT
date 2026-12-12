@@ -2062,3 +2062,14 @@ fn typeface_variants_1_3() -> Result<()> {
     test_braille("CMU", "<math><mi>𝐀</mi></math>", "⠩⠁")?;
     return Ok(());
 }
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and ℊ don't have a ⠁ at the end.
+    test_braille("CMU", "<math><mi>ℋ</mi></math>", "⠨⠓")?;
+    test_braille("CMU", "<math><mi>ℊ</mi></math>", "⠛")?;
+    // ℬ and ℐ are like the other script letters (they were hex codes).
+    test_braille("CMU", "<math><mi>ℬ</mi></math>", "⠨⠃")?;
+    test_braille("CMU", "<math><mi>ℐ</mi></math>", "⠨⠊")?;
+    return Ok(());
+}
