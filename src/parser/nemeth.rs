@@ -1,1085 +1,269 @@
 //! Nemeth Code → MathML parser (BANA 2022).
 //!
-//! Lexer is mode-aware (numeric indicator vs fraction closer, English-letter
-//! indicator vs subscript). Print symbols other than letters/digits come from
-//! [`crate::parser::nemeth_symbols`].
+//! # How it works
+//!
+//! The grammar is a PEG (parsing expression grammar), built by the `peg` crate. A PEG has no separate lexer and no
+//! ambiguity: each rule lists its choices, they are tried in order, and the first one that matches is used. A later
+//! choice is tried only if the earlier ones fail. So the order of the choices is part of the meaning, and a choice that
+//! is a prefix of a later one must come after it.
+//!
+//! There is no lexer because the meaning of a Nemeth cell depends on where it is: `⠨⠅` is `=` where a comparison sign
+//! can be and κ where a letter can be, and `⠼` starts a number or closes a fraction. Each rule asks for cells only
+//! where they can have that meaning.
+//!
+//! # The rules, from the top down
+//!
+//! - `math` is a `line`. A `line` is `piece`s, with commas, comparisons, and blanks between them.
+//! - A `piece` is items that belong together with no blank between them. Its choices are tried in this order:
+//!   a list of comparison signs, words, quoted text, a function name with its argument, items, operators, and stray cells.
+//! - An `item` is a `base` with its left scripts, bars, primes, and right scripts.
+//! - A `base` (`new_base`) is a construct with a start and an end, or a number, letters, or a sign. The longer constructs
+//!   come first, because some start with the cells of a sign. In order: modified expressions, fractions, radicals,
+//!   enclosures, cancellation, matrices, fences, and bars. Then come numbers and letters.
+//! - The cells of a symbol come from `unicode.yaml` at run time. So do function names and units from `definitions.yaml`.
+//!   Rust functions read them (the rules at the end of the grammar call `symbol`, `function`, `unit`, …), because the
+//!   grammar can't be generated from a table that is only read at run time.
+//!
+//! [`Ctx`] is what a rule has to know about where it is:
+//! - the script level (Rule 14), so that a level indicator can be read as "back to this level";
+//! - whether it is in bars, a fraction, or a radical index;
+//! - and, for unfinished input, the bits of the constructs that are open around it.
+//!
+//! # What is hard
+//!
+//! - **Script levels.** A level indicator is the whole run of `⠘` and `⠰`, counted from the baseline, and `⠐` (or a blank)
+//!   goes back. Where a script ends needs Rule 14.8: a blank, punctuation, or a comparison sign ends it, except in `stays`.
+//!   Left scripts are told apart from right scripts by looking for the return to the level and the base after it.
+//! - **Abbreviations and units.** `ends_with_unit` and `can_be_unit` look back at the cells before a place, because a
+//!   unit needs a number or another unit before it, and it can have a period, an exponent, or a cancellation around it.
+//! - **Exponential time.** A `⠐` can start a modified expression, and many constructs are tried and then given up.
+//!   So `base` remembers what it found at each position and `Ctx` (in a `Memo`). Without that, each level
+//!   of nesting would double the time. The input is a [`Limited`]. It stops a parse that takes too many steps, in case
+//!   a rule was missed.
+//!
+//! # Steps outside the grammar
+//!
+//! - `parse` first changes any whitespace to the blank cell.
+//! - The input is read up to three times: as correct braille (`math`), as braille that someone is still typing
+//!   (`c.unfinished`, where the end of the input can stand for anything that is missing), and as braille with something
+//!   wrong in it (`c.recover` and `unfinished_math`, which keep the cells that can't be read as text). See
+//!   "Unfinished or wrong input" in the grammar.
+//! - The step limit is shared by the three readings. When it is reached, the input comes back as text.
+//!
+//! Signs other than letters and digits come from [`crate::parser::nemeth_symbols`]. See `architecture.md`.
 
 #![allow(clippy::needless_return)]
-#![allow(non_snake_case)]
 
+use super::limit::{read_three_ways, Limited, Memo};
+use super::expr::is_braille_comparison_operator;
+use super::nemeth_symbols::{ensure_nemeth_symbols_loaded, match_nemeth_symbol, space_sensitive_relation};
 use super::Expr;
+use super::expr::{bx, check, fenced, ident, op, text};
+use super::symbols::{braille_cell_to_latin, hex_character};
+use crate::definitions::{are_variables, is_abbreviated_function_name, is_arrow, is_function_name, is_large_operator, is_likely_word, is_trig_function_name, is_unit, is_unit_with_period, is_vowel};
 use crate::errors::Result;
+use peg::RuleResult;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FracKind {
-    Simple,
-    Mixed,
-    /// Number of `⠠` prefixes (1 = complex, 2 = hypercomplex, …).
-    Nested(u8),
+/// Parse `braille`. Each reading accepts more than the one before, and the last one accepts anything.
+pub(super) fn parse(braille: &str) -> Result<Expr> {
+    ensure_nemeth_symbols_loaded()?;
+    super::symbols::ensure_definitions_loaded()?;
+    let input = Limited::new(braille.chars().map(|c| if c.is_whitespace() { '⠀' } else { c }).collect());
+    let c = Ctx { level: Level::default(), in_bars: false, in_fraction: false, unfinished: false, index_order: None, recover: false, open: 0 };
+    let memo = Memo::new();
+    return read_three_ways(&input, &input,
+        // With `unfinished`, someone may still be typing: the end of the input can be in place of anything that is missing.
+        |unfinished| nemeth::math(&input, &memo, Ctx { unfinished, ..c }).ok().flatten(),
+        // Something is wrong before the end. Keep the cells that can't be read, and go on in the same construct.
+        || nemeth::unfinished_math(&input, &memo, Ctx { unfinished: true, recover: true, ..c }));
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ScriptDir {
-    Up,
-    Down,
+/// The script level as it is written in braille: `⠘⠰` is the subscript of a superscript. Bit 1 = superscript.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+struct Level { len: u8, bits: u32 }
+impl Level {
+    /// The level of a superscript (`up`) or subscript at this level
+    fn deeper(self, up: bool) -> Level { return Level { len: self.len + 1, bits: self.bits << 1 | up as u32 }; }
+    /// The level that this is a script of. The baseline has none.
+    fn parent(self) -> Option<Level> { return (self.len > 0).then(|| Level { len: self.len - 1, bits: self.bits >> 1 }); }
+    /// Is this level a superscript?
+    fn is_up(self) -> bool { return self.bits & 1 == 1; }
+    /// The level that a run of ⠘ and ⠰ stands for. The limit on its length keeps the bits from overflowing.
+    fn parse(s: &str) -> Level { return s.chars().take(30).fold(Level::default(), |l, c| l.deeper(c == '⠘')); }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum PendingTypeform {
-    None,
-    /// `⠸⠼…` bold digits
-    Bold,
-    /// `⠈⠼…` script digits
-    Script,
-    /// `⠠⠸⠼…` double-struck digits
-    DoubleStruck,
-    /// `⠠⠨⠼…` sans-serif digits
-    SansSerif,
-    /// `⠠⠨⠸⠼…` sans-serif bold digits
-    SansSerifBold,
-    /// `⠨⠼…` italic digits
-    Italic,
-    /// `⠸⠈⠼…` bold script digits
-    BoldScript,
+/// What a rule has to know about where it is.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Ctx { level: Level, in_bars: bool, in_fraction: bool, unfinished: bool, recover: bool, open: u16, index_order: Option<usize> }
+impl Ctx {
+    /// The same place, but at another script level
+    fn at(self, level: Level) -> Ctx { return Ctx { level, ..self }; }
+    /// Inside something that has its own closer, such as a fence. The bars, fraction, and radical outside don't matter there.
+    fn inside(self) -> Ctx { return Ctx { in_bars: false, in_fraction: false, index_order: None, ..self }; }
+    /// Between a pair of bars, where the next ⠳ is the right one
+    fn bars(self) -> Ctx { return Ctx { in_bars: true, in_fraction: false, index_order: None, ..self }; }
+    /// In the index of a radical of this `order`. ⠜ or ⠣ with the same order can't start another radical there.
+    fn index(self, order: &str) -> Ctx { return Ctx { index_order: Some(order.len()), ..self.inside() }; }
+    /// What can close the constructs that this is in. Only reading that isn't strict needs it.
+    fn closes(self, what: u16) -> Ctx { return Ctx { open: if self.unfinished { self.open | what } else { 0 }, ..self }; }
+    /// Is one of these closers open?
+    fn has(self, what: u16) -> bool { return self.open & what != 0; }
+    /// ⠸⠌ is the line of a simple fraction. In a complex one (`order` is ⠠…), it is a slash.
+    fn fraction(self, order: &str) -> Ctx { return Ctx { in_bars: false, in_fraction: !order.starts_with('⠠'), index_order: None, ..self }; }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Token {
-    Number {
-        text: String,
-        /// MathML `mathvariant` when Unicode styled digits are unavailable (script).
-        mathvariant: Option<&'static str>,
-    },
-    Letter {
-        ch: char,
-        capital: bool,
-    },
-    /// A Greek letter in a typeform that has no Unicode math letter (script `⠈⠨⠁`,
-    /// sans-serif `⠠⠨⠨⠁`, double-struck `⠠⠸⠨⠁`): `<mi mathvariant="…">`.
-    StyledLetter {
-        ch: char,
-        mathvariant: &'static str,
-    },
-    Op(String),
-    /// An operator in a typeform: the bold equals sign `⠸⠨⠅` (`<mo mathvariant="bold">=</mo>`), bold plus `⠸⠬`, bold minus
-    /// `⠸⠤`, and bold arrows (`⠫⠸⠒⠒⠕`). Where the parser looks at the last token, it counts as `Op`.
-    StyledOp {
-        text: String,
-        mathvariant: &'static str,
-    },
-    Space,
-    Open(char),
-    Close(char),
-    /// Vertical bar `⠳` as the lexer reads it. `resolve_context` replaces it before parsing.
-    VertBar,
-    /// Left vertical bar `|`, or `‖` for two that belong together.
-    BarOpen(char),
-    /// Right vertical bar. Every one has a `BarOpen` before it.
-    BarClose(char),
-    /// Boldface left bracket `⠸⠈⠷` or left bar `⠸⠳` (`|`) / `⠸⠳⠸⠳` (`‖`).
-    BoldOpen(char),
-    /// Boldface right bracket `⠸⠈⠾` or right bar.
-    BoldClose(char),
-    /// Superscript/subscript indicator (baseline-relative components).
-    Level(Vec<ScriptDir>),
-    /// Baseline / multipurpose `⠐` (parser decides which).
-    Baseline,
-    FracOpen(FracKind),
-    FracLine {
-        bevelled: bool,
-    },
-    FracClose(FracKind),
-    /// Index of radical `⠣` (before radicand opener).
-    RadicalIndex,
-    SqrtOpen,
-    SqrtClose,
-    /// Directly-over indicator `⠣` after a modified expression.
-    Above,
-    /// Directly-under / binomial line `⠩`.
-    Below,
-    /// Modifier terminator `⠻` when not closing a radical.
-    ModEnd,
-    /// Subscript comma (Rule 78) / cancellation opener `⠪`.
-    ScriptComma,
-    /// Linearized matrix row separator `⣍`.
-    TableRowSep,
-    /// Enlarged fence (`⠠` + grouping) for linearized matrices.
-    EnlargedFence(char),
-    Omission,
-    /// Capital-word / multi-letter identifier (`⠠⠠II`).
-    Word(String),
-    BrailleText(String),
+// The bits of `Ctx::open`: what can close or divide the constructs around a place
+const LINE: u16 = 1;
+const FRACTION: u16 = 2;
+const RADICAL: u16 = 4;
+const INDEX: u16 = 8;
+const FENCE: u16 = 16;
+const MODIFIED: u16 = 32;
+const BARS: u16 = 64;
+const ENCLOSED: u16 = 128;
+const MATRIX: u16 = 256;
+
+/// What most rules give: the parts of a row, which isn't a row yet so that rules can add to it
+type Seq = Vec<Expr>;
+/// Subscript and superscript at the same time. Staggered scripts are more than one of them.
+type Pair = (Option<Expr>, Option<Expr>);
+
+/// A bold operator. Unicode has no bold plus, equals sign, and so on, so it needs `mathvariant`.
+fn bold(s: &str) -> Expr { return Expr::StyledOperator { text: s.to_string(), mathvariant: "bold".into() }; }
+
+/// Put a subscript and a superscript that are next to each other in one pair, in either order
+fn pair(scripts: Vec<(bool, Expr)>) -> Vec<Pair> {
+    let mut pairs: Vec<Pair> = vec![];
+    for (up, e) in scripts {
+        match pairs.last_mut() {
+            Some((_, sup)) if up && sup.is_none() => *sup = Some(e),
+            Some((sub, _)) if !up && sub.is_none() => *sub = Some(e),
+            _ => pairs.push(if up { (None, Some(e)) } else { (Some(e), None) }),
+        }
+    }
+    return pairs;
 }
 
-struct Lexer<'a> {
-    input: &'a str,
-    rest: &'a str,
-    tokens: Vec<Token>,
-    frac_stack: Vec<FracKind>,
-    frac_saw_line: Vec<bool>,
-    radical_depth: u32,
-    pending_typeform: PendingTypeform,
+/// Put the left (`pre`) and right (`post`) scripts on `base`. Staggered right scripts are nested, so that their order isn't lost.
+fn with_scripts(pre: Vec<Pair>, base: Expr, post: Vec<Pair>) -> Expr {
+    if !pre.is_empty() {
+        return Expr::AllScripts { base: bx(base), post, pre };
+    }
+    return post.into_iter().fold(base, |base, pair| match pair {
+        (Some(sub), Some(sup)) => Expr::SubSup(bx(base), bx(sub), bx(sup)),
+        (Some(sub), None) => Expr::Sub(bx(base), bx(sub)),
+        (None, Some(sup)) => Expr::Sup(bx(base), bx(sup)),
+        (None, None) => base,
+    });
 }
 
-impl<'a> Lexer<'a> {
-    fn new(input: &'a str) -> Self {
-        Self {
-            input,
-            rest: input,
-            tokens: Vec::new(),
-            frac_stack: Vec::new(),
-            frac_saw_line: Vec::new(),
-            radical_depth: 0,
-            pending_typeform: PendingTypeform::None,
-        }
-    }
-
-    fn eat(&mut self, s: &str) -> bool {
-        if self.rest.starts_with(s) {
-            self.rest = &self.rest[s.len()..];
-            true
-        } else {
-            false
-        }
-    }
-
-    fn peek_char(&self) -> Option<char> {
-        self.rest.chars().next()
-    }
-
-    fn eat_char(&mut self) -> Option<char> {
-        let mut chars = self.rest.chars();
-        let ch = chars.next()?;
-        self.rest = chars.as_str();
-        Some(ch)
-    }
-
-    fn lex(mut self) -> Result<Vec<Token>> {
-        crate::parser::nemeth_symbols::ensure_nemeth_symbols_loaded()?;
-        while !self.rest.is_empty() {
-            if self.try_space() ||
-                self.try_bold_sign() ||
-                self.try_structure() ||
-                self.try_typeform_before_number() ||
-                self.try_number() ||
-                self.try_typeform_greek() ||
-                self.try_symbol() ||
-                self.try_letter()
-            {
-                continue;
-            }
-            if let Some(ch) = self.eat_char() {
-                self.tokens.push(Token::BrailleText(ch.to_string()));
-            }
-        }
-        Ok(self.tokens)
-    }
-
-    /// Typeform indicator immediately before a numeric indicator (`⠸⠼`, `⠠⠸⠼`, …).
-    fn try_typeform_before_number(&mut self) -> bool {
-        if self.pending_typeform != PendingTypeform::None {
-            return false;
-        }
-        // Longest prefixes first.
-        let prefixes: &[(&str, PendingTypeform)] = &[
-            ("⠠⠨⠸", PendingTypeform::SansSerifBold),
-            ("⠠⠸", PendingTypeform::DoubleStruck),
-            ("⠠⠨", PendingTypeform::SansSerif),
-            ("⠨", PendingTypeform::Italic),
-            ("⠸⠈", PendingTypeform::BoldScript),
-            ("⠸", PendingTypeform::Bold),
-            ("⠈", PendingTypeform::Script),
-        ];
-        for &(prefix, tf) in prefixes {
-            if self.rest.starts_with(prefix) {
-                let after = &self.rest[prefix.len()..];
-                // ⠨⠼ is also `#`; `3#4` is `⠼⠒⠨⠼⠼⠲`. Italic digits need a digit right after ⠼.
-                if tf == PendingTypeform::Italic &&
-                    after.chars().nth(1).and_then(braille_cell_to_digit).is_none() {
-                    continue;
-                }
-                if after.starts_with('⠼') {
-                    self.rest = after;
-                    self.pending_typeform = tf;
-                    return true;
-                }
-            }
-        }
-        false
-    }
-
-    /// A typeform indicator before a Greek letter when Unicode has no letter in that
-    /// typeform: script `⠈⠨⠁`, sans-serif `⠠⠨⠨⠁`, double-struck `⠠⠸⠨⠁`. A longer entry
-    /// in the symbol table is left for `try_symbol`.
-    fn try_typeform_greek(&mut self) -> bool {
-        let prefixes: &[(&str, &'static str)] = &[
-            ("⠠⠸", "double-struck"),
-            ("⠠⠨", "sans-serif"),
-            ("⠈", "script"),
-        ];
-        for &(prefix, mathvariant) in prefixes {
-            let Some(after) = self.rest.strip_prefix(prefix) else {
-                continue;
-            };
-            if !after.starts_with('⠨') {
-                continue;
-            }
-            let Some((braille, print)) = crate::parser::nemeth_symbols::match_nemeth_symbol(after) else {
-                continue;
-            };
-            let mut chars = print.chars();
-            let Some(ch) = chars.next() else {
-                continue;
-            };
-            if chars.next().is_some() || !ch.is_alphabetic() || !(0x0370..=0x03FF).contains(&(ch as u32)) {
-                continue;
-            }
-            let len = prefix.len() + braille.len();
-            if crate::parser::nemeth_symbols::match_nemeth_symbol(self.rest).is_some_and(|(b, _)| b.len() >= len) {
-                return false;
-            }
-            self.rest = &self.rest[len..];
-            // Four double-struck Greek letters are in Unicode's Letterlike Symbols block.
-            let letterlike = match (mathvariant, ch) {
-                ("double-struck", 'γ') => Some('ℽ'),
-                ("double-struck", 'π') => Some('ℼ'),
-                ("double-struck", 'Γ') => Some('ℾ'),
-                ("double-struck", 'Π') => Some('ℿ'),
-                _ => None,
-            };
-            if let Some(ch) = letterlike {
-                self.tokens.push(Token::Letter { ch, capital: ch.is_uppercase() });
-            } else {
-                self.tokens.push(Token::StyledLetter { ch, mathvariant });
-            }
-            return true;
-        }
-        return false;
-    }
-
-    fn try_space(&mut self) -> bool {
-        // Braille blank, or ASCII whitespace. A trailing space still has to be
-        // visible when deciding whether ⠨⠅ is "=" or κ.
-        let Some(c) = self.peek_char() else {
-            return false;
-        };
-        if c == '⠀' || c.is_whitespace() {
-            self.eat_char();
-            self.tokens.push(Token::Space);
-            true
-        } else {
-            false
-        }
-    }
-
-    /// The signs that Nemeth lists in boldface (Rules 7.5, 19, 20, and 22): dots 456 before the sign, or for an arrow,
-    /// before its arrowheads and shaft. The bold equals sign shares its cells with a letter, so it is in `try_symbol`.
-    fn try_bold_sign(&mut self) -> bool {
-        for (cells, text) in [("⠸⠬", "+"), ("⠸⠤", "-")] {
-            if self.eat(cells) {
-                self.tokens.push(Token::StyledOp { text: text.to_string(), mathvariant: "bold" });
-                return true;
-            }
-        }
-        if self.eat("⠸⠈⠷") {
-            self.tokens.push(Token::BoldOpen('['));
-            return true;
-        }
-        if self.eat("⠸⠈⠾") {
-            self.tokens.push(if self.innermost_open_bold_fence() == Some('[') {
-                Token::BoldClose(']')
-            } else {
-                Token::StyledOp { text: "]".to_string(), mathvariant: "bold" }      // no bold left bracket to match
-            });
-            return true;
-        }
-        return self.try_bold_bar() || self.try_bold_arrow();
-    }
-
-    /// Boldface bars: `⠸⠳` and the double bar `⠸⠳⠸⠳` (the norm, Example 19-25). `⠸⠳` is also ∎, which it is when
-    /// it can't be one of a pair and nothing is attached to it.
-    fn try_bold_bar(&mut self) -> bool {
-        const BAR: &str = "⠸⠳";
-        let Some(after) = self.rest.strip_prefix(BAR) else {
-            return false;
-        };
-        let innermost_open = self.innermost_open_bold_fence();
-        if let Some(after_double) = after.strip_prefix(BAR) && innermost_open != Some('|') {
-            self.rest = after_double;
-            self.tokens.push(if innermost_open == Some('‖') { Token::BoldClose('‖') } else { Token::BoldOpen('‖') });
-            return true;
-        }
-        let token = if innermost_open == Some('|') {
-            Token::BoldClose('|')
-        } else if after.contains(BAR) {
-            Token::BoldOpen('|')
-        } else if after.starts_with(['⠘', '⠰']) {
-            // "evaluated at", e.g., f(x)| with a subscript
-            Token::StyledOp { text: "|".to_string(), mathvariant: "bold" }
-        } else {
-            return false;
-        };
-        self.rest = after;
-        self.tokens.push(token);
-        return true;
-    }
-
-    /// The innermost boldface fence that is still open.
-    fn innermost_open_bold_fence(&self) -> Option<char> {
-        let mut open = Vec::new();
-        for token in &self.tokens {
-            match token {
-                Token::BoldOpen(ch) => open.push(*ch),
-                Token::BoldClose(_) => { open.pop(); },
-                _ => (),
-            }
-        }
-        return open.pop();
-    }
-
-    /// A boldface arrow: the shape indicator `⠫`, the direction, `⠸`, and then the rest of the arrow (Rule 22.3), e.g.,
-    /// `⠫⠸⠒⠒⠕` is a bold →. The symbol table has only ⇨ and a few others for these cells, so look up the regular arrow.
-    /// A shape that isn't an arrow (`⠫⠸⠲` is ■) is left for the symbol table.
-    fn try_bold_arrow(&mut self) -> bool {
-        let Some(after_shape) = self.rest.strip_prefix('⠫') else {
-            return false;
-        };
-        let after_direction = after_shape.trim_start_matches(['⠣', '⠩', '⠘', '⠰']);
-        let direction = &after_shape[..after_shape.len() - after_direction.len()];
-        let Some(arrow) = after_direction.strip_prefix('⠸') else {
-            return false;
-        };
-        // a second arrow (`⠫⠸⠒⠒⠕⠫⠪⠒⠒`) has its own typeform, so stop before it
-        let arrow = arrow.split('⠫').next().unwrap_or_default();
-        let regular = format!("⠫{direction}{arrow}");
-        let Some((braille, print)) = crate::parser::nemeth_symbols::match_nemeth_symbol(&regular) else {
-            return false;
-        };
-        if !print.chars().all(is_arrow) {
-            return false;
-        }
-        self.rest = &self.rest[braille.len() + "⠸".len()..];
-        self.tokens.push(Token::StyledOp { text: print, mathvariant: "bold" });
-        return true;
-    }
-
-    fn try_structure(&mut self) -> bool {
-        // Mixed / nested fraction openers and closers (longest first).
-        if self.eat("⠸⠹") {
-            self.push_frac_open(FracKind::Mixed);
-            return true;
-        }
-        if self.rest.starts_with("⠸⠼") && matches!(self.frac_stack.last(), Some(FracKind::Mixed)) {
-            self.eat("⠸⠼");
-            self.push_frac_close(FracKind::Mixed);
-            return true;
-        }
-        if self.eat("⠸⠌") {
-            self.mark_frac_line();
-            self.tokens.push(Token::FracLine { bevelled: true });
-            return true;
-        }
-
-        // Complex / hypercomplex: one or more ⠠ then ⠹ / ⠌ / ⠼
-        if let Some(n) = self.try_nested_frac_marker() {
-            return n;
-        }
-
-        if self.eat("⠹") {
-            self.push_frac_open(FracKind::Simple);
-            return true;
-        }
-        // Check the stack first: outside a fraction, ⠌ is the negation prefix (`⠌⠨⠅` ≠).
-        if !self.frac_stack.is_empty() && self.eat("⠌") {
-            self.mark_frac_line();
-            self.tokens.push(Token::FracLine { bevelled: false });
-            return true;
-        }
-        if self.peek_char() == Some('⠼') && self.can_close_simple_frac() {
-            self.eat("⠼");
-            self.push_frac_close(FracKind::Simple);
-            return true;
-        }
-
-        // Nested radicals: ⠨…⠜ / ⠨…⠻
-        if let Some(ok) = self.try_nested_radical() {
-            return ok;
-        }
-
-        // Radicals: ⠜ / ⠻; index ⠣ (unless ⠣ is an over-indicator after an atom)
-        if self.eat("⠻") {
-            if self.radical_depth > 0 {
-                self.radical_depth -= 1;
-                self.tokens.push(Token::SqrtClose);
-            } else {
-                self.tokens.push(Token::ModEnd);
-            }
-            return true;
-        }
-        if self.eat("⠣") {
-            // A modified expression starts with the multipurpose indicator ⠐ (`⠐⠭⠣⠱⠻`).
-            // Without one, `⠣…⠜` after an item is a radical index (`⠼⠢⠣⠒⠜⠖⠲⠻` is 5∛64).
-            if matches!(self.tokens.last(), Some(Token::Baseline | Token::Above)) ||
-                (self.last_is_atom_like() && (self.in_modified_expression() || !self.radical_ahead()))
-            {
-                self.tokens.push(Token::Above);
-            } else {
-                self.tokens.push(Token::RadicalIndex);
-            }
-            return true;
-        }
-        if self.eat("⠩") {
-            self.tokens.push(Token::Below);
-            return true;
-        }
-        if self.eat("⠜") {
-            self.radical_depth += 1;
-            self.tokens.push(Token::SqrtOpen);
-            return true;
-        }
-
-        if self.eat("⣍") {
-            self.tokens.push(Token::TableRowSep);
-            return true;
-        }
-        if self.eat("⠪") {
-            self.tokens.push(Token::ScriptComma);
-            return true;
-        }
-
-        // Enlarged fences for linearized matrices
-        if self.eat("⠠⠳") {
-            self.tokens.push(Token::EnlargedFence('|'));
-            return true;
-        }
-        if self.eat("⠠⠷") {
-            self.tokens.push(Token::EnlargedFence('('));
-            return true;
-        }
-        if self.eat("⠠⠾") {
-            self.tokens.push(Token::EnlargedFence(')'));
-            return true;
-        }
-        if self.eat("⠠⠈⠷") {
-            self.tokens.push(Token::EnlargedFence('['));
-            return true;
-        }
-        if self.eat("⠠⠈⠾") {
-            self.tokens.push(Token::EnlargedFence(']'));
-            return true;
-        }
-
-        // Grouping
-        if self.eat("⠈⠷") {
-            self.tokens.push(Token::Open('['));
-            return true;
-        }
-        if self.eat("⠈⠾") {
-            self.tokens.push(Token::Close(']'));
-            return true;
-        }
-        if self.eat("⠨⠷") {
-            self.tokens.push(Token::Open('{'));
-            return true;
-        }
-        if self.eat("⠨⠾") {
-            self.tokens.push(Token::Close('}'));
-            return true;
-        }
-        if self.eat("⠷") {
-            self.tokens.push(Token::Open('('));
-            return true;
-        }
-        if self.eat("⠾") {
-            self.tokens.push(Token::Close(')'));
-            return true;
-        }
-        if self.eat("⠳") {
-            self.tokens.push(Token::VertBar);
-            return true;
-        }
-
-        // Level indicators (runs of ⠘ / ⠰). ⠰+letter after a non-atom is ELI — handled in try_letter.
-        if self.peek_char() == Some('⠘') {
-            let dirs = self.eat_level_run();
-            self.tokens.push(Token::Level(dirs));
-            return true;
-        }
-        if self.peek_char() == Some('⠰') && !self.looks_like_eli() && !at_spaced_proportion(self.input, self.rest) {
-            let dirs = self.eat_level_run();
-            self.tokens.push(Token::Level(dirs));
-            return true;
-        }
-
-        if self.eat("⠿") {
-            self.tokens.push(Token::Omission);
-            return true;
-        }
-        // ASCII hyphen is omitted from the reverse YAML table; ⠤ is minus/hyphen.
-        // Leave longer ⠤… operators (`⠤⠬` ∓, `⠤⠐⠂` ∹) to try_symbol. `⠤⠤` stays two
-        // minus signs (`x − −y`), not a dash.
-        if self.rest.starts_with('⠤') &&
-            let Some((braille, _)) = crate::parser::nemeth_symbols::match_nemeth_symbol(self.rest) &&
-            braille.chars().count() > 1 &&
-            !braille.starts_with("⠤⠤")
-        {
-            return false;
-        }
-        if self.eat("⠤") {
-            self.tokens.push(Token::Op("-".into()));
-            return true;
-        }
-        false
-    }
-
-    fn try_nested_frac_marker(&mut self) -> Option<bool> {
-        // ⠠⠹ / ⠠⠠⠹ … and matching ⠠⠌ / ⠠⠼
-        let mut n = 0u8;
-        let mut idx = 0;
-        for ch in self.rest.chars() {
-            if ch == '⠠' {
-                n += 1;
-                idx += ch.len_utf8();
-            } else {
-                break;
-            }
-        }
-        if n == 0 {
-            return None;
-        }
-        let rest = &self.rest[idx..];
-        if rest.starts_with('⠹') {
-            self.rest = &rest['⠹'.len_utf8()..];
-            self.push_frac_open(FracKind::Nested(n));
-            return Some(true);
-        }
-        if rest.starts_with('⠌') && matches!(self.frac_stack.last(), Some(FracKind::Nested(m)) if *m == n)
-        {
-            self.rest = &rest['⠌'.len_utf8()..];
-            self.mark_frac_line();
-            self.tokens.push(Token::FracLine { bevelled: false });
-            return Some(true);
-        }
-        if rest.starts_with("⠸⠌") &&
-            matches!(self.frac_stack.last(), Some(FracKind::Nested(m)) if *m == n)
-        {
-            self.rest = &rest["⠸⠌".len()..];
-            self.mark_frac_line();
-            self.tokens.push(Token::FracLine { bevelled: true });
-            return Some(true);
-        }
-        if rest.starts_with('⠼') && matches!(self.frac_stack.last(), Some(FracKind::Nested(m)) if *m == n) &&
-            self.frac_saw_line.last().copied() == Some(true) {
-                self.rest = &rest['⠼'.len_utf8()..];
-                self.push_frac_close(FracKind::Nested(n));
-                return Some(true);
-            }
-        None
-    }
-
-    fn try_nested_radical(&mut self) -> Option<bool> {
-        let mut n = 0u8;
-        let mut idx = 0;
-        for ch in self.rest.chars() {
-            if ch == '⠨' {
-                n += 1;
-                idx += ch.len_utf8();
-            } else {
-                break;
-            }
-        }
-        if n == 0 {
-            return None;
-        }
-        let rest = &self.rest[idx..];
-        if rest.starts_with('⠜') && self.radical_depth > 0 {
-            self.rest = &rest['⠜'.len_utf8()..];
-            self.radical_depth += 1;
-            self.tokens.push(Token::SqrtOpen);
-            return Some(true);
-        }
-        if rest.starts_with('⠻') && self.radical_depth > 0 {
-            self.rest = &rest['⠻'.len_utf8()..];
-            self.radical_depth -= 1;
-            self.tokens.push(Token::SqrtClose);
-            return Some(true);
-        }
-        if rest.starts_with('⠣') && self.radical_depth > 0 {
-            self.rest = &rest['⠣'.len_utf8()..];
-            self.tokens.push(Token::RadicalIndex);
-            return Some(true);
-        }
-        None
-    }
-
-    /// True when a multipurpose indicator ⠐ has opened a modified expression that is
-    /// still open: scanning back, a `Baseline` comes before any blank or ⠻.
-    fn in_modified_expression(&self) -> bool {
-        for token in self.tokens.iter().rev() {
-            match token {
-                Token::Baseline => return true,
-                Token::Space | Token::ModEnd => return false,
-                _ => {}
-            }
-        }
-        return false;
-    }
-
-    /// True when a radical sign ⠜ follows before the next blank, so the ⠣ just
-    /// eaten starts a radical index.
-    fn radical_ahead(&self) -> bool {
-        let word = self.rest.split(|c: char| c == '⠀' || c.is_whitespace()).next().unwrap_or("");
-        return word.contains('⠜');
-    }
-
-    /// True when more opening quotes (“) than closing quotes (”) have been read.
-    fn quote_is_open(&self) -> bool {
-        let mut depth = 0i32;
-        for token in &self.tokens {
-            if let Token::BrailleText(s) = token {
-                match s.as_str() {
-                    "“" => depth += 1,
-                    "”" => depth = (depth - 1).max(0), // an unmatched ” doesn't cancel a later “
-
-                    _ => {}
-                }
-            }
-        }
-        return depth > 0;
-    }
-
-    fn last_is_atom_like(&self) -> bool {
-        matches!(
-            self.tokens.last(),
-            Some(
-                Token::Letter { .. }
-                    | Token::StyledLetter { .. }
-                    | Token::Word(_)
-                    | Token::Number { .. }
-                    | Token::Close(_)
-                    | Token::FracClose(_)
-                    | Token::SqrtClose
-                    | Token::Op(_)
-                    | Token::StyledOp { .. }
-                    | Token::VertBar
-                    | Token::BoldClose(_)
-            )
-        )
-    }
-
-    fn push_frac_open(&mut self, kind: FracKind) {
-        self.frac_stack.push(kind);
-        self.frac_saw_line.push(false);
-        self.tokens.push(Token::FracOpen(kind));
-    }
-
-    fn push_frac_close(&mut self, kind: FracKind) {
-        self.frac_stack.pop();
-        self.frac_saw_line.pop();
-        self.tokens.push(Token::FracClose(kind));
-    }
-
-    fn mark_frac_line(&mut self) {
-        if let Some(f) = self.frac_saw_line.last_mut() {
-            *f = true;
-        }
-    }
-
-    fn can_close_simple_frac(&self) -> bool {
-        matches!(self.frac_stack.last(), Some(FracKind::Simple)) &&
-            self.frac_saw_line.last().copied() == Some(true)
-    }
-
-    fn eat_level_run(&mut self) -> Vec<ScriptDir> {
-        let mut dirs = Vec::new();
-        loop {
-            if self.eat("⠘") {
-                dirs.push(ScriptDir::Up);
-            } else if self.eat("⠰") {
-                dirs.push(ScriptDir::Down);
-            } else {
-                break;
-            }
-        }
-        dirs
-    }
-
-    /// English-letter indicator: ⠰ before a letter, not after a complete atom.
-    fn looks_like_eli(&self) -> bool {
-        let mut chars = self.rest.chars();
-        if chars.next() != Some('⠰') {
-            return false;
-        }
-        let next = chars.next();
-        let letter_next = next.is_some_and(|c| braille_cell_to_latin(c).is_some() || c == '⠠');
-        if !letter_next {
-            return false;
-        }
-        // Left scripts write ⠰item⠐base; that is not an English-letter indicator.
-        if self.looks_like_prescript() {
-            return false;
-        }
-        match self.tokens.last() {
-            None | Some(Token::Space) | Some(Token::Open(_)) | Some(Token::BoldOpen(_))
-            | Some(Token::FracOpen(_)) | Some(Token::FracLine { .. }) | Some(Token::Baseline) => {
-                true
-            }
-            // `⠮⠰⠭⠀⠰⠨⠅⠀⠁` is the integral with the subscript x = a, and `⠭⠱⠰⠝` is x̄ with the subscript n.
-            Some(Token::Op(s)) if !is_prime_op(s) => !is_big_operator(s) && !is_contracted_modifier(s),
-            Some(Token::StyledOp { text, .. }) => !matches!(text.as_str(), "|" | "]"),
-            _ => false,
-        }
-    }
-
-    /// `⠰⠁⠐⠭` / `⠰⠁⠘⠝⠐⠭`: left script(s) then multipurpose then a letter base.
-    fn looks_like_prescript(&self) -> bool {
-        let mut after_mp = false;
-        for c in self.rest.chars() {
-            if after_mp {
-                return braille_cell_to_latin(c).is_some() ||
-                    c == '⠠' ||
-                    c == '⠷' ||
-                    c == '⠈' ||
-                    c == '⠨';
-            }
-            if c == '⠀' {
-                return false;
-            }
-            if c == '⠐' {
-                after_mp = true;
-            }
-        }
-        false
-    }
-
-    fn try_number(&mut self) -> bool {
-        let start_marked = self.rest.starts_with('⠼');
-        let unmarked_ok = self.allow_unmarked_digits();
-        if !start_marked && !unmarked_ok {
-            return false;
-        }
-        if start_marked {
-            // Don't consume ⠼ if it is a simple-fraction closer (already handled).
-            self.eat("⠼");
-        } else if self.peek_char() == Some('⠨') &&
-            matches!(self.tokens.last(), Some(Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_)))
-        {
-            // After a letter, ⠨ is Greek/italic, not an unmarked decimal.
-            return false;
-        } else if self.peek_char().and_then(braille_cell_to_digit).is_none() &&
-            self.peek_char() != Some('⠨')
-        {
-            return false;
-        }
-
-        // Unmarked leading ⠨ is a decimal only when a digit cell follows.
-        // Otherwise leave ⠨⠡ (°/∘), ⠨⠅ (=), ⠨⠁ (Greek), … for try_symbol.
-        if !start_marked && self.peek_char() == Some('⠨') {
-            let after_dot = self.rest.chars().nth(1);
-            if after_dot.and_then(braille_cell_to_digit).is_none() {
-                return false;
-            }
-        }
-
-        let mut num = String::new();
-        // Leading decimal
-        if self.eat("⠨") {
-            num.push('.');
-        }
-        let mut got_digit = false;
-        loop {
-            if let Some(ch) = self.peek_char().and_then(braille_cell_to_digit) {
-                self.eat_char();
-                num.push(ch);
-                got_digit = true;
-                continue;
-            }
-            // Interior comma ⠠ (not ⠠⠀ punctuation comma)
-            if self.rest.starts_with('⠠') &&
-                !self.rest.starts_with("⠠⠀") &&
-                self.rest['⠠'.len_utf8()..]
-                    .chars()
-                    .next()
-                    .and_then(braille_cell_to_digit)
-                    .is_some()
-            {
-                self.eat("⠠");
-                num.push(',');
-                continue;
-            }
-            if self.rest.starts_with('⠨') &&
-                self.rest.chars().nth(1).and_then(braille_cell_to_digit).is_some()
-            {
-                self.eat("⠨");
-                num.push('.');
-                continue;
-            }
-            break;
-        }
-        if !got_digit && num != "." {
-            // Lone ⠼ with nothing after — treat as braille text / incomplete
-            if start_marked && num.is_empty() {
-                self.tokens.push(Token::BrailleText("⠼".into()));
-                return true;
-            }
-            return false;
-        }
-        if num == "." {
-            self.tokens.push(Token::Op(".".into()));
-            return true;
-        }
-        let (text, mathvariant) = apply_pending_typeform(num, self.pending_typeform);
-        self.pending_typeform = PendingTypeform::None;
-        // Rule 9e: after a typeformed digit run, a fresh ⠼ continues the same
-        // number in the default typeform (`⠸⠼⠲⠼⠒⠢` → 𝟒35).
-        if mathvariant.is_none() &&
-            text.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',') &&
-            let Some(Token::Number {
-                text: prev,
-                mathvariant: prev_var,
-            }) = self.tokens.last_mut()
-        {
-                let styled = prev_var.is_some() ||
-                    prev.chars().any(|c| {
-                        let o = c as u32;
-                        (0x1D7CE..=0x1D7FF).contains(&o)
-                    });
-                if styled {
-                    prev.push_str(&text);
-                    return true;
-                }
-            }
-        self.tokens.push(Token::Number { text, mathvariant });
-        true
-    }
-
-    fn allow_unmarked_digits(&self) -> bool {
-        if self.peek_char().and_then(braille_cell_to_digit).is_none() &&
-            self.peek_char() != Some('⠨')
-        {
-            return false;
-        }
-        match self.tokens.last() {
-            Some(Token::FracOpen(_)) | Some(Token::FracLine { .. }) | Some(Token::Open(_))
-            | Some(Token::Level(_)) | Some(Token::Letter { .. }) | Some(Token::StyledLetter { .. })
-            | Some(Token::Word(_))
-            | Some(Token::RadicalIndex)
-            | Some(Token::SqrtOpen) | Some(Token::EnlargedFence(_)) | Some(Token::TableRowSep)
-            | Some(Token::Above) | Some(Token::Below) => true,
-            // `⠳⠆⠤⠖⠳` (|2−6|), `⠳⠭⠳⠆` (|x|2), `⠐⠮⠩⠴⠣⠂⠻⠒⠭` (∫₀¹3x): no numeric indicator
-            // after a vertical bar or the termination indicator.
-            Some(Token::VertBar) | Some(Token::ModEnd) | Some(Token::BoldOpen(_)) => true,
-            Some(Token::Op(s)) if !is_prime_op(s) => true,
-            Some(Token::StyledOp { .. }) => true,
-            Some(Token::Baseline) => true,
-            Some(Token::Space) => {
-                // Enclosed list: space after comma inside fences
-                matches!(
-                    self.tokens.iter().rev().nth(1),
-                    Some(Token::Op(s)) if s == ","
-                )
-            }
-            _ => false,
-        }
-    }
-
-    /// The print for cells listed in `SPACE_SENSITIVE_RELATIONS`: the relation when
-    /// `is_relation_next` holds, otherwise the alternative (`None` when there is
-    /// none, so the lexer reads the cells). Cells not in the table keep `print`
-    /// from the symbol table.
-    fn space_sensitive_print(&self, braille: &str, print: String) -> Option<String> {
-        let Some((relation, other)) = crate::parser::nemeth_symbols::space_sensitive_relation(braille) else {
-            return Some(print);
-        };
-        let is_relation = if other.is_some() {
-            self.is_relation_next(braille)
-        } else {
-            is_spaced_relation(self.input, self.input.len() - self.rest.len(), braille)
-        };
-        return if is_relation { Some(relation.to_string()) } else { other.map(str::to_string) };
-    }
-
-    /// True when `braille`, the next cells, is a relation and not the letter (or other character) with the same
-    /// cells: `=`/κ, bold `=`/𝛋, `≡`/𝔩, `∈`/€, `∼`/~. What comes before the blank is checked first:
-    /// * `x = κ`: no blank separates two relations in a row, so after a relation and a blank it is the letter.
-    /// * `x, κ`: a list item is the letter, unless the item before it is a relation (Rule 151.16, `( < , = , > )`).
-    /// * `x_{i ∈ s}`: after a blank, only a relation needs a level indicator to stay in the script (Examples 14-112
-    ///   and 14-113), so there it is the relation.
-    ///
-    /// Otherwise the blanks around the cells decide (`is_spaced_relation`).
-    fn is_relation_next(&self, braille: &str) -> bool {
-        let start = self.input.len() - self.rest.len();
-        let after = self.rest[braille.len()..].chars().next();
-        let ends_item = after.is_none() || after == Some('⠠');
-        let mut previous = self.tokens.iter().rev().peekable();
-        if previous.next_if(|token| matches!(token, Token::Level(_))).is_some() {
-            if matches!(previous.next(), Some(Token::Space)) && (is_nemeth_blank(after) || ends_item) {
-                return true;
-            }
-        } else if is_nemeth_blank(self.input[..start].chars().next_back()) {
-            // the blank after a comma is part of the comma's cells, so it isn't a token
-            let mut previous = previous.skip_while(|token| matches!(token, Token::Space));
-            let before_blank = previous.next();
-            let is_list_item = ends_item && matches!(before_blank, Some(Token::Op(s)) if s == ",");
-            if is_relation_token(before_blank) || (is_list_item && !is_relation_token(previous.next())) {
-                return false;
-            }
-        }
-        return is_spaced_relation(self.input, start, braille);
-    }
-
-    fn try_symbol(&mut self) -> bool {
-        // Baseline ⠐ is 1 cell; YAML may have longer ⠐… operators (e.g. ⠐⠅ = <).
-        if let Some((braille, print)) = crate::parser::nemeth_symbols::match_nemeth_symbol(self.rest) {
-            // A run of ⠨⠅ (`=`, ⩵, ⩶) is one comparison only when each ⠨⠅
-            // has a blank on both sides. ⠭⠀⠨⠅⠀⠨⠅⠨⠅ is x = κκ: the second
-            // ⠨⠅ is followed by another ⠨⠅, not a blank, and the third has
-            // no blank on either side. Take them one ⠨⠅ at a time.
-            let (braille, print) = if let Some(one) = first_equals_cell(&braille) {
-                (one, "=".to_string())
-            } else {
-                (braille, print)
-            };
-            // A bold equals sign (dots 456 before ⠨⠅, Nemeth Rule 7.5) has the cells of a bold kappa. As for ⠨⠅,
-            // the context decides: it is the sign when `is_relation_next` holds, and the letter otherwise.
-            if braille == "⠸⠨⠅" && self.is_relation_next(&braille) {
-                self.rest = &self.rest[braille.len()..];
-                self.tokens.push(Token::StyledOp { text: "=".to_string(), mathvariant: "bold" });
-                return true;
-            }
-            // Cells shared with a non-relation (`=`/κ, `∈`/€, `∼`/~, `∶`, `∷`) are decided by
-            // spacing. None (unspaced, no alternative) and other multipurpose cases go to the lexer.
-            let print = self.space_sensitive_print(&braille, print).filter(|_| {
-                crate::parser::nemeth_symbols::space_sensitive_relation(&braille).is_some() ||
-                    !should_leave_for_lexer(&braille, self.rest)
-            });
-            if let Some(mut print) = print {
-            // ⠸⠴ is ∅, and also the closing quote with the punctuation indicator. It closes
-            // a quote only right after an item, and then only when a quote is open or a blank
-            // (or the end) follows. `⠸⠴` in `A = ∅` follows a blank; in `A∪∅` it follows an
-            // operator.
-            if braille == "⠸⠴" {
-                let after = self.rest[braille.len()..].chars().next();
-                let closes_quote = self.last_is_atom_like() &&
-                    !matches!(self.tokens.last(), Some(Token::Op(_) | Token::StyledOp { .. })) &&
-                    (self.quote_is_open() || after.is_none_or(|c| c == '⠀' || c.is_whitespace()));
-                print = if closes_quote { "”" } else { "∅" }.to_string();
-            }
-            // Don't steal ⠐ alone if YAML mapped a space/empty; require non-empty print.
-            if braille == "⠐" {
-                // Fall through to baseline unless YAML has a 1-cell ⠐ operator.
-                // Equals-like ops are 2+ cells.
-                if print.chars().all(|c| c.is_whitespace()) {
-                    return false;
-                }
-            }
-            self.rest = &self.rest[braille.len()..];
-            if print == "√" {
-                self.radical_depth += 1;
-                self.tokens.push(Token::SqrtOpen);
-                return true;
-            }
-            if is_identifier_symbol(&print) {
-                let mut chars = print.chars();
-                if let Some(ch) = chars.next() {
-                    self.tokens.push(Token::Letter {
-                        ch,
-                        capital: ch.is_uppercase(),
-                    });
-                    return true;
-                }
-            }
-            if print == "|" {
-                self.tokens.push(Token::VertBar);
-                return true;
-            }
-            if print == "(" {
-                self.tokens.push(Token::Open('('));
-                return true;
-            }
-            if print == ")" {
-                self.tokens.push(Token::Close(')'));
-                return true;
-            }
-            if is_quote_char(&print) {
-                self.tokens.push(Token::BrailleText(print));
-                return true;
-            }
-            self.tokens.push(Token::Op(print));
-            return true;
-            }
-        }
-        // Open quote ⠦ is also digit 8; YAML skips the cell so numeric mode can own it.
-        if self.peek_char() == Some('⠦') {
-            self.eat("⠦");
-            self.tokens.push(Token::BrailleText("“".into()));
-            return true;
-        }
-        if self.eat("⠐") {
-            self.tokens.push(Token::Baseline);
-            return true;
-        }
-        false
-    }
-
-    fn try_letter(&mut self) -> bool {
-        if self.rest.starts_with('⠰') {
-            let after = &self.rest['⠰'.len_utf8()..];
-            let next = after.chars().next();
-            if next == Some('⠠') || next.and_then(braille_cell_to_latin).is_some() {
-                self.eat("⠰");
-            } else {
-                return false;
-            }
-        }
-        // Capital word indicator ⠠⠠ + two or more Latin letters (not Hebrew ⠠⠠ + one).
-        if self.rest.starts_with("⠠⠠") && !self.rest.starts_with("⠠⠠⠠") {
-            let after = &self.rest["⠠⠠".len()..];
-            let mut word = String::new();
-            let mut consumed = 0usize;
-            for c in after.chars() {
-                if let Some(latin) = braille_cell_to_latin(c) {
-                    word.push(latin.to_ascii_uppercase());
-                    consumed += c.len_utf8();
-                } else {
-                    break;
-                }
-            }
-            if word.chars().count() >= 2 {
-                self.eat("⠠⠠");
-                self.rest = &self.rest[consumed..];
-                self.tokens.push(Token::Word(word));
-                return true;
-            }
-        }
-        let capital = if self.rest.starts_with('⠠') {
-            let after = &self.rest['⠠'.len_utf8()..];
-            if after.chars().next().and_then(braille_cell_to_latin).is_some() {
-                self.eat("⠠");
-                true
-            } else {
-                false
-            }
-        } else {
-            false
-        };
-        let Some(cell) = self.peek_char() else {
-            return false;
-        };
-        let Some(latin) = braille_cell_to_latin(cell) else {
-            return false;
-        };
-        self.eat_char();
-        let ch = if capital {
-            latin.to_ascii_uppercase()
-        } else {
-            latin
-        };
-        self.tokens.push(Token::Letter { ch, capital });
-        true
-    }
+/// ⠨⠡ by itself in a superscript is a degree sign.
+fn script_expr(v: Seq) -> Expr {
+    return match Expr::row(v) {
+        Expr::Operator(s) if matches!(s.as_str(), "∘" | "°") => op("°"),
+        e => e,
+    };
 }
 
+/// `⠠⠓⠠⠏⠠⠕⠲⠐⠘⠆⠤` is (HPO₄)²⁻: a charge that starts after the numeric subscript is on the elements right before it too.
+fn on_whole_formula(v: Seq) -> Seq {
+    /// Is it a chemical element with no scripts?
+    fn is_element(e: &Expr) -> bool { return matches!(e, Expr::Identifier(s) if crate::chemistry::is_element_symbol(s)); }
+    /// Is it a chemical element with a number as its subscript?
+    fn is_element_with_count(e: &Expr) -> bool { return matches!(e, Expr::Sub(b, n) if is_element(b) && matches!(n.as_ref(), Expr::Number(_))); }
+    let is_charge = |e: &Expr| {
+        let last = if let Expr::Row(parts) = e { parts.last() } else { Some(e) };
+        return matches!(last, Some(Expr::Operator(s)) if s == "+" || s == "-");
+    };
+    let mut result: Seq = vec![];
+    for e in v {
+        match e {
+            Expr::Sup(base, charge) if is_element_with_count(&base) && is_charge(&charge) => {
+                let start = result.iter().rposition(|e| !is_element(e)).map_or(0, |i| i + 1);
+                let mut formula = result.split_off(start);
+                formula.push(*base);
+                result.push(Expr::Sup(bx(Expr::row(formula)), charge));
+            }
+            e => result.push(e),
+        }
+    }
+    return result;
+}
+
+/// Digits can be a subscript with no level indicator after these (Rule 77).
+fn takes_low_digits(e: &Expr) -> bool {
+    return match e {
+        Expr::Identifier(s) => s.chars().count() <= 2 || is_abbreviated_function_name(s),
+        Expr::StyledIdent { .. } => true,
+        Expr::Operator(s) => is_large_operator(s),
+        _ => false,
+    };
+}
+
+/// A number in the typeform of the indicator in `prefix`. Uses the Unicode digits if there are any for that typeform.
+fn typeform_number(prefix: &str, n: String) -> Expr {
+    let styled = |v: &str| Expr::StyledNumber { text: n.clone(), mathvariant: v.into() };
+    return match prefix {
+        "⠸" => Expr::Number(map_digits(&n, |d| 0x1D7CE + d)),
+        "⠠⠸" => Expr::Number(map_digits(&n, |d| 0x1D7D8 + d)),
+        "⠠⠨" => Expr::Number(map_digits(&n, |d| 0x1D7E2 + d)),
+        "⠠⠨⠸" => Expr::Number(map_digits(&n, |d| 0x1D7EC + d)),
+        "⠈" => styled("script"),
+        "⠨" => styled("italic"),
+        "⠸⠈" => styled("bold-script"),
+        _ => Expr::Number(n),
+    };
+}
+
+/// A bar right after a number is only over its last digit (`⠼⠒⠨⠢⠲⠱`, 3.54 with a bar over the 4).
+fn bar_over_last(e: Expr) -> Seq {
+    if let Expr::Number(n) = &e && n.chars().count() > 1 {
+        let last = n.chars().next_back().unwrap();
+        let first = &n[..n.len() - last.len_utf8()];
+        let first = if first == "." { op(".") } else { Expr::Number(first.into()) };
+        return vec![first, Expr::Over(bx(Expr::Number(last.into())), bx(op("¯")))];
+    }
+    return vec![Expr::Over(bx(e), bx(op("¯")))];
+}
+
+/// Σ and ∑ have the same cells, and so do ∪ and ⋃. With limits it is the large operator.
+fn big(e: Expr) -> Expr {
+    return match e {
+        Expr::Identifier(s) if s == "Σ" => op("∑"),
+        Expr::Identifier(s) if s == "Π" => op("∏"),
+        Expr::Operator(s) if s == "∪" => op("⋃"),
+        Expr::Operator(s) if s == "∩" => op("⋂"),
+        Expr::Operator(s) if s == "∨" => op("⋁"),
+        Expr::Operator(s) if s == "∧" => op("⋀"),
+        e => e,
+    };
+}
+
+/// A root if there is an index, and otherwise a square root
+fn root(index: Option<Seq>, v: Seq) -> Expr {
+    return match index {
+        Some(i) => Expr::Root(bx(Expr::row(i)), bx(Expr::row(v))),
+        None => Expr::Sqrt(bx(Expr::row(v))),
+    };
+}
+
+/// `e` with a shape around it. A digit in a circle has its own character, such as ①.
+fn shape_around(shape: &str, e: Expr) -> Expr {
+    return match (shape, e) {
+        ("circle", Expr::Number(n)) if n.len() == 1 && n != "0" => Expr::Number(char::from_u32('①' as u32 + n.parse::<u32>().unwrap_or(1) - 1).unwrap_or('①').to_string()),
+        (s, e) => Expr::Enclose { notation: s.into(), body: bx(e) },
+    };
+}
+
+/// A character with no braille of its own, written as ⠸⠡⠭ or ⠸⠡⠽ and its hexadecimal code. Digits are lower cells after ⠐.
+fn hex_character_at(input: &str, pos: usize) -> RuleResult<Expr> {
+    return match hex_character(&input[pos..], &['⠐', '⠼'], braille_cell_to_digit) {
+        Some((len, e)) => RuleResult::Matched(pos + len, e),
+        None => RuleResult::Failed,
+    };
+}
+
+/// The digit for a lower cell, which is how Nemeth writes digits (⠂ is 1)
 fn braille_cell_to_digit(cell: char) -> Option<char> {
     Some(match cell {
         '⠴' => '0',
@@ -1096,22 +280,7 @@ fn braille_cell_to_digit(cell: char) -> Option<char> {
     })
 }
 
-fn apply_pending_typeform(
-    ascii_num: String,
-    tf: PendingTypeform,
-) -> (String, Option<&'static str>) {
-    match tf {
-        PendingTypeform::None => (ascii_num, None),
-        PendingTypeform::Script => (ascii_num, Some("script")),
-        PendingTypeform::Italic => (ascii_num, Some("italic")),
-        PendingTypeform::BoldScript => (ascii_num, Some("bold-script")),
-        PendingTypeform::Bold => (map_digits(&ascii_num, |d| 0x1D7CE + d), None),
-        PendingTypeform::DoubleStruck => (map_digits(&ascii_num, |d| 0x1D7D8 + d), None),
-        PendingTypeform::SansSerif => (map_digits(&ascii_num, |d| 0x1D7E2 + d), None),
-        PendingTypeform::SansSerifBold => (map_digits(&ascii_num, |d| 0x1D7EC + d), None),
-    }
-}
-
+/// Replace each digit in `s` with the character `style` gives. The decimal point and commas stay.
 fn map_digits(s: &str, style: impl Fn(u32) -> u32) -> String {
     s.chars()
         .map(|c| {
@@ -1124,123 +293,8 @@ fn map_digits(s: &str, style: impl Fn(u32) -> u32) -> String {
         .collect()
 }
 
-fn braille_cell_to_latin(cell: char) -> Option<char> {
-    Some(match cell {
-        '⠁' => 'a',
-        '⠃' => 'b',
-        '⠉' => 'c',
-        '⠙' => 'd',
-        '⠑' => 'e',
-        '⠋' => 'f',
-        '⠛' => 'g',
-        '⠓' => 'h',
-        '⠊' => 'i',
-        '⠚' => 'j',
-        '⠅' => 'k',
-        '⠇' => 'l',
-        '⠍' => 'm',
-        '⠝' => 'n',
-        '⠕' => 'o',
-        '⠏' => 'p',
-        '⠟' => 'q',
-        '⠗' => 'r',
-        '⠎' => 's',
-        '⠞' => 't',
-        '⠥' => 'u',
-        '⠧' => 'v',
-        '⠺' => 'w',
-        '⠭' => 'x',
-        '⠽' => 'y',
-        '⠵' => 'z',
-        _ => return None,
-    })
-}
-
-fn is_identifier_symbol(s: &str) -> bool {
-    let mut chars = s.chars();
-    match (chars.next(), chars.next()) {
-        (Some(c), None) => c.is_alphabetic(),
-        _ => false,
-    }
-}
-
-fn is_prime_op(s: &str) -> bool {
-    matches!(s, "'" | "′" | "″" | "‴" | "⁗")
-}
-
-/// True for a sign over the item before it, with no ⠐ or ⠻ (`⠭⠱`, Rule 15.2).
-fn is_contracted_modifier(s: &str) -> bool {
-    return matches!(s, "¯" | "‾" | "˙" | "^");
-}
-
-/// True for an operator that usually has limits, such as ∫, ∑, or ⋃.
-fn is_big_operator(s: &str) -> bool {
-    return !s.is_empty() && s.chars().all(|ch| matches!(ch, '∏'..='∑' | '∫'..='∳' | '⋀'..='⋃' | '⨀'..='⨜'));
-}
-
-fn is_quote_char(s: &str) -> bool {
-    matches!(s, "“" | "”" | "\"")
-}
-
-/// True for a character in one of the Unicode arrow blocks.
-fn is_arrow(ch: char) -> bool {
-    return matches!(ch, '←'..='⇿' | '⟰'..='⟿' | '⤀'..='⥿' | '⬀'..='⯿');
-}
-
-/// True for a comparison sign (`NemethComparisonOperators` in `Rules/Braille/definitions.yaml`), plain or bold.
-fn is_relation_token(token: Option<&Token>) -> bool {
-    return match token {
-        Some(Token::Op(s)) => super::expr::is_braille_comparison_operator(s),
-        Some(Token::StyledOp { text, .. }) => super::expr::is_braille_comparison_operator(text),
-        _ => false,
-    };
-}
-
-/// True when `⠰⠆` at the lexer position is the spaced proportion sign, so the
-/// `⠰` is not a level indicator.
-fn at_spaced_proportion(input: &str, rest: &str) -> bool {
-    if !rest.starts_with("⠰⠆") {
-        return false;
-    }
-    let start = input.len() - rest.len();
-    return is_spaced_relation(input, start, "⠰⠆");
-}
-
-/// True when the cells `braille` at `start` in `input` are the relation print
-/// rather than the alternative. A blank is the braille space `⠀` or any Unicode
-/// whitespace.
-///
-/// Blanks on both sides make it a relation. Nemeth cleanup trims a trailing
-/// blank, so a relation at the end of the string (`2 =` → `…⠆⠀⠨⠅`) has a blank
-/// before it and nothing after; that is still the relation.
-/// Rule 151.16 (a punctuated list, `( < , = , > )`) is also a relation.
-/// `is_relation_next` handles the cases that depend on what is before the blank, such as `= κ`.
-///
-/// For `⠨⠅` only, indicators glued to the cells are not a clear letter context,
-/// so those stay the relation. The other cells need blanks: a glued `⠰⠆` or `⠐⠂`
-/// is a level indicator or the multipurpose indicator (e.g. `⠭⠰⠆⠐⠽`).
-fn is_spaced_relation(input: &str, start: usize, braille: &str) -> bool {
-    let before = input[..start].chars().next_back();
-    let after = input[start + braille.len()..].chars().next();
-    if is_nemeth_blank(before) && is_nemeth_blank(after) {
-        return true;
-    }
-    if braille == "⠨⠅" && (before_marks_comparison(before) || after_marks_comparison(after)) {
-        return true;
-    }
-    // Rule 151.16: a comparison sign in a punctuated list, `( < , = , > )`.
-    if is_nemeth_blank(before) && after == Some('⠠') {
-        return true;
-    }
-    return is_nemeth_blank(before) && after.is_none();
-}
-
-fn is_nemeth_blank(c: Option<char>) -> bool {
-    matches!(c, Some(ch) if ch == '⠀' || ch.is_whitespace())
-}
-
 /// `braille` is two or more `⠨⠅` (the YAML entries for ⩵ and ⩶).
-/// Return one `⠨⠅` so each cell is judged by `equals_or_kappa`.
+/// Return one `⠨⠅`, so that each one is read by itself.
 fn first_equals_cell(braille: &str) -> Option<String> {
     let cell = "⠨⠅";
     if braille.len() <= cell.len() || !braille.len().is_multiple_of(cell.len()) {
@@ -1257,20 +311,8 @@ fn first_equals_cell(braille: &str) -> Option<String> {
     }
 }
 
-fn before_marks_comparison(before: Option<char>) -> bool {
-    matches!(
-        before,
-        Some('⠐' | '⠘' | '⠰' | '⠠' | '⠌' | '⠸' | '⠈' | '⠼' | '⠨' | '⠻')
-    )
-}
-
-fn after_marks_comparison(after: Option<char>) -> bool {
-    // Directly over/under, or the next comparison's multipurpose indicator.
-    matches!(after, Some('⠣' | '⠩' | '⠐'))
-}
-
-/// YAML matches that the mode-aware lexer must keep.
-fn should_leave_for_lexer(braille: &str, rest: &str) -> bool {
+/// Cells in unicode.yaml that are not that sign here, because another rule reads them.
+fn another_rule_reads(braille: &str, rest: &str) -> bool {
     // ⠐ + digit / decimal / plus is multipurpose, not a ⠐-prefixed operator.
     if braille.starts_with('⠐') && braille.chars().count() > 1 &&
         let Some(c) = braille.chars().nth(1) &&
@@ -1287,1415 +329,788 @@ fn should_leave_for_lexer(braille: &str, rest: &str) -> bool {
     false
 }
 
-fn tokenize(input: &str) -> Result<Vec<Token>> {
-    Lexer::new(input).lex()
-}
 
-pub(super) fn braille_to_expr(braille: &str) -> Result<Expr> {
-    let tokens = resolve_context(tokenize(braille)?);
-    parse_tokens(&tokens)
-}
+// The terminals that come from unicode.yaml at run time, and the checks on the cell before.
+// The rules at the end of the grammar call these.
 
-/// What a vertical bar `⠳` is. The print is the same for the left, the right, and the operator.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BarRole {
-    Open(char),
-    Close(char),
-    /// `|` (such that, evaluated at) or `∣` (divides).
-    Operator(char),
-    /// The second cell of `‖`.
-    Merged,
-}
-
-/// A left bar that has no right bar yet.
-struct OpenBar {
-    index: usize,
-    level: Vec<ScriptDir>,
-}
-
-/// A fence, radical, or fraction. Bars pair only inside the same one (and the same part of a fraction).
-struct Frame {
-    kind: FrameKind,
-    /// Script level at the opener. What is inside is parsed by itself, so this is its baseline.
-    level: Vec<ScriptDir>,
-    bars: Vec<OpenBar>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FrameKind {
-    Top,
-    Fence,
-    BoldFence,
-    Fraction,
-    Radical,
-    Enlarged,
-}
-
-/// Resolves the two things that depend on more than the next tokens, so that the parser doesn't have to:
-/// * Whether a vertical bar is a left bar, a right bar, or an operator. The parser then knows where `|x|` ends and puts
-///   a script after it on all of it (`⠳⠭⠳⠘⠆` is |x|²).
-/// * Level indicators inside a fence, fraction, or radical that is in a script (`relative_level`).
-struct ContextResolver {
-    tokens: Vec<Token>,
-    roles: Vec<Option<BarRole>>,
-    /// Level indicators that only say that the script before a right bar is over (the `⠐` in `⠳⠭⠘⠆⠐⠳`).
-    removed: Vec<bool>,
-    pairs: Vec<(usize, usize)>,
-    frames: Vec<Frame>,
-    /// Script level at the start of each token that was seen.
-    levels: Vec<Vec<ScriptDir>>,
-    /// Script level at the current token, and the level before the last indicator.
-    level: Vec<ScriptDir>,
-    previous_level: Vec<ScriptDir>,
-}
-
-fn resolve_context(tokens: Vec<Token>) -> Vec<Token> {
-    if !tokens.iter().any(|t| matches!(t, Token::VertBar | Token::Level(_))) {
-        return tokens;
+/// A sign or letter where an item can be. Cells that are also a comparison sign are the other character here: κ, €, ~.
+fn symbol(input: &str, pos: usize) -> RuleResult<Expr> {
+    let rest = &input[pos..];
+    let Some((cells, print)) = match_nemeth_symbol(rest) else { return RuleResult::Failed };
+    // These cells have rules of their own.
+    if cells.starts_with(['⠀', '⠣', '⠪', '⠘', '⠰', '⠷']) || cells == "⠨" || cells == "⠸⠳" || cells == "⠸⠒" || cells.contains('⠜') || (cells.starts_with('⠐') && cells.ends_with('⠻')) {
+        return RuleResult::Failed;
     }
-    return ContextResolver::new(tokens).resolve();
-}
-
-impl ContextResolver {
-    fn new(tokens: Vec<Token>) -> Self {
-        let n = tokens.len();
-        return ContextResolver {
-            tokens,
-            roles: vec![None; n],
-            removed: vec![false; n],
-            pairs: Vec::new(),
-            levels: Vec::with_capacity(n),
-            frames: vec![Frame { kind: FrameKind::Top, level: Vec::new(), bars: Vec::new() }],
-            level: Vec::new(),
-            previous_level: Vec::new(),
-        };
-    }
-
-    fn resolve(mut self) -> Vec<Token> {
-        for i in 0..self.tokens.len() {
-            self.levels.push(self.level.clone());
-            match &self.tokens[i] {
-                Token::VertBar => {
-                    let role = self.bar_role(i);
-                    self.roles[i] = Some(role);
-                }
-                Token::Level(dirs) => {
-                    let dirs = dirs.clone();
-                    let after_blank = i > 0 && self.tokens[i - 1] == Token::Space;
-                    if !after_blank && dirs == self.level && self.base_level() == dirs {
-                        // It starts a script, so the blank before the fence had ended the script with the function name
-                        // (`⠭⠘⠍⠁⠭⠀⠷⠽⠘⠆⠐⠾`, x to the max times (y²)).
-                        self.move_base_to_baseline();
-                    }
-                    self.tokens[i] = self.relative_level(&dirs);
-                    // After a blank, an indicator for the baseline of the content says that the next sign is there
-                    // (`⠭⠘⠷⠽⠘⠘⠆⠀⠘⠨⠅⠀⠵⠾`, x to the (y² = z)). The script ends before the blank.
-                    if after_blank && self.tokens[i] == Token::Baseline {
-                        self.tokens.swap(i - 1, i);
-                    }
-                    self.previous_level = std::mem::replace(&mut self.level, dirs);
-                }
-                // The ⠐ of a modified expression does not end a script.
-                Token::Baseline if looks_like_modifier_start(&self.tokens[i..]) => {
-                    self.previous_level = self.level.clone();
-                }
-                Token::Baseline => {
-                    self.previous_level = std::mem::take(&mut self.level);
-                    self.drop_deeper_bars();
-                }
-                Token::Space => self.level = self.level_after_blank(i),
-                Token::Open(_) => self.open_frame(FrameKind::Fence),
-                Token::BoldOpen(_) => self.open_frame(FrameKind::BoldFence),
-                Token::FracOpen(_) => self.open_frame(FrameKind::Fraction),
-                Token::SqrtOpen => self.open_frame(FrameKind::Radical),
-                Token::Close(_) => self.close_frame(FrameKind::Fence),
-                Token::BoldClose(_) => self.close_frame(FrameKind::BoldFence),
-                Token::FracClose(_) => self.close_frame(FrameKind::Fraction),
-                Token::SqrtClose => self.close_frame(FrameKind::Radical),
-                Token::FracLine { .. } => {
-                    self.level = self.frame().level.clone();
-                    self.frame().bars.clear();
-                }
-                Token::TableRowSep => {
-                    self.level = self.frame().level.clone();
-                    self.frame().bars.clear();
-                }
-                Token::EnlargedFence(ch) => {
-                    let is_close = matches!(ch, ')' | ']' | '}') ||
-                        (*ch == '|' && self.frame().kind == FrameKind::Enlarged);
-                    if is_close {
-                        self.close_frame(FrameKind::Enlarged);
-                    } else {
-                        self.open_frame(FrameKind::Enlarged);
-                    }
-                }
-                _ => {}
-            }
-        }
-        self.merge_double_bars();
-        return self.into_tokens();
-    }
-
-    fn frame(&mut self) -> &mut Frame {
-        return self.frames.last_mut().expect("the top frame is never removed");
-    }
-
-    fn open_frame(&mut self, kind: FrameKind) {
-        self.frames.push(Frame { kind, level: self.level.clone(), bars: Vec::new() });
-    }
-
-    fn close_frame(&mut self, kind: FrameKind) {
-        if self.frame().kind != kind {
-            // A stray closer. No bar pairs across it.
-            self.frame().bars.clear();
-            return;
-        }
-        if let Some(frame) = self.frames.pop() {
-            // `⠷⠳⠭⠾` is ( | x ): the bar must not take the parenthesis as its right side.
-            for bar in frame.bars {
-                self.roles[bar.index] = Some(BarRole::Operator('|'));
-            }
-            self.level = frame.level;
-        }
-    }
-
-    /// A left bar in a script has no right bar after the script is over.
-    fn drop_deeper_bars(&mut self) {
-        let depth = self.level.len();
-        let bars = &mut self.frame().bars;
-        while bars.last().is_some_and(|bar| bar.level.len() > depth) {
-            bars.pop();
-        }
-    }
-
-    /// The script level of the innermost left bar, fence, fraction, or radical that is open.
-    fn base_level(&self) -> &[ScriptDir] {
-        let frame = self.frames.last().expect("the top frame is never removed");
-        return frame.bars.last().map_or(&frame.level, |bar| &bar.level);
-    }
-
-    /// Everything that is open at the current level is on the baseline instead.
-    fn move_base_to_baseline(&mut self) {
-        let level = std::mem::take(&mut self.level);
-        for frame in &mut self.frames {
-            if frame.level == level {
-                frame.level.clear();
-            }
-            for bar in &mut frame.bars {
-                if bar.level == level {
-                    bar.level.clear();
-                }
-            }
-        }
-    }
-
-    /// Level indicators count from the baseline of the whole expression, but what is inside a fence, fraction, or
-    /// radical is parsed by itself. In `⠭⠘⠷⠽⠘⠘⠆⠘⠾` (x to the (y²)), the 2 is a superscript of y, so `⠘⠘` becomes
-    /// `⠘`, and `⠘` is the baseline.
-    fn relative_level(&self, dirs: &[ScriptDir]) -> Token {
-        return match dirs.strip_prefix(self.base_level()) {
-            Some([]) => Token::Baseline,
-            Some(rest) => Token::Level(rest.to_vec()),
-            None => Token::Level(dirs.to_vec()),
-        };
-    }
-
-    /// A blank ends a script, except next to an ellipsis, after a comparison sign, and after a function name, which can
-    /// have a script (`is_blank_in_script` has the same rules for the parser):
-    /// `⠑⠘⠎⠊⠝⠀⠷⠭⠘⠘⠆⠘⠾` is e to the sin (x²).
-    fn level_after_blank(&self, blank: usize) -> Vec<ScriptDir> {
-        let previous = blank.checked_sub(1).map(|j| &self.tokens[j]);
-        if is_relation_token(previous) || is_ellipsis_token(previous) || is_ellipsis_token(self.tokens.get(blank + 1)) {
-            return self.level.clone();
-        }
-        let mut end = blank;
-        loop {
-            let letters: Vec<char> = self.tokens[..end].iter().rev()
-                .map_while(|t| if let Token::Letter { ch, .. } = t { Some(*ch) } else { None })
-                .collect();
-            if is_function_name(&letters.iter().rev().collect::<String>()) {
-                return self.levels[end - 1].clone();
-            }
-            // Go back over a script on the name: `⠎⠊⠝⠘⠘⠆⠀` and `⠇⠕⠛⠆⠀`.
-            let script = self.tokens[..end].iter().rev()
-                .take_while(|t| match t {
-                    Token::Level(_) | Token::Number { .. } => true,
-                    Token::Op(s) => is_prime_op(s) || s == "-",
-                    _ => false,
-                })
-                .count();
-            let script = if script == 0 && letters.len() == 1 { 1 } else { script };
-            if script == 0 {
-                return self.base_level().to_vec();
-            }
-            end -= script;
-        }
-    }
-
-    fn bar_role(&mut self, i: usize) -> BarRole {
-        let previous = i.checked_sub(1).map(|j| &self.tokens[j]);
-        let next = self.tokens.get(i + 1);
-        let after_blank = matches!(previous, Some(Token::Space));
-        // "Such that" has a blank on both sides (Rule 21.7).
-        if after_blank && matches!(next, Some(Token::Space)) {
-            return BarRole::Operator('|');
-        }
-        let script_is_over = matches!(previous, Some(Token::Level(_) | Token::Baseline)) &&
-            is_level_return(&self.previous_level, &self.level);
-        let after_operand = script_is_over || match previous {
-            Some(Token::VertBar) => matches!(self.roles[i - 1], Some(BarRole::Close(_))),
-            other => ends_operand(other),
-        };
-        let before_operand = starts_operand(next);
-        let before_script = matches!(next, Some(Token::Level(_)));
-        if after_operand {
-            let level = self.level.clone();
-            let closes = self.frame().bars.last().is_some_and(|bar| !script_is_over || bar.level == level);
-            if closes {
-                return self.close_bar(i, script_is_over);
-            }
-            // `⠋⠷⠭⠾⠳⠰⠁` is f(x) evaluated at a (Example 19-28).
-            if before_script {
-                return BarRole::Operator('|');
-            }
-            if !self.right_bar_ahead(i) {
-                // Unspaced, it is an operation sign (Example 20-19).
-                return BarRole::Operator(if before_operand { '∣' } else { '|' });
-            }
-        } else if after_blank && !before_operand {
-            if !self.frame().bars.is_empty() {
-                return self.close_bar(i, false);
-            }
-            if before_script {
-                return BarRole::Operator('|');
-            }
-        }
-        let level = self.level.clone();
-        self.frame().bars.push(OpenBar { index: i, level });
-        return BarRole::Open('|');
-    }
-
-    fn close_bar(&mut self, i: usize, remove_indicator: bool) -> BarRole {
-        if let Some(bar) = self.frame().bars.pop() {
-            self.pairs.push((bar.index, i));
-        }
-        if remove_indicator {
-            self.removed[i - 1] = true;
-        }
-        return BarRole::Close('|');
-    }
-
-    /// True when the bar at `i`, which follows an operand, has a right bar: `2|x|` and not `2|x`. The right bar is not
-    /// looked for past a comma, a comparison sign, or the end of the fence (`a|b, c|d`).
-    fn right_bar_ahead(&self, i: usize) -> bool {
-        let mut depth = 0;
-        let mut open_bars = 0;
-        let mut last_bar_closed = false;
-        let mut level = self.level.clone();
-        let mut previous_level = level.clone();
-        for j in i + 1..self.tokens.len() {
-            match &self.tokens[j] {
-                Token::Open(_) | Token::BoldOpen(_) | Token::FracOpen(_) | Token::SqrtOpen => depth += 1,
-                Token::Close(_) | Token::BoldClose(_) | Token::FracClose(_) | Token::SqrtClose => {
-                    if depth == 0 {
-                        return false;
-                    }
-                    depth -= 1;
-                }
-                _ if depth > 0 => {}
-                Token::FracLine { .. } | Token::TableRowSep | Token::EnlargedFence(_) => return false,
-                Token::Op(s) if s == "," => return false,
-                Token::Level(dirs) => previous_level = std::mem::replace(&mut level, dirs.clone()),
-                Token::Baseline => previous_level = std::mem::take(&mut level),
-                Token::Space => {
-                    level.clear();
-                    let next = self.tokens[j + 1..].iter().find(|t| !matches!(t, Token::Level(_) | Token::Baseline));
-                    if is_relation_token(next) ||
-                        matches!(self.tokens.get(j + 1..j + 3), Some([Token::VertBar, Token::Space]))
-                    {
-                        return false;
-                    }
-                }
-                Token::VertBar => {
-                    last_bar_closed = match &self.tokens[j - 1] {
-                        Token::VertBar => last_bar_closed,
-                        Token::Level(_) | Token::Baseline => is_level_return(&previous_level, &level),
-                        other => ends_operand(Some(other)),
-                    };
-                    if !last_bar_closed {
-                        open_bars += 1;
-                    } else if open_bars == 0 {
-                        return true;
-                    } else {
-                        open_bars -= 1;
-                    }
-                }
-                _ => {}
-            }
-        }
-        return false;
-    }
-
-    /// `⠳⠳⠋⠳⠳` is ‖f‖: two left bars in a row whose right bars are also in a row.
-    fn merge_double_bars(&mut self) {
-        // The right bar of an inner pair comes first, so inner pairs are merged before outer ones.
-        for k in 0..self.pairs.len() {
-            let (inner_open, inner_close) = self.pairs[k];
-            if self.roles[inner_open] != Some(BarRole::Open('|')) {
-                continue;
-            }
-            let outer = self.pairs[k + 1..].iter().copied().find(|(open, _)| open + 1 == inner_open);
-            if let Some((outer_open, outer_close)) = outer &&
-                outer_close == inner_close + 1
-            {
-                self.roles[outer_open] = Some(BarRole::Open('‖'));
-                self.roles[inner_open] = Some(BarRole::Merged);
-                self.roles[inner_close] = Some(BarRole::Close('‖'));
-                self.roles[outer_close] = Some(BarRole::Merged);
-            }
-        }
-    }
-
-    fn into_tokens(self) -> Vec<Token> {
-        let mut tokens = Vec::with_capacity(self.tokens.len());
-        for ((token, role), removed) in self.tokens.into_iter().zip(self.roles).zip(self.removed) {
-            if removed {
-                continue;
-            }
-            match role {
-                None => tokens.push(token),
-                Some(BarRole::Open(ch)) => tokens.push(Token::BarOpen(ch)),
-                Some(BarRole::Close(ch)) => tokens.push(Token::BarClose(ch)),
-                Some(BarRole::Operator(ch)) => tokens.push(Token::Op(ch.to_string())),
-                Some(BarRole::Merged) => {}
-            }
-        }
-        return tokens;
-    }
-}
-
-/// True when a level indicator goes back from a script to the level that the script is on.
-fn is_level_return(from: &[ScriptDir], to: &[ScriptDir]) -> bool {
-    return to.len() < from.len() && from.starts_with(to);
-}
-
-/// True when an item can end with `token`, so a vertical bar after it is a right bar or an operator.
-fn ends_operand(token: Option<&Token>) -> bool {
-    return match token {
-        Some(Token::Op(s)) => !needs_operand_after(s),
-        Some(Token::StyledOp { text, .. }) => !needs_operand_after(text),
-        Some(
-            Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
-            Token::Close(_) | Token::BoldClose(_) | Token::FracClose(_) | Token::SqrtClose | Token::ModEnd |
-            Token::Omission | Token::BrailleText(_),
-        ) => true,
-        _ => false,
+    let equals = first_equals_cell(cells);
+    let cells = equals.as_deref().unwrap_or(cells);
+    let print = match space_sensitive_relation(cells) {
+        Some((_, None)) => return RuleResult::Failed,
+        Some((_, Some(other))) => other,
+        None if another_rule_reads(cells, rest) || cells.starts_with("⠤⠤") => return RuleResult::Failed,
+        None => &print,
     };
+    let print = if cells == "⠸⠴" { "∅" } else if print == "−" { "-" } else { print };
+    if print.trim().is_empty() || matches!(print, "(" | ")" | "[" | "]" | "{" | "}" | "|" | "√" | "“" | "”" | "\"" | "," | "'" | "′" | "″" | "‴") {
+        return RuleResult::Failed;
+    }
+    let is_letter = print.chars().count() == 1 && print.chars().all(|ch| ch.is_alphabetic() || matches!(ch, '¢' | '∅' | '§'));
+    return RuleResult::Matched(pos + cells.len(), if is_letter { ident(print) } else { op(print) });
 }
 
-/// True when an item can start with `token`, so a vertical bar before it can be a left bar.
-fn starts_operand(token: Option<&Token>) -> bool {
-    return match token {
-        Some(Token::Op(s)) | Some(Token::StyledOp { text: s, .. }) => {
-            crate::canonicalize::operator_positions(s).is_none_or(|(prefix, _, _)| prefix)
-        }
-        Some(
-            Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
-            Token::Open(_) | Token::BarOpen(_) | Token::BoldOpen(_) | Token::FracOpen(_) | Token::SqrtOpen |
-            Token::RadicalIndex | Token::VertBar | Token::Baseline | Token::Omission | Token::BrailleText(_),
-        ) => true,
-        _ => false,
-    };
-}
+/// Is `print` a comparison sign? Arrows are too (Rule 21.2).
+fn is_comparison(print: &str) -> bool { return is_braille_comparison_operator(print) || is_arrow(print); }
 
-/// True for an operator such as `+`, `=`, or `∑` that an item has to follow. `!`, `′`, and shapes such as △ end an item.
-fn needs_operand_after(op: &str) -> bool {
-    return match op {
-        "," | ";" | ":" | "." => true,
-        "%" => false,
-        _ => crate::canonicalize::operator_positions(op)
-            .is_some_and(|(prefix, infix, postfix)| (prefix || infix) && !postfix),
-    };
-}
-
-type Toks<'a> = &'a [Token];
-
-fn parse_tokens(tokens: &[Token]) -> Result<Expr> {
-    if tokens.is_empty() {
-        return Ok(Expr::Row(vec![]));
+/// A comparison sign. The grammar asks for one only where a comparison sign can be.
+fn comparison_cells(input: &str, pos: usize) -> RuleResult<Expr> {
+    let rest = &input[pos..];
+    if rest.starts_with("⠸⠨⠅") {
+        return RuleResult::Matched(pos + "⠸⠨⠅".len(), bold("="));
     }
-    if let Some(expr) = try_parse_matrix(tokens) {
-        return Ok(expr);
+    if rest.starts_with("⠐⠨⠅⠣⠸⠦⠻") {
+        return RuleResult::Failed;      // read as a ? over =, like the ? under =. Not ≟.
     }
-    let (rest, expr) = parse_expr(tokens)?;
-    if rest.iter().all(|t| matches!(t, Token::Space)) {
-        return Ok(expr);
+    if let RuleResult::Matched(end, e) = bold_arrow(input, pos) {
+        return RuleResult::Matched(end, e);     // Rule 22.6. Some arrows, such as ⇨, have the same cells in the table.
     }
-    let mut parts = match expr {
-        Expr::Row(p) => p,
-        e => vec![e],
-    };
-    let (_, extra) = parse_expr(rest).unwrap_or((&[], Expr::Row(vec![])));
-    match extra {
-        Expr::Row(p) => parts.extend(p),
-        e => parts.push(e),
-    }
-    Ok(Expr::row(parts))
-}
-
-fn parse_expr(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let mut input = skip_space(input);
-    let mut parts = Vec::new();
-    while !input.is_empty() {
-        if is_stop_token(input.first()) {
-            break;
-        }
-        match input.first() {
-            Some(Token::Space) => {
-                input = &input[1..];
-                parts.push(Expr::Space);
+    // Rule 21.1: ⠌ before a comparison sign negates it. Unicode has a character for some of them, such as ≠ and ∉.
+    if rest.starts_with('⠌') {
+        let after = pos + '⠌'.len_utf8();
+        match comparison_cells(input, after) {
+            RuleResult::Matched(end, Expr::Operator(sign)) => {
+                let negated = match_nemeth_symbol(rest).filter(|(cells, print)| pos + cells.len() == end && is_comparison(print));
+                return RuleResult::Matched(end, op(&negated.map_or_else(|| format!("{sign}\u{338}"), |(_, print)| print.to_string())));
             }
-            Some(Token::Baseline) if looks_like_modifier_start(input) => {
-                let (rest, e) = parse_modified(input)?;
-                // A script after `⠻` is on the modified expression (`⠐⠭⠬⠽⠣⠱⠻⠘⠆`).
-                let (rest, e) = parse_right_scripts(rest, e, None, None);
-                input = rest;
-                parts.push(e);
+            RuleResult::Matched(end, Expr::StyledOperator { text, mathvariant }) => {
+                // A boldface sign: the negated sign is the one for the cells without ⠸
+                let regular = format!("⠌{}", input[after..end].replacen('⠸', "", 1));
+                let negated = match_nemeth_symbol(&regular).filter(|(cells, print)| cells.len() == regular.len() && is_comparison(print));
+                let text = negated.map_or_else(|| format!("{text}\u{338}"), |(_, print)| print.to_string());
+                return RuleResult::Matched(end, Expr::StyledOperator { text, mathvariant });
             }
-            Some(Token::Below) => {
-                input = &input[1..];
-                if let Some(left) = parts.pop() {
-                    let (rest, right) = parse_modifier_material(input);
-                    input = rest;
-                    if is_simple_bar(&right) &&
-                        !matches!(input.first(), Some(Token::Above | Token::ModEnd))
-                    {
-                        parts.push(Expr::Under(Box::new(left), Box::new(right)));
-                    } else {
-                        parts.push(Expr::BinomFrac(Box::new(left), Box::new(right)));
-                    }
-                }
-            }
-            Some(Token::Above) => {
-                // Contracted overscript on the preceding item (no leading ⠐).
-                input = &input[1..];
-                let (rest, m) = parse_modifier_material(input);
-                input = rest;
-                if let Some(left) = parts.pop() {
-                    parts.push(Expr::Over(Box::new(left), Box::new(m)));
-                } else {
-                    parts.push(Expr::Over(Box::new(Expr::Missing), Box::new(m)));
-                }
-            }
-            Some(Token::ModEnd) => {
-                // Stray closer from a chemistry bond / unopened modifier.
-                input = &input[1..];
-            }
-            Some(Token::ScriptComma) => {
-                input = &input[1..];
-                parts.push(Expr::Operator(",".into()));
-            }
-            _ => {
-                let (rest, part) = parse_scripted(input)?;
-                input = rest;
-                parts.push(part);
-            }
-        }
-    }
-    Ok((input, Expr::row(parts)))
-}
-
-fn looks_like_modifier_start(input: Toks<'_>) -> bool {
-    if !matches!(input.first(), Some(Token::Baseline)) {
-        return false;
-    }
-    // ⠐ + digit is multipurpose juxtaposition, not Rule 15.
-    if matches!(input.get(1), Some(Token::Number { .. })) {
-        return false;
-    }
-    for t in input.iter().skip(1) {
-        match t {
-            Token::Above | Token::Below | Token::ModEnd => return true,
-            Token::Baseline | Token::Space => return false,
             _ => {}
         }
     }
-    false
-}
-
-fn parse_modified(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let mut input = &input[1..]; // consume ⠐
-    let mut parts = Vec::new();
-    let mut under: Option<Expr> = None;
-    let mut over: Option<Expr> = None;
-    while !input.is_empty() {
-        if is_stop_token(input.first()) {
-            break;
-        }
-        match input.first() {
-            Some(Token::Above) => {
-                while matches!(input.first(), Some(Token::Above)) {
-                    input = &input[1..];
-                }
-                let (rest, m) = parse_modifier_material(input);
-                input = rest;
-                over = Some(match over.take() {
-                    Some(prev) => Expr::Over(Box::new(prev), Box::new(m)),
-                    None => m,
-                });
-            }
-            Some(Token::Below) => {
-                while matches!(input.first(), Some(Token::Below)) {
-                    input = &input[1..];
-                }
-                let (rest, m) = parse_modifier_material(input);
-                input = rest;
-                under = Some(match under.take() {
-                    Some(prev) => Expr::Under(Box::new(prev), Box::new(m)),
-                    None => m,
-                });
-            }
-            Some(Token::ModEnd) => {
-                input = &input[1..];
-                break;
-            }
-            Some(Token::Baseline) => {
-                // Extra ⠐ after a scripted base before ⠣/⠩ (Rule 15).
-                input = &input[1..];
-            }
-            Some(Token::Space) => break,
-            _ => {
-                let (rest, part) = parse_scripted(input)?;
-                input = rest;
-                parts.push(part);
-            }
+    let found = match_nemeth_symbol(rest);
+    // A sign that starts with the cells of another one, such as ≔ (⠐⠂⠨⠅) and ⩵ (⠨⠅⠨⠅)
+    if let Some((cells, print)) = &found && cells.chars().count() > 2 && space_sensitive_relation(cells).is_none() && is_comparison(print) {
+        return RuleResult::Matched(pos + cells.len(), op(print));
+    }
+    for cells in ["⠐⠂", "⠰⠆"] {
+        if rest.starts_with(cells) && let Some((relation, _)) = space_sensitive_relation(cells) {
+            return RuleResult::Matched(pos + cells.len(), op(relation));
         }
     }
-    let expr = Expr::row(parts);
-    let expr = match (under, over) {
-        (Some(u), Some(o)) => Expr::UnderOver(Box::new(expr), Box::new(u), Box::new(o)),
-        (Some(u), None) => Expr::Under(Box::new(expr), Box::new(u)),
-        (None, Some(o)) => Expr::Over(Box::new(expr), Box::new(o)),
-        (None, None) => expr,
-    };
-    Ok((input, expr))
-}
-
-fn parse_modifier_material(input: Toks<'_>) -> (Toks<'_>, Expr) {
-    let mut input = input;
-    let mut parts = Vec::new();
-    while !input.is_empty() {
-        match input.first() {
-            Some(Token::ModEnd | Token::Above | Token::Below) | None => break,
-            t if is_stop_token(t) => break,
-            Some(Token::Space) => {
-                input = &input[1..];
-                parts.push(Expr::Space);
-            }
-            _ => match parse_scripted(input) {
-                Ok((rest, e)) => {
-                    input = rest;
-                    parts.push(e);
-                }
-                Err(_) => break,
-            },
-        }
+    let Some((cells, print)) = found else { return RuleResult::Failed };
+    if let Some((relation, _)) = space_sensitive_relation(cells) {
+        return RuleResult::Matched(pos + cells.len(), op(relation));
     }
-    (input, Expr::row(parts))
-}
-
-fn is_simple_bar(e: &Expr) -> bool {
-    matches!(e, Expr::Operator(s) if s == "¯" || s == "_" || s == "\u{AF}" || s == "‾")
-}
-
-fn skip_space(input: Toks<'_>) -> Toks<'_> {
-    input
-}
-
-fn is_stop_token(t: Option<&Token>) -> bool {
-    matches!(
-        t,
-        Some(
-            Token::FracLine { .. }
-                | Token::FracClose(_)
-                | Token::SqrtClose
-                | Token::Close(_)
-                | Token::BarClose(_)
-                | Token::BoldClose(_)
-                | Token::TableRowSep
-                | Token::EnlargedFence(_)
-        )
-    )
-}
-
-fn parse_scripted(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let mut input = input;
-    let mut pre_sub = None;
-    let mut pre_sup = None;
-    while let Some(Token::Level(dirs)) = input.first() {
-        let dirs = dirs.clone();
-        input = &input[1..];
-        let (rest, script) = parse_item_or_missing(input);
-        input = rest;
-        apply_level_dirs(&mut pre_sub, &mut pre_sup, &dirs, script);
-        if matches!(input.first(), Some(Token::Baseline)) {
-            input = &input[1..];
-        }
-        if input.first().is_some_and(|t| {
-            matches!(
-                t,
-                Token::Letter { .. } | Token::StyledLetter { .. } | Token::Word(_) | Token::Number { .. } |
-                    Token::Open(_) | Token::BarOpen(_) | Token::BoldOpen(_) | Token::SqrtOpen
-            )
-        }) {
-            break;
-        }
-    }
-
-    let (mut input, mut base) = match parse_atom(input) {
-        Ok(x) => x,
-        Err(_) if pre_sub.is_some() || pre_sup.is_some() => (input, Expr::Missing),
-        Err(e) => return Err(e),
-    };
-    // A contracted bar is on the item, and the scripts after it are on both (`⠭⠱⠘⠆`, Example 15-13).
-    (input, base) = fold_simple_over(input, base);
-
-    let mut sub: Option<Expr> = None;
-    let mut sup: Option<Expr> = None;
-
-    // Primes attach as superscripts (Rule 83).
-    while let Some(Token::Op(s)) = input.first() {
-        if !is_prime_op(s) {
-            break;
-        }
-        let p = Expr::Operator(s.clone());
-        input = &input[1..];
-        sup = Some(match sup.take() {
-            Some(prev) => Expr::row(vec![prev, p]),
-            None => p,
-        });
-    }
-
-    // Implicit numeric subscript: letter / function / chem element, then unmarked number.
-    // A row of letters (FeCl) attaches the digit to the last eligible identifier (Cl₂).
-    if let Some(Token::Number { .. }) = input.first() &&
-        sub.is_none() && eligible_numeric_sub_base(&base) {
-            let num_expr = number_token_to_expr(&input[0]);
-            input = &input[1..];
-            if matches!(&base, Expr::Row(v) if !v.is_empty()) {
-                if let Expr::Row(mut parts) = std::mem::replace(&mut base, Expr::Row(vec![])) {
-                    let last = parts.pop().expect("eligible row is non-empty");
-                    parts.push(Expr::Sub(Box::new(last), Box::new(num_expr)));
-                    base = Expr::row(parts);
-                }
-            } else {
-                sub = Some(num_expr);
-            }
-        }
-
-    if pre_sub.is_some() || pre_sup.is_some() {
-        base = Expr::Prescripts {
-            base: Box::new(base),
-            sub: pre_sub.map(Box::new),
-            sup: pre_sup.map(Box::new),
-        };
-    }
-    return Ok(parse_right_scripts(input, base, sub, sup));
-}
-
-/// The scripts and primes that follow `base`, which can already have a numeric subscript or primes.
-fn parse_right_scripts(
-    input: Toks<'_>,
-    base: Expr,
-    sub: Option<Expr>,
-    sup: Option<Expr>,
-) -> (Toks<'_>, Expr) {
-    let (mut input, mut base, mut sub, mut sup) = (input, base, sub, sup);
-    loop {
-        match input.first() {
-            // A second script that is not on the first one is a left script of the next item (P₁ ₂Q, `⠠⠏⠂⠰⠆⠐⠠⠟`).
-            Some(Token::Level(dirs)) if matches!(dirs[..], [ScriptDir::Down]) && sub.is_some() => break,
-            Some(Token::Level(dirs)) => {
-                input = parse_script(input, &dirs[..1], &mut sub, &mut sup);
-            }
-            Some(Token::Op(s)) if is_prime_op(s) => {
-                let p = Expr::Operator(s.clone());
-                input = &input[1..];
-                sup = Some(match sup.take() {
-                    Some(prev) => Expr::row(vec![prev, p]),
-                    None => p,
-                });
-            }
-            Some(Token::ScriptComma) if sub.is_some() => {
-                // Comma inside an already-open numeric/letter subscript (Rule 78).
-                input = &input[1..];
-                let (rest, more) = parse_item_or_missing(input);
-                input = rest;
-                if let Some(prev) = sub.take() {
-                    sub = Some(Expr::row(vec![prev, Expr::Operator(",".into()), more]));
-                }
-            }
-            Some(Token::Baseline) => {
-                match input.get(1) {
-                    Some(Token::Number { text: n, .. }) if sub.is_none() && sup.is_none() => {
-                        // Rule 177: ⠐ between letter and digit is juxtaposition, not a subscript.
-                        if let Expr::Identifier(s) = &base &&
-                            !n.starts_with('.') {
-                                base = Expr::Identifier(format!("{s}{n}"));
-                                input = &input[2..];
-                                continue;
-                            }
-                        if let Expr::Row(parts) = &mut base &&
-                            let Some(Expr::Identifier(s)) = parts.last_mut() &&
-                            !n.starts_with('.') {
-                                    s.push_str(n);
-                                    input = &input[2..];
-                                    continue;
-                                }
-                        input = &input[1..];
-                        break;
-                    }
-                    Some(Token::Level(_)) => {
-                        // Staggered scripts: finish this layer, then read the next.
-                        base = combine_scripts(base, sub.take(), sup.take());
-                        input = &input[1..];
-                    }
-                    _ => {
-                        input = &input[1..];
-                        break;
-                    }
-                }
-            }
-            _ => break,
-        }
-    }
-
-    let expr = combine_scripts(base, sub, sup);
-    return fold_simple_over(input, expr);
-}
-
-fn combine_scripts(base: Expr, sub: Option<Expr>, sup: Option<Expr>) -> Expr {
-    match (sub, sup) {
-        (None, None) => base,
-        (Some(s), None) => Expr::Sub(Box::new(base), Box::new(s)),
-        (None, Some(s)) => Expr::Sup(Box::new(base), Box::new(s)),
-        (Some(lo), Some(hi)) => Expr::SubSup(Box::new(base), Box::new(lo), Box::new(hi)),
-    }
-}
-
-/// Parses the script at `level` that starts at `input` and adds it to `sub` or `sup`. The level indicator at the start of
-/// `input` can be for a deeper level: in `⠭⠂⠰⠘⠆`, it says that the 2 is on the subscript that is already there.
-fn parse_script<'a>(
-    input: Toks<'a>,
-    level: &[ScriptDir],
-    sub: &mut Option<Expr>,
-    sup: &mut Option<Expr>,
-) -> Toks<'a> {
-    let slot = if level.last() == Some(&ScriptDir::Up) { sup } else { sub };
-    let (rest, script) = parse_script_content(input, level, slot.take());
-    *slot = Some(script);
-    return rest;
-}
-
-/// The last item in a script, which can get scripts of its own.
-struct ScriptItem {
-    base: Expr,
-    sub: Option<Expr>,
-    sup: Option<Expr>,
-}
-
-impl ScriptItem {
-    fn new(base: Expr) -> Self {
-        return ScriptItem { base, sub: None, sup: None };
-    }
-
-    fn into_expr(self) -> Expr {
-        return combine_scripts(self.base, self.sub, self.sup);
-    }
-}
-
-/// Everything at `level`. An indicator for a deeper level starts a script on the last item (`⠑⠘⠤⠭⠘⠘⠆` is e to the −x²),
-/// one for `level` goes back to it (`⠭⠘⠃⠘⠘⠆⠘⠬⠉` is x to the b²+c), and any other one ends the script.
-fn parse_script_content<'a>(input: Toks<'a>, level: &[ScriptDir], start: Option<Expr>) -> (Toks<'a>, Expr) {
-    let mut input = input;
-    let mut parts = match start {
-        Some(Expr::Row(parts)) => parts,
-        Some(e) => vec![e],
-        None => Vec::new(),
-    };
-    let mut last: Option<ScriptItem> = parts.pop().map(ScriptItem::new);
-    loop {
-        match input.first() {
-            None
-            | Some(Token::Baseline)
-            | Some(Token::ModEnd)
-            | Some(Token::Above)
-            | Some(Token::Below) => break,
-            t if is_stop_token(t) => break,
-            // The comma with a blank ends a script. In a script, the comma is `⠪` (Rule 14.8.2).
-            Some(Token::Op(s)) if s == "," => break,
-            Some(Token::Level(dirs)) if dirs == level => {
-                input = &input[1..];
-                // A script after this is on the item with the scripts that it has.
-                last = last.map(|item| ScriptItem::new(item.into_expr()));
-            }
-            Some(Token::Level(dirs)) if dirs.starts_with(level) => {
-                let inner = &dirs[..level.len() + 1];
-                if let Some(item) = &mut last {
-                    input = parse_script(input, inner, &mut item.sub, &mut item.sup);
-                } else {
-                    // A left script: `⠼⠂⠴⠘⠘⠤⠘⠲`, Example 14-27.
-                    let (rest, e) = parse_left_script(input, level, inner);
-                    input = rest;
-                    last = Some(ScriptItem::new(e));
-                }
-            }
-            Some(Token::Level(_)) => break,
-            Some(Token::Space) => {
-                if !is_blank_in_script(last.as_ref(), &input[1..], level) {
-                    break;
-                }
-                input = &input[1..];
-                parts.extend(last.take().map(ScriptItem::into_expr));
-                parts.push(Expr::Space);
-            }
-            Some(Token::ScriptComma) => {
-                input = &input[1..];
-                parts.extend(last.take().map(ScriptItem::into_expr));
-                parts.push(Expr::Operator(",".into()));
-            }
-            Some(Token::Op(s)) if is_prime_op(s) && last.is_some() => {
-                let prime = Expr::Operator(s.clone());
-                input = &input[1..];
-                if let Some(item) = &mut last {
-                    item.sup = Some(match item.sup.take() {
-                        Some(previous) => Expr::row(vec![previous, prime]),
-                        None => prime,
-                    });
-                }
-            }
-            first => {
-                let is_letter = matches!(first, Some(Token::Letter { .. }));
-                let Ok((rest, e)) = parse_atom(input) else {
-                    break;
-                };
-                input = rest;
-                parts.extend(last.take().map(ScriptItem::into_expr));
-                // `⠘⠨⠡` is a complete degree superscript; following punct / atoms are baseline (`⠼⠂⠘⠨⠡⠠⠀⠎⠊⠝`).
-                if is_degree_like(&e) {
-                    parts.push(e);
-                    break;
-                }
-                let e = match e {
-                    // Letters that were split, such as sin x. A script is on the last one.
-                    Expr::Row(mut letters) if is_letter && letters.len() > 1 => {
-                        let last_letters = letters.pop().unwrap_or(Expr::Missing);
-                        parts.append(&mut letters);
-                        last_letters
-                    }
-                    e => e,
-                };
-                let (rest, e) = fold_simple_over(input, e);
-                input = rest;
-                last = Some(ScriptItem::new(e));
-            }
-        }
-    }
-    parts.extend(last.map(ScriptItem::into_expr));
-    return (input, Expr::row(parts));
-}
-
-/// A script in a script before the item that it is on. Without an item after it, the item is missing.
-fn parse_left_script<'a>(input: Toks<'a>, level: &[ScriptDir], inner: &[ScriptDir]) -> (Toks<'a>, Expr) {
-    let (mut sub, mut sup) = (None, None);
-    let input = parse_script(input, inner, &mut sub, &mut sup);
-    if let [Token::Level(dirs), next, ..] = input &&
-        dirs == level && starts_operand(Some(next)) &&
-        let Ok((rest, base)) = parse_atom(&input[1..])
-    {
-        return (rest, Expr::Prescripts { base: Box::new(base), sub: sub.map(Box::new), sup: sup.map(Box::new) });
-    }
-    return (input, combine_scripts(Expr::Missing, sub, sup));
-}
-
-/// True when the blank before `rest` does not end the script at `level` (Rules 14.8.3 to 14.8.7).
-fn is_blank_in_script(last: Option<&ScriptItem>, rest: Toks<'_>, level: &[ScriptDir]) -> bool {
-    let Some(next) = rest.first() else {
-        return false;
-    };
-    if let Token::Level(dirs) = next {
-        // The level is stated again (`⠭⠰⠊⠀⠰⠨⠅⠀⠎`). `⠭⠘⠆⠀⠘⠝⠐⠽` is x², and then y with a left superscript.
-        let is_left_script = matches!(rest.get(2), Some(Token::Baseline)) && starts_operand(rest.get(3));
-        return dirs == level && !is_left_script;
-    }
-    if is_relation_token(Some(next)) {
-        return false;
-    }
-    if is_ellipsis_token(Some(next)) {
-        return true;
-    }
-    return match last.map(|item| &item.base) {
-        Some(Expr::Identifier(s)) => is_function_name(s) && starts_operand(Some(next)),
-        Some(Expr::Operator(s) | Expr::StyledOperator { text: s, .. }) => {
-            super::expr::is_braille_comparison_operator(s) || is_ellipsis(s) ||
-                (is_shape(s) && starts_operand(Some(next)))
-        }
-        // The blank in a number such as 3.14159 26535.
-        Some(Expr::Number(_)) => matches!(next, Token::Number { .. }),
-        _ => false,
-    };
-}
-
-fn is_ellipsis(s: &str) -> bool {
-    return matches!(s, "…" | "⋯");
-}
-
-fn is_ellipsis_token(token: Option<&Token>) -> bool {
-    return matches!(token, Some(Token::Op(s)) if is_ellipsis(s));
-}
-
-/// True for a sign of shape, such as △ or ∠. A blank separates it from the name of the shape.
-fn is_shape(s: &str) -> bool {
-    return s.chars().all(|ch| matches!(ch, '■'..='◿' | '∠'..='∢'));
-}
-
-fn is_degree_like(e: &Expr) -> bool {
-    matches!(
-        e,
-        Expr::Operator(s) if matches!(s.as_str(), "°" | "∘" | "\u{25E6}" | "\u{02DA}")
-    )
-}
-
-fn fold_simple_over(input: Toks<'_>, expr: Expr) -> (Toks<'_>, Expr) {
-    match input.first() {
-        Some(Token::Op(s)) if is_contracted_modifier(s) => {
-            (
-                &input[1..],
-                Expr::Over(Box::new(expr), Box::new(Expr::Operator(s.clone()))),
-            )
-        }
-        _ => (input, expr),
-    }
-}
-
-fn apply_level_dirs(
-    sub: &mut Option<Expr>,
-    sup: &mut Option<Expr>,
-    dirs: &[ScriptDir],
-    script: Expr,
-) {
-    if dirs.is_empty() {
-        return;
-    }
-    if dirs.len() == 1 {
-        match dirs[0] {
-            ScriptDir::Up => nest_or_set(sup, script),
-            ScriptDir::Down => nest_or_set(sub, script),
-        }
-        return;
-    }
-    // ⠘⠘ y after a first-order superscript x → x^y (Rule 14.3, baseline-relative).
-    let slot = match dirs[0] {
-        ScriptDir::Up => sup,
-        ScriptDir::Down => sub,
-    };
-    let mut acc = slot.take().unwrap_or(Expr::Missing);
-    for dir in dirs.iter().skip(1) {
-        acc = match dir {
-            ScriptDir::Up => Expr::Sup(Box::new(acc), Box::new(script.clone())),
-            ScriptDir::Down => Expr::Sub(Box::new(acc), Box::new(script.clone())),
-        };
-    }
-    *slot = Some(acc);
-}
-
-fn nest_or_set(slot: &mut Option<Expr>, script: Expr) {
-    if let Some(prev) = slot.take() {
-        if is_prime_expr(&prev) {
-            *slot = Some(Expr::row(vec![prev, script]));
-        } else {
-            *slot = Some(Expr::Sup(Box::new(prev), Box::new(script)));
-        }
+    return if is_comparison(&print) {
+        RuleResult::Matched(pos + cells.len(), op(&print))
     } else {
-        *slot = Some(script);
-    }
-}
-
-fn is_prime_expr(e: &Expr) -> bool {
-    match e {
-        Expr::Operator(s) if is_prime_op(s) => true,
-        Expr::Row(v) if !v.is_empty() && v.iter().all(is_prime_expr) => true,
-        _ => false,
-    }
-}
-
-fn eligible_numeric_sub_base(base: &Expr) -> bool {
-    match base {
-        Expr::Identifier(s) => identifier_ok_for_numeric_sub(s),
-        Expr::Operator(s) if matches!(s.as_str(), "∑" | "∏" | "∫") => true,
-        Expr::Row(v) => v.last().is_some_and(eligible_numeric_sub_base),
-        _ => false,
-    }
-}
-
-fn identifier_ok_for_numeric_sub(s: &str) -> bool {
-    // Match Nemeth_Rules `numeric-sub` / BaseOkForNumericScript: single letter,
-    // function name, or a chemical element (Cl, Na, Fe, …) so Cl₂ is msub not Cl2.
-    (s.chars().count() == 1 && s.chars().all(|c| c.is_alphabetic())) ||
-        is_function_name(s) ||
-        crate::chemistry::is_element_symbol(s)
-}
-
-fn number_token_to_expr(t: &Token) -> Expr {
-    match t {
-        Token::Number {
-            text,
-            mathvariant: Some(v),
-        } => Expr::StyledNumber {
-            text: text.clone(),
-            mathvariant: (*v).to_string(),
-        },
-        Token::Number { text, .. } => Expr::Number(text.clone()),
-        _ => unreachable!("number_token_to_expr"),
-    }
-}
-
-fn parse_item_or_missing(input: Toks<'_>) -> (Toks<'_>, Expr) {
-    match parse_atom(input) {
-        Ok(x) => x,
-        Err(_) => (input, Expr::Missing),
-    }
-}
-
-fn parse_atom(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let input = match input {
-        [Token::Space, rest @ ..] => rest,
-        other => other,
+        RuleResult::Failed
     };
-    match input.first() {
-        Some(Token::Number { .. }) => Ok((&input[1..], number_token_to_expr(&input[0]))),
-        Some(Token::Letter { .. }) => parse_identifier(input),
-        Some(Token::StyledLetter { ch, mathvariant }) => Ok((
-            &input[1..],
-            Expr::StyledIdent {
-                text: ch.to_string(),
-                mathvariant: (*mathvariant).to_string(),
-            },
-        )),
-        Some(Token::Word(s)) => Ok((&input[1..], Expr::Identifier(s.clone()))),
-        Some(Token::Op(s)) => Ok((&input[1..], Expr::Operator(s.clone()))),
-        Some(Token::StyledOp { text, mathvariant }) => Ok((
-            &input[1..],
-            Expr::StyledOperator {
-                text: text.clone(),
-                mathvariant: (*mathvariant).to_string(),
-            },
-        )),
-        Some(Token::Omission) => Ok((&input[1..], Expr::Operator("?".into()))),
-        Some(Token::BrailleText(s)) => Ok((&input[1..], Expr::Text(s.clone()))),
-        Some(Token::Open(c)) => parse_fenced(input, *c),
-        Some(Token::BarOpen(c)) => parse_fenced(input, *c),
-        Some(Token::BoldOpen(c)) => parse_bold_fenced(input, *c),
-        Some(Token::FracOpen(_)) => parse_fraction(input),
-        Some(Token::RadicalIndex) => parse_root(input),
-        Some(Token::SqrtOpen) => parse_sqrt(input),
-        Some(Token::EnlargedFence(c)) if is_open_fence(*c) => parse_enlarged_matrix(input),
-        Some(Token::Baseline) => {
-            // Multipurpose between atoms — skip (juxtaposition).
-            parse_atom(&input[1..])
-        }
-        Some(Token::ModEnd) | Some(Token::Level(_)) | Some(Token::Above) | Some(Token::Below) => {
-            // Soft recovery: leftover structure tokens after an incomplete construct.
-            parse_atom(&input[1..])
-        }
-        None => Err(anyhow::anyhow!("unexpected end of input")),
-        Some(other) => Err(anyhow::anyhow!("unexpected token {other:?}")),
-    }
 }
 
-fn parse_identifier(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let mut i = 0;
-    let mut letters = String::new();
-    while let Some(Token::Letter { ch, .. }) = input.get(i) {
-        letters.push(*ch);
-        i += 1;
-    }
-    if letters.is_empty() {
-        return Err(anyhow::anyhow!("expected letter"));
-    }
-    let rest = &input[i..];
-    if is_function_name(&letters) {
-        return Ok((rest, Expr::Identifier(letters)));
-    }
-    // Split known function prefix (sin x written unspaced: ⠎⠊⠝⠭)
-    if let Some(n) = longest_function_prefix(&letters) {
-        let func = letters[..n].to_string();
-        let rest_letters = letters[n..].to_string();
-        if rest_letters.is_empty() {
-            return Ok((rest, Expr::Identifier(func)));
-        }
-        return Ok((
-            rest,
-            Expr::row(vec![
-                Expr::Identifier(func),
-                Expr::Identifier(rest_letters),
-            ]),
-        ));
-    }
-    if letters.chars().count() == 1 {
-        Ok((rest, Expr::Identifier(letters)))
-    } else if letters.chars().all(|c| c.is_ascii_lowercase()) {
-        // Keep as one mi if it looks like a word/abbrev.
-        Ok((rest, Expr::Identifier(letters)))
-    } else {
-        // Split mixed/capital runs into chem-element tokens (Cl, Na, Fe) or
-        // single capitals (C then H), so Cl₂ can take an implicit numeric subscript.
-        Ok((rest, Expr::row(split_letter_run(&letters))))
-    }
+/// A modified sign that is one character (`⠐⠨⠅⠣⠨⠡⠻` is ≗).
+fn whole_modified(input: &str, pos: usize) -> RuleResult<Expr> {
+    return match match_nemeth_symbol(&input[pos..]) {
+        Some((cells, print)) if cells.starts_with(['⠐', '⠫']) && cells.ends_with('⠻') && &*print != "≟" => RuleResult::Matched(pos + cells.len(), op(&print)),
+        _ => RuleResult::Failed,
+    };
 }
 
-/// Greedy chem-style split: longest ASCII element symbol, else one capital, else a
-/// lowercase ASCII run. Non-ASCII letters (Greek) stay one identifier per character.
-fn split_letter_run(s: &str) -> Vec<Expr> {
-    let chars: Vec<char> = s.chars().collect();
-    let mut i = 0;
-    let mut parts = Vec::new();
-    while i < chars.len() {
-        if chars[i].is_ascii_uppercase() {
-            let mut taken = 1;
-            for len in [3, 2] {
-                if i + len <= chars.len() {
-                    let cand: String = chars[i..i + len].iter().collect();
-                    if crate::chemistry::is_element_symbol(&cand) {
-                        taken = len;
-                        break;
-                    }
-                }
+/// A Russian letter in boldface or script (Example 7-3). Unicode has no such characters, so it needs `mathvariant`.
+fn styled_russian(input: &str, pos: usize) -> RuleResult<Expr> {
+    for (prefix, variant) in [("⠸", "bold"), ("⠈", "script")] {
+        if let Some(letter) = input[pos..].strip_prefix(prefix).filter(|a| a.starts_with("⠈⠈")) &&
+            let Some((cells, print)) = match_nemeth_symbol(letter) &&
+            print.chars().all(|ch| ('\u{400}'..='\u{4FF}').contains(&ch)) {
+                return RuleResult::Matched(pos + prefix.len() + cells.len(), Expr::StyledIdent { text: print.to_string(), mathvariant: variant.into() });
             }
-            parts.push(Expr::Identifier(chars[i..i + taken].iter().collect()));
-            i += taken;
-        } else if chars[i].is_ascii_lowercase() {
-            let start = i;
-            while i < chars.len() && chars[i].is_ascii_lowercase() {
-                i += 1;
-            }
-            parts.push(Expr::Identifier(chars[start..i].iter().collect()));
-        } else {
-            parts.push(Expr::Identifier(chars[i].to_string()));
-            i += 1;
-        }
     }
-    parts
+    return RuleResult::Failed;
 }
 
-const FUNCTION_NAMES: &[&str] = &[
-    "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "sin", "cos", "tan", "cot", "sec",
-    "csc", "log", "ln", "exp", "lim", "max", "min", "gcd", "lcm", "det", "arg",
-];
-
-fn is_function_name(s: &str) -> bool {
-    FUNCTION_NAMES.contains(&s)
-}
-
-fn longest_function_prefix(s: &str) -> Option<usize> {
-    let mut best = None;
-    for name in FUNCTION_NAMES {
-        if s.starts_with(name) && name.len() < s.len() {
-            best = Some(best.map_or(name.len(), |b: usize| b.max(name.len())));
-        }
-    }
-    best
-}
-
-fn parse_fenced(input: Toks<'_>, open: char) -> Result<(Toks<'_>, Expr)> {
-    let input = &input[1..];
-    let (input, body) = parse_expr(input)?;
-    let (input, close) = match input.first() {
-        Some(Token::Close(c) | Token::BarClose(c)) => (&input[1..], Some(c.to_string())),
-        _ => (input, None),
-    };
-    Ok((
-        input,
-        Expr::Fenced {
-            open: open.to_string(),
-            close,
-            body: Box::new(body),
-        },
-    ))
-}
-
-/// Boldface brackets or bars. It is a `Group` so that scripts are on all of it.
-fn parse_bold_fenced(input: Toks<'_>, open: char) -> Result<(Toks<'_>, Expr)> {
-    let bold = |ch: char| Expr::StyledOperator { text: ch.to_string(), mathvariant: "bold".to_string() };
-    let (mut input, body) = parse_expr(&input[1..])?;
-    let mut parts = vec![bold(open)];
-    if !body.is_empty_row() {
-        parts.push(body);
-    }
-    if let Some(Token::BoldClose(close)) = input.first() {
-        parts.push(bold(*close));
-        input = &input[1..];
-    }
-    return Ok((input, Expr::Group(Box::new(Expr::row(parts)))));
-}
-
-fn parse_fraction(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let kind = match input.first() {
-        Some(Token::FracOpen(k)) => *k,
-        _ => return Err(anyhow::anyhow!("expected fraction open")),
-    };
-    let input = &input[1..];
-    let (input, num) = parse_expr(input)?;
-    let (input, bevelled) = match input.first() {
-        Some(Token::FracLine { bevelled }) => (&input[1..], *bevelled),
-        _ => (input, false),
-    };
-    let (input, den) = parse_expr(input)?;
-    let input = match input.first() {
-        Some(Token::FracClose(k)) if *k == kind => &input[1..],
-        _ => input, // incomplete
-    };
-    let _ = bevelled;
-    let num = if num.is_empty_row() {
-        Expr::Missing
-    } else {
-        num
-    };
-    let den = if den.is_empty_row() {
-        Expr::Missing
-    } else {
-        den
-    };
-    if bevelled {
-        return Ok((
-            input,
-            Expr::row(vec![num, Expr::Operator("/".into()), den]),
-        ));
-    }
-    Ok((input, Expr::Frac(Box::new(num), Box::new(den))))
-}
-
-fn parse_sqrt(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let input = &input[1..];
-    let (input, body) = parse_expr(input)?;
-    let input = match input.first() {
-        Some(Token::SqrtClose) => &input[1..],
-        _ => input,
-    };
-    Ok((input, Expr::Sqrt(Box::new(body))))
-}
-
-fn parse_root(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    // ⠣ index ⠜ radicand ⠻
-    let mut input = &input[1..];
-    let mut index_parts = Vec::new();
-    while !input.is_empty() && !matches!(input.first(), Some(Token::SqrtOpen) | Some(Token::SqrtClose)) {
-        if is_stop_token(input.first()) {
-            break;
-        }
-        if matches!(input.first(), Some(Token::Space)) {
-            input = &input[1..];
-            index_parts.push(Expr::Space);
+/// A Greek letter in a typeform that `unicode.yaml` has no entry for, such as double-struck or script
+fn styled_greek(input: &str, pos: usize) -> RuleResult<Expr> {
+    for (prefix, variant) in [("⠠⠸", "double-struck"), ("⠠⠨", "sans-serif"), ("⠈", "script")] {
+        let Some(after) = input[pos..].strip_prefix(prefix).filter(|a| a.starts_with('⠨')) else { continue };
+        let Some((cells, print)) = match_nemeth_symbol(after) else { continue };
+        let ch = print.chars().next().unwrap_or(' ');
+        if print.chars().count() != 1 || !ch.is_alphabetic() || !('\u{370}'..='\u{3FF}').contains(&ch) {
             continue;
         }
-        let (rest, part) = parse_scripted(input)?;
-        input = rest;
-        index_parts.push(part);
-    }
-    let index = Expr::row(index_parts);
-    let input = match input.first() {
-        Some(Token::SqrtOpen) => &input[1..],
-        _ => input,
-    };
-    let (input, base) = parse_expr(input)?;
-    let input = match input.first() {
-        Some(Token::SqrtClose) => &input[1..],
-        _ => input,
-    };
-    Ok((input, Expr::Root(Box::new(index), Box::new(base))))
-}
-
-fn is_open_fence(c: char) -> bool {
-    matches!(c, '(' | '[' | '{' | '|')
-}
-
-fn matching_close(open: char) -> char {
-    match open {
-        '(' => ')',
-        '[' => ']',
-        '{' => '}',
-        '|' => '|',
-        _ => open,
-    }
-}
-
-fn try_parse_matrix(tokens: &[Token]) -> Option<Expr> {
-    if !matches!(tokens.first(), Some(Token::EnlargedFence(c)) if is_open_fence(*c)) {
-        return None;
-    }
-    if !tokens.iter().any(|t| matches!(t, Token::TableRowSep)) {
-        return None;
-    }
-    parse_enlarged_matrix(tokens).ok().map(|(_, e)| e)
-}
-
-fn parse_enlarged_matrix(input: Toks<'_>) -> Result<(Toks<'_>, Expr)> {
-    let open = match input.first() {
-        Some(Token::EnlargedFence(c)) => *c,
-        _ => return Err(anyhow::anyhow!("expected enlarged fence")),
-    };
-    let close_ch = matching_close(open);
-    let mut input = &input[1..];
-    let mut rows = Vec::new();
-    loop {
-        let (rest, cells) = parse_matrix_row(input)?;
-        input = rest;
-        rows.push(cells);
-        match input.first() {
-            Some(Token::TableRowSep) => input = &input[1..],
-            Some(Token::EnlargedFence(c)) if *c == close_ch => {
-                input = &input[1..];
-                break;
-            }
-            _ => break,
+        let len = prefix.len() + cells.len();
+        if match_nemeth_symbol(&input[pos..]).is_some_and(|(b, _)| b.len() >= len) {
+            return RuleResult::Failed;
         }
+        let letterlike = match (variant, ch) {
+            ("double-struck", 'γ') => "ℽ",
+            ("double-struck", 'π') => "ℼ",
+            ("double-struck", 'Γ') => "ℾ",
+            ("double-struck", 'Π') => "ℿ",
+            _ => "",
+        };
+        let e = if letterlike.is_empty() { Expr::StyledIdent { text: print.to_string(), mathvariant: variant.into() } } else { ident(letterlike) };
+        return RuleResult::Matched(pos + len, e);
     }
-    Ok((
-        input,
-        Expr::Table {
-            open: Some(open.to_string()),
-            close: Some(close_ch.to_string()),
-            rows,
-            intent: None,
-        },
-    ))
+    return RuleResult::Failed;
 }
 
-fn parse_matrix_row(input: Toks<'_>) -> Result<(Toks<'_>, Vec<Expr>)> {
-    let mut input = input;
-    let mut cells = Vec::new();
-    let mut parts = Vec::new();
-    while !input.is_empty() {
-        match input.first() {
-            Some(Token::TableRowSep) | Some(Token::EnlargedFence(_)) => break,
-            Some(Token::Space) => {
-                input = &input[1..];
-                if !parts.is_empty() {
-                    cells.push(Expr::row(std::mem::take(&mut parts)));
+/// A bold arrow. Its ⠸ is after the shape and direction indicators, so the regular arrow has to be looked up without it.
+fn bold_arrow(input: &str, pos: usize) -> RuleResult<Expr> {
+    let Some(shape) = input[pos..].strip_prefix('⠫') else { return RuleResult::Failed };
+    let after = shape.trim_start_matches(['⠣', '⠩', '⠘', '⠰']);
+    let Some(arrow) = after.strip_prefix('⠸') else { return RuleResult::Failed };
+    let regular = format!("⠫{}{}", &shape[..shape.len() - after.len()], arrow.split('⠫').next().unwrap_or_default());
+    return match match_nemeth_symbol(&regular) {
+        Some((cells, print)) if is_arrow(&print) => RuleResult::Matched(pos + cells.len() + "⠸".len(), bold(&print)),
+        _ => RuleResult::Failed,
+    };
+}
+
+/// The small letters in a row at `pos`
+fn small_letters(input: &str, pos: usize) -> String {
+    return input[pos..].chars().map_while(braille_cell_to_latin).collect();
+}
+
+/// A function name that is all the letters here. There should be a blank after it, but trig functions are often written
+/// without one, so they can have variables right after them (`sinx`, `sinab`). `since` with blanks around it is a word.
+fn function(input: &str, pos: usize) -> RuleResult<Expr> {
+    let word = small_letters(input, pos);
+    let end = |name: &str| pos + name.len() * '⠁'.len_utf8();
+    if word.len() > 1 && is_function_name(&word) {
+        return RuleResult::Matched(end(&word), ident(&word));
+    }
+    let name = (2..word.len()).rev().find(|&n| is_trig_function_name(&word[..n]) && are_variables(&word[n..]));
+    return match name {
+        Some(n) if n + 1 == word.len() || !stands_alone(&input[..pos], &input[end(&word)..]) => RuleResult::Matched(end(&word[..n]), ident(&word[..n])),
+        _ => RuleResult::Failed,
+    };
+}
+
+/// Variables with a function name right after them (`2ab cos C`), and what a function name has after it.
+/// Names with two letters have to be trig functions, because words such as "there" end in the others ("re").
+fn variables_before_function(input: &str, pos: usize) -> RuleResult<()> {
+    let word = small_letters(input, pos);
+    let end = pos + word.len() * '⠁'.len_utf8();
+    let after = &input[end..];
+    let has_argument = after.starts_with(['⠘', '⠰']) || after.chars().next().and_then(braille_cell_to_digit).is_some() ||
+        (after.starts_with('⠀') && after.len() > '⠀'.len_utf8() && matches!(comparison_cells(input, end + '⠀'.len_utf8()), RuleResult::Failed));
+    let is_name = |name: &str| is_trig_function_name(name) || name.len() > 2 && is_function_name(name);
+    let is_variables = has_argument && !is_function_name(&word) && (1..word.len().max(2) - 1).any(|n| are_variables(&word[..n]) && is_name(&word[n..]));
+    return if is_variables { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
+}
+
+/// Small letters that are a word and not variables next to each other. The letters rarely tell, but these do:
+/// * Letters with a digit right after them, or with the punctuation indicator, are separate (Rules 14.6.c and 8.2.8).
+/// * Letters with a blank that nothing else needs next to them, as in `x or y`, are a word if they have a vowel.
+/// * A Roman numeral has another one next to it (`vi+iv`, Example 3-104). `(aq)` is the state of a chemical.
+fn word_at(input: &str, pos: usize) -> RuleResult<String> {
+    let word = small_letters(input, pos);
+    let end = pos + word.len() * '⠁'.len_utf8();
+    let after = &input[end..];
+    let are_separate = after.chars().next().and_then(braille_cell_to_digit).is_some() ||
+        after.strip_prefix('⠸').is_some_and(|a| a.starts_with(['⠲', '⠒', '⠴', '⠆', '⠖', '⠄', '⠦']) && !a.starts_with("⠒⠻"));
+    let is_word = word.len() > 1 && !matches!(after_letter(input, pos), RuleResult::Matched(..)) && !are_separate &&
+        (is_likely_word(&word) || word.contains(is_vowel) && stands_alone(&input[..pos], after) || is_roman_numeral(&input[..pos], &word, after) ||
+         word == "aq" && input[..pos].ends_with('⠷') && after.starts_with('⠾'));
+    return if is_word { RuleResult::Matched(end, word) } else { RuleResult::Failed };
+}
+
+/// Is there a blank between the letters and `before` or `after` that isn't there because of what is in `before` or `after`?
+/// The hyphen in `1-to-1` tells too: after a minus sign there would be no ⠼ (Rule 3.3.1).
+/// Blanks say nothing in a matrix, because they are between its entries.
+fn stands_alone(before: &str, after: &str) -> bool {
+    if before.ends_with("⠈⠷") || before.contains('⣍') || after.contains('⣍') {
+        return false;
+    }
+    let is_blank_before = before.strip_suffix('⠀').is_some_and(|b| !has_blank_after(b));
+    let is_blank_after = after.strip_prefix('⠀').is_some_and(|a| !a.is_empty() && !a.starts_with("⠄⠄⠄") &&
+        matches!(comparison_cells(a.trim_start_matches(['⠘', '⠰']), 0), RuleResult::Failed));
+    let is_start = before.is_empty() || before.ends_with(['⠀', '⠷', '⠐']);
+    let is_end = after.is_empty() || after.starts_with(['⠀', '⠾']) || after.starts_with("⠠⠀");
+    return is_blank_before && is_end || is_blank_after && is_start || before.ends_with('⠤') && after.starts_with("⠤⠼");
+}
+
+/// Is `word` a Roman numeral with an operator and another one next to it? One by itself could be variables.
+fn is_roman_numeral(before: &str, word: &str, after: &str) -> bool {
+    let is_numeral = |text: &str| text.len() > 1 && text.parse::<roman_numerals_rs::RomanNumeral>().is_ok_and(|n| n.to_string().eq_ignore_ascii_case(text));
+    let previous = before.trim_end_matches(['⠬', '⠤']);
+    let start = previous.trim_end_matches(|c| braille_cell_to_latin(c).is_some()).len();
+    return is_numeral(word) && (previous.len() < before.len() && is_numeral(&to_latin(&previous[start..])) ||
+        after.starts_with(['⠬', '⠤']) && is_numeral(&small_letters(after, '⠬'.len_utf8())));
+}
+
+/// Does `before` end with something that has a blank after it: a comma, an ellipsis, a shape, a comparison sign, or a function name?
+fn has_blank_after(before: &str) -> bool {
+    let last = before.rsplit('⠀').next().unwrap_or_default();
+    let sign = last.trim_start_matches(['⠘', '⠰', '⠐']);
+    let is_comparison = matches!(comparison_cells(sign, 0), RuleResult::Matched(end, _) if end == sign.len() || last.ends_with('⠻'));
+    // a function name can have scripts
+    let name = last.trim_end_matches(|c| matches!(c, '⠘' | '⠰' | '⠐' | '⠤') || braille_cell_to_digit(c).is_some());
+    let letters = to_latin(&name[name.trim_end_matches(|c| braille_cell_to_latin(c).is_some()).len()..]);
+    let is_function = (0..letters.len()).any(|i| is_function_name(&letters[i..]));
+    return last.ends_with('⠠') || last.ends_with("⠄⠄⠄") || last.starts_with('⠫') || is_comparison || is_function;
+}
+
+/// A word or a function name that starts with a capital letter, such as `Null` or `Aut(G)`. With just two small letters it
+/// has to have a parenthesis after it. Otherwise it is more likely a chemical element or a variable with others after it.
+fn capitalized_word(input: &str, pos: usize) -> RuleResult<String> {
+    let Some(first) = input[pos..].strip_prefix('⠠') else { return RuleResult::Failed };
+    let letters = small_letters(first, 0);
+    let end = pos + '⠠'.len_utf8() + letters.len() * '⠁'.len_utf8();
+    let word = letters.chars().take(1).map(|c| c.to_ascii_uppercase()).chain(letters.chars().skip(1)).collect::<String>();
+    let after = &input[end..];
+    let is_word = after.chars().next().and_then(braille_cell_to_digit).is_none() &&
+        (is_likely_word(&word) || word.len() == 3 && letters.contains(is_vowel) && after.starts_with('⠷'));
+    return if is_word { RuleResult::Matched(end, word) } else { RuleResult::Failed };
+}
+
+/// A word with punctuation after it that looks like a digit (`then⠲`, Rule 8.3.2). As variables, the last one would
+/// have a subscript (`abc⠲`, abc₄), so it has to be a likely word or be after a blank.
+fn punctuated_word(input: &str, pos: usize) -> RuleResult<String> {
+    let word = small_letters(input, pos);
+    let is_word = word.len() > 2 && !is_abbreviated_function_name(&word) &&
+        (is_likely_word(&word) || word.contains(is_vowel) && input[..pos].strip_suffix('⠀').is_some_and(|b| !has_blank_after(b)));
+    return if is_word { RuleResult::Matched(pos + word.len() * '⠁'.len_utf8(), word) } else { RuleResult::Failed };
+}
+
+/// The letters in a row at the start of `input`, with their capital indicators
+fn letters_and_capitals(input: &str) -> &str {
+    return &input[..input.len() - input.trim_start_matches(|c| c == '⠠' || braille_cell_to_latin(c).is_some()).len()];
+}
+
+/// The print for letters and capital indicators
+fn to_latin(cells: &str) -> String {
+    let mut is_capital = false;
+    return cells.chars().filter_map(|cell| {
+        let letter = braille_cell_to_latin(cell).map(|c| if is_capital { c.to_ascii_uppercase() } else { c });
+        is_capital = cell == '⠠';
+        return letter;
+    }).collect();
+}
+
+/// Is a unit right before `end`? It can have a period, or a numeric exponent and the return to the baseline after it.
+/// The unit has to be where a unit can be, so that `ab⠸⠌cd` isn't attobits per candela.
+fn ends_with_unit(input: &str, end: usize) -> bool {
+    let is_digit = |c| braille_cell_to_digit(c).is_some();
+    let before = input[..end].trim_end_matches(['⠾', '⠻']);      // a unit can be in a fence or canceled (Example 10-51)
+    let no_exponent = before.trim_end_matches('⠐').trim_end_matches(is_digit).trim_end_matches('⠤');
+    let unit = no_exponent.strip_suffix('⠘').unwrap_or(before).trim_end_matches('⠐');
+    let unit = unit.strip_suffix('⠲').unwrap_or(unit);
+    let start = unit.trim_end_matches(|c| c == '⠠' || braille_cell_to_latin(c).is_some());
+    let word = to_latin(&unit[start.len()..]);
+    return word.len() == 1 && start.ends_with('⠰') || is_unit(&word) && can_be_unit(input, start.len(), unit.len());
+}
+
+/// Can what is from `start` to `end` be a unit? The code book (Rule 10) has a blank before one, and nothing else that
+/// tells `ml` from m times l. So there must be something before it that can have a unit, or it must belong to another unit.
+fn can_be_unit(input: &str, start: usize, end: usize) -> bool {
+    let before = &input[..start];
+    // the blank is before the opening cancellation indicator (Rule 12.1.2 and Example 10-51)
+    let before = before.strip_suffix('⠪').filter(|b| b.ends_with('⠀')).unwrap_or(before);
+    if let Some(value) = before.strip_suffix('⠀') {
+        if has_blank_after(value) {
+            return false;       // the argument of a function, such as `sin² ab`
+        }
+        // a number, a letter, or the end of a fence, fraction, or radical (Examples 10-49 and 10-50), or `sq` with no period
+        let is_letter = value.strip_suffix(|c| braille_cell_to_latin(c).is_some()).is_some_and(|s| s.ends_with(['⠰', '⠠']));
+        return is_letter || value.ends_with(['⠼', '⠾', '⠻']) || value.chars().next_back().and_then(braille_cell_to_digit).is_some() ||
+            ends_with_unit(input, value.len());
+    }
+    // before a unit with one letter: `cm²/s` as a fraction, or `(kg⋅m/s²)` (Example 10-57)
+    let after = &input[end..];
+    let period = after.strip_prefix('⠲');
+    let rest = period.unwrap_or(after).trim_start_matches('⠘').trim_start_matches('⠤').trim_start_matches(|c| braille_cell_to_digit(c).is_some()).trim_start_matches('⠐');
+    if ["⠸⠌⠰", "⠌⠰", "⠡⠰"].iter().any(|sign| rest.starts_with(sign)) {
+        return true;
+    }
+    if before.ends_with('⠹') && period.is_some() && let Some(denominator) = rest.strip_prefix('⠌') {
+        // `ft./sec.` as a fraction
+        let cells = letters_and_capitals(denominator);
+        return is_unit(&to_latin(cells)) && denominator[cells.len()..].starts_with('⠲');
+    }
+    // after a unit: a slash or fraction line, a multiplication dot, a hyphen, or the period of `sq.ft.`
+    return ["⠸⠌", "⠌", "⠡", "⠤"].iter().find_map(|sign| before.strip_suffix(sign)).is_some_and(|unit| ends_with_unit(input, unit.len())) ||
+        before.ends_with('⠲') && ends_with_unit(input, start);
+}
+
+/// The symbol for a unit with more than one letter, such as `cm` or `kHz`
+fn unit(input: &str, pos: usize) -> RuleResult<String> {
+    let cells = letters_and_capitals(&input[pos..]);
+    let end = pos + cells.len();
+    let word = to_latin(cells);
+    return if is_unit(&word) && can_be_unit(input, pos, end) { RuleResult::Matched(end, word) } else { RuleResult::Failed };
+}
+
+/// At the start or after a blank that isn't part of a comma. Digits need a numeric indicator there.
+fn after_blank(input: &str, pos: usize) -> RuleResult<()> {
+    let before = &input[..pos];
+    return if before.is_empty() || (before.ends_with('⠀') && !before.ends_with("⠠⠀")) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
+}
+
+/// At the start, or after a blank or ⠷, where a word can start
+fn after_any_blank(input: &str, pos: usize) -> RuleResult<()> {
+    return if pos == 0 || input[..pos].ends_with(['⠀', '⠷']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
+}
+
+/// Where another item has to come next, so ⠸⠴ is ∅ there and not a quotation mark
+fn after_operator(input: &str, pos: usize) -> RuleResult<()> {
+    return if pos == 0 || input[..pos].ends_with(['⠀', '⠬', '⠤', '⠷', '⠘', '⠰']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
+}
+
+/// After a digit. Tells a time or two numbers from other signs with the same cells.
+fn after_digit(input: &str, pos: usize) -> RuleResult<()> {
+    let is_digit = input[..pos].chars().next_back().is_some_and(|c| braille_cell_to_digit(c).is_some());
+    return if is_digit { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
+}
+
+/// After a letter. Tells electron dots from a fraction, and a bar between two letters from a left bar.
+fn after_letter(input: &str, pos: usize) -> RuleResult<()> {
+    let is_letter = input[..pos].chars().next_back().is_some_and(|c| braille_cell_to_latin(c).is_some());
+    return if is_letter { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
+}
+
+peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
+    /// The whole input, when nothing is wrong with it. At the end a return to the baseline is allowed. `None` when it can't
+    /// be read this way: the rule doesn't fail then, as peg would parse the input again only to make an error message.
+    pub rule math(c: Ctx) -> Option<Seq> = v:line(c)? back(c)? ![_] { Some(v.unwrap_or_default()) } / to_end() { None }
+    /// The rest of the input. It takes no steps.
+    rule to_end() = #{|input, _| RuleResult::Matched(input.len(), ())}
+    /// The whole input, whatever is in it. Cells that no other rule reads are text.
+    pub rule unfinished_math(c: Ctx) -> Seq = v:(line(c) / x:$([_]) { vec![text(x)] })* { v.concat() }
+
+    // ---------- Unfinished or wrong input
+    /// Something that should be here isn't: at the end of the input, or where a construct around this one closes.
+    rule missing(c: Ctx) = ({? check(c.unfinished) }) ![_] / ({? check(c.recover) }) &closer(c)
+    /// The cells that close (or divide) a construct around this place. Recovery must not read past them.
+    rule closer(c: Ctx)
+        = ({? check(c.has(LINE)) }) "⠠"* "⠸"? "⠌" / ({? check(c.has(FRACTION)) }) ("⠸" / "⠠"*) "⠼"
+        / ({? check(c.has(RADICAL)) }) "⠨"* "⠻" / ({? check(c.has(INDEX)) }) "⠨"* "⠜" / ({? check(c.has(ENCLOSED)) }) "⠻"
+        / ({? check(c.has(FENCE)) }) (close_fence() {} / "⠸⠈⠾") / ({? check(c.has(MODIFIED)) }) ['⠣' | '⠩' | '⠻'] / ({? check(c.has(BARS)) }) "⠸"? "⠳"
+        / ({? check(c.has(MATRIX)) }) ("⣍" / "⠠" matrix_close())
+    /// The first cells of a sign at the end, or (when recovering) a cell that can't be read here
+    rule stray(c: Ctx) -> Seq
+        = ({? check(c.unfinished) }) !closer(c) !in_script_level(c) x:$(['⠨' | '⠸' | '⠠' | '⠈' | '⠐' | '⠰' | '⠘' | '⠼' | '⠫' | '⠤' | '⠄']+) ![_] { vec![text(x)] }
+        / ({? check(c.recover) }) !closer(c) !(back(c) closer(c)) x:$([_]) { vec![text(x)] }
+    /// In a script, a level indicator at the end belongs to what is around it.
+    rule in_script_level(c: Ctx) = ({? check(c.level.len > 0) }) ['⠐' | '⠘' | '⠰']
+    /// The contents of something that isn't closed
+    rule contents(c: Ctx) -> Expr = v:line(c)? back(c)? { v.map_or(Expr::Missing, Expr::row) }
+    /// A construct that isn't finished. The ordinary rules for it are tried first.
+    rule unclosed(c: Ctx) -> Expr = ({? check(c.unfinished) }) e:(unclosed_matrix(c) / unclosed_modified(c) / unclosed_fraction(c) / unclosed_radical(c) / unclosed_shape(c) / unclosed_fence(c)) { e }
+    /// A matrix with rows or the closing fence missing
+    rule unclosed_matrix(c: Ctx) -> Expr
+        = "⠠" o:matrix_open() rows:(r:matrix_row(c.closes(MATRIX))? { r.unwrap_or_default() }) ++ "⣍" x:("⠠" x:matrix_close() { Some(x) } / missing(c) { None }) {
+            Expr::Table { open: Some(o.into()), close: x.map(Into::into), rows, intent: None } }
+    /// A modified expression with a modifier or its ⠻ missing. The sign of the first modifier says if it is over or under.
+    rule unclosed_modified(c: Ctx) -> Expr
+        = modifier_ahead() "⠐" b:(e:comparison_cells() &['⠣' | '⠩'] { e } / v:line(c.inside().closes(MODIFIED)) back(c)? { Expr::row(v) }) first:$(['⠣' | '⠩']) a:unclosed_layers(c, first)
+          b2:(x:$(['⠣' | '⠩']) ({? check(x != first) }) y:unclosed_layers(c, x) { y })? ("⠻" / missing(c)) {
+            match (first, b2) {
+                ("⠣", None) => Expr::Over(bx(b), bx(a)),
+                (_, None) => Expr::Under(bx(big(b)), bx(a)),
+                ("⠣", Some(u)) => Expr::UnderOver(bx(big(b)), bx(u), bx(a)),
+                (_, Some(o)) => Expr::UnderOver(bx(big(b)), bx(a), bx(o)),
+            } }
+    /// One or two modifiers on the same side, like `layers`
+    rule unclosed_layers(c: Ctx, sign: &str) -> Expr
+        = a:unclosed_layer(c) b:(s:$(['⠣' | '⠩']*<2>) ({? check(s == sign.repeat(2)) }) m:unclosed_layer(c) { m })? {
+            match b { Some(b) if sign == "⠣" => Expr::Over(bx(a), bx(b)), Some(b) => Expr::Under(bx(a), bx(b)), None => a } }
+    /// One modifier, or `Missing` if it isn't there yet
+    rule unclosed_layer(c: Ctx) -> Expr = e:mark() (&['⠻' | '⠣' | '⠩'] / ![_]) { e } / e:contents(c.inside().closes(MODIFIED)) { e }
+    /// A fraction with the denominator or the closing indicator missing
+    rule unclosed_fraction(c: Ctx) -> Expr
+        = k:$("⠸" / "⠠"*) "⠹" n:contents(c.fraction(k).closes(LINE | FRACTION))
+          d:(b:fraction_line(k) d:contents(c.fraction(k).closes(FRACTION)) { (b, d) })? (order(k) "⠼" / missing(c)) {
+            match d { Some((true, d)) => Expr::BevelledFrac(bx(n), bx(d)), Some((false, d)) => Expr::Frac(bx(n), bx(d)), None => Expr::Frac(bx(n), bx(Expr::Missing)) } }
+    /// A radical with its ⠻ missing, or an index with no radical yet
+    rule unclosed_radical(c: Ctx) -> Expr
+        = k:$("⠨"*) ({? check(c.index_order != Some(k.len())) }) i:("⠣" v:line(c.index(k).closes(INDEX)) back(c)? x:$("⠨"*) ({? check(x == k || x.is_empty()) }) { v })? "⠜" v:contents(c.inside().closes(RADICAL)) (x:$("⠨"*) ({? check(x == k || c.recover) }) "⠻" / missing(c)) {
+            match i { Some(i) => Expr::Root(bx(Expr::row(i)), bx(v)), None => Expr::Sqrt(bx(v)) } }
+        / ({? check(!c.has(MODIFIED)) }) "⠨"* "⠣" i:contents(c.inside().closes(INDEX)) ![_] { Expr::Root(bx(i), bx(Expr::Missing)) }
+    /// A shape with its ⠻ missing
+    rule unclosed_shape(c: Ctx) -> Expr
+        = "⠫" s:shape() v:contents(c.inside().closes(ENCLOSED)) ("⠻" / missing(c)) { shape_around(s, v) }
+    /// A binomial, fence, or left bar with its closer missing
+    rule unclosed_fence(c: Ctx) -> Expr
+        = "⠷" n:line(c.inside().closes(MODIFIED | FENCE)) "⠩" k:contents(c.inside().closes(FENCE)) x:("⠾" { Some(")") } / missing(c) { None }) {
+            fenced("(", vec![Expr::BinomFrac(bx(Expr::row(n)), bx(k))], x) }
+        / o:open_fence() v:line(c.inside().closes(FENCE))? back(c)? x:(x:close_fence() { Some(x) } / missing(c) { None }) { fenced(o, v.unwrap_or_default(), x) }
+        / ({? check(!c.in_bars) }) opening_bar() o:("⠳⠳" { "‖" } / "⠳" { "|" }) v:line(c.bars().closes(BARS))? back(c)? x:("⠳⠳" { "‖" } / "⠳" { "|" })? {
+            fenced(o, v.unwrap_or_default(), x) }
+
+    // ---------- Rule 14: levels. An indicator is the whole run of ⠘ and ⠰, and it counts from the baseline.
+    /// All the ⠘ and ⠰ in a row, which together are one level indicator
+    rule run() -> Level = s:$(['⠘' | '⠰']+) { Level::parse(s) }
+    /// The level indicator for exactly this level
+    rule at(l: Level) = r:run() ({? check(r == l) })
+    /// Back to the level of the context: ⠐ on the baseline, and the indicator for the level in a script.
+    /// On the baseline ⠐ is also the multipurpose indicator, which separates signs (Rule 177).
+    rule back(c: Ctx) = ({? check(c.level.len == 0) }) "⠐" / at(c.level)
+    /// A script of something at this level: is it a superscript, and what is in it?
+    rule script(c: Ctx) -> (bool, Expr) = r:run() s:script_at(c, r) { s }
+    /// The script after the indicator `r`. It must be one level more than this one, or two if it starts with a left script.
+    rule script_at(c: Ctx, r: Level) -> (bool, Expr)
+        = ({? check(r.parent() == Some(c.level)) }) v:script_line(c.at(r)) { (r.is_up(), script_expr(v)) }
+        / ({? check(r.parent() == Some(c.level) && c.unfinished) }) (&blank() / missing(c)) { (r.is_up(), Expr::Missing) }
+        / ({? check(r.parent().is_some_and(|p| p.parent() == Some(c.level))) }) v:script_with_left_script(c.at(r.parent().unwrap()), r) {
+            (r.parent().unwrap().is_up(), Expr::row(v)) }
+    /// A script that starts with its own left script: ⠘⠰⠁⠘⠝⠐⠭. `c` is the level of the script.
+    rule script_with_left_script(c: Ctx, r: Level) -> Seq
+        = s:script_line(c.at(r)) back(c) e:scripted(c, &pair(vec![(r.is_up(), script_expr(s))])) v:script_line(c)? { [e, v.unwrap_or_default()].concat() }
+
+    // ---------- A line, and the part of a line that can be in a script. A blank ends a script (14.8) except in `stays`.
+    /// Everything up to something that closes the construct that this is in. It has at least one piece.
+    rule line(c: Ctx) -> Seq
+        = o:piece(c) v:more_line(c)* { [o, v.concat()].concat() }
+        / v:more_line(c)+ { v.concat() }
+    /// What can come after the first piece of a line. A blank is allowed here, but not in a script.
+    rule more_line(c: Ctx) -> Seq = v:comma() { v } / !closing_bar(c) v:piece(c) { v } / v:comparison(c) { v }
+        / after_digit() blank() &("⠼" digit()*<3,>) { vec![text("\u{A0}\u{2063}")] }      // two numbers: 123 456 as one number has no second ⠼
+        / after_unit() blank() "⠡" blank()? { vec![op("⋅")] }      // the multiplication dot between units with values (Rule 10.6.2 and Example 10-51)
+        / after_unit() blank() &("⠬" / "⠤") { vec![] }      // the blank between a unit and a plus or minus is only braille spacing (Rule 10.6.1, Examples 10-46 and 10-48)
+        / blank() { vec![Expr::Space] } / stray(c)
+    /// The contents of a script or a matrix entry, which a blank ends
+    rule script_line(c: Ctx) -> Seq = v:(!ends_script(c) v:piece(c) { v } / stays(c) / ({? check(c.has(MATRIX)) }) !blank() v:stray(c) { v })+ { v.concat() }
+    /// The punctuation indicator goes back to the baseline (14.8.2), unless a level indicator is right before it (Example 14-67).
+    rule ends_script(c: Ctx) = ({? check(c.level.len > 0) }) !after_level_indicator() &"⠸" punctuation()
+    /// Rules 14.8.4 to 14.8.7
+    rule stays(c: Ctx) -> Seq
+        = blank() at(c.level) r:comparison_cells() blank() { vec![r] }
+        / blank() "⠄⠄⠄" (blank() &operator_sign(c))? { vec![op("…")] }
+    /// Some items or operators that belong together with no blank between them, except for words and function names
+    rule piece(c: Ctx) -> Seq
+        = relation_list() / words() / quoted() / applied(c)
+        / items(c)
+        / a:operator(c) o:(!ends_script(c) o:operator(c) { o })* v:(quoted() / words() / items(c))? { [a, o.concat(), v.unwrap_or_default()].concat() }
+        / back(c) v:(item(c) / operator(c)) { v }
+        / ({? check(!c.recover) }) v:stray(c) { v }
+    /// Items next to each other, such as `xy` or `2(a+b)`
+    rule items(c: Ctx) -> Seq = a:item(c) b:next_item(c)* { on_whole_formula([a, b.concat()].concat()) }
+    /// An item right after another one. ⠼ there closes a fraction, and ⠳ closes the bars.
+    rule next_item(c: Ctx) -> Seq
+        = after_letter() "⠨⠹" &"⠠" { vec![op("⋮"), op("⋮")] }       // three pairs of electrons, not θ
+        / !"⠼" !closing_bar(c) v:item(c) { v }
+        / back(c) !"⠼" v:item(c) { v }
+        / after_digit() "⠸⠒" &"⠼" { vec![Expr::TimeColon] }       // 3:30. A ratio is ⠐⠂ with a blank on each side.
+        / !ends_script(c) p:punctuation() { vec![p] }
+    /// The right bar of the pair that this is in
+    rule closing_bar(c: Ctx) = ({? check(c.in_bars) }) "⠸"? "⠳"
+    /// A function name or sign of shape and what follows its blank (Rule 119)
+    rule applied(c: Ctx) -> Seq
+        = f:function() s:right_scripts(c, true)? blank() !comparison_cells() x:(applied(c) / item(c))
+            { [vec![with_scripts(vec![], f, s.unwrap_or_default()), Expr::Space], x].concat() }
+        / &"⠫" !comparison_cells() s:symbol() blank() !comparison_cells() x:item(c) { [vec![s, Expr::Space], x].concat() }
+
+    /// A space. `parse` changes other whitespace to this cell.
+    rule blank() = "⠀"
+    /// A comma that isn't in a number. Its blank belongs to it, and is left out at the end.
+    rule comma() -> Seq = ("⠠⠀" / "⠠" &("⠸⠴" / ![_])) { vec![op(",")] }
+
+    // ---------- Rule 21: comparison signs. Only these rules give `=`. Anywhere else ⠨⠅ is κ.
+    /// A comparison sign with the blanks around it, which aren't kept because the output rules add them again
+    rule comparison(c: Ctx) -> Seq
+        = blank() at(c.level)? a:compare_sign() b:("⠐" x:compare_sign() { x })* (blank() / ![_] / &"⠠") { [vec![a], b].concat() }
+        / blank() m:modified_sign(c) (blank() / ![_]) { vec![m] }
+    /// Any sign that can be between the blanks of a comparison. A bar there is "such that" (Rule 21.7).
+    /// A colon with a blank on each side is a ratio. MathCAT writes the ratio as ⠐⠂, and a colon with no blank before it.
+    rule compare_sign() -> Expr = bold_arrow() / comparison_cells() / "⠳" { op("|") } / "⠸⠒" !"⠻" { op("∶") }
+    /// `( < , = , > )`, Rule 151.16
+    rule relation_list() -> Seq
+        = !"⠨⠅" a:comparison_cells() b:("⠠⠀" x:comparison_cells() { x })+ {
+            b.into_iter().fold(vec![a], |mut v, x| { v.push(op(",")); v.push(x); v }) }
+
+    // ---------- Items and scripts (Rules 13, 14, 74 to 83)
+    /// An item with its left and right scripts. Unfinished input can have left scripts and nothing after them.
+    rule item(c: Ctx) -> Seq
+        = s:left_scripts(c) e:scripted(c, &s) { e }
+        / e:scripted(c, &[]) { e }
+        / ({? check(c.unfinished) }) s:(s:script(c)+ back(c)? { pair(s) })+ ![_] { vec![Expr::AllScripts { base: bx(Expr::Missing), post: vec![], pre: s.concat() }] }
+    /// Scripts with a return to the level after them, so they belong to the item that follows
+    rule left_scripts(c: Ctx) -> Vec<Pair> = v:(s:script(c)+ back(c) { pair(s) })+ { v.concat() }
+    /// An item with its bars, primes, and scripts. `pre` are the left scripts that were before it.
+    rule scripted(c: Ctx, pre: &[Pair]) -> Seq
+        = n:number() "⠱" { bar_over_last(n) }
+        / a:abbreviation() s:right_scripts(c, false)? { match s { Some(s) => vec![with_scripts(pre.to_vec(), Expr::row(a), s)], None => a } }
+        / n:number() &nuclide(c) { vec![with_scripts(pre.to_vec(), n, vec![])] }
+        / e:base(c) m:bar()? p:primes()? n:low_digits(&e)? q:primes()? s:right_scripts(c, n.is_some())? {
+            let e = match m { Some(true) => Expr::Over(bx(e), bx(op("¯"))), Some(false) => Expr::Under(bx(e), bx(op("¯"))), None => e };
+            let mut post: Vec<Pair> = p.into_iter().map(|p| (None, Some(p))).collect();
+            let mut s = s.unwrap_or_default();
+            if let Some(n) = n {
+                match s.first_mut() {
+                    Some((sub, Some(_))) if sub.is_none() && q.is_none() => *sub = Some(n),
+                    _ => post.push((Some(n), None)),
                 }
             }
-            _ => {
-                let (rest, part) = parse_scripted(input)?;
-                input = rest;
-                parts.push(part);
-            }
+            post.extend(q.map(|q| (None, Some(q))));
+            post.extend(s.into_iter().filter(|p| *p != (None, None)));
+            let has_limits = matches!(post.first(), Some((Some(_), Some(_))));
+            let e = if has_limits { big(e) } else { e };
+            vec![with_scripts(pre.to_vec(), e, post)]
         }
-    }
-    if !parts.is_empty() {
-        cells.push(Expr::row(parts));
-    }
-    Ok((input, cells))
-}
+    /// The scripts after the 2 in `⠆⠰⠴⠘⠂⠐⠝` are the atomic number and mass of the neutron, not scripts on the 2.
+    rule nuclide(c: Ctx) = s:script(c)+ back(c) ({? check(matches!(pair(s)[..], [(Some(Expr::Number(_)), Some(Expr::Number(_)))])) }) letters(c)
+    /// ⠐⠰⠆ after a subscript is the left subscript of the next item. After a superscript it belongs to this one (82.b).
+    rule right_scripts(c: Ctx, low: bool) -> Vec<Pair>
+        = !next_has_left_script(c, low) a:script(c)+ b:later_scripts(c, a.last().unwrap().0)? { pair(a).into_iter().chain(b.unwrap_or_default()).collect() }
+        / ({? check(low) }) v:later_scripts(c, false) { [vec![(None, None)], v].concat() }
+    /// Scripts that start again after a return to the level. They are staggered, so not under or over the ones before (82.b).
+    rule later_scripts(c: Ctx, up: bool) -> Vec<Pair>
+        = back(c) !same_direction_left_script(c, up) s:script(c)+ v:later_scripts(c, s.last().unwrap().0)? { pair(s).into_iter().chain(v.unwrap_or_default()).collect() }
+    /// After a numeric subscript with no indicator (`low`), a subscript belongs to the next item
+    rule next_has_left_script(c: Ctx, low: bool) = ({? check(low) }) same_direction_left_script(c, false)
+    /// Are the scripts here left scripts of the next item, and in the same direction as the ones before?
+    rule same_direction_left_script(c: Ctx, up: bool) = &(r:run() ({? check(r.is_up() == up) })) script(c)+ back(c) !"⠰" base(c)
+    /// The contracted bar over (`true`) or under one character, which has no ⠐ and ⠻
+    rule bar() -> bool = "⠱" { true } / "⠩⠱" !("⠻" / "⠣") { false }
+    /// One to four primes as one sign
+    rule primes() -> Expr = p:$("⠄"+) { op(["′", "″", "‴", "⁗"].get(p.chars().count() - 1).unwrap_or(&"′")) }
+    /// A numeric subscript with no level indicator (Rule 77)
+    rule low_digits(e: &Expr) -> Expr = ({? check(takes_low_digits(e)) }) n:digits() { Expr::Number(n) }
+
+    /// Each item is read once for each context. Otherwise every ⠐ that could start a modified expression doubles the work.
+    rule base(c: Ctx) -> Expr
+        = e:#{|_, pos| memo.recall(pos, c)} { e }
+        / !#{|_, pos| memo.known_failure(pos, c)} start:position!() e:new_base(c) end:position!() { memo.remember(start, c, Some((end, e.clone()))); e }
+        / e:#{|_, pos| { memo.remember(pos, c, None); RuleResult::Failed }} { e }
+    /// An item with no scripts, when `base` doesn't know it yet. Longer constructs are first, because some start with the cells of a sign.
+    rule new_base(c: Ctx) -> Expr
+        = hex_letter() / whole_modified() / modified_sign(c) / modified(c) / fraction(c) / radical(c) / enclosed(c) / canceled(c) / matrix(c) / fence(c) / bars(c) / unclosed(c)
+        / number() / letters(c) / styled_russian() / styled_greek() / big_operator() / letter_symbol()
+        / "⠿" { op("?") }
+    /// A letter with no braille of its own, written as its hexadecimal code
+    rule hex_letter() -> Expr = e:hex_character() {? if matches!(e, Expr::Identifier(_)) { Ok(e) } else { Err("letter") } }
+    /// A character with no braille of its own. MathCAT writes ⠸⠡⠭ or ⠸⠡⠽ and its hexadecimal code, with ⠐ before digits.
+    rule hex_character() -> Expr = e:#{|input, pos| hex_character_at(input, pos)} { e }
+    /// A sign such as ∑ or ∫, which is an item because it has scripts and limits
+    rule big_operator() -> Expr = e:symbol() {? if matches!(&e, Expr::Operator(s) if is_large_operator(s)) { Ok(e) } else { Err("operator") } }
+    /// A letter that isn't Latin, such as Greek, or ∅. ⠌ is left for the line of a fraction, and ⠸⠴ can be a quotation mark.
+    rule letter_symbol() -> Expr = !"⠌" !(!after_operator() "⠸⠴") e:symbol() {? if matches!(e, Expr::Identifier(_)) { Ok(e) } else { Err("letter") } }
+
+    // ---------- Operators and punctuation
+    /// A sign that isn't an item. Quotation marks around words are tried first, because their cells are also signs.
+    rule operator(c: Ctx) -> Seq = !quoted() v:operator_here(c) { v }
+    /// A sign that isn't an item: punctuation, a fence that has a modifier, or an operator and its scripts
+    rule operator_here(c: Ctx) -> Seq
+        = p:punctuation() { vec![p] }
+        / "⠐" f:(open_fence() / close_fence()) m:modifiers(c) { vec![m(op(f))] }
+        / after_unit() e:("⠡" { op("⋅") } / "⠸⠌" { op("/") }) &"⠰" { vec![e] }        // the ⠰ is for a unit with one letter (Example 10-57)
+        / e:operator_sign(c) s:(!left_script_ahead(c) s:right_scripts(c, false) { s })? { vec![with_scripts(vec![], e, s.unwrap_or_default())] }
+    /// Scripts after an operator belong to the next item if there is one right after them
+    rule left_script_ahead(c: Ctx) = left_scripts(c) !"⠰" base(c)
+    /// An operator with no scripts. The signs here have cells that also mean something else. The last choices are for the rest.
+    rule operator_sign(c: Ctx) -> Expr
+        = e:hex_character() {? if matches!(e, Expr::Operator(_)) { Ok(e) } else { Err("operator") } }
+        / "⠤⠤⠤⠤" { op("―") }
+        / "⠈⠫⠟⠑⠙" { op("∎") }        // the icon for the end of a proof, Rules 23.8 and 26.7.3
+        / "⠤⠤" &"⠼" { op("—") }        // Example 8-37. A digit after a minus sign has no ⠼.
+        / "⠸⠬" { bold("+") } / "⠸⠤" { bold("-") } / ({? check(c.unfinished) }) e:("⠸⠈⠷" { bold("[") } / "⠸⠈⠾" { bold("]") }) { e } / "⠸⠳" &['⠘' | '⠰'] { bold("|") } / bold_arrow()
+        / "⠸⠒⠻" { op("-") } / "⠸⠶⠻" { op("=") } / "⠸⠿⠻" { op("≡") }      // bonds
+        / "⠄⠄⠄" { op("…") } / "⠨⠡" { op("∘") }
+        / "⠜" &fence(c.inside()) { op("√") }      // Rule 103.b: with no vinculum there is no ⠻
+        / electron_dots()
+        / ({? check(!c.in_fraction) }) "⠸⠌" { op("/") }
+        / ({? check(!c.in_bars) }) "⠳" &['⠘' | '⠰'] { op("|") }
+        / ({? check(!c.in_bars) }) !bars(c) !(opening_bar() "⠳" [_]) "⠳" { op("∣") }
+        / ({? check(!c.in_bars) }) "⠸⠳" { op("∎") }
+        / "⠄" !"⠄" { op("'") } / primes()
+        / !line_of_fraction(c) e:symbol() {? if matches!(e, Expr::Operator(_)) { Ok(e) } else { Err("operator") } }
+        / "⠤" { op("-") }
+        / "⠪" { op(",") }
+    /// ⠌ divides the fraction that this is in, so it isn't a sign there
+    rule line_of_fraction(c: Ctx) = ({? check(c.in_fraction) }) "⠸"? "⠌"
+    /// ⠹ next to a chemical element that doesn't start a fraction, and ⠡ for one electron
+    rule electron_dots() -> Expr = ("⠹" &"⠠" / after_letter() "⠹") { op(":") } / after_operator() "⠡" { op("•") } / "⠡" &(['⠬' | '⠤' | '⠀'] / ![_]) { op("•") } / "⠡" { op("⋅") }
+    /// Punctuation in math. Most of it has the punctuation indicator ⠸ (Rule 8).
+    rule punctuation() -> Expr
+        = "⠸⠲" { op(".") } / "⠸⠒" !"⠻" { op(":") } / !after_operator() "⠸⠴" { text("”") } / "⠸⠆" { op(";") } / "⠸⠖" { op("!") }
+        / ("⠠⠴" / "⠸⠄") { op("’") } / after_blank() "⠦" { text("“") } / "⠸⠦" { text("“") }
+
+    // ---------- Rule 9: numbers
+    /// One digit
+    rule digit() -> char = x:[_] {? braille_cell_to_digit(x).ok_or("digit") }
+    /// Digits with commas and a decimal point inside them
+    rule digits() -> String
+        = a:digit()+ b:("⠠" d:digit()+ { format!(",{}", String::from_iter(d)) } / "⠨" d:digit()+ { format!(".{}", String::from_iter(d)) })* {
+            String::from_iter(a) + &b.concat() }
+    /// The text of a number: may start with a decimal point, and may have blanks between groups of digits
+    rule number_text() -> String
+        = a:digits() b:(blank() d:digits() { format!("\u{A0}{d}") })* p:$("⠨" &"⠐")? { a + &b.concat() + if p.is_some() { "." } else { "" } }
+        / "⠨" d:digits() { format!(".{d}") }
+        / lone_point()
+    /// A decimal point that isn't followed by a digit (Example 8-61)
+    rule lone_point() -> String = "⠨" &"⠐" { ".".into() }
+    /// A number, with its typeform. The ⠼ is needed only at the start and after a blank.
+    rule number() -> Expr
+        = p:$("⠠⠨⠸" / "⠠⠸" / "⠠⠨" / "⠸⠈" / "⠸" / "⠈" / "⠨") "⠼" n:number_text() more:("⠼" d:digits() { d })? {
+            match (typeform_number(p, n), more) {
+                (Expr::Number(n), Some(d)) => Expr::Number(n + &d),
+                (e, _) => e,
+            } }
+        / lone_point() { op(".") }
+        / "⠼" n:number_text() { if n == "." { op(".") } else { Expr::Number(n) } }
+        / !after_blank() n:number_text() { Expr::Number(n) }
+
+    // ---------- Letters and words (Rules 23 to 29)
+    /// One small letter
+    rule small() -> char = x:[_] {? braille_cell_to_latin(x).ok_or("letter") }
+    /// One capital letter
+    rule capital() -> char = "⠠" x:small() { x.to_ascii_uppercase() }
+    /// One identifier: a word in capitals, an element, a function name, some small letters, or one letter
+    rule letters(c: Ctx) -> Expr
+        = u:unit() !digit() { ident(u) }
+        / "⠠⠠" w:small()*<2,> { ident(String::from_iter(w).to_ascii_uppercase()) }
+        / a:capital() w:small()*<1,> {? let s = format!("{a}{}", String::from_iter(w)); if is_function_name(&s) { Ok(ident(s)) } else { Err("function") } }
+        / w:capitalized_word() { ident(w) }
+        / a:capital() b:small() {? let s = format!("{a}{b}"); if crate::chemistry::is_element_symbol(&s) { Ok(ident(s)) } else { Err("element") } }
+        / a:capital() { ident(a) }
+        / function()
+        / variables_before_function() a:small() { ident(a) }
+        / "⠰" w:small()*<2,> !digit() { ident(String::from_iter(w)) }      // a Roman numeral or other name that is like one letter (Rule 3.11.1.b)
+        / w:small()*<2,> &word_subscript(c) { ident(String::from_iter(w)) }
+        / w:word_at() { ident(w) }
+        / "⠰" a:(capital() / small()) { ident(a) }
+        / a:small() { ident(a) }
+    /// A numeric subscript with a ⠰ is on a word (`seven⠰⠒`, Example 14-45), because one on a letter has no ⠰ (Rule 14.6).
+    rule word_subscript(c: Ctx) = ({? check(c.level.len == 0) }) !after_letter() "⠰" digits() (['⠐' | '⠀' | '⠾' | '⠼' | '⠻' | '⠌' | '⠸'] {} / "⠠⠀" {} / ![_])
+    /// An abbreviation with its period, which is the same cell as a 4. A letter with a ⠰ can't have a numeric subscript
+    /// without another ⠰, so it is an abbreviation too (Examples 10-25 to 10-36).
+    rule abbreviation() -> Seq
+        = a:(unit() / "⠰" x:(capital() / small()) { x.to_string() }) "⠲" !digit() { vec![ident(a), op(".")] }
+        / at_unit() w:(x:small() "⠲" { format!("{x}.") })*<2,> { vec![ident(w.concat())] }        // m.p.h.
+        / opening_bar() w:small()*<2,> "⠲" ![_] {? let w = String::from_iter(w); if is_unit_with_period(&w) { Ok(vec![ident(w), op(".")]) } else { Err("unit") } }
+    /// Words are text. A lower cell after the last word is punctuation and not a digit (Rule 8.3).
+    rule words() -> Seq
+        = a:word() b:(blank() w:word() { w })+ { vec![text([vec![a], b].concat().join(" "))] }
+        / a:(w:word() blank() { w })+ w:last_word() p:("⠲" { "." } / "⠦" { "?" } / "⠖" { "!" }) &(blank() / ![_]) { vec![text([a, vec![w]].concat().join(" ")), op(p)] }
+        / w:punctuated_word() s:$(['⠲' | '⠂' | '⠦' | '⠖' | '⠴']) &(blank() / ![_]) {
+            vec![ident(w), op(match s { "⠲" => ".", "⠂" => ",", "⠦" => "?", "⠖" => "!", _ => "”" })] }
+    /// A whole word with at least two letters and a vowel that isn't a function name
+    rule word() -> String = after_any_blank() w:small()*<2,> &(blank() / "⠸" / "⠠⠀" / "⠾" / "⠴" / ![_]) {?
+        let w = String::from_iter(w); if is_abbreviated_function_name(&w) || !w.contains(is_vowel) { Err("word") } else { Ok(w) } }
+    /// The last of several words. `words` checks the punctuation after it.
+    rule last_word() -> String = w:small()*<2,> { String::from_iter(w) }
+    /// Quoted words are one text. Quotation marks around math are signs of their own.
+    rule quoted() -> Seq
+        = ("⠸⠦" / "⠦") t:plain_text() "⠴" { vec![text(format!("“{t}”"))] }
+        / ("⠸⠠⠦" / "⠠⠦") t:plain_text() "⠠⠴" { vec![text(format!("‘{t}’"))] }
+        / ("⠸⠦" / after_any_blank() "⠦") t:("⠰" x:(capital() / small()) { x.to_string() }) ++ blank() "⠸⠴" { vec![text(format!("“{}”", t.join(" ")))] }
+        / after_any_blank() "⠦" &['⠰' | '⠼'] { vec![text("“")] }
+        / "⠄⠄" t:plain_text() "⠄⠄" { vec![text(format!("\"{t}\""))] }
+    /// What is between quotation marks, if it has two letters in a row. Otherwise it is math.
+    rule plain_text() -> String
+        = &((!(small() small()) !['⠴' | '⠄'] [_])* small() small()) v:(x:small() { x.to_string() } / "⠼" d:digits() { d } / blank() { " ".to_string() })+ { v.concat() }
+
+    // ---------- Rules 15 and 86 to 101: modified expressions
+    /// An expression with something over or under it: ⠐, the expression, its modifiers, and ⠻
+    rule modified(c: Ctx) -> Expr = modifier_ahead() "⠐" b:line(c.inside().closes(MODIFIED)) back(c)? m:modifiers(c) { m(Expr::row(b)) }
+    /// A comparison sign is the whole expression, so it needs no blanks: ⠐⠨⠅⠣⠸⠦⠻
+    rule modified_sign(c: Ctx) -> Expr = "⠐" b:comparison_cells() m:modifiers(c) { m(b) }
+    /// What is over and under an expression, up to the ⠻. Gives a function that puts it on the expression.
+    rule modifiers(c: Ctx) -> Box<dyn FnOnce(Expr) -> Expr>
+        = "⠩" u:layers(c, "⠩") "⠣" o:layers(c, "⠣") "⠻" { Box::new(move |b| Expr::UnderOver(bx(big(b)), bx(u), bx(o))) }
+        / "⠣" o:layers(c, "⠣") "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| Expr::UnderOver(bx(big(b)), bx(u), bx(o))) }
+        / "⠣" o:layers(c, "⠣") "⠻" { Box::new(move |b| Expr::Over(bx(b), bx(o))) }
+        / "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| Expr::Under(bx(big(b)), bx(u))) }
+    /// One or two modifiers on the same side. The second one is after a doubled sign.
+    rule layers(c: Ctx, sign: &'static str) -> Expr
+        = a:modifier(c) b:(s:$(['⠣' | '⠩']*<2>) ({? check(s == sign.repeat(2)) }) m:modifier(c) { m })? {
+            match b { Some(b) if sign == "⠣" => Expr::Over(bx(a), bx(b)), Some(b) => Expr::Under(bx(a), bx(b)), None => a } }
+    /// One modifier: a sign that is usual there, or any expression
+    rule modifier(c: Ctx) -> Expr = e:mark() &['⠻' | '⠣' | '⠩'] { e } / v:line(c.inside().closes(MODIFIED)) back(c)? { Expr::row(v) }
+    /// Signs with a different meaning as a modifier, such as ⠱ for a bar
+    rule mark() -> Expr
+        = "⠱" { op("¯") } / "⠈⠱" { op("~") } / "⠡⠡⠡" { op("⃛") } / "⠡⠡" { op("¨") } / "⠡" { op("˙") } / "⠸⠣" { op("^") } / "⠸⠦" { op("?") } / "⠨⠡" { op("∘") }
+        / "⠨⠷" { op("⏞") } / "⠨⠾" { op("⏟") } / "⠈⠷" { op("⎴") } / "⠈⠾" { op("⎵") } / comparison_cells()
+
+    // ---------- Rules 12 and 62 to 68: fractions. The order is the number of ⠠, the same on all three signs.
+    /// A simple, mixed, or complex fraction. With a bevelled line it is `BevelledFrac`, or n/d in a mixed number.
+    rule fraction(c: Ctx) -> Expr
+        = k:$("⠸" / "⠠"*) "⠹" n:line(c.fraction(k).closes(LINE | FRACTION)) back(c)? l:fraction_line(k) d:line(c.fraction(k).closes(FRACTION)) back(c)? order(k) "⠼" {
+            if l && k == "⠸" { Expr::row([n, vec![op("/")], d].concat()) } else if l { Expr::BevelledFrac(bx(Expr::row(n)), bx(Expr::row(d))) } else { Expr::Frac(bx(Expr::row(n)), bx(Expr::row(d))) } }
+    /// The same order indicator as at the start of the fraction
+    rule order(k: &str) = x:$("⠸" / "⠠"*) ({? check(x == k) })
+    /// The line of a mixed number has no ⠸, because ⠸⠌ is the bevelled line.
+    rule fraction_line(k: &str) -> bool = x:$("⠠"*) ({? check(x == k || k == "⠸") }) b:("⠌" { false } / "⠸⠌" { true }) { b }
+
+    // ---------- Rules 16 and 103 to 105: radicals. ⠨ shows the order.
+    /// A square root, or a root with an index. An index of the radical around this one isn't the start of a new one.
+    rule radical(c: Ctx) -> Expr
+        = k:$("⠨"*) ({? check(c.index_order != Some(k.len())) }) i:("⠣" v:line(c.index(k).closes(INDEX)) back(c)? x:$("⠨"*) ({? check(x == k || x.is_empty()) }) { v })? "⠜" v:line(c.inside().closes(RADICAL)) back(c)? x:$("⠨"*) ({? check(x == k) }) "⠻" { root(i, v) }
+
+    // ---------- Rule 12: cancellation
+    /// What is canceled (struck through) is between ⠪ and ⠻. In a script, ⠪ with no ⠻ after it is a comma (Rule 78).
+    rule canceled(c: Ctx) -> Expr = "⠪" v:line(c.inside().closes(ENCLOSED)) back(c)? "⠻" { Expr::Enclose { notation: "updiagonalstrike".into(), body: bx(Expr::row(v)) } }
+
+    // ---------- Rule 17: ⠫⠉⠸⠫…⠻ is a circle around the contents
+    /// A shape with something in it
+    rule enclosed(c: Ctx) -> Expr
+        = "⠫" s:shape() v:line(c.inside().closes(ENCLOSED)) back(c)? "⠻" { shape_around(s, Expr::row(v)) }
+    /// The shape, as the name that `menclose` has for it
+    rule shape() -> &'static str = "⠉⠸⠫" { "circle" } / "⠪⠸⠫" { "phasorangle" } / "⠅" "⠸⠫"? { "roundedbox" } / "⠗⠸⠫" { "box" }
+
+    // ---------- Rules 18 to 20: fences and bars
+    /// Something in parentheses, brackets, or braces, or a binomial
+    rule fence(c: Ctx) -> Expr
+        = o:open_fence() v:line(c.inside().closes(FENCE)) back(c)? x:close_fence() { fenced(o, v, Some(x)) }
+        / "⠷" n:line(c.inside().closes(MODIFIED | FENCE)) "⠩" k:line(c.inside().closes(FENCE)) back(c)? "⠾" { fenced("(", vec![Expr::BinomFrac(bx(Expr::row(n)), bx(Expr::row(k)))], Some(")")) }
+        / o:open_fence() x:close_fence() { fenced(o, vec![], Some(x)) }
+        / "⠸⠈⠷" v:line(c.inside().closes(FENCE)) back(c)? "⠸⠈⠾" { Expr::row([vec![bold("[")], v, vec![bold("]")]].concat()) }
+    /// The left fences. Bars have rules of their own because both sides are the same.
+    rule open_fence() -> &'static str = "⠷" { "(" } / "⠈⠷" { "[" } / "⠨⠷" { "{" }
+    /// The right fences
+    rule close_fence() -> &'static str = "⠾" { ")" } / "⠈⠾" { "]" } / "⠨⠾" { "}" }
+    /// A pair of single, double, or bold bars. The longest are first.
+    rule bars(c: Ctx) -> Expr
+        = "⠳⠳" v:line(c.bars().closes(BARS)) back(c)? "⠳⠳" { fenced("‖", v, Some("‖")) }
+        / after:(after_letter() { true })? "⠳" v:line(c.bars().closes(BARS)) back(c)? "⠳" {?
+            // In `a∣b, c∣d`, the bars aren't a pair.
+            if after.is_some() && v.contains(&op(",")) { Err("bars") } else { Ok(fenced("|", v, Some("|"))) } }
+        / "⠸⠳⠸⠳" v:line(c.bars().closes(BARS)) back(c)? "⠸⠳⠸⠳" { Expr::row([vec![bold("‖")], v, vec![bold("‖")]].concat()) }
+        / "⠸⠳" v:line(c.bars().closes(BARS)) back(c)? "⠸⠳" { Expr::row([vec![bold("|")], v, vec![bold("|")]].concat()) }
+
+    // ---------- Linear matrix
+    /// A matrix on one line. Each fence has a ⠠, and ⣍ is between the rows.
+    rule matrix(c: Ctx) -> Expr = "⠠" o:matrix_open() rows:matrix_row(c) ++ "⣍" "⠠" x:matrix_close() {
+        Expr::Table { open: Some(o.into()), close: Some(x.into()), rows, intent: None } }
+    /// The entries of a row, with blanks between them
+    rule matrix_row(c: Ctx) -> Vec<Expr> = blank()* v:(s:script_line(c.inside()) blank()* { Expr::row(s) })+ { v }
+    /// The left fence of a matrix, after its ⠠. It can be a bar, for a determinant.
+    rule matrix_open() -> &'static str = o:open_fence() { o } / "⠳" { "|" }
+    /// The right fence of a matrix, after its ⠠
+    rule matrix_close() -> &'static str = x:close_fence() { x } / "⠳" { "|" }
+
+    // ---------- Cells that Rust code reads. The function with the same name as the rule has the documentation.
+    rule symbol() -> Expr = e:#{|input, pos| symbol(input, pos)} { e }
+    rule comparison_cells() -> Expr = e:#{|input, pos| comparison_cells(input, pos)} { e }
+    rule whole_modified() -> Expr = e:#{|input, pos| whole_modified(input, pos)} { e }
+    rule styled_greek() -> Expr = e:#{|input, pos| styled_greek(input, pos)} { e }
+    rule styled_russian() -> Expr = e:#{|input, pos| styled_russian(input, pos)} { e }
+    rule bold_arrow() -> Expr = e:#{|input, pos| bold_arrow(input, pos)} { e }
+    rule function() -> Expr = e:#{|input, pos| function(input, pos)} { e }
+    rule variables_before_function() = #{|input, pos| variables_before_function(input, pos)}
+    rule unit() -> String = u:#{|input, pos| unit(input, pos)} { u }
+    rule word_at() -> String = w:#{|input, pos| word_at(input, pos)} { w }
+    rule capitalized_word() -> String = w:#{|input, pos| capitalized_word(input, pos)} { w }
+    rule punctuated_word() -> String = w:#{|input, pos| punctuated_word(input, pos)} { w }
+    rule at_unit() = #{|input, pos| if can_be_unit(input, pos, pos) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    /// Right after a unit
+    rule after_unit() = #{|input, pos| if ends_with_unit(input, pos) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    rule after_blank() = #{|input, pos| after_blank(input, pos)}
+    rule after_any_blank() = #{|input, pos| after_any_blank(input, pos)}
+    /// Right after ⠘ or ⠰. Punctuation there belongs to the script.
+    rule after_level_indicator() = #{|input, pos| if input[..pos].ends_with(['⠘', '⠰']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    rule after_operator() = #{|input, pos| after_operator(input, pos)}
+    /// Nothing that a bar could close or divide is before it.
+    rule opening_bar() = #{|input, pos| if pos == 0 || input[..pos].ends_with(['⠬', '⠤', '⠷', '⠹', '⠜', '⠌']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    /// ⠐ is usually the return to the baseline. Without this, each one would read the rest of the input for nothing.
+    rule modifier_ahead() = #{|input, pos| if input[pos..].contains(['⠣', '⠩']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    rule after_digit() = #{|input, pos| after_digit(input, pos)}
+    rule after_letter() = #{|input, pos| after_letter(input, pos)}
+}}
 
 #[cfg(test)]
 mod tests {
@@ -2889,6 +1304,43 @@ mod tests {
                 "<mi>&#x3BA;</mi>",
             ],
         );
+    }
+
+    /// A comparison sign that starts with the cells of another one is read whole: ≔ is ⠐⠂⠨⠅ and ⩵ is ⠨⠅⠨⠅.
+    #[test]
+    fn longer_comparison_signs() {
+        assert_nemeth("⠭⠀⠐⠂⠨⠅⠀⠽", &["<mo>&#x2254;</mo>"]);
+        assert_nemeth("⠭⠀⠨⠅⠨⠅⠀⠽", &["<mo>&#x2A75;</mo>"]);
+        assert_nemeth("⠭⠀⠨⠅⠨⠅⠨⠅⠀⠽", &["<mo>&#x2A76;</mo>"]);
+    }
+
+    /// Rule 21.1: ⠌ negates any comparison sign, arrows too. With no negated character in Unicode it is the sign and U+0338.
+    #[test]
+    fn negated_comparison_signs() {
+        assert_nemeth("⠭⠀⠌⠐⠅⠀⠽", &["<mo>&#x226E;</mo>"]);
+        assert_nemeth("⠭⠀⠌⠈⠱⠈⠱⠱⠀⠽", &["<mo>&#x224A;&#x338;</mo>"]);
+        assert_nemeth("⠭⠀⠌⠫⠕⠀⠽", &["<mo>&#x2192;&#x338;</mo>"]);
+    }
+
+    /// A colon with a blank on each side is a ratio, like ⠐⠂. With no blank before it, it is a colon.
+    #[test]
+    fn spaced_colon_is_ratio() {
+        assert_nemeth("⠼⠆⠀⠸⠒⠀⠼⠢", &["<mo>&#x2236;</mo>"]);
+        assert_nemeth("⠰⠋⠸⠒⠀⠠⠁⠀⠫⠕⠀⠠⠃", &["<mo>:</mo>"]);
+    }
+
+    /// ⠌ before a boldface comparison sign negates it too. It stays bold.
+    #[test]
+    fn negated_bold_comparison_signs() {
+        assert_nemeth("⠭⠀⠌⠸⠨⠅⠀⠽", &["<mo mathvariant=\"bold\">&#x2260;</mo>"]);
+        assert_nemeth("⠭⠀⠌⠫⠸⠒⠒⠕⠀⠽", &["<mo mathvariant=\"bold\">&#x219B;</mo>"]);
+    }
+
+    /// Characters with the same cells: the more usual one is read.
+    #[test]
+    fn usual_character_for_shared_cells() {
+        assert_nemeth("⠭⠀⠈⠢⠀⠽", &["<mo>&#x220B;</mo>"]);
+        assert_nemeth("⠭⠀⠫⠒⠒⠳⠀⠽", &["<mo>&#x21FE;</mo>"]);
     }
 
     #[test]
@@ -3308,7 +1760,8 @@ mod tests {
 
     #[test]
     fn multipurpose_not_subscript() {
-        assert_nemeth("⠭⠐⠢", &["<mi>x5</mi>"]);
+        // The same as r5 in Rule 11.e.3: a letter and then a number on the baseline
+        assert_nemeth("⠭⠐⠢", &["<mi>x</mi><mn>5</mn>"]);
     }
 
     #[test]

@@ -9,7 +9,7 @@ use std::collections::HashSet;
 include!("src/rules_archive.rs");
 
 /// Shared `src/parser/*.rs` modules that are not notation parsers.
-const PARSER_SHARED_MODULES: &[&str] = &["expr", "mod", "symbols"];
+const PARSER_SHARED_MODULES: &[&str] = &["limit", "expr", "mod", "symbols"];
 /// `from-braille-*` Cargo features that are not notation parsers.
 const FROM_BRAILLE_INTERNAL: &[&str] = &["impl"];
 

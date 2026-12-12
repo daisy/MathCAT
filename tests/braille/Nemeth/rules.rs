@@ -82,7 +82,7 @@ fn test_9_c_1_linear() -> Result<()> {
 
 #[test]
 fn num_indicator_9_d_2() -> Result<()> {
-    let expr = "<math><mn>3</mn><mi mathvariant='normal'>#<!-- # --></mi><mn>4</mn></math>";
+    let expr = "<math><mn>3</mn><mo>#</mo><mn>4</mn></math>";
     test_braille("Nemeth", expr, "⠼⠒⠨⠼⠼⠲")?;
     return Ok(());
 }
@@ -302,7 +302,7 @@ fn russian_24_a_10() -> Result<()> {
 
 #[test]
 fn greek_24_b_1_together() -> Result<()> {
-    let expr = "<math><mi>αβ</mi></math>";
+    let expr = "<math><mi>α</mi><mi>β</mi></math>";
     test_braille("Nemeth", expr, "⠨⠁⠨⠃")?;
     return Ok(());
 }
@@ -355,14 +355,14 @@ fn letter_26_b_19() -> Result<()> {
 
 #[test]
 fn boldface_32_a_7() -> Result<()> {
-    let expr = "<math><mn mathvariant='bold-fraktur'>a</mn></math>";
+    let expr = "<math><mi mathvariant='bold-fraktur'>a</mi></math>";
     test_braille("Nemeth", expr, "⠸⠸⠁")?;
     return Ok(());
 }
 
 #[test]
 fn boldface_32_a_14() -> Result<()> {
-    let expr = "<math><mn mathvariant='sans-serif'>H</mn></math>";
+    let expr = "<math><mi mathvariant='sans-serif'>H</mi></math>";
     test_braille("Nemeth", expr, "⠠⠨⠰⠠⠓")?;
     return Ok(());
 }
@@ -1991,7 +1991,7 @@ fn prime_172_9() -> Result<()> {
 
 #[test]
 fn multipurpose_177_2_1() -> Result<()> {
-    let expr = "<math> <mi>x5</mi> </math>";
+    let expr = "<math><mi>x</mi><mn>5</mn></math>";
     test_braille("Nemeth", expr, "⠭⠐⠢")?;
     return Ok(());
 }

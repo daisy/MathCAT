@@ -13,17 +13,17 @@ use crate::shim_filesystem::read_to_string_shim;
 use anyhow::Context;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
-type SymbolTableLoad = std::result::Result<Vec<(String, String)>, String>;
+type SymbolTableLoad = std::result::Result<symbols::LongestFirst, String>;
 
 /// Relations whose Nemeth cells are also used by a non-relation character.
 /// Each entry is (cells, relation print, alternative print).
 ///
-/// The relation is used only when a blank sits on both sides (or the other
-/// rules in `is_relation_next` and `is_spaced_relation` in `parser/nemeth.rs`
-/// hold). Otherwise the alternative is used. `None` means there is no alternative: the unspaced
-/// cells belong to the lexer (⠐⠂ is the multipurpose indicator and digit 1;
-/// ⠰⠆ is a level indicator and digit 2).
+/// The relation is used only where the grammar in `parser/nemeth.rs` asks for a comparison sign
+/// (the `comparison` rule). Anywhere else the alternative is used. `None` means there is no
+/// alternative: the unspaced cells have other meanings (⠐⠂ is the multipurpose indicator and
+/// digit 1; ⠰⠆ is a level indicator and digit 2).
 pub const SPACE_SENSITIVE_RELATIONS: &[(&str, &str, Option<&str>)] = &[
     ("⠨⠅", "=", Some("κ")),
     ("⠈⠑", "∈", Some("€")),
@@ -53,7 +53,7 @@ pub fn ensure_nemeth_symbols_loaded() -> Result<()> {
 }
 
 /// Longest-match lookup of a Nemeth symbol at the start of `input`.
-pub fn match_nemeth_symbol(input: &str) -> Option<(String, String)> {
+pub fn match_nemeth_symbol(input: &str) -> Option<(&str, Rc<str>)> {
     let _ = ensure_nemeth_symbols_loaded();
     NEMETH_SYMBOLS.with(|cell| {
         symbols::with_ok(cell, |table| symbols::match_longest(table, input)).flatten()
@@ -69,7 +69,7 @@ fn cached_symbol_count() -> usize {
     NEMETH_SYMBOLS.with(|cell| symbols::cached_len(cell, |table| table.len()))
 }
 
-fn load_nemeth_symbols() -> Result<Vec<(String, String)>> {
+fn load_nemeth_symbols() -> Result<symbols::LongestFirst> {
     let rules_dir = symbols::rules_dir()?;
     let unicode_path = rules_dir.join("Braille/Nemeth/unicode.yaml");
     let full_path = rules_dir.join("Braille/Nemeth/unicode-full.yaml");
@@ -107,7 +107,12 @@ fn insert_pairs(map: &mut HashMap<String, String>, pairs: &[(String, String)], o
         if should_skip_print_char(ch) {
             continue;
         }
+        // Some long arrows have their blanks in the YAML file. The grammar reads the blanks.
         let braille = expand_flags(raw);
+        let braille = match braille.trim_matches('⠀') {
+            "" => braille,
+            trimmed => trimmed.to_string(),
+        };
         if should_skip_mapping(&braille) {
             continue;
         }
@@ -121,7 +126,7 @@ fn preference_rank(s: &str) -> i32 {
     };
     let o = c as u32;
     // The table keeps the relation print for these cells (`=`, `∈`, `∼`, `∷`,
-    // and `≪` over `«`). The parser decides by spacing; see `space_sensitive_print`.
+    // and `≪` over `«`). The grammar decides; see `SPACE_SENSITIVE_RELATIONS`.
     if c == '≪' || SPACE_SENSITIVE_RELATIONS.iter().any(|(_, relation, _)| *relation == s) {
         return 8;
     }
@@ -129,9 +134,19 @@ fn preference_rank(s: &str) -> i32 {
     if c == 'ª' {
         return 1;
     }
+    // The styled Greek alphabets have a second form of some letters, such as 𝛜, 𝛝, and 𝚹. The ordinary letter wins.
+    if matches!(c, 'ϵ' | 'ϴ' | '𝚹' | '𝛳' | '𝜭' | '𝝧' | '𝞡' | '𝛜'..='𝛡' | '𝜖'..='𝜛' | '𝝐'..='𝝕' | '𝞊'..='𝞏' | '𝟄'..='𝟉') {
+        return 1;
+    }
     // ⠸⠨⠫ is a bold nabla (𝛁, and the bold italic 𝜵) and also ▼. The bold nabla wins.
     if c == '𝛁' {
         return 5;
+    }
+    // These have the same cells as a rarer character, such as ⋁ (the big operator), ⟂, the fullwidth ￠, or ϱ.
+    // ∋, ⊊, ⊋, ⇽, and ⇾ also have the cells of ∍, ⫋, ⫌, ⟝, and ⟞. An arrow with a slash has the cells of the one with
+    // a vertical stroke (Rule 21.1), and ↛ those of the chemistry arrows 🣖 and 🣗 too.
+    if matches!(c, '∧' | '∨' | '∩' | '∪' | '⊥' | '¢' | '£' | '⇌' | 'ρ' | '∋' | '⊊' | '⊋' | '⇽' | '⇾' | '↚' | '↛' | '↮' | '⇍' | '⇎' | '⇏') {
+        return 6;
     }
     if (0x1D400..=0x1D7FF).contains(&o) {
         return 2;
@@ -295,7 +310,7 @@ mod tests {
         clear_nemeth_symbol_cache();
         ensure_nemeth_symbols_loaded().unwrap();
         let m = match_nemeth_symbol("⠨⠅");
-        assert_eq!(m.as_ref().map(|x| x.1.as_str()), Some("="));
+        assert_eq!(m.as_ref().map(|x| &*x.1), Some("="));
     }
 
     #[test]
@@ -303,7 +318,7 @@ mod tests {
         clear_nemeth_symbol_cache();
         ensure_nemeth_symbols_loaded().unwrap();
         let m = match_nemeth_symbol("⠬");
-        assert_eq!(m.as_ref().map(|x| x.1.as_str()), Some("+"));
+        assert_eq!(m.as_ref().map(|x| &*x.1), Some("+"));
     }
 
     #[test]
@@ -320,7 +335,7 @@ mod tests {
         ensure_nemeth_symbols_loaded().unwrap();
         let m = match_nemeth_symbol("⠨⠁");
         assert!(
-            m.as_ref().is_some_and(|(_, p)| p == "α"),
+            m.as_ref().is_some_and(|(_, p)| &**p == "α"),
             "expected α, got {m:?}"
         );
     }
@@ -341,7 +356,7 @@ mod tests {
         ] {
             let m = match_nemeth_symbol(cells);
             assert_eq!(
-                m.as_ref().map(|x| x.1.as_str()),
+                m.as_ref().map(|x| &*x.1),
                 Some(relation),
                 "{cells} should map to {relation}, got {m:?}"
             );
@@ -354,7 +369,7 @@ mod tests {
         ensure_nemeth_symbols_loaded().unwrap();
         let m = match_nemeth_symbol("⠭");
         assert!(
-            m.is_none() || m.as_ref().is_some_and(|(b, _)| b != "⠭"),
+            m.is_none() || m.as_ref().is_some_and(|(b, _)| *b != "⠭"),
             "bare ⠭ must remain for the letter lexer, got {m:?}"
         );
     }
@@ -365,7 +380,7 @@ mod tests {
         ensure_nemeth_symbols_loaded().unwrap();
         let m = match_nemeth_symbol("⠠⠓");
         assert!(
-            m.is_none() || m.as_ref().is_some_and(|(b, _)| b != "⠠⠓"),
+            m.is_none() || m.as_ref().is_some_and(|(b, _)| *b != "⠠⠓"),
             "⠠⠓ must remain for the capital-letter lexer, got {m:?}"
         );
     }

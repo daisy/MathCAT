@@ -321,7 +321,7 @@ fn bana2026_7_3() -> Result<()> {
 
 #[test]
 fn cap_1_6_1() -> Result<()> {
-    let expr = "<math><mi>ABCD</mi></math>";
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi></math>";
     test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠙")?;
     return Ok(());
 
@@ -2348,7 +2348,7 @@ fn arrow_16_2() -> Result<()> {
 
 #[test]
 fn shape_14_1_1_1() -> Result<()> {
-    let expr = "<math><mo>△</mo><mo>&#xA0;</mo><mtext>ABC</mtext></math>";
+    let expr = "<math><mo>△</mo><mo>&#xA0;</mo><mi>A</mi><mi>B</mi><mi>C</mi></math>";
     test_braille("UEB", expr, "⠰⠫⠼⠉⠀⠠⠠⠁⠃⠉")?;
     return Ok(());
 

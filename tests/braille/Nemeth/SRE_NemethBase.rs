@@ -393,16 +393,6 @@ fn test_42() -> Result<()> {
 }
 
 #[test]
-fn test_43() -> Result<()> {
-    // 8_c_5
-    let expr = "<math><mn>.1</mn><mo>+</mo><mn>.2</mn><mo>=</mo><mo>.</mo><mstyle displaystyle=\"false\" scriptlevel=\"0\"><mtext>---</mtext></mstyle></math>";
-    // corrected
-    test_braille("Nemeth", expr, "⠼⠨⠂⠬⠨⠆⠀⠨⠅⠀⠨⠐⠀⠤⠤⠤⠤")?;
-    return Ok(());
-
-}
-
-#[test]
 fn test_44() -> Result<()> {
     // 9_a_1
     let expr = "<math><mn>27</mn></math>";

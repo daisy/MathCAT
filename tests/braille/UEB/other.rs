@@ -129,7 +129,7 @@ fn space_hack_around_operator() -> Result<()> {
 fn forced_g1_symbol_mode() -> Result<()> {
     // A forced G1 should not count against starting in G2 mode
     // This is issue #170 -- surprisingly not tested by other tests 
-    let expr = "<math><mo>∫</mo><mn>3</mn><msup><mi>x</mi><mn>2</mn></msup><mi>dx</mi></math>";
+    let expr = "<math><mo>∫</mo><mn>3</mn><msup><mi>x</mi><mn>2</mn></msup><mi>d</mi><mi>x</mi></math>";
     test_braille("UEB", expr, "⠰⠮⠼⠉⠭⠔⠼⠃⠰⠙⠭")?;
     return Ok(());
 
@@ -392,5 +392,14 @@ fn styled_theta_and_kappa_symbols() -> Result<()> {
 fn no_concat_indicator_in_mo() -> Result<()> {
     // Rules with 'tc:' end in an internal character (U+F8FF) that must not reach the braille.
     test_braille("UEB", "<math><mi>x</mi><mo>⨯</mo><mi>y</mi></math>", "⠭⠐⠦⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn words_in_mi() -> Result<()> {
+    // Each word is one mi with several letters. The braille is the same as when the words are mtext
+    // (see SRE_Nemeth72 test_031 and UEB grade1_1_7_5_a).
+    let expr = "<math><mi>velocity</mi><mo>=</mo><mfrac><mi>distance</mi><mi>time</mi></mfrac></math>";
+    test_braille("UEB", expr, "⠧⠑⠇⠕⠉⠰⠽⠀⠐⠶⠀⠰⠷⠙⠊⠌⠨⠑⠨⠌⠐⠞⠰⠾")?;
     return Ok(());
 }

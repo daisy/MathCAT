@@ -16,6 +16,7 @@ use crate::prefs::PreferenceManager;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::rc::Rc;
 use yaml_rust::{Yaml, YamlLoader};
 
 pub(crate) type Cached<T> = RefCell<Option<std::result::Result<T, String>>>;
@@ -28,6 +29,23 @@ pub(crate) fn rules_dir() -> Result<PathBuf> {
         return Ok(dir);
     }
     Ok(PathBuf::from(crate::abs_rules_dir_path()))
+}
+
+/// Load the speech definitions for the current language, which have the names of functions and units.
+/// If no rules directory is set yet, uses the same one as `rules_dir`.
+/// Once they are loaded, this doesn't check the preference files on disk again (unless `CheckRuleFiles` is `All`):
+/// that takes longer than a parse. The next speech or braille call sees a change to them.
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+pub(crate) fn ensure_definitions_loaded() -> Result<()> {
+    if crate::speech::SPEECH_RULES.with(|rules| rules.borrow().speech_definitions_are_current()) {
+        return Ok(());
+    }
+    let pm = PreferenceManager::get();
+    let has_rules_dir = !pm.borrow().get_rules_dir().as_os_str().is_empty();
+    if !has_rules_dir {
+        pm.borrow_mut().initialize(PathBuf::from(crate::abs_rules_dir_path()))?;
+    }
+    return crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files());
 }
 
 pub(crate) fn is_braille(ch: char) -> bool {
@@ -52,6 +70,106 @@ pub(crate) fn is_only_latin_letter_cells(braille: &str) -> bool {
         any = true;
     }
     any
+}
+
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+/// The small letter for a cell. It is the same in Nemeth and UEB.
+pub(crate) fn braille_cell_to_latin(cell: char) -> Option<char> {
+    Some(match cell {
+        '⠁' => 'a',
+        '⠃' => 'b',
+        '⠉' => 'c',
+        '⠙' => 'd',
+        '⠑' => 'e',
+        '⠋' => 'f',
+        '⠛' => 'g',
+        '⠓' => 'h',
+        '⠊' => 'i',
+        '⠚' => 'j',
+        '⠅' => 'k',
+        '⠇' => 'l',
+        '⠍' => 'm',
+        '⠝' => 'n',
+        '⠕' => 'o',
+        '⠏' => 'p',
+        '⠟' => 'q',
+        '⠗' => 'r',
+        '⠎' => 's',
+        '⠞' => 't',
+        '⠥' => 'u',
+        '⠧' => 'v',
+        '⠺' => 'w',
+        '⠭' => 'x',
+        '⠽' => 'y',
+        '⠵' => 'z',
+        _ => return None,
+    })
+}
+
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+/// A character with no braille of its own. MathCAT writes it as ⠸⠡⠭ and four hexadecimal digits, or as ⠸⠡⠽ and six above U+FFFF.
+/// The letters a–f are letter cells. Digits follow one of the `numeric` cells and are read by `digit`; ⠰ goes back to letters.
+/// Returns the number of bytes read and the character: an identifier if it is a letter, and otherwise an operator.
+pub(crate) fn hex_character(rest: &str, numeric: &[char], digit: fn(char) -> Option<char>) -> Option<(usize, super::Expr)> {
+    let (count, code) = match rest.strip_prefix("⠸⠡⠭") {
+        Some(code) => (4, code),
+        None => (6, rest.strip_prefix("⠸⠡⠽")?),
+    };
+    let mut hex = String::new();
+    let mut in_number = false;
+    let mut cells = code.char_indices();
+    let mut end = 0;
+    while hex.len() < count {
+        let (i, cell) = cells.next()?;
+        end = i + cell.len_utf8();
+        if numeric.contains(&cell) {
+            in_number = true;
+        } else if cell == '⠰' {
+            in_number = false;
+        } else if let Some(d) = digit(cell).filter(|_| in_number) {
+            hex.push(d);
+        } else {
+            hex.push(braille_cell_to_latin(cell).filter(char::is_ascii_hexdigit)?);
+            in_number = false;
+        }
+    }
+    let ch = char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?;
+    let e = if ch.is_alphabetic() { super::Expr::Identifier(ch.to_string()) } else { super::Expr::Operator(ch.to_string()) };
+    return Some((rest.len() - code.len() + end, e));
+}
+
+/// The code points of `A`, `0` and `Α` in the Mathematical Alphanumeric alphabet for `mathvariant`, for
+/// [`math_alphanumeric`]. Each is 0 where Unicode has none: there are no italic digits, for example, and no
+/// alphabet for `normal` or for an unknown name.
+pub(crate) fn alphabet(mathvariant: &str) -> (u32, u32, u32) {
+    return match mathvariant {
+        "bold" => (0x1D400, 0x1D7CE, 0x1D6A8),
+        "italic" => (0x1D434, 0, 0x1D6E2),
+        "bold-italic" => (0x1D468, 0, 0x1D71C),
+        "script" => (0x1D49C, 0, 0),
+        "bold-script" => (0x1D4D0, 0, 0),
+        "fraktur" => (0x1D504, 0, 0),
+        "bold-fraktur" => (0x1D56C, 0, 0),
+        "double-struck" => (0x1D538, 0x1D7D8, 0),
+        "sans-serif" => (0x1D5A0, 0x1D7E2, 0),
+        "bold-sans-serif" => (0x1D5D4, 0x1D7EC, 0x1D756),
+        "sans-serif-italic" => (0x1D608, 0, 0),
+        "sans-serif-bold-italic" => (0x1D63C, 0, 0x1D790),
+        "monospace" => (0x1D670, 0x1D7F6, 0),
+        _ => (0, 0, 0),
+    };
+}
+
+/// The [`alphabet`] of `mathvariant`, with the digits of `digits_of`. Unicode has no italic digits, so the digits
+/// of a bold italic alphabet can be bold.
+pub(crate) fn alphabet_with_digits(mathvariant: &str, digits_of: &str) -> (u32, u32, u32) {
+    let (letters, _, greek) = alphabet(mathvariant);
+    return (letters, alphabet(digits_of).1, greek);
+}
+
+/// The letters, digits, and Greek letters of `s` in an [`alphabet`]
+pub(crate) fn in_alphabet(s: &str, (letters, digits, greek): (u32, u32, u32)) -> String {
+    return s.chars().map(|c| math_alphanumeric(c, letters, digits, greek)).collect();
 }
 
 /// `c` in a Mathematical Alphanumeric alphabet. `letters`, `digits` and `greek` are the
@@ -273,20 +391,42 @@ pub(crate) fn cached_len<T>(cell: &Cached<T>, len: impl Fn(&T) -> usize) -> usiz
         .unwrap_or(0)
 }
 
-/// Longest-prefix match. `table` must be sorted by descending key length.
-pub(crate) fn match_longest(table: &[(String, String)], input: &str) -> Option<(String, String)> {
-    for (braille, print) in table {
-        if input.starts_with(braille.as_str()) {
-            return Some((braille.clone(), print.clone()));
-        }
-    }
-    None
+/// A table of symbols from braille to print, for finding the longest braille at a place.
+/// The parsers look up a symbol many times for each input, so this looks up each prefix of the input in a hash map,
+/// longest first, and doesn't go through the whole table.
+#[cfg_attr(not(any(feature = "from-braille-nemeth", feature = "from-braille-ueb")), allow(dead_code))]
+pub(crate) struct LongestFirst {
+    /// The print for each braille. It is shared, so a lookup doesn't copy it.
+    map: HashMap<String, Rc<str>>,
+    /// The number of bytes in the longest braille in the table
+    max_len: usize,
 }
 
-pub(crate) fn into_longest_first(map: HashMap<String, String>) -> Vec<(String, String)> {
-    let mut items: Vec<(String, String)> = map.into_iter().collect();
-    items.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.0.cmp(&b.0)));
-    items
+#[cfg(test)]
+impl LongestFirst {
+    /// The number of symbols in the table
+    pub(crate) fn len(&self) -> usize { return self.map.len(); }
+}
+
+/// Longest-prefix match of `input` in `table`: the braille, which is the start of `input`, and its print
+#[cfg_attr(not(any(feature = "from-braille-nemeth", feature = "from-braille-ueb")), allow(dead_code))]
+pub(crate) fn match_longest<'a>(table: &LongestFirst, input: &'a str) -> Option<(&'a str, Rc<str>)> {
+    let mut end = table.max_len.min(input.len());
+    while end > 0 {
+        if input.is_char_boundary(end) &&
+           let Some(print) = table.map.get(&input[..end]) {
+            return Some((&input[..end], Rc::clone(print)));
+        }
+        end -= 1;
+    }
+    return None;
+}
+
+/// Make a table for `match_longest`
+#[cfg_attr(not(any(feature = "from-braille-nemeth", feature = "from-braille-ueb")), allow(dead_code))]
+pub(crate) fn into_longest_first(map: HashMap<String, String>) -> LongestFirst {
+    let max_len = map.keys().map(String::len).max().unwrap_or(0);
+    return LongestFirst { map: map.into_iter().map(|(braille, print)| (braille, Rc::from(print))).collect(), max_len };
 }
 
 /// Keep `print` when it outranks the entry already stored for `braille`.

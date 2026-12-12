@@ -273,7 +273,7 @@ fn text_and_space() -> Result<()> {
 
 #[test]
 fn mixed_fraction() -> Result<()> {
-    let expr = r#"<math><mn>2</mn><mfrac><mi>1</mi><mn>2</mn></mfrac></math>"#;
+    let expr = r#"<math><mn>2</mn><mfrac><mn>1</mn><mn>2</mn></mfrac></math>"#;
     test_braille("ASCIIMath", expr, r#"2 1/2"#)?;
     return Ok(());
 

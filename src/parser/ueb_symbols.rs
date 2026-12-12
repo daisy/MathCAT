@@ -18,8 +18,9 @@ use crate::shim_filesystem::read_to_string_shim;
 use anyhow::Context;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
-type SymbolTableLoad = std::result::Result<Vec<(String, String)>, String>;
+type SymbolTableLoad = std::result::Result<symbols::LongestFirst, String>;
 
 thread_local! {
     /// Longest-first (braille cells, print character). `None` until first use.
@@ -33,7 +34,7 @@ pub fn ensure_ueb_symbols_loaded() -> Result<()> {
 
 /// Longest-match lookup of a UEB symbol at the start of `input`.
 /// Returns `(braille_prefix, print_char)`. Loads YAML on first use.
-pub fn match_ueb_symbol(input: &str) -> Option<(String, String)> {
+pub fn match_ueb_symbol(input: &str) -> Option<(&str, Rc<str>)> {
     let _ = ensure_ueb_symbols_loaded();
     UEB_SYMBOLS.with(|cell| symbols::with_ok(cell, |table| symbols::match_longest(table, input)).flatten())
 }
@@ -49,7 +50,7 @@ fn cached_symbol_count() -> usize {
     UEB_SYMBOLS.with(|cell| symbols::cached_len(cell, |table| table.len()))
 }
 
-fn load_ueb_symbols() -> Result<Vec<(String, String)>> {
+fn load_ueb_symbols() -> Result<symbols::LongestFirst> {
     let rules_dir = symbols::rules_dir()?;
     let unicode_path = rules_dir.join("Braille/UEB/unicode.yaml");
     let full_path = rules_dir.join("Braille/UEB/unicode-full.yaml");
@@ -398,6 +399,227 @@ fn collect_unicode_file(text: &str) -> Result<Vec<(String, String)>> {
     symbols::collect_templates(text, Some("[a-zA-Z0-9]+"), raw_template_for_translated_glyph)
 }
 
+/// The typeforms in effect (RUEB 9). An indicator is a prefix that names the typeform and a
+/// root that gives its extent: ⠆ symbol, ⠂ word, ⠶ passage, ⠄ terminator. By default the
+/// script prefix ⠈ is also used for fraktur and double-struck, so one prefix can set several.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Typeform {
+    bold: bool,
+    italic: bool,
+    script: bool,
+    fraktur: bool,
+    double_struck: bool,
+    sans_serif: bool,
+}
+
+impl Typeform {
+    /// Both typeforms together
+    pub(super) fn with(self, other: Typeform) -> Typeform {
+        return Typeform {
+            bold: self.bold || other.bold,
+            italic: self.italic || other.italic,
+            script: self.script || other.script,
+            fraktur: self.fraktur || other.fraktur,
+            double_struck: self.double_struck || other.double_struck,
+            sans_serif: self.sans_serif || other.sans_serif,
+        };
+    }
+
+    /// This typeform after `other` ends
+    pub(super) fn without(self, other: Typeform) -> Typeform {
+        return Typeform {
+            bold: self.bold && !other.bold,
+            italic: self.italic && !other.italic,
+            script: self.script && !other.script,
+            fraktur: self.fraktur && !other.fraktur,
+            double_struck: self.double_struck && !other.double_struck,
+            sans_serif: self.sans_serif && !other.sans_serif,
+        };
+    }
+
+    /// The `mathvariant` for a name or word in this typeform. Italic letters are the same as ones with no typeform.
+    pub(super) fn mathvariant(self) -> Option<&'static str> {
+        return self.alphabet('a').filter(|alphabet| *alphabet != Alphabet::Italic).map(Alphabet::mathvariant);
+    }
+
+    /// The alphabet to use for `ch`, a letter or digit.
+    ///
+    /// When ⠈ can mean script, fraktur or double-struck, the letters ℂ ℍ ℕ ℙ ℚ ℝ ℤ that name
+    /// sets of numbers (GTM 11.6) and digits are double-struck, and other letters are script.
+    fn alphabet(self, ch: char) -> Option<Alphabet> {
+        let shared = self.script || self.fraktur;
+        let names_set = !self.bold && matches!(ch, 'C' | 'H' | 'N' | 'P' | 'Q' | 'R' | 'Z' | '0'..='9');
+        return match self {
+            Typeform { double_struck: true, .. } if !shared || names_set => Some(Alphabet::DoubleStruck),
+            Typeform { script: true, bold: true, .. } => Some(Alphabet::BoldScript),
+            Typeform { script: true, .. } => Some(Alphabet::Script),
+            Typeform { fraktur: true, bold: true, .. } => Some(Alphabet::BoldFraktur),
+            Typeform { fraktur: true, .. } => Some(Alphabet::Fraktur),
+            Typeform { sans_serif: true, bold: true, italic: true, .. } => Some(Alphabet::SansSerifBoldItalic),
+            Typeform { sans_serif: true, bold: true, .. } => Some(Alphabet::SansSerifBold),
+            Typeform { sans_serif: true, italic: true, .. } => Some(Alphabet::SansSerifItalic),
+            Typeform { sans_serif: true, .. } => Some(Alphabet::SansSerif),
+            Typeform { bold: true, italic: true, .. } => Some(Alphabet::BoldItalic),
+            Typeform { bold: true, .. } => Some(Alphabet::Bold),
+            Typeform { italic: true, .. } => Some(Alphabet::Italic),
+            _ => None,
+        };
+    }
+}
+
+/// The alphabets that MathML has a `mathvariant` for
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Alphabet {
+    Italic,
+    Bold,
+    BoldItalic,
+    Script,
+    BoldScript,
+    Fraktur,
+    BoldFraktur,
+    DoubleStruck,
+    SansSerif,
+    SansSerifItalic,
+    SansSerifBold,
+    SansSerifBoldItalic,
+}
+
+impl Alphabet {
+    /// The name for the `mathvariant` attribute
+    fn mathvariant(self) -> &'static str {
+        return match self {
+            Alphabet::Italic => "italic",
+            Alphabet::Bold => "bold",
+            Alphabet::BoldItalic => "bold-italic",
+            Alphabet::Script => "script",
+            Alphabet::BoldScript => "bold-script",
+            Alphabet::Fraktur => "fraktur",
+            Alphabet::BoldFraktur => "bold-fraktur",
+            Alphabet::DoubleStruck => "double-struck",
+            Alphabet::SansSerif => "sans-serif",
+            Alphabet::SansSerifItalic => "sans-serif-italic",
+            Alphabet::SansSerifBold => "bold-sans-serif",
+            Alphabet::SansSerifBoldItalic => "sans-serif-bold-italic",
+        };
+    }
+
+    /// Code points of this alphabet's `A`, `0` and `Α`, or 0 when Unicode has none.
+    fn code_points(self) -> (u32, u32, u32) {
+        return match self {
+            // A letter is italic anyway.
+            Alphabet::Italic => (0, 0, 0),
+            // A one-letter variable is italic in print and UEB does not say so (GTM 1.5), so
+            // a bold letter is bold italic. Its digits are bold. The Nemeth parser does the same.
+            Alphabet::Bold => symbols::alphabet_with_digits("bold-italic", "bold"),
+            _ => symbols::alphabet(self.mathvariant()),
+        };
+    }
+}
+
+/// `ch` in `typeform`: its math alphanumeric character, or `ch` and a `mathvariant` when
+/// Unicode has no such character.
+pub(super) fn style_letter(ch: char, typeform: Typeform) -> (char, Option<&'static str>) {
+    let Some(alphabet) = typeform.alphabet(ch) else {
+        return (ch, None);
+    };
+    let is_greek = ch.is_alphabetic() && (0x0370..=0x03FF).contains(&(ch as u32));
+    if alphabet == Alphabet::Italic || !(ch.is_ascii_alphabetic() || is_greek) {
+        return (ch, None);
+    }
+    // Script and fraktur have no Greek letters, and their indicator can be the same as the one for double-struck.
+    if typeform.double_struck && !typeform.bold &&
+        let Some(letterlike) = match ch {
+            'γ' => Some('ℽ'),
+            'π' => Some('ℼ'),
+            'Γ' => Some('ℾ'),
+            'Π' => Some('ℿ'),
+            _ => None,
+        }
+    {
+        return (letterlike, None);
+    }
+    let (letters, digits, greek) = alphabet.code_points();
+    let styled = symbols::math_alphanumeric(ch, letters, digits, greek);
+    return (styled, if styled == ch { Some(alphabet.mathvariant()) } else { None });
+}
+
+/// Like [`style_letter`], for a number. Styled digits are used only when the whole number is
+/// digits: `12.5` keeps its digits and gets a `mathvariant`, which also covers the `.`.
+pub(super) fn style_number(number: &str, typeform: Typeform) -> (String, Option<&'static str>) {
+    let Some(alphabet) = typeform.alphabet('0') else {
+        return (number.to_string(), None);
+    };
+    let (_, digits, _) = alphabet.code_points();
+    if digits == 0 || !number.chars().all(|c| c.is_ascii_digit()) {
+        return (number.to_string(), Some(alphabet.mathvariant()));
+    }
+    return (number.chars().map(|c| symbols::math_alphanumeric(c, 0, digits, 0)).collect(), None);
+}
+
+/// Typeform prefixes (RUEB 9), longest first. Underlining (⠸) and transcriber-defined
+/// typeforms that no preference assigns have no MathML equivalent, so they set nothing.
+pub(super) fn typeform_prefixes() -> Vec<(String, Typeform)> {
+    let prefs = TypeformPrefs::current();
+    let mut prefixes: Vec<String> = ["⠈⠼", "⠘⠼", "⠸⠼", "⠐⠼", "⠨⠼", "⠨", "⠘", "⠸", "⠈"].map(String::from).to_vec();
+    for prefix in [&prefs.double_struck, &prefs.fraktur, &prefs.sans_serif] {
+        if !prefixes.contains(prefix) {
+            prefixes.push(prefix.clone());
+        }
+    }
+    prefixes.sort_by_key(|prefix| std::cmp::Reverse(prefix.len()));
+    return prefixes
+        .into_iter()
+        .map(|prefix| {
+            let typeform = Typeform {
+                bold: prefix == "⠘",
+                italic: prefix == "⠨",
+                script: prefix == "⠈",
+                fraktur: prefix == prefs.fraktur,
+                double_struck: prefix == prefs.double_struck,
+                sans_serif: prefix == prefs.sans_serif,
+            };
+            return (prefix, typeform);
+        })
+        .collect();
+}
+
+/// The Greek letter for the cell after ⠨ (GTM 11.7)
+pub(super) fn greek_letter(cell: char, capital: bool) -> Option<char> {
+    let i = "⠁⠃⠛⠙⠑⠵⠱⠹⠊⠅⠇⠍⠝⠭⠕⠏⠗⠎⠞⠥⠋⠯⠽⠺".chars().position(|c| c == cell)?;
+    return if capital { "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ" } else { "αβγδεζηθικλμνξοπρστυφχψω" }.chars().nth(i);
+}
+
+/// Does the sign `cells` need a grade 1 indicator? The table has a sign that does both with and without the ⠰.
+pub(super) fn needs_grade1(cells: &str) -> bool {
+    let with_indicator = format!("⠰{cells}");
+    return match_ueb_symbol(&with_indicator).is_some_and(|(found, _)| found == with_indicator);
+}
+
+/// Print character for an assigned UEB shape that `unicode.yaml` already defines.
+/// `code` is a side count (`"3"`, `"10"`), `"⠈4"` (parallelogram), or `"●"` (circle).
+pub(super) fn assigned_shape(prefix: &str, code: &str) -> Option<&'static str> {
+    return match (prefix, code) {
+        ("", "3") => Some("\u{25B3}"), // triangle
+        ("", "4") => Some("\u{25A1}"), // square
+        ("", "5") => Some("\u{2B20}"), // white pentagon
+        ("", "6") => Some("\u{2B21}"), // white hexagon
+        ("", "8") => Some("\u{2BC4}"), // white octagon
+        ("", "\u{25CF}") => Some("\u{25CB}"), // white circle (bullet stands for ⠿)
+        ("⠸", "\u{25CF}") => Some("\u{25CF}"), // black circle
+        ("", "⠈4") => Some("\u{25B1}"), // parallelogram
+        ("⠸", "3") => Some("\u{25B2}"), // filled triangle
+        ("⠸", "4") => Some("\u{25A0}"), // filled square
+        ("⠸", "5") => Some("\u{2B1F}"), // black pentagon
+        ("⠸", "6") => Some("\u{2B22}"), // black hexagon
+        ("⠸", "⠈6") => Some("\u{2B23}"), // horizontal black hexagon
+        ("⠸", "8") => Some("\u{2BC3}"), // black octagon
+        ("⠨", "3") => Some("\u{25B3}"), // shaded triangle
+        ("⠨", "4") => Some("\u{25A7}"), // shaded square
+        ("⠨", "\u{25CF}") => Some("\u{25CD}"), // shaded circle
+        _ => None,
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -413,7 +635,7 @@ mod tests {
         );
         let (b, p) = m.unwrap();
         assert_eq!(b, "⠦⠻⠐⠶");
-        assert_eq!(p, "≟");
+        assert_eq!(&*p, "≟");
     }
 
     #[test]
@@ -421,7 +643,7 @@ mod tests {
         clear_ueb_symbol_cache();
         ensure_ueb_symbols_loaded().unwrap();
         let m = match_ueb_symbol("⠐⠶");
-        assert_eq!(m.as_ref().map(|x| x.1.as_str()), Some("="));
+        assert_eq!(m.as_ref().map(|x| &*x.1), Some("="));
     }
 
     #[test]
@@ -445,12 +667,12 @@ mod tests {
         // ½ → #N⠁N⠌N⠃ → ⠼⠁⠼⠌⠼⠃ (after flag expand)
         let half = match_ueb_symbol("⠼⠁⠼⠌⠼⠃");
         assert!(
-            half.as_ref().is_some_and(|(_, p)| p == "½"),
+            half.as_ref().is_some_and(|(_, p)| &**p == "½"),
             "expected ½ mapping, got {half:?}"
         );
         let section = match_ueb_symbol("⠘⠎");
         assert!(
-            section.as_ref().is_some_and(|(_, p)| p == "§"),
+            section.as_ref().is_some_and(|(_, p)| &**p == "§"),
             "expected § mapping, got {section:?}"
         );
     }
@@ -462,7 +684,7 @@ mod tests {
         // 𝔹CL⠝ with DoubleStruck=⠈ → ⠈⠠⠝
         let m = match_ueb_symbol("⠈⠠⠝");
         assert!(
-            m.as_ref().is_some_and(|(_, p)| p == "ℕ"),
+            m.as_ref().is_some_and(|(_, p)| &**p == "ℕ"),
             "expected ℕ, got {m:?}"
         );
     }
@@ -474,7 +696,7 @@ mod tests {
         // ⅆ is tc: "⠙" in unicode-full — must not claim bare ⠙
         let m = match_ueb_symbol("⠙");
         assert!(
-            m.is_none() || m.as_ref().is_some_and(|(b, _)| b != "⠙"),
+            m.is_none() || m.as_ref().is_some_and(|(b, _)| *b != "⠙"),
             "bare ⠙ must remain for the letter lexer, got {m:?}"
         );
     }

@@ -28,6 +28,8 @@ pub enum Expr {
         text: String,
         mathvariant: String,
     },
+    /// The `:` in a time (3:30). Canonicalization makes a plain `:` between numbers a ratio.
+    TimeColon,
     /// Horizontal list (implicit `<mrow>` when length ≠ 1).
     Row(Vec<Expr>),
     /// Braille grouping `⠣…⠜` (not printed as fences). Scripts/accents bind to the
@@ -71,12 +73,8 @@ pub enum Expr {
         sub: Option<Box<Expr>>,
         sup: Option<Box<Expr>>,
     },
-    /// Post-scripts as `<mmultiscripts>` (chemistry ions / oxidation states).
-    MultiScripts {
-        base: Box<Expr>,
-        sub: Option<Box<Expr>>,
-        sup: Option<Box<Expr>>,
-    },
+    /// Right and left scripts, each a (sub, sup) pair.
+    AllScripts { base: Box<Expr>, post: Vec<(Option<Expr>, Option<Expr>)>, pre: Vec<(Option<Expr>, Option<Expr>)> },
     Space,
     Text(String),
     /// `<menclose notation="…">` (ASCIIMath `cancel`).
@@ -106,44 +104,56 @@ impl Expr {
     pub(crate) fn is_empty_row(&self) -> bool {
         matches!(self, Expr::Row(v) if v.is_empty())
     }
-}
 
-/// Emit row children as MathML, turning braille spaces into `<mo>&#xA0;</mo>` unless they
-/// match UEB `default`/`mo` `AddSpaces` (spaces auto-inserted around comparison operators,
-/// or around all operators when `UseSpacesAroundAllOperators` is true).
-fn row_parts_to_mathml(parts: &[Expr]) -> String {
-    let mut s = String::new();
-    for (i, p) in parts.iter().enumerate() {
-        if matches!(p, Expr::Space) {
-            if space_is_auto_added_by_mo_rule(parts, i) {
-                continue;
-            }
-            s.push_str("<mo>&#xA0;</mo>");
-        } else {
-            s.push_str(&p.to_mathml());
-        }
+    /// `self` with `leaf` applied to each leaf (a token, text, a space, or a missing item), and `fence` to the fences of
+    /// each `Fenced`. The structure stays the same. The parsers use it to put what a font command applies to in that font.
+    pub(crate) fn map_leaves(self, leaf: &impl Fn(Expr) -> Expr, fence: &impl Fn(String) -> String) -> Expr {
+        let map = |e: Box<Expr>| bx(e.map_leaves(leaf, fence));
+        let map_all = |v: Vec<Expr>| v.into_iter().map(|e| e.map_leaves(leaf, fence)).collect::<Vec<Expr>>();
+        let map_pairs = |v: Vec<(Option<Expr>, Option<Expr>)>| {
+            v.into_iter().map(|(sub, sup)| (sub.map(|e| e.map_leaves(leaf, fence)), sup.map(|e| e.map_leaves(leaf, fence)))).collect()
+        };
+        return match self {
+            Expr::Row(v) => Expr::Row(map_all(v)),
+            Expr::Group(e) => Expr::Group(map(e)),
+            Expr::Sup(a, b) => Expr::Sup(map(a), map(b)),
+            Expr::Sub(a, b) => Expr::Sub(map(a), map(b)),
+            Expr::SubSup(a, b, c) => Expr::SubSup(map(a), map(b), map(c)),
+            Expr::Frac(a, b) => Expr::Frac(map(a), map(b)),
+            Expr::BinomFrac(a, b) => Expr::BinomFrac(map(a), map(b)),
+            Expr::BevelledFrac(a, b) => Expr::BevelledFrac(map(a), map(b)),
+            Expr::Sqrt(a) => Expr::Sqrt(map(a)),
+            Expr::Root(a, b) => Expr::Root(map(a), map(b)),
+            Expr::Fenced { open, close, body } => Expr::Fenced { open: fence(open), close: close.map(fence), body: map(body) },
+            Expr::Table { open, close, rows, intent } => Expr::Table { open, close, rows: rows.into_iter().map(map_all).collect(), intent },
+            Expr::Over(a, b) => Expr::Over(map(a), map(b)),
+            Expr::Under(a, b) => Expr::Under(map(a), map(b)),
+            Expr::UnderOver(a, b, c) => Expr::UnderOver(map(a), map(b), map(c)),
+            Expr::Prescripts { base, sub, sup } => Expr::Prescripts { base: map(base), sub: sub.map(map), sup: sup.map(map) },
+            Expr::AllScripts { base, post, pre } => Expr::AllScripts { base: map(base), post: map_pairs(post), pre: map_pairs(pre) },
+            Expr::Enclose { notation, body } => Expr::Enclose { notation, body: map(body) },
+            Expr::Number(_) | Expr::StyledNumber { .. } | Expr::Identifier(_) | Expr::StyledIdent { .. } | Expr::Operator(_) |
+            Expr::StyledOperator { .. } | Expr::TimeColon | Expr::Space | Expr::Text(_) | Expr::Missing => leaf(self),
+        };
     }
-    s
 }
 
-/// True when this braille space would have been inserted by the forward `mo` rules
-/// (also under/over/underover whose base is a comparison operator), so it is not
-/// emitted as `<mo>&#xA0;</mo>`.
-fn space_is_auto_added_by_mo_rule(parts: &[Expr], space_idx: usize) -> bool {
-    let neighbor_is_auto = |e: Option<&Expr>| match e {
-        Some(Expr::Operator(op)) => operator_gets_auto_spaces(op),
-        Some(Expr::StyledOperator { text, .. }) => operator_gets_auto_spaces(text),
-        Some(Expr::Under(base, _) | Expr::Over(base, _) | Expr::UnderOver(base, _, _)) => {
-            match base.as_ref() {
-                Expr::Operator(op) | Expr::StyledOperator { text: op, .. } => operator_gets_auto_spaces(op),
-                _ => false,
-            }
-        }
-        _ => false,
-    };
-    neighbor_is_auto(space_idx.checked_sub(1).and_then(|j| parts.get(j))) ||
-        neighbor_is_auto(parts.get(space_idx + 1))
+// --- Helpers for the grammars ------------------------------------------------
+
+/// An operator, for the `mo` element
+pub(crate) fn op(s: &str) -> Expr { return Expr::Operator(s.to_string()); }
+/// An identifier, for the `mi` element
+pub(crate) fn ident(s: impl Into<String>) -> Expr { return Expr::Identifier(s.into()); }
+/// Text, for the `mtext` element. Cells that can't be read are text too.
+pub(crate) fn text(s: impl Into<String>) -> Expr { return Expr::Text(s.into()); }
+/// Shorter than `Box::new`, because the grammars need it so often
+pub(crate) fn bx(e: Expr) -> Box<Expr> { return Box::new(e); }
+/// A fence around `body`. `c` is `None` if the closer isn't there yet.
+pub(crate) fn fenced(o: &str, body: Vec<Expr>, c: Option<&str>) -> Expr {
+    return Expr::Fenced { open: o.into(), close: c.map(str::to_string), body: bx(Expr::row(body)) };
 }
+/// Make a condition part of a rule: `({? check(…) })` matches nothing, and fails if the condition is false.
+pub(crate) fn check(ok: bool) -> std::result::Result<(), &'static str> { return if ok { Ok(()) } else { Err("") }; }
 
 thread_local! {
     /// The notation being parsed (`"UEB"`, `"Nemeth"`, …); set by `Braille_to_MathML`.
@@ -161,34 +171,57 @@ pub(crate) fn clear_comparison_operator_cache() {
     COMPARISON_OPERATORS.with(crate::parser::symbols::clear);
 }
 
-/// The forward rules space these operators, so the spaces around them in braille are not
-/// content. Both Nemeth and UEB use `NemethComparisonOperators`. UEB leaves the ratio `∶`
-/// unspaced and also spaces `∴`, `∵` and `∎` (UEB_Rules.yaml `mo` rule). Nemeth also spaces
-/// the "such that" bar (the `|` in `Rules/Braille/Nemeth/unicode.yaml`).
-fn operator_gets_auto_spaces(op: &str) -> bool {
-    let code = PARSE_CODE.with(|c| c.get());
-    let is_ueb = code == "UEB";
-    if is_ueb && op == "∶" {
-        return false;
-    }
-    if use_spaces_around_all_operators() {
-        return true;
-    }
-    if is_ueb && matches!(op, "∴" | "∵" | "∎") {
-        return true;
-    }
-    if code == "Nemeth" && op == "|" {
-        return true;
-    }
-    return is_braille_comparison_operator(op);
+/// What decides which spaces in braille the forward rules would have added. It is read once for each `to_mathml`.
+#[derive(Clone, Copy)]
+struct Spacing {
+    /// The notation being parsed
+    code: &'static str,
+    /// The `UseSpacesAroundAllOperators` preference
+    all_operators: bool,
 }
 
-fn use_spaces_around_all_operators() -> bool {
-    use crate::prefs::PreferenceManager;
-    return PreferenceManager::get()
-        .borrow()
-        .pref_to_string("UseSpacesAroundAllOperators")
-        == "true";
+impl Spacing {
+    /// The spacing for the notation and preferences now
+    fn now() -> Spacing {
+        use crate::prefs::PreferenceManager;
+        let all_operators = PreferenceManager::get().borrow().pref_to_string("UseSpacesAroundAllOperators") == "true";
+        return Spacing { code: PARSE_CODE.with(|c| c.get()), all_operators };
+    }
+
+    /// The forward rules space these operators, so the spaces around them in braille are not
+    /// content. Both Nemeth and UEB use `NemethComparisonOperators`. UEB leaves the ratio `∶`
+    /// unspaced and also spaces `∴`, `∵` and `∎` (UEB_Rules.yaml `mo` rule). Nemeth also spaces
+    /// the "such that" bar (the `|` in `Rules/Braille/Nemeth/unicode.yaml`).
+    fn operator_gets_auto_spaces(self, op: &str) -> bool {
+        let is_ueb = self.code == "UEB";
+        if is_ueb && op == "∶" {
+            return false;
+        }
+        if self.all_operators {
+            return true;
+        }
+        if is_ueb && matches!(op, "∴" | "∵" | "∎") {
+            return true;
+        }
+        if self.code == "Nemeth" && op == "|" {
+            return true;
+        }
+        return is_braille_comparison_operator(op);
+    }
+
+    /// True when the braille space at `space_idx` would have been inserted by the forward `mo` rules
+    /// (also under/over/underover whose base is a comparison operator), so it is not written as `<mo>&#xA0;</mo>`.
+    fn is_auto_added(self, parts: &[Expr], space_idx: usize) -> bool {
+        let neighbor_is_auto = |e: Option<&Expr>| match e {
+            Some(Expr::Operator(op) | Expr::StyledOperator { text: op, .. }) => self.operator_gets_auto_spaces(op),
+            Some(Expr::Under(base, _) | Expr::Over(base, _) | Expr::UnderOver(base, _, _)) => match base.as_ref() {
+                Expr::Operator(op) | Expr::StyledOperator { text: op, .. } => self.operator_gets_auto_spaces(op),
+                _ => false,
+            },
+            _ => false,
+        };
+        return neighbor_is_auto(space_idx.checked_sub(1).and_then(|j| parts.get(j))) || neighbor_is_auto(parts.get(space_idx + 1));
+    }
 }
 
 /// Read `NemethComparisonOperators` straight from `Rules/Braille/definitions.yaml`, so the
@@ -234,179 +267,199 @@ pub(crate) fn is_braille_comparison_operator(op: &str) -> bool {
 }
 
 impl Expr {
+    /// The MathML for this expression
     pub fn to_mathml(&self) -> String {
+        let mut out = String::new();
+        self.write_mathml(&mut out, Spacing::now());
+        return out;
+    }
+
+    /// Write the MathML for this expression at the end of `out`
+    fn write_mathml(&self, out: &mut String, spacing: Spacing) {
         match self {
-            Expr::Number(n) => format!("<mn>{}</mn>", xml_escape(n)),
-            Expr::StyledNumber { text, mathvariant } => format!(
-                "<mn mathvariant=\"{}\">{}</mn>",
-                xml_escape(mathvariant),
-                xml_escape(text)
-            ),
-            Expr::Identifier(s) => format!("<mi>{}</mi>", xml_escape(s)),
-            Expr::StyledIdent { text, mathvariant } => format!(
-                "<mi mathvariant=\"{}\">{}</mi>",
-                xml_escape(mathvariant),
-                xml_escape(text)
-            ),
-            Expr::Operator(s) => format!("<mo>{}</mo>", xml_escape(s)),
-            Expr::StyledOperator { text, mathvariant } => format!(
-                "<mo mathvariant=\"{}\">{}</mo>",
-                xml_escape(mathvariant),
-                xml_escape(text)
-            ),
-            Expr::Text(s) => format!("<mtext>{}</mtext>", xml_escape(s)),
-            Expr::Enclose { notation, body } => format!(
-                "<menclose notation=\"{}\">{}</menclose>",
-                xml_escape(notation),
-                body.to_mathml()
-            ),
-            Expr::Missing => "<mtext>&#xFFFD;</mtext>".to_string(),
-            // Non-automatic braille spaces → explicit nbsp (see `row_parts_to_mathml`).
-            Expr::Space => "<mo>&#xA0;</mo>".to_string(),
+            Expr::Number(n) => leaf(out, "mn", None, n),
+            Expr::StyledNumber { text, mathvariant } => leaf(out, "mn", Some(mathvariant), text),
+            Expr::Identifier(s) => leaf(out, "mi", None, s),
+            Expr::StyledIdent { text, mathvariant } => leaf(out, "mi", Some(mathvariant), text),
+            // An ellipsis takes the place of numbers or variables, so it is not an operator (canonicalization does the same)
+            Expr::Operator(s) if s == "…" || s == "⋯" => leaf(out, "mi", None, s),
+            Expr::Operator(s) => leaf(out, "mo", None, s),
+            Expr::StyledOperator { text, mathvariant } => leaf(out, "mo", Some(mathvariant), text),
+            Expr::TimeColon => out.push_str("<mo intent=\"time\">:</mo>"),
+            Expr::Text(s) => leaf(out, "mtext", None, s),
+            Expr::Enclose { notation, body } => {
+                out.push_str("<menclose notation=\"");
+                push_escaped(out, notation);
+                out.push_str("\">");
+                body.write_mathml(out, spacing);
+                out.push_str("</menclose>");
+            }
+            Expr::Missing => out.push_str("<mtext>&#xFFFD;</mtext>"),
+            // Non-automatic braille spaces → explicit nbsp (see the `Row` case).
+            Expr::Space => out.push_str("<mo>&#xA0;</mo>"),
+            // A braille space is written as `<mo>&#xA0;</mo>`, unless it matches UEB `default`/`mo` `AddSpaces`
+            // (spaces added around comparison operators, or around all operators when `UseSpacesAroundAllOperators` is true).
             Expr::Row(parts) => {
-                format!("<mrow>{}</mrow>", row_parts_to_mathml(parts))
+                out.push_str("<mrow>");
+                for (i, p) in parts.iter().enumerate() {
+                    if !(matches!(p, Expr::Space) && spacing.is_auto_added(parts, i)) {
+                        p.write_mathml(out, spacing);
+                    }
+                }
+                out.push_str("</mrow>");
             }
             // Grouping indicators are not MathML fences — just emit the body.
-            Expr::Group(body) => body.to_mathml(),
-            Expr::Sup(base, exp) => {
-                format!("<msup>{}{}</msup>", base.to_mathml(), exp.to_mathml())
-            }
-            Expr::Sub(base, sub) => {
-                format!("<msub>{}{}</msub>", base.to_mathml(), sub.to_mathml())
-            }
-            Expr::SubSup(base, sub, sup) => {
-                format!(
-                    "<msubsup>{}{}{}</msubsup>",
-                    base.to_mathml(),
-                    sub.to_mathml(),
-                    sup.to_mathml()
-                )
-            }
-            Expr::Frac(num, den) => {
-                format!("<mfrac>{}{}</mfrac>", num.to_mathml(), den.to_mathml())
-            }
-            Expr::BinomFrac(num, den) => {
-                format!(
-                    "<mfrac linethickness=\"0\">{}{}</mfrac>",
-                    num.to_mathml(),
-                    den.to_mathml()
-                )
-            }
-            Expr::BevelledFrac(num, den) => {
-                format!(
-                    "<mfrac bevelled=\"true\">{}{}</mfrac>",
-                    num.to_mathml(),
-                    den.to_mathml()
-                )
-            }
-            Expr::Sqrt(body) => format!("<msqrt>{}</msqrt>", body.to_mathml()),
-            Expr::Root(index, base) => {
-                format!("<mroot>{}{}</mroot>", base.to_mathml(), index.to_mathml())
-            }
+            Expr::Group(body) => body.write_mathml(out, spacing),
+            Expr::Sup(base, exp) => element(out, "msup", &[base, exp], spacing),
+            Expr::Sub(base, sub) => element(out, "msub", &[base, sub], spacing),
+            Expr::SubSup(base, sub, sup) => element(out, "msubsup", &[base, sub, sup], spacing),
+            Expr::Frac(num, den) => element(out, "mfrac", &[num, den], spacing),
+            Expr::BinomFrac(num, den) => element(out, "mfrac linethickness=\"0\"", &[num, den], spacing),
+            Expr::BevelledFrac(num, den) => element(out, "mfrac bevelled=\"true\"", &[num, den], spacing),
+            Expr::Sqrt(body) => element(out, "msqrt", &[body], spacing),
+            Expr::Root(index, base) => element(out, "mroot", &[base, index], spacing),
             Expr::Fenced { open, close, body } => {
-                let open_xml = format!("<mo>{}</mo>", xml_escape(open));
-                let body_xml = body.to_mathml();
+                let start = out.len();
+                out.push_str("<mrow>");
+                leaf(out, "mo", None, open);
+                let body_start = out.len();
+                body.write_mathml(out, spacing);
                 match close {
-                    Some(c) => format!(
-                        "<mrow>{open_xml}{body_xml}<mo>{}</mo></mrow>",
-                        xml_escape(c)
-                    ),
+                    Some(c) => {
+                        leaf(out, "mo", None, c);
+                        out.push_str("</mrow>");
+                    }
                     // Incomplete fence (e.g. mid-typing): open (+ body) only — no � placeholder.
-                    None if body.is_empty_row() || body_xml.is_empty() => open_xml,
-                    None => format!("<mrow>{open_xml}{body_xml}</mrow>"),
+                    None if body.is_empty_row() || out.len() == body_start => {
+                        out.truncate(body_start);
+                        out.replace_range(start..start + "<mrow>".len(), "");
+                    }
+                    None => out.push_str("</mrow>"),
                 }
             }
             Expr::Table { open, close, rows, intent } => {
-                let mut s = String::new();
                 // `cases` has only an opener. `rcases` has only a closer.
                 let fenced = open.is_some() || close.is_some();
                 if fenced {
-                    s.push_str("<mrow>");
+                    out.push_str("<mrow>");
                     if let Some(o) = open {
-                        s.push_str(&format!("<mo>{}</mo>", xml_escape(o)));
+                        leaf(out, "mo", None, o);
                     }
                 }
                 match intent {
                     Some(intent) => {
-                        s.push_str(&format!("<mtable intent=\"{}\">", xml_escape(intent)))
+                        out.push_str("<mtable intent=\"");
+                        push_escaped(out, intent);
+                        out.push_str("\">");
                     }
-                    None => s.push_str("<mtable>"),
+                    None => out.push_str("<mtable>"),
                 }
                 for row in rows {
-                    s.push_str("<mtr>");
+                    out.push_str("<mtr>");
                     for cell in row {
-                        s.push_str("<mtd>");
-                        s.push_str(&cell.to_mathml());
-                        s.push_str("</mtd>");
+                        out.push_str("<mtd>");
+                        cell.write_mathml(out, spacing);
+                        out.push_str("</mtd>");
                     }
-                    s.push_str("</mtr>");
+                    out.push_str("</mtr>");
                 }
-                s.push_str("</mtable>");
+                out.push_str("</mtable>");
                 if fenced {
                     if let Some(c) = close {
-                        s.push_str(&format!("<mo>{}</mo>", xml_escape(c)));
+                        leaf(out, "mo", None, c);
                     }
-                    s.push_str("</mrow>");
+                    out.push_str("</mrow>");
                 }
-                s
             }
-            Expr::Over(base, over) => {
-                format!("<mover>{}{}</mover>", base.to_mathml(), over.to_mathml())
-            }
-            Expr::Under(base, under) => {
-                format!("<munder>{}{}</munder>", base.to_mathml(), under.to_mathml())
-            }
-            Expr::UnderOver(base, under, over) => {
-                format!(
-                    "<munderover>{}{}{}</munderover>",
-                    base.to_mathml(),
-                    under.to_mathml(),
-                    over.to_mathml()
-                )
-            }
+            Expr::Over(base, over) => element(out, "mover", &[base, over], spacing),
+            Expr::Under(base, under) => element(out, "munder", &[base, under], spacing),
+            Expr::UnderOver(base, under, over) => element(out, "munderover", &[base, under, over], spacing),
             Expr::Prescripts { base, sub, sup } => {
-                let mut s = format!("<mmultiscripts>{}", base.to_mathml());
-                s.push_str("<mprescripts/>");
-                s.push_str(&sub.as_ref().map(|e| e.to_mathml()).unwrap_or_else(|| "<none/>".into()));
-                s.push_str(&sup.as_ref().map(|e| e.to_mathml()).unwrap_or_else(|| "<none/>".into()));
-                s.push_str("</mmultiscripts>");
-                s
+                out.push_str("<mmultiscripts>");
+                base.write_mathml(out, spacing);
+                out.push_str("<mprescripts/>");
+                for script in [sub, sup] {
+                    match script {
+                        Some(e) => e.write_mathml(out, spacing),
+                        None => out.push_str("<none/>"),
+                    }
+                }
+                out.push_str("</mmultiscripts>");
             }
-            Expr::MultiScripts { base, sub, sup } => {
-                let mut s = format!("<mmultiscripts>{}", base.to_mathml());
-                s.push_str(&sub.as_ref().map(|e| e.to_mathml()).unwrap_or_else(|| "<none/>".into()));
-                s.push_str(&sup.as_ref().map(|e| e.to_mathml()).unwrap_or_else(|| "<none/>".into()));
-                s.push_str("</mmultiscripts>");
-                s
+            Expr::AllScripts { base, post, pre } => {
+                out.push_str("<mmultiscripts>");
+                base.write_mathml(out, spacing);
+                for (i, pairs) in [post, pre].into_iter().enumerate() {
+                    if i == 1 {
+                        out.push_str("<mprescripts/>");
+                    }
+                    for e in pairs.iter().flat_map(|(a, b)| [a, b]) {
+                        match e {
+                            Some(e) => e.write_mathml(out, spacing),
+                            None => out.push_str("<none/>"),
+                        }
+                    }
+                }
+                out.push_str("</mmultiscripts>");
             }
         }
     }
 }
 
-fn xml_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
+/// A token element `<name>`, with a `mathvariant` if there is one
+fn leaf(out: &mut String, name: &str, mathvariant: Option<&str>, text: &str) {
+    out.push('<');
+    out.push_str(name);
+    if let Some(variant) = mathvariant {
+        out.push_str(" mathvariant=\"");
+        push_escaped(out, variant);
+        out.push('"');
+    }
+    out.push('>');
+    push_escaped(out, text);
+    out.push_str("</");
+    out.push_str(name);
+    out.push('>');
+}
+
+/// The element `start` (a name, maybe with attributes) with `children` in it
+fn element(out: &mut String, start: &str, children: &[&Expr], spacing: Spacing) {
+    out.push('<');
+    out.push_str(start);
+    out.push('>');
+    for child in children {
+        child.write_mathml(out, spacing);
+    }
+    out.push_str("</");
+    out.push_str(start.split(' ').next().unwrap_or(start));
+    out.push('>');
+}
+
+/// `s`, escaped for XML. Non-ASCII characters are numeric character references, so that tests are stable.
+fn push_escaped(out: &mut String, s: &str) {
+    use std::fmt::Write;
     for ch in s.chars() {
         match ch {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
-            // Prefer numeric character references for non-ASCII ops so tests are stable.
-            c if c as u32 > 127 => out.push_str(&format!("&#x{:X};", c as u32)),
+            c if c as u32 > 127 => { let _ = write!(out, "&#x{:X};", c as u32); }
             c => out.push(c),
         }
     }
-    out
 }
 
-
+/// A number and a degree sign after it are a superscript
 fn fold_degree_superscripts(parts: Vec<Expr>) -> Vec<Expr> {
+    let is_degree = |e: &Expr| matches!(e, Expr::Operator(s) if s == "°");
+    if !parts.windows(2).any(|w| matches!(w[0], Expr::Number(_)) && is_degree(&w[1])) {
+        return parts;
+    }
     let mut out = Vec::with_capacity(parts.len());
     let mut iter = parts.into_iter().peekable();
     while let Some(part) = iter.next() {
-        if matches!(part, Expr::Number(_)) &&
-            matches!(iter.peek(), Some(Expr::Operator(s)) if s == "°")
-        {
+        if matches!(part, Expr::Number(_)) && iter.peek().is_some_and(is_degree) {
             let deg = iter.next().unwrap();
             out.push(Expr::Sup(Box::new(part), Box::new(deg)));
         } else {
@@ -417,12 +470,15 @@ fn fold_degree_superscripts(parts: Vec<Expr>) -> Vec<Expr> {
 }
 
 /// `~` `~` → single `~~` (MathJax double-tilde encoding; UEB repeats ⠈⠔).
+/// In Nemeth, two tildes are two signs of negation (Rule 137).
 fn fold_double_tildes(parts: Vec<Expr>) -> Vec<Expr> {
+    let is_tilde = |e: &Expr| matches!(e, Expr::Operator(s) if s == "~" || s == "∼" || s == "˜");
+    if PARSE_CODE.with(|c| c.get()) == "Nemeth" || !parts.windows(2).any(|w| is_tilde(&w[0]) && is_tilde(&w[1])) {
+        return parts;
+    }
     let mut out = Vec::with_capacity(parts.len());
     let mut iter = parts.into_iter().peekable();
     while let Some(part) = iter.next() {
-        let is_tilde =
-            |e: &Expr| matches!(e, Expr::Operator(s) if s == "~" || s == "∼" || s == "˜");
         if is_tilde(&part) && iter.peek().is_some_and(is_tilde) {
             let _ = iter.next();
             out.push(Expr::Operator("~~".into()));
@@ -435,6 +491,10 @@ fn fold_double_tildes(parts: Vec<Expr>) -> Vec<Expr> {
 
 /// Flatten nested rows of letters / scripted letters so `A` `B̂` `C` stays one mrow.
 fn flatten_juxtaposed_letter_rows(parts: Vec<Expr>) -> Vec<Expr> {
+    let is_letter_row = |e: &Expr| matches!(e, Expr::Row(inner) if !inner.is_empty() && inner.iter().all(is_letterish_factor));
+    if !parts.iter().any(is_letter_row) {
+        return parts;
+    }
     let mut out = Vec::with_capacity(parts.len());
     for part in parts {
         match part {
@@ -457,5 +517,18 @@ fn is_letterish_factor(e: &Expr) -> bool {
             matches!(b.as_ref(), Expr::Identifier(_) | Expr::StyledIdent { .. })
         }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Expr;
+
+    /// An ellipsis stands for numbers or variables, so it is written as an mi, not an mo. Other operators are still an mo.
+    #[test]
+    fn ellipsis_is_mi() {
+        assert_eq!(Expr::Operator("…".to_string()).to_mathml(), "<mi>&#x2026;</mi>");
+        assert_eq!(Expr::Operator("⋯".to_string()).to_mathml(), "<mi>&#x22EF;</mi>");
+        assert_eq!(Expr::Operator("+".to_string()).to_mathml(), "<mo>+</mo>");
     }
 }

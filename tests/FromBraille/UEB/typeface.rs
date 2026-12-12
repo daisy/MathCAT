@@ -1,4 +1,6 @@
 //! FromBraille: UEB typeform indicators (RUEB 9, GTM 1.5, 2.7 and 11.6) on letters and digits.
+//!
+//! input only: most of this braille is not in a MathML→braille test. The MathML is from the rules of the code.
 #![allow(non_snake_case)]
 
 use crate::common::*;

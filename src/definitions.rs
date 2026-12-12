@@ -146,6 +146,132 @@ pub fn read_definitions_file(use_speech_defs: bool) -> Result<Vec<PathBuf>> {
     }
 }
 
+/// Is `text` in the list (or a key in the map) `name` of the speech definitions? Not if there is no such list.
+fn in_speech_definitions(name: &str, text: &str) -> bool {
+    return SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        return definitions.get_hashset(name).is_some_and(|set| set.contains(text)) ||
+            definitions.get_hashmap(name).is_some_and(|map| map.contains_key(text));
+    });
+}
+
+/// True when `text` is a known unit name, SI-prefixed unit, or currency symbol in the speech definitions.
+pub(crate) fn is_known_unit(text: &str) -> bool {
+    if ["SIUnits", "UnitsWithoutPrefixes", "EnglishUnits", "CurrencySymbols"].iter().any(|name| in_speech_definitions(name, text)) {
+        return true;
+    }
+    if text.strip_prefix("da").is_some_and(|unit| in_speech_definitions("SIUnits", unit)) {
+        return true;
+    }
+    let mut chars = text.chars();
+    return chars.next().is_some_and(|prefix| in_speech_definitions("SIPrefixes", &prefix.to_string())) &&
+        in_speech_definitions("SIUnits", chars.as_str());
+}
+
+/// True for an abbreviation of a unit that can have a period, such as "ft.". The symbols for SI units never have one.
+#[cfg(feature = "from-braille-nemeth")]
+pub(crate) fn is_unit_with_period(text: &str) -> bool {
+    return in_speech_definitions("EnglishUnits", text) || in_speech_definitions("UnitsWithoutPrefixes", text);
+}
+
+/// True for the first word of a unit that has two, such as "sq" in "sq. ft."
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+fn is_first_word_of_unit(word: &str) -> bool {
+    return SPEECH_DEFINITIONS.with(|definitions| {
+        return definitions.borrow().get_hashmap("EnglishUnits").is_some_and(|units| {
+            return units.keys().filter_map(|unit| unit.split_once(' ')).any(|(first, _)| first.trim_end_matches('.') == word);
+        });
+    });
+}
+
+/// A unit with more than one letter, also with the s of a plural (`lbs`), or the first word of one (`sq`)
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+pub(crate) fn is_unit(word: &str) -> bool {
+    return word.len() > 1 && (is_known_unit(word) || is_first_word_of_unit(word)) ||
+        word.len() > 2 && word.strip_suffix('s').is_some_and(is_known_unit);
+}
+
+/// True for a name in `FunctionNames`. "Sin" is the same name as "sin"; definitions.yaml lists the lowercase form.
+pub(crate) fn is_function_name(word: &str) -> bool {
+    return in_speech_definitions("FunctionNames", word) ||
+        (word.bytes().any(|b| b.is_ascii_uppercase()) && in_speech_definitions("FunctionNames", &word.to_ascii_lowercase()));
+}
+
+/// True for a trig or log function. These are often written with no space or parentheses around them.
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+pub(crate) fn is_trig_function_name(word: &str) -> bool {
+    return in_speech_definitions("TrigFunctionNames", word);
+}
+
+/// True for an operator that usually has limits, such as ∫, ∑, or ⋃, or for several in a row (`∫∫`)
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+pub(crate) fn is_large_operator(text: &str) -> bool {
+    return !text.is_empty() && text.chars().all(|ch| in_speech_definitions("LargeOperators", ch.encode_utf8(&mut [0; 4])));
+}
+
+/// True for an arrow or harpoon
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+pub(crate) fn is_arrow(text: &str) -> bool {
+    return in_speech_definitions("Arrows", text);
+}
+
+/// Does `ch` count as a vowel when deciding if letters are a word?
+pub(crate) fn is_vowel(ch: char) -> bool {
+    return matches!(ch,
+        'a' | 'e' | 'i' | 'o' | 'u' | 'y' |
+        'à' | 'á' | 'â' | 'ã' | 'ä' | 'è' | 'é' | 'ê' | 'ë' | 'ì' | 'í' | 'î' | 'ï' |
+        'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ú' | 'Ù' | 'û' | 'ü' | 'ý' | 'ÿ' |
+        'ả' | 'ạ' | 'ă' | 'ằ' | 'ẳ' | 'ẵ' | 'ắ' | 'ặ' | 'ầ' | 'ẩ' | 'ẫ' | 'ấ' | 'ậ' | 'ẻ' | 'ẽ' | 'ẹ' | 'ề' | 'ể' | 'ễ' | 'ế' | 'ệ' |
+        'ỉ' | 'ĩ' | 'ị' | 'ỏ' | 'ọ' | 'ồ' | 'ổ' | 'ỗ' | 'ố' | 'ộ' | 'ơ' | 'ờ' | 'ở' | 'ỡ' | 'ớ' | 'ợ' |
+        'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ử' | 'ữ' | 'ứ' | 'ự' | 'ỳ' | 'ỷ' | 'ỹ' | 'ỵ'
+    );
+}
+
+/// True if a run of letters is more likely a word ("velocity") than variables next to each other ("abcd").
+/// It is a word if it is in `KnownWords`, or if it has at least four letters that aren't in alphabetical order, and a vowel.
+/// FIX: should add more heuristics to rule out words
+pub(crate) fn is_likely_word(text: &str) -> bool {
+    if in_speech_definitions("KnownWords", text) {
+        return true;
+    }
+    // FIX: this check needs to be internationalized for other alphabets
+    if text.len() < 4 || text.chars().count() < 3 || !text.chars().any(|ch| is_vowel(ch) || !ch.is_ascii_alphabetic()) {
+        return false;
+    }
+    return !is_in_alphabetical_order(text);
+}
+
+/// Letters in alphabetical order, such as "abc" or "axy", are more likely variables than a word.
+pub(crate) fn is_in_alphabetical_order(text: &str) -> bool {
+    return text.chars().zip(text.chars().skip(1)).all(|(left, right)| left < right);
+}
+
+/// Are the letters next to a function name variables, and not the rest of a word (`sinab` and `single`)? This is like
+/// `is_likely_word`, which canonicalization uses. A word also needs at least three more letters here.
+#[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+pub(crate) fn are_variables(letters: &str) -> bool { return letters.len() <= 2 || is_in_alphabetical_order(letters); }
+
+
+/// True for function-name abbreviations (`sin`, `arctan`), which are not contracted in UEB.
+/// A spelled-out name (`argument`, `sine`) is a `FunctionNames` entry whose longest
+/// function-name prefix leaves an English ending (`arg` + `ument`, `sin` + `e`).
+pub(crate) fn is_abbreviated_function_name(word: &str) -> bool {
+    if !is_function_name(word) {
+        return false;
+    }
+    let lower = word.to_ascii_lowercase();
+    let Some(prefix_end) = lower.char_indices().skip(1).map(|(i, _)| i).filter(|&i| is_function_name(&lower[..i])).last() else {
+        return true;
+    };
+    let rest = &lower[prefix_end..];
+    if is_function_name(rest) {
+        return true; // arc+tan, lim+inf: still an abbreviation
+    }
+    let has_vowel = rest.bytes().any(|b| matches!(b, b'a' | b'e' | b'i' | b'o' | b'u' | b'y'));
+    let spelled_out = has_vowel && (rest.len() >= 3 || rest == "e" || rest == "it");
+    return !spelled_out;
+}
+
 use crate::speech::*;
 fn read_one_definitions_file(use_speech_defs: bool, path: &Path) -> Result<Vec<PathBuf>> {
     // read in the file contents   

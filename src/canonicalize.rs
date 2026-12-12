@@ -120,7 +120,7 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 	let tag = as_str!(name(mathml));
 	if tag == "mi" || tag == "mtext" {
 		if looks_like_unit_leaf(mathml) &&
-		   is_known_unit_token_text(as_str!(as_text(mathml))) {
+		   crate::definitions::is_known_unit(as_str!(as_text(mathml))) {
 			mathml.set_attribute_value(LIKELY_UNIT_ATTR, "true");
 			return true;
 		}
@@ -137,37 +137,6 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 		}
 	}
 	return found;
-
-
-	/// True when `text` is a known unit name, SI-prefixed unit, or currency symbol in the speech definitions.
-	fn is_known_unit_token_text(text: &str) -> bool {
-		return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
-			let defs = definitions.borrow();
-			if defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(text)) ||
-			   defs.get_hashmap("UnitsWithoutPrefixes").is_some_and(|m| m.contains_key(text)) ||
-			   defs.get_hashmap("EnglishUnits").is_some_and(|m| m.contains_key(text)) ||
-			   defs.get_hashmap("CurrencySymbols").is_some_and(|m| m.contains_key(text)) {
-				return true;
-			}
-			if text.len() >= 3 &&
-			   text.starts_with("da") &&
-			   defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(&text[2..])) {
-				return true;
-			}
-			if text.chars().count() >= 2 {
-				let mut chars = text.chars();
-				let Some(prefix) = chars.next() else {
-					return false;
-				};
-				let rest: String = chars.collect();
-				if defs.get_hashmap("SIPrefixes").is_some_and(|m| m.contains_key(prefix.to_string().as_str())) &&
-				   defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(rest.as_str())) {
-					return true;
-				}
-			}
-			return false;
-		});
-	}
 
 	/// Parent, then grandparent. One more ancestor when a superscript is in that chain.
 	fn explicit_unit_in_paren_group(leaf: Element<'_>) -> bool {
@@ -779,13 +748,6 @@ impl<'op> OperatorPair<'op> {
 			_phantom: PhantomData,
 		};
 	}
-}
-
-/// Whether the operator dictionary lists `op` as a prefix, infix, and postfix operator. None if it is not in the dictionary.
-#[cfg(feature = "from-braille-nemeth")]
-pub(crate) fn operator_positions(op: &str) -> Option<(bool, bool, bool)> {
-	let versions = OperatorVersions::new(OPERATORS.get(op)?);
-	return Some((versions.prefix.is_some(), versions.infix.is_some(), versions.postfix.is_some()));
 }
 
 // OperatorVersions is a convenient data structure when looking to see whether the operator should be prefix, infix, or postfix.
@@ -2857,9 +2819,9 @@ impl CanonicalizeContext {
 				// numbers start with an mn or a decimal separator
 				if child_name == "mn" || child_name=="mtext"{
 					let leaf_child_text = as_text(child);
-					// if Roman numeral, don't merge (move on)
+					// if Roman numeral or an ellipsis, don't merge (move on)
 					// or if the 'mn' has ',', '.', or space, consider it correctly parsed and move on
-					if is_roman_number_match(as_str!(leaf_child_text)) ||
+					if is_roman_number_match(as_str!(leaf_child_text)) || is_ellipsis_text(as_str!(leaf_child_text)) ||
 						context.patterns.block_separator.is_match(as_str!(leaf_child_text)) ||
 						(leaf_child_text.len() > 1 && context.patterns.decimal_separator.is_match(as_str!(leaf_child_text))) {
 						i += 1;
@@ -2885,8 +2847,9 @@ impl CanonicalizeContext {
 							let leaf_text = as_text(sibling);
 							let is_block_separator = context.patterns.block_separator.is_match(as_str!(leaf_text));
 							let is_decimal_separator = context.patterns.decimal_separator.is_match(as_str!(leaf_text));
-							if is_roman_number_match(as_str!(leaf_text)) || is_block_separator || is_decimal_separator {
-								// consider this mn correctly parsed
+							if is_roman_number_match(as_str!(leaf_text)) || is_block_separator || is_decimal_separator ||
+							   is_ellipsis_text(as_str!(leaf_text)) {
+								// consider this mn correctly parsed (an ellipsis is never part of a number)
 								break;
 							}
 						} else if sibling_name=="mo" || sibling_name=="mtext" {
@@ -2934,11 +2897,13 @@ impl CanonicalizeContext {
 			if n_children == 0 {
 				return false;
 			}
+			// an ellipsis can be an mn, but it isn't part of a number
+			let is_number = |e: Element| name(e) == "mn" && !is_ellipsis_text(as_str!(as_text(e)));
 			let mut previous_child = as_element(children[0]);
 			for i in 1..n_children {
 				let child = as_element(children[i]);
 				if name(child) == "mo" && as_text(child) == "," && i+1 < n_children &&
-				   (name(previous_child) != "mn" || name(as_element(children[i+1])) != "mn") {
+				   (!is_number(previous_child) || !is_number(as_element(children[i+1]))) {
 					return true;
 				}
 				previous_child = child;
@@ -3016,16 +2981,6 @@ impl CanonicalizeContext {
 			// It would also be really expensive since we would need a dictionary for each language.
 			// We shouldn't need to worry about trig names like "cos", but people sometimes forget to use "\cos"
 			// Hence, we check against the "FunctionNames" that get read on startup.
-			fn is_vowel(ch: char) -> bool {
-				matches!(ch,
-					'a' | 'e' | 'i' | 'o' | 'u' | 'y' |
-					'à' | 'á' | 'â' | 'ã' | 'ä' | 'è' | 'é' | 'ê' | 'ë' | 'ì' | 'í' | 'î' | 'ï' |
-					'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ú' | 'Ù' | 'û' | 'ü' | 'ý' | 'ÿ' |
-					'ả' | 'ạ' | 'ă' | 'ằ' | 'ẳ' | 'ẵ' | 'ắ' | 'ặ' | 'ầ' | 'ẩ' | 'ẫ' | 'ấ' | 'ậ' | 'ẻ' | 'ẽ' | 'ẹ' | 'ề' | 'ể' | 'ễ' | 'ế' | 'ệ' |
-					'ỉ' | 'ĩ' | 'ị' | 'ỏ' | 'ọ' | 'ồ' | 'ổ' | 'ỗ' | 'ố' | 'ộ' | 'ơ' | 'ờ' | 'ở' | 'ỡ' | 'ớ' | 'ợ' |
-					'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ử' | 'ữ' | 'ứ' | 'ự' | 'ỳ' | 'ỷ' | 'ỹ' | 'ỵ'
-				)
-			}
 			let parent = get_parent(mi);	// not canonicalized into mrows, so parent could be "math"
 			let parent_name = name(parent);
 			// don't merge if more than one char, or if not in an mrow (or implied on since we haven't normalized yet)
@@ -3093,44 +3048,15 @@ impl CanonicalizeContext {
 				if function_names.contains(&text) {
 					return Some(merge_from_text(mi, &text, &following_mi_siblings));
 				}
-				// unlike "FunctionNames", "KnownWords" might not exist
-				if let Some(word_map) = definitions.get_hashset("KnownWords")
-					&& word_map.contains(&text) {
-						return Some(merge_from_text(mi, &text, &following_mi_siblings));
-					}
 				return None;
 			}) {
 				return answer;
 			}
 
-			// don't be too aggressive combining mi's when they are short
-			if text.chars().count() < 3 {
-				return None;
-			}
-			// If it is a word, it needs a vowel and it must be a letter
-			// FIX: this check needs to be internationalized to include accented vowels, other alphabets
-			if !text.chars().any(|ch| is_vowel(ch) || !ch.is_ascii_alphabetic()) {
-				return None;
-			}
-		
-			// now for some heuristics to rule out a sequence of variables
-			// rule out sequences like 'abc' and also 'axy' that are in alphabetical order
-			let mut chars = text.chars();
-			let mut left = chars.next().unwrap();		// at least 3 chars
-			let mut is_in_alphabetical_order = true;
-			for ch in chars {
-				if (left as u32) >= (ch as u32) {
-					is_in_alphabetical_order = false;
-					break;									// can't be 'abc', 'axy', etc
-				}
-				left = ch;
-			}
-			if is_in_alphabetical_order || text.len() < 4 {
-				// If it is in alphabetical order, it's not likely a word
+			if !crate::definitions::is_likely_word(&text) {
 				return None;
 			}
 
-			// FIX: should add more heuristics to rule out words
 			return merge_from_text(mi, &text, &following_mi_siblings);
 
 			fn merge_from_text<'a>(mi: Element<'a>, text: &str, following_siblings: &[Element<'a>]) -> Option<Element<'a>> {
@@ -3474,7 +3400,71 @@ impl CanonicalizeContext {
 				}
 				i += 1;
 			}
+			set_ellipsis_element_names(mrow);
 			return mrow;
+		}
+
+		/// An ellipsis takes the place of numbers or of identifiers, and it should be an mn or an mi to match.
+		/// The nearest item to the left of it that isn't an operator decides, or if there is none, the nearest to the right.
+		/// This runs before the children are cleaned. Rows without an ellipsis are only looked through once.
+		fn set_ellipsis_element_names(mrow: Element) {
+			let elements: Vec<Element> = mrow.children().iter().filter_map(|child| child.element()).collect();
+			for (i, &child) in elements.iter().enumerate() {
+				if !is_ellipsis(child) {
+					continue;
+				}
+				// the left neighbor is looked at from its right end, and the right neighbor from its left end
+				let left = elements[..i].iter().rev().find(|&&e| !is_skipped(e)).map(|&e| (e, false));
+				let neighbor = left.or_else(|| elements[i+1..].iter().find(|&&e| !is_skipped(e)).map(|&e| (e, true)));
+				if let Some((neighbor, from_start)) = neighbor &&
+				   let Some(new_name) = kind_of(neighbor, from_start) {
+					set_mathml_name(child, new_name);
+					if as_text(child) == "..." {
+						child.set_text("…");		// otherwise "..." in an mn could be taken as decimal points
+					}
+				}
+			}
+
+			/// Is `e` an ellipsis? It may still be an mo, which cleaning the leaf changes to an mi.
+			fn is_ellipsis(e: Element) -> bool {
+				return matches!(as_str!(name(e)), "mo" | "mi" | "mn") && is_ellipsis_text(as_str!(as_text(e)));
+			}
+
+			/// Operators, invisible characters, spaces, and other ellipses don't say what the ellipsis stands for
+			fn is_skipped(e: Element) -> bool {
+				return matches!(as_str!(name(e)), "mo" | "mspace" | "none") || is_ellipsis(e);
+			}
+
+			/// "mn" or "mi" if `e` is a number or an identifier, or one with scripts on it. None if it is something else.
+			/// In an mrow, the item nearest the ellipsis decides: the first one if `from_start`, and otherwise the last one.
+			/// A fraction is a number if its numerator and denominator are both numbers (3/4).
+			fn kind_of(e: Element, from_start: bool) -> Option<&'static str> {
+				let children: Vec<Element> = e.children().iter().filter_map(|child| child.element()).collect();
+				return match as_str!(name(e)) {
+					"mn" => Some("mn"),
+					"mi" => Some("mi"),
+					"msub" | "msup" | "msubsup" | "mmultiscripts" | "munder" | "mover" | "munderover" =>
+						children.first().and_then(|&base| kind_of(base, from_start)),
+					"mrow" => {
+						let nearest = if from_start {children.iter().find(|&&child| !is_skipped(child))}
+									  else {children.iter().rev().find(|&&child| !is_skipped(child))};
+						nearest.and_then(|&child| kind_of(child, from_start))
+					},
+					"mfrac" if children.len() == 2 => {
+						match (kind_of(children[0], from_start), kind_of(children[1], from_start)) {
+							(Some("mn"), Some("mn")) => Some("mn"),
+							(Some("mi"), _) | (_, Some("mi")) => Some("mi"),
+							_ => None,
+						}
+					},
+					_ => None,
+				};
+			}
+		}
+
+		/// Is `text` an ellipsis (also written as three periods)?
+		fn is_ellipsis_text(text: &str) -> bool {
+			return matches!(text, "…" | "⋯" | "...");
 		}
 
 		fn merge_primes(mrow: Element) -> Element {
@@ -4373,6 +4363,14 @@ impl CanonicalizeContext {
 	
 		let found_op_info = found_op_info.unwrap();
 		let matching_op_info = find_operator_info(found_op_info, op_type, form.is_some());
+		// "!" can be prefix or postfix, but not infix. It is a factorial after an operand, even if there is an operand after it: r!(n-r)!
+		let is_after_operand = previous_node.is_some() && previous_operator.is_none_or(OperatorInfo::is_postfix);
+		if form.is_none() && is_after_operand && !matching_op_info.is_operator_type(op_type) {
+			let postfix = find_operator_info(found_op_info, OperatorTypes::POSTFIX, true);
+			if !ptr_eq(postfix, &ILLEGAL_OPERATOR_INFO) {
+				return postfix;
+			}
+		}
 		if ptr_eq(matching_op_info, &ILLEGAL_OPERATOR_INFO) {
 			return op_not_in_operator_dictionary(op_type);
 		} else {
@@ -9447,7 +9445,7 @@ mod canonicalize_tests {
 		  <mo>,</mo>
 		  <mn>456</mn>
 		  <mo>,</mo>
-		  <mi>…</mi>
+		  <mn>…</mn>
 		</mrow>
 	   </math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
@@ -9477,7 +9475,7 @@ mod canonicalize_tests {
 					<mn>3</mn>
 				</mrow>
 				<mo>,</mo>
-				<mi>…</mi>
+				<mn>…</mn>
 			</mrow></math>";
     	are_strs_canonically_equal_with_locale(test_str, target_str, &[], " .", ",")
 	}
@@ -9489,10 +9487,40 @@ mod canonicalize_tests {
 				<mn>5</mn><mo>,</mo><mo>.</mo><mo>.</mo><mo>,</mo><mn>8</mn>
 			</math>";
         let target_str = "<math><mrow data-changed='added'>
-			<mn>5</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>8</mn><mo>,</mo>
-			<mn>9</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>11</mn><mo>,</mo>
+			<mn>5</mn><mo>,</mo><mn>…</mn><mo>,</mo><mn>8</mn><mo>,</mo>
+			<mn>9</mn><mo>,</mo><mn>…</mn><mo>,</mo><mn>11</mn><mo>,</mo>
 			<mn>5</mn><mo>,</mo><mrow data-changed='added'><mo>.</mo><mo>.</mo></mrow>
 			<mo>,</mo><mn>8</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn ellipsis_takes_its_kind_from_the_left() -> Result<()> {
+        // The ellipsis stands for identifiers like the item to its left (x₁), so it is an mi, though a number is to its right
+        let test_str = "<math><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mo>…</mo><mo>,</mo><mn>10</mn></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mn>10</mn>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn ellipsis_after_a_fraction_of_numbers() -> Result<()> {
+        // A fraction whose numerator and denominator are numbers counts as a number, so the ellipsis is an mn
+        let test_str = "<math><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>,</mo><mfrac><mn>3</mn><mn>4</mn></mfrac><mo>,</mo><mo>…</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mfrac><mn>1</mn><mn>2</mn></mfrac><mo>,</mo><mfrac><mn>3</mn><mn>4</mn></mfrac><mo>,</mo><mn>…</mn>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn ellipsis_after_an_mrow_uses_its_last_item() -> Result<()> {
+        // The left neighbor is an mrow, and its last item (x, not 2) is the one next to the ellipsis
+        let test_str = "<math><mrow><mn>2</mn><mo>+</mo><mi>x</mi></mrow><mo>,</mo><mo>…</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mrow><mn>2</mn><mo>+</mo><mi>x</mi></mrow><mo>,</mo><mi>…</mi>
+			</mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
@@ -9500,7 +9528,7 @@ mod canonicalize_tests {
     fn ellipsis_in_one_mo() -> Result<()> {
         let test_str = "<math><mn>3</mn><mo>+</mo><mo>...</mo><mo>=</mo><mn>5</mn></math>";
         let target_str = "<math><mrow data-changed='added'>
-			<mrow data-changed='added'><mn>3</mn><mo>+</mo><mi>…</mi></mrow>
+			<mrow data-changed='added'><mn>3</mn><mo>+</mo><mn>…</mn></mrow>
 			<mo>=</mo><mn>5</mn></mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
@@ -9554,7 +9582,7 @@ mod canonicalize_tests {
 				<mn>0</mn>
 			</mrow></math>";
         let target_str = "<math> <mrow>
-			<mi>…</mi>
+			<mn>…</mn>
 			<mo>,</mo>
 			<mrow data-changed='added'><mo>-</mo><mn>2</mn></mrow>
 			<mo>,</mo>

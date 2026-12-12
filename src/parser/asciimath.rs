@@ -1,681 +1,398 @@
 //! ASCIIMath → MathML parser.
 //!
-//! Follows the grammar published at <https://asciimath.org/> (the same
-//! recursive descent as ASCIIMathML.js). Incomplete input is kept: a missing
-//! argument or closer becomes [`Expr::Missing`] or an unclosed fence instead of
-//! failing the parse. Symbol lookup is longest-match, including LaTeX command
-//! names from the unicode tables (`\partial`, `\partialmeetcontraction`, …).
+//! # How it works
+//!
+//! It follows the grammar published at <https://asciimath.org/> (the one ASCIIMathML.js reads):
+//!
+//! ```text
+//! v ::= [A-Za-z] | Greek letters | numbers | other constant symbols
+//! u ::= sqrt | text | bb | other unary symbols for font commands
+//! b ::= frac | root | stackrel | other binary symbols
+//! l ::= ( | [ | { | (: | {: | other left brackets
+//! r ::= ) | ] | } | :) | :} | other right brackets
+//! S ::= v | lEr | uS | bSS                  simple expression
+//! I ::= S_S | S^S | S_S^S | S               intermediate expression
+//! E ::= IE | I/I                            expression
+//! ```
+//!
+//! That grammar is written as a PEG (parsing expression grammar), built by the `peg` crate. A PEG has no ambiguity:
+//! each rule lists its choices, they are tried in order, and the first one that matches is used. A later choice is
+//! tried only if the earlier ones fail, so the order of the choices is part of the meaning.
+//!
+//! # The rules, from the top down
+//!
+//! - `math` is an `expression`: `chunk`s up to the right bracket of the group or the end (E).
+//! - A `chunk` is an `item` and, if `/` follows, its denominator (`I/I`), or a `/` with nothing before it.
+//! - An `item` is a `simple` expression with its scripts, the argument of a function with scripts (`sin^2 x`), and
+//!   primes (I).
+//! - A `simple` expression (S) is tried in this order: a number, a character that isn't a symbol, a definition such
+//!   as `dx`, a bar before a closer, a minus after an infix sign, a constant, prescripts, a stray infix sign, brackets,
+//!   a stray right bracket, bars, text, a unary symbol and its argument, or a binary symbol and its two arguments.
+//!
+//! There is no separate lexer. [`Symbols::at`] finds the longest symbol at a place, including LaTeX command names from
+//! the unicode tables (`\partial`, `\partialmeetcontraction`, …), and the rules look at its [`Kind`]. It remembers what
+//! it found at each position, because several choices ask for the symbol at the same place.
+//! [`Ctx`] says whether a right bracket or a bar closes the group that a rule is in.
+//!
+//! # What is hard
+//!
+//! - **Definitions.** A name such as `dx` stands for other ASCIIMath text. `definition_at` reads that text with the input
+//!   after it, as a nested parse, so the item it starts can go on past it. The nested parse takes its steps from the
+//!   same step limit.
+//! - **Minus after an infix sign.** A `-` right after `^`, `_`, or `/` belongs to the item after it (`x^-1`, `a/-b`).
+//!   The rules pass this down as `after_infix`.
+//! - **Bars.** `|` opens or closes, depending on what is before and after it.
+//! - **Functions with scripts.** `sin^2 x` takes `x` as its argument; `wants_argument` decides whether the next item is it.
+//!
+//! # Steps outside the grammar
+//!
+//! - The decimal mark comes from the preferences (a comma for some languages) and is part of [`Symbols`].
+//! - Incomplete input is kept: a missing argument or closer becomes [`Expr::Missing`] or an unclosed fence instead of
+//!   failing the parse. So, unlike the braille parsers, the input is read only once.
+//! - The input is a [`Limited`]. It stops a parse that takes too many steps, and the input then comes back as text.
+//!
+//! See `architecture.md`.
 
 #![allow(clippy::needless_return)]
 
+use super::limit::Limited;
 use super::Expr;
+use super::expr::{bx, check};
+use super::symbols;
 use crate::parser::asciimath_symbols::{self, Kind, Sym};
 use crate::errors::Result;
 use crate::prefs::PreferenceManager;
+use peg::RuleResult;
+use std::cell::RefCell;
+use std::rc::Rc;
 
-struct Parsed {
+/// An item and what the rules after it need to know about it
+pub(crate) struct Parsed {
     expr: Expr,
     /// Base was `sum` / `lim` / `ubrace` / … so scripts are under/over.
     underover: bool,
+    /// The item is a function name, such as `sin` or `f`.
     func: bool,
     /// Character length of the function name (`f` is 1).
     func_chars: usize,
 }
 
-struct Parser {
-    input: String,
-    pos: usize,
-    nesting: i32,
-    /// Inside `|…|`, a second `|` ends the group.
-    stop_leftright: bool,
-    prev_kind: Kind,
-    def_depth: u8,
-    /// ASCII byte of the decimal separator (`.` or `,`).
-    decimal: u8,
+/// Where a rule is
+#[derive(Clone, Copy)]
+pub(crate) struct Ctx {
+    /// In a group, where a right bracket closes the group. At the top, a right bracket is an operator.
+    nested: bool,
+    /// Inside `|…|`, where a second `|` closes the group.
+    stop_bar: bool,
 }
 
-impl Parser {
-    fn new(input: &str) -> Self {
-        let decimal = decimal_sep();
-        Self {
-            input: input.to_string(),
-            pos: 0,
-            nesting: 0,
-            stop_leftright: false,
-            prev_kind: Kind::Const,
-            def_depth: 0,
-            decimal,
-        }
-    }
+/// Not in a group
+const TOP: Ctx = Ctx { nested: false, stop_bar: false };
+/// In brackets
+const BRACKETS: Ctx = Ctx { nested: true, stop_bar: false };
+/// Between bars
+const BARS: Ctx = Ctx { nested: true, stop_bar: true };
 
-    fn rest(&self) -> &str {
-        &self.input[self.pos..]
-    }
 
-    fn advance(&mut self, n: usize) {
-        self.pos += n;
+/// The longest symbol at the start of `rest`, and its length. A backslash before a name of more than one character is
+/// optional, and the longer of the two matches wins, so `\cancel` beats a shorter LaTeX command `\c`.
+fn lookup(rest: &str) -> Option<(Sym, usize)> {
+    if rest.is_empty() {
+        return None;
     }
-
-    fn skip_ws(&mut self) {
-        let n = self
-            .rest()
-            .chars()
-            .take_while(|c| c.is_whitespace())
-            .map(|c| c.len_utf8())
-            .sum();
-        self.advance(n);
-    }
-
-    fn lookup(&self) -> Option<(Sym, usize)> {
-        let rest = self.rest();
-        if rest.is_empty() {
+    let direct = asciimath_symbols::match_prefix(rest);
+    let indirect = rest.strip_prefix('\\').and_then(|stripped| {
+        if !stripped.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
             return None;
         }
-        let direct = asciimath_symbols::match_prefix(rest);
-        // `\cancel` must beat a shorter LaTeX command `\c`. Compare the direct
-        // hit with the longest name after an optional backslash.
-        let indirect = rest.strip_prefix('\\').and_then(|stripped| {
-            if !stripped.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
-                return None;
-            }
-            let (sym, n) = asciimath_symbols::match_prefix(stripped)?;
-            if sym.name.chars().count() > 1 {
-                Some((sym, 1 + n))
-            } else {
-                None
-            }
-        });
-        match (direct, indirect) {
-            (Some((sym, n)), Some((sym2, n2))) => {
-                if n2 > n {
-                    Some((sym2, n2))
-                } else {
-                    Some((sym, n))
-                }
-            }
-            (Some(hit), None) | (None, Some(hit)) => Some(hit),
-            (None, None) => None,
-        }
+        let (sym, n) = asciimath_symbols::match_prefix(stripped)?;
+        return if sym.name.chars().count() > 1 { Some((sym, 1 + n)) } else { None };
+    });
+    return match (direct, indirect) {
+        (Some((sym, n)), Some((sym2, n2))) => if n2 > n { Some((sym2, n2)) } else { Some((sym, n)) },
+        (Some(hit), None) | (None, Some(hit)) => Some(hit),
+        (None, None) => None,
+    };
+}
+
+/// A symbol that was found and its length, or `None` if no symbol starts at that place
+type Found = Option<(Rc<Sym>, usize)>;
+
+/// The symbols in the input, each looked up only once, because the rules ask for the symbol at a place many times.
+/// It also has the decimal mark, so that the grammar has only one argument.
+pub(crate) struct Symbols {
+    /// For each place that has been looked up: the symbol there and its length, if there is one
+    found: RefCell<Vec<Option<Found>>>,
+    /// The decimal mark, `.` or `,`
+    decimal: char,
+}
+
+impl Symbols {
+    /// Nothing looked up yet in an input of this length
+    fn new(len: usize, decimal: char) -> Symbols {
+        return Symbols { found: RefCell::new(vec![None; len + 1]), decimal };
     }
 
-    fn at_closer(&self) -> Option<(Sym, usize)> {
-        if self.nesting <= 0 {
-            return None;
-        }
-        let (sym, n) = self.lookup()?;
-        if sym.kind == Kind::Right || (self.stop_leftright && sym.kind == Kind::LeftRight) {
-            Some((sym, n))
-        } else {
-            None
-        }
-    }
-
-    /// Digits with an optional decimal mark. A comma that is the decimal
-    /// separator is not consumed when a space follows it (list separator).
-    fn number_len(&self) -> Option<usize> {
-        let bytes = self.rest().as_bytes();
-        if bytes.first().is_none_or(|b| !b.is_ascii_digit()) {
-            return None;
-        }
-        let mut i = 0usize;
-        while i < bytes.len() && bytes[i].is_ascii_digit() {
-            i += 1;
-        }
-        if i < bytes.len() && bytes[i] == self.decimal {
-            let next = bytes.get(i + 1).copied();
-            let list_space = self.decimal == b',' && next == Some(b' ');
-            if !list_space && next.is_some_and(|c| c.is_ascii_digit()) {
-                i += 1;
-                while i < bytes.len() && bytes[i].is_ascii_digit() {
-                    i += 1;
-                }
-            }
-        }
-        Some(i)
-    }
-
-    fn take_primes(&mut self) -> Option<String> {
-        self.skip_ws();
-        if !self.rest().starts_with('\'') || self.lookup().is_some() {
-            return None;
-        }
-        let mut s = String::new();
-        while self.rest().starts_with('\'') && self.lookup().is_none() {
-            s.push('\'');
-            self.advance(1);
-        }
-        if s.is_empty() { None } else { Some(s) }
-    }
-
-    fn expand_def(&mut self, sym: &Sym, n: usize) {
-        let tail = self.input[self.pos + n..].to_string();
-        let mut repl = sym.output.clone();
-        repl.push_str(&tail);
-        self.input.replace_range(self.pos.., &repl);
-    }
-
-    fn parse_expr(&mut self, stop_leftright: bool) -> (Vec<Expr>, Option<(Sym, usize)>) {
-        let saved = self.stop_leftright;
-        self.stop_leftright = stop_leftright;
-        let mut items = Vec::new();
-        let closer = loop {
-            self.skip_ws();
-            if self.rest().is_empty() {
-                break None;
-            }
-            if let Some(closer) = self.at_closer() {
-                break Some(closer);
-            }
-            let pos = self.pos;
-            let Some(parsed) = self.parse_i() else {
-                break None;
-            };
-            if self.pos == pos {
-                // Never spin on a token we failed to consume.
-                if let Some(ch) = self.rest().chars().next() {
-                    self.advance(ch.len_utf8());
-                    items.push(fallback_char(ch));
-                }
-                continue;
-            }
-            self.skip_ws();
-            if let Some((sym, n)) = self.lookup() &&
-                sym.kind == Kind::Infix &&
-                sym.name == "/"
-            {
-                self.advance(n);
-                self.prev_kind = Kind::Infix;
-                let den = self
-                    .parse_i()
-                    .map(|p| unwrap_fence(p.expr))
-                    .unwrap_or(Expr::Missing);
-                items.push(Expr::Frac(
-                    Box::new(unwrap_fence(parsed.expr)),
-                    Box::new(den),
-                ));
-            } else {
-                items.push(parsed.expr);
-            }
+    /// The symbol at `pos`, for the rule `symbol`
+    fn at(&self, input: &str, pos: usize) -> RuleResult<Rc<Sym>> {
+        let found = self.found.borrow_mut()[pos].get_or_insert_with(|| lookup(&input[pos..]).map(|(sym, n)| (Rc::new(sym), n))).clone();
+        return match found {
+            Some((sym, n)) => RuleResult::Matched(pos + n, sym),
+            None => RuleResult::Failed,
         };
-        self.stop_leftright = saved;
-        (items, closer)
-    }
-
-    fn parse_i(&mut self) -> Option<Parsed> {
-        self.skip_ws();
-        if self.at_closer().is_some() || self.rest().is_empty() {
-            return None;
-        }
-        let mut parsed = self.parse_s()?;
-        self.skip_ws();
-        if let Some((sym, n)) = self.lookup() &&
-            sym.kind == Kind::Infix &&
-            sym.name != "/"
-        {
-            self.advance(n);
-            self.prev_kind = Kind::Infix;
-            let script = self
-                .parse_s()
-                .map(|p| unwrap_fence(p.expr))
-                .unwrap_or(Expr::Missing);
-            let (sub, sup) = if sym.name == "_" {
-                self.skip_ws();
-                if let Some((sup_sym, n2)) = self.lookup() &&
-                    sup_sym.kind == Kind::Infix &&
-                    sup_sym.name == "^"
-                {
-                    self.advance(n2);
-                    self.prev_kind = Kind::Infix;
-                    let sup = self
-                        .parse_s()
-                        .map(|p| unwrap_fence(p.expr))
-                        .unwrap_or(Expr::Missing);
-                    (Some(script), Some(sup))
-                } else {
-                    (Some(script), None)
-                }
-            } else {
-                (None, Some(script))
-            };
-            let base = parsed.expr;
-            parsed.expr = script_expr(base, sub, sup, parsed.underover);
-            self.skip_ws();
-            if parsed.func &&
-                self.func_wants_argument(parsed.func_chars) &&
-                let Some(arg) = self.parse_i()
-            {
-                parsed.expr = Expr::row(vec![parsed.expr, arg.expr]);
-            }
-        }
-        if let Some(primes) = self.take_primes() {
-            parsed.expr = Expr::Sup(Box::new(parsed.expr), Box::new(Expr::Operator(primes)));
-        }
-        Some(parsed)
-    }
-
-    /// After a scripted function (`sin^2 x`), the argument follows unless the
-    /// next token is another script, a closer, or (for `f`/`g`) a non-paren.
-    fn func_wants_argument(&self, func_chars: usize) -> bool {
-        if self.rest().is_empty() || self.at_closer().is_some() {
-            return false;
-        }
-        if let Some((sym, _)) = self.lookup() {
-            if sym.kind == Kind::Infix || sym.kind == Kind::Right {
-                return false;
-            }
-            if func_chars == 1 && sym.kind != Kind::Left {
-                return false;
-            }
-            return true;
-        }
-        // Plain letter or number. Single-letter `f`/`g` only take `(…)`.
-        return func_chars != 1;
-    }
-
-    fn parse_s(&mut self) -> Option<Parsed> {
-        self.skip_ws();
-        if self.rest().is_empty() || self.at_closer().is_some() {
-            return None;
-        }
-        if let Some(n) = self.number_len() {
-            // A symbol that starts with a digit would already have matched;
-            // numbers are what is left.
-            if self.lookup().is_none() {
-                let text = self.rest()[..n].to_string();
-                self.advance(n);
-                self.prev_kind = Kind::Const;
-                return Some(leaf(Expr::Number(text)));
-            }
-        }
-        let Some((sym, n)) = self.lookup() else {
-            let ch = self.rest().chars().next()?;
-            self.advance(ch.len_utf8());
-            self.prev_kind = Kind::Const;
-            return Some(leaf(fallback_char(ch)));
-        };
-
-        if sym.kind == Kind::Definition {
-            if self.def_depth > 12 {
-                self.advance(n);
-                return Some(leaf(Expr::Identifier(sym.name.clone())));
-            }
-            self.expand_def(&sym, n);
-            self.def_depth += 1;
-            let parsed = self.parse_s();
-            self.def_depth -= 1;
-            return parsed;
-        }
-
-        // `|` immediately before a comma or closer is a bar, not an absolute value.
-        if sym.kind == Kind::LeftRight && bar_is_separator(self.rest(), n) {
-            self.advance(n);
-            self.prev_kind = Kind::Const;
-            return Some(leaf(Expr::Operator(sym.output.clone())));
-        }
-
-        match sym.kind {
-            Kind::Const | Kind::UnderOver | Kind::Space => {
-                // `/-b` keeps the minus with what follows an infix operator.
-                let gobble_minus = sym.name == "-" && self.prev_kind == Kind::Infix;
-                self.advance(n);
-                if gobble_minus {
-                    self.prev_kind = Kind::Const;
-                    let minus = Expr::Operator(sym.output.clone());
-                    self.skip_ws();
-                    let expr = if self.rest().is_empty() || self.at_closer().is_some() {
-                        minus
-                    } else {
-                        match self.parse_s() {
-                            Some(arg) => Expr::row(vec![minus, arg.expr]),
-                            None => minus,
-                        }
-                    };
-                    return Some(leaf(expr));
-                }
-                self.prev_kind = sym.kind;
-                let mut parsed = leaf(emit_const(&sym));
-                parsed.underover = sym.kind == Kind::UnderOver;
-                Some(parsed)
-            }
-            Kind::Infix if sym.name == "_" || sym.name == "^" => self.parse_prescript(&sym, n),
-            Kind::Infix => {
-                // Leading `/` (not a fraction) or a stray infix token.
-                self.advance(n);
-                self.prev_kind = Kind::Infix;
-                Some(leaf(Expr::Operator(sym.output.clone())))
-            }
-            Kind::Left => self.parse_left(&sym, n),
-            Kind::Right => {
-                // Extra closer at the top level: keep it as an operator.
-                self.advance(n);
-                self.prev_kind = Kind::Right;
-                Some(leaf(Expr::Operator(sym.output)))
-            }
-            Kind::LeftRight => self.parse_abs(&sym, n),
-            Kind::Text => self.parse_text(&sym, n),
-            Kind::Unary | Kind::UnaryUnderOver => self.parse_unary(&sym, n),
-            Kind::Binary => self.parse_binary(&sym, n),
-            Kind::Definition => None,
-        }
-    }
-
-    fn parse_prescript(&mut self, sym: &Sym, n: usize) -> Option<Parsed> {
-        self.advance(n);
-        self.prev_kind = Kind::Infix;
-        let first = self
-            .parse_s()
-            .map(|p| unwrap_fence(p.expr))
-            .unwrap_or(Expr::Missing);
-        let (sub, sup) = if sym.name == "_" {
-            self.skip_ws();
-            if let Some((s2, n2)) = self.lookup() &&
-                s2.kind == Kind::Infix &&
-                s2.name == "^"
-            {
-                self.advance(n2);
-                let sup = self
-                    .parse_s()
-                    .map(|p| unwrap_fence(p.expr))
-                    .unwrap_or(Expr::Missing);
-                (Some(first), Some(sup))
-            } else {
-                (Some(first), None)
-            }
-        } else {
-            (None, Some(first))
-        };
-        self.skip_ws();
-        let base = if self.at_closer().is_some() || self.rest().is_empty() {
-            Expr::Row(vec![])
-        } else {
-            self.parse_s().map(|p| p.expr).unwrap_or(Expr::Row(vec![]))
-        };
-        Some(leaf(Expr::Prescripts {
-            base: Box::new(base),
-            sub: sub.map(Box::new),
-            sup: sup.map(Box::new),
-        }))
-    }
-
-    fn parse_left(&mut self, sym: &Sym, n: usize) -> Option<Parsed> {
-        self.advance(n);
-        self.prev_kind = Kind::Left;
-        self.nesting += 1;
-        let (items, closer) = self.parse_expr(false);
-        self.nesting -= 1;
-        let close = if let Some((cl, cn)) = closer {
-            self.advance(cn);
-            self.prev_kind = Kind::Right;
-            Some(cl)
-        } else {
-            None
-        };
-        let expr = if let Some(rows) = detect_matrix(&items) {
-            Expr::Table {
-                open: if sym.invisible {
-                    None
-                } else {
-                    Some(sym.output.clone())
-                },
-                close: close.as_ref().and_then(|c| {
-                    if sym.invisible {
-                        None
-                    } else {
-                        Some(c.output.clone())
-                    }
-                }),
-                rows,
-                intent: None,
-            }
-        } else {
-            let body = Expr::row(items);
-            if sym.invisible {
-                // `{:` `:}` groups without drawing fences. Keep a real `<mrow>`
-                // even around one child, so `{:a/b:}^2` is (a/b)^2, not a/(b^2).
-                invisible_mrow(body)
-            } else {
-                Expr::Fenced {
-                    open: sym.output.clone(),
-                    close: close.map(|c| c.output),
-                    body: Box::new(body),
-                }
-            }
-        };
-        Some(leaf(expr))
-    }
-
-    fn parse_abs(&mut self, sym: &Sym, n: usize) -> Option<Parsed> {
-        self.advance(n);
-        self.prev_kind = Kind::LeftRight;
-        self.nesting += 1;
-        let (items, closer) = self.parse_expr(true);
-        self.nesting -= 1;
-        let closed = if let Some((cl, cn)) = closer {
-            if cl.kind == Kind::LeftRight {
-                self.advance(cn);
-                self.prev_kind = Kind::LeftRight;
-                true
-            } else {
-                // The `)` / `]` belongs to an outer group.
-                false
-            }
-        } else {
-            false
-        };
-        let body = Expr::row(items);
-        let expr = if closed {
-            Expr::Fenced {
-                open: sym.output.clone(),
-                close: Some(sym.output.clone()),
-                body: Box::new(body),
-            }
-        } else if body.is_empty_row() {
-            // A bar with nothing after it is a mid (∣), not an empty abs.
-            Expr::Operator("∣".into())
-        } else {
-            Expr::Fenced {
-                open: sym.output.clone(),
-                close: None,
-                body: Box::new(body),
-            }
-        };
-        Some(leaf(expr))
-    }
-
-    fn parse_text(&mut self, sym: &Sym, n: usize) -> Option<Parsed> {
-        if sym.name == "\"" {
-            let rest = self.rest();
-            let body = &rest[1.min(rest.len())..];
-            let (content, consumed) = if let Some(i) = body.find('"') {
-                (body[..i].to_string(), 1 + i + 1)
-            } else {
-                // Unclosed quote: take the rest.
-                (body.to_string(), rest.len())
-            };
-            self.advance(consumed);
-            self.prev_kind = Kind::Text;
-            return Some(leaf(text_with_edge_spaces(&content)));
-        }
-        self.advance(n);
-        self.prev_kind = Kind::Text;
-        self.skip_ws();
-        let rest = self.rest();
-        let Some(open) = rest.chars().next() else {
-            return Some(leaf(Expr::Missing));
-        };
-        let close = match open {
-            '{' => '}',
-            '(' => ')',
-            '[' => ']',
-            _ => {
-                return Some(leaf(Expr::Missing));
-            }
-        };
-        let body = &rest[open.len_utf8()..];
-        let (content, consumed) = if let Some(i) = body.find(close) {
-            (body[..i].to_string(), open.len_utf8() + i + close.len_utf8())
-        } else {
-            (body.to_string(), rest.len())
-        };
-        self.advance(consumed);
-        Some(leaf(text_with_edge_spaces(&content)))
-    }
-
-    fn parse_unary(&mut self, sym: &Sym, n: usize) -> Option<Parsed> {
-        self.advance(n);
-        self.prev_kind = Kind::Unary;
-        let func_chars = sym.name.chars().count();
-
-        if sym.func {
-            self.skip_ws();
-            let next = self.rest().chars().next();
-            let bare = next.is_none() ||
-                self.at_closer().is_some() ||
-                matches!(next, Some('^' | '_' | '/' | '|' | ',')) ||
-                (func_chars == 1 && next != Some('('));
-            if bare {
-                return Some(Parsed {
-                    expr: emit_const(sym),
-                    underover: false,
-                    func: true,
-                    func_chars,
-                });
-            }
-            let expr = match self.parse_s() {
-                Some(arg) => Expr::row(vec![emit_const(sym), arg.expr]),
-                None => emit_const(sym),
-            };
-            return Some(Parsed {
-                expr,
-                underover: false,
-                func: true,
-                func_chars,
-            });
-        }
-
-        if sym.name == "cancel" {
-            let arg = self
-                .parse_s()
-                .map(|p| unwrap_fence(p.expr))
-                .unwrap_or(Expr::Missing);
-            return Some(leaf(Expr::Enclose {
-                notation: "updiagonalstrike".into(),
-                body: Box::new(arg),
-            }));
-        }
-        if let Some((open, close)) = sym.fences {
-            let arg = self
-                .parse_s()
-                .map(|p| unwrap_fence(p.expr))
-                .unwrap_or(Expr::Missing);
-            return Some(leaf(Expr::Fenced {
-                open: open.into(),
-                close: Some(close.into()),
-                body: Box::new(arg),
-            }));
-        }
-        if let Some(variant) = sym.variant {
-            let arg = self.parse_s().map(|p| p.expr).unwrap_or(Expr::Missing);
-            return Some(leaf(apply_variant(arg, variant)));
-        }
-        if sym.name == "sqrt" {
-            let arg = self
-                .parse_s()
-                .map(|p| unwrap_fence(p.expr))
-                .unwrap_or(Expr::Missing);
-            return Some(leaf(Expr::Sqrt(Box::new(arg))));
-        }
-        if sym.accent {
-            let arg = self
-                .parse_s()
-                .map(|p| unwrap_fence(p.expr))
-                .unwrap_or(Expr::Missing);
-            let accent = Expr::Operator(sym.output.clone());
-            let under = matches!(sym.name.as_str(), "ul" | "ubrace");
-            let expr = if under {
-                Expr::Under(Box::new(arg), Box::new(accent))
-            } else {
-                Expr::Over(Box::new(arg), Box::new(accent))
-            };
-            return Some(Parsed {
-                expr,
-                underover: sym.kind == Kind::UnaryUnderOver,
-                func: false,
-                func_chars: 0,
-            });
-        }
-
-        // Unknown unary: keep the name and, if present, the following atom.
-        let expr = Expr::Identifier(sym.name.clone());
-        self.skip_ws();
-        if self.rest().is_empty() || self.at_closer().is_some() {
-            return Some(leaf(expr));
-        }
-        match self.parse_s() {
-            Some(arg) => Some(leaf(Expr::row(vec![expr, arg.expr]))),
-            None => Some(leaf(expr)),
-        }
-    }
-
-    fn parse_binary(&mut self, sym: &Sym, n: usize) -> Option<Parsed> {
-        self.advance(n);
-        self.prev_kind = Kind::Binary;
-        if matches!(sym.name.as_str(), "color" | "class" | "id") {
-            let _label = self.parse_s();
-            let body = self.parse_s().map(|p| p.expr).unwrap_or(Expr::Missing);
-            return Some(leaf(body));
-        }
-        let Some(first) = self.parse_s() else {
-            return Some(leaf(Expr::Identifier(sym.name.clone())));
-        };
-        let Some(second) = self.parse_s() else {
-            return Some(leaf(Expr::row(vec![
-                Expr::Identifier(sym.name.clone()),
-                first.expr,
-            ])));
-        };
-        let a = unwrap_fence(first.expr);
-        let b = unwrap_fence(second.expr);
-        let expr = match sym.name.as_str() {
-            "root" => Expr::Root(Box::new(a), Box::new(b)),
-            "frac" => Expr::Frac(Box::new(a), Box::new(b)),
-            "underset" => Expr::Under(Box::new(b), Box::new(a)),
-            _ => Expr::Over(Box::new(b), Box::new(a)),
-        };
-        Some(leaf(expr))
     }
 }
 
+/// A definition, such as `dx`, is read as the text it stands for. `pos` is right after its name. That text is read with
+/// the input after it, as if it had been in place of the name, so the item it starts can go on past it.
+/// The steps that this takes count toward the step limit of `input`.
+fn definition_at(input: &Limited, pos: usize, sym: &Sym, c: Ctx, after_infix: bool, decimal: char) -> RuleResult<Parsed> {
+    let expanded = input.nested(sym.output.clone() + &input[pos..]);
+    let result = asciimath::expanded(&expanded, &Symbols::new(expanded.len(), decimal), c, after_infix);
+    input.take_back(&expanded);
+    return match result {
+        Ok((parsed, end)) if !input.hit_limit() => RuleResult::Matched(pos + end.saturating_sub(sym.output.len()), parsed),
+        _ => RuleResult::Failed,
+    };
+}
+
+/// Does a function with scripts take what comes after it as its argument (`sin^2 x`)? Not if it is a script, a closer,
+/// or the end. `f` and `g` take only something in parentheses.
+fn wants_argument(rest: &str, c: Ctx, func_chars: usize) -> bool {
+    let Some((sym, _)) = lookup(rest) else {
+        return !rest.is_empty() && func_chars != 1;     // a letter or a number
+    };
+    if is_closer(&sym, c) || sym.kind == Kind::Infix || sym.kind == Kind::Right {
+        return false;
+    }
+    return func_chars != 1 || sym.kind == Kind::Left;
+}
+
+/// Does `sym` close the group that `c` is in?
+fn is_closer(sym: &Sym, c: Ctx) -> bool {
+    return c.nested && (sym.kind == Kind::Right || (c.stop_bar && sym.kind == Kind::LeftRight));
+}
+
+/// The item for a symbol that is a constant
+fn constant(sym: &Sym) -> Parsed {
+    let mut parsed = leaf(emit_const(sym));
+    parsed.underover = sym.kind == Kind::UnderOver;
+    return parsed;
+}
+
+/// The item for a function name. `expr` is the name, with its argument if it has one.
+fn function(expr: Expr, sym: &Sym) -> Parsed {
+    return Parsed { expr, underover: false, func: true, func_chars: sym.name.chars().count() };
+}
+
+/// Brackets around `items`. Rows of brackets with commas between them are a matrix. `{:` and `:}` are an invisible group.
+fn bracketed(open: &Sym, items: Vec<Expr>, close: Option<Rc<Sym>>) -> Expr {
+    if let Some(rows) = detect_matrix(&items) {
+        let visible = |s: &Sym| if open.invisible { None } else { Some(s.output.clone()) };
+        return Expr::Table { open: visible(open), close: close.as_deref().and_then(visible), rows, intent: None };
+    }
+    let body = Expr::row(items);
+    if open.invisible {
+        // Keep a real `<mrow>` even around one child, so `{:a/b:}^2` is (a/b)^2, not a/(b^2).
+        return invisible_mrow(body);
+    }
+    return Expr::Fenced { open: open.output.clone(), close: close.map(|c| c.output.clone()), body: bx(body) };
+}
+
+/// Bars around `items`. With no closing bar, a bar with nothing after it is a mid (∣), not an empty absolute value.
+fn barred(bar: &Sym, items: Vec<Expr>, closed: bool) -> Expr {
+    let body = Expr::row(items);
+    if !closed && body.is_empty_row() {
+        return Expr::Operator("∣".into());
+    }
+    return Expr::Fenced { open: bar.output.clone(), close: closed.then(|| bar.output.clone()), body: bx(body) };
+}
+
+/// A unary symbol and its argument
+fn unary(sym: &Sym, arg: Expr) -> Parsed {
+    if sym.name == "cancel" {
+        return leaf(Expr::Enclose { notation: "updiagonalstrike".into(), body: bx(arg) });
+    }
+    if let Some((open, close)) = sym.fences {
+        return leaf(Expr::Fenced { open: open.into(), close: Some(close.into()), body: bx(arg) });
+    }
+    if let Some(variant) = sym.variant {
+        return leaf(apply_variant(arg, variant));
+    }
+    if sym.name == "sqrt" {
+        return leaf(Expr::Sqrt(bx(arg)));
+    }
+    let accent = Expr::Operator(sym.output.clone());
+    let expr = if matches!(sym.name.as_str(), "ul" | "ubrace") { Expr::Under(bx(arg), bx(accent)) } else { Expr::Over(bx(arg), bx(accent)) };
+    return Parsed { expr, underover: sym.kind == Kind::UnaryUnderOver, func: false, func_chars: 0 };
+}
+
+/// A binary symbol and its arguments. With one missing, it is the name and what is there.
+fn binary(sym: &Sym, first: Option<Expr>, second: Option<Expr>) -> Expr {
+    let name = Expr::Identifier(sym.name.clone());
+    let (Some(a), Some(b)) = (first.clone(), second) else {
+        return match first { Some(a) => Expr::row(vec![name, a]), None => name };
+    };
+    let (a, b) = (unwrap_fence(a), unwrap_fence(b));
+    return match sym.name.as_str() {
+        "root" => Expr::Root(bx(a), bx(b)),
+        "frac" => Expr::Frac(bx(a), bx(b)),
+        "underset" => Expr::Under(bx(b), bx(a)),
+        _ => Expr::Over(bx(b), bx(a)),
+    };
+}
+
+peg::parser! { grammar asciimath(table: &Symbols) for Limited {
+    /// The whole input. A right bracket with nothing open is an operator, so everything is read.
+    pub rule math() -> Vec<Expr> = v:expression(TOP) _ { v }
+    /// An item at the start of the text of a definition, and where it ends
+    pub rule expanded(c: Ctx, after_infix: bool) -> (Parsed, usize) = p:simple(c, after_infix) end:position!() [_]* { (p, end) }
+
+    // ---------- E ::= IE | I/I
+    /// Items up to the right bracket of the group this is in, or the end
+    rule expression(c: Ctx) -> Vec<Expr> = v:chunk(c)* { v.concat() }
+    /// An item, or `/` that isn't a fraction and the item after it. A minus right after an infix sign belongs to the item after it (`/-b`).
+    rule chunk(c: Ctx) -> Vec<Expr>
+        = s:stray_slash(c)+ e:fraction(c, true)? { [s, e.unwrap_or_default()].concat() }
+        / fraction(c, false)
+    /// `/` with no item before it, and no script, prime, or fraction after it
+    rule stray_slash(c: Ctx) -> Expr = _ !closer(c) s:infix("/") !(_ (any_infix() / primes())) { Expr::Operator(s.output.clone()) }
+    /// An item, and its denominator if `/` comes after it. With nothing after the `/`, the denominator is missing.
+    rule fraction(c: Ctx, after_infix: bool) -> Vec<Expr>
+        = n:item(c, after_infix) d:(_ infix("/") d:item(c, true)? { d })? {
+            match d {
+                Some(d) => vec![Expr::Frac(bx(unwrap_fence(n.expr)), bx(d.map_or(Expr::Missing, |d| unwrap_fence(d.expr))))],
+                None => vec![n.expr],
+            }
+        }
+
+    // ---------- I ::= S_S | S^S | S_S^S | S
+    /// An item with its scripts and primes. A function with scripts takes the item after it as its argument (`sin^2 x`).
+    rule item(c: Ctx, after_infix: bool) -> Parsed
+        = p:simple(c, after_infix) s:(_ s:scripts(c) { s })? a:argument(c, (p.func && s.is_some()).then_some(p.func_chars))? q:(_ q:primes() { q })? {
+            let mut p = p;
+            if let Some((sub, sup)) = s {
+                p.expr = script_expr(p.expr, sub, sup, p.underover);
+            }
+            if let Some(a) = a {
+                p.expr = Expr::row(vec![p.expr, a.expr]);
+            }
+            if let Some(q) = q {
+                p.expr = Expr::Sup(bx(p.expr), bx(Expr::Operator(q)));
+            }
+            p
+        }
+    /// `_` with a subscript and maybe `^` and a superscript, or `^` and a superscript. `x^a_b` is x^a and then a left subscript.
+    rule scripts(c: Ctx) -> (Option<Expr>, Option<Expr>)
+        = infix("_") b:argument_of(c, true) t:(_ infix("^") t:argument_of(c, true) { t })? { (Some(b), t) }
+        / infix("^") t:argument_of(c, true) { (None, Some(t)) }
+    /// The argument of a function with scripts, if it wants one here. `func_chars` is the length of its name, and `None` if there is no such function.
+    rule argument(c: Ctx, func_chars: Option<usize>) -> Parsed
+        = _ #{|input, pos| if func_chars.is_some_and(|n| wants_argument(&input[pos..], c, n)) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }} a:item(c, false) { a }
+    /// Primes, if `'` isn't the start of a symbol
+    rule primes() -> String = v:(!symbol() "'")+ { "'".repeat(v.len()) }
+
+    // ---------- S ::= v | lEr | uS | bSS
+    /// One simple expression, not at a right bracket of the group or at the end
+    rule simple(c: Ctx, after_infix: bool) -> Parsed = _ !closer(c) &[_] p:simple_here(c, after_infix) { p }
+    /// The choices for a simple expression. Each one but a number and a character starts with a symbol of its own kind.
+    rule simple_here(c: Ctx, after_infix: bool) -> Parsed
+        = n:number() { leaf(Expr::Number(n)) }
+        / !symbol() ch:[_] { leaf(fallback_char(ch)) }
+        / s:kind(Kind::Definition) p:#{|input, pos| definition_at(input, pos, &s, c, after_infix, table.decimal)} { p }
+        / s:kind(Kind::LeftRight) &(_ [',' | ']' | ')' | '}']) { leaf(Expr::Operator(s.output.clone())) }        // a bar before a comma or closer
+        / ({? check(after_infix) }) s:symbol() ({? check(s.name == "-" && matches!(s.kind, Kind::Const | Kind::UnderOver | Kind::Space)) }) a:simple(c, false)? {
+            let minus = Expr::Operator(s.output.clone());
+            leaf(match a { Some(a) => Expr::row(vec![minus, a.expr]), None => minus })
+        }
+        / s:symbol() ({? check(matches!(s.kind, Kind::Const | Kind::UnderOver | Kind::Space)) }) { constant(&s) }
+        / prescripts(c)
+        / s:kind(Kind::Infix) { leaf(Expr::Operator(s.output.clone())) }        // `/` with nothing before it
+        / brackets(c)
+        / s:kind(Kind::Right) { leaf(Expr::Operator(s.output.clone())) }        // only at the top, where nothing is open
+        / bars(c)
+        / text()
+        / s:symbol() ({? check(matches!(s.kind, Kind::Unary | Kind::UnaryUnderOver)) }) p:unary_rest(c, &s) { p }
+        / s:kind(Kind::Binary) p:binary_rest(c, &s) { p }
+    /// Digits with an optional decimal mark and more digits, if no symbol starts here
+    rule number() -> String = !symbol() n:$(['0'..='9']+ ([ch if ch == table.decimal] ['0'..='9']+)?) { n.to_string() }
+    /// Scripts with no item before them. The item after them is the base (`{::}_92^235"U"`); with none, it is empty.
+    rule prescripts(c: Ctx) -> Parsed
+        = infix("_") b:argument_of(c, true) t:(_ infix("^") t:argument_of(c, true) { t })? base:prescript_base(c) {
+            leaf(Expr::Prescripts { base: bx(base), sub: Some(bx(b)), sup: t.map(bx) })
+        }
+        / infix("^") t:argument_of(c, true) base:prescript_base(c) { leaf(Expr::Prescripts { base: bx(base), sub: None, sup: Some(bx(t)) }) }
+    /// The base after prescripts
+    rule prescript_base(c: Ctx) -> Expr = p:simple(c, false) { p.expr } / { Expr::Row(vec![]) }
+    /// A left bracket, what is in it, and the right bracket if it is there. A list of rows in brackets is a matrix.
+    rule brackets(c: Ctx) -> Parsed = s:kind(Kind::Left) v:expression(BRACKETS) r:(_ r:closer(BRACKETS) { r })? { leaf(bracketed(&s, v, r)) }
+    /// `|…|`. A right bracket of a group outside them ends them too, and isn't read here.
+    rule bars(c: Ctx) -> Parsed = s:kind(Kind::LeftRight) v:expression(BARS) r:(_ kind(Kind::LeftRight))? { leaf(barred(&s, v, r.is_some())) }
+    /// `"text"`, or `text(…)` and `mbox(…)` with any of `(`, `[`, or `{`. With no closer, the text goes to the end.
+    /// With no bracket, the name is kept as an identifier, as for a unary symbol that isn't known.
+    rule text() -> Parsed
+        = s:kind(Kind::Text) ({? check(s.name == "\"") }) t:$([^'"']*) "\""? { leaf(text_with_edge_spaces(t)) }
+        / kind(Kind::Text) _ t:("{" t:$([^'}']*) "}"? { t } / "(" t:$([^')']*) ")"? { t } / "[" t:$([^']']*) "]"? { t }) { leaf(text_with_edge_spaces(t)) }
+        / s:kind(Kind::Text) { leaf(Expr::Identifier(s.name.clone())) }
+    /// What comes after a unary symbol. A function name has no argument before a script, a closer, `/`, `|`, or `,`,
+    /// and `f` and `g` take only something in parentheses. Any other unary symbol with no argument has a missing one.
+    rule unary_rest(c: Ctx, s: &Sym) -> Parsed
+        = ({? check(s.func) }) _ &(![_] / closer(c) / ['^' | '_' | '/' | '|' | ','] / ({? check(s.name.chars().count() == 1) }) !"(") { function(emit_const(s), s) }
+        / ({? check(s.func) }) a:simple(c, false)? { function(a.map_or_else(|| emit_const(s), |a| Expr::row(vec![emit_const(s), a.expr])), s) }
+        / ({? check(s.name == "cancel" || s.fences.is_some()) }) a:argument_of(c, false) { unary(s, a) }
+        / ({? check(s.variant.is_some()) }) a:simple(c, false)? { unary(s, a.map_or(Expr::Missing, |a| a.expr)) }        // the parentheses stay
+        / ({? check(s.name == "sqrt" || s.accent) }) a:argument_of(c, false) { unary(s, a) }
+        / a:simple(c, false)? {        // an unknown one: the name, and the item after it
+            let name = Expr::Identifier(s.name.clone());
+            leaf(match a { Some(a) => Expr::row(vec![name, a.expr]), None => name })
+        }
+    /// What comes after a binary symbol. `color`, `class`, and `id` have a label that isn't kept.
+    rule binary_rest(c: Ctx, s: &Sym) -> Parsed
+        = ({? check(matches!(s.name.as_str(), "color" | "class" | "id")) }) simple(c, false)? b:simple(c, false)? { leaf(b.map_or(Expr::Missing, |b| b.expr)) }
+        / a:simple(c, false)? b:simple(c, false)? { leaf(binary(s, a.map(|a| a.expr), b.map(|b| b.expr))) }
+    /// The argument of a unary symbol or a script, without parentheses around it. With nothing there, it is missing.
+    rule argument_of(c: Ctx, after_infix: bool) -> Expr = p:simple(c, after_infix) { unwrap_fence(p.expr) } / { Expr::Missing }
+
+    // ---------- Symbols
+    /// The longest symbol here
+    rule symbol() -> Rc<Sym> = s:#{|input, pos| table.at(input, pos)} { s }
+    /// A symbol of this kind
+    rule kind(k: Kind) -> Rc<Sym> = s:symbol() {? if s.kind == k { Ok(s) } else { Err("kind") } }
+    /// The infix symbol with this name: `/`, `_`, or `^`
+    rule infix(name: &str) -> Rc<Sym> = s:kind(Kind::Infix) {? if s.name == name { Ok(s) } else { Err("infix") } }
+    /// An infix symbol that is a script or a fraction after an item
+    rule any_infix() = kind(Kind::Infix)
+    /// A right bracket that closes the group that `c` is in
+    rule closer(c: Ctx) -> Rc<Sym> = s:symbol() {? if is_closer(&s, c) { Ok(s) } else { Err("closer") } }
+    /// Blanks, which only separate symbols
+    rule _() = quiet!{[ch if ch.is_whitespace()]*}
+}}
+
+/// An item that isn't a function or a large operator
 fn leaf(expr: Expr) -> Parsed {
-    Parsed {
-        expr,
-        underover: false,
-        func: false,
-        func_chars: 0,
-    }
+    return Parsed { expr, underover: false, func: false, func_chars: 0 };
 }
 
+/// The `mi`, `mo`, or text for a constant symbol
 fn emit_const(sym: &Sym) -> Expr {
     if sym.kind == Kind::Space {
         return Expr::Text(sym.output.clone());
     }
-    if sym.ident {
-        Expr::Identifier(sym.output.clone())
-    } else {
-        Expr::Operator(sym.output.clone())
-    }
+    return if sym.ident { Expr::Identifier(sym.output.clone()) } else { Expr::Operator(sym.output.clone()) };
 }
 
+/// A character that isn't a symbol: a letter (in any alphabet) is an identifier, and anything else an operator
 fn fallback_char(ch: char) -> Expr {
-    if ch.is_ascii_alphabetic() {
+    return if ch.is_alphabetic() {
         Expr::Identifier(ch.to_string())
     } else if ch.is_ascii_digit() {
         Expr::Number(ch.to_string())
     } else {
         Expr::Operator(ch.to_string())
-    }
+    };
 }
 
+/// `base` with its scripts. They are under and over a large operator or `lim` (`underover`).
 fn script_expr(base: Expr, sub: Option<Expr>, sup: Option<Expr>, underover: bool) -> Expr {
     let base = Box::new(base);
     if underover {
@@ -686,24 +403,25 @@ fn script_expr(base: Expr, sub: Option<Expr>, sup: Option<Expr>, underover: bool
             (None, None) => *base,
         };
     }
-    match (sub, sup) {
+    return match (sub, sup) {
         (Some(s), Some(p)) => Expr::SubSup(base, Box::new(s), Box::new(p)),
         (Some(s), None) => Expr::Sub(base, Box::new(s)),
         (None, Some(p)) => Expr::Sup(base, Box::new(p)),
         (None, None) => *base,
-    }
+    };
 }
 
 /// An invisible group is always an `<mrow>`, including a single child or an empty body.
 fn invisible_mrow(body: Expr) -> Expr {
-    match body {
-        Expr::Row(_) => return body,
-        other => return Expr::Row(vec![other]),
-    }
+    return match body {
+        Expr::Row(_) => body,
+        other => Expr::Row(vec![other]),
+    };
 }
 
+/// An argument without the parentheses, brackets, or braces around it, which only group it (`sqrt(x)`)
 fn unwrap_fence(expr: Expr) -> Expr {
-    match expr {
+    return match expr {
         Expr::Fenced {
             open,
             close: Some(close),
@@ -715,14 +433,10 @@ fn unwrap_fence(expr: Expr) -> Expr {
             *body
         }
         other => other,
-    }
+    };
 }
 
-fn bar_is_separator(rest: &str, bar_len: usize) -> bool {
-    let after = rest[bar_len..].trim_start();
-    after.starts_with([',', ']', ')', '}'])
-}
-
+/// Text, with a space before or after it if it starts or ends with one
 fn text_with_edge_spaces(content: &str) -> Expr {
     let mut parts = Vec::new();
     let core = content.trim();
@@ -733,13 +447,15 @@ fn text_with_edge_spaces(content: &str) -> Expr {
     if content.ends_with(char::is_whitespace) {
         parts.push(Expr::Operator("\u{00A0}".into()));
     }
-    Expr::row(parts)
+    return Expr::row(parts);
 }
 
+/// Is `expr` a comma?
 fn is_comma(expr: &Expr) -> bool {
-    matches!(expr, Expr::Operator(s) if s == ",")
+    return matches!(expr, Expr::Operator(s) if s == ",");
 }
 
+/// The cells of a matrix row: what is between its commas. An empty cell is missing.
 fn split_top_commas(expr: &Expr) -> Vec<Expr> {
     let parts: Vec<Expr> = match expr {
         Expr::Row(v) => v.clone(),
@@ -769,7 +485,7 @@ fn split_top_commas(expr: &Expr) -> Vec<Expr> {
     } else {
         Expr::row(cur)
     });
-    cells
+    return cells;
 }
 
 /// `[[a,b],[c,d]]` / `((a),(b))` → table rows. A single parenthesized group is not a matrix.
@@ -828,209 +544,55 @@ fn detect_matrix(items: &[Expr]) -> Option<Vec<Vec<Expr>>> {
             return None;
         }
     }
-    Some(rows)
+    return Some(rows);
 }
 
-fn decimal_sep() -> u8 {
+/// The decimal mark: `,` if the preference has it and not `.`
+fn decimal_sep() -> char {
     let pm = PreferenceManager::get();
     let pm = pm.borrow();
     let s = pm.pref_to_string("DecimalSeparators");
-    if s.contains(',') && !s.contains('.') {
-        b','
-    } else {
-        b'.'
-    }
+    return if s.contains(',') && !s.contains('.') { ',' } else { '.' };
 }
 
+/// `expr` in a font such as `bb`, with its letters and digits in the Mathematical Alphanumeric Symbols block. Greek
+/// letters stay as they are. A letter is italic anyway, and the digits of a bold italic font are bold.
 fn apply_variant(expr: Expr, variant: &str) -> Expr {
-    let (letters, digits) = match variant {
-        "bold" => (0x1D400, 0x1D7CE),
-        "bold-italic" => (0x1D468, 0x1D7CE),
-        "double-struck" => (0x1D538, 0x1D7D8),
-        "script" => (0x1D49C, 0),
-        "bold-script" => (0x1D4D0, 0),
-        "fraktur" => (0x1D504, 0),
-        "bold-fraktur" => (0x1D56C, 0),
-        "sans-serif" => (0x1D5A0, 0x1D7E2),
-        "bold-sans-serif" => (0x1D5D4, 0x1D7EC),
-        "sans-serif-italic" => (0x1D608, 0),
-        "sans-serif-bold-italic" => (0x1D63C, 0x1D7EC),
-        "monospace" => (0x1D670, 0x1D7F6),
-        _ => (0, 0),
+    let (letters, digits, _) = match variant {
+        "italic" => (0, 0, 0),
+        "bold-italic" => symbols::alphabet_with_digits(variant, "bold"),
+        "sans-serif-bold-italic" => symbols::alphabet_with_digits(variant, "bold-sans-serif"),
+        _ => symbols::alphabet(variant),
     };
-    map_expr(expr, letters, digits)
-}
-
-fn map_expr(expr: Expr, letters: u32, digits: u32) -> Expr {
-    match expr {
-        Expr::Identifier(s) => Expr::Identifier(map_text(&s, letters, digits)),
-        Expr::Number(s) => Expr::Number(map_text(&s, letters, digits)),
-        Expr::Operator(s) => Expr::Operator(map_text(&s, letters, digits)),
-        Expr::Text(s) => Expr::Text(map_text(&s, letters, digits)),
-        Expr::Row(v) => Expr::row(v.into_iter().map(|e| map_expr(e, letters, digits)).collect()),
-        Expr::Group(e) => Expr::Group(Box::new(map_expr(*e, letters, digits))),
-        Expr::Sup(a, b) => Expr::Sup(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-        ),
-        Expr::Sub(a, b) => Expr::Sub(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-        ),
-        Expr::SubSup(a, b, c) => Expr::SubSup(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-            Box::new(map_expr(*c, letters, digits)),
-        ),
-        Expr::Frac(a, b) => Expr::Frac(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-        ),
-        Expr::BinomFrac(a, b) => Expr::BinomFrac(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-        ),
-        Expr::Sqrt(a) => Expr::Sqrt(Box::new(map_expr(*a, letters, digits))),
-        Expr::Root(a, b) => Expr::Root(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-        ),
-        Expr::Fenced { open, close, body } => Expr::Fenced {
-            open: map_text(&open, letters, digits),
-            close: close.map(|c| map_text(&c, letters, digits)),
-            body: Box::new(map_expr(*body, letters, digits)),
-        },
-        Expr::Over(a, b) => Expr::Over(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-        ),
-        Expr::Under(a, b) => Expr::Under(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-        ),
-        Expr::UnderOver(a, b, c) => Expr::UnderOver(
-            Box::new(map_expr(*a, letters, digits)),
-            Box::new(map_expr(*b, letters, digits)),
-            Box::new(map_expr(*c, letters, digits)),
-        ),
-        Expr::Enclose { notation, body } => Expr::Enclose {
-            notation,
-            body: Box::new(map_expr(*body, letters, digits)),
-        },
-        Expr::Prescripts { base, sub, sup } => Expr::Prescripts {
-            base: Box::new(map_expr(*base, letters, digits)),
-            sub: sub.map(|e| Box::new(map_expr(*e, letters, digits))),
-            sup: sup.map(|e| Box::new(map_expr(*e, letters, digits))),
-        },
-        Expr::MultiScripts { base, sub, sup } => Expr::MultiScripts {
-            base: Box::new(map_expr(*base, letters, digits)),
-            sub: sub.map(|e| Box::new(map_expr(*e, letters, digits))),
-            sup: sup.map(|e| Box::new(map_expr(*e, letters, digits))),
-        },
-        Expr::Table { open, close, rows, intent } => Expr::Table {
-            open,
-            close,
-            intent,
-            rows: rows
-                .into_iter()
-                .map(|r| r.into_iter().map(|c| map_expr(c, letters, digits)).collect())
-                .collect(),
-        },
-        Expr::StyledNumber { text, mathvariant } => Expr::StyledNumber {
-            text: map_text(&text, letters, digits),
-            mathvariant,
-        },
+    let map = |s: &str| symbols::in_alphabet(s, (letters, digits, 0));
+    return expr.map_leaves(&|e| match e {
+        Expr::Identifier(s) => Expr::Identifier(map(&s)),
+        Expr::Number(s) => Expr::Number(map(&s)),
+        Expr::Operator(s) => Expr::Operator(map(&s)),
+        Expr::Text(s) => Expr::Text(map(&s)),
+        Expr::StyledNumber { text, mathvariant } => Expr::StyledNumber { text: map(&text), mathvariant },
         other => other,
-    }
+    }, &|s| map(&s));
 }
 
-fn map_text(s: &str, letters: u32, digits: u32) -> String {
-    if letters == 0 && digits == 0 {
-        return s.to_string();
-    }
-    s.chars()
-        .map(|c| {
-            let cp = if c.is_ascii_uppercase() && letters != 0 {
-                letters + (c as u32 - 'A' as u32)
-            } else if c.is_ascii_lowercase() && letters != 0 {
-                letters + 26 + (c as u32 - 'a' as u32)
-            } else if c.is_ascii_digit() && digits != 0 {
-                digits + (c as u32 - '0' as u32)
-            } else {
-                return c;
-            };
-            hole_char(cp)
-        })
-        .collect()
-}
-
-/// Holes in the Mathematical Alphanumeric Symbols block point at legacy BMP letters.
-fn hole_char(cp: u32) -> char {
-    let mapped = match cp {
-        0x1D455 => 0x210E,
-        0x1D49D => 0x212C,
-        0x1D4A0 => 0x2130,
-        0x1D4A1 => 0x2131,
-        0x1D4A3 => 0x210B,
-        0x1D4A4 => 0x2110,
-        0x1D4A7 => 0x2112,
-        0x1D4A8 => 0x2133,
-        0x1D4AD => 0x211B,
-        0x1D4BA => 0x212F,
-        0x1D4BC => 0x210A,
-        0x1D4C4 => 0x2134,
-        0x1D506 => 0x212D,
-        0x1D50B => 0x210C,
-        0x1D50C => 0x2111,
-        0x1D515 => 0x211C,
-        0x1D51D => 0x2128,
-        0x1D53A => 0x2102,
-        0x1D53F => 0x210D,
-        0x1D545 => 0x2115,
-        0x1D547 => 0x2119,
-        0x1D548 => 0x211A,
-        0x1D549 => 0x211D,
-        0x1D551 => 0x2124,
-        other => other,
-    };
-    char::from_u32(mapped).unwrap_or('?')
-}
-
-pub(super) fn braille_to_expr(input: &str) -> Result<Expr> {
+/// Parse ASCIIMath `input`
+pub(super) fn parse(input: &str) -> Result<Expr> {
     asciimath_symbols::ensure_asciimath_symbols_loaded()?;
-    let mut parser = Parser::new(input);
-    let (items, closer) = parser.parse_expr(false);
-    let mut items = items;
-    if let Some((sym, n)) = closer {
-        parser.advance(n);
-        items.push(Expr::Operator(sym.output));
+    let text = Limited::new(input.to_string());
+    let result = asciimath::math(&text, &Symbols::new(input.len(), decimal_sep()));
+    if text.hit_limit() {
+        return Ok(super::limit::as_text(input));
     }
-    // Anything still unparsed (should be rare) is kept, one token at a time.
-    while !parser.rest().is_empty() {
-        parser.skip_ws();
-        if parser.rest().is_empty() {
-            break;
-        }
-        let pos = parser.pos;
-        if let Some(parsed) = parser.parse_i() {
-            items.push(parsed.expr);
-        }
-        if parser.pos == pos &&
-            let Some(ch) = parser.rest().chars().next()
-        {
-            parser.advance(ch.len_utf8());
-            items.push(fallback_char(ch));
-        }
-    }
-    Ok(Expr::row(items))
+    return result.map(Expr::row).map_err(|e| anyhow::anyhow!("{e}"));
 }
 
 #[cfg(test)]
 mod tests {
     use crate::parser::Braille_to_MathML;
 
+    /// The MathML for ASCIIMath `src`
     fn parse(src: &str) -> String {
-        Braille_to_MathML(src, "ASCIIMath").unwrap_or_else(|e| panic!("parse failed for {src:?}: {e}"))
+        return Braille_to_MathML(src, "ASCIIMath").unwrap_or_else(|e| panic!("parse failed for {src:?}: {e}"));
     }
 
     #[test]
@@ -1047,6 +609,27 @@ mod tests {
             prescript.contains("<msubsup><mrow></mrow><mn>92</mn><mn>235</mn></msubsup>"),
             "{prescript}"
         );
+        // A font keeps the mrow too: it changes the letters, not the structure.
+        let bold = parse("bb(x/{:y:})");
+        assert!(bold.contains("<mfrac><mi>&#x1D431;</mi><mrow><mi>&#x1D432;</mi></mrow></mfrac>"), "{bold}");
+    }
+
+    /// A definition is read as the text it stands for: `dx` is d and x in an invisible group, and `divide` is ÷.
+    #[test]
+    fn definitions_are_their_text() {
+        let dx = parse("dx");
+        assert!(dx.contains("<mrow><mi>d</mi><mi>x</mi></mrow>"), "{dx}");
+        let divide = parse("divide");
+        assert!(divide.contains("<mo>&#xF7;</mo>"), "{divide}");
+    }
+
+    /// A minus right after `^`, `_`, or `/` belongs to the item after it, so `x^-1` has −1 as its exponent.
+    #[test]
+    fn minus_after_infix_sign() {
+        let power = parse("x^-1");
+        assert!(power.contains("<msup><mi>x</mi><mrow><mo>&#x2212;</mo><mn>1</mn></mrow></msup>"), "{power}");
+        let slash = parse("/-b");
+        assert!(slash.contains("<mrow><mo>&#x2212;</mo><mi>b</mi></mrow>"), "{slash}");
     }
 
     #[test]

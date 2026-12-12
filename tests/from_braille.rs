@@ -16,6 +16,9 @@ mod FromBraille {
         mod chemistry;
         mod partial;
         mod typeface;
+        mod AataNemeth;
+        mod SRE_Nemeth72;
+        mod SRE_NemethBase;
     }
     mod ASCIIMath {
         mod augenbit;

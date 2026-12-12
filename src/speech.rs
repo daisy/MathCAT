@@ -2598,6 +2598,15 @@ impl SpeechRules {
 }
 
 impl SpeechRules {
+    /// Are the speech definitions loaded, and for the language now set? This doesn't look at the files on disk,
+    /// so it is much faster than `read_files`. With `CheckRuleFiles: All`, it is false, so that edits to the files are seen.
+    #[cfg(any(feature = "from-braille-nemeth", feature = "from-braille-ueb"))]
+    pub(crate) fn speech_definitions_are_current(&self) -> bool {
+        let pref_manager = self.pref_manager.borrow();
+        return pref_manager.pref_to_string("CheckRuleFiles") != "All" &&
+            self.definitions_files.borrow().is_file_up_to_date(pref_manager.get_definitions_file(true), true);
+    }
+
     pub fn new(name: RulesFor, translate_single_chars_only: bool) -> SpeechRules {
         let globals = if name == RulesFor::Braille {
             (

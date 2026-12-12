@@ -191,7 +191,8 @@ pub(crate) fn is_limit_name(name: &str) -> bool {
     )
 }
 
-const FUNC_NAMES: &[&str] = &[
+/// The function names that LaTeX has a command for, such as `\sin`
+pub(crate) const FUNC_NAMES: &[&str] = &[
     "arccsch", "arcsech", "arccoth", "arcsinh", "arccosh", "arctanh", "arcsin", "arccos",
     "arctan", "arccsc", "arcsec", "arccot", "varinjlim", "varprojlim", "varliminf",
     "varlimsup", "injlim", "projlim", "liminf", "limsup", "sinh", "cosh", "tanh", "csch",

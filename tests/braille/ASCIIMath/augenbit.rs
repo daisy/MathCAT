@@ -84,7 +84,7 @@ fn augenbit1_5_7 () -> Result<()> {
             <mo>=</mo>
             <mn>1</mn><mrow><mo>/</mo></mrow><mn>6</mn>
         </mrow></math>"#;
-    test_braille("ASCIIMath", expr, r"0,1 bar 6 = 1//6")?;
+    test_braille_prefs("ASCIIMath", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, r"0,1 bar 6 = 1//6")?;
     return Ok(());
 }
 

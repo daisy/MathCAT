@@ -371,3 +371,12 @@ fn undefined_astral_char_is_six_hex_digits() -> Result<()> {
     test_braille("Nemeth", expr, "⠭⠸⠡⠽⠐⠴⠂⠋⠐⠖⠴⠴⠽")?;
     return Ok(());
 }
+
+#[test]
+fn words_in_mi() -> Result<()> {
+    // Each word is one mi with several letters. The braille is the same as when the words are mtext
+    // (see SRE_Nemeth72 test_031 and UEB grade1_1_7_5_a).
+    let expr = "<math><mi>velocity</mi><mo>=</mo><mfrac><mi>distance</mi><mi>time</mi></mfrac></math>";
+    test_braille("Nemeth", expr, "⠧⠑⠇⠕⠉⠊⠞⠽⠀⠨⠅⠀⠹⠙⠊⠎⠞⠁⠝⠉⠑⠌⠞⠊⠍⠑⠼")?;
+    return Ok(());
+}

@@ -1,42 +1,89 @@
 //! LaTeX → MathML parser.
 //!
-//! Accepts the LaTeX MathCAT emits from `Rules/Braille/LaTeX` (commands, short
-//! names, `~` letters, `\begin`…`\end` matrices). Incomplete input is kept.
-//! A command argument that was not started is an empty slot (`\frac` is an
-//! empty fraction). The same is true of a script: `2^` and `2^{` are a
-//! superscript with an empty exponent. An opened group keeps what was typed.
+//! It accepts the LaTeX MathCAT emits from `Rules/Braille/LaTeX` (commands, short names, `~` letters, `\begin`…`\end`
+//! matrices), not all of TeX.
+//!
+//! # How it works
+//!
+//! The grammar is a PEG (parsing expression grammar), built by the `peg` crate. A PEG has no ambiguity: each rule lists
+//! its choices, they are tried in order, and the first one that matches is used. A later choice is tried only if the
+//! earlier ones fail, so the order of the choices is part of the meaning.
+//!
+//! Unlike the other parsers, this one never gives up a reading. Every input is read as something, and a closer that
+//! wasn't typed is just the end of the input. Incomplete input is kept: a command argument that was not started is an
+//! empty slot (`\frac` is an empty fraction), `2^` and `2^{` are a superscript with an empty exponent, and an opened
+//! group keeps what was typed.
+//!
+//! # The rules, from the top down
+//!
+//! - `math` is a `list`. A `list` is `item`s up to what ends it: the end of the input, `}`, `]`, `\right`, or, in a
+//!   matrix cell, `&`, `\\`, and `\end`. [`Ctx`] says which.
+//! - An `item` is an `atom` and its scripts, primes, and `\limits` / `\nolimits`. Some atoms aren't items
+//!   (`\displaystyle`, `\label{…}`, a line break outside a matrix), and they are dropped.
+//! - An `atom` is tried in this order: a line break, `[\![`, an amscd arrow, a closer that the list didn't claim, a
+//!   `{…}` group, a command, dots, a symbol from the tables, a number, a function name, `~`, and any other character.
+//! - A command is an explicit space (`\,`), a symbol (unless it is a command such as `\vec` with an argument after it),
+//!   or a command with arguments (`structural`). `structural` chooses by the command's name.
+//!
+//! # What is hard
+//!
+//! Some things in a list change what comes before them or after them, so the items of a list can't just be read in a
+//! loop. The loop (`scoped`) stops at them, and `tail` handles them and then reads the rest of the list:
+//! - `\over`, `\atop`, `\choose`, `\brace`, and `\brack` make a fraction of the items already read and the rest of the
+//!   list (`Scoped::infix`).
+//! - `\buildrel top \over base`: the top ends at `\over`, which `Ctx::until_over` says.
+//! - A declaration such as `\bf` applies to the rest of the list (`Ctx::face`). TeX ends it at the same places.
+//! - `_` or `^` with no item before it in the list has no base.
+//!
+//! So no choice reads an item and then gives it up, and the time is linear in the length of the input. A choice that
+//! did that would double the time for each level of nesting. The input is a [`Limited`]. It stops a parse that takes
+//! too many steps, in case that happens anyway, and the input then comes back as text.
+//!
+//! Other things that need Rust code: whether a `}` in a matrix closes a group around it (it does when no `\end` is
+//! after it, which `last_end` tells), the amscd arrows (only in `\begin{CD}`, which `Ctx::in_cd` says), and the
+//! symbol table, which is read from `unicode.yaml` at run time. See `architecture.md`.
 
 #![allow(clippy::needless_return)]
 
 use super::{symbols, Expr};
+use super::expr::{bx, check};
 use crate::errors::Result;
+use crate::parser::limit::Limited;
 use crate::parser::latex_symbols::{self, Out};
+use peg::RuleResult;
 
-struct Parser {
-    input: String,
-    pos: usize,
-    /// `\mathop` makes the following scripts under/over. `\limits` / `\nolimits` override it.
-    force_limits: Option<bool>,
-    /// Declaration fonts (`\bf`, `\rm`, …). The last face applies to new letters.
-    fonts: Vec<Face>,
-    /// `fonts.len()` at each `{`, so `}` restores the outer face.
-    font_marks: Vec<usize>,
-    /// `@>>>` and the other amscd arrows are arrows only inside `\begin{CD}`.
+/// Where a rule is
+#[derive(Clone, Copy)]
+struct Ctx {
+    /// The face of the last declaration (`\bf`, `\rm`, …) in the lists this is in
+    face: Option<Face>,
+    /// In `\begin{CD}`, where `@>>>` and the other amscd marks are arrows
     in_cd: bool,
+    /// What ends the list this is in
+    stop: Stop,
+    /// In the top of `\buildrel`, which `\over` also ends
+    until_over: bool,
 }
 
+/// Not in anything
+const TOP: Ctx = Ctx { face: None, in_cd: false, stop: Stop::Top, until_over: false };
+
+/// What ends a list
 #[derive(Clone, Copy)]
 enum Stop {
+    /// Only the end of the input
     Top,
+    /// `}`
     Group,
-    /// Matrix cell: also stop at `&`, `\\`, and `\end`.
+    /// Matrix cell: `}`, `&`, `\\`, and `\end`.
     Cell,
-    /// `\sqrt[index]`.
+    /// `]` of `\sqrt[index]`.
     Bracket,
-    /// `\left` … `\right`.
+    /// `\right` of `\left` … `\right`.
     Right,
 }
 
+/// A command that makes a fraction of what is before it and what is after it
 #[derive(Clone, Copy)]
 enum Infix {
     Over,
@@ -46,1072 +93,743 @@ enum Infix {
     Brack,
 }
 
-impl Parser {
-    fn new(input: &str) -> Self {
-        Self {
-            input: input.to_string(),
-            pos: 0,
-            force_limits: None,
-            fonts: Vec::new(),
-            font_marks: Vec::new(),
-            in_cd: false,
-        }
-    }
+/// What can come after a base
+enum Post {
+    /// `\limits` (true) or `\nolimits`: the scripts are under and over the base, or not
+    Limits(bool),
+    /// `'`, `''`, …
+    Primes(String),
+    /// A subscript, a superscript, or both
+    Scripts(Option<Expr>, Option<Expr>),
+}
 
-    fn rest(&self) -> &str {
-        &self.input[self.pos..]
-    }
+/// A list as it is read: its items, then an infix fraction command with its denominator.
+/// `saw_over` is for the top of `\buildrel`: an `\over` ended it.
+struct Scoped {
+    items: Vec<Expr>,
+    infix: Option<(Infix, Expr)>,
+    saw_over: bool,
+}
 
-    fn advance(&mut self, n: usize) {
-        self.pos += n;
-    }
+/// What ends the items of a list
+enum Tail {
+    /// The end of the input or the list's closer
+    End,
+    /// `\over`, which ends the top of `\buildrel`
+    Over,
+    /// `\buildrel`, with its top and, after an `\over`, its base
+    Buildrel(Scoped, Option<Scoped>),
+    /// An infix fraction command and its denominator
+    Infix(Infix, Scoped),
+    /// A declaration such as `\bf`, and the rest of the list, which it applies to
+    Face(Scoped),
+    /// Scripts with no base, or a `^` or `_` operator, and the rest of the list
+    More(Option<Expr>, Scoped),
+}
 
-    fn skip_ws(&mut self) {
-        let n: usize = self
-            .rest()
-            .chars()
-            .take_while(|c| c.is_whitespace())
-            .map(|c| c.len_utf8())
-            .sum();
-        self.advance(n);
-    }
+peg::parser! {
+grammar latex(last_end: Option<usize>) for Limited {
+    /// The whole input
+    pub rule math() -> Expr = v:list(TOP, Stop::Top) { list(v) }
 
-    fn eat(&mut self, s: &str) -> bool {
-        if self.rest().starts_with(s) {
-            self.advance(s.len());
-            true
-        } else {
-            false
-        }
-    }
+    // ---------- Lists
 
-    fn eof(&self) -> bool {
-        self.rest().is_empty()
-    }
+    /// The items up to `stop`, with an infix fraction made
+    rule list(c: Ctx, stop: Stop) -> Vec<Expr> = s:scoped(Ctx { stop, until_over: false, ..c }, true) { finish(s).0 }
 
-    fn peek(&self) -> Option<char> {
-        self.rest().chars().next()
-    }
+    /// The items up to `c.stop`. With `c.until_over` (the top of `\buildrel`), `\over` also ends them.
+    /// `empty` is true when no item is before them in their list, so that scripts there have no base.
+    rule scoped(c: Ctx, empty: bool) -> Scoped
+        = items:item(c)* _ t:tail(c, empty && items.iter().all(Option::is_none)) { scoped(items, t) }
 
-    fn at_row_break(&self) -> bool {
-        // `\\` is a row break even when the next cell starts immediately (`\\c`).
-        self.rest().starts_with("\\\\") || self.at_cmd("cr")
-    }
+    /// What ends the items of a list
+    rule tail(c: Ctx, empty: bool) -> Tail
+        = &(![_] / at_stop(c.stop)) { Tail::End }
+        / ({? check(c.until_over)}) cmd("over") { Tail::Over }
+        / cmd("buildrel") top:scoped(Ctx { until_over: true, ..c }, true) base:(({? check(top.saw_over)}) b:scoped(c, true) { b })?
+            { Tail::Buildrel(top, base) }
+        / k:infix() d:scoped(c, true) { Tail::Infix(k, d) }
+        / f:(_ f:decl() { f })+ r:scoped(Ctx { face: f.last().copied(), ..c }, empty) { Tail::Face(r) }
+        // Scripts with nothing before them in the list have no base. After an item and something that isn't one,
+        // such as `x{}^2`, the `^` is an operator.
+        / ({? check(empty)}) l:leading(c) r:scoped(c, false) { Tail::More(Some(l), r) }
+        / a:atom(c) p:posts(c, a.is_empty_row()) r:scoped(c, false)
+            { Tail::More(if a.is_empty_row() { None } else { Some(apply_posts(a, p, None)) }, r) }
 
-    fn eat_row_break(&mut self) -> bool {
-        if self.rest().starts_with("\\\\") {
-            self.advance(2);
-            true
-        } else if self.at_cmd("cr") {
-            let _ = self.read_cmd_name();
-            true
-        } else {
-            false
-        }
-    }
+    /// An item with its scripts. `None` for a command that is not an item, such as `\displaystyle`.
+    /// A script with no base before it is left to `tail`.
+    rule item(c: Ctx) -> Option<Expr>
+        = _ !(![_] / at_stop(c.stop) / ({? check(c.until_over)}) cmd("over") / cmd("buildrel") / infix() / decl() / ['^' | '_'])
+          a:atom(c) p:posts(c, a.is_empty_row())
+        { return if a.is_empty_row() { None } else { Some(apply_posts(a, p, None)) }; }
 
-    fn at_cmd(&self, name: &str) -> bool {
-        let rest = self.rest();
-        let head = format!("\\{name}");
-        rest.starts_with(&head) &&
-            rest[head.len()..].chars().next().is_none_or(|c| !c.is_ascii_alphabetic())
-    }
+    /// Is `stop` here?
+    rule at_stop(stop: Stop) = #{|input, pos| if stop_here(&input[pos..], stop) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
 
-    /// True if an `\end` comes later in the input (used to tell a stray `}` in a table from one
-    /// that closes a group the table is in).
-    fn is_end_ahead(&self) -> bool {
-        return self.rest().contains("\\end");
-    }
+    /// `\over` and the other infix fraction commands
+    rule infix() -> Infix = "\\" n:$(['a'..='z' | 'A'..='Z']+) {? infix_kind(n).ok_or("infix") }
 
-    fn at_stop(&self, stop: &Stop) -> bool {
-        match stop {
-            Stop::Top => false,
-            Stop::Group => self.peek() == Some('}'),
-            Stop::Bracket => self.peek() == Some(']'),
-            Stop::Right => self.at_cmd("right"),
-            Stop::Cell => {
-                self.peek() == Some('}') ||
-                    self.peek() == Some('&') ||
-                    self.at_row_break() ||
-                    self.at_cmd("end")
-            }
-        }
-    }
+    /// `\bf` and the other font declarations, unless the name is a symbol
+    rule decl() -> Face = #{|input, pos| decl_at(input, pos)}
 
-    fn parse_list(&mut self, stop: Stop) -> Vec<Expr> {
-        self.parse_scoped(stop, false).0
-    }
+    // ---------- Scripts
 
-    /// `until_over` is the top of `\buildrel`. The `\over` there ends the top
-    /// instead of starting another fraction, and that signal propagates out.
-    fn parse_scoped(&mut self, stop: Stop, until_over: bool) -> (Vec<Expr>, bool) {
-        let mut items = Vec::new();
-        loop {
-            self.skip_ws();
-            if self.eof() || self.at_stop(&stop) {
-                return (items, false);
-            }
-            if until_over && self.at_cmd("over") {
-                let _ = self.read_cmd_name();
-                return (items, true);
-            }
-            if self.at_cmd("buildrel") {
-                let _ = self.read_cmd_name();
-                let (top, saw) = self.parse_scoped(stop, true);
-                if !saw {
-                    items.push(Expr::Over(Box::new(Expr::Row(vec![])), Box::new(list(top))));
-                    return (items, false);
-                }
-                let (base, base_saw) = self.parse_scoped(stop, until_over);
-                items.push(Expr::Over(Box::new(list(base)), Box::new(list(top))));
-                return (items, base_saw);
-            }
-            if let Some(kind) = self.infix_kind() {
-                let _ = self.read_cmd_name();
-                let (den, saw) = self.parse_scoped(stop, until_over);
-                let frac = infix_frac(kind, list(std::mem::take(&mut items)), list(den));
-                return (vec![frac], saw);
-            }
-            if items.is_empty() && matches!(self.peek(), Some('^' | '_')) {
-                items.push(self.parse_leading_scripts());
-                continue;
-            }
-            let atom = self.parse_atom();
-            // A line break outside a script is not an item. A stray closer is.
-            if atom.is_empty_row() {
-                continue;
-            }
-            items.push(self.parse_postscripts(atom));
-        }
-    }
+    /// The scripts after a base, unless there is no base
+    rule posts(c: Ctx, none: bool) -> Vec<Post> = ({? check(!none)}) p:post(c)* { p } / { vec![] }
 
-    fn infix_kind(&self) -> Option<Infix> {
-        if self.at_cmd("over") {
-            Some(Infix::Over)
-        } else if self.at_cmd("atop") {
-            Some(Infix::Atop)
-        } else if self.at_cmd("choose") {
-            Some(Infix::Choose)
-        } else if self.at_cmd("brace") {
-            Some(Infix::Brace)
-        } else if self.at_cmd("brack") {
-            Some(Infix::Brack)
-        } else {
-            None
-        }
-    }
+    /// One script or pair of scripts, primes, or `\limits` / `\nolimits`
+    rule post(c: Ctx) -> Post
+        = _ cmd("limits") { Post::Limits(true) }
+        / _ cmd("nolimits") { Post::Limits(false) }
+        / _ p:$("'"+) { Post::Primes(p.to_string()) }
+        / _ "_" b:script(c) p:(_ "^" p:script(c) { p })? { Post::Scripts(Some(b), p) }
+        / _ "^" p:script(c) b:(_ "_" b:script(c) { b })? { Post::Scripts(b, Some(p)) }
 
-    fn parse_leading_scripts(&mut self) -> Expr {
-        let mut sub = None;
-        let mut sup = None;
-        loop {
-            self.skip_ws();
-            if self.eat("_") {
-                sub = Some(self.script_body());
-            } else if self.eat("^") {
-                sup = Some(self.script_body());
-            } else {
-                break;
-            }
-        }
-        let base = Expr::Row(vec![]);
-        match (sub, sup) {
-            (Some(sub), Some(sup)) => Expr::SubSup(Box::new(base), Box::new(sub), Box::new(sup)),
-            (Some(sub), None) => Expr::Sub(Box::new(base), Box::new(sub)),
-            (None, Some(sup)) => Expr::Sup(Box::new(base), Box::new(sup)),
-            (None, None) => base,
-        }
-    }
+    /// Scripts with no base before them. The last subscript and the last superscript are used.
+    rule leading(c: Ctx) -> Expr = s:(_ "_" b:script(c) { (true, b) } / _ "^" p:script(c) { (false, p) })+ { leading_scripts(s) }
 
-    fn parse_postscripts(&mut self, mut base: Expr) -> Expr {
-        let mut forced = self.force_limits.take();
-        loop {
-            self.skip_ws();
-            if self.at_cmd("limits") {
-                let _ = self.read_cmd_name();
-                forced = Some(true);
-                continue;
-            }
-            if self.at_cmd("nolimits") {
-                let _ = self.read_cmd_name();
-                forced = Some(false);
-                continue;
-            }
-            let large = forced.unwrap_or_else(|| is_large(&base));
-            if self.peek() == Some('\'') {
-                let mut primes = String::new();
-                while self.eat("'") {
-                    primes.push('\'');
-                }
-                base = Expr::Sup(Box::new(base), Box::new(Expr::Operator(primes)));
-                continue;
-            }
-            if self.eat("_") {
-                let sub = self.script_body();
-                self.skip_ws();
-                if self.eat("^") {
-                    let sup = self.script_body();
-                    base = scripted(base, Some(sub), Some(sup), large);
-                } else {
-                    base = scripted(base, Some(sub), None, large);
-                }
-            } else if self.eat("^") {
-                let sup = self.script_body();
-                self.skip_ws();
-                if self.eat("_") {
-                    let sub = self.script_body();
-                    base = scripted(base, Some(sub), Some(sup), large);
-                } else {
-                    base = scripted(base, None, Some(sup), large);
-                }
-            } else {
-                break;
-            }
-        }
-        base
-    }
+    /// A script: a group or one atom. Nothing, or a closer, is an empty slot rather than a "missing char" placeholder.
+    rule script(c: Ctx) -> Expr
+        = _ s:(&(![_] / ['}' | '&' | ']'] / row_break()) { Expr::Row(vec![]) } / &"{" g:group(c) { g } / a:atom(c) { a }) { s }
 
-    /// The item after `^` or `_`. Nothing typed, or only an opening `{`, is an
-    /// empty slot rather than a "missing char" placeholder.
-    fn script_body(&mut self) -> Expr {
-        self.skip_ws();
-        if self.eof() ||
-            matches!(self.peek(), Some('}' | '&' | ']')) ||
-            self.at_row_break()
-        {
-            return Expr::Row(vec![]);
-        }
-        if self.peek() == Some('{') {
-            self.group()
-        } else {
-            self.parse_atom()
-        }
-    }
+    // ---------- Atoms
 
-    /// A `{...}` argument. A missing `{` is an empty slot (a fraction template),
-    /// not a failure. An opened group that never closes keeps what was typed.
-    fn group(&mut self) -> Expr {
-        self.skip_ws();
-        if !self.eat("{") {
-            return Expr::Row(vec![]);
-        }
-        self.braced()
-    }
+    /// One symbol, number, name, group, or command
+    rule atom(c: Ctx) -> Expr
+        = _ a:(
+            row_break() { Expr::Row(vec![]) }      // outside a matrix cell, a line break is dropped
+          / ch:double_bracket() { oper(c, ch.to_string()) }
+          / ({? check(c.in_cd)}) ch:cd_arrow() { Expr::Operator(ch.to_string()) }
+          / ch:$(['}' | '&' | ']']) { oper(c, ch.to_string()) }       // a closer the list did not claim is kept
+          / "{" b:braced(c) { b }
+          / &"\\" b:backslash(c) { b }
+          / d:$("."+) { Expr::Operator(d.to_string()) }
+          / s:symbol() { emit(c, &s) }
+          / n:$(['0'..='9']+ (['.' | ','] ['0'..='9']+)*) { styled(c, Expr::Number(n.to_string())) }      // `0,1` is one number; `1, 2` is a list
+          / f:func_name() { func_leaf(c, f) }
+          / "~" { Expr::Operator("\u{00A0}".into()) }      // `~p` is a short name and was taken as a symbol
+          / ch:[_] { if ch.is_alphabetic() { ident(c, ch.to_string()) } else { oper(c, ch.to_string()) } }
+        ) { a }
 
-    /// The body after `{` has been consumed. `}` restores declaration fonts.
-    fn braced(&mut self) -> Expr {
-        self.font_marks.push(self.fonts.len());
-        let items = self.parse_list(Stop::Group);
-        self.eat("}");
-        if let Some(mark) = self.font_marks.pop() {
-            self.fonts.truncate(mark);
-        }
-        list(items)
-    }
+    /// The longest symbol here, from the unicode tables
+    rule symbol() -> Out = #{|input, pos| match latex_symbols::match_prefix(&input[pos..]) {
+        Some((out, n)) => RuleResult::Matched(pos + n, out),
+        None => RuleResult::Failed,
+    }}
 
-    /// An explicit font command (`\mathbf`, `\mathrm`) ignores declaration faces
-    /// such as `\it`, then applies its own face to the argument.
-    fn plain_group(&mut self) -> Expr {
-        let saved = std::mem::take(&mut self.fonts);
-        let body = self.group();
-        self.fonts = saved;
-        body
-    }
+    /// A function name such as `sin`, not followed by a letter
+    rule func_name() -> &'static str = #{|input, pos| func_at(input, pos)}
 
-    /// `[l]` / `[r]` on `\cfrac`. The alignment is not stored.
-    fn skip_optional_bracket(&mut self) {
-        self.skip_ws();
-        if !self.eat("[") {
-            return;
-        }
-        while !self.eof() && self.peek() != Some(']') {
-            let ch = self.peek().unwrap();
-            self.advance(ch.len_utf8());
-        }
-        self.eat("]");
-    }
+    /// `[\![`, `]\!]`, `\lbrack\!\lbrack`, `\rbrack\!\rbrack` → U+27E6 / U+27E7.
+    rule double_bracket() -> char
+        = "\\lbrack\\!\\lbrack" { '\u{27E6}' } / "\\rbrack\\!\\rbrack" { '\u{27E7}' } / "[\\![" { '\u{27E6}' } / "]\\!]" { '\u{27E7}' }
 
-    fn parse_atom(&mut self) -> Expr {
-        self.skip_ws();
-        if self.eof() {
-            return Expr::Row(vec![]);
-        }
-        // A line break here is outside a matrix cell. Drop it instead of stalling.
-        if self.at_row_break() {
-            self.eat_row_break();
-            return Expr::Row(vec![]);
-        }
-        // `[\![` / `]\!]` before a stray `]` is taken on its own.
-        if let Some(ch) = self.take_double_bracket() {
-            return self.oper(ch.to_string());
-        }
-        if let Some(ch) = self.take_cd_arrow() {
-            return Expr::Operator(ch.to_string());
-        }
-        // A closer the current list did not claim. Keep it and move on.
-        if matches!(self.peek(), Some('}' | '&' | ']')) {
-            let ch = self.peek().unwrap();
-            self.advance(ch.len_utf8());
-            return self.oper(ch.to_string());
-        }
-        if self.eat("{") {
-            return self.braced();
-        }
-        if self.rest().starts_with('\\') {
-            return self.parse_backslash();
-        }
-        if self.peek() == Some('.') {
-            let mut dots = String::new();
-            while self.eat(".") {
-                dots.push('.');
-            }
-            return Expr::Operator(dots);
-        }
-        if let Some((out, n)) = latex_symbols::match_prefix(self.rest()) {
-            self.advance(n);
-            return self.emit_out(&out);
-        }
-        if let Some(n) = self.number_len() {
-            let text = self.rest()[..n].to_string();
-            self.advance(n);
-            return self.number(text);
-        }
-        if let Some(name) = self.match_func() {
-            self.advance(name.len());
-            return self.func_leaf(name);
-        }
-        // LaTeX `~` is a non-breaking space. A short name such as `~p` is a longer token
-        // and was already taken by the symbol table.
-        if self.eat("~") {
-            return Expr::Operator("\u{00A0}".into());
-        }
-        let ch = self.peek().unwrap();
-        self.advance(ch.len_utf8());
-        if ch.is_alphabetic() {
-            self.ident(ch.to_string())
-        } else {
-            self.oper(ch.to_string())
-        }
-    }
+    /// `@>>>` `@<<<` `@VVV` `@AAA`, with three or more marks
+    rule cd_arrow() -> char = #{|input, pos| cd_arrow_at(input, pos)}
 
-    fn ident(&self, text: String) -> Expr {
-        match self.fonts.last().copied() {
-            Some(face) => apply_face(Expr::Identifier(text), face),
-            None => Expr::Identifier(text),
-        }
-    }
+    /// `\\`, or `\cr`. `\\` is a row break even when the next cell starts right after it (`\\c`).
+    rule row_break() = "\\\\" / cmd("cr")
 
-    fn number(&self, text: String) -> Expr {
-        match self.fonts.last().copied() {
-            Some(face) => apply_face(Expr::Number(text), face),
-            None => Expr::Number(text),
-        }
-    }
+    /// `\name` where the name is `name`
+    rule cmd(name: &'static str) = "\\" n:$(['a'..='z' | 'A'..='Z']+) {? check(n == name) }
 
-    fn oper(&self, text: String) -> Expr {
-        match self.fonts.last().copied() {
-            Some(face) => apply_face(Expr::Operator(text), face),
-            None => Expr::Operator(text),
-        }
-    }
+    /// The name of a command: letters, or one other character. `\` alone (or before `\`) has an empty name.
+    rule cmd_name() -> String = "\\" n:$(['a'..='z' | 'A'..='Z']+ / [c if c != '\\'])? { n.unwrap_or("").to_string() }
 
-    fn emit_out(&self, out: &Out) -> Expr {
-        if out.ident {
-            self.ident(out.text.clone())
-        } else {
-            self.oper(out.text.clone())
-        }
-    }
+    // ---------- Commands
 
-    fn func_leaf(&self, name: &str) -> Expr {
-        // Limit names stay plain operators so `_` / `^` become under/over.
-        if latex_symbols::is_limit_name(name) {
-            Expr::Operator(name.to_string())
-        } else {
-            self.ident(name.to_string())
-        }
-    }
-
-    fn number_len(&self) -> Option<usize> {
-        let bytes = self.rest().as_bytes();
-        if bytes.first().is_none_or(|b| !b.is_ascii_digit()) {
-            return None;
-        }
-        let mut i = 0usize;
-        while i < bytes.len() && bytes[i].is_ascii_digit() {
-            i += 1;
-        }
-        // `0,1` is one number. `1, 2` is a list: a space follows the comma.
-        while i + 1 < bytes.len() &&
-            (bytes[i] == b',' || bytes[i] == b'.') &&
-            bytes[i + 1].is_ascii_digit()
-        {
-            i += 1;
-            while i < bytes.len() && bytes[i].is_ascii_digit() {
-                i += 1;
-            }
-        }
-        Some(i)
-    }
-
-    fn match_func(&self) -> Option<&'static str> {
-        let rest = self.rest();
-        for name in FUNC_NAMES {
-            if rest.starts_with(name) &&
-                rest[name.len()..].chars().next().is_none_or(|c| !c.is_ascii_alphabetic())
-            {
-                return Some(name);
-            }
-        }
-        None
-    }
-
-    fn parse_backslash(&mut self) -> Expr {
-        if self.at_row_break() {
-            self.eat_row_break();
-            return Expr::Row(vec![]);
-        }
-        // `\lbrack\!\lbrack` before `\!` becomes a zero-width space.
-        if let Some(ch) = self.take_double_bracket() {
-            return self.oper(ch.to_string());
-        }
-        if let Some(space) = self.explicit_space() {
-            return space;
-        }
-        if let Some((out, n)) = latex_symbols::match_prefix(self.rest()) {
-            let name = cmd_name_of(&self.rest()[..n]);
-            let after = self.rest()[n..].chars().next();
-            if !(is_structural(&name) && matches!(after, Some('{' | '['))) {
-                self.advance(n);
-                return self.emit_out(&out);
-            }
-        }
-        let name = self.read_cmd_name();
-        if is_ignored_command(&name) {
-            return Expr::Row(vec![]);
-        }
-        if is_ignored_with_arg(&name) {
-            self.skip_ws();
-            let _ = self.eat("*");
-            if self.peek() == Some('{') {
-                let _ = self.group();
-            }
-            return Expr::Row(vec![]);
-        }
-        // `\bigl(` is the fence character. The size grade is not representable.
-        if is_big_delim(&name) || name == "limits" || name == "nolimits" {
-            return Expr::Row(vec![]);
-        }
-        if let Some(face) = decl_face(&name) {
-            self.fonts.push(face);
-            return Expr::Row(vec![]);
-        }
-        if matches!(name.as_str(), "mkern" | "mskip") {
-            return mu_to_space(self.read_mu());
-        }
-        if is_structural(&name) {
-            self.parse_structural(&name)
-        } else if name.is_empty() {
-            Expr::Operator("\\".into())
-        } else {
-            self.ident(name)
-        }
-    }
+    /// What starts with `\`
+    rule backslash(c: Ctx) -> Expr
+        = s:explicit_space() { Expr::Operator(s.to_string()) }
+        / s:command_symbol() { emit(c, &s) }
+        / n:cmd_name() e:command(c, &n) { e }
 
     /// `\!` `\,` `\:` `\;` and `\ ` (backslash space). A longer symbol that starts
     /// with the same characters keeps the symbol (`\,,` is still the low double quote).
-    fn explicit_space(&mut self) -> Option<Expr> {
-        let rest = self.rest();
-        let mut chars = rest.chars();
-        if chars.next() != Some('\\') {
-            return None;
-        }
-        let (ch, n) = match chars.next() {
-            Some('!') => ('\u{200B}', 2usize),
-            Some(',') => ('\u{2009}', 2),
-            Some(':') => ('\u{205F}', 2),
-            Some(';') => ('\u{2004}', 2),
-            Some(' ') => (' ', 2),
-            _ => return None,
-        };
-        if let Some((_, len)) = latex_symbols::match_prefix(rest) &&
-            len > n
-        {
-            return None;
-        }
-        self.advance(n);
-        Some(Expr::Operator(ch.to_string()))
-    }
+    rule explicit_space() -> char = #{|input, pos| explicit_space_at(input, pos)}
 
-    fn read_cmd_name(&mut self) -> String {
-        if !self.eat("\\") {
-            return String::new();
-        }
-        let mut name = String::new();
-        if let Some(c) = self.peek() && c.is_ascii_alphabetic() {
-            while let Some(c) = self.peek() && c.is_ascii_alphabetic() {
-                name.push(c);
-                self.advance(c.len_utf8());
-            }
-        } else if let Some(c) = self.peek() && c != '\\' {
-            name.push(c);
-            self.advance(c.len_utf8());
-        }
-        name
-    }
+    /// A symbol that starts with `\`, unless it is a command such as `\vec` with its argument after it
+    rule command_symbol() -> Out = #{|input, pos| command_symbol_at(input, pos)}
 
-    fn parse_structural(&mut self, name: &str) -> Expr {
-        match name {
-            "frac" | "f" | "dfrac" | "tfrac" | "cfrac" => {
-                if name == "cfrac" {
-                    self.skip_optional_bracket();
-                }
-                let num = self.group();
-                let den = self.group();
-                Expr::Frac(Box::new(num), Box::new(den))
-            }
-            "ifrac" => {
-                let num = self.group();
-                let den = self.group();
-                Expr::BevelledFrac(Box::new(num), Box::new(den))
-            }
-            "sqrt" | "s" => {
-                self.skip_ws();
-                if self.eat("[") {
-                    let index = list(self.parse_list(Stop::Bracket));
-                    self.eat("]");
-                    Expr::Root(Box::new(index), Box::new(self.group()))
-                } else {
-                    Expr::Sqrt(Box::new(self.group()))
-                }
-            }
-            "binom" | "dbinom" | "tbinom" => {
-                let n = self.group();
-                let k = self.group();
-                Expr::Row(vec![
-                    Expr::Operator("(".into()),
-                    Expr::BinomFrac(Box::new(n), Box::new(k)),
-                    Expr::Operator(")".into()),
-                ])
-            }
-            "overline" | "ol" => Expr::Over(Box::new(self.group()), Box::new(bar())),
-            "underline" => Expr::Under(Box::new(self.group()), Box::new(bar())),
-            "vec" => Expr::Over(Box::new(self.group()), Box::new(Expr::Operator("→".into()))),
-            "hat" => Expr::Over(Box::new(self.group()), Box::new(Expr::Operator("^".into()))),
-            "dot" => Expr::Over(Box::new(self.group()), Box::new(Expr::Operator(".".into()))),
-            "ddot" => Expr::Over(Box::new(self.group()), Box::new(Expr::Operator("..".into()))),
-            "tilde" => Expr::Over(Box::new(self.group()), Box::new(Expr::Operator("~".into()))),
-            "overbrace" => Expr::Over(Box::new(self.group()), Box::new(Expr::Operator("⏞".into()))),
-            "underbrace" => Expr::Under(Box::new(self.group()), Box::new(Expr::Operator("⏟".into()))),
-            "widehat" => accent_over("^", self.group()),
-            "widetilde" => accent_over("~", self.group()),
-            "check" => accent_over("\u{02C7}", self.group()),
-            "acute" => accent_over("\u{00B4}", self.group()),
-            "grave" => accent_over("`", self.group()),
-            "breve" => accent_over("\u{02D8}", self.group()),
-            "bar" => accent_over("\u{00AF}", self.group()),
-            "mathring" => accent_over("\u{02DA}", self.group()),
-            "dddot" => accent_over("...", self.group()),
-            "ddddot" => accent_over("....", self.group()),
-            "overrightarrow" => accent_over("\u{2192}", self.group()),
-            "overleftarrow" => accent_over("\u{2190}", self.group()),
-            "overleftrightarrow" => accent_over("\u{2194}", self.group()),
-            "underrightarrow" => accent_under("\u{2192}", self.group()),
-            "underleftarrow" => accent_under("\u{2190}", self.group()),
-            "underleftrightarrow" => accent_under("\u{2194}", self.group()),
-            "stackrel" => {
-                let over = self.group();
-                let base = self.group();
-                Expr::Over(Box::new(base), Box::new(over))
-            }
-            "substack" => self.parse_substack(),
-            "operatorname" => {
-                let name = self.group_text();
-                self.func_leaf(name.trim())
-            }
-            "bmod" => self.ident("mod".into()),
-            "pmod" => Expr::Row(vec![
-                Expr::Operator("(".into()),
-                self.ident("mod".into()),
-                Expr::Operator("\u{00A0}".into()),
-                self.group(),
-                Expr::Operator(")".into()),
-            ]),
-            "mod" => Expr::Row(vec![
-                self.ident("mod".into()),
-                Expr::Operator("\u{00A0}".into()),
-                self.group(),
-            ]),
-            "phantom" => enclose("phantom", self.group()),
-            "hphantom" => enclose("hphantom", self.group()),
-            "vphantom" => enclose("vphantom", self.group()),
-            "cancel" => enclose("updiagonalstrike", self.group()),
-            "bcancel" => enclose("downdiagonalstrike", self.group()),
-            "xcancel" => enclose("updiagonalstrike downdiagonalstrike", self.group()),
-            "fbox" | "framebox" => wrap_outer("box", self.group()),
-            "middle" => Expr::Operator(self.read_fence()),
-            "mathrel" => self.group(),
-            "mathop" => {
-                let body = self.group();
-                self.force_limits = Some(true);
-                self.parse_postscripts(body)
-            }
-            "mathrm" | "textrm" | "textnormal" => apply_upright(self.plain_group()),
-            "mathbf" | "textbf" => apply_alpha(self.plain_group(), 0x1D400, 0x1D7CE, 0x1D6A8),
-            "mathit" | "textit" | "emph" => apply_alpha(self.plain_group(), 0x1D434, 0, 0x1D6E2),
-            "mathsf" | "textsf" => apply_alpha(self.plain_group(), 0x1D5A0, 0x1D7E2, 0),
-            "mathtt" | "texttt" => apply_alpha(self.plain_group(), 0x1D670, 0x1D7F6, 0),
-            "mathbb" | "Bbb" => apply_alpha(self.plain_group(), 0x1D538, 0x1D7D8, 0),
-            "mathcal" | "mathscr" => apply_alpha(self.plain_group(), 0x1D49C, 0, 0),
-            "mathfrak" => apply_alpha(self.plain_group(), 0x1D504, 0, 0),
-            "boldsymbol" | "bm" => apply_alpha(self.plain_group(), 0x1D468, 0x1D7CE, 0x1D71C),
-            "mbox" | "hbox" => Expr::Text(self.group_text()),
-            "overset" => {
-                let over = self.group();
-                let base = self.group();
-                Expr::Over(Box::new(base), Box::new(over))
-            }
-            "underset" => {
-                let under = self.group();
-                let base = self.group();
-                Expr::Under(Box::new(base), Box::new(under))
-            }
-            "boxed" => wrap_outer("box", self.group()),
-            "circle" => wrap_outer("circle", self.group()),
-            "overwrite" => {
-                let body = self.group();
-                let sym = self.brace_command();
-                wrap_inner(body, &overwrite_notation(&sym))
-            }
-            "begin" => self.parse_matrix(),
-            "left" => self.parse_left(),
-            "text" => Expr::Text(self.group_text()),
-            "hspace" => self.parse_hspace(),
-            "bra" => Expr::Fenced {
-                open: "⟨".into(),
-                close: Some("∣".into()),
-                body: Box::new(self.group()),
-            },
-            "ket" => Expr::Fenced {
-                open: "∣".into(),
-                close: Some("⟩".into()),
-                body: Box::new(self.group()),
-            },
-            "xrightarrow" | "xleftarrow" => self.parse_extensible_arrow(name),
-            "genfrac" => self.parse_genfrac(),
-            "root" => self.parse_root_of(),
-            "eqalign" => self.parse_substack(),
-            "color" | "textcolor" => self.parse_color(),
-            _ => self.ident(name.to_string()),
-        }
-    }
+    /// A command that is not a symbol
+    rule command(c: Ctx, name: &str) -> Expr
+        = ({? check(is_ignored_command(name))}) { Expr::Row(vec![]) }
+        / ({? check(is_ignored_with_arg(name))}) _ "*"? (&"{" group(c))? { Expr::Row(vec![]) }
+        // `\bigl(` is the fence character. The size grade is not representable.
+        / ({? check(is_big_delim(name) || name == "limits" || name == "nolimits" || decl_face(name).is_some())}) { Expr::Row(vec![]) }
+        / ({? check(name == "mkern" || name == "mskip")}) m:mu() { mu_to_space(m) }
+        / e:structural(c, name) { e }
+        / ({? check(name.is_empty())}) { Expr::Operator("\\".into()) }
+        / { ident(c, name.to_string()) }
 
-    fn parse_matrix(&mut self) -> Expr {
-        let env = self.brace_word();
-        // `\begin{array}{cc}` and `\begin{alignat}{2}` — the group is a column spec.
-        if takes_column_spec(&env) {
-            self.skip_ws();
-            if self.peek() == Some('{') {
-                let _ = self.group();
-            }
-        }
-        let (open, close) = matrix_fences(&env);
-        let saved_cd = self.in_cd;
-        if env == "CD" {
-            self.in_cd = true;
-        }
-        let mut rows = Vec::new();
-        loop {
-            self.skip_ws();
-            // A cell stops at a `}` without eating it. With no `\end` to come, the `}` closes a group
-            // the table is in, so the table ends; otherwise each pass would add another empty row,
-            // forever (#1204).
-            if self.eof() || self.at_cmd("end") || (self.peek() == Some('}') && !self.is_end_ahead()) {
-                break;
-            }
-            let mut cells = Vec::new();
-            let mut broke = false;
-            loop {
-                let mut cell = self.parse_list(Stop::Cell);
-                // A stray `}` before the `\end` is kept, as it is outside a table, and the cell goes on.
-                while self.peek() == Some('}') && self.is_end_ahead() {
-                    let brace = self.parse_atom();
-                    cell.push(self.parse_postscripts(brace));
-                    cell.extend(self.parse_list(Stop::Cell));
-                }
-                cells.push(list(cell));
-                self.skip_ws();
-                if self.eat("&") {
-                    continue;
-                }
-                if self.eat_row_break() {
-                    broke = true;
-                }
-                break;
-            }
-            rows.push(cells);
-            // `\\` at the end of what was typed starts the next row, still empty.
-            if broke {
-                self.skip_ws();
-                if self.eof() || self.at_cmd("end") {
-                    rows.push(vec![Expr::Row(vec![])]);
-                }
-            }
-        }
-        if self.at_cmd("end") {
-            let _ = self.read_cmd_name();
-            let _ = self.brace_word();
-        }
-        if rows.is_empty() {
-            rows.push(vec![Expr::Row(vec![])]);
-        }
-        self.in_cd = saved_cd;
-        let table = Expr::Table {
-            open,
-            close,
-            rows,
-            intent: table_intent(&env).map(str::to_string),
-        };
-        if env == "equation" || env == "equation*" {
-            unwrap_equation(table)
-        } else {
-            table
-        }
-    }
+    /// A command with arguments
+    rule structural(c: Ctx, name: &str) -> Expr = k:({? structural_kind(name).ok_or("structural") }) e:(
+          ({? check(k == Structural::Frac)}) (({? check(name == "cfrac")}) skip_bracket())? n:group(c) d:group(c) { Expr::Frac(bx(n), bx(d)) }
+        / ({? check(k == Structural::BevelledFrac)}) n:group(c) d:group(c) { Expr::BevelledFrac(bx(n), bx(d)) }
+        / ({? check(k == Structural::Sqrt)}) _ "[" i:list(c, Stop::Bracket) "]"? b:group(c) { Expr::Root(bx(list(i)), bx(b)) }
+        / ({? check(k == Structural::Sqrt)}) b:group(c) { Expr::Sqrt(bx(b)) }
+        / ({? check(k == Structural::Binom)}) n:group(c) k:group(c)
+            { Expr::Row(vec![Expr::Operator("(".into()), Expr::BinomFrac(bx(n), bx(k)), Expr::Operator(")".into())]) }
+        / ({? check(k == Structural::Over)}) o:group(c) b:group(c) { Expr::Over(bx(b), bx(o)) }
+        / ({? check(k == Structural::Under)}) u:group(c) b:group(c) { Expr::Under(bx(b), bx(u)) }
+        / ({? check(k == Structural::Substack)}) s:substack(c) { s }
+        / ({? check(k == Structural::OperatorName)}) t:group_text() { func_leaf(c, t.trim()) }
+        / ({? check(k == Structural::Bmod)}) { ident(c, "mod".into()) }
+        / ({? check(k == Structural::Pmod)}) g:group(c)
+            { Expr::Row(vec![Expr::Operator("(".into()), ident(c, "mod".into()), Expr::Operator("\u{00A0}".into()), g, Expr::Operator(")".into())]) }
+        / ({? check(k == Structural::Mod)}) g:group(c) { Expr::Row(vec![ident(c, "mod".into()), Expr::Operator("\u{00A0}".into()), g]) }
+        / ({? check(k == Structural::Middle)}) f:fence() { Expr::Operator(f) }
+        / ({? check(k == Structural::MathOp)}) b:group(c) p:post(c)* { apply_posts(b, p, Some(true)) }
+        / ({? check(k == Structural::Text)}) t:group_text() { Expr::Text(t) }
+        / ({? check(k == Structural::Overwrite)}) b:group(c) s:brace_command() { wrap_inner(b, &overwrite_notation(&s)) }
+        / ({? check(k == Structural::Begin)}) m:matrix(c) { m }
+        / ({? check(k == Structural::Left)}) l:left(c) { l }
+        / ({? check(k == Structural::Hspace)}) s:hspace() { s }
+        / a:({? k.arrow().ok_or("arrow")}) e:arrow_with_text(c, a) { e }
+        / ({? check(k == Structural::Genfrac)}) g:genfrac(c) { g }
+        / ({? check(k == Structural::Root)}) r:root_of(c) { r }
+        / ({? check(k == Structural::Color)}) e:color(c) { e }
+        // An explicit font command (`\mathbf`, `\mathrm`) ignores declaration faces such as `\it`, then applies its own face.
+        / f:({? k.font().ok_or("font")}) b:group(Ctx { face: None, ..c }) { apply_face(b, f) }
+        / w:({? k.wrap().ok_or("one argument")}) b:group(c) { wrap(w, b) }
+        ) { e }
 
-    /// `\substack{a \\ b}` — one column, rows split on `\\`.
-    fn parse_substack(&mut self) -> Expr {
-        self.skip_ws();
-        let opened = self.eat("{");
-        let mut rows = Vec::new();
-        if opened {
-            loop {
-                self.skip_ws();
-                if self.eof() || self.peek() == Some('}') {
-                    break;
-                }
-                let mut cells = Vec::new();
-                let mut broke = false;
-                loop {
-                    cells.push(list(self.parse_list(Stop::Cell)));
-                    self.skip_ws();
-                    if self.eof() || self.peek() == Some('}') {
-                        break;
-                    }
-                    if self.eat("&") {
-                        continue;
-                    }
-                    if self.eat_row_break() {
-                        broke = true;
-                    }
-                    break;
-                }
-                rows.push(cells);
-                if broke {
-                    self.skip_ws();
-                    if self.eof() || self.peek() == Some('}') {
-                        rows.push(vec![Expr::Row(vec![])]);
-                    }
-                }
-            }
-            self.eat("}");
-        }
-        if rows.is_empty() {
-            rows.push(vec![Expr::Row(vec![])]);
-        }
-        Expr::Table {
-            open: None,
-            close: None,
-            rows,
-            intent: None,
-        }
-    }
+    /// `\begin{env}` … `\end{env}`. `\begin{array}{cc}` and `\begin{alignat}{2}` have a column spec, which is skipped.
+    rule matrix(c: Ctx) -> Expr
+        = env:brace_word() (({? check(takes_column_spec(&env))}) _ &"{" group(c))?
+          rows:table_rows(if env == "CD" { Ctx { in_cd: true, ..c } } else { c }) (_ cmd("end") brace_word())?
+        { matrix(&env, rows) }
 
-    fn parse_left(&mut self) -> Expr {
-        self.skip_ws();
-        let open = self.read_fence();
-        let items = self.parse_list(Stop::Right);
-        let close = if self.at_cmd("right") {
-            let _ = self.read_cmd_name();
-            Some(self.read_fence())
-        } else {
-            None
-        };
-        Expr::Fenced {
-            open,
-            close,
-            body: Box::new(list(items)),
-        }
-    }
+    /// The rows of a matrix. A `}` with no `\end` after it closes a group the matrix is in, so the matrix ends there (#1204).
+    /// `\\` at the end of what was typed starts the next row, still empty.
+    rule table_rows(c: Ctx) -> Vec<Vec<Expr>>
+        = rows:(_ !(![_] / cmd("end") / "}" !end_ahead()) r:table_row(c) { r }) ** (_ row_break())
+          last:(_ row_break() last:(_ &(![_] / cmd("end")))? { last.is_some() })?
+        { rows_and_empty(rows, last == Some(true)) }
 
-    fn read_fence(&mut self) -> String {
-        self.skip_ws();
-        if let Some(ch) = self.take_double_bracket() {
-            return ch.to_string();
-        }
-        if self.rest().starts_with('\\') {
-            if let Some((out, n)) = latex_symbols::match_prefix(self.rest()) {
-                self.advance(n);
-                return out.text;
-            }
-            return self.read_cmd_name();
-        }
-        match self.peek() {
-            Some(c) => {
-                self.advance(c.len_utf8());
-                c.to_string()
-            }
-            None => String::new(),
-        }
-    }
+    /// The cells of a matrix row
+    rule table_row(c: Ctx) -> Vec<Expr> = first:cell(c) more:(_ "&" x:cell(c) { x })* { [vec![first], more].concat() }
 
-    fn brace_word(&mut self) -> String {
-        self.skip_ws();
-        if !self.eat("{") {
-            return String::new();
-        }
-        let mut s = String::new();
-        while let Some(c) = self.peek() && c != '}' && !c.is_whitespace() {
-            s.push(c);
-            self.advance(c.len_utf8());
-        }
-        self.skip_ws();
-        self.eat("}");
-        s
-    }
+    /// A matrix cell. A stray `}` before the `\end` is kept, as it is outside a table, and the cell goes on.
+    rule cell(c: Ctx) -> Expr
+        = v:list(c, Stop::Cell) more:(&"}" end_ahead() b:atom(c) p:post(c)* w:list(c, Stop::Cell) { [vec![apply_posts(b, p, None)], w].concat() })*
+        { list([v, more.concat()].concat()) }
 
-    fn brace_command(&mut self) -> String {
-        self.skip_ws();
-        if !self.eat("{") {
-            return String::new();
-        }
-        self.skip_ws();
-        let name = if self.rest().starts_with('\\') {
-            self.read_cmd_name()
-        } else {
-            String::new()
-        };
-        while !self.eof() && self.peek() != Some('}') {
-            let ch = self.peek().unwrap();
-            self.advance(ch.len_utf8());
-        }
-        self.eat("}");
-        name
-    }
+    /// Is there an `\end` at or after here?
+    rule end_ahead() = #{|_input, pos| if last_end.is_some_and(|end| end >= pos) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
 
-    fn group_text(&mut self) -> String {
-        self.skip_ws();
-        if !self.eat("{") {
-            return String::new();
-        }
-        let mut s = String::new();
-        let mut depth = 1i32;
-        while let Some(c) = self.peek() && depth > 0 {
-            self.advance(c.len_utf8());
-            match c {
-                '{' => {
-                    depth += 1;
-                    if depth > 1 {
-                        s.push(c);
-                    }
-                }
-                '}' => {
-                    depth -= 1;
-                    if depth > 0 {
-                        s.push(c);
-                    }
-                }
-                _ => s.push(c),
-            }
-        }
-        s
-    }
+    /// `\substack{a \\ b}`: one column, rows split on `\\`
+    rule substack(c: Ctx) -> Expr
+        = _ rows:("{" r:substack_rows(c) _ "}"? { r })?
+        { Expr::Table { open: None, close: None, rows: some_row(rows.unwrap_or_default()), intent: None } }
 
-    /// `[\![`, `]\!]`, `\lbrack\!\lbrack`, `\rbrack\!\rbrack` → U+27E6 / U+27E7.
-    fn take_double_bracket(&mut self) -> Option<char> {
-        let rest = self.rest();
-        let (ch, n) = if rest.starts_with("\\lbrack\\!\\lbrack") {
-            ('\u{27E6}', 16)
-        } else if rest.starts_with("\\rbrack\\!\\rbrack") {
-            ('\u{27E7}', 16)
-        } else if rest.starts_with("[\\![") {
-            ('\u{27E6}', 4)
-        } else if rest.starts_with("]\\!]") {
-            ('\u{27E7}', 4)
-        } else {
-            return None;
-        };
-        self.advance(n);
-        Some(ch)
-    }
+    /// The rows of `\substack`. A stray `\end` ends them.
+    rule substack_rows(c: Ctx) -> Vec<Vec<Expr>>
+        = rows:(_ !(![_] / "}" / cmd("end")) r:substack_row(c) { r }) ** (_ row_break())
+          last:(_ row_break() last:(_ &(![_] / "}"))? { last.is_some() })?
+        { rows_and_empty(rows, last == Some(true)) }
 
-    /// `@>>>` `@<<<` `@VVV` `@AAA`, three or more marks. Only while `in_cd` is set.
-    fn take_cd_arrow(&mut self) -> Option<char> {
-        if !self.in_cd {
-            return None;
-        }
-        let rest = self.rest();
-        let mut chars = rest.chars();
-        if chars.next() != Some('@') {
-            return None;
-        }
-        let kind = chars.next()?;
-        if !matches!(kind, '>' | '<' | 'V' | 'A') {
-            return None;
-        }
-        let mut count = 1usize;
-        let mut n = 2usize;
-        for c in chars {
-            if c != kind {
-                break;
-            }
-            count += 1;
-            n += c.len_utf8();
-        }
-        if count < 3 {
-            return None;
-        }
-        self.advance(n);
-        Some(match kind {
-            '>' => '\u{2192}',
-            '<' => '\u{2190}',
-            'V' => '\u{2193}',
-            _ => '\u{2191}',
-        })
-    }
+    /// The cells of a row of `\substack`
+    rule substack_row(c: Ctx) -> Vec<Expr> = first:list(c, Stop::Cell) more:(_ "&" x:list(c, Stop::Cell) { list(x) })* { [vec![list(first)], more].concat() }
 
-    /// Sign, decimal, and `mu` / `em` / `ex` / `pt`. Missing pieces are zero mu.
-    fn read_mu(&mut self) -> f64 {
-        self.skip_ws();
-        let neg = self.eat("-");
-        if !neg {
-            let _ = self.eat("+");
-        }
-        let mut num = String::new();
-        while let Some(c) = self.peek() &&
-            (c.is_ascii_digit() || (c == '.' && !num.contains('.')))
-        {
-            num.push(c);
-            self.advance(c.len_utf8());
-        }
-        let mag: f64 = num.parse().unwrap_or(0.0);
-        self.skip_ws();
-        let scale = if self.eat("mu") {
-            1.0
-        } else if self.eat("em") {
-            18.0
-        } else if self.eat("ex") {
-            9.0
-        } else if self.eat("pt") {
-            1.8
-        } else {
-            1.0
-        };
-        if neg { -mag * scale } else { mag * scale }
-    }
+    /// `\left` … `\right`
+    rule left(c: Ctx) -> Expr
+        = _ open:fence() items:list(c, Stop::Right) close:(cmd("right") f:fence() { f })?
+        { Expr::Fenced { open, close, body: bx(list(items)) } }
 
-    fn parse_hspace(&mut self) -> Expr {
-        self.skip_ws();
-        let braced = self.eat("{");
-        let mu = self.read_mu();
-        if braced {
-            self.skip_ws();
-            while !self.eof() && self.peek() != Some('}') {
-                let c = self.peek().unwrap();
-                self.advance(c.len_utf8());
-            }
-            self.eat("}");
-        }
-        mu_to_space(mu)
-    }
+    /// The fence after `\left`, `\right`, or `\middle`
+    rule fence() -> String
+        = _ f:(ch:double_bracket() { ch.to_string() } / &"\\" s:symbol() { s.text } / n:cmd_name() { n } / ch:[_] { ch.to_string() } / { String::new() }) { f }
 
-    fn parse_extensible_arrow(&mut self, name: &str) -> Expr {
-        let arrow = if name == "xrightarrow" { "→" } else { "←" };
-        self.skip_ws();
-        let below = if self.eat("[") {
-            let under = list(self.parse_list(Stop::Bracket));
-            self.eat("]");
-            Some(under)
-        } else {
-            None
-        };
-        let above = self.group();
-        let base = Expr::Operator(arrow.into());
-        match below {
-            Some(under) if !under.is_empty_row() => {
-                if above.is_empty_row() {
-                    Expr::Under(Box::new(base), Box::new(under))
-                } else {
-                    Expr::UnderOver(Box::new(base), Box::new(under), Box::new(above))
-                }
-            }
-            _ => {
-                if above.is_empty_row() {
-                    base
-                } else {
-                    Expr::Over(Box::new(base), Box::new(above))
-                }
-            }
-        }
-    }
+    /// `\root n \of expr`: the index runs up to `\of`, then one group or atom
+    rule root_of(c: Ctx) -> Expr
+        = items:root_item(c)* _ cmd("of")? b:script(c) { Expr::Root(bx(list(items.into_iter().flatten().collect())), bx(b)) }
 
-    fn parse_genfrac(&mut self) -> Expr {
-        let left = fence_spec(&self.group_text());
-        let right = fence_spec(&self.group_text());
-        let thick = self.group_text();
-        let _style = self.group_text();
-        let num = self.group();
-        let den = self.group();
-        let frac = if thickness_is_zero(&thick) {
-            Expr::BinomFrac(Box::new(num), Box::new(den))
-        } else {
-            Expr::Frac(Box::new(num), Box::new(den))
-        };
-        fence_frac(frac, left, right)
-    }
+    /// An item of the index of `\root`
+    rule root_item(c: Ctx) -> Option<Expr>
+        = _ !(![_] / cmd("of") / "}" / row_break() / "&") a:atom(c) p:posts(c, a.is_empty_row())
+        { return if a.is_empty_row() { None } else { Some(apply_posts(a, p, None)) }; }
 
-    /// `\root n \of expr` — the index runs up to `\of`, then one group or atom.
-    fn parse_root_of(&mut self) -> Expr {
-        let mut items = Vec::new();
-        loop {
-            self.skip_ws();
-            if self.eof() ||
-                self.at_cmd("of") ||
-                self.peek() == Some('}') ||
-                self.at_row_break() ||
-                self.peek() == Some('&')
-            {
-                break;
-            }
-            let atom = self.parse_atom();
-            if atom.is_empty_row() {
-                continue;
-            }
-            items.push(self.parse_postscripts(atom));
+    /// `\hspace{1em}`
+    rule hspace() -> Expr = _ "{" m:mu() _ [c if c != '}']* "}"? { mu_to_space(m) } / m:mu() { mu_to_space(m) }
+
+    /// A sign, a decimal, and `mu` / `em` / `ex` / `pt`. Missing pieces are zero mu.
+    rule mu() -> f64
+        = _ s:$(['-' | '+'])? n:$(['0'..='9']* ("." ['0'..='9']*)?) _ u:$("mu" / "em" / "ex" / "pt")? { mu_of(s, n, u) }
+
+    /// `\xrightarrow[below]{above}`
+    rule arrow_with_text(c: Ctx, arrow: &'static str) -> Expr
+        = _ below:("[" u:list(c, Stop::Bracket) "]"? { list(u) })? above:group(c) { arrow_with_text(arrow, below, above) }
+
+    /// `\genfrac{left}{right}{thickness}{style}{num}{den}`
+    rule genfrac(c: Ctx) -> Expr
+        = l:group_text() r:group_text() t:group_text() group_text() n:group(c) d:group(c) {
+            let frac = if thickness_is_zero(&t) { Expr::BinomFrac(bx(n), bx(d)) } else { Expr::Frac(bx(n), bx(d)) };
+            fence_frac(frac, fence_spec(&l), fence_spec(&r))
         }
-        if self.at_cmd("of") {
-            let _ = self.read_cmd_name();
-        }
-        Expr::Root(Box::new(list(items)), Box::new(self.script_body()))
-    }
 
     /// Color is dropped. A following group, when present, is the math.
-    fn parse_color(&mut self) -> Expr {
-        self.skip_ws();
-        if self.peek() == Some('[') {
-            self.skip_optional_bracket();
-        }
-        self.skip_ws();
-        if self.peek() == Some('{') {
-            let _ = self.group_text();
-        }
-        self.skip_ws();
-        if self.peek() == Some('{') {
-            self.group()
-        } else {
-            Expr::Row(vec![])
+    rule color(c: Ctx) -> Expr = skip_bracket()? _ (&"{" group_text())? _ g:(&"{" g:group(c) { g })? { g.unwrap_or(Expr::Row(vec![])) }
+
+    // ---------- Groups
+
+    /// A `{...}` argument. A missing `{` is an empty slot (a fraction template), not a failure.
+    rule group(c: Ctx) -> Expr = _ "{" b:braced(c) { b } / { Expr::Row(vec![]) }
+
+    /// The body after `{`. A group that never closes keeps what was typed.
+    rule braced(c: Ctx) -> Expr = v:list(c, Stop::Group) "}"? { list(v) }
+
+    /// The text in a `{...}` argument, with the braces in it
+    rule group_text() -> String = _ "{" t:$(text_in_braces()) "}"? { t.to_string() } / { String::new() }
+
+    /// Text with balanced braces
+    rule text_in_braces() = ([^ '{' | '}'] / "{" text_in_braces() "}"?)*
+
+    /// The word in `{...}`, as in `\begin{matrix}`
+    rule brace_word() -> String = _ "{" w:$([c if c != '}' && !c.is_whitespace()]*) _ "}"? { w.to_string() } / { String::new() }
+
+    /// The command name in `{...}`, as in `\overwrite{x}{\hline}`
+    rule brace_command() -> String = _ "{" _ n:cmd_name()? [c if c != '}']* "}"? { n.unwrap_or_default() } / { String::new() }
+
+    /// `[l]` / `[r]` on `\cfrac`. The alignment is not stored.
+    rule skip_bracket() = _ "[" [c if c != ']']* "]"?
+
+    /// White space
+    rule _ = quiet!{[c if c.is_whitespace()]*}
+}
+}
+
+/// Does `stop` end a list at the start of `rest`?
+fn stop_here(rest: &str, stop: Stop) -> bool {
+    return match stop {
+        Stop::Top => false,
+        Stop::Group => rest.starts_with('}'),
+        Stop::Bracket => rest.starts_with(']'),
+        Stop::Right => at_cmd(rest, "right"),
+        Stop::Cell => rest.starts_with(['}', '&']) || rest.starts_with("\\\\") || at_cmd(rest, "cr") || at_cmd(rest, "end"),
+    };
+}
+
+/// Is `rest` the command `\name`?
+fn at_cmd(rest: &str, name: &str) -> bool {
+    return rest.strip_prefix('\\').and_then(|r| r.strip_prefix(name)).is_some_and(|after| !after.starts_with(|c: char| c.is_ascii_alphabetic()));
+}
+
+/// The infix fraction command named `name`
+fn infix_kind(name: &str) -> Option<Infix> {
+    return match name {
+        "over" => Some(Infix::Over),
+        "atop" => Some(Infix::Atop),
+        "choose" => Some(Infix::Choose),
+        "brace" => Some(Infix::Brace),
+        "brack" => Some(Infix::Brack),
+        _ => None,
+    };
+}
+
+/// A font declaration (`\bf`, `\rm`, …) at `pos`, unless a symbol starts there
+fn decl_at(input: &str, pos: usize) -> RuleResult<Face> {
+    let rest = &input[pos..];
+    let Some(name) = rest.strip_prefix('\\') else { return RuleResult::Failed };
+    let len = name.bytes().take_while(u8::is_ascii_alphabetic).count();
+    return match decl_face(&name[..len]) {
+        Some(face) if latex_symbols::match_prefix(rest).is_none() => RuleResult::Matched(pos + 1 + len, face),
+        _ => RuleResult::Failed,
+    };
+}
+
+/// A function name at `pos` that is not followed by a letter
+fn func_at(input: &str, pos: usize) -> RuleResult<&'static str> {
+    let rest = &input[pos..];
+    return match latex_symbols::FUNC_NAMES.iter().find(|name| rest.starts_with(**name) && !rest[name.len()..].starts_with(|c: char| c.is_ascii_alphabetic())) {
+        Some(name) => RuleResult::Matched(pos + name.len(), name),
+        None => RuleResult::Failed,
+    };
+}
+
+/// `@>>>` and the other amscd arrows at `pos`: three or more of the same mark after `@`
+fn cd_arrow_at(input: &str, pos: usize) -> RuleResult<char> {
+    let Some(marks) = input[pos..].strip_prefix('@') else { return RuleResult::Failed };
+    let Some(kind) = marks.chars().next().filter(|c| matches!(c, '>' | '<' | 'V' | 'A')) else { return RuleResult::Failed };
+    let count = marks.chars().take_while(|c| *c == kind).count();
+    if count < 3 {
+        return RuleResult::Failed;
+    }
+    let arrow = match kind {
+        '>' => '\u{2192}',
+        '<' => '\u{2190}',
+        'V' => '\u{2193}',
+        _ => '\u{2191}',
+    };
+    return RuleResult::Matched(pos + 1 + count, arrow);
+}
+
+/// `\!` `\,` `\:` `\;` and `\ ` at `pos`, unless a longer symbol starts there
+fn explicit_space_at(input: &str, pos: usize) -> RuleResult<char> {
+    let rest = &input[pos..];
+    let space = match rest.strip_prefix('\\').and_then(|r| r.chars().next()) {
+        Some('!') => '\u{200B}',
+        Some(',') => '\u{2009}',
+        Some(':') => '\u{205F}',
+        Some(';') => '\u{2004}',
+        Some(' ') => ' ',
+        _ => return RuleResult::Failed,
+    };
+    if latex_symbols::match_prefix(rest).is_some_and(|(_, len)| len > 2) {
+        return RuleResult::Failed;
+    }
+    return RuleResult::Matched(pos + 2, space);
+}
+
+/// A symbol at `pos`, unless its name is a command with arguments and an argument is after it
+fn command_symbol_at(input: &str, pos: usize) -> RuleResult<Out> {
+    let rest = &input[pos..];
+    return match latex_symbols::match_prefix(rest) {
+        Some((out, n)) if !(structural_kind(&cmd_name_of(&rest[..n])).is_some() && rest[n..].starts_with(['{', '['])) => RuleResult::Matched(pos + n, out),
+        _ => RuleResult::Failed,
+    };
+}
+
+/// `expr` in the face of the last declaration
+fn styled(c: Ctx, expr: Expr) -> Expr {
+    return match c.face {
+        Some(face) => apply_face(expr, face),
+        None => expr,
+    };
+}
+
+/// An identifier in the face of the last declaration
+fn ident(c: Ctx, text: String) -> Expr {
+    return styled(c, Expr::Identifier(text));
+}
+
+/// An operator in the face of the last declaration
+fn oper(c: Ctx, text: String) -> Expr {
+    return styled(c, Expr::Operator(text));
+}
+
+/// A symbol from the tables
+fn emit(c: Ctx, out: &Out) -> Expr {
+    return if out.ident { ident(c, out.text.clone()) } else { oper(c, out.text.clone()) };
+}
+
+/// A function name. Limit names stay plain operators so `_` / `^` become under/over.
+fn func_leaf(c: Ctx, name: &str) -> Expr {
+    return if latex_symbols::is_limit_name(name) { Expr::Operator(name.to_string()) } else { ident(c, name.to_string()) };
+}
+
+/// `base` with the scripts after it. `forced` is from `\mathop`; `\limits` / `\nolimits` change it.
+fn apply_posts(mut base: Expr, posts: Vec<Post>, mut forced: Option<bool>) -> Expr {
+    for post in posts {
+        match post {
+            Post::Limits(limits) => forced = Some(limits),
+            Post::Primes(primes) => base = Expr::Sup(bx(base), bx(Expr::Operator(primes))),
+            Post::Scripts(sub, sup) => {
+                let large = forced.unwrap_or_else(|| is_large(&base));
+                base = scripted(base, sub, sup, large);
+            }
         }
     }
+    return base;
+}
+
+/// Scripts with no base. `true` marks a subscript.
+fn leading_scripts(scripts: Vec<(bool, Expr)>) -> Expr {
+    let mut sub = None;
+    let mut sup = None;
+    for (is_sub, script) in scripts {
+        if is_sub {
+            sub = Some(script);
+        } else {
+            sup = Some(script);
+        }
+    }
+    return scripted(Expr::Row(vec![]), sub, sup, false);
+}
+
+/// A list from its items and what ended them
+fn scoped(items: Vec<Option<Expr>>, tail: Tail) -> Scoped {
+    let mut items: Vec<Expr> = items.into_iter().flatten().collect();
+    return match tail {
+        Tail::End => Scoped { items, infix: None, saw_over: false },
+        Tail::Over => Scoped { items, infix: None, saw_over: true },
+        Tail::Buildrel(top, base) => {
+            let (top, _) = finish(top);
+            match base {
+                None => {
+                    items.push(Expr::Over(bx(Expr::Row(vec![])), bx(list(top))));
+                    Scoped { items, infix: None, saw_over: false }
+                }
+                Some(base) => {
+                    let (base, saw_over) = finish(base);
+                    items.push(Expr::Over(bx(list(base)), bx(list(top))));
+                    Scoped { items, infix: None, saw_over }
+                }
+            }
+        }
+        Tail::Infix(kind, den) => {
+            let (den, saw_over) = finish(den);
+            Scoped { items, infix: Some((kind, list(den))), saw_over }
+        }
+        Tail::Face(rest) | Tail::More(None, rest) => {
+            items.extend(rest.items);
+            Scoped { items, infix: rest.infix, saw_over: rest.saw_over }
+        }
+        Tail::More(Some(item), rest) => {
+            items.push(item);
+            items.extend(rest.items);
+            Scoped { items, infix: rest.infix, saw_over: rest.saw_over }
+        }
+    };
+}
+
+/// The items of a list, with an infix fraction made of them, and whether `\over` ended the top of `\buildrel`
+fn finish(scoped: Scoped) -> (Vec<Expr>, bool) {
+    return match scoped.infix {
+        Some((kind, den)) => (vec![infix_frac(kind, list(scoped.items), den)], scoped.saw_over),
+        None => (scoped.items, scoped.saw_over),
+    };
+}
+
+/// Rows, and an empty row after them when `\\` ended what was typed
+fn rows_and_empty(mut rows: Vec<Vec<Expr>>, empty_after: bool) -> Vec<Vec<Expr>> {
+    if empty_after {
+        rows.push(vec![Expr::Row(vec![])]);
+    }
+    return rows;
+}
+
+/// `rows`, or one empty row when there are none
+fn some_row(rows: Vec<Vec<Expr>>) -> Vec<Vec<Expr>> {
+    return if rows.is_empty() { vec![vec![Expr::Row(vec![])]] } else { rows };
+}
+
+/// The table of the environment `env`
+fn matrix(env: &str, rows: Vec<Vec<Expr>>) -> Expr {
+    let (open, close) = matrix_fences(env);
+    let table = Expr::Table { open, close, rows: some_row(rows), intent: table_intent(env).map(str::to_string) };
+    return if env == "equation" || env == "equation*" { unwrap_equation(table) } else { table };
+}
+
+/// The mu of a sign, a number, and a unit
+fn mu_of(sign: Option<&str>, num: &str, unit: Option<&str>) -> f64 {
+    let mag: f64 = num.parse().unwrap_or(0.0);
+    let scale = match unit {
+        Some("em") => 18.0,
+        Some("ex") => 9.0,
+        Some("pt") => 1.8,
+        _ => 1.0,
+    };
+    return if sign == Some("-") { -mag * scale } else { mag * scale };
+}
+
+/// `\xrightarrow` / `\xleftarrow` with the text below and above it
+fn arrow_with_text(arrow: &str, below: Option<Expr>, above: Expr) -> Expr {
+    let base = Expr::Operator(arrow.into());
+    return match below {
+        Some(under) if !under.is_empty_row() => {
+            if above.is_empty_row() { Expr::Under(bx(base), bx(under)) } else { Expr::UnderOver(bx(base), bx(under), bx(above)) }
+        }
+        _ => if above.is_empty_row() { base } else { Expr::Over(bx(base), bx(above)) },
+    };
+}
+
+/// The face of a font command with an argument, such as `\mathbf{x}`
+fn font_command(name: &str) -> Option<Face> {
+    return match name {
+        "mathrm" | "textrm" | "textnormal" => Some(Face::Upright),
+        "mathbf" | "textbf" => Some(Face::Alpha(symbols::alphabet("bold"))),
+        "mathit" | "textit" | "emph" => Some(Face::Alpha(symbols::alphabet("italic"))),
+        "mathsf" | "textsf" => Some(Face::Alpha(symbols::alphabet("sans-serif"))),
+        "mathtt" | "texttt" => Some(Face::Alpha(symbols::alphabet("monospace"))),
+        "mathbb" | "Bbb" => Some(Face::Alpha(symbols::alphabet("double-struck"))),
+        "mathcal" | "mathscr" => Some(Face::Alpha(symbols::alphabet("script"))),
+        "mathfrak" => Some(Face::Alpha(symbols::alphabet("fraktur"))),
+        "boldsymbol" | "bm" => Some(Face::Alpha(symbols::alphabet_with_digits("bold-italic", "bold"))),
+        _ => None,
+    };
+}
+
+/// The face of a font declaration such as `\bf`, which applies to the rest of its list
+fn decl_face(name: &str) -> Option<Face> {
+    return if matches!(name, "rm" | "bf" | "it" | "cal" | "frak" | "sf" | "tt") { font_command(&format!("math{name}")) } else { None };
+}
+
+/// The accent over the argument of `name`
+fn over_accent(name: &str) -> Option<&'static str> {
+    return match name {
+        "vec" | "overrightarrow" => Some("→"),
+        "hat" | "widehat" => Some("^"),
+        "dot" => Some("."),
+        "ddot" => Some(".."),
+        "tilde" | "widetilde" => Some("~"),
+        "overbrace" => Some("⏞"),
+        "check" => Some("\u{02C7}"),
+        "acute" => Some("\u{00B4}"),
+        "grave" => Some("`"),
+        "breve" => Some("\u{02D8}"),
+        "bar" => Some("\u{00AF}"),
+        "mathring" => Some("\u{02DA}"),
+        "dddot" => Some("..."),
+        "ddddot" => Some("...."),
+        "overleftarrow" => Some("\u{2190}"),
+        "overleftrightarrow" => Some("\u{2194}"),
+        _ => None,
+    };
+}
+
+/// The accent under the argument of `name`
+fn under_accent(name: &str) -> Option<&'static str> {
+    return match name {
+        "underbrace" => Some("⏟"),
+        "underrightarrow" => Some("\u{2192}"),
+        "underleftarrow" => Some("\u{2190}"),
+        "underleftrightarrow" => Some("\u{2194}"),
+        _ => None,
+    };
+}
+
+/// What a command with one argument, other than a font command, does with it
+#[derive(Clone, Copy, PartialEq)]
+enum Wrap {
+    /// Puts an accent over it
+    Over(&'static str),
+    /// Puts an accent under it
+    Under(&'static str),
+    /// Encloses it, with this `notation`: a strike or a phantom
+    Enclose(&'static str),
+    /// Encloses it, with this `notation` outside its scripts: a box or a circle
+    Outer(&'static str),
+    /// Nothing: `\mathrel`
+    Same,
+    /// `\bra`: ⟨ before it and ∣ after
+    Bra,
+    /// `\ket`: ∣ before it and ⟩ after
+    Ket,
+}
+
+/// What the command `name` does with its one argument: an accent, a box, a strike, a phantom, …
+fn wrap_kind(name: &str) -> Option<Wrap> {
+    if let Some(op) = over_accent(name) {
+        return Some(Wrap::Over(op));
+    }
+    if let Some(op) = under_accent(name) {
+        return Some(Wrap::Under(op));
+    }
+    return Some(match name {
+        "overline" | "ol" => Wrap::Over("\u{2015}"),
+        "underline" => Wrap::Under("\u{2015}"),
+        "phantom" => Wrap::Enclose("phantom"),
+        "hphantom" => Wrap::Enclose("hphantom"),
+        "vphantom" => Wrap::Enclose("vphantom"),
+        "cancel" => Wrap::Enclose("updiagonalstrike"),
+        "bcancel" => Wrap::Enclose("downdiagonalstrike"),
+        "xcancel" => Wrap::Enclose("updiagonalstrike downdiagonalstrike"),
+        "fbox" | "framebox" | "boxed" => Wrap::Outer("box"),
+        "circle" => Wrap::Outer("circle"),
+        "mathrel" => Wrap::Same,
+        "bra" => Wrap::Bra,
+        "ket" => Wrap::Ket,
+        _ => return None,
+    });
+}
+
+/// `body` with what `w` does to it
+fn wrap(w: Wrap, body: Expr) -> Expr {
+    return match w {
+        Wrap::Over(op) => Expr::Over(bx(body), bx(Expr::Operator(op.into()))),
+        Wrap::Under(op) => Expr::Under(bx(body), bx(Expr::Operator(op.into()))),
+        Wrap::Enclose(notation) => enclose(notation, body),
+        Wrap::Outer(notation) => wrap_outer(notation, body),
+        Wrap::Same => body,
+        Wrap::Bra => Expr::Fenced { open: "⟨".into(), close: Some("∣".into()), body: bx(body) },
+        Wrap::Ket => Expr::Fenced { open: "∣".into(), close: Some("⟩".into()), body: bx(body) },
+    };
+}
+
+/// A command with arguments, by what it does with them
+#[derive(Clone, Copy, PartialEq)]
+enum Structural {
+    /// `\frac` and its other sizes. `\cfrac` can have its alignment in brackets first.
+    Frac,
+    /// `\ifrac`
+    BevelledFrac,
+    /// `\sqrt`, with or without an index in brackets
+    Sqrt,
+    /// `\binom` and its other sizes
+    Binom,
+    /// `\overset` and `\stackrel`: the first argument over the second
+    Over,
+    /// `\underset`: the first argument under the second
+    Under,
+    /// `\substack` and `\eqalign`
+    Substack,
+    OperatorName,
+    Bmod,
+    Pmod,
+    Mod,
+    /// `\middle` and a fence
+    Middle,
+    /// `\mathop`, which makes its argument a large operator
+    MathOp,
+    /// `\text`, `\mbox`, and `\hbox`
+    Text,
+    Overwrite,
+    /// `\begin`, and an environment
+    Begin,
+    /// `\left`, up to `\right`
+    Left,
+    Hspace,
+    /// `\xrightarrow` and `\xleftarrow`, with this arrow
+    Arrow(&'static str),
+    Genfrac,
+    /// `\root … \of`
+    Root,
+    /// `\color` and `\textcolor`
+    Color,
+    /// A font command, such as `\mathbf`
+    Font(Face),
+    /// Another command with one argument, such as an accent
+    OneArgument(Wrap),
+}
+
+impl Structural {
+    /// The arrow of `\xrightarrow` or `\xleftarrow`
+    fn arrow(self) -> Option<&'static str> { return if let Structural::Arrow(a) = self { Some(a) } else { None }; }
+    /// The face of a font command
+    fn font(self) -> Option<Face> { return if let Structural::Font(f) = self { Some(f) } else { None }; }
+    /// What another command with one argument does with it
+    fn wrap(self) -> Option<Wrap> { return if let Structural::OneArgument(w) = self { Some(w) } else { None }; }
+}
+
+/// What the command `name` does with its arguments, or `None` if it has none
+fn structural_kind(name: &str) -> Option<Structural> {
+    return Some(match name {
+        "frac" | "f" | "dfrac" | "tfrac" | "cfrac" => Structural::Frac,
+        "ifrac" => Structural::BevelledFrac,
+        "sqrt" | "s" => Structural::Sqrt,
+        "binom" | "dbinom" | "tbinom" => Structural::Binom,
+        "stackrel" | "overset" => Structural::Over,
+        "underset" => Structural::Under,
+        "substack" | "eqalign" => Structural::Substack,
+        "operatorname" => Structural::OperatorName,
+        "bmod" => Structural::Bmod,
+        "pmod" => Structural::Pmod,
+        "mod" => Structural::Mod,
+        "middle" => Structural::Middle,
+        "mathop" => Structural::MathOp,
+        "mbox" | "hbox" | "text" => Structural::Text,
+        "overwrite" => Structural::Overwrite,
+        "begin" => Structural::Begin,
+        "left" => Structural::Left,
+        "hspace" => Structural::Hspace,
+        "xrightarrow" => Structural::Arrow("→"),
+        "xleftarrow" => Structural::Arrow("←"),
+        "genfrac" => Structural::Genfrac,
+        "root" => Structural::Root,
+        "color" | "textcolor" => Structural::Color,
+        _ => return font_command(name).map(Structural::Font).or_else(|| wrap_kind(name).map(Structural::OneArgument)),
+    });
 }
 
 fn list(items: Vec<Expr>) -> Expr {
@@ -1154,17 +872,8 @@ fn scripted(base: Expr, sub: Option<Expr>, sup: Option<Expr>, large: bool) -> Ex
     }
 }
 
-fn bar() -> Expr {
-    Expr::Operator("\u{2015}".into())
-}
 
-fn accent_over(op: &str, body: Expr) -> Expr {
-    Expr::Over(Box::new(body), Box::new(Expr::Operator(op.into())))
-}
 
-fn accent_under(op: &str, body: Expr) -> Expr {
-    Expr::Under(Box::new(body), Box::new(Expr::Operator(op.into())))
-}
 
 fn enclose(notation: &str, body: Expr) -> Expr {
     Expr::Enclose {
@@ -1173,177 +882,34 @@ fn enclose(notation: &str, body: Expr) -> Expr {
     }
 }
 
-#[derive(Clone, Copy)]
+/// A font from a command or declaration
+#[derive(Clone, Copy, PartialEq)]
 enum Face {
+    /// Identifiers are upright (`mathvariant="normal"`), and nothing else changes
     Upright,
-    Alpha { letters: u32, digits: u32, greek: u32 },
+    /// Letters, digits, and Greek letters are in this [`symbols::alphabet`]
+    Alpha((u32, u32, u32)),
 }
 
-fn apply_upright(expr: Expr) -> Expr {
-    apply_face(expr, Face::Upright)
-}
 
-fn apply_alpha(expr: Expr, letters: u32, digits: u32, greek: u32) -> Expr {
-    apply_face(
-        expr,
-        Face::Alpha {
-            letters,
-            digits,
-            greek,
-        },
-    )
-}
 
+/// `expr` in `face`
 fn apply_face(expr: Expr, face: Face) -> Expr {
-    match expr {
-        Expr::Identifier(text) => match face {
-            Face::Upright => Expr::StyledIdent {
-                text,
-                mathvariant: "normal".into(),
-            },
-            Face::Alpha {
-                letters,
-                digits,
-                greek,
-            } => Expr::Identifier(map_text(&text, letters, digits, greek)),
-        },
-        Expr::StyledIdent { text, .. } => match face {
-            Face::Upright => Expr::StyledIdent {
-                text,
-                mathvariant: "normal".into(),
-            },
-            Face::Alpha {
-                letters,
-                digits,
-                greek,
-            } => Expr::Identifier(map_text(&text, letters, digits, greek)),
-        },
-        Expr::Number(text) => Expr::Number(map_text_face(&text, face)),
-        Expr::StyledNumber { text, mathvariant } => Expr::StyledNumber {
-            text: map_text_face(&text, face),
-            mathvariant,
-        },
-        Expr::Operator(text) => Expr::Operator(map_text_face(&text, face)),
-        Expr::Text(text) => Expr::Text(map_text_face(&text, face)),
-        Expr::Row(v) => Expr::Row(v.into_iter().map(|e| apply_face(e, face)).collect()),
-        Expr::Group(e) => Expr::Group(Box::new(apply_face(*e, face))),
-        Expr::Sup(a, b) => Expr::Sup(Box::new(apply_face(*a, face)), Box::new(apply_face(*b, face))),
-        Expr::Sub(a, b) => Expr::Sub(Box::new(apply_face(*a, face)), Box::new(apply_face(*b, face))),
-        Expr::SubSup(a, b, c) => Expr::SubSup(
-            Box::new(apply_face(*a, face)),
-            Box::new(apply_face(*b, face)),
-            Box::new(apply_face(*c, face)),
-        ),
-        Expr::Frac(a, b) => {
-            Expr::Frac(Box::new(apply_face(*a, face)), Box::new(apply_face(*b, face)))
-        }
-        Expr::BinomFrac(a, b) => Expr::BinomFrac(
-            Box::new(apply_face(*a, face)),
-            Box::new(apply_face(*b, face)),
-        ),
-        Expr::BevelledFrac(a, b) => Expr::BevelledFrac(
-            Box::new(apply_face(*a, face)),
-            Box::new(apply_face(*b, face)),
-        ),
-        Expr::Sqrt(a) => Expr::Sqrt(Box::new(apply_face(*a, face))),
-        Expr::Root(a, b) => {
-            Expr::Root(Box::new(apply_face(*a, face)), Box::new(apply_face(*b, face)))
-        }
-        Expr::Fenced { open, close, body } => Expr::Fenced {
-            open: map_text_face(&open, face),
-            close: close.map(|c| map_text_face(&c, face)),
-            body: Box::new(apply_face(*body, face)),
-        },
-        Expr::Table { open, close, rows, intent } => Expr::Table {
-            open,
-            close,
-            intent,
-            rows: rows
-                .into_iter()
-                .map(|r| r.into_iter().map(|c| apply_face(c, face)).collect())
-                .collect(),
-        },
-        Expr::Over(a, b) => {
-            Expr::Over(Box::new(apply_face(*a, face)), Box::new(apply_face(*b, face)))
-        }
-        Expr::Under(a, b) => {
-            Expr::Under(Box::new(apply_face(*a, face)), Box::new(apply_face(*b, face)))
-        }
-        Expr::UnderOver(a, b, c) => Expr::UnderOver(
-            Box::new(apply_face(*a, face)),
-            Box::new(apply_face(*b, face)),
-            Box::new(apply_face(*c, face)),
-        ),
-        Expr::Enclose { notation, body } => Expr::Enclose {
-            notation,
-            body: Box::new(apply_face(*body, face)),
-        },
-        Expr::Prescripts { base, sub, sup } => Expr::Prescripts {
-            base: Box::new(apply_face(*base, face)),
-            sub: sub.map(|e| Box::new(apply_face(*e, face))),
-            sup: sup.map(|e| Box::new(apply_face(*e, face))),
-        },
-        Expr::MultiScripts { base, sub, sup } => Expr::MultiScripts {
-            base: Box::new(apply_face(*base, face)),
-            sub: sub.map(|e| Box::new(apply_face(*e, face))),
-            sup: sup.map(|e| Box::new(apply_face(*e, face))),
-        },
+    let Face::Alpha(alphabet) = face else {
+        return expr.map_leaves(&|e| match e {
+            Expr::Identifier(text) | Expr::StyledIdent { text, .. } => Expr::StyledIdent { text, mathvariant: "normal".into() },
+            other => other,
+        }, &|s| s);
+    };
+    let map = |s: &str| symbols::in_alphabet(s, alphabet);
+    return expr.map_leaves(&|e| match e {
+        Expr::Identifier(text) | Expr::StyledIdent { text, .. } => Expr::Identifier(map(&text)),
+        Expr::Number(text) => Expr::Number(map(&text)),
+        Expr::StyledNumber { text, mathvariant } => Expr::StyledNumber { text: map(&text), mathvariant },
+        Expr::Operator(text) => Expr::Operator(map(&text)),
+        Expr::Text(text) => Expr::Text(map(&text)),
         other => other,
-    }
-}
-
-fn map_text_face(s: &str, face: Face) -> String {
-    match face {
-        Face::Upright => s.to_string(),
-        Face::Alpha {
-            letters,
-            digits,
-            greek,
-        } => map_text(s, letters, digits, greek),
-    }
-}
-
-fn map_text(s: &str, letters: u32, digits: u32, greek: u32) -> String {
-    s.chars()
-        .map(|c| symbols::math_alphanumeric(c, letters, digits, greek))
-        .collect()
-}
-
-fn decl_face(name: &str) -> Option<Face> {
-    Some(match name {
-        "rm" => Face::Upright,
-        "bf" => Face::Alpha {
-            letters: 0x1D400,
-            digits: 0x1D7CE,
-            greek: 0x1D6A8,
-        },
-        "it" => Face::Alpha {
-            letters: 0x1D434,
-            digits: 0,
-            greek: 0x1D6E2,
-        },
-        "cal" => Face::Alpha {
-            letters: 0x1D49C,
-            digits: 0,
-            greek: 0,
-        },
-        "frak" => Face::Alpha {
-            letters: 0x1D504,
-            digits: 0,
-            greek: 0,
-        },
-        "sf" => Face::Alpha {
-            letters: 0x1D5A0,
-            digits: 0x1D7E2,
-            greek: 0,
-        },
-        "tt" => Face::Alpha {
-            letters: 0x1D670,
-            digits: 0x1D7F6,
-            greek: 0,
-        },
-        _ => return None,
-    })
+    }, &|s| map(&s));
 }
 
 fn space_for_mu(mu: f64) -> char {
@@ -1488,95 +1054,6 @@ fn is_large(expr: &Expr) -> bool {
     }
 }
 
-fn is_structural(name: &str) -> bool {
-    matches!(
-        name,
-        "frac" | "f" | "dfrac" | "tfrac" | "cfrac" | "ifrac"
-            | "sqrt" | "s"
-            | "binom" | "dbinom" | "tbinom"
-            | "overline" | "ol"
-            | "underline"
-            | "vec"
-            | "hat"
-            | "dot"
-            | "ddot"
-            | "tilde"
-            | "widehat"
-            | "widetilde"
-            | "check"
-            | "acute"
-            | "grave"
-            | "breve"
-            | "bar"
-            | "mathring"
-            | "dddot"
-            | "ddddot"
-            | "overrightarrow"
-            | "overleftarrow"
-            | "overleftrightarrow"
-            | "underrightarrow"
-            | "underleftarrow"
-            | "underleftrightarrow"
-            | "overbrace"
-            | "underbrace"
-            | "overset"
-            | "underset"
-            | "stackrel"
-            | "boxed"
-            | "circle"
-            | "overwrite"
-            | "begin"
-            | "left"
-            | "text"
-            | "substack"
-            | "operatorname"
-            | "bmod"
-            | "pmod"
-            | "mod"
-            | "phantom"
-            | "hphantom"
-            | "vphantom"
-            | "cancel"
-            | "bcancel"
-            | "xcancel"
-            | "fbox"
-            | "framebox"
-            | "middle"
-            | "mathrel"
-            | "mathop"
-            | "mathrm"
-            | "mathbf"
-            | "mathit"
-            | "mathsf"
-            | "mathtt"
-            | "mathbb"
-            | "Bbb"
-            | "mathcal"
-            | "mathscr"
-            | "mathfrak"
-            | "boldsymbol"
-            | "bm"
-            | "textrm"
-            | "textnormal"
-            | "textbf"
-            | "textit"
-            | "emph"
-            | "textsf"
-            | "texttt"
-            | "mbox"
-            | "hbox"
-            | "hspace"
-            | "bra"
-            | "ket"
-            | "xrightarrow"
-            | "xleftarrow"
-            | "genfrac"
-            | "root"
-            | "eqalign"
-            | "color"
-            | "textcolor"
-    )
-}
 
 fn is_ignored_command(name: &str) -> bool {
     matches!(
@@ -1671,23 +1148,38 @@ fn matrix_fences(env: &str) -> (Option<String>, Option<String>) {
     }
 }
 
-const FUNC_NAMES: &[&str] = &[
-    "arccsch", "arcsech", "arccoth", "arcsinh", "arccosh", "arctanh", "arcsin", "arccos",
-    "arctan", "arccsc", "arcsec", "arccot", "varinjlim", "varprojlim", "varliminf",
-    "varlimsup", "injlim", "projlim", "liminf", "limsup", "sinh", "cosh", "tanh", "csch",
-    "sech", "coth", "sin", "cos", "tan", "csc", "sec", "cot", "deg", "det", "dim", "exp",
-    "gcd", "hom", "inf", "ker", "lg", "lim", "ln", "log", "max", "min", "Pr", "sup", "arg",
-];
-
-pub(super) fn braille_to_expr(input: &str) -> Result<Expr> {
+/// Read LaTeX
+pub(super) fn parse(input: &str) -> Result<Expr> {
     latex_symbols::ensure_latex_symbols_loaded()?;
-    let mut parser = Parser::new(input);
-    Ok(list(parser.parse_list(Stop::Top)))
+    let text = Limited::new(input.to_string());
+    let result = latex::math(&text, input.rfind("\\end"));
+    if text.hit_limit() {
+        return Ok(super::limit::as_text(input));
+    }
+    return result.map_err(|e| anyhow::anyhow!("{e}"));
 }
 
 #[cfg(test)]
 mod tests {
     use super::super::Braille_to_MathML;
+
+    /// A parse that reaches its step limit fails, and says so, instead of going on. It doesn't read this short input in three steps.
+    #[test]
+    fn step_limit_stops_the_parse() {
+        let text = super::Limited::with_steps(r"\frac{a+b}{c}".to_string(), 3);
+        let result = super::latex::math(&text, None);
+        assert!(text.hit_limit());
+        assert!(result.is_err());
+        // With enough steps, the same input is read.
+        let text = super::Limited::new(r"\frac{a+b}{c}".to_string());
+        assert!(super::latex::math(&text, None).is_ok() && !text.hit_limit());
+    }
+
+    /// What the parser gives back for input that reached its step limit is the input as text
+    #[test]
+    fn input_past_the_limit_is_text() {
+        assert_eq!(super::super::limit::as_text(r"\frac{a}").to_mathml(), r"<mtext>\frac{a}</mtext>");
+    }
 
     fn mml(src: &str) -> String {
         Braille_to_MathML(src, "LaTeX").unwrap_or_else(|e| panic!("parse failed for {src:?}: {e}"))
@@ -2009,10 +1501,10 @@ mod tests {
         assert_eq!(mml(r"\ngeq"), "<math><mo>&#x2271;</mo></math>");
         assert_eq!(mml(r"\nsim"), "<math><mo>&#x2241;</mo></math>");
         assert_eq!(mml(r"\ncong"), "<math><mo>&#x2247;</mo></math>");
-        assert_eq!(mml(r"\dots"), "<math><mo>&#x2026;</mo></math>");
-        assert_eq!(mml(r"\dotsb"), "<math><mo>&#x22EF;</mo></math>");
-        assert_eq!(mml(r"\dotsm"), "<math><mo>&#x22EF;</mo></math>");
-        assert_eq!(mml(r"\dotso"), "<math><mo>&#x2026;</mo></math>");
+        assert_eq!(mml(r"\dots"), "<math><mi>&#x2026;</mi></math>");
+        assert_eq!(mml(r"\dotsb"), "<math><mi>&#x22EF;</mi></math>");
+        assert_eq!(mml(r"\dotsm"), "<math><mi>&#x22EF;</mi></math>");
+        assert_eq!(mml(r"\dotso"), "<math><mi>&#x2026;</mi></math>");
         assert_eq!(mml(r"\quad"), "<math><mo>&#x2003;</mo></math>");
         assert_eq!(
             mml(r"\qquad"),

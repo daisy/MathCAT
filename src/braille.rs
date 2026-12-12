@@ -2405,7 +2405,7 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
             tokens.push(LetterToken {
                 start,
                 end: i,
-                is_function: is_abbreviated_function_name(&word),
+                is_function: crate::definitions::is_abbreviated_function_name(&word),
             });
         }
         tokens
@@ -2420,47 +2420,6 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
             }
         }
         None
-    }
-
-    /// True for function-name abbreviations (`sin`, `arctan`), which are not contracted.
-    /// A spelled-out name (`argument`, `sine`) is a `FunctionNames` entry whose longest
-    /// function-name prefix leaves an English ending (`arg` + `ument`, `sin` + `e`).
-    fn is_abbreviated_function_name(word: &str) -> bool {
-        if word.is_empty() || !function_name_defined(word) {
-            return false;
-        }
-        let lower = word.to_ascii_lowercase();
-        let mut prefix_end = 0;
-        for (i, _) in lower.char_indices().skip(1) {
-            if function_name_defined(&lower[..i]) {
-                prefix_end = i;
-            }
-        }
-        if prefix_end == 0 {
-            return true;
-        }
-        let rest = &lower[prefix_end..];
-        if function_name_defined(rest) {
-            return true; // arc+tan, lim+inf: still an abbreviation
-        }
-        let has_vowel = rest.bytes().any(|b| matches!(b, b'a' | b'e' | b'i' | b'o' | b'u' | b'y'));
-        let spelled_out = has_vowel && (rest.len() >= 3 || rest == "e" || rest == "it");
-        !spelled_out
-    }
-
-    fn function_name_defined(word: &str) -> bool {
-        if word.is_empty() {
-            return false;
-        }
-        use crate::xpath_functions::IsInDefinition;
-        if IsInDefinition::is_defined_in(word, &SPEECH_DEFINITIONS, "FunctionNames").unwrap_or(false) {
-            return true;
-        }
-        // "Sin" is the same name as "sin"; definitions.yaml lists the lowercase form.
-        if word.bytes().any(|b| b.is_ascii_uppercase()) {
-            return IsInDefinition::is_defined_in(&word.to_ascii_lowercase(), &SPEECH_DEFINITIONS, "FunctionNames").unwrap_or(false);
-        }
-        false
     }
 
     fn leading_non_word_letter_len(chars: &[char]) -> usize {

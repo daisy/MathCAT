@@ -47,7 +47,7 @@ lang-zh = []
 # `from-braille-impl` is internal: each notation feature enables it so shared parser code can
 # gate on one cfg (`feature = "from-braille-impl"`) when any notation is selected.
 from-braille = ["from-braille-asciimath", "from-braille-latex", "from-braille-nemeth", "from-braille-ueb"]
-from-braille-impl = []
+from-braille-impl = ["dep:peg"]
 from-braille-asciimath = ["from-braille-impl"]
 from-braille-latex = ["from-braille-impl"]
 from-braille-nemeth = ["from-braille-impl"]
@@ -86,6 +86,8 @@ fastrand = { version = "2.3.0" }
 clap = { version = "4.5.60", features = ["derive"] }
 html-escape = "0.3"
 serde_json = { version = "1.0", optional = true }
+# Parser generator for braille input. Only the parsers that use it bring it in.
+peg = { version = "0.8.6", optional = true }
 elements_rs = { version = "0.2.8", default-features = false }
 
 # Runtime extracts inner language/braille zips (BZIP2). The package-rules binary also
