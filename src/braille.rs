@@ -3197,6 +3197,7 @@ fn LaTeX_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> 
     let result = COLLAPSE_SPACES.replace_all(&result, " ");
     // debug!("After collapse: {}", &result);
     let result = REMOVE_SPACE.replace_all(&result, "$1");
+    let result = result.replace("{ ", "{");     // `^{-1}`, not `^{ -1}` (an operator has a space before it)
     // debug!("After remove: {}", &result);
     // let result = result.trim_matches('⠀');
     let result = result.trim_matches(' ');

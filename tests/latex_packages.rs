@@ -149,6 +149,15 @@ fn exponents() -> Result<()> {
     return Ok(());
 }
 
+/// Units that do not take a prefix: knots and millimetres of mercury
+#[test]
+fn units_without_prefixes() -> Result<()> {
+    check(r"\qty{12}{\knot}", "NegativeExponent", "12 knots", "12 knots")?;
+    check(r"\qty{1}{\knot}", "NegativeExponent", "1 knot", "1 knot")?;
+    check(r"\qty{760}{\mmHg}", "NegativeExponent", "760 millimetres of mercury", "760 millimetres of mercury")?;
+    return Ok(());
+}
+
 /// Ranges repeat the unit
 #[test]
 fn ranges() -> Result<()> {
@@ -252,13 +261,60 @@ fn pu_per() -> Result<()> {
     return Ok(());
 }
 
-/// The LaTeX braille of a `\ce`: scripts in an `mmultiscripts` keep their `_` and `^`, also when they are one character
+/// The LaTeX braille of a `\ce` is a `\ce`, so it reads back as chemistry; scripts in an `mmultiscripts` keep their
+/// `_` and `^`, also when they are one character
 #[test]
 fn ce_to_latex_braille() -> Result<()> {
-    test_braille("LaTeX", &mathml_of(r"\ce{H2O}", "NegativeExponent"), "H_2 O")?;
-    test_braille("LaTeX", &mathml_of(r"\ce{Na+}", "NegativeExponent"), "Na^+")?;
-    test_braille("LaTeX", &mathml_of(r"\ce{^{227}_{90}Th+}", "NegativeExponent"), "_{90}^{227}Th^+")?;
+    test_braille("LaTeX", &mathml_of(r"\ce{H2O}", "NegativeExponent"), r"\ce{H_2 O}")?;
+    test_braille("LaTeX", &mathml_of(r"\ce{Na+}", "NegativeExponent"), r"\ce{Na^+}")?;
+    test_braille("LaTeX", &mathml_of(r"\ce{^{227}_{90}Th+}", "NegativeExponent"), r"\ce{_{90}^{227}Th^+}")?;
+    test_braille("LaTeX", &mathml_of(r"\ce{2H2 + O2 -> 2H2O}", "NegativeExponent"), r"\ce{2H_2 + O_2 -> 2H_2 O}")?;
+    test_braille("LaTeX", &mathml_of(r"\ce{A <=>> B}", "NegativeExponent"), r"\ce{A <=>> B}")?;
+    test_braille("LaTeX", &mathml_of(r"\ce{A ->[H2O][heat] B}", "NegativeExponent"), r"\ce{A ->[H_2 O][heat] B}")?;
+    test_braille("LaTeX", &mathml_of(r"x + \ce{O2}", "NegativeExponent"), r"x + \ce{O_2}")?;
     return Ok(());
+}
+
+/// The LaTeX braille of a unit is a `\unit`, and of a number and its unit a `\qty`, with the units as they print
+#[test]
+fn units_to_latex_braille() -> Result<()> {
+    test_braille("LaTeX", &mathml_of(r"\qty{3}{\metre\per\second}", "NegativeExponent"), r"\qty{3}{m.s^{-1}}")?;
+    test_braille("LaTeX", &mathml_of(r"\unit{\metre\squared}", "NegativeExponent"), r"\unit{m^2}")?;
+    test_braille("LaTeX", &mathml_of(r"\qty{1.2e-3}{\newton\metre}", "NegativeExponent"), r"\qty{1.2e-3}{N.m}")?;
+    test_braille("LaTeX", &mathml_of(r"\qty{1.2 \pm 0.1}{\metre}", "NegativeExponent"), r"\qty{1.2 \pm 0.1}{m}")?;
+    test_braille("LaTeX", &mathml_of(r"\qty{3}{\micro\metre}", "NegativeExponent"), r"\qty{3}{\mathrm{\mu}m}")?;
+    test_braille("LaTeX", &mathml_of(r"\qtyrange{1}{2}{\metre}", "NegativeExponent"), r"\qty{1}{m} \text{to} \qty{2}{m}")?;
+    return Ok(());
+}
+
+/// The LaTeX braille of chemistry and units reads back as the same math, with the same intents
+#[test]
+fn latex_braille_round_trips() -> Result<()> {
+    let cases = [
+        r"\ce{H2O}", r"\ce{Fe^{III}_2O3}", r"\ce{SO4^2-}", r"\ce{2H2 + O2 -> 2H2O}", r"\ce{A <=> B}", r"\ce{A <=>> B}",
+        r"\ce{A <<=> B}", r"\ce{A <--> B}", r"\ce{A ->[H2O][heat] B}", r"\ce{A ->[H2O] B}", r"\ce{NaCl(aq)}",
+        r"\ce{^{14}_{6}C}", r"\ce{CH3-CH=CH2}", r"\ce{CO2 ^}", r"\ce{[Cu(NH3)4]^2+}", r"x + \ce{O2}",
+        r"\qty{3}{\metre\per\second}", r"\qty{5}{\kilo\gram}", r"\unit{\metre\squared}", r"\qty{25}{\degreeCelsius}",
+        r"\qty{1.2e3}{\newton\metre}", r"\qty{1.2e-3}{\metre}", r"\pu{2.5 mmol/L}", r"x + \qty{2}{\metre}", r"\qty{3}{\ohm}",
+        r"\qty{3}{\micro\metre}", r"\qty{1.2 \pm 0.1}{\metre}", r"\qtyrange{1}{2}{\metre}", r"\SI{3}{m/s}",
+    ];
+    for latex in cases {
+        let mathml = mathml_of(latex, "NegativeExponent");
+        set_preference("BrailleCode", "LaTeX").unwrap();
+        set_preference("LaTeX_UseShortName", "false").unwrap();
+        let written = canonical(&mathml);
+        let braille = libmathcat::get_braille("").unwrap();
+        let read_back = mathml_of(&braille, "NegativeExponent");
+        assert_eq!(canonical(&read_back), written, "{latex} was written as {braille}");
+    }
+    return Ok(());
+}
+
+/// The canonical MathML of `mathml`, without its ids (which are made up each time)
+fn canonical(mathml: &str) -> String {
+    libmathcat::set_mathml(mathml).unwrap();
+    let canonical = libmathcat::interface::get_navigation_mathml().unwrap().0;
+    return regex::Regex::new(r" (id|data-id-added)='[^']*'").unwrap().replace_all(&canonical, "").to_string();
 }
 
 /// Slashes after the first in a `\pu` are read one after the other, not each inside the last

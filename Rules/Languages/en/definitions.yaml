@@ -793,6 +793,8 @@
     "℧": "m-h-o",
     "dyn": "dyne",
     "erg": "erg",
+    "kn": "knot",
+    "mmHg": "millimetre of mercury",
 
     # powers of 2 used with bits and bytes
     "Kib": "kibi-bit", "Mib": "mebi-bit", "Gib": "gibi-bit", "Tib": "tebi-bit", "Pib": "pebi-bit", "Eib": "exbi-bit", "Zib": "zebi-bit", "Yib": "yobi-bit",
@@ -879,6 +881,7 @@
     "lux": "lux",
     "siemens": "siemens",
     "revolution per minute": "revolutions per minute",
+    "millimetre of mercury": "millimetres of mercury",
     "mile per hour": "miles per hour",
     "mile per gallon": "miles per gallon",
     "colón": "colones", "lira": "lire", "won": "won", "bitcoin": "bitcoin"

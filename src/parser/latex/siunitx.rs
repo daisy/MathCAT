@@ -709,6 +709,12 @@ fn read_command(name: &str, text: &str, at: &mut usize, math: &dyn Fn(&str) -> E
                     let _ = group_at(text, at);
                 }
                 "cancel" => {}
+                // An upright unit typed in a math font command, such as `\mathrm{\mu}m` (how MathCAT's LaTeX writes µm)
+                "mathrm" | "text" | "mathup" | "textup" => {
+                    if let Some(group) = group_at(text, at) {
+                        read_units_into(&group, math, items, pending, word);
+                    }
+                }
                 "times" | "cdot" => {
                     end_word(items, pending, word);
                     items.push(Item::Operator(if name == "times" { "×" } else { "⋅" }.into()));
@@ -751,12 +757,22 @@ fn end_word(items: &mut Vec<Item>, pending: &mut Pending, word: &mut String) {
     }
     let pending = std::mem::take(pending);
     items.push(Item::Factor(Factor {
-        symbol: pending.prefix + word,
+        symbol: siunitx_symbol(&(pending.prefix + word)),
         power: pending.power,
         per: pending.per,
         qualifier: None,
     }));
     word.clear();
+}
+
+/// A unit symbol with the characters siunitx prints: µ (U+00B5), not μ; Ω (U+03A9), not the ohm sign; °C, not ℃;
+/// and K and Å, not the kelvin and angstrom signs. Then a unit typed with either reads the same.
+fn siunitx_symbol(symbol: &str) -> String {
+    return symbol.replace('\u{03BC}', "\u{00B5}")
+        .replace('\u{2126}', "\u{03A9}")
+        .replace('\u{2103}', "°C")
+        .replace('\u{212A}', "K")
+        .replace('\u{212B}', "\u{00C5}");
 }
 
 #[cfg(test)]
@@ -897,7 +913,10 @@ mod tests {
             mml(r"\si{kg.m/s^2}"),
             r#"<math><mrow intent=":unit"><mi mathvariant="normal">kg</mi><mi mathvariant="normal">m</mi><mo>/</mo><msup><mi mathvariant="normal">s</mi><mn>2</mn></msup></mrow></math>"#
         );
-        assert_eq!(mml(r"\unit{\mu m}"), r#"<math><mi intent=":unit" mathvariant="normal">&#x3BC;m</mi></math>"#);
+        // the micro sign is the one siunitx prints (U+00B5), however µ is typed; `\mathrm{\mu}` is how MathCAT's LaTeX writes it
+        assert_eq!(mml(r"\unit{\mu m}"), r#"<math><mi intent=":unit" mathvariant="normal">&#xB5;m</mi></math>"#);
+        assert_eq!(mml(r"\unit{\mathrm{\mu}m}"), mml(r"\unit{\mu m}"));
+        assert_eq!(mml(r"\unit{\Omega}"), mml(r"\unit{\ohm}"));
     }
 
     /// A quantity is a number and its unit

@@ -6,6 +6,123 @@
   replace: 
   - x: "@data-unicode"
 
+# Chemistry (with a chemical intent) is written with mhchem's \ce{...}, and units with siunitx's \qty{...}{...} and \unit{...}, so that the
+# LaTeX reads back as the same math, with its intents (the LaTeX parser reads both packages).
+# Inside \ce, arrows are mhchem's arrows (->, <=>, ...), and arrows with text are ->[above][below].
+# Units are written in siunitx's literal form: the symbols, with "." between the units of a product (kg.m.s^{-2}).
+-
+  name: chemistry
+  tag: [mrow, mi, mn, mo, mtext, msub, msup, msubsup, mmultiscripts, munder, mover, munderover, mfrac, msqrt, mroot]
+  # Only chemistry that the MathML says is chemistry (as \ce makes it): chemistry that MathCAT infers is written as
+  # it is, and is inferred again when it is read back
+  match: "not($InChemistry) and contains(@intent, ':chemical-') and not(ancestor::*[contains(@intent, ':chemical-')])"
+  replace:
+  - with:
+      variables: [InChemistry: "true()"]
+      replace:
+      - t: "𝐖\\ce{"
+      - x: "."
+      - t: "}𝐖"
+
+-
+  name: quantity
+  tag: mrow
+  # the number is an mn, a number times a power of ten (1.2e3), or in parentheses ((1.2 ± 0.1))
+  variables:
+  - Exponent: "*[1][self::m:mrow and count(*)=3 and *[1][self::m:mn] and *[2][.='×'] and
+                    *[3][self::m:msup and *[1][.='10']]]/*[3]/*[2]"
+  match:
+  - "not($InChemistry) and not($InUnit) and count(*)=3 and *[2][.='⁢'] and *[3][contains(@intent, ':unit')] and"
+  - "(*[1][self::m:mn] or $Exponent[self::m:mn or self::m:mrow[count(*)=2 and *[1][.='-' or .='−'] and *[2][self::m:mn]]] or"
+  - " *[1][self::m:mrow and count(*)=3 and *[1][.='('] and *[3][.=')']])"
+  replace:
+  - t: "𝐖\\qty{"
+  - test:
+    - if: "*[1][self::m:mn]"
+      then: [x: "*[1]"]
+    - else_if: "$Exponent"
+      then:
+      - x: "*[1]/*[1]"
+      - t: "e"
+      - test:
+          if: "$Exponent[self::m:mn]"
+          then: [x: "$Exponent"]
+          else: [t: "-", x: "$Exponent/*[2]"]
+      else: [x: "*[1]/*[2]"]
+  - t: "}{"
+  - with:
+      variables: [InUnit: "true()"]
+      replace: [x: "*[3]"]
+  - t: "}𝐖"
+
+-
+  name: unit
+  tag: [mrow, mi, mn, mo, mtext, msub, msup, msubsup, mmultiscripts, munder, mover, munderover, mfrac, msqrt, mroot]
+  match: "not($InChemistry) and not($InUnit) and contains(@intent, ':unit')"
+  replace:
+  - t: "𝐖\\unit{"
+  - with:
+      variables: [InUnit: "true()"]
+      replace: [x: "."]
+  - t: "}𝐖"
+
+-
+  name: unit-product
+  tag: mo
+  match: "$InUnit and (.='⁢' or .='·' or .='⋅')"
+  replace: [t: "."]
+
+-
+  name: chemistry-arrow
+  tag: mo
+  match: "$InChemistry and IsInDefinition(., 'Braille', 'MhchemArrows')"
+  replace:
+  - test:
+      if: "parent::m:mrow"
+      then: [t: "𝐖"]
+  - test:
+    - if: ".='→' or .='⟶'"
+      then: [t: "->"]
+    - else_if: ".='←' or .='⟵'"
+      then: [t: "<-"]
+    - else_if: ".='↔' or .='⟷'"
+      then: [t: "<->"]
+    - else_if: ".='⇄'"
+      then: [t: "<-->"]
+    - else_if: ".='🣒'"     # U+1F8D2
+      then: [t: "<=>>"]
+    - else_if: ".='🣓'"     # U+1F8D3
+      then: [t: "<<=>"]
+      else: [t: "<=>"]     # ⇌ and U+1F8D1
+  - test:
+      if: "parent::m:mrow"
+      then: [t: "𝐖"]
+-
+  name: chemistry-plus
+  tag: mo
+  match: "$InChemistry and .='+' and @data-chem-equation-op"
+  replace: [t: "𝐖+𝐖"]
+
+-
+  name: chemistry-arrow-with-text
+  tag: [munder, mover, munderover]
+  match: "$InChemistry and *[1][self::m:mo and IsInDefinition(., 'Braille', 'MhchemArrows')]"
+  replace:
+  - t: "𝐖"
+  - x: "*[1]"     # the chemistry-arrow rule, without the spaces, which the cleanup removes before "["
+  - t: "["
+  - test:
+      if: "self::m:mover"
+      then: [x: "*[2]"]
+      else_test:
+        if: "self::m:munderover"
+        then: [x: "*[3]"]
+  - t: "]"
+  - test:
+      if: "not(self::m:mover)"
+      then: [t: "[", x: "*[2]", t: "]"]
+  - t: "𝐖"
+
 -
   name: default
   tag: msqrt
@@ -182,6 +299,8 @@
   match: "."
   variables:
   - MatchingWhitespace: "false()"
+  - InChemistry: "false()"   # inside \ce{...}
+  - InUnit: "false()"        # inside \unit{...} or the unit of \qty{...}{...}
   replace: [x: "*"]
 
 -
@@ -248,6 +367,16 @@
   - t: "𝐖"
     
 -
+  # a word in an mtext would read back as letters multiplied together
+  name: text
+  tag: mtext
+  match: "not($InChemistry) and not($InUnit) and string-length(normalize-space(.)) > 1"
+  replace:
+  - t: "𝐖\\text{"
+  - x: "text()"
+  - t: "}𝐖"
+
+-
   # FIX: need to deal with all caps
   name: default
   tag: [mi, mtext]
@@ -277,12 +406,21 @@
   replace:
   - t: "𝐖"
   - test:
-      if: "*[1][self::m:mrow]"
+      if: "$InChemistry"
       then_test:
+        if: "*[1][self::m:mrow]"
+        then_test:
+            if: "*[2][self::m:mrow]"
+            then: [t: "<=>"]
+            else: [t: "<<=>"]
+        else: [t: "<=>>"]
+      else_test:
+       if: "*[1][self::m:mrow]"
+       then_test:
           if: "*[2][self::m:mrow]"
           then: [t: "🣒"]    # this is currently unassigned and may get used by UTC at some point (<=>)
           else: [t: "🣔"]    # this is currently unassigned and may get used by UTC at some point (<<=>)
-      else: [t: "🣓"]        # this is currently unassigned and may get used by UTC at some point (<==>>)
+       else: [t: "🣓"]        # this is currently unassigned and may get used by UTC at some point (<==>>)
   - t: "𝐖"
 
 -

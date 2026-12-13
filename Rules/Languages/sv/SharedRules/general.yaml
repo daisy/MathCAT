@@ -1134,11 +1134,11 @@
         if: "$Verbosity='Terse'"
         then: [{T: "bildar"}]      # phrase(hydrogen and oxygen 'forms' water )
         else: [{T: "reagerar och bildar"}]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='\u1f8d2'"
+    - else_if: ".='⇌' or .='🣑' or .=''" # U+1F8D1 / MathJax PUA E408
       then: [{T: "är i jämvikt med"}]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='\u1f8d4'"
+    - else_if: ".='🣓' or .=''" # U+1F8D3 / MathJax PUA E40A
       then: [{T: "är i jämvikt med, vänsterförskjuten"}]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='\u1f8d3'"
+    - else_if: ".='🣒' or .=''" # U+1F8D2 / MathJax PUA E409
       then: [{T: "är i jämvikt med, högerförskjuten"}]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
       else: [x: "*"]
 

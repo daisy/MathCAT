@@ -82,6 +82,8 @@ UNITS = [
     "atomicmassunit",
     "bit",
     "byte",
+    "knot",
+    "mmHg",
 ]
 
 PREFIXES = [
@@ -146,6 +148,7 @@ NOT_BY_NAME = {
     "arcsecond": "\u2033",  # DOUBLE PRIME, which the speech definitions call a second
     "bel": "B",  # the speech definitions call B a byte
     "percent": "%",  # not a unit in the speech definitions
+    "mmHg": "mmHg",  # the speech definitions call it "millimetre of mercury"
 }
 
 # The abbreviations of siunitx, and what they stand for
