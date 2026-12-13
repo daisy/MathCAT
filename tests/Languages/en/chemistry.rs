@@ -809,3 +809,19 @@ fn dropped_msubsup_bug_358() -> Result<()> {
 }
 
 
+
+#[test]
+fn chemistry_intent_on_child_of_math() -> Result<()> {
+  // the chemistry intent may be on the one child of math (the whole expression) instead of on math itself;
+  // either way, the expression is chemistry ("cap c, 2 cap q", not the math "cap c 2, cap q")
+  let formula_on_math = r#"<math intent=":chemical-formula"><mrow><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  let formula_on_child = r#"<math><mrow intent=":chemical-formula"><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_math, "cap c, 2 cap q")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_child, "cap c, 2 cap q")?;
+  // the same for an equation: its arrow is "forms", not "right arrow"
+  let equation_on_math = r#"<math intent=":chemical-equation"><mrow><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  let equation_on_child = r#"<math><mrow intent=":chemical-equation"><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_math, "cap eigh plus cap b; forms cap q")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_child, "cap eigh plus cap b; forms cap q")?;
+  return Ok(());
+}

@@ -604,13 +604,15 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     let child = as_element(mathml.children()[0]);
     // debug!("scan_and_mark_chemistry:\n{}", mml_to_string(child));
     assert_eq!(name(mathml), "math");
-    let is_chemistry = has_chem_intent(mathml, ":chemical-formula") ||
-        has_chem_intent(mathml, ":chemical-equation");
+    // The intent can be on the one child of `math`, which is all of the expression
+    let is_formula = has_chem_intent(mathml, ":chemical-formula") || has_chem_intent(child, ":chemical-formula");
+    let is_equation = has_chem_intent(mathml, ":chemical-equation") || has_chem_intent(child, ":chemical-equation");
+    let is_chemistry = is_formula || is_equation;
 
     if is_chemistry || is_chemistry_sanity_check(mathml) {
         assert_eq!(mathml.children().len(), 1);
         let likelihood = likely_chem_formula(child);
-        if likelihood >= CHEMISTRY_THRESHOLD || has_chem_intent(mathml, ":chemical-formula") {
+        if likelihood >= CHEMISTRY_THRESHOLD || is_formula {
             child.set_attribute_value(MAYBE_CHEMISTRY, std::cmp::max(CHEMISTRY_THRESHOLD, likelihood).to_string().as_str());
             set_marked_chemistry_attr(child, CHEM_FORMULA);
         }
@@ -618,7 +620,7 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
         if child.attribute(CHEM_FORMULA).is_none() {
             // can't be both an equation and a formula...
             let likelihood = likely_chem_equation(child);
-            if is_chemistry || likelihood >= CHEMISTRY_THRESHOLD || has_chem_intent(mathml, ":chemical-equation") {
+            if is_chemistry || likelihood >= CHEMISTRY_THRESHOLD || is_equation {
                 child.set_attribute_value(MAYBE_CHEMISTRY, std::cmp::max(CHEMISTRY_THRESHOLD, likelihood).to_string().as_str());
                 set_marked_chemistry_attr(child, CHEM_EQUATION);
             }

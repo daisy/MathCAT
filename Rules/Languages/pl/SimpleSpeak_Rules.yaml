@@ -380,6 +380,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    self::m:binomial or IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens or a binomial coefficient
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - T: "razy"      # phrase(7 'times' 5 equals 35)
