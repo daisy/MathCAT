@@ -418,8 +418,8 @@
     - T: "dupla leütésű"                          	# 	(en: 'double struck', DeepL translation)
     - SPELL: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [spell: "'h'"]                   	#  0x210e	(en: 'planck constant', DeepL translation)
- - "ℏ": [T: "h bar"]                            	#  0x210f	(DeepL translation)
+ - "ℎ": [SPELL: "'h'"]                   	#  0x210e	(en: 'planck constant', DeepL translation)
+ - "ℏ": [T: "h vonás"]                            	#  0x210f	(DeepL translation), don't change this string please, this is the right string
 
  - "ℐℒ℘ℬℰℱℳ":                                   	#  0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133
     - T: "alsó index"                               	# 	(DeepL translation)

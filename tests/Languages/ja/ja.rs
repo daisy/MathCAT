@@ -681,6 +681,19 @@ fn cjk_compatibility_squares() -> Result<()> {
     return Ok(());
 }
 
+/// ㏍ is SQUARE KK, the K.K. of a Japanese company name (株式会社), not a kelvin unit, so it is read ケーケー
+/// (株式会社 is already ㍿). ㍺ is SQUARE IU, with the units ㍱-㍹ around it, so it is the international unit.
+#[test]
+fn square_kk_and_iu() -> Result<()> {
+    let expr = "<math><mi>&#x33cd;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ケーケー")?;
+    let expr = "<math><mn>100</mn><mi>&#x337a;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "100 国際単位")?;
+    let expr = "<math><mn>400</mn><mi>&#x337a;</mi></math>";
+    test("ja", "ClearSpeak", expr, "400 国際単位")?;
+    return Ok(());
+}
+
 /// The Roman numeral characters (U+2160-217F) say their value. Read letter by letter (アイ ブイ for Ⅳ),
 /// they could not be told from the variables i, v and x, and Ⅼ was エル like the Cyrillic л.
 /// Capital and small numerals are read the same way, as in en.
@@ -696,6 +709,19 @@ fn roman_numeral_characters() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "エー プラス ローマ数字の 3")?;
     let expr = "<math><mi>&#x2161;</mi><mo>+</mo><mi>i</mi></math>";
     test("ja", "ClearSpeak", expr, "ローマ数字の 2, プラス i")?;
+    return Ok(());
+}
+
+/// ℎ (U+210E) is the italic h of the math alphabet, so it is read h (#1226). Planck's constant is said only
+/// when the author writes the planck-constant intent, which had no ja entry and was spoken in English.
+#[test]
+fn italic_h_and_planck_constant() -> Result<()> {
+    let expr = "<math><munder><mo>lim</mo><mrow><mi>ℎ</mi><mo>→</mo><mn>0</mn></mrow></munder><mi>g</mi><mo>(</mo><mi>ℎ</mi><mo>)</mo></math>";
+    test("ja", "SimpleSpeak", expr, "極限 h 近づく 0; g オブ h")?;
+    let expr = "<math><mi intent='planck-constant'>ℎ</mi></math>";
+    test("ja", "ClearSpeak", expr, "プランク定数")?;
+    let expr = "<math><mi>E</mi><mo>=</mo><mi intent='planck-constant'>h</mi><mi>ν</mi></math>";
+    test("ja", "SimpleSpeak", expr, "おおもじ e イコール, プランク定数 ニュー")?;
     return Ok(());
 }
 

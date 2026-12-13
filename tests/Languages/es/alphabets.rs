@@ -435,3 +435,36 @@ fn greek_reviewed_names() -> Result<()> {
     test("es", "SimpleSpeak", "<math><mi>ϱ</mi></math>", "variante de rho")?;
     return Ok(());
 }
+
+#[test]
+fn operators_reviewed_names() -> Result<()> {
+    // lecturas de unicode.yaml y unicode-full.yaml revisadas: sin calcos del inglés y como sus pares (≤, ⊆, ∼, ≅, ⊬)
+    let cases = [
+        ("ℝ", "x doble trazo mayúscula r y"),
+        ("∜", "x la raíz cuarta de y"),
+        ("⋔", "x la intersección propia de y"),
+        ("⊤", "x verdadero y"),
+        ("↦", "x flecha hacia la derecha con barra y"),
+        ("⦞", "x ángulo con s dentro y"),
+        ("∙", "x por y"),
+        ("≇", "x no es congruente con y"),
+        ("≁", "x no es similar a y"),
+        ("⩽", "x es menor o igual que y"),
+        ("⩾", "x es mayor o igual que y"),
+        ("⫅", "x está incluido o es igual a y"),
+        ("⫆", "x incluye o es igual a y"),
+        ("⊊", "x está incluido estrictamente en y"),
+        ("⊋", "x incluye estrictamente a y"),
+        ("≬", "x está entre y"),
+        ("⋀", "x la conjunción de y"),
+        ("⋁", "x la disyunción de y"),
+        ("⊢", "x demuestra y"),
+    ];
+    for (op, speech) in cases {
+        let expr = format!("<math><mi>x</mi><mo>{op}</mo><mi>y</mi></math>");
+        test("es", "ClearSpeak", &expr, speech)?;
+        test("es", "SimpleSpeak", &expr, speech)?;
+    }
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], "<math><mi>a</mi><mo>⩽</mo><mi>b</mi></math>", "a menor o igual que b")?;
+    return Ok(());
+}

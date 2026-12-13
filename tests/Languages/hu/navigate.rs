@@ -463,7 +463,7 @@ fn move_right_at_end_of_math_without_auto_zoom_out() -> Result<()> {
       </math>
     "#;
     // NEEDS HUMAN VERIFICATION: this used to be only "nem tud jobbra mozogni" (the end of the math wasn't said)
-    assert_nav_exact(&["ZoomIn", "MoveNext"], expr, false, "nem tud jobbra mozogni")
+    assert_nav_exact(&["ZoomIn", "MoveNext"], expr, false, "nem tud jobbra mozogni; matematikai blokk vége")
 }
 
 #[test]
@@ -597,4 +597,124 @@ fn read_current() -> Result<()> {
 #[test]
 fn describe_current() -> Result<()> {
     assert_nav_fragments(&["ZoomIn", "DescribeCurrent"], FRACTION, &["az aktuális elem leírása"])
+}
+
+// ---- Az angol tesztkészlet újabb navigációs tesztjei (honosítva). Az elvárt szövegek becslések: ellenőrizni kell.
+
+#[test]
+fn overview_table_size() -> Result<()> {
+    // A sorok az mtable gyerekei; az oszlopok az első sor cellái (#961).
+    let expr = "<math><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>\
+                <mtr><mtd><mn>4</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>6</mn></mtd></mtr></mtable></math>";
+    init_nav(expr)?;
+    assert_eq!(get_overview_text()?.split_whitespace().collect::<Vec<_>>().join(" "), "2 szer 3 táblázat");
+    // A sorcímke nem oszlop.
+    let expr = "<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mlabeledtr>\
+                <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr></mtable></math>";
+    init_nav(expr)?;
+    assert_eq!(get_overview_text()?.split_whitespace().collect::<Vec<_>>().join(" "), "2 szer 2 táblázat");
+    Ok(())
+}
+
+#[test]
+fn system_of_equations_row() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("hu", expr,
+        &["ZoomIn", "ZoomIn", "ZoomIn", "MoveNext", "MoveNext", "ZoomOut", "MoveNext", "MoveNext", "MoveNext",
+          "ZoomOut", "MoveNext", "ZoomIn", "ZoomIn", "MovePrevious"],
+        &["nagyítás; egyenlet 1; x mínusz 3 y, egyenlő 5", "nagyítás; x mínusz 3 y", "nagyítás; x", "ugrás jobbra; mínusz",
+          "ugrás jobbra; 3 y", "kicsinyítés; x mínusz 3 y", "ugrás jobbra; egyenlő", "ugrás jobbra; 5",
+          "nem tud jobbra mozogni; egyenlet 1 vége", "kicsinyítés; egyenlet 1; x mínusz 3 y, egyenlő 5",
+          "ugrás jobbra; egyenlet 2; 2 x plusz y, egyenlő 1", "nagyítás; 2 x plusz y", "nagyítás; 2 x",
+          "nem tud balra mozogni; egyenlet 2 eleje"]);
+}
+
+#[test]
+fn system_of_equations_cells() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("hu", expr,
+        &["ZoomIn", "ZoomIn", "ZoomIn", "MoveCellNext", "ReadCellCurrent", "MoveLineEnd", "MoveLineStart", "MoveCellDown",
+          "MoveCellDown", "MoveCellUp", "MoveStart", "MoveEnd"],
+        &["nagyítás; egyenlet 1; x mínusz 3 y, egyenlő 5", "nagyítás; x mínusz 3 y", "nagyítás; x",
+          "nem tud jobbra mozogni; nincs következő oszlop", "az aktuális elem felolvasása; egyenlet 1, x", "ugrás a sor végére; 5",
+          "ugrás a sor elejére; x mínusz 3 y", "ugrás lefelé; egyenlet 2; 2 x plusz y, egyenlő 1",
+          "nem tud lefelé mozogni; nincs következő sor", "ugrás felfelé; egyenlet 1; x mínusz 3 y, egyenlő 5",
+          "ugrás a matematikai blokk elejére; x mínusz 3 y", "ugrás a matematikai blokk végére; 1"]);
+}
+
+// Egy vezető vagy záró láthatatlan operátor (pl. egy átalakító által hozzáadott U+2063) nem mond semmit:
+// a nagyítás vagy az elejére/végére ugrás a mellette lévő elemre lép, és a néma csomópontok sora nem állítja meg a navigációt.
+fn assert_nav_sequence_mode_hu(mode: &str, mathml: &str, commands: &[&str], expected: &[&str]) -> Result<()> {
+    // Az angol teszt közös init_nav-ja a szélen "…vége/kezdete" szöveget is mondatja, ezért itt AutoZoomOut = true kell.
+    init_nav_with_auto_zoom_out(mathml, true)?;
+    set_preference("NavMode", mode)?;
+    // Nem állunk meg az első eltérésnél: minden lépés várt és kapott kimenetét összegyűjtjük, és Err-ként adjuk vissza
+    // (a közös panic-kezelő a sima assert_eq! üzenetét elnyelheti, az Err viszont mindig megjelenik a hibalistában).
+    let mut report = String::new();
+    for (command, expected) in commands.iter().zip(expected) {
+        match do_navigate_command(command) {
+            Ok(speech) => {
+                let actual = speech.trim_end_matches([' ', ',', ';']);
+                if actual != *expected {
+                    report.push_str(&format!("\n  [{mode}] {command}\n      várt:   {expected:?}\n      kapott: {actual:?}"));
+                }
+            }
+            Err(e) => report.push_str(&format!("\n  [{mode}] {command}\n      hiba: {e}")),
+        }
+    }
+    if report.is_empty() {
+        return Ok(());
+    }
+    return Err(anyhow::anyhow!("navigációs eltérések:{report}"));
+}
+
+#[test]
+fn leading_invisible_separator_navigation() -> Result<()> {
+    let mathml = r#"<math><mo intent=":silent">&#x2063;</mo><mi>x</mi><mo>+</mo><mn>1</mn></math>"#;
+    assert_nav_sequence_mode_hu("Enhanced", mathml,
+        &["ZoomIn", "ZoomIn", "MoveNext", "MoveEnd", "MoveStart"],
+        &["nagyítás; x plusz 1", "nagyítás; x", "ugrás jobbra; plusz", "ugrás a matematikai blokk végére; x plusz 1", "ugrás a matematikai blokk elejére; x plusz 1"])?;
+    assert_nav_sequence_mode_hu("Simple", mathml,
+        &["ZoomIn", "ZoomIn", "MoveNext", "MoveEnd", "MoveStart"],
+        &["nagyítás; x", "teljesen ráközelített; x", "ugrás jobbra; plusz", "ugrás a matematikai blokk végére; 1", "ugrás a matematikai blokk elejére; x"])?;
+    assert_nav_sequence_mode_hu("Character", mathml,
+        &["ZoomIn", "ZoomIn", "MoveNext", "MoveEnd", "MoveStart"],
+        &["nagyítás; x", "teljesen ráközelített; x", "ugrás jobbra; plusz", "ugrás a matematikai blokk végére; 1", "ugrás a matematikai blokk elejére; x"])?;
+    return Ok(());
+}
+
+#[test]
+fn trailing_invisible_separator_navigation() -> Result<()> {
+    let mathml = r#"<math><mi>x</mi><mo>+</mo><mn>1</mn><mo intent=":silent">&#x2063;</mo></math>"#;
+    assert_nav_sequence_mode_hu("Enhanced", mathml,
+        &["ZoomInAll", "MoveEnd", "MovePrevious", "MoveStart"],
+        &["teljes nagyítás; x", "ugrás a matematikai blokk végére; x plusz 1", "nem tud balra mozogni; matematikai blokk kezdete", "ugrás a matematikai blokk elejére; x plusz 1"])?;
+    assert_nav_sequence_mode_hu("Simple", mathml,
+        &["ZoomInAll", "MoveEnd", "MovePrevious", "MoveStart"],
+        &["teljes nagyítás; x", "ugrás a matematikai blokk végére; 1", "ugrás balra; plusz", "ugrás a matematikai blokk elejére; x"])?;
+    assert_nav_sequence_mode_hu("Character", mathml,
+        &["ZoomInAll", "MoveEnd", "MovePrevious", "MoveStart"],
+        &["teljes nagyítás; x", "ugrás a matematikai blokk végére; 1", "ugrás balra; plusz", "ugrás a matematikai blokk elejére; x"])?;
+    return Ok(());
+}
+
+// A spanyol MathML-intent tesztekből: sok néma csomópont egymás után (Simple módban korábban
+// "Navigation exceeded limit of number of times no speech generated" hibát adott).
+// Semmi nem mond semmit (az intent="_-" elhagyja a 6-ost), így nincs mibe nagyítani vagy hová lépni.
+#[test]
+fn all_silent_navigation() -> Result<()> {
+    let mathml = r#"<math><mi intent=":silent">D</mi><mo intent=":silent">(</mo><mrow intent="_-"><mn>6</mn></mrow><mo intent=":silent">)</mo></math>"#;
+    for mode in ["Enhanced", "Simple"] {
+        assert_nav_sequence_mode_hu(mode, mathml,
+            &["ZoomIn", "MoveNext", "MovePrevious", "ZoomInAll", "MoveEnd"],
+            &["teljesen ráközelített", "nem tud jobbra mozogni; matematikai blokk vége", "nem tud balra mozogni; matematikai blokk kezdete",
+              "teljesen ráközelített", "ugrás a matematikai blokk végére"])?;
+    }
+    return Ok(());
 }

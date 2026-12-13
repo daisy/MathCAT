@@ -580,7 +580,7 @@
  - "↣": [T: "flecha hacia la derecha con cola"]          	#  0x21a3	(en: 'rightwards arrow with tail')
  - "↤": [T: "flecha hacia la izquierda con barra"]        	#  0x21a4	(en: 'leftwards arrow from bar')
  - "↥": [T: "flecha hacia arriba con barra"]                 	#  0x21a5	(en: 'upwards arrow from bar')
- - "↦": [T: "flecha derecha hacia arriba con barra"]          	#  0x21a6	(en: 'rightwards arrow from bar')
+ - "↦": [T: "flecha hacia la derecha con barra"]           	#  0x21a6	(en: 'rightwards arrow from bar')
  - "↧": [T: "flecha hacia abajo con barra"]                 	#  0x21a7	(en: 'downwards arrow from bar')
  - "↨": [T: "flecha hacia arriba y hacia abajo con base"]   	#  0x21a8	(en: 'up down arrow with base')
  - "↩": [T: "flecha hacia la izquierda con gancho"]      	#  0x21a9	(en: 'leftwards arrow with hook')
@@ -708,7 +708,7 @@
           then: [T: ""]
         - else_if: "@data-chem-formula-op"
           then: [T: "punto"]                      	# 	(en: 'dot', google translation)
-          else: [T: "bala"]                       	# 	(en: 'times')
+          else: [T: "por"]                        	# 	(en: 'times')
 
  - "∛":                                          # 0x221b
      - test: 
@@ -718,7 +718,7 @@
  - "∜":                                         	#  0x221c
      - test: 
          if: "$Verbosity!='Terse'"
-         then: [T: "el"]                        	# 	(en: 'the', google translation)
+         then: [T: "la"]                        	# 	(en: 'the', google translation)
      - T: "raíz cuarta de"                         	# 	(en: 'fourth root of')
  - "∞": [T: "infinito"]                         	#  0x221e	(en: 'infinity')
  - "∟": [T: "ángulo recto"]                     	#  0x221f	(en: 'right angle')
@@ -767,7 +767,11 @@
  - "∽": [T: "tilde inversa"]                  	#  0x223d	(en: 'reversed tilde')
  - "∿": [T: "onda sinusoidal"]                        	#  0x223f	(en: 'sine wave')
  - "≀": [T: "producto de guirnalda"]            	#  0x2240	(en: 'wreath product')
- - "≁": [T: "no tilde"]                         	#  0x2241	(en: 'not tilde')
+ - "≁":                                           	#  0x2241	(en: 'not tilde')
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [T: "no es similar a"]
+         else: [T: "no similar a"]
  - "≂": [T: "menos tilde"]                      	#  0x2242	(en: 'minus tilde')
  - "≃":                                         	#  0x2243
      - test: 
@@ -790,11 +794,11 @@
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
      - T: "aproximado pero no igual a"          	# 	(en: 'approximately but not actually equal to')
- - "≇":                                         	#  0x2247
-     - test: 
+ - "≇":                                           	#  0x2247	(en: 'not congruent to')
+     - test:
          if: "$Verbosity!='Terse'"
-         then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "ni aproximadamente ni realmente igual a"                     	# 	(en: 'neither approximately nor actually equal to')
+         then: [T: "no es congruente con"]
+         else: [T: "no congruente con"]
  - "≈":                                         	#  0x2248
      - test: 
          if: "$Verbosity!='Terse'"
@@ -921,7 +925,7 @@
  - "≬":                                         	#  0x226c
      - test: 
          if: "$Verbosity!='Terse'"
-         then: [T: "es"]                        	# 	(en: 'is', google translation)
+         then: [T: "está"]                        	# 	(en: 'is', google translation)
      - T: "entre"                               	# 	(en: 'between')
  - "≭":                                         	#  0x226d
      - test: 
@@ -1009,8 +1013,12 @@
          then: [T: "no está incluido ni es igual a"]
          else: [T: "no incluido ni igual a"]
  - "⊉": [T: "no incluye ni es igual a"]           	#  0x2289
- - "⊊": [T: "incluido estrictamente en"]        	#  0x228a	(en: 'subset of with not equal to')
- - "⊋": [T: "contiene estrictamente a"]         	#  0x228b	(en: 'superset of with not equal to')
+ - "⊊":                                           	#  0x228a	(en: 'subset of with not equal to')
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [T: "está incluido estrictamente en"]
+         else: [T: "incluido estrictamente en"]
+ - "⊋": [T: "incluye estrictamente a"]          	#  0x228b	(en: 'superset of with not equal to')
  - "⊌": [T: "multiconjunto"]             	#  0x228c	(en: 'multiset')
  - "⊍": [T: "multiplicación de multiconjuntos"] 	#  0x228d	(en: 'multiset multiplication')
  - "⊎": [T: "unión de multiconjuntos"]    	#  0x228e	(en: 'multiset union')
@@ -1033,9 +1041,9 @@
  - "⊟": [T: "menos en forma de cuadrado"]                	#  0x229f	(en: 'squared minus')
  - "⊠": [T: "signo por en forma de cuadrado"]                	#  0x22a0	(en: 'squared times')
  - "⊡": [T: "punto en forma de cuadrado"]                	#  0x22a1	(en: 'squared dot operator')
- - "⊢": [T: "t horizontal hacia la izquierda"]  	#  0x22a2	(en: 'proves')
+ - "⊢": [T: "demuestra"]                        	#  0x22a2	(en: 'proves')
  - "⊣": [T: "t horizontal hacia la derecha"]    	#  0x22a3	(en: 'does not yield')
- - "⊤": [T: "perpendicular"]                    	#  0x22a4	(en: 'top')
+ - "⊤": [T: "verdadero"]                        	#  0x22a4	(en: 'top')
  - "⊦": [T: "afirmación"]                       	#  0x22a6	(en: 'reduces to')
  - "⊧": [T: "modela"]                           	#  0x22a7	(en: 'models')
  - "⊨":                                         	#  0x22a8
@@ -1086,8 +1094,8 @@
  - "⊽": [T: "no o"]                             	#  0x22bd	(en: 'nor')
  - "⊾": [T: "ángulo recto con arco"]            	#  0x22be	(en: 'right angle with arc')
  - "⊿": [T: "triángulo rectángulo"]             	#  0x22bf	(en: 'right triangle')
- - "⋀": [T: "y"]                                	#  0x22c0	(en: 'logical and')
- - "⋁": [T: "o"]                                	#  0x22c1	(en: 'logical or')
+ - "⋀": [T: "conjunción"]                       	#  0x22c0	(en: 'logical and')
+ - "⋁": [T: "disyunción"]                       	#  0x22c1	(en: 'logical or')
  - "⋂": [T: "intersección"]                     	#  0x22c2	(en: 'intersection')
  - "⋃": [T: "unión"]                            	#  0x22c3	(en: 'union')
  - "⋄": [T: "operador diamante"]                	#  0x22c4	(en: 'diamond operator')
@@ -1151,7 +1159,7 @@
  - "⋔":                                         	#  0x22d4
      - test: 
          if: "$Verbosity!='Terse'"
-         then: [T: "el"]                        	# 	(en: 'the', google translation)
+         then: [T: "la"]                        	# 	(en: 'the', google translation)
      - T: "intersección propia de"                              	# 	(en: 'proper intersection of')
  - "⋕":                                         	#  0x22d5
      - test: 
@@ -1865,7 +1873,7 @@
  - "⦛": [T: "Ángulo medido de apertura a la izquierda"]	#  0x299b	(en: 'measured angle opening left', google: 'apertura de ángulo medido a la izquierda')
  - "⦜": [T: "Variante de ángulo recto con cuadrado"]	#  0x299c	(en: 'right angle variant with square', google: 'variante de ángulo recto con cuadrado')
  - "⦝": [T: "ángulo recto medido con punto"]    	#  0x299d	(en: 'measured right angle with dot')
- - "⦞": [T: "Ángulo con S dentro"]              	#  0x299e	(en: 'angle with s inside', google: 'ángulo con s adentro')
+ - "⦞": [T: "ángulo con s dentro"]              	#  0x299e	(en: 'angle with s inside')
  - "⦟": [T: "Ángulo agudo"]                     	#  0x299f	(en: 'acute angle', google: 'ángulo agudo')
  - "⦠": [T: "Ángulo esférico de apertura a la izquierda"]	#  0x29a0	(en: 'spherical angle opening left', google: 'abertura del ángulo esférico izquierda')
  - "⦡": [T: "ángulo esférico con apertura hacia arriba"]      	#  0x29a1	(en: 'spherical angle opening up', google: 'abertura del ángulo esférico')
@@ -2092,8 +2100,16 @@
  - "⩺": [T: "mayor que con círculo dentro"]   	#  0x2a7a	(en: 'greater than with circle inside')
  - "⩻": [T: "menor que con signo de interrogación en la parte superior"]       	#  0x2a7b	(en: 'less than with question mark above')
  - "⩼": [T: "mayor que con signo de interrogación en la parte superior"]       	#  0x2a7c	(en: 'greater than with question mark above')
- - "⩽": [T: "menor que o signo igual inclinado"]          	#  0x2a7d	(en: 'less than or slanted equal to')
- - "⩾": [T: "mayor que o signo igual inclinado"]          	#  0x2a7e	(en: 'greater than or slanted equal to')
+ - "⩽":                                           	#  0x2a7d	(en: 'less than or slanted equal to')
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [T: "es menor o igual que"]
+         else: [T: "menor o igual que"]
+ - "⩾":                                           	#  0x2a7e	(en: 'greater than or slanted equal to')
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [T: "es mayor o igual que"]
+         else: [T: "mayor o igual que"]
  - "⩿": [T: "menor que o signo igual inclinado con punto en el interior"]	#  0x2a7f	(en: 'less than or slanted equal to with dot inside')
  - "⪀": [T: "mayor que o signo igual inclinado con punto en el interior"]	#  0x2a80	(en: 'greater than or slanted equal to with dot inside')
  - "⪁": [T: "menor que o signo igual inclinado con punto en la parte superior"]	#  0x2a81	(en: 'less than or slanted equal to with dot above')
@@ -2164,8 +2180,12 @@
  - "⫂": [T: "superconjunto con signo de multiplicación debajo de"]        	#  0x2ac2	(en: 'superset with multiplication sign below')
  - "⫃": [T: "incluido con punto o es igual a"]  	#  0x2ac3	(en: 'subset of or equal to with dot above')
  - "⫄": [T: "superconjunto de o igual a con punto encima"]  	#  0x2ac4	(en: 'superset of or equal to with dot above')
- - "⫅": [T: "subconjunto de signo igual encima de"]	#  0x2ac5	(en: 'subset of above equals sign', google: 'el subconjunto de arriba es igual al signo')
- - "⫆": [T: "superconjunto de signo igual encima de"]	#  0x2ac6	(en: 'superset of above equals sign', google: 'el superconjunto de arriba es igual al signo')
+ - "⫅":                                           	#  0x2ac5	(en: 'subset of above equals sign')
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [T: "está incluido o es igual a"]
+         else: [T: "incluido o igual a"]
+ - "⫆": [T: "incluye o es igual a"]               	#  0x2ac6	(en: 'superset of above equals sign')
  - "⫇": [T: "subconjunto por encima de tilde"]      	#  0x2ac7	(en: 'subset of above tilde operator')
  - "⫈": [T: "superconjunto por encima de tilde"]       	#  0x2ac8	(en: 'superset of above tilde operator')
  - "⫉": [T: "subconjunto por encima de signo casi igual a"]	#  0x2ac9	(en: 'subset of above almost equal to', google: 'subconjunto de arriba casi igual a')

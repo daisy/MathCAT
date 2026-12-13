@@ -2663,6 +2663,24 @@ impl CanonicalizeContext {
 		/// Note: Nemeth has some rules about roman numerals (capitalization and punctuation after)
 		fn is_roman_numeral_number_context(mathml: Element) -> bool {
 			assert!(name(mathml)=="mtext" || name(mathml)=="mi");
+			// a function name such as Spanish "mcd" (máximo común divisor) is not a number,
+			// nor is a name followed by function application (U+2061),
+			// nor is a lower case name followed by "(" such as Portuguese "mdc(12, 18)"
+			let raw = as_text(mathml);
+			let raw_text = raw.trim();
+			if crate::definitions::is_function_name(raw_text) {
+				return false;
+			}
+			if let Some(next) = mathml.following_siblings().first() &&
+			   let Some(next) = next.element() &&
+			   name(next) == "mo" {
+				let next_text = as_text(next);
+				let next_text = next_text.trim();
+				if next_text == "\u{2061}" ||
+				   (next_text == "(" && !raw_text.bytes().any(|b| b.is_ascii_uppercase())) {
+					return false;
+				}
+			}
 			let mut parent = mathml;
 			loop {
 				let child = parent;
@@ -9158,6 +9176,94 @@ mod canonicalize_tests {
 			<mo>=</mo>
 			<mn data-roman-numeral='true' data-number='17'>XVII</mn>
 			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_function_name_is_not_number() -> Result<()> {
+        // "mdc(12, 18)" (Portuguese gcd) is a function call, not 1600 times (12, 18)
+        let test_str = "<math><mi>mdc</mi><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>mdc</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>18</mn></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_function_name_with_function_apply_is_not_number() -> Result<()> {
+        // "mdc" (Portuguese gcd) is not in FunctionNames, but the explicit function application (U+2061)
+        // after it shows that it is a function, not the roman numeral MDC (1600)
+        let test_str = "<math><mi>mdc</mi><mo>&#x2061;</mo><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>mdc</mi>
+				<mo>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>18</mn></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_known_function_name_is_not_number() -> Result<()> {
+        // "div" is in FunctionNames and is also syntactically a roman numeral (D + IV);
+        // it is a function even though there is no U+2061 after it
+        let test_str = "<math><mi>div</mi><mo>(</mo><mi>F</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>div</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mi>F</mi>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_upper_case_before_paren_is_number() -> Result<()> {
+        // an upper case name before "(" is still a roman numeral (e.g., "XIV(2)"), unlike lower case "mdc(12, 18)"
+        let test_str = "<math><mi>XIV</mi><mo>(</mo><mn>2</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn data-roman-numeral='true' data-number='14'>XIV</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mn>2</mn>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_lower_case_sum_is_number() -> Result<()> {
+        // lower case numerals with no "(" or U+2061 after them are still roman numerals
+        let test_str = "<math><mi>xiv</mi><mo>+</mo><mi>vi</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn data-roman-numeral='true' data-number='14'>xiv</mn>
+				<mo>+</mo>
+				<mn data-roman-numeral='true' data-number='6'>vi</mn>
+			</mrow>
+		</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 

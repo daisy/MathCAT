@@ -827,3 +827,31 @@ fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
   test("en", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "cap n, sub 2 plus; 3 cap h, sub 2, is in equilibrium biased to the left with, 2, cap n, cap h, sub 3")?;
   return Ok(());
 }
+
+#[test]
+fn chemistry_intent_on_child_of_math() -> Result<()> {
+  // the chemistry intent may be on the one child of math (the whole expression) instead of on math itself;
+  // either way, the expression is chemistry ("cap c, 2 cap q", not the math "cap c 2, cap q")
+  let formula_on_math = r#"<math intent=":chemical-formula"><mrow><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  let formula_on_child = r#"<math><mrow intent=":chemical-formula"><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_math, "cap c, 2 cap q")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_child, "cap c, 2 cap q")?;
+  // the same for an equation: its arrow is "forms", not "right arrow"
+  let equation_on_math = r#"<math intent=":chemical-equation"><mrow><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  let equation_on_child = r#"<math><mrow intent=":chemical-equation"><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_math, "cap eigh plus cap b; forms cap q")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_child, "cap eigh plus cap b; forms cap q")?;
+  return Ok(());
+}
+
+#[test]
+fn oxidation_state_then_subscript() -> Result<()> {
+  // an oxidation state and then a subscript are two pairs of scripts (as MathJax makes for mhchem's Fe^{III}_2);
+  // the roman numeral is still a number, not the letters I I I
+  let expr = r#"<math><mrow>
+      <mmultiscripts><mi mathvariant="normal">Fe</mi><none/><mi>III</mi><mn>2</mn><none/></mmultiscripts>
+      <mmultiscripts><mi mathvariant="normal">O</mi><mn>3</mn><none/></mmultiscripts>
+    </mrow></math>"#;
+  test("en", "SimpleSpeak", expr, "cap f e, super 3; sub 2; cap o, sub 3")?;
+  return Ok(());
+}

@@ -134,3 +134,29 @@ fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
     test_braille("LaTeX", &ammonia_with(BIASED_LEFT), "N_2 +3H_2 🣓 2NH_3")?;
     return Ok(());
 }
+
+#[test]
+fn mmultiscripts_single_char_scripts () -> Result<()> {
+    // single-character scripts must still get "_" and "^" (they were dropped, giving "x2a")
+    let expr = r#"<math><mmultiscripts><mi>x</mi><mn>2</mn><mi>a</mi></mmultiscripts></math>"#;
+    test_braille("LaTeX", expr, r"x_2^a")?;
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_prescripts () -> Result<()> {
+    // prescripts get "_"/"^" and an empty base "{}" so they don't attach to what comes before
+    let expr = r#"<math><mi>y</mi><mo>+</mo>
+        <mmultiscripts><mi>x</mi><mprescripts/><mn>1</mn><mn>2</mn></mmultiscripts></math>"#;
+    test_braille("LaTeX", expr, r"y +{}_1^2x")?;
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_prescripts_first_in_mrow () -> Result<()> {
+    // the mmultiscripts is first in its mrow, but there is still something before it (the arrow)
+    let expr = r#"<math><mi>y</mi><mo>→</mo>
+        <mrow><mmultiscripts><mi>x</mi><mprescripts/><mn>7</mn><mn>14</mn></mmultiscripts><mo>+</mo><mi>z</mi></mrow></math>"#;
+    test_braille("LaTeX", expr, r"y \to {}_7^{14}x +z")?;
+    return Ok(());
+}
