@@ -349,18 +349,26 @@
               - t: "προτεταγμένα μέρη"      # phrase(in this equation certain 'prescripts' apply)
               - pause: short
           prescript-sub:
-          - x: "$PreSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [t: "κανένα"]
-              else: [x: "$Subscript"]
+              if: "not($Subscript[self::m:none] and count($Prescripts)=2)"   # one pair: no "none" (#1142)
+              then:
+              - x: "$PreSubscript"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [t: "κανένα"]
+                  else: [x: "$Subscript"]
           prescript-super:
-          - t: "και"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PreSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [t: "κανένα"]
-              else: [x: "$Superscript"]
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Prescripts)=2)"
+              then: [t: "και"]      # phrase(10 is greater than 8 'and' less than 15)
+          - test:
+              if: "not($Superscript[self::m:none] and count($Prescripts)=2)"
+              then:
+              - x: "$PreSuperscript"
+              - test:
+                  if: "$Superscript[self::m:none]"
+                  then: [t: "κανένα"]
+                  else: [x: "$Superscript"]
           - test:
               # Pause after each pair except the last when there are multiple pairs;
               # always pause after a single pair (matches prior default rule).
@@ -377,18 +385,26 @@
               - x: "count($Postscripts) div 2"
               - t: "μετατεταγμένα μέρη"      # phrase(this material includes several 'postscripts')
               - pause: short
-          - x: "$PostSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [t: "κανένα"]
-              else: [x: "$Subscript"]
+              if: "not($Subscript[self::m:none] and count($Postscripts)=2)"   # one pair: no "none" (#1142)
+              then:
+              - x: "$PostSubscript"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [t: "κανένα"]
+                  else: [x: "$Subscript"]
           postscript-super:
-          - t: "και"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PostSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [t: "κανένα"]
-              else: [x: "$Superscript"]
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Postscripts)=2)"
+              then: [t: "και"]      # phrase(10 is greater than 8 'and' less than 15)
+          - test:
+              if: "not($Superscript[self::m:none] and count($Postscripts)=2)"
+              then:
+              - x: "$PostSuperscript"
+              - test:
+                  if: "$Superscript[self::m:none]"
+                  then: [t: "κανένα"]
+                  else: [x: "$Superscript"]
 
 - name: default
   tag: mtable
