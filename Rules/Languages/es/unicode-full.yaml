@@ -578,10 +578,10 @@
  - "↡": [T: "flecha hacia abajo con doble punta"]	#  0x21a1	(en: 'downwards two headed arrow')
  - "↢": [T: "flecha hacia la izquierda con cola"]        	#  0x21a2	(en: 'leftwards arrow with tail')
  - "↣": [T: "flecha hacia la derecha con cola"]          	#  0x21a3	(en: 'rightwards arrow with tail')
- - "↤": [T: "flecha hacia la izquierda con barra"]        	#  0x21a4	(en: 'leftwards arrow from bar')
- - "↥": [T: "flecha hacia arriba con barra"]                 	#  0x21a5	(en: 'upwards arrow from bar')
- - "↦": [T: "flecha hacia la derecha con barra"]           	#  0x21a6	(en: 'rightwards arrow from bar')
- - "↧": [T: "flecha hacia abajo con barra"]                 	#  0x21a7	(en: 'downwards arrow from bar')
+ - "↤": [T: "flecha hacia la izquierda partiendo de una barra"]        	#  0x21a4	(en: 'leftwards arrow from bar')
+ - "↥": [T: "flecha hacia arriba partiendo de una barra"]                 	#  0x21a5	(en: 'upwards arrow from bar')
+ - "↦": [T: "flecha hacia la derecha partiendo de una barra"]           	#  0x21a6	(en: 'rightwards arrow from bar')
+ - "↧": [T: "flecha hacia abajo partiendo de una barra"]                 	#  0x21a7	(en: 'downwards arrow from bar')
  - "↨": [T: "flecha hacia arriba y hacia abajo con base"]   	#  0x21a8	(en: 'up down arrow with base')
  - "↩": [T: "flecha hacia la izquierda con gancho"]      	#  0x21a9	(en: 'leftwards arrow with hook')
  - "↪": [T: "flecha hacia la derecha con gancho"]                	#  0x21aa	(en: 'rightwards arrow with hook')
@@ -602,14 +602,14 @@
  - "↹": [T: "flecha izquierda hacia barra por encima de flecha derecha hacia barra"]	#  0x21b9	(en: 'leftwards arrow to bar over rightwards arrow to bar')
  - "↺": [T: "flecha circular abierta en sentido contrario a las agujas del reloj"]	#  0x21ba	(en: 'anticlockwise open circle arrow')
  - "↻": [T: "flecha circular abierta en sentido de las agujas del reloj"]	#  0x21bb	(en: 'clockwise open circle arrow')
- - "↼": [T: "flecha izquierda con arpón en la parte superior"]	#  0x21bc	(en: 'left harpoon up')
- - "↽": [T: "flecha izquierda con arpón en la parte inferior"]	#  0x21bd	(en: 'left harpoon down')
- - "↾": [T: "arpón derecho hacia arriba"]  	#  0x21be	(en: 'up harpoon right')
- - "↿": [T: "arpón izquierdo hacia arriba"]	#  0x21bf	(en: 'up harpoon left')
- - "⇀": [T: "arpón derecho hacia arriba"]  	#  0x21c0	(en: 'right harpoon up')
- - "⇁": [T: "arpón derecho hacia abajo"]  	#  0x21c1	(en: 'right harpoon down')
- - "⇂": [T: "arpón derecho hacia abajo"]   	#  0x21c2	(en: 'down harpoon right')
- - "⇃": [T: "arpón izquierdo hacia abajo"] 	#  0x21c3	(en: 'down harpoon left')
+ - "↼": [T: "arpón hacia la izquierda con punta hacia arriba"]	#  0x21bc	(en: 'left harpoon up')
+ - "↽": [T: "arpón hacia la izquierda con punta hacia abajo"]	#  0x21bd	(en: 'left harpoon down')
+ - "↾": [T: "arpón hacia arriba con punta a la derecha"]  	#  0x21be	(en: 'up harpoon right')
+ - "↿": [T: "arpón hacia arriba con punta a la izquierda"]	#  0x21bf	(en: 'up harpoon left')
+ - "⇀": [T: "arpón hacia la derecha con punta hacia arriba"]  	#  0x21c0	(en: 'right harpoon up')
+ - "⇁": [T: "arpón hacia la derecha con punta hacia abajo"]  	#  0x21c1	(en: 'right harpoon down')
+ - "⇂": [T: "arpón hacia abajo con punta a la derecha"]   	#  0x21c2	(en: 'down harpoon right')
+ - "⇃": [T: "arpón hacia abajo con punta a la izquierda"] 	#  0x21c3	(en: 'down harpoon left')
  - "⇄": [T: "flecha hacia la derecha por encima de flecha hacia la izquierda"]	#  0x21c4	(en: 'rightwards arrow over leftwards arrow')
  - "⇅": [T: "flecha hacia arriba a la izquierda de flecha hacia abajo"]	#  0x21c5	(en: 'upwards arrow leftwards of downwards arrow')
  - "⇆": [T: "flecha hacia la izquierda por encima de flecha hacia la derecha"]	#  0x21c6	(en: 'leftwards arrow over rightwards arrow')
@@ -641,14 +641,14 @@
  - "⇡": [T: "flecha de puntos hacia arriba"]    	#  0x21e1	(en: 'upwards dashed arrow')
  - "⇢": [T: "flecha de puntos hacia la derecha"]                 	#  0x21e2	(en: 'rightwards dashed arrow')
  - "⇣": [T: "flecha de puntos hacia abajo"]     	#  0x21e3	(en: 'downwards dashed arrow')
- - "⇤": [T: "flecha hacia la izquierda con barra"]         	#  0x21e4	(en: 'leftwards arrow to bar')
- - "⇥": [T: "flecha hacia la derecha con barra"]           	#  0x21e5	(en: 'rightwards arrow to bar')
+ - "⇤": [T: "flecha hacia la izquierda hasta una barra"]         	#  0x21e4	(en: 'leftwards arrow to bar')
+ - "⇥": [T: "flecha hacia la derecha hasta una barra"]           	#  0x21e5	(en: 'rightwards arrow to bar')
  - "⇦": [T: "flecha blanca hacia la izquierda"]  	#  0x21e6	(en: 'leftwards white arrow')
  - "⇧": [T: "flecha blanca hacia arriba"]        	#  0x21e7	(en: 'upwards white arrow')
  - "⇨": [T: "flecha blanca hacia la derecha"]                     	#  0x21e8	(en: 'rightwards white arrow')
  - "⇩": [T: "flecha blanca hacia abajo"]         	#  0x21e9	(en: 'downwards white arrow')
  - "⇪": [T: "flecha blanca hacia arriba partiendo de barra"]	#  0x21ea	(en: 'upwards white arrow from bar')
- - "⇫": [T: "flecha blanca hacia arriba sobre un pedestal con barra horizontal"] # 0x21eb
+ - "⇫": [T: "flecha blanca hacia arriba sobre un pedestal"] # 0x21eb
  - "⇬": [T: "flecha blanca hacia arriba sobre pedestal con barra horizontal"]	#  0x21ec	(en: 'upwards white arrow on pedestal with horizontal bar', google: 'arrow blanca hacia arriba en el pedestal con barra horizontal')
  - "⇭": [T: "flecha blanca hacia arriba sobre un pedestal con barra vertical"]	#  0x21ed	(en: 'upwards white arrow on pedestal with vertical bar', google: 'arrow blanca hacia arriba en el pedestal con barra vertical')
  - "⇮": [T: "flecha doble blanca hacia arriba"] 	#  0x21ee	(en: 'upwards white double arrow', google: 'hacia arriba flecha doble blanca')
@@ -741,7 +741,7 @@
  - "∮": [T: "integral de contorno"]             	#  0x222e	(en: 'contour integral')
  - "∯": [T: "integral de superficie"]           	#  0x222f	(en: 'surface integral')
  - "∰": [T: "integral de volumen"]              	#  0x2230	(en: 'volume integral')
- - "∱": [T: "integral de contorno en sentido de las agujas del reloj"]	#  0x2231	(en: 'clockwise integral')
+ - "∱": [T: "integral en sentido de las agujas del reloj"]	#  0x2231	(en: 'clockwise integral')
  - "∲": [T: "integral de contorno en sentido de las agujas del reloj"]	#  0x2232	(en: 'clockwise contour integral')
  - "∳": [T: "integral de contorno en sentido contrario a las agujas del reloj"]	#  0x2233	(en: 'anticlockwise contour integral')
  - "∴": [T: "por lo tanto"]                     	#  0x2234	(en: 'therefore')
@@ -1134,8 +1134,8 @@
          then: [T: "es"]                        	# 	(en: 'is', google translation)
      - T: "producto semidirecto derecho"        	# 	(en: 'the right semidirect product of')
  - "⋍": [T: "tilde invertida igual a"]          	#  0x22cd	(en: 'reversed tilde equals')
- - "⋎": [T: "o rotacional"]                         	#  0x22ce	(en: 'curly logical or')
- - "⋏": [T: "y rotacional"]                         	#  0x22cf	(en: 'curly logical and')
+ - "⋎": [T: "o curvo"]                         	#  0x22ce	(en: 'curly logical or')
+ - "⋏": [T: "y curvo"]                         	#  0x22cf	(en: 'curly logical and')
  - "⋐":                                         	#  0x22d0
      - test: 
          if: "$Verbosity!='Terse'"
@@ -1165,7 +1165,7 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "paralela o igual a"                  	# 	(en: 'equal to and parallel to')
+     - T: "paralelo e igual a"                  	# 	(en: 'equal to and parallel to')
  - "⋖": [T: "menor que con punto"]              	#  0x22d6	(en: 'less than with dot')
  - "⋗": [T: "mayor que con punto"]              	#  0x22d7	(en: 'greater than with dot')
  - "⋘":                                         	#  0x22d8
@@ -1182,12 +1182,12 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "menor que igual a o mayor que"             	# 	(en: 'less than equal to or greater than')
+     - T: "menor, igual o mayor que"             	# 	(en: 'less than equal to or greater than')
  - "⋛":                                         	#  0x22db
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "mayor que igual a o menor que"             	# 	(en: 'greater than equal to or less than')
+     - T: "mayor, igual o menor que"             	# 	(en: 'greater than equal to or less than')
  - "⋜":                                           	#  0x22dc
      - test:
          if: "$Verbosity!='Terse'"
@@ -1198,32 +1198,24 @@
          if: "$Verbosity!='Terse'"
          then: [T: "es mayor o igual que"]
          else: [T: "mayor o igual que"]
- - "⋞":                                         	#  0x22de
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "precede o es igual a"                	# 	(en: 'equal to or precedes')
- - "⋟":                                         	#  0x22df
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "sigue o es igual a"                  	# 	(en: 'equal to or succeeds')
+ - "⋞": [T: "precede o es igual a"]           	#  0x22de	(en: 'equal to or precedes')
+ - "⋟": [T: "sigue o es igual a"]             	#  0x22df	(en: 'equal to or succeeds')
  - "⋠": [T: "no precede ni es igual a"]         	#  0x22e0	(en: 'does not precede nor is equal to')
  - "⋡": [T: "no sigue ni es igual a"]           	#  0x22e1	(en: 'does not succeed nor is equal to')
  - "⋢": [T: "no es imagen cuadrada ni igual a"] 	#  0x22e2	(en: 'not square image of or equal to')
- - "⋣": [T: "no es original cuadrada ni igual a"]	#  0x22e3	(en: 'not square original of or equal to')
- - "⋤": [T: "imagen cuadrada precisa"]         	#  0x22e4	(en: 'square image of or not equal to')
- - "⋥": [T: "cuadrada original precisa"]       	#  0x22e5	(en: 'square original of or not equal to')
+ - "⋣": [T: "no es original cuadrado ni igual a"]	#  0x22e3	(en: 'not square original of or equal to')
+ - "⋤": [T: "imagen cuadrada pero no igual a"]         	#  0x22e4	(en: 'square image of or not equal to')
+ - "⋥": [T: "original cuadrado pero no igual a"]       	#  0x22e5	(en: 'square original of or not equal to')
  - "⋦":                                         	#  0x22e6
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "menor que no equivalente a"          	# 	(en: 'less than but not equivalent to')
+     - T: "menor que pero no equivalente a"          	# 	(en: 'less than but not equivalent to')
  - "⋧":                                         	#  0x22e7
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "mayor que no equivalente a"          	# 	(en: 'greater than but not equivalent to')
+     - T: "mayor que pero no equivalente a"          	# 	(en: 'greater than but not equivalent to')
  - "⋨": [T: "precede pero no es equivalente a"]         	#  0x22e8	(en: 'precedes but is not equivalent to')
  - "⋩": [T: "sigue pero no es equivalente a"]           	#  0x22e9	(en: 'succeeds but is not equivalent to')
  - "⋪":                                         	#  0x22ea
@@ -1249,20 +1241,20 @@
  - "⋴": [T: "pertenece a con barra vertical al final del trazo horizontal"]	#  0x22f4	(en: 'element of with vertical bar at end of horizontal stroke')
  - "⋵": [T: "pertenece a con punto arriba"]       	#  0x22f5	(en: 'element of with dot above')
  - "⋶": [T: "pertenece a con barra arriba"]       	#  0x22f6	(en: 'element of with overbar')
- - "⋷": [T: "elemento de con barra superior"]          	#  0x22f7	(en: 'element of with overbar')
- - "⋸": [T: "perteneciente subrayado"]          	#  0x22f8	(en: 'element of with underbar')
- - "⋹": [T: "pertenece con dos trazos horizontales"]	#  0x22f9	(en: 'element of with two horizontal strokes')
- - "⋺": [T: "contiene o es igual a"]            	#  0x22fa	(en: 'contains with long horizontal stroke')
+ - "⋷": [T: "pertenece a pequeño con barra arriba"]          	#  0x22f7	(en: 'element of with overbar')
+ - "⋸": [T: "pertenece a con barra abajo"]          	#  0x22f8	(en: 'element of with underbar')
+ - "⋹": [T: "pertenece a con dos trazos horizontales"]	#  0x22f9	(en: 'element of with two horizontal strokes')
+ - "⋺": [T: "contiene con trazo horizontal largo"]            	#  0x22fa	(en: 'contains with long horizontal stroke')
  - "⋻": [T: "contiene barra vertical al final de trazo horizontal"]               	#  0x22fb	(en: 'contains with vertical bar at end of horizontal stroke')
  - "⋼": [T: "contiene barra vertical al final de trazo horizontal"]               	#  0x22fc	(en: 'contains with vertical bar at end of horizontal stroke')
  - "⋽": [T: "contiene con barra superior"]               	#  0x22fd	(en: 'contains with overbar')
- - "⋾": [T: "incluye barra superior"]          	#  0x22fe	(en: 'contains with overbar')
+ - "⋾": [T: "contiene pequeño con barra arriba"]          	#  0x22fe	(en: 'contains with overbar')
  - "⋿": [T: "z anotación pertenencia a bolsa"]  	#  0x22ff	(en: 'z notation bag membership')
  - "⌀": [T: "diámetro"]                         	#  0x2300	(en: 'diameter')
  - "⌁": [T: "flecha eléctrica"]                 	#  0x2301	(en: 'electric arrow', google: 'flecha eléctrica')
  - "⌂": [T: "casa"]                             	#  0x2302	(en: 'house')
- - "⌃": [T: "flecha arriba"]                    	#  0x2303	(en: 'up arrowhead', google: 'arrowhead de flecha')
- - "⌄": [T: "flecha con punta hacia abajo"]               	#  0x2304	(en: 'down arrowhead', google: 'abajo de arrowhead')
+ - "⌃": [T: "punta de flecha hacia arriba"]                    	#  0x2303	(en: 'up arrowhead')
+ - "⌄": [T: "punta de flecha hacia abajo"]               	#  0x2304	(en: 'down arrowhead')
  - "⌅": [T: "proyectiva"]             	#  0x2305	(en: 'projective')
  - "⌆": [T: "perspectiva"]            	#  0x2306	(en: 'perspective')
  - "⌇": [T: "línea ondulada"]                   	#  0x2307	(en: 'wavy line')
@@ -1274,7 +1266,7 @@
  - "⌍": [T: "corte inferior izquierdo"]         	#  0x230d	(en: 'bottom left crop')
  - "⌎": [T: "corte superior derecho"]          	#  0x230e	(en: 'top right crop', MathPlayer: 'corte superior derecho', google: 'cropa de arriba a la derecha')
  - "⌏": [T: "corte superior izquierdo"]         	#  0x230f	(en: 'top left crop')
- - "⌐": [T: "no invertido"]                     	#  0x2310	(en: 'reversed not sign')
+ - "⌐": [T: "signo de negación invertido"]                     	#  0x2310	(en: 'reversed not sign')
  - "⌑": [T: "rombo cuadrado"]              	#  0x2311	(en: 'square lozenge', google: 'pombra cuadrada')
  - "⌒": [T: "arco"]                             	#  0x2312	(en: 'arc')
  - "⌓": [T: "segmento"]                         	#  0x2313	(en: 'segment')
@@ -1412,15 +1404,15 @@
  - "▣": [T: "cuadrado blanco que contiene cuadrado pequeño negro"]	#  0x25a3	(en: 'white square containing small black square', google: 'cuadrado blanco que contiene un pequeño cuadrado negro')
  - "▤": [T: "cuadrado con relleno horizontal"]  	#  0x25a4	(en: 'square with horizontal fill')
  - "▥": [T: "cuadrado con relleno vertical"]    	#  0x25a5	(en: 'square with vertical fill')
- - "▦": [T: "cuadrado con relleno octogonal de rayas"]	#  0x25a6	(en: 'square with orthogonal crosshatch fill', google: 'cuadrado con relleno ortogonal de muñeca')
- - "▧": [T: "cuadrado con la esquina superior izquierda hacia la parte derecha inferior del relleno"]	#  0x25a7	(en: 'square with upper left to lower right fill', google: 'cuadrado con la parte superior izquierda a la parte inferior del relleno derecho')
- - "▨": [T: "cuadrado con la parte superior derecha hacia la parte inferior izquierda del relleno"]	#  0x25a8	(en: 'square with upper right to lower left fill', google: 'cuadrado con la parte superior derecha a la parte inferior izquierda del relleno')
+ - "▦": [T: "cuadrado con relleno de rayas ortogonales"]	#  0x25a6	(en: 'square with orthogonal crosshatch fill')
+ - "▧": [T: "cuadrado con relleno de la esquina superior izquierda a la inferior derecha"]	#  0x25a7	(en: 'square with upper left to lower right fill')
+ - "▨": [T: "cuadrado con relleno de la esquina superior derecha a la inferior izquierda"]	#  0x25a8	(en: 'square with upper right to lower left fill')
  - "▩": [T: "cuadrado con relleno diagonal rayado"]	#  0x25a9	(en: 'square with diagonal crosshatch fill', google: 'cuadrado con relleno de shatch diagonal')
  - "▪": [T: "cuadrado pequeño negro"]                 	#  0x25aa	(en: 'black small square')
  - "▫": [T: "cuadrado pequeño blanco"]                         	#  0x25ab	(en: 'white small square')
  - "▬": [T: "rectángulo negro"]                 	#  0x25ac	(en: 'black rectangle')
  - "▭": [T: "rectángulo blanco"]                       	#  0x25ad	(en: 'white rectangle')
- - "▮": [T: "rectángulo relleno vertical"]      	#  0x25ae	(en: 'black vertical rectangle')
+ - "▮": [T: "rectángulo vertical negro"]      	#  0x25ae	(en: 'black vertical rectangle')
  - "▯": [T: "rectángulo vertical blanco"]              	#  0x25af	(en: 'white vertical rectangle')
  - "▰": [T: "paralelogramo negro"]              	#  0x25b0	(en: 'black parallelogram', google: 'paralelograma negro')
  - "▱": [T: "paralelogramo blanco"]                    	#  0x25b1	(en: 'white parallelogram')
@@ -1440,7 +1432,7 @@
  - "▿": [T: "triángulo pequeño blanco apuntando hacia abajo"]           	#  0x25bf	(en: 'white down pointing small triangle')
  - "◀": [T: "triángulo negro apuntando hacia la izquierda"]	#  0x25c0	(en: 'black left pointing triangle')
  - "◁": [T: "triángulo blanco apuntando hacia la izquierda"]       	#  0x25c1	(en: 'white left pointing triangle')
- - "◂": [T: "pequeño triángulo negro apuntando hacia la izquierda izquierda"]	#  0x25c2	(en: 'black left pointing small triangle')
+ - "◂": [T: "pequeño triángulo negro apuntando hacia la izquierda"]	#  0x25c2	(en: 'black left pointing small triangle')
  - "◃": [T: "pequeño triángulo blanco apuntando hacia la izquierda"]       	#  0x25c3	(en: 'white left pointing small triangle')
  - "◄": [T: "puntero negro apuntando hacia la izquierda"] 	#  0x25c4	(en: 'black left pointing pointer')
  - "◅": [T: "puntero blanco apuntando hacia la izquierda"]         	#  0x25c5	(en: 'white left pointing pointer')
@@ -1458,8 +1450,8 @@
  - "◑": [T: "círculo con mitad derecha negra"]	#  0x25d1	(en: 'circle with right half black')
  - "◒": [T: "círculo con mitad inferior negra"]	#  0x25d2	(en: 'circle with lower half black')
  - "◓": [T: "círculo con mitad superior negra"]  # 0x25d3
- - "◔": [T: "círculo con cuadrante superior derecho relleno"]	#  0x25d4	(en: 'circle with upper right quadrant black')
- - "◕": [T: "círculo con cuadrante superior izquierdo negro"]	#  0x25d5	(en: 'circle with all but upper left quadrant black')
+ - "◔": [T: "círculo con cuadrante superior derecho negro"]	#  0x25d4	(en: 'circle with upper right quadrant black')
+ - "◕": [T: "círculo negro salvo el cuadrante superior izquierdo"]	#  0x25d5	(en: 'circle with all but upper left quadrant black')
  - "◖": [T: "semicírculo izquierdo negro"]    	#  0x25d6	(en: 'left half black circle')
  - "◗": [T: "semicírculo derecho negro"]      	#  0x25d7	(en: 'right half black circle')
  - "◘": [T: "viñeta inversa"]                   	#  0x25d8	(en: 'inverse bullet')
@@ -1472,7 +1464,7 @@
  - "◟": [T: "cuadrante inferior izquierdo arco circular"]          	#  0x25df	(en: 'lower left quadrant circular arc')
  - "◠": [T: "semicírculo superior"]             	#  0x25e0	(en: 'upper half circle')
  - "◡": [T: "semicírculo inferior"]             	#  0x25e1	(en: 'lower half circle')
- - "◢": [T: "triángulo inferior derecha relleno"]	#  0x25e2	(en: 'black lower right triangle')
+ - "◢": [T: "triángulo negro inferior derecho"]	#  0x25e2	(en: 'black lower right triangle')
  - "◣": [T: "triángulo negro inferior izquierdo"]	#  0x25e3	(en: 'black lower left triangle')
  - "◤": [T: "triángulo negro superior izquierdo"]	#  0x25e4	(en: 'black upper left triangle')
  - "◥": [T: "triángulo negro superior derecho"]	#  0x25e5	(en: 'black upper right triangle')
@@ -1496,11 +1488,11 @@
  - "◷": [T: "círculo blanco con cuadrante superior derecho"]	#  0x25f7	(en: 'white circle with upper right quadrant', google: 'círculo blanco con cuadrante superior derecha')
  - "◸": [T: "triángulo superior izquierdo"]     	#  0x25f8	(en: 'upper left triangle')
  - "◹": [T: "triángulo superior derecho"]       	#  0x25f9	(en: 'upper right triangle')
- - "◺": [T: "triángulo inferior izquierda"]     	#  0x25fa	(en: 'lower left triangle')
+ - "◺": [T: "triángulo inferior izquierdo"]     	#  0x25fa	(en: 'lower left triangle')
  - "◻": [T: "cuadrado blanco mediano"]           	#  0x25fb	(en: 'white medium square')
  - "◼": [T: "cuadrado negro mediano"]         	#  0x25fc	(en: 'black medium square')
- - "◽": [T: "cuadrado pequeño medianamente vacío"]           	#  0x25fd	(en: 'white medium small square')
- - "◾": [T: "cuadrado pequeño medianamente lleno"]         	#  0x25fe	(en: 'black medium small square')
+ - "◽": [T: "cuadrado blanco mediano pequeño"]           	#  0x25fd	(en: 'white medium small square')
+ - "◾": [T: "cuadrado negro mediano pequeño"]         	#  0x25fe	(en: 'black medium small square')
  - "◿": [T: "triángulo inferior derecho"]       	#  0x25ff	(en: 'lower right triangle')
  - "★": [T: "estrella negra"]	#  0x2605	(en: 'black star')
  - "☆": [T: "estrella blanca"]	#  0x2606	(en: 'white star')
@@ -1651,12 +1643,12 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "un subconjunto de"                         	# 	(en: 'an open subset of')
+     - T: "un subconjunto abierto de"                         	# 	(en: 'an open subset of')
  - "⟄":                                         	#  0x27c4
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "es"]                        	# 	(en: 'is', google translation)
-     - T: "un subconjunto de"                          	# 	(en: 'an open superset of')
+     - T: "un superconjunto abierto de"                          	# 	(en: 'an open superset of')
  - "⟅": [T: "símbolo delimitador con forma de s inversa"]	#  0x27c5	(en: 'left s-shaped bag delimiter')
  - "⟆": [T: "símbolo delimitador con forma de s"]	#  0x27c6	(en: 'right s-shaped bag delimiter')
  - "⟇": [T: "o con punto en el interior"]                 	#  0x27c7	(en: 'or with dot inside')
@@ -1675,27 +1667,27 @@
  - "⟔": [T: "esquina superior izquierda con punto"]	#  0x27d4	(en: 'upper left corner with dot')
  - "⟕": [T: "unión exterior izquierda"]           	#  0x27d5	(en: 'left outer join')
  - "⟖": [T: "unión exterior derecha"]             	#  0x27d6	(en: 'right outer join')
- - "⟗": [T: "unión exterior llena de"]               	#  0x27d7	(en: 'full outer join')
- - "⟘": [T: "perpendicular inversa"]            	#  0x27d8	(en: 'large up tack')
- - "⟙": [T: "perpendicular"]                    	#  0x27d9	(en: 'large down tack')
+ - "⟗": [T: "unión exterior completa"]               	#  0x27d7	(en: 'full outer join')
+ - "⟘": [T: "perpendicular grande"]            	#  0x27d8	(en: 'large up tack')
+ - "⟙": [T: "verdadero grande"]                    	#  0x27d9	(en: 'large down tack')
  - "⟚": [T: "izquierdo y derecho doble torniquete"]	#  0x27da	(en: 'left and right double turnstile')
  - "⟛": [T: "doble T horizontal"]               	#  0x27db	(en: 'left and right tack')
  - "⟜": [T: "multifunción por la izquierda"]    	#  0x27dc	(en: 'left multimap')
  - "⟝": [T: "t horizontal derecha"]       	#  0x27dd	(en: 'long right tack', MathPlayer: 'T horizontal derecha larga', google: 'tachuela a la derecha larga')
  - "⟞": [T: "t horizontal izquierda"]     	#  0x27de	(en: 'long left tack', MathPlayer: 'T horizontal izquierda larga', google: 'táctica izquierda larga')
- - "⟟": [T: "perpendicular inversa con círculo arriba"]	#  0x27df	(en: 'up tack with circle above')
+ - "⟟": [T: "perpendicular con círculo arriba"]	#  0x27df	(en: 'up tack with circle above')
  - "⟠": [T: "rombo dividido por regla horizontal"]	#  0x27e0	(en: 'lozenge divided by horizontal rule')
  - "⟡": [T: "rombo blanco cóncavo"]           	#  0x27e1	(en: 'white concave sided diamond')
  - "⟢": [T: "rombo blanco cóncavo con marca hacia la izquierda"]	#  0x27e2	(en: 'white concave sided diamond with leftwards tick')
  - "⟣": [T: "rombo cóncavo con marca hacia la derecha"]	#  0x27e3	(en: 'white concave sided diamond with rightwards tick')
  - "⟤": [T: "cuadrado blanco con marca hacia la izquierda"]	#  0x27e4	(en: 'white square with leftwards tick')
  - "⟥": [T: "cuadrado blanco con marca hacia la derecha"]	#  0x27e5	(en: 'white square with rightwards tick')
- - "⟦": [T: "abrir corchete"]         	#  0x27e6	(en: 'left white square bracket')
- - "⟧": [T: "cerrar corchete"]           	#  0x27e7	(en: 'right white square bracket')
- - "⟨": [T: "corchete angular izquierdo"]         	#  0x27e8	(en: 'left angle bracket')
- - "⟩": [T: "corchete angular derecho"]           	#  0x27e9	(en: 'right angle bracket')
+ - "⟦": [T: "abrir corchetes de clase"]         	#  0x27e6	(en: 'left white square bracket')
+ - "⟧": [T: "cerrar corchetes de clase"]           	#  0x27e7	(en: 'right white square bracket')
+ - "⟨": [T: "abrir paréntesis angulares"]         	#  0x27e8	(en: 'left angle bracket')
+ - "⟩": [T: "cerrar paréntesis angulares"]           	#  0x27e9	(en: 'right angle bracket')
  - "⟪": [T: "doble corchete angular izquierdo"]   	#  0x27ea	(en: 'left double angle bracket')
- - "⟫": [T: "doble corchete hacia la derecha"]     	#  0x27eb	(en: 'right double angle bracket')
+ - "⟫": [T: "doble corchete angular derecho"]     	#  0x27eb	(en: 'right double angle bracket')
  - "⟬": [T: "corchete blanco hacia la izquierda con concha de tortuga"]	#  0x27ec	(en: 'left white tortoise shell bracket')
  - "⟭": [T: "corchete blanco hacia la derecha con concha de tortuga"]	#  0x27ed	(en: 'right white tortoise shell bracket', MathPlayer: 'corchete de tortuga vacío derecho', google: 'soporte de carcasa de tortuga blanca derecha')
  - "⟮": [T: "paréntesis plano izquierdo"]       	#  0x27ee	(en: 'left flattened parenthesis')
@@ -1787,13 +1779,13 @@
  - "⥄": [T: "flecha corta hacia la derecha sobre flecha hacia la izquierda"]	#  0x2944	(en: 'short rightwards arrow above leftwards arrow', google: 'flecha corta hacia la derecha sobre la flecha hacia la izquierda')
  - "⥅": [T: "flecha hacia la derecha con signo más inferior"]   #  0x2945	(en: 'rightwards arrow with plus below')
  - "⥆": [T: "flecha hacia la izquierda con signo más inferior"]	#  0x2946	(en: 'leftwards arrow with plus below', google: 'flecha hacia la izquierda con más a continuación')
- - "⥇": [T: "flecha hacia la derecha a través de X"]	#  0x2947	(en: 'rightwards arrow through x', google: 'flecha hacia la derecha a través de x')
- - "⥈": [T: "flecha hacia la izquierda a través de círculo"]	#  0x2948	(en: 'left right arrow through circle')
+ - "⥇": [T: "flecha hacia la derecha a través de x"]	#  0x2947	(en: 'rightwards arrow through x')
+ - "⥈": [T: "flecha hacia la izquierda y derecha a través de círculo"]	#  0x2948	(en: 'left right arrow through circle')
  - "⥉": [T: "flecha con dos cabezas hacia arriba partiendo de un círculo"]	#  0x2949	(en: 'upwards two headed arrow from circle')
  - "⥊": [T: "arpón con punta izquierda hacia arriba y punta derecha hacia abajo"]	#  0x294a	(en: 'left barb up right barb down harpoon', MathPlayer: 'left barb up right barb down harpoon', google: 'barb de la izquierda hacia arriba barb barb por harpoon')
  - "⥋": [T: "arpón con punta izquierda hacia abajo y punta derecha hacia arriba"]	#  0x294b	(en: 'left barb down right barb up harpoon', MathPlayer: 'left barb down right barb up harpoon', google: 'barb de la izquierda hacia abajo barb en la barbilla hacia arriba')
- - "⥌": [T: "arpón con punta derecha hacia arriba y punta izquierda hacia abajo"]	#  0x294c	(google: 'barb a la derecha por barb harpoon izquierda')
- - "⥍": [T: "arpón con punta izquierda hacia arriba y punta derecha hacia abajo"]	#  0x294d	(en: 'up barb left down barb right harpoon', google: 'barb a la barb izquierda por barb right harpoon')
+ - "⥌": [T: "arpón con punta superior a la derecha y punta inferior a la izquierda"]	#  0x294c	(google: 'barb a la derecha por barb harpoon izquierda')
+ - "⥍": [T: "arpón con punta superior a la izquierda y punta inferior a la derecha"]	#  0x294d	(en: 'up barb left down barb right harpoon')
  - "⥎": [T: "arpón con puntas derecha e izquierda hacia arriba"]	#  0x294e	(en: 'left barb up right barb up harpoon', MathPlayer: 'arpón superior derecha-izquierda', google: 'barb izquierda arriba barb arriba de barca')
  - "⥏": [T: "arpón con puntas superior e inferior hacia la derecha"]	#  0x294f	(en: 'up barb right down barb right harpoon')
  - "⥐": [T: "arpón con puntas derecha e izquierda hacia abajo"]	#  0x2950	(en: 'left barb down right barb down harpoon', MathPlayer: 'arpón inferior derecha-izquierda', google: 'barb de la izquierda hacia abajo barb barb por harpoon')
@@ -1814,17 +1806,17 @@
  - "⥟": [T: "arpón hacia la derecha desde la barra con punta hacia abajo"]	#  0x295f	(en: 'rightwards harpoon with barb down from bar', MathPlayer: 'rightwards harpoon from bar with barb downwards', google: 'arpoon a la derecha con barb down desde bar')
  - "⥠": [T: "arpón hacia arriba desde la barra con punta hacia la izquierda"]	#  0x2960	(en: 'upwards harpoon with barb left from bar', MathPlayer: 'upwards harpoon from bar with barb leftwards', google: 'hacia arriba de la arpón con barb se queda desde el bar')
  - "⥡": [T: "arpón hacia abajo desde la barra con punta hacia la izquierda"]	#  0x2961	(en: 'downwards harpoon with barb left from bar', MathPlayer: 'downwards harpoon from bar with barb leftwards', google: 'arpón hacia abajo con barb se queda desde el bar')
- - "⥢": [T: "arpón hacia la izquierda con punta por encima de arpón hacia la izquierda con punta hacia abajo"]	#  0x2962	(en: 'leftwards harpoon with barb up above leftwards harpoon with barb down', MathPlayer: 'leftwards harpoon with barb up above leftwards harpoon with barb down', google: 'arpón de la izquierda con barb arriba sobre la arpón hacia la izquierda con barb down')
+ - "⥢": [T: "arpón hacia la izquierda con punta hacia arriba por encima de arpón hacia la izquierda con punta hacia abajo"]	#  0x2962	(en: 'leftwards harpoon with barb up above leftwards harpoon with barb down', MathPlayer: 'leftwards harpoon with barb up above leftwards harpoon with barb down')
  - "⥣": [T: "arpón ascendente con punta hacia la izquierda al lado de arpón ascendente con punta hacia la derecha"]	#  0x2963	(en: 'upwards harpoon with barb left beside upwards harpoon with barb right', MathPlayer: 'upwards harpoon with barb left beside upwards harpoon with barb right', google: 'hacia arriba de la arpón con barb izquierda junto a la arpón hacia arriba con barb a la derecha')
- - "⥤": [T: "arpón hacia la derecha con punta por encima de arpón hacia la derecha con punta hacia abajo"]	#  0x2964	(en: 'rightwards harpoon with barb up above rightwards harpoon with barb down', MathPlayer: 'rightwards harpoon with barb up above rightwards harpoon with barb down', google: 'arpoon a la derecha con barb arriba sobre la arpón de la derecha con barb down')
- - "⥥": [T: "arpón hacia abajo con lengüeta a la izquierda al lado arpón hacia abajo con lengüeta a la derecha"]	#  0x2965	(en: 'downwards harpoon with barb left beside downwards harpoon with barb right', MathPlayer: 'downwards harpoon with barb left beside downwards harpoon with barb right', google: 'arpón hacia abajo con barb izquierda junto a la arpón hacia abajo con barb a la derecha')
- - "⥦": [T: "arpón a la izquierda con punta por encima de arpón a la derecha con punta hacia arriba"]	#  0x2966	(en: 'leftwards harpoon with barb up above rightwards harpoon with barb up', MathPlayer: 'leftwards harpoon with barb up above rightwards harpoon with barb up', google: 'arpón hacia la izquierda con barb arriba sobre la arpón hacia la derecha con barb')
+ - "⥤": [T: "arpón hacia la derecha con punta hacia arriba por encima de arpón hacia la derecha con punta hacia abajo"]	#  0x2964	(en: 'rightwards harpoon with barb up above rightwards harpoon with barb down', MathPlayer: 'rightwards harpoon with barb up above rightwards harpoon with barb down')
+ - "⥥": [T: "arpón hacia abajo con punta a la izquierda al lado de arpón hacia abajo con punta a la derecha"]	#  0x2965	(en: 'downwards harpoon with barb left beside downwards harpoon with barb right', MathPlayer: 'downwards harpoon with barb left beside downwards harpoon with barb right')
+ - "⥦": [T: "arpón a la izquierda con punta hacia arriba por encima de arpón a la derecha con punta hacia arriba"]	#  0x2966	(en: 'leftwards harpoon with barb up above rightwards harpoon with barb up', MathPlayer: 'leftwards harpoon with barb up above rightwards harpoon with barb up')
  - "⥧": [T: "arpón a la izquierda con punta hacia abajo por encima de arpón a la derecha con punta hacia abajo"]	#  0x2967	(en: 'leftwards harpoon with barb down above rightwards harpoon with barb down', MathPlayer: 'leftwards harpoon with barb down above rightwards harpoon with barb down', google: 'arpón de la izquierda con barb hacia abajo sobre la arpón hacia la derecha con barb down')
  - "⥨": [T: "arpón a la derecha con punta hacia arriba por encima de arpón hacia la izquierda con punta hacia arriba"]	#  0x2968	(en: 'rightwards harpoon with barb up above leftwards harpoon with barb up', MathPlayer: 'rightwards harpoon with barb up above leftwards harpoon with barb up', google: 'arpoon a la derecha con barb arriba sobre la arpón de la izquierda con barb hacia arriba')
  - "⥩": [T: "arpón a la derecha con punta hacia abajo por encima de arpón a la izquierda con punta hacia abajo"]	#  0x2969	(en: 'rightwards harpoon with barb down above leftwards harpoon with barb down', MathPlayer: 'rightwards harpoon with barb down above leftwards harpoon with barb down', google: 'arpón a la derecha con barb hacia abajo sobre la arpón hacia la izquierda con barb down')
  - "⥪": [T: "arpón hacia la izquierda con punta hacia arriba por encima de raya larga discontinua"]	#  0x296a	(en: 'leftwards harpoon with barb up above long dash')
  - "⥫": [T: "arpón hacia la izquierda con punta hacia abajo por debajo de raya larga discontinua"]	#  0x296b	(en: 'leftwards harpoon with barb down below long dash')
- - "⥬": [T: "arpón hacia la derecha con punta por encima de raya larga discontinua"] 	#  0x296c	(en: 'rightwards harpoon with barb up above long dash')
+ - "⥬": [T: "arpón hacia la derecha con punta hacia arriba por encima de raya larga discontinua"] 	#  0x296c	(en: 'rightwards harpoon with barb up above long dash')
  - "⥭": [T: "arpón hacia la derecha con punta hacia abajo por debajo de raya larga discontinua"] 	#  0x296d	(en: 'rightwards harpoon with barb down below long dash')
  - "⥮": [T: "arpón hacia arriba con punta a la izquierda junto a arpón hacia abajo con punta a la derecha"]	#  0x296e	(en: 'upwards harpoon with barb left beside downwards harpoon with barb right', MathPlayer: 'upwards harpoon to the left of downwards harpoon', google: 'hacia arriba de la arpón con barb izquierda junto al arpón hacia abajo con barb a la derecha')
  - "⥯": [T: "arpón hacia abajo con punta a la izquierda junto a arpón hacia arriba con punta a la derecha"]	#  0x296f	(en: 'downwards harpoon with barb left beside upwards harpoon with barb right', MathPlayer: 'upwards harpoon to the right of downwards harpoon', google: 'arpón hacia abajo con barb izquierda junto a la arpón hacia arriba con barb a la derecha')
@@ -1846,10 +1838,10 @@
  - "⦀": [T: "delimitador triple barra vertical"]	#  0x2980	(en: 'triple vertical bar delimiter', google: 'delimitador de triple barra vertical')
  - "⦁": [T: "punto de notación Z"]              	#  0x2981	(en: 'z notation spot', google: 'z spot de notación')
  - "⦂": [T: "dos puntos de tipo en notación Z"]         	#  0x2982	(en: 'z notation type colon', google: 'z tipo de notación colon')
- - "⦃": [T: "corchete de concha blanco izquierdo"]  	#  0x2983	(en: 'left white brace', google: 'brace blanco izquierdo')
- - "⦄": [T: "corchete de concha blanco derecho"]    	#  0x2984	(en: 'right white brace', google: 'brace blanco derecho')
- - "⦅": [T: "paréntesis izquierdo"]                 	#  0x2985	(en: 'left white parenthesis')
- - "⦆": [T: "paréntesis derecho"]                	#  0x2986	(en: 'right white parenthesis')
+ - "⦃": [T: "llave blanca izquierda"]  	#  0x2983	(en: 'left white brace')
+ - "⦄": [T: "llave blanca derecha"]    	#  0x2984	(en: 'right white brace')
+ - "⦅": [T: "paréntesis blanco izquierdo"]                 	#  0x2985	(en: 'left white parenthesis')
+ - "⦆": [T: "paréntesis blanco derecho"]                	#  0x2986	(en: 'right white parenthesis')
  - "⦇": [T: "notación Z izquierda corchete de imagen"]	#  0x2987	(en: 'z notation left image bracket', google: 'z notación del soporte de la imagen izquierda')
  - "⦈": [T: "notación Z derecha corchete de imagen"]	#  0x2988	(en: 'z notation right image bracket', google: 'z notación de la imagen correcta soporte de imagen')
  - "⦉": [T: "notación Z izquierda unida a corchete"]  	#  0x2989
@@ -1860,37 +1852,37 @@
  - "⦎": [T: "corchete derecho con trazo en esquina inferior"]	#  0x298e	(en: 'right square bracket with tick in bottom corner')
  - "⦏": [T: "corchete izquierdo con trazo en esquina inferior"]	#  0x298f	(en: 'left square bracket with tick in bottom corner')
  - "⦐": [T: "corchete derecho con trazo en esquina superior"]	#  0x2990	(en: 'right square bracket with tick in top corner')
- - "⦑": [T: "ángulo izquierdo de corchete con punto"]      	#  0x2991
- - "⦒": [T: "ángulo derecho de corchete con punto"]     	#  0x2992
+ - "⦑": [T: "corchete angular izquierdo con punto"]      	#  0x2991
+ - "⦒": [T: "corchete angular derecho con punto"]     	#  0x2992
  - "⦓": [T: "arco izquierdo menor que corchete"]       	#  0x2993
  - "⦔": [T: "arco derecho mayor que corchete"]   	#  0x2994
  - "⦕": [T: "doble arco izquierdo mayor que corchete"]	#  0x2995
  - "⦖": [T: "doble arco derecho menor que corchete"]	#  0x2996
  - "⦗": [T: "corchete de concha de tortuga negro izquierdo"]	#  0x2997	(en: 'left black tortoise shell bracket')
- - "⦘": [T: "corchete con concha de tortuga a la derecha"]	#  0x2998	(en: 'right black tortoise shell bracket', google: 'soporte de carcasa de tortuga negra derecha')
+ - "⦘": [T: "corchete de concha de tortuga negro derecho"]	#  0x2998	(en: 'right black tortoise shell bracket')
  - "⦙": [T: "valla punteada"]                   	#  0x2999	(en: 'dotted fence')
  - "⦚": [T: "línea vertical en zigzag"]               	#  0x299a	(en: 'vertical zigzag line')
- - "⦛": [T: "Ángulo medido de apertura a la izquierda"]	#  0x299b	(en: 'measured angle opening left', google: 'apertura de ángulo medido a la izquierda')
- - "⦜": [T: "Variante de ángulo recto con cuadrado"]	#  0x299c	(en: 'right angle variant with square', google: 'variante de ángulo recto con cuadrado')
+ - "⦛": [T: "ángulo medido abierto hacia la izquierda"]	#  0x299b	(en: 'measured angle opening left')
+ - "⦜": [T: "variante de ángulo recto con cuadrado"]	#  0x299c	(en: 'right angle variant with square')
  - "⦝": [T: "ángulo recto medido con punto"]    	#  0x299d	(en: 'measured right angle with dot')
  - "⦞": [T: "ángulo con s dentro"]              	#  0x299e	(en: 'angle with s inside')
- - "⦟": [T: "Ángulo agudo"]                     	#  0x299f	(en: 'acute angle', google: 'ángulo agudo')
- - "⦠": [T: "Ángulo esférico de apertura a la izquierda"]	#  0x29a0	(en: 'spherical angle opening left', google: 'abertura del ángulo esférico izquierda')
+ - "⦟": [T: "ángulo agudo"]                     	#  0x299f	(en: 'acute angle')
+ - "⦠": [T: "ángulo esférico abierto hacia la izquierda"]	#  0x29a0	(en: 'spherical angle opening left')
  - "⦡": [T: "ángulo esférico con apertura hacia arriba"]      	#  0x29a1	(en: 'spherical angle opening up', google: 'abertura del ángulo esférico')
  - "⦢": [T: "ángulo girado"]                   	#  0x29a2	(en: 'turned angle', google: 'ángulo girado')
- - "⦣": [T: "Ángulo invertido"]                 	#  0x29a3	(en: 'reversed angle', google: 'ángulo invertido')
+ - "⦣": [T: "ángulo invertido"]                 	#  0x29a3	(en: 'reversed angle')
  - "⦤": [T: "ángulo con barra inferior"]        	#  0x29a4	(en: 'angle with underbar')
  - "⦥": [T: "ángulo invertido con barra inferior"]	#  0x29a5	(en: 'reversed angle with underbar')
  - "⦦": [T: "ángulo oblicuo abierto hacia arriba"]      	#  0x29a6	(en: 'oblique angle opening up')
  - "⦧": [T: "ángulo oblicuo abierto hacia abajo"]       	#  0x29a7	(en: 'oblique angle opening down')
- - "⦨": [T: "ángulo medio con brazo extendido terminando en flecha hacia arriba y hacia la derecha"]	#  0x29a8
- - "⦩": [T: "ángulo medio con brazo extendido terminando en flecha hacia arriba y hacia la izquierda"]	#  0x29a9
- - "⦪": [T: "ángulo medio con brazo extendido terminando en flecha hacia abajo y hacia la derecha"]	#  0x29aa
- - "⦫": [T: "ángulo medio con brazo extendido terminando en flecha hacia abajo y hacia la izquierda"]	#  0x29ab
- - "⦬": [T: "ángulo medio con brazo extendido terminando en flecha hacia la derecha y hacia arriba"]	#  0x29ac
- - "⦭": [T: "ángulo medio con brazo extendido terminando en flecha apuntando hacia la izquierda y hacia arriba"]	#  0x29ad
- - "⦮": [T: "ángulo medio con brazo extendido terminando en flecha hacia la derecha y hacia abajo"]	#  0x29ae
- - "⦯": [T: "ángulo medio con brazo extendido terminando en flecha hacia la izquierda y hacia abajo"]	#  0x29af
+ - "⦨": [T: "ángulo medido con brazo extendido terminando en flecha hacia arriba y hacia la derecha"]	#  0x29a8
+ - "⦩": [T: "ángulo medido con brazo extendido terminando en flecha hacia arriba y hacia la izquierda"]	#  0x29a9
+ - "⦪": [T: "ángulo medido con brazo extendido terminando en flecha hacia abajo y hacia la derecha"]	#  0x29aa
+ - "⦫": [T: "ángulo medido con brazo extendido terminando en flecha hacia abajo y hacia la izquierda"]	#  0x29ab
+ - "⦬": [T: "ángulo medido con brazo extendido terminando en flecha hacia la derecha y hacia arriba"]	#  0x29ac
+ - "⦭": [T: "ángulo medido con brazo extendido terminando en flecha apuntando hacia la izquierda y hacia arriba"]	#  0x29ad
+ - "⦮": [T: "ángulo medido con brazo extendido terminando en flecha hacia la derecha y hacia abajo"]	#  0x29ae
+ - "⦯": [T: "ángulo medido con brazo extendido terminando en flecha hacia la izquierda y hacia abajo"]	#  0x29af
  - "⦰": [T: "conjunto vacío invertido"]         	#  0x29b0	(en: 'reversed empty set')
  - "⦱": [T: "conjunto vacío con barra superior"]         	#  0x29b1	(en: 'empty set with overbar')
  - "⦲": [T: "conjunto vacío con círculo pequeño encima"]       	#  0x29b2	(en: 'empty set with small circle above')
@@ -1936,7 +1928,7 @@
  - "⧚": [T: "valla doble izquierda ondulada"]         	#  0x29da
  - "⧛": [T: "valla doble derecha ondulada"]        	#  0x29db
  - "⧜": [T: "infinito incompleto"]              	#  0x29dc	(en: 'incomplete infinity')
- - "⧝": [T: "infinito"]         	#  0x29dd	(en: 'tie over infinity', google: 'ate el infinito')
+ - "⧝": [T: "infinito con ligadura"]         	#  0x29dd	(en: 'tie over infinity')
  - "⧞": [T: "no infinito"]                      	#  0x29de	(en: 'infinity negated with vertical bar')
  - "⧟": [T: "multimapa de doble extremo"]       	#  0x29df	(en: 'double-ended multimap')
  - "⧠": [T: "cuadrado con contorno delineado"]	#  0x29e0	(en: 'square with contoured outline')
@@ -1984,7 +1976,7 @@
  - "⨊": [T: "suma módulo dos"]                 	#  0x2a0a	(en: 'modulo two sum', google: 'módulo dos suma')
  - "⨋": [T: "suma con integral"]                	#  0x2a0b	(en: 'summation with integral', google: 'suma con integral')
  - "⨌": [T: "operador integral cuádruple"]      	#  0x2a0c	(en: 'quadruple integral operator')
- - "⨍": [T: "parte integral finita"]             	#  0x2a0d
+ - "⨍": [T: "integral de parte finita"]             	#  0x2a0d
  - "⨎": [T: "integral con doble trazo"]         	#  0x2a0e	(en: 'integral with double stroke', google: 'integral con doble trazo')
  - "⨏": [T: "integral promedio con barra oblicua"]      	#  0x2a0f	(en: 'integral average with slash', google: 'promedio integral con corte')
  - "⨐": [T: "función de circulación"]             	#  0x2a10
@@ -2110,16 +2102,16 @@
          if: "$Verbosity!='Terse'"
          then: [T: "es mayor o igual que"]
          else: [T: "mayor o igual que"]
- - "⩿": [T: "menor que o signo igual inclinado con punto en el interior"]	#  0x2a7f	(en: 'less than or slanted equal to with dot inside')
- - "⪀": [T: "mayor que o signo igual inclinado con punto en el interior"]	#  0x2a80	(en: 'greater than or slanted equal to with dot inside')
- - "⪁": [T: "menor que o signo igual inclinado con punto en la parte superior"]	#  0x2a81	(en: 'less than or slanted equal to with dot above')
- - "⪂": [T: "mayor que o signo igual con punto en la parte superior"]	#  0x2a82	(en: 'greater than or slanted equal to with dot above')
- - "⪃": [T: "menor que o signo igual inclinado con punto superior a la derecha"]	#  0x2a83	(en: 'less than or slanted equal to with dot above right')
- - "⪄": [T: "mayor que con signo igual inclinado con punto superior hacia la izquierda"]	#  0x2a84	(en: 'greater than or slanted equal to with dot above left')
+ - "⩿": [T: "menor o igual que con punto dentro"]	#  0x2a7f	(en: 'less than or slanted equal to with dot inside')
+ - "⪀": [T: "mayor o igual que con punto dentro"]	#  0x2a80	(en: 'greater than or slanted equal to with dot inside')
+ - "⪁": [T: "menor o igual que con punto encima"]	#  0x2a81	(en: 'less than or slanted equal to with dot above')
+ - "⪂": [T: "mayor o igual que con punto encima"]	#  0x2a82	(en: 'greater than or slanted equal to with dot above')
+ - "⪃": [T: "menor o igual que con punto arriba a la derecha"]	#  0x2a83	(en: 'less than or slanted equal to with dot above right')
+ - "⪄": [T: "mayor o igual que con punto arriba a la izquierda"]	#  0x2a84	(en: 'greater than or slanted equal to with dot above left')
  - "⪅": [T: "menor que o aproximado"]           	#  0x2a85	(en: 'less than or approximate', google: 'menos o aproximado')
  - "⪆": [T: "mayor que o aproximado"]           	#  0x2a86	(en: 'greater than or approximate', google: 'mayor o aproximado')
- - "⪇": [T: "menor que y una línea no es igual a"]	#  0x2a87	(en: 'less than and single line not equal to', google: 'menos que y una sola línea no es igual a')
- - "⪈": [T: "mayor que y una línea no es igual a"]	#  0x2a88	(en: 'greater than and single line not equal to', google: 'mayor que y una sola línea no es igual a')
+ - "⪇": [T: "menor que y no igual a"]	#  0x2a87	(en: 'less than and single line not equal to')
+ - "⪈": [T: "mayor que y no igual a"]	#  0x2a88	(en: 'greater than and single line not equal to')
  - "⪉": [T: "menor que y no aproximado a"]  	#  0x2a89	(en: 'less than and not approximate')
  - "⪊": [T: "mayor que y no aproximado a"]  	#  0x2a8a	(en: 'greater than and not approximate')
  - "⪋": [T: "menor que por encima de línea doble, signo igual por encima de mayor que"]	#  0x2a8b	(en: 'less than above double line equal above greater than', google: 'menos que por encima de la doble línea igual por encima de más que')
@@ -2159,26 +2151,26 @@
  - "⪭": [T: "más grande que o igual a"]             	#  0x2aad	(en: 'larger than or equal to')
  - "⪮": [T: "signo igual con abultamiento encima"]                 	#  0x2aae	(en: 'equals sign with bumpy above')
  - "⪯": [T: "precede o es igual a"]             	#  0x2aaf	(en: 'precedes above single line equals sign')
- - "⪰": [T: "sucede o es igual a"]	#  0x2ab0	(en: 'succeeds above single line equals sign', google: 'tiene éxito por encima de la línea única es igual al signo')
- - "⪱": [T: "precede no es igual a"]	#  0x2ab1	(en: 'precedes above single line not equal to', google: 'precede por encima de una sola línea no es igual a')
- - "⪲": [T: "sucede no es igual a"]	#  0x2ab2	(en: 'succeeds above single line not equal to', google: 'tiene éxito por encima de una sola línea no es igual a')
+ - "⪰": [T: "sigue o es igual a"]	#  0x2ab0	(en: 'succeeds above single line equals sign')
+ - "⪱": [T: "precede pero no es igual a"]	#  0x2ab1	(en: 'precedes above single line not equal to')
+ - "⪲": [T: "sigue pero no es igual a"]	#  0x2ab2	(en: 'succeeds above single line not equal to')
  - "⪳": [T: "precede por encima del signo igual"]   	#  0x2ab3	(en: 'precedes above equals sign', google: 'precede arriba es igual al signo')
- - "⪴": [T: "sucede por encima del signo igual"]	#  0x2ab4	(en: 'succeeds above equals sign', google: 'tiene éxito arriba es igual al signo')
+ - "⪴": [T: "sigue por encima del signo igual"]	#  0x2ab4	(en: 'succeeds above equals sign')
  - "⪵": [T: "precede por encima de no es igual a"]          	#  0x2ab5	(en: 'precedes above not equal to')
- - "⪶": [T: "sucede por encima de no es igual a"]            	#  0x2ab6	(en: 'succeeds above not equal to')
+ - "⪶": [T: "sigue por encima de no es igual a"]            	#  0x2ab6	(en: 'succeeds above not equal to')
  - "⪷": [T: "precede por encima de casi igual a"]	#  0x2ab7	(en: 'precedes above almost equal to')
- - "⪸": [T: "sucede por encima de casi igual a"]	#  0x2ab8	(en: 'succeeds above almost equal to')
+ - "⪸": [T: "sigue por encima de casi igual a"]	#  0x2ab8	(en: 'succeeds above almost equal to')
  - "⪹": [T: "precede por encima de no es casi igual a"]     	#  0x2ab9	(en: 'precedes above not almost equal to', google: 'precede arriba no casi igual a')
- - "⪺": [T: "sucede por encima de casi igual a"]	#  0x2aba	(en: 'succeeds above not almost equal to', google: 'tiene éxito arriba no casi igual a')
+ - "⪺": [T: "sigue por encima de no es casi igual a"]	#  0x2aba	(en: 'succeeds above not almost equal to')
  - "⪻": [T: "es muy anterior a"]              	#  0x2abb	(en: 'double precedes')
- - "⪼": [T: "sigue mucho después"]              	#  0x2abc	(en: 'double succeeds')
+ - "⪼": [T: "es muy posterior a"]              	#  0x2abc	(en: 'double succeeds')
  - "⪽": [T: "subconjunto con punto"]                   	#  0x2abd	(en: 'subset with dot')
  - "⪾": [T: "superconjunto con punto"]      	#  0x2abe	(en: 'superset with dot')
- - "⪿": [T: "subconjunto con signo más debajo de"]        	#  0x2abf	(en: 'subset with plus sign below')
- - "⫁": [T: "subconjunto con signo de multiplicación debajo de"]        	#  0x2ac1	(en: 'subset with multiplication sign below')
- - "⫀": [T: "superconjunto con signo más debajo de"]        	#  0x2ac0	(en: 'superset with plus sign below')
- - "⫂": [T: "superconjunto con signo de multiplicación debajo de"]        	#  0x2ac2	(en: 'superset with multiplication sign below')
- - "⫃": [T: "incluido con punto o es igual a"]  	#  0x2ac3	(en: 'subset of or equal to with dot above')
+ - "⪿": [T: "subconjunto con signo más debajo"]        	#  0x2abf	(en: 'subset with plus sign below')
+ - "⫁": [T: "subconjunto con signo de multiplicación debajo"]        	#  0x2ac1	(en: 'subset with multiplication sign below')
+ - "⫀": [T: "superconjunto con signo más debajo"]        	#  0x2ac0	(en: 'superset with plus sign below')
+ - "⫂": [T: "superconjunto con signo de multiplicación debajo"]        	#  0x2ac2	(en: 'superset with multiplication sign below')
+ - "⫃": [T: "subconjunto de o igual a con punto encima"]  	#  0x2ac3	(en: 'subset of or equal to with dot above')
  - "⫄": [T: "superconjunto de o igual a con punto encima"]  	#  0x2ac4	(en: 'superset of or equal to with dot above')
  - "⫅":                                           	#  0x2ac5	(en: 'subset of above equals sign')
      - test:
@@ -2204,15 +2196,15 @@
  - "⫖": [T: "superconjunto por encima de superconjunto"]            	#  0x2ad6	(en: 'superset above superset')
  - "⫗": [T: "superconjunto al lado de subconjunto"]      	#  0x2ad7	(en: 'superset beside subset')
  - "⫘": [T: "superconjunto al lado de y unido por barra discontinua a subconjunto"]      	#  0x2ad8	(en: 'superset beside and joined by dash with subset')
- - "⫙": [T: "grupo de apertura hacia arriba y hacia abajo"]	#  0x2ad9	(en: 'element of opening downwards')
- - "⫚": [T: "bifurcación"]           	#  0x2ada
+ - "⫙": [T: "elemento de apertura hacia abajo"]	#  0x2ad9	(en: 'element of opening downwards')
+ - "⫚": [T: "horquilla con t arriba"]           	#  0x2ada
  - "⫛": [T: "intersección transversal"]         	#  0x2adb
  - "⫝̸": [T: "bifurcación"]                      	#  0x2adc	(en: 'forking')
  - "⫝": [T: "sin bifurcación"]                       	#  0x2add	(google: 'no efectivo')
  - "⫞": [T: "tachuela corta hacia la izquierda"]         	#  0x2ade	(en: 'short left tack', google: 'tachuela a la izquierda corta')
  - "⫟": [T: "tachuela corta hacia abajo"]       	#  0x2adf	(en: 'short down tack', google: 'tachuela corta')
  - "⫠": [T: "tachuela corta hacia arriba"]                    	#  0x2ae0	(en: 'short up tack', google: 'tachuela corta')
- - "⫡": [T: "perpendicular a s"]              	#  0x2ae1	(en: 'perpendicular with s')
+ - "⫡": [T: "perpendicular con s"]              	#  0x2ae1	(en: 'perpendicular with s')
  - "⫢": [T: "barra vertical con triple torniquete a la derecha"]	#  0x2ae2	(en: 'vertical bar triple right turnstile', google: 'barra vertical triple turnstile a la derecha')
  - "⫣": [T: "doble barra vertical con torniquete a la izquierda"]	#  0x2ae3	(en: 'double vertical bar left turnstile', google: 'doble barra vertical a la izquierda el torniquete')
  - "⫤": [T: "barra vertical con doble torniquete a la izquierda"]	#  0x2ae4	(en: 'vertical bar double left turnstile')
@@ -2223,8 +2215,8 @@
  - "⫩": [T: "tachuela corta hacia arriba sobre tachuela corta hacia abajo"]	#  0x2ae9
  - "⫪": [T: "doble tachuela hacia abajo"]                   	#  0x2aea	(en: 'double down tack', google: 'duplicar la tachuela')
  - "⫫": [T: "doble tachuela hacia arriba"]                   	#  0x2aeb
- - "⫬": [T: "doble trazo sin signo"]           	#  0x2aec
- - "⫭": [T: "doble trazo invertido sin signo"]  	#  0x2aed
+ - "⫬": [T: "signo de negación de doble trazo"]           	#  0x2aec
+ - "⫭": [T: "signo de negación de doble trazo invertido"]  	#  0x2aed
  - "⫮": [T: "no divide con barra invertida discontinua de negación"]	#  0x2aee
  - "⫯": [T: "línea vertical con círculo encima"]       	#  0x2aef	(en: 'vertical line with circle above')
  - "⫰": [T: "línea vertical con círculo abajo"]       	#  0x2af0	(en: 'vertical line with circle below')
@@ -2274,7 +2266,7 @@
  - "⬜": [T: "cuadrado grande blanco"]                	#  0x2b1c	(en: 'white large square', google: 'cuadrado grande blanco')
  - "⬝": [T: "cuadrado muy pequeño negro"]       	#  0x2b1d	(en: 'black very small square', google: 'negro muy pequeño cuadrado')
  - "⬞": [T: "cuadrado muy pequeño blanco"]      	#  0x2b1e	(en: 'white very small square', google: 'blanco muy pequeño cuadrado')
- - "⬟": [T: "pentágono blanco"]                 	#  0x2b20	(en: 'white pentagon')
+ - "⬟": [T: "pentágono negro"]                 	#  0x2b1f	(en: 'black pentagon')
  - "⬠": [T: "pentágono blanco"]	#  0x2b20	(en: 'white pentagon')
  - "⬡": [T: "hexágono blanco"]                  	#  0x2b21	(en: 'white hexagon')
  - "⬢": [T: "hexágono negro"]                   	#  0x2b22	(en: 'black hexagon')
@@ -2305,7 +2297,7 @@
  - "⬻": [T: "flecha de dos cabezas hacia la izquierda con cola"]	#  0x2b3b	(en: 'leftwards two headed arrow with tail', google: 'a la izquierda, dos flechas con la cola')
  - "⬼": [T: "flecha de dos cabezas hacia la izquierda con cola con trazo vertical"]	#  0x2b3c	(en: 'leftwards two headed arrow with tail with vertical stroke', google: 'a la izquierda, dos flechas con cola con trazo vertical')
  - "⬽": [T: "flecha de dos cabezas hacia la izquierda con cola con doble trazo vertical"]	#  0x2b3d	(en: 'leftwards two headed arrow with tail with double vertical stroke', google: 'a la izquierda, dos flechas con cola con trazo vertical doble')
- - "⬾": [T: "flecha hacia la izquierda a través de X"]	#  0x2b3e	(en: 'leftwards arrow through x', google: 'flecha hacia la izquierda a través de x')
+ - "⬾": [T: "flecha hacia la izquierda a través de x"]	#  0x2b3e	(en: 'leftwards arrow through x')
  - "⬿": [T: "flecha ondulada apuntando directamente a la izquierda"]	#  0x2b3f	(en: 'wave arrow pointing directly left', google: 'flecha de onda apuntando directamente a la izquierda')
  - "⭀": [T: "signo igual por encima de flecha hacia la izquierda"]	#  0x2b40	(en: 'equals sign above leftwards arrow', google: 'igual de la señal de la flecha hacia la izquierda')
  - "⭁": [T: "operador de tilde inverso sobre la flecha hacia la izquierda"]	#  0x2b41	(en: 'reverse tilde operator above leftwards arrow', google: 'reverse del operador de tilde sobre la flecha de la izquierda')
@@ -2391,8 +2383,8 @@
  - "⸺": [T: "raya de dos em"]                      	#  0x2e3a	(en: 'two em dash', google translation)
  - "⸻": [T: "raya de tres em"]                     	#  0x2e3b	(en: 'three em dash', google translation)
  - "〃": [T: "comillas de ídem"]                        	#  0x3003	(en: 'ditto mark', google translation)
- - "〈": [T: "corchete de ángulo izquierdo"]      	#  0x3008	(en: 'left angle bracket')
- - "〉": [T: "corchete de ángulo derecho"]          	#  0x3009	(en: 'right angle bracket')
+ - "〈": [T: "abrir paréntesis angulares"]      	#  0x3008	(en: 'left angle bracket')
+ - "〉": [T: "cerrar paréntesis angulares"]          	#  0x3009	(en: 'right angle bracket')
  - "《": [T: "doble paréntesis angular izquierdo"]         	#  0x300a	(en: 'left double angle bracket')
  - "》": [T: "doble paréntesis angular derecho"] 	#  0x300b	(en: 'right double angle bracket', MathPlayer: 'cierra paréntesis angular doble', google: 'soporte de doble ángulo derecho')
  - "「": [T: "corchete de esquina izquierda"]  	#  0x300c	(en: 'left corner bracket', google: 'soporte de esquina izquierda')
@@ -2912,9 +2904,9 @@
  - "": [T: "doble barra vertical derecha"]     	#  0xec0a	(en: 'right double vertical bar', google translation)
  - "": [T: "extensor de corchete horizontal"]   	#  0xec0b	(en: 'horizontal bracket extender', google translation)
  - "": [T: "debajo de corchete"]            	#  0xec0c	(en: 'under square bracket', google translation)
- - "⎵": [T: "debajo de corchete"]                	#  0x23b5	(en: 'under square bracket')
+ - "⎵": [T: "corchete inferior"]                	#  0x23b5	(en: 'under square bracket')
  - "": [T: "encima de corchete"]        	#  0xec0d	(en: 'over square bracket', google translation)
- - "⎴": [T: "encima de corchete"]                	#  0x23b4	(en: 'over square bracket')
+ - "⎴": [T: "corchete superior"]                	#  0x23b4	(en: 'over square bracket')
  - "": [T: "debajo de corchete izquierdo"]      	#  0xec0e	(en: 'under bracket left', google translation)
  - "": [T: "debajo de corchete derecho"]        	#  0xec0f	(en: 'under bracket right', google translation)
  - "": [T: "encima de corchete izquierdo"]  	#  0xec10	(en: 'over bracket left', google translation)
