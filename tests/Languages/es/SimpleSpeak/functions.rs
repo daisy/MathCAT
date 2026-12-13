@@ -531,5 +531,9 @@ fn mcd_mcm_without_function_apply() -> Result<()> {
         "el máximo común divisor de, abrir paréntesis, 12 coma, 18, cerrar paréntesis")?;
     test("es", "SimpleSpeak", "<math><mi>mcm</mi><mo>(</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>)</mo></math>",
         "el mínimo común múltiplo de, abrir paréntesis, 4 coma, 6, cerrar paréntesis")?;
+    test("es", "SimpleSpeak", "<math><mi>MCD</mi><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>",
+        "el máximo común divisor de, abrir paréntesis, 12 coma, 18, cerrar paréntesis")?;
+    test("es", "SimpleSpeak", "<math><mi>MCM</mi><mo>&#x2061;</mo><mo>(</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>)</mo></math>",
+        "el mínimo común múltiplo de, abrir paréntesis, 4 coma, 6, cerrar paréntesis")?;
     return Ok(());
 }
