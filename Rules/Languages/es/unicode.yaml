@@ -302,7 +302,7 @@
            then: [T: "enteros y"]
            else: [T: "y"]
  - "ℂℕℚℝℤ":                                     	#  here we rely on this running through the table again to speak "cap xxx"
-    - T: "prima inversa"                      	# 	(en: 'double-struck', google: 'doble golpe')
+    - T: "doble trazo"                        	# 	(en: 'double-struck')
     - spell: "translate('.', 'ℂℕℚℝℤ', 'CNQRZ')"
 
  - "℃": [T: "grados Celsius"]               	#  0x2103	(en: 'degrees celsius', google: 'grados celsius')
