@@ -3935,15 +3935,3 @@
  - "\uE411": [T: "二重部分結合"]                           # 0xe411 
  - "\uE412": [T: "3重部分結合"]                            # 0xe412 
 
-# MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
-# Hopefully these will be exported properly in future versions of MathJax
- - "\uE428": [SPELL: "'⟵'"]                      # 0xe428  defer to def of arrow
- - "\uE429": [SPELL: "'⟶'"]                      # 0xe429  defer to def of arrow 
- - "\uE42A": [SPELL: "'⟷'"]                      # 0xe42a  defer to def of arrow 
- - "\uE408": [SPELL: "'🣑'"]                       # 0xe408  defer to def of arrow 
- - "\uE409": [SPELL: "'🣒'"]                       # 0xe409  defer to def of arrow 
- - "\uE40A": [SPELL: "'🣓'"]                       # 0xe40a  defer to def of arrow 
- - "\uE42B": [SPELL: "'⇄'"]                       # 0xe42b  defer to def of arrow 
- - "\uE42C": [SPELL: "'←'"]                       # 0xe42c  defer to def of arrow 
- - "\uE42D": [SPELL: "'→'"]                       # 0xe42d  defer to def of arrow 
- - "\uE42E": [SPELL: "'⇄'"]                       # 0xe42e  defer to def of arrow 

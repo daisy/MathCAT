@@ -1449,11 +1449,11 @@
         if: "$Verbosity='Terse'"
         then: [T: "образует"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "реагирует с образованием"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='🣑' or .=''" # U+1F8D1 / MathJax PUA E408
+    - else_if: ".='⇌' or .='🣑'" # U+1F8D1
       then: [T: "находится в равновесии с"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='🣓' or .=''" # U+1F8D3 / MathJax PUA E40A
+    - else_if: ".='🣓'" # U+1F8D3
       then: [T: "находится в равновесии, смещено влево с"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒' or .=''" # U+1F8D2 / MathJax PUA E409
+    - else_if: ".='🣒'" # U+1F8D2
       then: [T: "находится в равновесии, смещено вправо с"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
       else: [x: "*"]
 

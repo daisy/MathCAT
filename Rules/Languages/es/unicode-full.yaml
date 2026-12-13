@@ -3704,16 +3704,6 @@
  - "\uE410": [T: "enlace parcial"]	#  0xe410	(en: 'partial bond')
  - "\uE411": [T: "doble enlace parcial"]	#  0xe411	(en: 'double partial bond')
  - "\uE412": [T: "triple enlace parcial"]	#  0xe412	(en: 'triple partial bond')
- - "\uE428": [spell: "'⟵'"]                      # 0xe428  defer to def of arrow
- - "\uE429": [spell: "'⟶'"]                      # 0xe429  defer to def of arrow 
- - "\uE42A": [spell: "'⟷'"]                      # 0xe42a  defer to def of arrow 
- - "\uE408": [spell: "'🣑'"]                       # 0xe408  defer to def of arrow 
- - "\uE409": [spell: "'🣒'"]                       # 0xe409  defer to def of arrow 
- - "\uE40A": [spell: "'🣓'"]                       # 0xe40a  defer to def of arrow 
- - "\uE42B": [spell: "'⇄'"]                       # 0xe42b  defer to def of arrow 
- - "\uE42C": [spell: "'←'"]                       # 0xe42c  defer to def of arrow 
- - "\uE42D": [spell: "'→'"]                       # 0xe42d  defer to def of arrow 
- - "\uE42E": [spell: "'⇄'"]                       # 0xe42e  defer to def of arrow 
  - "¢": [T: "centavo"]                          	#  0xa2	(en: 'cents')
  - "£": [T: "libra esterlina"]                  	#  0xa3	(en: 'pounds')
 
