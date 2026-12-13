@@ -781,4 +781,42 @@ fn dropped_msubsup_bug_358() -> Result<()> {
 
 }
 
+#[test]
+fn ferric_chloride_ac() -> Result<()> {
+  // "(ac)" a spanyol/portugál "vizes oldat" rövidítés (#971)
+  let expr = "<math><mrow>
+        <mi>Fe</mi>
+        <msub><mi>Cl</mi><mn>3</mn></msub>
+        <mrow><mo>(</mo><mrow><mi>ac</mi></mrow><mo>)</mo></mrow>
+    </mrow></math>";
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "nagy f e; láthatatlan elválasztó, nagy c l, 3, láthatatlan elválasztó, vizes oldat")?;
+  return Ok(());
+}
 
+#[test]
+fn hydrochloric_acid_split_ac() -> Result<()> {
+  let expr = "<math><mi>H</mi><mi>Cl</mi><mo>(</mo><mi>a</mi><mi>c</mi><mo>)</mo></math>";
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "nagy h; láthatatlan elválasztó, nagy c l; láthatatlan elválasztó, vizes oldat")?;
+  return Ok(());
+}
+
+#[test]
+fn beta_decay_atomic_number_sum() -> Result<()> {
+  let expr = "<math>
+      <mmultiscripts><mi>C</mi><mprescripts/><mn>6</mn><mn>14</mn></mmultiscripts>
+      <mo>&#x2192;</mo>
+      <mmultiscripts><mi>N</mi><mprescripts/><mrow><mn>6</mn><mo>+</mo><mn>1</mn></mrow><mn>14</mn></mmultiscripts>
+      <mo>+</mo>
+      <mmultiscripts><mi>e</mi><mprescripts/><mrow><mo>&#x2212;</mo><mn>1</mn></mrow><mn>0</mn></mmultiscripts>
+    </math>";
+  test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
+    "felső index 14, alsó index 6, nagy c; reakcióba lép, és keletkezik; felső index 14, alsó index 6 plusz 1, nagy n; plusz, felső index 0, alsó index negatív 1, e")?;
+  return Ok(());
+}
+
+#[test]
+fn sulfate_empty_prescripts() -> Result<()> {
+  let expr = "<math><mn>2</mn><mi>S</mi><mmultiscripts><mi>O</mi><mn>4</mn><mrow><mn>2</mn><mo>&#x2212;</mo></mrow><mprescripts/></mmultiscripts></math>";
+  test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], expr, "2; nagy s; láthatatlan elválasztó; nagy o, alsó index 4, felső index 2 mínusz")?;
+  return Ok(());
+}

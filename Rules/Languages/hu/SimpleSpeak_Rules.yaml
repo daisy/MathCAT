@@ -163,8 +163,10 @@
   tag: inverse-function
   match: "."
   replace:
-  - T: "inverz"      # phrase(the 'inverse' of f)
-  - x: "*[1]"
+  - test:
+      if: "IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"
+      then: [T: "inverz", x: "*[1]"]      # phrase(the 'inverse' of f)
+      else: [x: "*[1]", T: "inverze"]      # a function such as f: "f inverse of x"
 
 # Handles functions squared or cubed, where the base is not a trig function.
 - name: function-squared-or-cubed # audit-ignore

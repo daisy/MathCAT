@@ -93,8 +93,8 @@
     #"open-closed-interval":"function=interval between; and included",
     #"open-interval":"function=open interval between; and",
     "inverse":"function=inverz || postfix=inverz", 
-    "domain": "function= ; domén",
-    "codomain": "function= ; kodomán",
+    "domain": "function= ; értelmezési tartomány",
+    "codomain": "function= ; képhalmaz",
     "image":"function=kép", 
     #"fraction":"function=fraction; over; end fraction", # NOTE: Fails
     "mixed-fraction":"infix=és", # NOTE: in website says function, but follow infix speech pattern.
@@ -105,26 +105,26 @@
     "max":"function=max",
     "min":"function=min",
     "power":"infix=a hatványra",
-    "root":"function=root",
-    "imaginary-part": "function=a képzeletbeli rész| a képzeletbeli rész| a képzeletbeli rész",
+    "root":"function=gyök",
+    "imaginary-part": "function=a képzetes rész| a képzetes rész| a képzetes rész",
     "least-common-multiple": "function=lcm| a legkisebb közös többszörös| a legkisebb közös többszörös",
-    "complex-conjugate":"function=Komplex konjugált",
+    "complex-conjugate":"function=komplex konjugált",
     "complex-arg":"function=argumentum",
     "polar-coordinate":"function=poláris koordináta",
-    "spherical-coordinate":"function=gömb koordináta",
-    "cartesian-coordinate":"function=derékszögű koordináta",
+    "spherical-coordinate":"function=gömbkoordináta",
+    "cartesian-coordinate":"function=Descartes-koordináta",
     "coordinate":"function=koordináta",
-    "floor":"function=lépcső",
-    "ceiling":"function=mennyezet",
+    "floor":"function=alsó egész rész",
+    "ceiling":"function=felső egész rész",
     "round":"function=kerekített érték",
     "fractional-part":"function=tört rész",
     # "large-op": "infix=over || other=from,to",
     "limit": "prefix=határérték| határérték| határérték",
-    "lim-sup": "prefix=lim-sup| a határérték, amely nagyobb, mint| a határérték, amely nagyobb, mint",
-    "lim-inf": "prefix=lim inf mint| az alsó határérték, mint| a határérték alsó határértéke, mint",
+    "lim-sup": "prefix=lim sup| felső határérték| felső határérték",
+    "lim-inf": "prefix=lim inf| alsó határérték| alsó határérték",
     "logarithm-with-base": "prefix=alap logaritmus| alap logaritmus| alap logaritmus",
     # "pochhammer": "infix=permutations of",  # arguments are in reverse order, so can't work here
-    "real-part": "function=az igazi rész",
+    "real-part": "function=a valós rész",
     "trace": "function= ; nyom | nyom| a nyom; nyom vége",
     "dimension": "function=; dimenzió | dimenzió| a dimenzió; dimenzió vége",
     "homomorphism": "function= ; homomorfizmus | homomorfizmus| a homomorfizmus; homomorfizmus vége",
@@ -139,16 +139,16 @@
     "definite-integral":"function=integrál felett || function=integrál innen|; ide|", # Property ???
     "derivative":"function=a deriváltja; mely erre vonatkozik|", # Property ???
     "tends-to":"infix=ehhez tart",
-    "tends-to-from-above":"infix=általában alulról indul",
-    "tends-to-from-below":"infix=alulról indul",
+    "tends-to-from-above":"infix=felülről tart ehhez",
+    "tends-to-from-below":"infix=alulról tart ehhez",
     ### Sets
     "set": "function= ; halmaz| a halmaz",
     "set-difference":"function=különbséghalmaz : és || infix=mínusz",
-    "complement":"function=komplemens",
+    "complement":"function=komplementer",
     "empty-set":"nofix=üres halmaz",
     "cardinality":"function=számosság", # NOTE: does not have a defined speech template in website
     "list":"function=lista",
-    "tuple": "function= ; tuple| a tuple",
+    "tuple": "function= ; rendezett n-es| a rendezett n-es",
     ### Sequence and Series
     "sum": "function=összeg",
     "product":"function=szorzat",
@@ -182,11 +182,11 @@
     "natural-logarithm": "function=l n| természetes alapú logaritmus| természetes alapú logaritmus",
     "logarithm":"function=logaritmus", ##Check arity 2 
     ### Statistics and Probability
-    "mean":"function=jelentése", 
+    "mean":"function=átlag", 
     "standard-deviation":"function=szórás",
-    "variance":"function=variencia",
+    "variance":"function=variancia",
     "median":"function=medián",
-    "mode":"function=mód",
+    "mode":"function=módusz",
     "conditional-probability":"function=valószínűség",
 
 
@@ -195,13 +195,13 @@
     "matrix":"function=mátrix", # NOTE: Failing test, recheck
     "determinant":"function=determináns",
     "adjugate":"function=adjugált",
-    "magnitude":"function=nagyságrend",
-    "norm": "function=; normalizálás| normalizálás| normalizálás; normalizálás vége",
-    "span":"function=fesztávolság",
+    "magnitude":"function=nagyság",
+    "norm": "function=; norma| norma| norma; norma vége",
+    "span":"function=lineáris burok",
 
     "unit-vector":"prefix=egységvektor",
 
-    "identity-matrix":"nofix=identitásmátrix", # NOTE: no function specified
+    "identity-matrix":"nofix=egységmátrix", # NOTE: no function specified
     "transpose":"postfix=transzponált || function=transzponált",
     "dimensional-product":"infix=a(z)", # INFIX
 
@@ -216,7 +216,7 @@
 
 
     ### Geometry
-    "line-segment":"prefix=line segment",
+    "line-segment":"prefix=vonalszakasz",
     "directed-line-segment":"prefix=irányított vonalszakasz", 
     "line":"prefix=vonal",
     "ray":"prefix=sugár",
@@ -234,14 +234,14 @@
     "fenced-group":"function=bekerített csoport", # appears both under general concepts and grouping
     "braced-group":"function=csoportosított; csoport vége",  # NOTE: not tested, site is missing "of" keyword function introduces
      # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
-    "ordered-pair": "function=a pár : és", # Needs to be tested, test converts "and" to "comma,"
+    "ordered-pair": "function=a rendezett pár : és", # Needs to be tested, test converts "and" to "comma,"
     "highlight":"postfix=kiemelt",
     "least-common-denominator":"function=legkisebb közös nevező",
     "rate":"infix=per",
     "translation":"function=fordítás",
     "constraint":"infix= ; feltétellel; ", 
 
-    "binomial-coefficient":"infix=választ",
+    "binomial-coefficient":"infix=alatt a",
     "pochhammer":"function=permutáció",
     "permutation-cycle":"function=permutációs ciklus",
     "embellished-name":"infix=megjegyzéssel",
@@ -249,13 +249,13 @@
     ### Other
     ## Default fixity function
     "curl": "function=rotáció",
-    "divergence": "function=eltérés|eltérés",
+    "divergence": "function=divergencia|divergencia",
     "gradient": "function=gradiens|gradiens",
     "laplacian": "function=laplaciánus",
 
     ## Default fixity prefix
     "angle": "prefix=szög",
-    "angle-measure": "prefix=szögmérés",
+    "angle-measure": "prefix=szögmérték",
     "change": "prefix=változás",
     "for-all": "prefix=minden",
     "measured-angle": "prefix=mért szög",
@@ -272,10 +272,10 @@
     "and": "infix=és",
     "applied-to": "infix=alkalmazva",
     "approximately": "infix=hozzávetőlegesen",
-    "congruent": "infix=egybeesik",
-    "cartesian-product": "infix=derékszögű szorzat",
+    "congruent": "infix=egybevágó",
+    "cartesian-product": "infix=Descartes-szorzat",
     "composed-with": "infix=komponálva",
-    "cross-product": "infix=kereszt szorzata| kereszt szorzata| kereszt szorzata",
+    "cross-product": "infix=vektoriális szorzat| vektoriális szorzat| vektoriális szorzat",
     "defined-as": "infix=definiálva",
     "divided-by": "infix=osztva",
     "divides": "infix=osztja",
@@ -291,11 +291,11 @@
     "given": "infix=adott",
     "greater-than": "infix=nagyobb, mint",
     "greater-than-or-equal-to": "infix=nagyobb vagy egyenlő, mint",
-    "identically-equals": "infix=teljesen egyenlő",
+    "identically-equals": "infix=azonosan egyenlő",
     "if-and-only-if": "infix=akkor és csak akkor, ha",
-    "implies": "infix=utal",
+    "implies": "infix=implikálja",
     "inner-product": "infix=belső szorzat",
-    "intersection": "infix=keresztezi",
+    "intersection": "infix=metszet",
     "less-than": "infix=kisebb, mint",
     "less-than-or-equal-to": "infix=kisebb vagy egyenlő, mint",
     "list-separator": "infix=vessző",
@@ -309,7 +309,7 @@
     "not-parallel-to": "infix=nem párhuzamos",
     "obtained-from": "infix=innen származik",
     "or": "infix=vagy",
-    "outer-product": "infix=külső szorzata",
+    "outer-product": "infix=külső szorzat",
     "parallel-to": "infix=párhuzamos",
     "perpendicular": "infix=merőleges",
     "plus": "infix=plusz || prefix=pozitív", # Prefix not tested
@@ -342,9 +342,9 @@
     "distance":"nofix=távolság; távolság| távolság",
     "probability":"nofix=P| valószínűség || function=valószínűség",
     "radius":"nofix=r| sugár",
-    "volume":"nofix=hangerő| hangerő || function=hangerő",
+    "volume":"nofix=térfogat| térfogat || function=térfogat",
     "exponential-e":"nofix=e",
-    "imaginary-i":"nofix=képzeletbeli én",
+    "imaginary-i":"nofix=i| képzetes egység",
     "differential-d":"nofix=d",
     "golden-ratio":"nofix=aranymetszés",
 
@@ -359,7 +359,7 @@
 
   # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
 - TerseFunctionNames: {
-    "divergens", "gradiens", "rotáció"
+    "divergencia", "gradiens", "rotáció"
   }
 
 - NavigationParts: { # audit-ignore
@@ -482,6 +482,8 @@
 
     # Tables
     "Row": "sor {1}", "Column": "oszlop {1}", "NotInTable": "nincs táblázatban",
+    # A sor fajtája szerinti változatok (egyenletrendszer, egymás alatti sorok, szakaszonként definiált függvény)
+    "Row:equation": "egyenlet {1}", "Row:line": "sor {1}", "Row:case": "eset {1}",
     "NoNextRow": "nincs következő sor", "NoPreviousRow": "nincs előző sor",
     "NoNextColumn": "nincs következő oszlop", "NoPreviousColumn": "nincs előző oszlop",
     "MoveToNextRow": "ugrás a következő sorra", "MoveToPreviousRow": "ugrás az előző sorra",

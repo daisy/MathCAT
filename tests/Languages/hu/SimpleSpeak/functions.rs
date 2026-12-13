@@ -434,3 +434,10 @@ fn principal_value_log() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn inverse_function() -> Result<()> {
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("hu", "SimpleSpeak", expr, "f inverze x")?;
+    return Ok(());
+}

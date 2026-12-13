@@ -57,7 +57,7 @@ fn norm() -> Result<()> {
     </mrow>
 </math>
 ";
-  test("hu", "SimpleSpeak", expr, "normalizálás f")?;
+  test("hu", "SimpleSpeak", expr, "norma f")?;
   return Ok(());
 
 }
@@ -75,7 +75,7 @@ fn norm_non_simple() -> Result<()> {
     </mrow>
 </math>
 ";
-  test("hu", "SimpleSpeak", expr, "normalizálás x plusz y normalizálás vége")?;
+  test("hu", "SimpleSpeak", expr, "norma x plusz y norma vége")?;
   return Ok(());
 
 }
@@ -94,7 +94,7 @@ fn norm_subscripted() -> Result<()> {
     </msub>
 </math>
 ";
-  test("hu", "SimpleSpeak", expr, "p normalizálás a f")?;
+  test("hu", "SimpleSpeak", expr, "p norma f")?;
   return Ok(());
 
 }
