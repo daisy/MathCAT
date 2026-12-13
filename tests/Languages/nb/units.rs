@@ -1301,8 +1301,8 @@ fn derived_unit_newton_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "newton er lik; kilo-gram meter sekund opphøyd i minus 2")?;
-    test("nb", "ClearSpeak", expr, "newton er lik, kilo-gram meter sekund opphøyd i minus 2")?;
+    test("nb", "SimpleSpeak", expr, "newton er lik, kilo-gram meter per sekund i andre")?;
+    test("nb", "ClearSpeak", expr, "newton er lik, kilo-gram meter per sekund i andre")?;
     return Ok(());
 }
 
@@ -1324,8 +1324,8 @@ fn derived_unit_joule_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "joule er lik; kilo-gram meter i andre sekund opphøyd i minus 2")?;
-    test("nb", "ClearSpeak", expr, "joule er lik; kilo-gram meter i andre sekund opphøyd i minus 2")?;
+    test("nb", "SimpleSpeak", expr, "joule er lik, kilo-gram meter i andre per sekund i andre")?;
+    test("nb", "ClearSpeak", expr, "joule er lik, kilo-gram meter i andre per sekund i andre")?;
     return Ok(());
 }
 
@@ -1347,8 +1347,8 @@ fn derived_unit_watt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>3</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "watt er lik; kilo-gram meter i andre sekund opphøyd i minus 3")?;
-    test("nb", "ClearSpeak", expr, "watt er lik; kilo-gram meter i andre sekund opphøyd i minus 3")?;
+    test("nb", "SimpleSpeak", expr, "watt er lik, kilo-gram meter i andre per sekund i tredje")?;
+    test("nb", "ClearSpeak", expr, "watt er lik, kilo-gram meter i andre per sekund i tredje")?;
     return Ok(());
 }
 
@@ -1370,8 +1370,8 @@ fn derived_unit_pascal_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "pascal er lik; kilo-gram meter opphøyd i minus 1; sekund opphøyd i minus 2")?;
-    test("nb", "ClearSpeak", expr, "pascal er lik; kilo-gram meter opphøyd i minus 1; sekund opphøyd i minus 2")?;
+    test("nb", "SimpleSpeak", expr, "pascal er lik, kilo-gram per meter per sekund i andre")?;
+    test("nb", "ClearSpeak", expr, "pascal er lik, kilo-gram per meter per sekund i andre")?;
     return Ok(());
 }
 
@@ -1429,8 +1429,8 @@ fn derived_unit_volt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "volt er lik; kilo-gram meter i andre sekund opphøyd i minus 3; ampere opphøyd i minus 1")?;
-    test("nb", "ClearSpeak", expr, "volt er lik; kilo-gram meter i andre sekund opphøyd i minus 3; ampere opphøyd i minus 1")?;
+    test("nb", "SimpleSpeak", expr, "volt er lik; kilo-gram meter i andre per sekund i tredje per ampere")?;
+    test("nb", "ClearSpeak", expr, "volt er lik; kilo-gram meter i andre per sekund i tredje per ampere")?;
     return Ok(());
 }
 
@@ -1457,8 +1457,8 @@ fn derived_unit_ohm_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "ohm er lik; kilo-gram meter i andre sekund opphøyd i minus 3; ampere opphøyd i minus 2")?;
-    test("nb", "ClearSpeak", expr, "ohm er lik; kilo-gram meter i andre sekund opphøyd i minus 3; ampere opphøyd i minus 2")?;
+    test("nb", "SimpleSpeak", expr, "ohm er lik; kilo-gram meter i andre per sekund i tredje per ampere i andre")?;
+    test("nb", "ClearSpeak", expr, "ohm er lik; kilo-gram meter i andre per sekund i tredje per ampere i andre")?;
     return Ok(());
 }
 
@@ -1480,8 +1480,8 @@ fn derived_unit_tesla_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("nb", "SimpleSpeak", expr, "tesla er lik; kilo-gram sekund opphøyd i minus 2; ampere opphøyd i minus 1")?;
-    test("nb", "ClearSpeak", expr, "tesla er lik; kilo-gram sekund opphøyd i minus 2; ampere opphøyd i minus 1")?;
+    test("nb", "SimpleSpeak", expr, "tesla er lik, kilo-gram per sekund i andre per ampere")?;
+    test("nb", "ClearSpeak", expr, "tesla er lik, kilo-gram per sekund i andre per ampere")?;
     return Ok(());
 }
 

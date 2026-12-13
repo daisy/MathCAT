@@ -2636,6 +2636,7 @@ impl CanonicalizeContext {
 			assert!(name(mathml)=="mtext" || name(mathml)=="mi");
 			let mut parent = mathml;
 			loop {
+				let child = parent;
 				parent = get_parent(parent);
 				let current_name = name(parent);
 				if current_name == "math" {
@@ -2643,9 +2644,15 @@ impl CanonicalizeContext {
 				} else if current_name == "msup" || current_name == "mmultiscripts" {
 					// could be a oxidation state in a Chemical formula
 					let children = parent.children();
-					// make sure that there is only one script and that 'mathml' is a superscript
-					if current_name == "mmultiscripts" && (children.len() > 3  || !mathml.following_siblings().is_empty()) {
-						return false;
+					// make sure that 'mathml' is a postscript superscript (mhchem's Fe^{III}_2 has the pairs (none, III) and (2, none))
+					if current_name == "mmultiscripts" {
+						let index = children.iter().position(|c| c.element() == Some(child));
+						let before_prescripts = children.iter()
+							.position(|c| c.element().is_some_and(|e| name(e) == "mprescripts"))
+							.unwrap_or(children.len());
+						if !index.is_some_and(|i| i >= 2 && i.is_multiple_of(2) && i < before_prescripts) {
+							return false;
+						}
 					}
 					let base = as_element(children[0]);
 					if is_chemical_element(base) {

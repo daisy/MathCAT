@@ -241,3 +241,91 @@ fn undefined_astral_char_is_six_hex_digits() -> Result<()> {
     test_from_braille("Nemeth", expr, "⠭⠸⠡⠽⠐⠴⠂⠋⠐⠖⠴⠴⠽")?;
     return Ok(());
 }
+
+#[test]
+fn literary_punctuation_after_words() -> Result<()> {
+    // input only: Nemeth 2022 Example 4-29. "ft.," has a literary period and comma, which look like a subscript 41. The
+    // forward rules write a mathematical comma.
+    let expr = "<math><mn>3.5</mn><mtext>&#xA0;</mtext><mi>ft</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mn>4</mn><mtext>&#xA0;</mtext><mi>ft</mi><mo>.</mo></math>";
+    test_from_braille("Nemeth", expr, "⠼⠒⠨⠢⠀⠋⠞⠲⠂⠀⠼⠲⠀⠋⠞⠲")?;
+    // input only: Example 19-3. Names in set notation with literary commas after them.
+    let expr = "<math><mo>{</mo><mi>Mary</mi><mo>,</mo><mtext>&#xA0;</mtext><mi>Sally</mi><mo>,</mo><mtext>&#xA0;</mtext><mi>Jean</mi><mo>}</mo></math>";
+    test_from_braille("Nemeth", expr, "⠨⠷⠠⠍⠁⠗⠽⠂⠀⠠⠎⠁⠇⠇⠽⠂⠀⠠⠚⠑⠁⠝⠨⠾")?;
+    // input only: Example 10-45. "p.e." is letters with periods, not p₄e₄.
+    let expr = "<math><msub><mi>Q</mi><mn>1</mn></msub><mo>=</mo><msub><mi>U</mi><mn>1</mn></msub><mo>-</mo><mtext>&#xA0;</mtext><mi>p.e.</mi></math>";
+    test_from_braille("Nemeth", expr, "⠠⠟⠂⠀⠨⠅⠀⠠⠥⠂⠤⠀⠏⠲⠑⠲")?;
+    // input only: Example 20-46. The period of "sec." after a slash.
+    let expr = "<math><mn>1</mn><mtext>&#xA0;</mtext><mi>watt</mi><mo>=</mo><mn>1</mn><mtext>&#xA0;</mtext><mi>joule</mi><mo>/</mo><mi>sec</mi><mo>.</mo></math>";
+    test_from_braille("Nemeth", expr, "⠼⠂⠀⠺⠁⠞⠞⠀⠨⠅⠀⠼⠂⠀⠚⠕⠥⠇⠑⠸⠌⠎⠑⠉⠲")?;
+    // input only: Example 3-28. A period and then a closing quotation mark.
+    let expr = "<math><mo>“</mo><mn>.5</mn><mtext>&#xA0;</mtext><mi>oz</mi><mo>.</mo><mo>”</mo></math>";
+    test_from_braille("Nemeth", expr, "⠦⠼⠨⠢⠀⠕⠵⠲⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn quoted_signs() -> Result<()> {
+    // input only: Nemeth 2022 Example 8-18. A sign in quotation marks.
+    let expr = "<math><mo>“</mo><mo>+</mo><mo>”</mo></math>";
+    test_from_braille("Nemeth", expr, "⠦⠬⠸⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_numeric_subscript() -> Result<()> {
+    // input only: Nemeth 2022 Example 14-54. A numeric subscript can start with a decimal point.
+    let expr = "<math><msub><mi>x</mi><mn>.6</mn></msub></math>";
+    test_from_braille("Nemeth", expr, "⠭⠨⠖")?;
+    return Ok(());
+}
+
+#[test]
+fn script_level_kept_across_blanks() -> Result<()> {
+    // input only: Nemeth 2022 Example 14-81. The blank after a function name keeps the superscript level (14.8.4).
+    let expr = "<math><msup><mi>e</mi><mrow><mi>sin</mi><mtext>&#xA0;</mtext><mi>x</mi><mo>+</mo><mi>i</mi><mi>cos</mi><mtext>&#xA0;</mtext><mi>x</mi></mrow></msup></math>";
+    test_from_braille("Nemeth", expr, "⠑⠘⠎⠊⠝⠀⠭⠬⠊⠉⠕⠎⠀⠭")?;
+    // input only: Example 10-37. The level is restated after the blank between the parts of a phrase (14.8.3).
+    let expr = "<math><msub><mi>S</mi><mrow><mi>part</mi><mo>.</mo><mtext>&#xA0;</mtext><mi>sum</mi></mrow></msub></math>";
+    test_from_braille("Nemeth", expr, "⠠⠎⠰⠏⠁⠗⠞⠲⠀⠰⠎⠥⠍")?;
+    // input only: Example 14-114. The level restated before an ellipsis, and the blank after it, keep it in the script (14.8.6).
+    let expr = "<math><msub><mi>P</mi><mrow><msub><mi>s</mi><mn>1</mn></msub><mo>…</mo><msub><mi>s</mi><mi>n</mi></msub></mrow></msub></math>";
+    test_from_braille("Nemeth", expr, "⠠⠏⠰⠎⠰⠰⠂⠀⠰⠄⠄⠄⠀⠎⠰⠰⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn nested_left_scripts() -> Result<()> {
+    // input only: Nemeth 2022 Example 14-33. y is a left subscript of x, and that is a left subscript of n. After a letter, ⠰
+    // is a level indicator, not the English-letter indicator.
+    let expr = "<math><mmultiscripts><mi>n</mi><mprescripts/><mmultiscripts><mi>x</mi><mprescripts/><mi>y</mi><none/></mmultiscripts><none/></mmultiscripts></math>";
+    test_from_braille("Nemeth", expr, "⠰⠰⠽⠰⠭⠐⠝")?;
+    // input only: Example 14-31. a is a left superscript of n, and that is a left subscript of x.
+    let expr = "<math><mmultiscripts><mi>x</mi><mprescripts/><mmultiscripts><mi>n</mi><mprescripts/><none/><mi>a</mi></mmultiscripts><none/></mmultiscripts></math>";
+    test_from_braille("Nemeth", expr, "⠰⠘⠁⠰⠝⠐⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn modifiers_of_higher_order() -> Result<()> {
+    // input only: Nemeth 2022 Example 15-35. Each modifier is under the one before it: ⠩, then ⠩⠩, then ⠩⠩⠩.
+    let expr = "<math><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><munder><mo>¯</mo><munder><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow><mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></munder></munder></munder></math>";
+    test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠩⠩⠁⠀⠨⠅⠀⠼⠒⠩⠩⠩⠃⠀⠨⠅⠀⠼⠆⠻")?;
+    // input only: Example 15-41. Two bars under and one over.
+    let expr = "<math><munderover><mi>x</mi><mrow><mo>¯</mo><mo>¯</mo></mrow><mo>¯</mo></munderover></math>";
+    test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠣⠱⠻")?;
+    // input only: Example 15-72. The inverted caret under x.
+    let expr = "<math><munder><mi>x</mi><mo>ˇ</mo></munder></math>";
+    test_from_braille("Nemeth", expr, "⠐⠭⠩⠸⠩⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn upper_limit_and_integral() -> Result<()> {
+    // input only: Nemeth 2022 Example 18-4. The bar over "lim" is part of its symbol, not a modifier (Rule 18.3).
+    let expr = "<math><munder><mover><mi>lim</mi><mo>¯</mo></mover><mrow><mi>n</mi><mo>→</mo><mo>∞</mo></mrow></munder><mtext>&#xA0;</mtext><msub><mi>f</mi><mi>n</mi></msub><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠐⠣⠇⠊⠍⠩⠝⠀⠫⠕⠀⠠⠿⠻⠀⠋⠰⠝⠐⠷⠭⠾")?;
+    // input only: Example 23-18. ⠣⠮ is the upper integral (Rule 23.12).
+    let expr = "<math><msubsup><mo>⨛</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mi>d</mi><mi>x</mi><mo>=</mo><mn>0</mn></math>";
+    test_from_braille("Nemeth", expr, "⠣⠮⠰⠁⠘⠃⠐⠋⠷⠭⠾⠙⠭⠀⠨⠅⠀⠼⠴")?;
+    return Ok(());
+}

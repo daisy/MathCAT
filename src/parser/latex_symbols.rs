@@ -125,6 +125,56 @@ fn out_for(text: &str) -> Out {
 
 thread_local! {
     static SYMBOLS: RefCell<Option<std::result::Result<Node, String>>> = const { RefCell::new(None) };
+    static SIUNITX: symbols::Cached<SiunitxTables> = const { RefCell::new(None) };
+}
+
+/// The siunitx lists in `Rules/Braille/LaTeX/definitions.yaml`. `PythonScripts/siunitx_units.py` makes them from the
+/// English unit names in the speech definitions. The keys are command names without the backslash.
+pub(crate) struct SiunitxTables {
+    /// A unit command, such as `metre`, and the symbol it prints
+    pub units: HashMap<String, String>,
+    /// A prefix command, such as `kilo`, and the symbol it prints
+    pub prefixes: HashMap<String, String>,
+    /// An abbreviation, such as `kg`, and the commands it stands for (`\kilo\gram`)
+    pub abbreviations: HashMap<String, String>,
+}
+
+/// Read the siunitx lists, once
+fn load_siunitx() -> Result<SiunitxTables> {
+    let path = symbols::rules_dir()?.join("Braille/LaTeX/definitions.yaml");
+    let text = read_to_string_shim(&path).with_context(|| format!("cannot read '{}'", path.display()))?;
+    let docs = yaml_rust::YamlLoader::load_from_str(&text).with_context(|| format!("cannot parse '{}'", path.display()))?;
+    let mut tables = SiunitxTables { units: HashMap::new(), prefixes: HashMap::new(), abbreviations: HashMap::new() };
+    for entry in docs.iter().filter_map(|d| d.as_vec()).flatten() {
+        let Some(hash) = entry.as_hash() else { continue };
+        for (name, value) in hash {
+            let table = match name.as_str() {
+                Some("SiunitxUnits") => &mut tables.units,
+                Some("SiunitxPrefixes") => &mut tables.prefixes,
+                Some("SiunitxAbbreviations") => &mut tables.abbreviations,
+                _ => continue,
+            };
+            for (command, symbol) in value.as_hash().into_iter().flatten() {
+                if let (Some(command), Some(symbol)) = (command.as_str(), symbol.as_str()) {
+                    table.insert(command.to_string(), symbol.to_string());
+                }
+            }
+        }
+    }
+    if tables.units.is_empty() || tables.prefixes.is_empty() {
+        anyhow::bail!("no SiunitxUnits or SiunitxPrefixes in '{}'", path.display());
+    }
+    return Ok(tables);
+}
+
+/// `f` of the siunitx lists, or `None` if they can't be read
+pub(crate) fn with_siunitx<R>(f: impl FnOnce(&SiunitxTables) -> R) -> Option<R> {
+    return SIUNITX.with(|cell| {
+        if symbols::ensure(cell, load_siunitx, "siunitx unit lists").is_err() {
+            return None;
+        }
+        return symbols::with_ok(cell, f);
+    });
 }
 
 pub fn ensure_latex_symbols_loaded() -> Result<()> {
@@ -133,6 +183,7 @@ pub fn ensure_latex_symbols_loaded() -> Result<()> {
 
 pub fn clear_latex_symbol_cache() {
     SYMBOLS.with(symbols::clear);
+    SIUNITX.with(symbols::clear);
 }
 
 pub(crate) fn match_prefix(input: &str) -> Option<(Out, usize)> {

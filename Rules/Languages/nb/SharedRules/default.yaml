@@ -305,19 +305,27 @@
               - T: "venstre indeks"      # phrase(in this equation certain 'prescripts' apply)
               - pause: short
           prescript-sub:
-          - x: "$PreSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [T: "ingen"]
-              else: [x: "$Subscript"]
+              if: "not($Subscript[self::m:none] and count($Prescripts)=2)"   # one pair: no "none" (#1142)
+              then:
+              - x: "$PreSubscript"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [t: "ingen"]
+                  else: [x: "$Subscript"]
           - pause: short
           prescript-super:
-          - T: "og"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PreSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [T: "ingen"]
-              else: [x: "$Superscript"]
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Prescripts)=2)"
+              then: [t: "og"]      # phrase(10 is greater than 8 'and' less than 15)
+          - test:
+              if: "not($Superscript[self::m:none] and count($Prescripts)=2)"
+              then:
+              - x: "$PreSuperscript"
+              - test:
+                  if: "$Superscript[self::m:none]"
+                  then: [t: "ingen"]
+                  else: [x: "$Superscript"]
           - pause: short
           - test:
               # Pause after each pair except the last when there are multiple pairs;
@@ -335,19 +343,27 @@
               - x: "count($Postscripts) div 2"
               - T: "høyre indeks"      # phrase(this material includes several 'postscripts')
               - pause: short
-          - x: "$PostSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [T: "ingen"]
-              else: [x: "$Subscript"]
+              if: "not($Subscript[self::m:none] and count($Postscripts)=2)"   # one pair: no "none" (#1142)
+              then:
+              - x: "$PostSubscript"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [t: "ingen"]
+                  else: [x: "$Subscript"]
           - pause: short
           postscript-super:
-          - T: "og"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PostSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [T: "ingen"]
-              else: [x: "$Superscript"]
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Postscripts)=2)"
+              then: [t: "og"]      # phrase(10 is greater than 8 'and' less than 15)
+          - test:
+              if: "not($Superscript[self::m:none] and count($Postscripts)=2)"
+              then:
+              - x: "$PostSuperscript"
+              - test:
+                  if: "$Superscript[self::m:none]"
+                  then: [t: "ingen"]
+                  else: [x: "$Superscript"]
           - pause: short
 
 - name: default

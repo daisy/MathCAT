@@ -605,6 +605,36 @@
       attrs: "data-intent-property='concat(data-intent-property, \":infix:\")'"
       children: [x: "*"]
 
+# A unit to a negative power after another unit is "per" the unit: the s⁻¹ of m s⁻¹ is per(s) ("metres per second"), and
+# the s⁻² of m s⁻² is per(power(s, 2)) ("metres per second squared"). Each language's "per" rule says its word for "per".
+# Without a unit before it, as in 10 s⁻¹, the power is read as a power (as the SI brochure of the Spanish CEM does).
+# Not when a unit to a positive power follows: "per metre squared second to the fourth" would put the second under "per".
+# UnitNumber (xpath_functions.rs) treats the unit in a "per" as singular, and the unit before it as the last counted one.
+-
+  name: unit-negative-power
+  tag: msup
+  match:
+  - "*[1][@class='MathML-unit' or contains(@intent, ':unit') or contains(@data-intent-property, ':unit')] and"
+  - "preceding-sibling::*[1][self::m:mo][.='\u2062' or .='·' or .='⋅']/"
+  - "  preceding-sibling::*[1][@class='MathML-unit' or contains(@intent, ':unit') or contains(@data-intent-property, ':unit') or self::m:msup/*[1][@class='MathML-unit' or contains(@intent, ':unit') or contains(@data-intent-property, ':unit')]] and"
+  - "*[2][self::m:mrow[count(*)=2 and *[1][self::m:mo][.='-' or .='\u2212'] and *[2][self::m:mn][not(contains(., '.'))]]] and"
+  - "not(following-sibling::*[not(self::m:mo) and not(self::m:msup[*[2][self::m:mrow[count(*)=2 and *[1][self::m:mo][.='-' or .='\u2212'] and *[2][self::m:mn][not(contains(., '.'))]]]])])"
+  replace:
+  - intent:
+      name: "per"
+      attrs: "id='concat(@id, \"-per\")'"
+      children:
+      - test:
+          if: "*[2]/*[2][.=1]"
+          then: [x: "*[1]"]
+          else:
+          - intent:
+              name: "power"
+              attrs: "id=@id"
+              children:
+              - x: "*[1]"
+              - x: "*[2]/*[2]"
+
 # rules for functions raised to a power
 # these could have been written on 'mrow' but putting them on msup seems more specific
 # to see if it is a function, we look right to see if the following sibling is apply-function

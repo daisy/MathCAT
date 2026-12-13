@@ -583,8 +583,8 @@ fn derived_unit_newton_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "newton egyenlő; kiló-gram méter, másodperc a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "newton egyenlő; kiló-gram méter, másodperc a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "newton egyenlő; kiló-gram méter per másodperc a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "newton egyenlő; kiló-gram méter per másodperc a négyzeten")?;
     return Ok(());
 }
 
@@ -605,8 +605,8 @@ fn derived_unit_joule_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "joule egyenlő; kiló-gram négyzet méter, másodperc a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "joule egyenlő; kiló-gram négyzet méter, másodperc a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "joule egyenlő; kiló-gram négyzet méter per másodperc a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "joule egyenlő; kiló-gram négyzet méter per másodperc a négyzeten")?;
     return Ok(());
 }
 
@@ -627,8 +627,8 @@ fn derived_unit_watt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>3</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "watt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon")?;
-    test("hu", "ClearSpeak", expr, "watt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon")?;
+    test("hu", "SimpleSpeak", expr, "watt egyenlő; kiló-gram négyzet méter per másodperc a köbön")?;
+    test("hu", "ClearSpeak", expr, "watt egyenlő; kiló-gram négyzet méter per másodperc a köbön")?;
     return Ok(());
 }
 
@@ -649,8 +649,8 @@ fn derived_unit_pascal_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "pascal egyenlő; kiló-gram méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "pascal egyenlő; kiló-gram méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "pascal egyenlő; kiló-gram, per méter per másodperc a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "pascal egyenlő; kiló-gram, per méter per másodperc a négyzeten")?;
     return Ok(());
 }
 
@@ -705,8 +705,8 @@ fn derived_unit_volt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "volt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
-    test("hu", "ClearSpeak", expr, "volt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
+    test("hu", "SimpleSpeak", expr, "volt egyenlő; kiló-gram négyzet méter per másodperc a köbön, per amper")?;
+    test("hu", "ClearSpeak", expr, "volt egyenlő; kiló-gram négyzet méter per másodperc a köbön, per amper")?;
     return Ok(());
 }
 
@@ -732,8 +732,8 @@ fn derived_unit_ohm_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter per másodperc a köbön, per amper a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter per másodperc a köbön, per amper a négyzeten")?;
     return Ok(());
 }
 
@@ -754,8 +754,8 @@ fn derived_unit_tesla_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "tesla egyenlő; kiló-gram, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
-    test("hu", "ClearSpeak", expr, "tesla egyenlő; kiló-gram, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
+    test("hu", "SimpleSpeak", expr, "tesla egyenlő; kiló-gram, per másodperc a négyzeten, per amper")?;
+    test("hu", "ClearSpeak", expr, "tesla egyenlő; kiló-gram, per másodperc a négyzeten, per amper")?;
     return Ok(());
 }
 

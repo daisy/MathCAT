@@ -1869,6 +1869,11 @@ fn is_times_op(element: Element) -> bool {
     return name(element) == "mo" && UNIT_TIMES.contains(&leaf_text(element).as_str());
 }
 
+/// The "per" side of a unit: the intent rules make the s⁻¹ of m s⁻¹ per(s), and the s⁻² of m s⁻² per(power(s, 2))
+fn is_per(element: Element) -> bool {
+    return name(element) == "per";
+}
+
 fn is_div_op(element: Element) -> bool {
     return name(element) == "mo" && UNIT_DIV.contains(&leaf_text(element).as_str());
 }
@@ -2242,7 +2247,7 @@ impl UnitNumber {
     /// A denominator that carries its own number (`3 m / 2 s`) or identifier (`m / x s`)
     /// is not treated as an uncounted per side.
     fn is_per_side_uncounted(element: Element) -> bool {
-        if Self::after_div_op(element) {
+        if Self::after_div_op(element) || parent_element(factor_element(element)).is_some_and(is_per) {
             return true;
         }
         if !Self::in_fraction_denominator(element) {
@@ -2285,7 +2290,7 @@ impl UnitNumber {
         let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
         let mut next = index + 1;
         while next < children.len() {
-            if is_div_op(children[next]) {
+            if is_div_op(children[next]) || is_per(children[next]) {
                 break;
             }
             if is_times_op(children[next]) {

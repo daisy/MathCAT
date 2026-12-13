@@ -106,6 +106,14 @@
   - T: "par"
   - x: "*[2]"
 
+# A unit to a negative power, which the intent rules make "per" the unit (m s⁻¹ is "metres per second")
+- name: per
+  tag: per
+  match: "."
+  replace:
+  - t: "par"
+  - x: "*[1]"
+
 - name: simple
   tag: fraction
   match:

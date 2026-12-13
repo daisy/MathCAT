@@ -228,7 +228,7 @@ pub fn mark_unit_containers(intent: Element) -> bool {
         return true;
     }
     let is_unit = match as_str!(name(intent)) {
-        "power" | "indexed-by" => child_is_unit.first() == Some(&true),
+        "power" | "indexed-by" | "per" => child_is_unit.first() == Some(&true),
         "fraction" => !child_is_unit.is_empty() && child_is_unit.iter().all(|&is_unit| is_unit),
         "mrow" => child_is_unit.iter().any(|&is_unit| is_unit) &&
                   children.iter().zip(&child_is_unit).all(|(&child, &is_unit)|

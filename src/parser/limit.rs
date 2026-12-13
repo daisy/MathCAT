@@ -7,6 +7,10 @@
 //! that off: the parser then gives back the input as text.
 //!
 //! The Nemeth and UEB parsers read their input up to three times, all within one limit ([`read_three_ways`]).
+//!
+//! Each level of nesting in the input takes some of the thread's stack, so input nested deeply enough would overflow
+//! it. The rules that read nested constructs ask whether the parse has used more than [`STACK_BUDGET`] of the stack
+//! ([`Limited::has_stack`]). When it has, the parse ends as it does at the step limit.
 
 #![allow(clippy::needless_return)]
 
@@ -24,11 +28,19 @@ use std::{cell::RefCell, collections::HashMap, hash::Hash};
 const STEPS_PER_CHAR: usize = 20_000;
 /// Steps that a parse of even a very short input may take
 const STEPS_AT_LEAST: usize = 200_000;
+/// How much of the stack a parse may use. The stack of the main thread is 1MB on Windows, and the caller and the rest
+/// of MathCAT need some of it. A level of `{…}` in LaTeX takes about 3KB, one of `^{…}` about 4KB, and one of a siunitx
+/// command, which reads its argument again with the grammar, about 7KB. So this is about 160 levels of `{…}`, and the
+/// 20 levels of `\num{\frac{a+\qty{b+…}}}` in `tests/from_braille_recovery.rs` take 460KB. The bytes are counted
+/// rather than the levels, since a level takes more in some builds, such as one with a sanitizer.
+const STACK_BUDGET: usize = 512 * 1024;
 
 /// The text to parse and how many more steps the parse may take
 pub(crate) struct Limited {
     text: String,
     left: Cell<usize>,
+    /// Where the stack was when the parse started
+    stack_start: usize,
 }
 
 impl Limited {
@@ -40,7 +52,7 @@ impl Limited {
 
     /// `text`, with a limit of `steps`
     pub(crate) fn with_steps(text: String, steps: usize) -> Limited {
-        return Limited { text, left: Cell::new(steps) };
+        return Limited { text, left: Cell::new(steps), stack_start: stack_position() };
     }
 
     /// Has the parse reached its step limit? Then what it found can't be trusted, as nothing matched at the end.
@@ -49,15 +61,41 @@ impl Limited {
     }
 
     /// `text`, to be read in the middle of a parse, with the steps left to this parse
-    #[cfg(feature = "from-braille-asciimath")]
+    #[cfg(any(feature = "from-braille-asciimath", feature = "from-braille-latex"))]
     pub(crate) fn nested(&self, text: String) -> Limited {
-        return Limited::with_steps(text, self.left.get());
+        return Limited { text, left: Cell::new(self.left.get()), stack_start: self.stack_start };
     }
 
     /// Take the steps that `nested` took from this parse
-    #[cfg(feature = "from-braille-asciimath")]
+    #[cfg(any(feature = "from-braille-asciimath", feature = "from-braille-latex"))]
     pub(crate) fn take_back(&self, nested: &Limited) {
         self.left.set(nested.left.get());
+    }
+
+    /// Take `steps` steps, for work done outside the grammar (mhchem's `\ce`). False when there are not that many left;
+    /// then none are left.
+    #[cfg(feature = "from-braille-latex")]
+    pub(crate) fn spend_steps(&self, steps: usize) -> bool {
+        let left = self.left.get();
+        if left < steps {
+            self.left.set(0);
+            return false;
+        }
+        self.left.set(left - steps);
+        return true;
+    }
+
+    /// Is there room on the stack for another level of nesting? When the parse has used more than [`STACK_BUDGET`],
+    /// this is false and no steps are left, so the parse ends as it does at the step limit.
+    pub(crate) fn has_stack(&self) -> bool {
+        if stack_position().abs_diff(self.stack_start) <= STACK_BUDGET {
+            return true;
+        }
+        if self.left.get() > 0 {
+            log::warn!("The braille input is nested too deeply to read");
+        }
+        self.left.set(0);
+        return false;
     }
 
     /// Take one step. False when there are none left.
@@ -115,6 +153,12 @@ impl<'input> ParseSlice<'input> for Limited {
     fn parse_slice(&'input self, p1: usize, p2: usize) -> &'input str {
         return &self.text[p1..p2];
     }
+}
+
+/// Where the stack is now: the address of a local
+fn stack_position() -> usize {
+    let here = 0u8;
+    return std::hint::black_box(&here) as *const u8 as usize;
 }
 
 /// What a parser gives back for input that hit its step limit: the input as text
@@ -180,3 +224,4 @@ impl<K: Hash + Eq> Memo<K> {
         self.0.borrow_mut().insert((pos, key), found);
     }
 }
+

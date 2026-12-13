@@ -712,8 +712,8 @@ fn derived_unit_newton_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("en", "SimpleSpeak", expr, "newtons is equal to; kilo-gram metre seconds to the negative 2")?;
-    test("en", "ClearSpeak", expr, "newtons is equal to; kilo-gram metre seconds to the negative 2 power")?;
+    test("en", "SimpleSpeak", expr, "newtons is equal to; kilo-gram metres per second squared")?;
+    test("en", "ClearSpeak", expr, "newtons is equal to; kilo-gram metres per second squared")?;
     return Ok(());
 }
 
@@ -735,8 +735,8 @@ fn derived_unit_joule_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("en", "SimpleSpeak", expr, "joules is equal to; kilo-gram metre squared seconds to the negative 2")?;
-    test("en", "ClearSpeak", expr, "joules is equal to; kilo-gram metre squared seconds to the negative 2 power")?;
+    test("en", "SimpleSpeak", expr, "joules is equal to; kilo-gram metres squared per second squared")?;
+    test("en", "ClearSpeak", expr, "joules is equal to; kilo-gram metres squared per second squared")?;
     return Ok(());
 }
 
@@ -758,8 +758,8 @@ fn derived_unit_watt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>3</mn></mrow>
         </msup>
     </math>"#;
-    test("en", "SimpleSpeak", expr, "watts is equal to; kilo-gram metre squared seconds to the negative 3")?;
-    test("en", "ClearSpeak", expr, "watts is equal to; kilo-gram metre squared seconds to the negative 3 power")?;
+    test("en", "SimpleSpeak", expr, "watts is equal to; kilo-gram metres squared per second cubed")?;
+    test("en", "ClearSpeak", expr, "watts is equal to; kilo-gram metres squared per second cubed")?;
     return Ok(());
 }
 
@@ -781,8 +781,8 @@ fn derived_unit_pascal_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("en", "SimpleSpeak", expr, "pascals is equal to; kilo-gram metre to the negative 1, seconds to the negative 2")?;
-    test("en", "ClearSpeak", expr, "pascals is equal to; kilo-gram metre to the negative 1 power; seconds to the negative 2 power")?;
+    test("en", "SimpleSpeak", expr, "pascals is equal to; kilo-grams, per metre per second squared")?;
+    test("en", "ClearSpeak", expr, "pascals is equal to; kilo-grams, per metre per second squared")?;
     return Ok(());
 }
 
@@ -840,8 +840,8 @@ fn derived_unit_volt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("en", "SimpleSpeak", expr, "volts is equal to; kilo-gram metre squared second to the negative 3, amps to the negative 1")?;
-    test("en", "ClearSpeak", expr, "volts is equal to; kilo-gram metre squared second to the negative 3 power, amps to the negative 1 power")?;
+    test("en", "SimpleSpeak", expr, "volts is equal to; kilo-gram metres squared per second cubed per amp")?;
+    test("en", "ClearSpeak", expr, "volts is equal to; kilo-gram metres squared per second cubed per amp")?;
     return Ok(());
 }
 
@@ -868,8 +868,8 @@ fn derived_unit_ohm_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("en", "SimpleSpeak", expr, "ohms is equal to; kilo-gram metre squared second to the negative 3, amps to the negative 2")?;
-    test("en", "ClearSpeak", expr, "ohms is equal to; kilo-gram metre squared second to the negative 3 power, amps to the negative 2 power")?;
+    test("en", "SimpleSpeak", expr, "ohms is equal to; kilo-gram metres squared per second cubed per amp squared")?;
+    test("en", "ClearSpeak", expr, "ohms is equal to; kilo-gram metres squared per second cubed per amp squared")?;
     return Ok(());
 }
 
@@ -891,8 +891,8 @@ fn derived_unit_tesla_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("en", "SimpleSpeak", expr, "teslas is equal to; kilo-gram second to the negative 2, amps to the negative 1")?;
-    test("en", "ClearSpeak", expr, "teslas is equal to; kilo-gram second to the negative 2 power, amps to the negative 1 power")?;
+    test("en", "SimpleSpeak", expr, "teslas is equal to; kilo-grams, per second squared per amp")?;
+    test("en", "ClearSpeak", expr, "teslas is equal to; kilo-grams, per second squared per amp")?;
     return Ok(());
 }
 

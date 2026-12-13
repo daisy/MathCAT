@@ -122,6 +122,14 @@
   - T: "per"
   - x: "*[2]"
 
+# A unit to a negative power, which the intent rules make "per" the unit (m s⁻¹ is "metres per second")
+- name: per
+  tag: per
+  match: "."
+  replace:
+  - t: "per"
+  - x: "*[1]"
+
 # Units (e.g., meters per second)
 - name: per-fraction
   tag: fraction
@@ -741,6 +749,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - T: "kali"

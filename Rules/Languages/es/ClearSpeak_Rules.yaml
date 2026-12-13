@@ -168,6 +168,17 @@
   - T: "por"      # phrase('5 meters 'per' second)
   - x: "*[2]"
 
+# A unit to a negative power, which the intent rules make "per" the unit (m s⁻¹ is "metres per second")
+- name: per
+  tag: per
+  match: "."
+  replace:
+  # un solo "por" para varias unidades seguidas: "vatios por metro kelvin", como W/(m·K)
+  - test:
+      if: "not(preceding-sibling::*[2][self::m:per])"
+      then: [t: "por"]      # phrase(5 metros 'por' segundo)
+  - x: "*[1]"
+
 - name: common-fraction
   tag: fraction
   match:
@@ -285,20 +296,6 @@
   tag: power
   match: "*[1][self::m:unit] and *[2][self::m:mn][.='2' or .='3'] and not($Verbosity = 'Terse' and string-length(*[1]) = 1)"
   replace:
-  - x: "*[1]"
-  - bookmark: "*[2]/@id"
-
-# unidad con exponente negativo detrás de otra unidad: "metros por segundo",
-# "vatios por metro kelvin" (un solo "por", como W/(m·K))
-- name: unit-negative-power
-  tag: power
-  match:
-  - "*[1][self::m:unit] and *[2][self::m:minus and count(*)=1 and *[1][self::m:mn][.='1' or .='2' or .='3']] and"
-  - "preceding-sibling::*[1][.='\u2062']/preceding-sibling::*[1][self::m:unit or self::m:power[*[1][self::m:unit]]]"
-  replace:
-  - test:
-      if: "not(preceding-sibling::*[2][self::m:power][*[2][self::m:minus]])"
-      then: [T: "por"]      # phrase(metros 'por' segundo; vatios por metro kelvin)
   - x: "*[1]"
   - bookmark: "*[2]/@id"
 
@@ -801,6 +798,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - test:

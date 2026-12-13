@@ -293,8 +293,10 @@ peg::parser! { grammar asciimath(table: &Symbols) for Limited {
     rule primes() -> String = v:(!symbol() "'")+ { "'".repeat(v.len()) }
 
     // ---------- S ::= v | lEr | uS | bSS
-    /// One simple expression, not at a right bracket of the group or at the end
-    rule simple(c: Ctx, after_infix: bool) -> Parsed = _ !closer(c) &[_] p:simple_here(c, after_infix) { p }
+    /// One simple expression, not at a right bracket of the group or at the end. Each level of nesting goes through here.
+    rule simple(c: Ctx, after_infix: bool) -> Parsed = stack_room() _ !closer(c) &[_] p:simple_here(c, after_infix) { p }
+    /// Fails when the input is nested too deeply for the stack, and then the parse ends (see `Limited::has_stack`)
+    rule stack_room() = #{|input, pos| if input.has_stack() { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
     /// The choices for a simple expression. Each one but a number and a character starts with a symbol of its own kind.
     rule simple_here(c: Ctx, after_infix: bool) -> Parsed
         = n:number() { leaf(Expr::Number(n)) }

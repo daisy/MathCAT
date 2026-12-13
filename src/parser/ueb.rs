@@ -561,14 +561,18 @@ struct Piece { letters: String, end: usize, capital: bool, is_contraction: bool 
 enum Kind { Function, Unit, Word, Letters }
 
 impl BrailleCells {
-    /// The contraction at `pos` in a word with `before` in front of it. `is_first` says that no letter of the word is before it.
-    /// With `only_sure`, the contractions that have cells with another meaning in math aren't read.
-    fn contraction(&self, pos: usize, is_first: bool, only_sure: bool, c: Ctx) -> Option<(&'static str, &'static str)> {
+    /// The contraction at `pos` in a word whose letters before it are `before`. `is_first` says that no letter of the word is
+    /// before it. With `only_sure`, the contractions that have cells with another meaning in math aren't read.
+    fn contraction(&self, pos: usize, before: &str, is_first: bool, only_sure: bool, c: Ctx) -> Option<(&'static str, &'static str)> {
         let rest = &self.cells[pos..];
         // These cells also close something, and the ⠰ that should be before them can be missing.
         let is_closer = rest.starts_with(['⠷', '⠾']) && c.has(FRACTION) || rest.starts_with('⠬') && c.has(RADICAL) || rest.starts_with('⠜') && c.has(GROUP);
-        // ⠔ or ⠢ right before a number or a group is a level indicator without its ⠰.
-        let is_level = ["⠔⠼", "⠢⠼", "⠔⠣", "⠢⠣", "⠔⠐⠤"].iter().any(|s| rest.starts_with(s));
+        // ⠔ or ⠢ right before a number or a group is a level indicator without its ⠰, unless ⠔ ends a function name: ⠎⠔⠼⠉⠚ is
+        // sin 30, and ⠭⠠⠎⠔⠼⠋⠚ is x Sin 60 (GTM 9.3.1 and 9.3.3).
+        let before = before.to_lowercase();
+        let ends_name = rest.starts_with('⠔') &&
+                        before.char_indices().any(|(i, _)| is_function_name(&(before[i..].to_string() + "in")));
+        let is_level = !ends_name && ["⠔⠼", "⠢⠼", "⠔⠣", "⠢⠣", "⠔⠐⠤"].iter().any(|s| rest.starts_with(s));
         if is_closer || is_level || only_sure && !rest.starts_with(['⠡', '⠩', '⠹', '⠱', '⠫', '⠻', '⠳', '⠪', '⠌']) {
             return None;
         }
@@ -610,7 +614,8 @@ impl BrailleCells {
             if let Some(letter) = letter {
                 end += '⠁'.len_utf8();
                 pieces.push(Piece { letters: in_case(letter.encode_utf8(&mut [0; 4])), end, capital, is_contraction: false });
-            } else if !grade1 && let Some((cells, letters)) = self.contraction(end, is_first, only_sure, c) {
+            } else if !grade1 &&
+                      let Some((cells, letters)) = self.contraction(end, &pieces.iter().map(|p| p.letters.as_str()).collect::<String>(), is_first, only_sure, c) {
                 end += cells.len();
                 pieces.push(Piece { letters: in_case(letters), end, capital, is_contraction: true });
             } else {
@@ -908,6 +913,15 @@ impl BrailleCells {
                 return RuleResult::Matched(end, if ch == 'Σ' && m.typeform.mathvariant().is_none() { op("∑") } else { letter(ch, m.typeform) });
             }
         }
+        // RUEB 7.6: the one-cell quotation marks. ⠦ is "“" at the start of a word before a letter, a number, or an indicator
+        // (elsewhere it is a question mark), and ⠴ by itself is "”".
+        if start == pos && let Some(after) = rest.strip_prefix('⠦') && is_word_start(&self.cells[..start]) &&
+           (after.starts_with(['⠰', '⠠', '⠼']) || after.chars().next().is_some_and(|c| braille_cell_to_latin(c).is_some())) {
+            return RuleResult::Matched(start + '⠦'.len_utf8(), op("“"));
+        }
+        if rest.starts_with('⠴') && found.as_ref().is_none_or(|(cells, _)| cells.len() <= '⠴'.len_utf8()) {
+            return RuleResult::Matched(start + '⠴'.len_utf8(), op("”"));
+        }
         // A comma takes the blank after it.
         if rest.starts_with('⠂') {
             return RuleResult::Matched(start + '⠂'.len_utf8() + if rest.starts_with("⠂⠀") { '⠀'.len_utf8() } else { 0 }, op(","));
@@ -1018,7 +1032,9 @@ peg::parser! { grammar ueb(t: &BrailleCells) for Limited {
 
     // ---------- A line
     /// Everything up to something that closes the construct that this is in. It has at least one part.
-    rule line(c: Ctx) -> Seq = v:part(c)+ { v.concat() }
+    rule line(c: Ctx) -> Seq = stack_room() v:part(c)+ { v.concat() }
+    /// Fails when the input is nested too deeply for the stack, and then the parse ends (see `Limited::has_stack`)
+    rule stack_room() = #{|input, pos| if input.has_stack() { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
     /// The parts of a line. In a matrix, a blank is the end of an entry.
     rule part(c: Ctx) -> Seq
         = after_digit() "⠀" &("⠼" digit()*<3,>) ({? check(c.near != Near::Matrix) }) { vec![text("\u{A0}\u{2063}")] }     // two numbers: one number is ⠼⠁⠃⠉⠐⠙⠑⠋

@@ -135,6 +135,18 @@
       else: 
        - x: "*[2]"
 
+# A unit to a negative power, which the intent rules make "per" the unit (m s⁻¹ is "metres per second")
+- name: per
+  tag: per
+  match: "."
+  replace:
+  - t: "per"      # phrase('5 meters 'per' second)
+  - test: 
+      if: "*[1]='t'"
+      then: [t: "timme"]
+      else: 
+       - x: "*[1]"
+
 # Note: if the bounds change for what is a common fraction, change them in general.yaml for units
 # SWEDISH: changes made to accomodate fractions followed by neuter units (e.g. say "en tredjedels meter" instead of "ett tredjedels meter")
 - name: common-fraction  # audit-ignore
@@ -790,6 +802,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - T: "gånger"      # phrase(5 'times' 3 equals 15)

@@ -127,6 +127,15 @@
   - T: "per"      # phrase('5 meters 'per' second) 
   - x: "*[2]"
 
+# A unit to a negative power, which the intent rules make "per" the unit (m s⁻¹ is "metres per second")
+- name: per
+  tag: per
+  match: "."
+  replace:
+  # Finnish: is there a better way? 'per' might not be widely known
+  - t: "per"      # phrase('5 meters 'per' second) 
+  - x: "*[1]"
+
 - name: common-fraction # have to test how this works in Finnish
   tag: fraction
   match:
@@ -776,6 +785,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - T: "kertaa"      # phrase(5 'times' 3 equals 15)

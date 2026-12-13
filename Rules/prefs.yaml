@@ -86,6 +86,7 @@
 
     LaTeX:
       UseShortName: false   # Use the short form for the latex (e.g., "~a" instead of "\alpha")
+      PerMode: NegativeExponent  # How reading siunitx's \per is shown: NegativeExponent (m s⁻¹), Slash (m/s), Fraction (m over s)
 
     French:
       UseShortForm: false   # Use the short form for trig functions and other abbreviations

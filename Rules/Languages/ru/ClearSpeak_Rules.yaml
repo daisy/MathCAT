@@ -155,6 +155,23 @@
       then: [T: "милю"]
       else: [x: "*[2]"]
 
+# A unit to a negative power, which the intent rules make "per" the unit (m s⁻¹ is "metres per second")
+- name: per
+  tag: per
+  match: "."
+  replace:
+  - test:
+      if: "BaseNode(*[1])[contains(@data-intent-property, ':unit')] and BaseNode(*[1])[.='h' or .='hr' or .='Hr']"
+      then: [t: "в"]
+      else_test:
+        if: "BaseNode(*[1])[contains(@data-intent-property, ':unit')]"
+        then: [t: "на"]
+        else: [t: "разделить на"]
+  - test:
+      if: "BaseNode(*[1])[contains(@data-intent-property, ':unit')] and BaseNode(*[1])[.='mi']"
+      then: [t: "милю"]
+      else: [x: "*[1]"]
+
 # Use the named fraction form only when the preference and numeric bounds allow it.
 - name: common-fraction
   tag: fraction

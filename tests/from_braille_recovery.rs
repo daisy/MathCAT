@@ -202,3 +202,74 @@ fn long_latex_is_fast() {
                &["{", r"\left(", r"\sqrt{", r"\frac{", r"\begin{matrix}", r"\text{", r"\buildrel", "^", r"\substack{", r"\root"], "+",
                (r"\frac{a+\sqrt{b+\left(", r"\right)}}"));
 }
+
+/// The same for the siunitx commands in LaTeX, which read their arguments as text and read some of it as math
+#[test]
+fn long_siunitx_is_fast() {
+    check_time("LaTeX", &[r"\qty{1.2e3}{\kilo\metre\per\second}", r"\num{1.23(4)}", r"\si{kg.m/s^2}", r"\qty{x}{\metre\tothe{a+b}}",
+                          r"\ang{1;2;3}", r"\qtyrange{1}{2}{\metre}"],
+               &[r"\qty{", r"\unit{", r"\num{", r"\qty{1}{"], "+", (r"\num{\frac{a+\qty{b+", r"}{m}}}"));
+}
+
+/// The same for mhchem's `\ce` and `\pu` in LaTeX, which read their argument with its own state machines and reads some of it as
+/// math
+#[test]
+fn long_ce_is_fast() {
+    check_time("LaTeX", &[r"\ce{2H2 + O2 -> 2H2O}", r"\ce{SO4^2-}", r"\ce{^{14}_{6}C}", r"\ce{A ->[H2O][\Delta] B}",
+                          r"\ce{CuSO4*5H2O}", r"\ce{$x$ Na(aq)}", r"\ce{Fe^{II}}", r"\pu{1.2e3 kJ mol-1}", r"\pu{2 kJ//mol}"],
+               &[r"\ce{", r"\ce{A ->[", r"\ce{^{", r"\ce{$", r"\pu{", r"\pu{1 m/"], "+", (r"\ce{A ->[\frac{a+\ce{b+", r"}{c}]B}}"));
+}
+
+/// Parse `input` on a thread with a 1MB stack, the size of the main thread's stack on Windows: the parse must not
+/// overflow the stack. Gives back the MathML.
+fn parse_on_small_stack(code: &'static str, input: String) -> String {
+    return std::thread::Builder::new()
+        .stack_size(1 << 20)
+        .spawn(move || Braille_to_MathML(&input, code).unwrap_or_default())
+        .unwrap()
+        .join()
+        .unwrap_or_else(|_| panic!("{code}: the parse panicked"));
+}
+
+/// Input nested thousands of levels deep doesn't overflow the stack: the parser stops at its stack budget and gives back the
+/// input as text. Nesting that real math uses, here 40 levels of scripts, is still read.
+#[test]
+fn deeply_nested_input_is_safe() {
+    let n = 5000;
+    let deep = [
+        "{".repeat(n),
+        "{".repeat(n) + "x" + &"}".repeat(n),
+        r"\frac{".repeat(n),
+        "x^{".repeat(n),
+        r"\left(".repeat(n),
+        r"\begin{matrix}".repeat(n),
+        r"\text{".to_string() + &"{".repeat(n),
+        r"\num{".repeat(n),
+        r"\bf x".repeat(10 * n),
+    ];
+    let deep = deep.into_iter().map(|s| ("LaTeX", s)).chain([
+        ("ASCIIMath", "(".repeat(n)),
+        ("ASCIIMath", "sqrt ".repeat(n)),
+        ("ASCIIMath", "x^(".repeat(n)),
+        ("UEB", "⠐⠣⠁".repeat(n)),
+        ("UEB", "⠰⠩".repeat(n)),
+        ("Nemeth", "⠷".repeat(n)),
+        ("Nemeth", "⠜".repeat(n)),
+        ("Nemeth", "⠭⠘⠷".repeat(n)),
+    ]);
+    for (code, input) in deep {
+        let start: String = input.chars().take(20).collect();
+        let mathml = parse_on_small_stack(code, input);
+        assert!(mathml.starts_with("<math><mtext"), "{start}… was not given back as text: {}", &mathml[..mathml.len().min(80)]);
+    }
+    let scripts = "x^{".repeat(40) + "x" + &"}".repeat(40);
+    let mathml = parse_on_small_stack("LaTeX", scripts);
+    assert!(mathml.matches("<msup>").count() == 40, "40 levels of scripts were not read: {}", &mathml[..mathml.len().min(80)]);
+    // mhchem reads its scripts, and a `$` that isn't closed, without nesting, so these are read (the test is that they
+    // don't overflow the stack)
+    parse_on_small_stack("LaTeX", r"\ce{".to_string() + &"A^{".repeat(n));
+    parse_on_small_stack("LaTeX", r"\ce{$".repeat(n));
+    // Flat input isn't nesting, however long it is
+    let flat = r"x{}^2 ".repeat(n);
+    assert!(!parse_on_small_stack("LaTeX", flat).starts_with("<math><mtext"));
+}

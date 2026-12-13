@@ -42,8 +42,14 @@
 //! Other things that need Rust code: whether a `}` in a matrix closes a group around it (it does when no `\end` is
 //! after it, which `last_end` tells), the amscd arrows (only in `\begin{CD}`, which `Ctx::in_cd` says), and the
 //! symbol table, which is read from `unicode.yaml` at run time. See `architecture.md`.
+//!
+//! The commands of the siunitx package (`\qty`, `\unit`, `\num`, …) read their own arguments, in [`siunitx`], and so do
+//! mhchem's `\ce` and `\pu`, in [`mhchem`].
 
 #![allow(clippy::needless_return)]
+
+mod mhchem;
+mod siunitx;
 
 use super::{symbols, Expr};
 use super::expr::{bx, check};
@@ -123,8 +129,6 @@ enum Tail {
     Infix(Infix, Scoped),
     /// A declaration such as `\bf`, and the rest of the list, which it applies to
     Face(Scoped),
-    /// Scripts with no base, or a `^` or `_` operator, and the rest of the list
-    More(Option<Expr>, Scoped),
 }
 
 peg::parser! {
@@ -135,33 +139,31 @@ grammar latex(last_end: Option<usize>) for Limited {
     // ---------- Lists
 
     /// The items up to `stop`, with an infix fraction made
-    rule list(c: Ctx, stop: Stop) -> Vec<Expr> = s:scoped(Ctx { stop, until_over: false, ..c }, true) { finish(s).0 }
+    rule list(c: Ctx, stop: Stop) -> Vec<Expr> = s:scoped(Ctx { stop, until_over: false, ..c }) { finish(s).0 }
 
     /// The items up to `c.stop`. With `c.until_over` (the top of `\buildrel`), `\over` also ends them.
-    /// `empty` is true when no item is before them in their list, so that scripts there have no base.
-    rule scoped(c: Ctx, empty: bool) -> Scoped
-        = items:item(c)* _ t:tail(c, empty && items.iter().all(Option::is_none)) { scoped(items, t) }
+    rule scoped(c: Ctx) -> Scoped = stack_room() items:item(c)* _ t:tail(c) { scoped(items, t) }
 
     /// What ends the items of a list
-    rule tail(c: Ctx, empty: bool) -> Tail
+    rule tail(c: Ctx) -> Tail
         = &(![_] / at_stop(c.stop)) { Tail::End }
         / ({? check(c.until_over)}) cmd("over") { Tail::Over }
-        / cmd("buildrel") top:scoped(Ctx { until_over: true, ..c }, true) base:(({? check(top.saw_over)}) b:scoped(c, true) { b })?
+        / cmd("buildrel") top:scoped(Ctx { until_over: true, ..c }) base:(({? check(top.saw_over)}) b:scoped(c) { b })?
             { Tail::Buildrel(top, base) }
-        / k:infix() d:scoped(c, true) { Tail::Infix(k, d) }
-        / f:(_ f:decl() { f })+ r:scoped(Ctx { face: f.last().copied(), ..c }, empty) { Tail::Face(r) }
-        // Scripts with nothing before them in the list have no base. After an item and something that isn't one,
-        // such as `x{}^2`, the `^` is an operator.
-        / ({? check(empty)}) l:leading(c) r:scoped(c, false) { Tail::More(Some(l), r) }
-        / a:atom(c) p:posts(c, a.is_empty_row()) r:scoped(c, false)
-            { Tail::More(if a.is_empty_row() { None } else { Some(apply_posts(a, p, None)) }, r) }
+        / k:infix() d:scoped(c) { Tail::Infix(k, d) }
+        / f:(_ f:decl() { f })+ r:scoped(Ctx { face: f.last().copied(), ..c }) { Tail::Face(r) }
 
     /// An item with its scripts. `None` for a command that is not an item, such as `\displaystyle`.
-    /// A script with no base before it is left to `tail`.
+    /// Scripts with no base, at the start of the list or after something that isn't an item (as in `x{}^2`), are an
+    /// item with an empty base: `^` and `_` are always scripts (`\hat{}` and `\_` write the characters).
     rule item(c: Ctx) -> Option<Expr>
         = _ !(![_] / at_stop(c.stop) / ({? check(c.until_over)}) cmd("over") / cmd("buildrel") / infix() / decl() / ['^' | '_'])
           a:atom(c) p:posts(c, a.is_empty_row())
         { return if a.is_empty_row() { None } else { Some(apply_posts(a, p, None)) }; }
+        / l:leading(c) { Some(l) }
+
+    /// Fails when the input is nested too deeply for the stack, and then the parse ends (see `Limited::has_stack`)
+    rule stack_room() = #{|input, pos| if input.has_stack() { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
 
     /// Is `stop` here?
     rule at_stop(stop: Stop) = #{|input, pos| if stop_here(&input[pos..], stop) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
@@ -196,7 +198,7 @@ grammar latex(last_end: Option<usize>) for Limited {
 
     /// One symbol, number, name, group, or command
     rule atom(c: Ctx) -> Expr
-        = _ a:(
+        = stack_room() _ a:(
             row_break() { Expr::Row(vec![]) }      // outside a matrix cell, a line break is dropped
           / ch:double_bracket() { oper(c, ch.to_string()) }
           / ({? check(c.in_cd)}) ch:cd_arrow() { Expr::Operator(ch.to_string()) }
@@ -289,6 +291,9 @@ grammar latex(last_end: Option<usize>) for Limited {
         / ({? check(k == Structural::Genfrac)}) g:genfrac(c) { g }
         / ({? check(k == Structural::Root)}) r:root_of(c) { r }
         / ({? check(k == Structural::Color)}) e:color(c) { e }
+        / s:({? k.siunitx().ok_or("siunitx")}) e:siunitx(s) { e }
+        / ({? check(k == Structural::Ce)}) e:ce() { e }
+        / ({? check(k == Structural::Pu)}) e:pu() { e }
         // An explicit font command (`\mathbf`, `\mathrm`) ignores declaration faces such as `\it`, then applies its own face.
         / f:({? k.font().ok_or("font")}) b:group(Ctx { face: None, ..c }) { apply_face(b, f) }
         / w:({? k.wrap().ok_or("one argument")}) b:group(c) { wrap(w, b) }
@@ -368,6 +373,24 @@ grammar latex(last_end: Option<usize>) for Limited {
             fence_frac(frac, fence_spec(&l), fence_spec(&r))
         }
 
+    /// A siunitx command, which reads its own arguments
+    rule siunitx(command: siunitx::Command) -> Expr = #{|input, pos| {
+        let (expr, len) = siunitx::read(&input[pos..], command, &|text| nested_math(input, text));
+        RuleResult::Matched(pos + len, expr)
+    }}
+
+    /// mhchem's `\ce`, which reads its own argument
+    rule ce() -> Expr = #{|input, pos| {
+        let (expr, len) = mhchem::read(input, pos);
+        RuleResult::Matched(pos + len, expr)
+    }}
+
+    /// mhchem's `\pu`, which reads its own argument
+    rule pu() -> Expr = #{|input, pos| {
+        let (expr, len) = mhchem::read_pu(input, pos);
+        RuleResult::Matched(pos + len, expr)
+    }}
+
     /// Color is dropped. A following group, when present, is the math.
     rule color(c: Ctx) -> Expr = skip_bracket()? _ (&"{" group_text())? _ g:(&"{" g:group(c) { g })? { g.unwrap_or(Expr::Row(vec![])) }
 
@@ -383,7 +406,7 @@ grammar latex(last_end: Option<usize>) for Limited {
     rule group_text() -> String = _ "{" t:$(text_in_braces()) "}"? { t.to_string() } / { String::new() }
 
     /// Text with balanced braces
-    rule text_in_braces() = ([^ '{' | '}'] / "{" text_in_braces() "}"?)*
+    rule text_in_braces() = ([^ '{' | '}'] / "{" stack_room() text_in_braces() "}"?)*
 
     /// The word in `{...}`, as in `\begin{matrix}`
     rule brace_word() -> String = _ "{" w:$([c if c != '}' && !c.is_whitespace()]*) _ "}"? { w.to_string() } / { String::new() }
@@ -397,6 +420,50 @@ grammar latex(last_end: Option<usize>) for Limited {
     /// White space
     rule _ = quiet!{[c if c.is_whitespace()]*}
 }
+}
+
+/// `text`, read as math in the middle of reading `outer`, with the steps that are left to it
+fn nested_math(outer: &Limited, text: &str) -> Expr {
+    let nested = outer.nested(text.to_string());
+    let result = latex::math(&nested, text.rfind("\\end"));
+    outer.take_back(&nested);
+    return result.unwrap_or(Expr::Row(vec![]));
+}
+
+/// The text of `{…}` at `*at`, after white space, and `*at` moved past it
+fn group_at(text: &str, at: &mut usize) -> Option<String> {
+    let start = *at + (text[*at..].len() - text[*at..].trim_start().len());
+    if !text[start..].starts_with('{') {
+        return None;
+    }
+    let mut depth = 0;
+    let mut escaped = false;
+    for (i, ch) in text[start..].char_indices() {
+        match ch {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    *at = start + i + 1;
+                    return Some(text[start + 1..start + i].to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    *at = text.len();
+    return Some(text[start + 1..].to_string());
+}
+
+/// The text of `[…]` at `*at`, after white space, and `*at` moved past it
+fn bracket_at(text: &str, at: &mut usize) -> Option<String> {
+    let start = *at + (text[*at..].len() - text[*at..].trim_start().len());
+    let body = text[start..].strip_prefix('[')?;
+    let len = body.find(']').unwrap_or(body.len());
+    *at = (start + 1 + len + 1).min(text.len());
+    return Some(body[..len].to_string());
 }
 
 /// Does `stop` end a list at the start of `rest`?
@@ -571,12 +638,7 @@ fn scoped(items: Vec<Option<Expr>>, tail: Tail) -> Scoped {
             let (den, saw_over) = finish(den);
             Scoped { items, infix: Some((kind, list(den))), saw_over }
         }
-        Tail::Face(rest) | Tail::More(None, rest) => {
-            items.extend(rest.items);
-            Scoped { items, infix: rest.infix, saw_over: rest.saw_over }
-        }
-        Tail::More(Some(item), rest) => {
-            items.push(item);
+        Tail::Face(rest) => {
             items.extend(rest.items);
             Scoped { items, infix: rest.infix, saw_over: rest.saw_over }
         }
@@ -787,6 +849,12 @@ enum Structural {
     Root,
     /// `\color` and `\textcolor`
     Color,
+    /// A command of the siunitx package, such as `\qty`
+    Siunitx(siunitx::Command),
+    /// mhchem's `\ce`
+    Ce,
+    /// mhchem's `\pu`
+    Pu,
     /// A font command, such as `\mathbf`
     Font(Face),
     /// Another command with one argument, such as an accent
@@ -798,6 +866,8 @@ impl Structural {
     fn arrow(self) -> Option<&'static str> { return if let Structural::Arrow(a) = self { Some(a) } else { None }; }
     /// The face of a font command
     fn font(self) -> Option<Face> { return if let Structural::Font(f) = self { Some(f) } else { None }; }
+    /// The siunitx command
+    fn siunitx(self) -> Option<siunitx::Command> { return if let Structural::Siunitx(s) = self { Some(s) } else { None }; }
     /// What another command with one argument does with it
     fn wrap(self) -> Option<Wrap> { return if let Structural::OneArgument(w) = self { Some(w) } else { None }; }
 }
@@ -828,7 +898,11 @@ fn structural_kind(name: &str) -> Option<Structural> {
         "genfrac" => Structural::Genfrac,
         "root" => Structural::Root,
         "color" | "textcolor" => Structural::Color,
-        _ => return font_command(name).map(Structural::Font).or_else(|| wrap_kind(name).map(Structural::OneArgument)),
+        "ce" => Structural::Ce,
+        "pu" => Structural::Pu,
+        _ => return font_command(name).map(Structural::Font)
+            .or_else(|| wrap_kind(name).map(Structural::OneArgument))
+            .or_else(|| siunitx::command(name).map(Structural::Siunitx)),
     });
 }
 
@@ -1066,7 +1140,7 @@ fn is_ignored_command(name: &str) -> bool {
 }
 
 fn is_ignored_with_arg(name: &str) -> bool {
-    matches!(name, "tag" | "label" | "ref" | "eqref")
+    matches!(name, "tag" | "label" | "ref" | "eqref" | "sisetup")
 }
 
 fn is_big_delim(name: &str) -> bool {
@@ -1183,6 +1257,19 @@ mod tests {
 
     fn mml(src: &str) -> String {
         Braille_to_MathML(src, "LaTeX").unwrap_or_else(|e| panic!("parse failed for {src:?}: {e}"))
+    }
+
+    /// `^` and `_` are always scripts. After something that isn't an item, such as `{}`, they have an empty base, and the
+    /// atom after them follows (prescripts in the middle of an expression).
+    #[test]
+    fn scripts_after_empty_group() {
+        assert_eq!(mml(r"x{}^2"), "<math><mrow><mi>x</mi><msup><mrow></mrow><mn>2</mn></msup></mrow></math>");
+        assert_eq!(
+            mml(r"y \to {}_7^{14}N"),
+            "<math><mrow><mi>y</mi><mo>&#x2192;</mo><msubsup><mrow></mrow><mn>7</mn><mn>14</mn></msubsup><mi>N</mi></mrow></math>"
+        );
+        // `\_` and `\hat{}` are the characters
+        assert!(!mml(r"a\_b").contains("<msub>"), "{}", mml(r"a\_b"));
     }
 
     #[test]

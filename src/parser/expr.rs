@@ -84,6 +84,12 @@ pub enum Expr {
     },
     /// Required item/closer not yet typed — `<mtext>&#xFFFD;</mtext>`.
     Missing,
+    /// `body` with an `intent` attribute, such as `:unit` on the units of a LaTeX `\qty`. The attribute is on the
+    /// element `body` writes when that is one element, and otherwise on an `mrow` around it.
+    Intent {
+        intent: String,
+        body: Box<Expr>,
+    },
 }
 
 impl Expr {
@@ -132,6 +138,7 @@ impl Expr {
             Expr::Prescripts { base, sub, sup } => Expr::Prescripts { base: map(base), sub: sub.map(map), sup: sup.map(map) },
             Expr::AllScripts { base, post, pre } => Expr::AllScripts { base: map(base), post: map_pairs(post), pre: map_pairs(pre) },
             Expr::Enclose { notation, body } => Expr::Enclose { notation, body: map(body) },
+            Expr::Intent { intent, body } => Expr::Intent { intent, body: map(body) },
             Expr::Number(_) | Expr::StyledNumber { .. } | Expr::Identifier(_) | Expr::StyledIdent { .. } | Expr::Operator(_) |
             Expr::StyledOperator { .. } | Expr::TimeColon | Expr::Space | Expr::Text(_) | Expr::Missing => leaf(self),
         };
@@ -295,6 +302,24 @@ impl Expr {
                 out.push_str("</menclose>");
             }
             Expr::Missing => out.push_str("<mtext>&#xFFFD;</mtext>"),
+            Expr::Intent { intent, body } => {
+                let start = out.len();
+                body.write_mathml(out, spacing);
+                if is_one_element(&out[start..]) {
+                    // After the element name: `<mi` becomes `<mi intent="…"`.
+                    let name_end = start + out[start..].find(['>', ' ', '/']).unwrap_or(out.len() - start);
+                    let mut attribute = String::from(" intent=\"");
+                    push_escaped(&mut attribute, intent);
+                    attribute.push('"');
+                    out.insert_str(name_end, &attribute);
+                } else {
+                    let mut open = String::from("<mrow intent=\"");
+                    push_escaped(&mut open, intent);
+                    open.push_str("\">");
+                    out.insert_str(start, &open);
+                    out.push_str("</mrow>");
+                }
+            }
             // Non-automatic braille spaces → explicit nbsp (see the `Row` case).
             Expr::Space => out.push_str("<mo>&#xA0;</mo>"),
             // A braille space is written as `<mo>&#xA0;</mo>`, unless it matches UEB `default`/`mo` `AddSpaces`
@@ -390,7 +415,7 @@ impl Expr {
                 out.push_str("<mmultiscripts>");
                 base.write_mathml(out, spacing);
                 for (i, pairs) in [post, pre].into_iter().enumerate() {
-                    if i == 1 {
+                    if i == 1 && !pairs.is_empty() {
                         out.push_str("<mprescripts/>");
                     }
                     for e in pairs.iter().flat_map(|(a, b)| [a, b]) {
@@ -420,6 +445,35 @@ fn leaf(out: &mut String, name: &str, mathvariant: Option<&str>, text: &str) {
     out.push_str("</");
     out.push_str(name);
     out.push('>');
+}
+
+/// Is `mathml` one element, with nothing before or after it? An element that already has an `intent` is not, so that
+/// a second one goes on an `mrow` around it.
+fn is_one_element(mathml: &str) -> bool {
+    if !mathml.starts_with('<') || mathml.starts_with("</") || !mathml.ends_with('>') {
+        return false;
+    }
+    let first_tag_end = mathml.find('>').unwrap_or(0);
+    if mathml[..first_tag_end].contains(" intent=") {
+        return false;
+    }
+    // Count the depth of the elements: the first one must close at the very end.
+    let mut depth = 0i32;
+    let mut rest = mathml;
+    while let Some(lt) = rest.find('<') {
+        let tag_end = rest[lt..].find('>').map_or(rest.len(), |gt| lt + gt + 1);
+        let tag = &rest[lt..tag_end];
+        if tag.starts_with("</") {
+            depth -= 1;
+        } else if !tag.ends_with("/>") {
+            depth += 1;
+        }
+        rest = &rest[tag_end..];
+        if depth == 0 {
+            return rest.is_empty();
+        }
+    }
+    return false;
 }
 
 /// The element `start` (a name, maybe with attributes) with `children` in it

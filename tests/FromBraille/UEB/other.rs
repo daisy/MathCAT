@@ -381,3 +381,22 @@ fn comma_with_no_blank_after_it() -> Result<()> {
     test_from_braille("UEB", expr, "⠛⠉⠙⠐⠣⠍⠂⠝⠐⠜")?;
     return Ok(());
 }
+
+#[test]
+fn one_cell_quotation_marks() -> Result<()> {
+    // input only: RUEB 7.6. ⠦ at the start of a word is an opening quotation mark, not a question mark, and ⠴ closes it.
+    let expr = "<math><mo>“</mo><mi>g</mi><mo>”</mo></math>";
+    test_from_braille("UEB", expr, "⠦⠰⠛⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn sin_contracted_before_number() -> Result<()> {
+    // input only: GTM 9.3.3. ⠔ in ⠎⠔ is "in" of sin, not a superscript without its grade 1 indicator.
+    let expr = "<math><mi>x</mi><mi>Sin</mi><mn>60</mn></math>";
+    test_from_braille("UEB", expr, "⠭⠠⠎⠔⠼⠋⠚")?;
+    // input only: GTM 9.3.1.
+    let expr = "<math><mi>sin</mi><mn>2</mn><mi>β</mi></math>";
+    test_from_braille("UEB", expr, "⠎⠔⠼⠃⠨⠃")?;
+    return Ok(());
+}

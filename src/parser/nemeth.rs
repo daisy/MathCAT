@@ -337,8 +337,8 @@ fn another_rule_reads(braille: &str, rest: &str) -> bool {
 fn symbol(input: &str, pos: usize) -> RuleResult<Expr> {
     let rest = &input[pos..];
     let Some((cells, print)) = match_nemeth_symbol(rest) else { return RuleResult::Failed };
-    // These cells have rules of their own.
-    if cells.starts_with(['⠀', '⠣', '⠪', '⠘', '⠰', '⠷']) || cells == "⠨" || cells == "⠸⠳" || cells == "⠸⠒" || cells.contains('⠜') || (cells.starts_with('⠐') && cells.ends_with('⠻')) {
+    // These cells have rules of their own, except the upper integral ⨛ (Rule 23.12).
+    if cells.starts_with(['⠀', '⠪', '⠘', '⠰', '⠷']) || cells.starts_with('⠣') && cells != "⠣⠮" || cells == "⠨" || cells == "⠸⠳" || cells == "⠸⠒" || cells.contains('⠜') || (cells.starts_with('⠐') && cells.ends_with('⠻')) {
         return RuleResult::Failed;
     }
     let equals = first_equals_cell(cells);
@@ -355,6 +355,15 @@ fn symbol(input: &str, pos: usize) -> RuleResult<Expr> {
     }
     let is_letter = print.chars().count() == 1 && print.chars().all(|ch| ch.is_alphabetic() || matches!(ch, '¢' | '∅' | '§'));
     return RuleResult::Matched(pos + cells.len(), if is_letter { ident(print) } else { op(print) });
+}
+
+/// `a` with the modifier `b` over it (`sign` is ⠣) or under it, if there is one
+fn on_layer(sign: &str, a: Expr, b: Option<Expr>) -> Expr {
+    return match b {
+        Some(b) if sign == "⠣" => Expr::Over(bx(a), bx(b)),
+        Some(b) => Expr::Under(bx(a), bx(b)),
+        None => a,
+    };
 }
 
 /// Is `print` a comparison sign? Arrows are too (Rule 21.2).
@@ -565,6 +574,61 @@ fn capitalized_word(input: &str, pos: usize) -> RuleResult<String> {
     let is_word = after.chars().next().and_then(braille_cell_to_digit).is_none() &&
         (is_likely_word(&word) || word.len() == 3 && letters.contains(is_vowel) && after.starts_with('⠷'));
     return if is_word { RuleResult::Matched(end, word) } else { RuleResult::Failed };
+}
+
+/// A word or an abbreviation with literary punctuation after it, which looks like digits: `⠋⠞⠲⠂` is "ft.," and not ft₄₁
+/// (Example 4-29), `⠠⠍⠁⠗⠽⠂` is "Mary," (Example 19-3), and `⠏⠲⠑⠲` is "p.e." (Example 10-45). The word starts after a blank,
+/// a left fence, or a slash, and the punctuation (a period, a comma, and a closing quotation mark) ends at a blank, the end,
+/// or a right brace or parenthesis.
+fn literary_word(input: &str, pos: usize) -> RuleResult<Vec<Expr>> {
+    let before = &input[..pos];
+    if !(before.is_empty() || before.ends_with(['⠀', '⠷', '⠌'])) {
+        return RuleResult::Failed;
+    }
+    let rest = &input[pos..];
+    let (word, letters_end) = if let Some(first) = rest.strip_prefix('⠠') {
+        // a capitalized word, such as a name or an abbreviation of one
+        let letters = small_letters(first, 0);
+        if letters.len() < 3 || !letters.contains(is_vowel) {
+            return RuleResult::Failed;
+        }
+        let word = letters[..1].to_ascii_uppercase() + &letters[1..];
+        (word, pos + '⠠'.len_utf8() + letters.len() * '⠁'.len_utf8())
+    } else {
+        let letters = small_letters(input, pos);
+        let end = pos + letters.len() * '⠁'.len_utf8();
+        // a unit is after a number and a blank, or after a slash (`joule⠸⠌sec⠲`)
+        if letters.len() >= 2 && is_unit(&letters) && before.ends_with(['⠀', '⠌']) || letters.len() > 2 && is_likely_word(&letters) {
+            (letters, end)
+        } else if letters.len() == 1 && before.ends_with('⠀') {
+            // letters with periods: p.e.
+            let mut word = String::new();
+            let mut at = pos;
+            while let Some(after) = input[at..].strip_prefix(|c| braille_cell_to_latin(c).is_some()) && after.starts_with('⠲') {
+                word.push(braille_cell_to_latin(input[at..].chars().next().unwrap()).unwrap());
+                word.push('.');
+                at = input.len() - after.len() + '⠲'.len_utf8();
+            }
+            if word.len() < 4 {
+                return RuleResult::Failed;
+            }
+            let after = &input[at..];
+            return if after.is_empty() || after.starts_with('⠀') { RuleResult::Matched(at, vec![ident(word)]) } else { RuleResult::Failed };
+        } else {
+            return RuleResult::Failed;
+        }
+    };
+    let mut at = letters_end;
+    let mut result = vec![ident(word)];
+    for (cell, print) in [('⠲', "."), ('⠂', ","), ('⠴', "”")] {
+        if let Some(after) = input[at..].strip_prefix(cell) {
+            result.push(op(print));
+            at = input.len() - after.len();
+        }
+    }
+    let after = &input[at..];
+    let ends = after.is_empty() || after.starts_with(['⠀', '⠾']) || after.starts_with("⠨⠾");
+    return if result.len() > 1 && ends { RuleResult::Matched(at, result) } else { RuleResult::Failed };
 }
 
 /// A word with punctuation after it that looks like a digit (`then⠲`, Rule 8.3.2). As variables, the last one would
@@ -780,18 +844,29 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule stays(c: Ctx) -> Seq
         = blank() at(c.level) r:comparison_cells() blank() { vec![r] }
         / blank() "⠄⠄⠄" (blank() &operator_sign(c))? { vec![op("…")] }
+        // the level restated before an ellipsis keeps it in the script, and so does the blank after it (14.8.6, Example 14-114)
+        / blank() at(c.level) "⠄⠄⠄" (blank() !comparison_cells() &[_])? { vec![op("…")] }
+        // the level restated after a blank between the parts of an abbreviation or phrase (14.8.3, Example 10-37)
+        / after_word() blank() at(c.level) &small() w:(w:small()*<2,> !digit() { ident(String::from_iter(w)) })? {
+            [vec![Expr::Space], w.into_iter().collect()].concat() }
     /// Some items or operators that belong together with no blank between them, except for words and function names
     rule piece(c: Ctx) -> Seq
+        = stack_room() p:piece_here(c) { p }
+    /// Fails when the input is nested too deeply for the stack, and then the parse ends (see `Limited::has_stack`)
+    rule stack_room() = #{|input, pos| if input.has_stack() { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    /// The choices for a piece
+    rule piece_here(c: Ctx) -> Seq
         = relation_list() / words() / quoted() / applied(c)
         / items(c)
         / a:operator(c) o:(!ends_script(c) o:operator(c) { o })* v:(quoted() / words() / items(c))? { [a, o.concat(), v.unwrap_or_default()].concat() }
         / back(c) v:(item(c) / operator(c)) { v }
         / ({? check(!c.recover) }) v:stray(c) { v }
     /// Items next to each other, such as `xy` or `2(a+b)`
-    rule items(c: Ctx) -> Seq = a:item(c) b:next_item(c)* { on_whole_formula([a, b.concat()].concat()) }
+    rule items(c: Ctx) -> Seq = a:(applied(c) / item(c)) b:next_item(c)* { on_whole_formula([a, b.concat()].concat()) }
     /// An item right after another one. ⠼ there closes a fraction, and ⠳ closes the bars.
     rule next_item(c: Ctx) -> Seq
         = after_letter() "⠨⠹" &"⠠" { vec![op("⋮"), op("⋮")] }       // three pairs of electrons, not θ
+        / v:applied(c) { v }        // `i cos x`: a function name and its argument after a blank (Example 14-81)
         / !"⠼" !closing_bar(c) v:item(c) { v }
         / back(c) !"⠼" v:item(c) { v }
         / after_digit() "⠸⠒" &"⠼" { vec![Expr::TimeColon] }       // 3:30. A ratio is ⠐⠂ with a blank on each side.
@@ -865,11 +940,11 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     /// Are the scripts here left scripts of the next item, and in the same direction as the ones before?
     rule same_direction_left_script(c: Ctx, up: bool) = &(r:run() ({? check(r.is_up() == up) })) script(c)+ back(c) !"⠰" base(c)
     /// The contracted bar over (`true`) or under one character, which has no ⠐ and ⠻
-    rule bar() -> bool = "⠱" { true } / "⠩⠱" !("⠻" / "⠣") { false }
+    rule bar() -> bool = "⠱" { true } / "⠩⠱" !['⠻' | '⠣' | '⠩' | '⠱'] { false }
     /// One to four primes as one sign
     rule primes() -> Expr = p:$("⠄"+) { op(["′", "″", "‴", "⁗"].get(p.chars().count() - 1).unwrap_or(&"′")) }
-    /// A numeric subscript with no level indicator (Rule 77)
-    rule low_digits(e: &Expr) -> Expr = ({? check(takes_low_digits(e)) }) n:digits() { Expr::Number(n) }
+    /// A numeric subscript with no level indicator (Rule 77). It can start with a decimal point (Example 14-54).
+    rule low_digits(e: &Expr) -> Expr = ({? check(takes_low_digits(e)) }) n:(digits() / "⠨" d:digits() { format!(".{d}") }) { Expr::Number(n) }
 
     /// Each item is read once for each context. Otherwise every ⠐ that could start a modified expression doubles the work.
     rule base(c: Ctx) -> Expr
@@ -961,7 +1036,11 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule capital() -> char = "⠠" x:small() { x.to_ascii_uppercase() }
     /// One identifier: a word in capitals, an element, a function name, some small letters, or one letter
     rule letters(c: Ctx) -> Expr
-        = u:unit() !digit() { ident(u) }
+        // the upper and lower limit: the bar over or under "lim" or "limit" is part of the symbol (Rule 18.3)
+        = s:$(['⠣' | '⠩']) "⠇⠊⠍" t:$("⠊⠞")? !small() {
+            let name = ident(if t.is_none() { "lim" } else { "limit" });
+            if s == "⠣" { Expr::Over(bx(name), bx(op("¯"))) } else { Expr::Under(bx(name), bx(op("¯"))) } }
+        / u:unit() !digit() { ident(u) }
         / "⠠⠠" w:small()*<2,> { ident(String::from_iter(w).to_ascii_uppercase()) }
         / a:capital() w:small()*<1,> {? let s = format!("{a}{}", String::from_iter(w)); if is_function_name(&s) { Ok(ident(s)) } else { Err("function") } }
         / w:capitalized_word() { ident(w) }
@@ -972,7 +1051,8 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         / "⠰" w:small()*<2,> !digit() { ident(String::from_iter(w)) }      // a Roman numeral or other name that is like one letter (Rule 3.11.1.b)
         / w:small()*<2,> &word_subscript(c) { ident(String::from_iter(w)) }
         / w:word_at() { ident(w) }
-        / "⠰" a:(capital() / small()) { ident(a) }
+        // the English-letter indicator is on a letter that stands alone; right after a letter, ⠰ is a level indicator (Example 14-33)
+        / !after_letter() "⠰" a:(capital() / small()) { ident(a) }
         / a:small() { ident(a) }
     /// A numeric subscript with a ⠰ is on a word (`seven⠰⠒`, Example 14-45), because one on a letter has no ⠰ (Rule 14.6).
     rule word_subscript(c: Ctx) = ({? check(c.level.len == 0) }) !after_letter() "⠰" digits() (['⠐' | '⠀' | '⠾' | '⠼' | '⠻' | '⠌' | '⠸'] {} / "⠠⠀" {} / ![_])
@@ -984,7 +1064,9 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         / opening_bar() w:small()*<2,> "⠲" ![_] {? let w = String::from_iter(w); if is_unit_with_period(&w) { Ok(vec![ident(w), op(".")]) } else { Err("unit") } }
     /// Words are text. A lower cell after the last word is punctuation and not a digit (Rule 8.3).
     rule words() -> Seq
-        = a:word() b:(blank() w:word() { w })+ { vec![text([vec![a], b].concat().join(" "))] }
+        = v:literary_word() { v }
+        / "⠠⠄" w:small()+ { vec![text(String::from_iter(w))] }        // a word after the single-word switch indicator is not math (Rule 4.2)
+        / a:word() b:(blank() w:word() { w })+ { vec![text([vec![a], b].concat().join(" "))] }
         / a:(w:word() blank() { w })+ w:last_word() p:("⠲" { "." } / "⠦" { "?" } / "⠖" { "!" }) &(blank() / ![_]) { vec![text([a, vec![w]].concat().join(" ")), op(p)] }
         / w:punctuated_word() s:$(['⠲' | '⠂' | '⠦' | '⠖' | '⠴']) &(blank() / ![_]) {
             vec![ident(w), op(match s { "⠲" => ".", "⠂" => ",", "⠦" => "?", "⠖" => "!", _ => "”" })] }
@@ -999,7 +1081,13 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         / ("⠸⠠⠦" / "⠠⠦") t:plain_text() "⠠⠴" { vec![text(format!("‘{t}’"))] }
         / ("⠸⠦" / after_any_blank() "⠦") t:("⠰" x:(capital() / small()) { x.to_string() }) ++ blank() "⠸⠴" { vec![text(format!("“{}”", t.join(" ")))] }
         / after_any_blank() "⠦" &['⠰' | '⠼'] { vec![text("“")] }
+        // a sign in quotation marks, such as "+" or "<" (Examples 8-18 and 8-19)
+        / ("⠸⠦" / after_any_blank() "⠦") e:quoted_sign() "⠸⠴" { vec![op("“"), e, op("”")] }
         / "⠄⠄" t:plain_text() "⠄⠄" { vec![text(format!("\"{t}\""))] }
+    /// One sign by itself between quotation marks
+    rule quoted_sign() -> Expr
+        = comparison_cells() / "⠬" { op("+") } / "⠤" { op("-") }
+        / e:symbol() {? if matches!(e, Expr::Operator(_)) { Ok(e) } else { Err("sign") } }
     /// What is between quotation marks, if it has two letters in a row. Otherwise it is math.
     rule plain_text() -> String
         = &((!(small() small()) !['⠴' | '⠄'] [_])* small() small()) v:(x:small() { x.to_string() } / "⠼" d:digits() { d } / blank() { " ".to_string() })+ { v.concat() }
@@ -1015,15 +1103,17 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         / "⠣" o:layers(c, "⠣") "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| Expr::UnderOver(bx(big(b)), bx(u), bx(o))) }
         / "⠣" o:layers(c, "⠣") "⠻" { Box::new(move |b| Expr::Over(bx(b), bx(o))) }
         / "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| Expr::Under(bx(big(b)), bx(u))) }
-    /// One or two modifiers on the same side. The second one is after a doubled sign.
-    rule layers(c: Ctx, sign: &'static str) -> Expr
-        = a:modifier(c) b:(s:$(['⠣' | '⠩']*<2>) ({? check(s == sign.repeat(2)) }) m:modifier(c) { m })? {
-            match b { Some(b) if sign == "⠣" => Expr::Over(bx(a), bx(b)), Some(b) => Expr::Under(bx(a), bx(b)), None => a } }
+    /// The modifiers on one side. Each one after the first is on the one before it, after the sign repeated once more:
+    /// ⠩ for the first order, ⠩⠩ for the second, ⠩⠩⠩ for the third (Rules 15.3 and 15.4).
+    rule layers(c: Ctx, sign: &'static str) -> Expr = a:modifier(c) b:more_layers(c, (sign, 2))? { on_layer(sign, a, b) }
+    /// The modifiers with the sign `layer.0` of order `layer.1` and more
+    rule more_layers(c: Ctx, layer: (&'static str, usize)) -> Expr
+        = s:$(['⠣' | '⠩']+) ({? check(s == layer.0.repeat(layer.1)) }) a:modifier(c) b:more_layers(c, (layer.0, layer.1 + 1))? { on_layer(layer.0, a, b) }
     /// One modifier: a sign that is usual there, or any expression
     rule modifier(c: Ctx) -> Expr = e:mark() &['⠻' | '⠣' | '⠩'] { e } / v:line(c.inside().closes(MODIFIED)) back(c)? { Expr::row(v) }
     /// Signs with a different meaning as a modifier, such as ⠱ for a bar
     rule mark() -> Expr
-        = "⠱" { op("¯") } / "⠈⠱" { op("~") } / "⠡⠡⠡" { op("⃛") } / "⠡⠡" { op("¨") } / "⠡" { op("˙") } / "⠸⠣" { op("^") } / "⠸⠦" { op("?") } / "⠨⠡" { op("∘") }
+        = "⠱" { op("¯") } / "⠈⠱" { op("~") } / "⠡⠡⠡" { op("⃛") } / "⠡⠡" { op("¨") } / "⠡" { op("˙") } / "⠸⠣" { op("^") } / "⠸⠩" { op("ˇ") } / "⠸⠦" { op("?") } / "⠨⠡" { op("∘") }
         / "⠨⠷" { op("⏞") } / "⠨⠾" { op("⏟") } / "⠈⠷" { op("⎴") } / "⠈⠾" { op("⎵") } / comparison_cells()
 
     // ---------- Rules 12 and 62 to 68: fractions. The order is the number of ⠠, the same on all three signs.
@@ -1096,6 +1186,7 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule word_at() -> String = w:#{|input, pos| word_at(input, pos)} { w }
     rule capitalized_word() -> String = w:#{|input, pos| capitalized_word(input, pos)} { w }
     rule punctuated_word() -> String = w:#{|input, pos| punctuated_word(input, pos)} { w }
+    rule literary_word() -> Seq = v:#{|input, pos| literary_word(input, pos)} { v }
     rule at_unit() = #{|input, pos| if can_be_unit(input, pos, pos) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
     /// Right after a unit
     rule after_unit() = #{|input, pos| if ends_with_unit(input, pos) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
@@ -1109,6 +1200,11 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     /// ⠐ is usually the return to the baseline. Without this, each one would read the rest of the input for nothing.
     rule modifier_ahead() = #{|input, pos| if input[pos..].contains(['⠣', '⠩']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
     rule after_digit() = #{|input, pos| after_digit(input, pos)}
+    /// After a letter, or a letter and a period
+    rule after_word() = #{|input, pos| match after_letter(input, input[..pos].strip_suffix('⠲').map_or(pos, str::len)) {
+        RuleResult::Matched(..) => RuleResult::Matched(pos, ()),
+        RuleResult::Failed => RuleResult::Failed,
+    }}
     rule after_letter() = #{|input, pos| after_letter(input, pos)}
 }}
 
