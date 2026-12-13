@@ -753,3 +753,18 @@ fn literal_intent_property_with_name() -> Result<()> {
   return Ok(());
 
 }
+
+#[test]
+fn multiscripts_one_pair_skips_none() -> Result<()> {
+  // with only one pair of scripts before or after the base, its empty script is not spoken: its place is clear (#1142)
+  let pre_sub = "<math><mmultiscripts><mi>x</mi><mprescripts/><mn>2</mn><mrow/></mmultiscripts></math>";
+  test("en", "SimpleSpeak", pre_sub, "x pre sub 2")?;
+  let pre_super = "<math><mmultiscripts><mi>x</mi><mprescripts/><none/><mi>b</mi></mmultiscripts></math>";
+  test("en", "SimpleSpeak", pre_super, "x pre super b")?;
+  let both_sides = "<math><mmultiscripts><mi>x</mi><mi>a</mi><none/><mprescripts/><none/><mi>b</mi></mmultiscripts></math>";
+  test("en", "SimpleSpeak", both_sides, "x pre super b, sub eigh")?;
+  // with two pairs, "none" says which place each script is in
+  let two_pairs = "<math><mmultiscripts><mi>x</mi><mi>a</mi><none/><none/><mi>c</mi></mmultiscripts></math>";
+  test("en", "SimpleSpeak", two_pairs, "x with 2 postscripts, sub eigh and super none sub none and super c")?;
+  return Ok(());
+}

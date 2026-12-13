@@ -825,3 +825,15 @@ fn chemistry_intent_on_child_of_math() -> Result<()> {
   test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_child, "cap eigh plus cap b; forms cap q")?;
   return Ok(());
 }
+
+#[test]
+fn oxidation_state_then_subscript() -> Result<()> {
+  // an oxidation state and then a subscript are two pairs of scripts (as MathJax makes for mhchem's Fe^{III}_2);
+  // the roman numeral is still a number, not the letters I I I
+  let expr = r#"<math><mrow>
+      <mmultiscripts><mi mathvariant="normal">Fe</mi><none/><mi>III</mi><mn>2</mn><none/></mmultiscripts>
+      <mmultiscripts><mi mathvariant="normal">O</mi><mn>3</mn><none/></mmultiscripts>
+    </mrow></math>"#;
+  test("en", "SimpleSpeak", expr, "cap f e, super 3; sub 2; cap o, sub 3")?;
+  return Ok(());
+}
