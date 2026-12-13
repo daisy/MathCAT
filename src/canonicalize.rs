@@ -1576,6 +1576,17 @@ impl CanonicalizeContext {
 		// (so mi→mo conversion and mi merging see the leaf intent).
 		CanonicalizeContext::propagate_unit_intent(mathml);
 
+		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
+		if let Some(latex) = mathml.attribute_value("data-latex").as_deref() &&
+		   let Some(arrow) = mhchem_arrow(latex) &&
+		   (element_name == "mo" || element_name == "mover" ||
+		    (element_name == "mrow" && mathml.children().len() > 1)) {   // a one-child mrow goes away later
+			set_mathml_name(mathml, "mo");
+			mathml.set_text(arrow);
+			mathml.set_attribute_value("stretchy", "true");
+			return Some(mathml);
+		}
+
 		match element_name {
 			"mn" => {
 				let text = as_text(mathml);
@@ -1735,6 +1746,24 @@ impl CanonicalizeContext {
 					mathml.set_attribute_value(CHANGED_ATTR, "data-was-mo");
 					return Some(mathml);
 				} else {
+					// MathJax 4 draws some stretchy arrows with private-use chars: change them to the real arrows
+					let real_arrow = match text {
+						"\u{E408}" => "\u{1F8D1}",	// mhchem "<=>"
+						"\u{E409}" => "\u{1F8D2}",	// mhchem "<=>>"
+						"\u{E40A}" => "\u{1F8D3}",	// mhchem "<<=>"
+						"\u{E428}" => "⟵",
+						"\u{E429}" => "⟶",
+						"\u{E42A}" => "⟷",
+						"\u{E42B}" => "⇄",		// mhchem "<-->"
+						"\u{E42E}" => "↔",		// mhchem "<->"
+						"\u{E42C}" => "←",
+						"\u{E42D}" => "→",
+						_ => "",
+					};
+					if !real_arrow.is_empty() {
+						mathml.set_text(real_arrow);
+						return Some(mathml);
+					}
 					match text {
 						"arc" | "arc " | "arc " /* non-breaking space */ => {
 							if let Some(result) = merge_arc_trig(mathml) {

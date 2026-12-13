@@ -837,3 +837,23 @@ fn oxidation_state_then_subscript() -> Result<()> {
   test("en", "SimpleSpeak", expr, "cap f e, super 3; sub 2; cap o, sub 3")?;
   return Ok(());
 }
+
+/// N₂ + 3H₂, the arrow, 2NH₃
+fn ammonia_with(arrow: &str) -> String {
+    return format!(r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>{arrow}<mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#);
+}
+
+/// MathJax 3's MathML for mhchem's arrows, which have no character of their own in MathJax 3: a long harpoon is an mrow
+/// of the harpoon and a "-". `<<=>`'s short upper harpoon has a `\vphantom{-}` before it, which canonicalization removes.
+const EQUILIBRIUM: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_RIGHT: &str = r#"<mover><mo>↽</mo><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mpadded width="0"><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>"#;
+
+#[test]
+fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
+  // <=> is U+1F8D1 (both harpoons long), <=>> U+1F8D2 (the upper, rightwards one long), <<=> U+1F8D3 (the lower one long)
+  test("en", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "cap n, sub 2 plus; 3 cap h, sub 2 is in equilibrium with, 2, cap n, cap h, sub 3")?;
+  test("en", "SimpleSpeak", &ammonia_with(BIASED_RIGHT), "cap n, sub 2 plus 3 cap h, sub 2; is in equilibrium biased to the right with; 2, cap n, cap h, sub 3")?;
+  test("en", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "cap n, sub 2 plus; 3 cap h, sub 2, is in equilibrium biased to the left with, 2, cap n, cap h, sub 3")?;
+  return Ok(());
+}
