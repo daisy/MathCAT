@@ -6,6 +6,7 @@ use anyhow::Result;
 #[test]
 fn mathjax_v4_private_use_chemistry_symbols_match_their_source_semantics() -> Result<()> {
     // MathJax mhchem emits these PUA code points for partial bonds and arrows.
+    // Canonicalization changes the arrows to the real Unicode arrows, so they are read as those.
     let cases = [
         ("e410", "部分单键"),
         ("e411", "部分双键"),
@@ -14,9 +15,9 @@ fn mathjax_v4_private_use_chemistry_symbols_match_their_source_semantics() -> Re
         ("e428", "长向左箭头"),
         ("e429", "长向右箭头"),
         ("e42a", "长左右箭头"),
-        ("e408", "可逆反应"),
-        ("e409", "平衡偏右"),
-        ("e40a", "平衡偏左"),
+        ("e408", "上方为长向右鱼叉箭头，下方为长向左鱼叉箭头"),
+        ("e409", "上方为长向右鱼叉箭头，下方为短向左鱼叉箭头"),
+        ("e40a", "上方为短向右鱼叉箭头，下方为长向左鱼叉箭头"),
         ("e42b", "上方右箭头下方左箭头"),
         ("e42c", "向左箭头"),
         ("e42d", "向右箭头"),
@@ -31,9 +32,9 @@ fn mathjax_v4_private_use_chemistry_symbols_match_their_source_semantics() -> Re
     }
 
     for (codepoint, latex, expected) in [
-        ("e408", r"\mhchemlongrightleftharpoons", "大写 h 可逆反应 大写 i"),
-        ("e409", r"\mhchemlongRightleftharpoons", "大写 h 平衡偏右 大写 i"),
-        ("e40a", r"\mhchemlongLeftrightharpoons", "大写 h 平衡偏左 大写 i"),
+        ("e408", r"\mhchemlongrightleftharpoons", "大写 h, 可逆反应 大写 i"),
+        ("e409", r"\mhchemlongRightleftharpoons", "大写 h, 平衡偏右 大写 i"),
+        ("e40a", r"\mhchemlongLeftrightharpoons", "大写 h, 平衡偏左 大写 i"),
     ] {
         let expr = format!(
             "<math><mrow data-mjx-texclass='ORD'><mi mathvariant='normal'>H</mi><mo mathvariant='-mhchem' data-mjx-texclass='REL' stretchy='true' data-latex='{latex}'>&#x{codepoint};</mo><mi mathvariant='normal'>I</mi></mrow></math>"
