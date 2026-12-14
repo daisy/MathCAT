@@ -6,6 +6,38 @@ fn test_russian_braille(expr: &str, expected: &str) -> Result<()> {
 }
 
 #[test]
+fn whitespace_empty_math() -> Result<()> {
+    // Canonical empty-content placeholders must produce no braille, rather than a Unicode escape.
+    test_russian_braille("<math></math>", "")?;
+    test_russian_braille("<math><mrow/></math>", "")?;
+    return test_russian_braille("<math><mtext/></math>", "");
+}
+
+#[test]
+fn whitespace_nbsp_only() -> Result<()> {
+    // A standalone no-break space is a blank cell removed by Russian braille cleanup.
+    return test_russian_braille("<math><mtext>&#xA0;</mtext></math>", "");
+}
+
+#[test]
+fn whitespace_ascii_only() -> Result<()> {
+    // A standalone ordinary space must have the same empty output as a no-break space.
+    return test_russian_braille("<math><mtext> </mtext></math>", "");
+}
+
+#[test]
+fn whitespace_text_ascii() -> Result<()> {
+    // An ordinary space between Cyrillic letters must remain one braille blank cell.
+    return test_russian_braille("<math><mtext>а б</mtext></math>", "⠁⠀⠃");
+}
+
+#[test]
+fn whitespace_text_nbsp() -> Result<()> {
+    // A no-break space between Cyrillic letters must separate them just like an ordinary space.
+    return test_russian_braille("<math><mtext>а&#xA0;б</mtext></math>", "⠁⠀⠃");
+}
+
+#[test]
 fn script_grouping_sup_x() -> Result<()> {
     return test_russian_braille(r#"<math><msup><mi>a</mi><mi>x</mi></msup></math>"#, "⠠⠁⠌⠭⠱");
 }
