@@ -11,7 +11,7 @@
 //! Furthermore, it was necessary to use `RefCell` and `Rc` to deal with interior mutability.
 //! All of this means that a lock needs to be obtained _and_ the contents borrowed to access a definition.
 //!
-//! To minimize the global variable footprint, all of the definitions are put inside of a single global variable [`DEFINITIONS`].
+//! The definitions are put inside of two global variables: [`SPEECH_DEFINITIONS`] and [`BRAILLE_DEFINITIONS`].
 //!
 //! //! Note: some of the variables are `vec`s and some are `hashset`s.
 //! Numbers are typically vectors so that indexing a digit is easy.
@@ -46,7 +46,7 @@ pub enum DefinitionCollection {
 /// The names of "variables" in the definition files use camel case (e.g., "FunctionNames"). In the code, to fit with rust
 /// naming conventions, snake case is used (e.g, "function_names").
 ///
-/// There should only be one instance of this structure ([`DEFINITIONS`])
+/// There should only be two instances of this structure ([`SPEECH_DEFINITIONS`] and [`BRAILLE_DEFINITIONS`])
 // FIX: this probably can done with a macro to remove all the repetition
 pub struct Definitions {
     pub name_to_var_mapping: HashMap<String, DefinitionCollection>,
@@ -88,7 +88,6 @@ thread_local!{
     /// See [`Definitions`] for more details.
     pub static SPEECH_DEFINITIONS: RefCell<Definitions> = RefCell::new( Definitions::default() );
     pub static BRAILLE_DEFINITIONS: RefCell<Definitions> = RefCell::new( Definitions::default() );
-    pub static DEFINITIONS: &'static std::thread::LocalKey<RefCell<Definitions>> = const { &SPEECH_DEFINITIONS };
 }
 
 /// Reads the `definitions.yaml` files specified by current_files -- these are presumed to need updating. 
