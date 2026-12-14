@@ -5,7 +5,13 @@
   match: "not(self::m:math) and not($MatchingWhitespace) and (@data-previous-space-width >= 0.7 or @data-following-space-width >= 0.7)"
   replace:
    - with:
-      variables: [MatchingWhitespace: "true()"]
+      variables:
+      - MatchingWhitespace: "true()"
+      # 18.4.3: print spaces next to a function name or an operation or comparison sign are thrown out (but "min" as a unit is
+      #   an abbreviation, 10-36);
+      #   the spacing rules add back the spaces they require (18-16 "sin 30° cos 45° + cos 30° sin 45°", 14-82)
+      - IgnorePrintSpace: "(self::m:mo and not(contains('()[]{}|‖⟨⟩,;:.', .))) or
+                           (IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames') and not(contains(BaseNode(.)/@intent, ':unit')))"
       replace:
       - test:
           # ignore spaces at the beginning or end of math
@@ -16,7 +22,7 @@
             - if: "@data-previous-space-width > 1.1 and not(self::m:mtext)"
               then: [t: "⠿"]
               # non-breaking space width; also avoid spaces added after commas in scripts (78_1)
-            - else_if: "@data-previous-space-width >= 0.7 and
+            - else_if: "@data-previous-space-width >= 0.7 and not($IgnorePrintSpace) and
                         ($NewScriptContext='' or not(preceding-sibling::*[1][self::m:mo and .=',']))"
               then: [t: "W"]
       - x: "."
@@ -28,16 +34,26 @@
             - if: "@data-following-space-width > 1.1 and not(self::m:mtext)"
               then: [t: "⠿"]
               # non-breaking space width; also avoid spaces added after commas in scripts (78_1)
-            - else_if: "@data-following-space-width >= 0.7 and
+            - else_if: "@data-following-space-width >= 0.7 and not($IgnorePrintSpace) and
                         ($NewScriptContext='' or not(self::m:mo and .=','))"
               then: [t: "W"]
 
 -
    name: omission-intent
    tag: "!*"
-   match: "contains(@intent, ':blank')"
-   replace: 
-   - t: "⠿"
+   match: "contains(@intent, ':blank') or normalize-space(@intent)='blank'"
+   replace:
+   - test:
+       # 17.4: a shape (or other sign) that stands for an omission is brailled as itself (e.g., 17-52 "x □ y");
+       #   anything else (blank space, "?", a box with nothing in it) is the general omission symbol
+       if: "IsNode(., 'leaf') and normalize-space(.)!='' and .!='?' and .!=' '"
+       then: [x: "BrailleChars(., 'Nemeth')"]
+       else: [t: "⠿"]
+   - test:
+       # 24.1: the multipurpose indicator goes between a shape and a digit that follows it (24-23 "9 ◻ 14")
+       if: "IsNode(., 'leaf') and starts-with(BrailleChars(., 'Nemeth'), '⠫') and
+            following-sibling::*[1][(descendant-or-self::*)[IsNode(., 'leaf')][1][self::m:mn]]"
+       then: [t: "m"]
 
 -
    name: default
@@ -360,6 +376,17 @@
   replace:
   - x: "text()"
 
+- # 10.6.1: a space goes before an abbreviation, and before a grouping symbol that applies to it (10-57 "1(kg⋅m/s²)").
+  # The "(" starts what follows a number, and the first identifier in the parentheses is a unit.
+  name: open-paren-before-unit
+  tag: mo
+  match: ".='(' and not(preceding-sibling::*) and
+          ancestor::*[preceding-sibling::*][1][preceding-sibling::*[1][self::m:mo and .='⁢'] and preceding-sibling::*[2][self::m:mn]] and
+          following-sibling::*[1][(descendant-or-self::m:mi)[1][contains(@intent, ':unit')]]"
+  replace:
+  - t: "W"
+  - x: "BrailleChars(., 'Nemeth')"
+
 - name: default
   tag: mo
      # add spaces around comparison operators,
@@ -423,15 +450,39 @@
 - name: default
   tag: [mi, mtext]
   match: "."
+  variables:
+  # 8.3.2: no punctuation indicator after a word or abbreviation -- 'A' marks the end of one for the cleanup code.
+  # The words in mtext and ms are marked when their chars are brailled; here a multi-letter mi is treated as a word,
+  #   but function names are not words (8.2.14: the punctuation indicator is used after an abbreviated function name).
+  # A letter or a function name followed by a period is an abbreviation (8-28 "1/4 c.", 8-29 "mi./min.", 10-32 "a. = a.")
+  #   when the period isn't at the end of the math, or when the letters follow a space (after a number) or a "/".
+  # A letter marked as a unit (e.g., an upright "g" after a number) is also an abbreviation (10-18 "10 g + 10 g").
+  - IsAbbreviation: "self::m:mi and
+        contains('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', substring(., string-length(.), 1)) and
+        ( (string-length(.) > 1 and not(IsInDefinition(., 'Braille', 'FunctionNames'))) or
+          (string-length(.) = 1 and contains(@intent, ':unit')) or
+          (following::*[1][self::m:mo and .='.' and not(parent::*[self::m:mover or self::m:munder or self::m:munderover])] and
+           (following::*[2] or @data-previous-space-width >= 0.7 or preceding::*[1][self::m:mo and .='/']))
+        )"
   replace:
+     - test:
+         # 10.6.1: a space before an abbreviation that follows a number (or a blank for one), even when print has none
+         #   (10-39 "26.4mpg"). Ordinal endings ("1st") aren't abbreviations.
+         #   The abbreviation can be the base of a script (10-22 "□ m²").
+         if: "$IsAbbreviation and not(.='st' or .='nd' or .='rd' or .='th') and
+              not(ancestor-or-self::*[@data-chem-element or @data-chem-formula]) and
+              ancestor-or-self::*[not(parent::*[self::m:msup or self::m:msub or self::m:msubsup] and not(preceding-sibling::*))][1]
+                [not(@data-previous-space-width) and
+                 preceding-sibling::*[1][self::m:mo and .='\u2062'] and
+                 preceding-sibling::*[2][self::m:mn or contains(concat(' ', normalize-space(@intent)), ' blank') or contains(@intent, ':blank')]]"
+         then: [t: "W"]
+     - test:
+         # 10.4: the English-letter indicator is used with a one-letter abbreviation wherever it is (3-110 "m/s", 10-23)
+         if: "$IsAbbreviation and string-length(.) = 1"
+         then: [t: "E"]
      - x: "BrailleChars(., 'Nemeth')"
      - test:
-         # 8.3.2: no punctuation indicator after a word or abbreviation -- 'A' marks the end of one for the cleanup code.
-         # The words in mtext and ms are marked when their chars are brailled; here a multi-letter mi is treated as a word,
-         #   but function names are not words (8.2.14: the punctuation indicator is used after an abbreviated function name).
-         if: "self::m:mi and string-length(.) > 1 and
-              contains('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', substring(., string-length(.), 1)) and
-              not(IsInDefinition(., 'Braille', 'FunctionNames'))"
+         if: "$IsAbbreviation"
          then: [t: "A"]
 
 # -
@@ -790,6 +841,28 @@
    match: "*[1][(self::m:mi or self::m:mn or self::m:mtext) and string-length(text())=1] and *[2][.='¯']"
    replace:
    - x: "*"
+
+-
+   name: bar-under-function-name # Nemeth 2022 18.3 -- a bar under a function name or its abbreviation is part of the symbol
+   tag: munder
+   match: "*[1][IsInDefinition(., 'Braille', 'FunctionNames')] and *[2][.='¯']"
+   replace:
+   - test:
+      if: "not(parent::*[self::m:munder or self::m:mover or self::m:munderover])"
+      then: [t: "m"]
+   - t: "⠩"
+   - x: "*[1]"
+
+-
+   name: bar-over-function-name # Nemeth 2022 18.3 -- a bar over a function name or its abbreviation is part of the symbol
+   tag: mover
+   match: "*[1][IsInDefinition(., 'Braille', 'FunctionNames')] and *[2][.='¯']"
+   replace:
+   - test:
+      if: "not(parent::*[self::m:munder or self::m:mover or self::m:munderover])"
+      then: [t: "m"]
+   - t: "⠣"
+   - x: "*[1]"
 
 -
    name: subsequent-dots #rule 99.a -- only one dot used for series of dots over digits

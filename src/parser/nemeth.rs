@@ -360,14 +360,55 @@ fn symbol(input: &str, pos: usize) -> RuleResult<Expr> {
 /// `a` with the modifier `b` over it (`sign` is ⠣) or under it, if there is one
 fn on_layer(sign: &str, a: Expr, b: Option<Expr>) -> Expr {
     return match b {
-        Some(b) if sign == "⠣" => Expr::Over(bx(a), bx(b)),
-        Some(b) => Expr::Under(bx(a), bx(b)),
+        Some(b) if sign == "⠣" => over(a, b),
+        Some(b) => under(a, b),
         None => a,
     };
 }
 
+/// The number of bars in a double or triple bar. The bars of a stack are one modifier (Rule 15.5), and are written by the
+/// grammar as one operator of `¯`s. `over`, `under`, and `under_over` put them on the expression one on the other.
+fn stacked_bars(modifier: &Expr) -> Option<usize> {
+    return match modifier {
+        Expr::Operator(s) if s.chars().count() > 1 && s.chars().all(|ch| ch == '¯') => Some(s.chars().count()),
+        _ => None,
+    };
+}
+
+/// `base` with the modifier over it. Stacked bars are each over the one before, and not side by side in an `mrow`.
+fn over(base: Expr, modifier: Expr) -> Expr {
+    return match stacked_bars(&modifier) {
+        Some(count) => (0..count).fold(base, |e, _| Expr::Over(bx(e), bx(op("¯")))),
+        None => Expr::Over(bx(base), bx(modifier)),
+    };
+}
+
+/// `base` with the modifier under it. Stacked bars are each under the one before, and not side by side in an `mrow`.
+fn under(base: Expr, modifier: Expr) -> Expr {
+    return match stacked_bars(&modifier) {
+        Some(count) => (0..count).fold(base, |e, _| Expr::Under(bx(e), bx(op("¯")))),
+        None => Expr::Under(bx(base), bx(modifier)),
+    };
+}
+
+/// `base` with a modifier under it and one over it. `munderover` has only one place on each side, so stacked bars on either
+/// side are nested `mover` and `munder`.
+fn under_over(base: Expr, below: Expr, above: Expr) -> Expr {
+    if stacked_bars(&below).is_some() || stacked_bars(&above).is_some() {
+        return under(over(base, above), below);
+    }
+    return Expr::UnderOver(bx(base), bx(below), bx(above));
+}
+
 /// Is `print` a comparison sign? Arrows are too (Rule 21.2).
 fn is_comparison(print: &str) -> bool { return is_braille_comparison_operator(print) || is_arrow(print); }
+
+/// The negation of a comparison sign whose negated cells aren't in the symbol table (e.g., the contracted arrow ⠌⠫⠕):
+/// Unicode's negated character if it has one (↛), otherwise the sign and U+0338.
+fn negate(sign: &str) -> String {
+    let negated = format!("{sign}\u{338}");
+    return crate::canonicalize::compose_negations(&negated).unwrap_or(negated);
+}
 
 /// A comparison sign. The grammar asks for one only where a comparison sign can be.
 fn comparison_cells(input: &str, pos: usize) -> RuleResult<Expr> {
@@ -387,13 +428,13 @@ fn comparison_cells(input: &str, pos: usize) -> RuleResult<Expr> {
         match comparison_cells(input, after) {
             RuleResult::Matched(end, Expr::Operator(sign)) => {
                 let negated = match_nemeth_symbol(rest).filter(|(cells, print)| pos + cells.len() == end && is_comparison(print));
-                return RuleResult::Matched(end, op(&negated.map_or_else(|| format!("{sign}\u{338}"), |(_, print)| print.to_string())));
+                return RuleResult::Matched(end, op(&negated.map_or_else(|| negate(&sign), |(_, print)| print.to_string())));
             }
             RuleResult::Matched(end, Expr::StyledOperator { text, mathvariant }) => {
                 // A boldface sign: the negated sign is the one for the cells without ⠸
                 let regular = format!("⠌{}", input[after..end].replacen('⠸', "", 1));
                 let negated = match_nemeth_symbol(&regular).filter(|(cells, print)| cells.len() == regular.len() && is_comparison(print));
-                let text = negated.map_or_else(|| format!("{text}\u{338}"), |(_, print)| print.to_string());
+                let text = negated.map_or_else(|| negate(&text), |(_, print)| print.to_string());
                 return RuleResult::Matched(end, Expr::StyledOperator { text, mathvariant });
             }
             _ => {}
@@ -773,15 +814,15 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         = modifier_ahead() "⠐" b:(e:comparison_cells() &['⠣' | '⠩'] { e } / v:line(c.inside().closes(MODIFIED)) back(c)? { Expr::row(v) }) first:$(['⠣' | '⠩']) a:unclosed_layers(c, first)
           b2:(x:$(['⠣' | '⠩']) ({? check(x != first) }) y:unclosed_layers(c, x) { y })? ("⠻" / missing(c)) {
             match (first, b2) {
-                ("⠣", None) => Expr::Over(bx(b), bx(a)),
-                (_, None) => Expr::Under(bx(big(b)), bx(a)),
-                ("⠣", Some(u)) => Expr::UnderOver(bx(big(b)), bx(u), bx(a)),
-                (_, Some(o)) => Expr::UnderOver(bx(big(b)), bx(a), bx(o)),
+                ("⠣", None) => over(b, a),
+                (_, None) => under(big(b), a),
+                ("⠣", Some(u)) => under_over(big(b), u, a),
+                (_, Some(o)) => under_over(big(b), a, o),
             } }
     /// One or two modifiers on the same side, like `layers`
     rule unclosed_layers(c: Ctx, sign: &str) -> Expr
         = a:unclosed_layer(c) b:(s:$(['⠣' | '⠩']*<2>) ({? check(s == sign.repeat(2)) }) m:unclosed_layer(c) { m })? {
-            match b { Some(b) if sign == "⠣" => Expr::Over(bx(a), bx(b)), Some(b) => Expr::Under(bx(a), bx(b)), None => a } }
+            match b { Some(b) if sign == "⠣" => over(a, b), Some(b) => under(a, b), None => a } }
     /// One modifier, or `Missing` if it isn't there yet
     rule unclosed_layer(c: Ctx) -> Expr = e:mark() (&['⠻' | '⠣' | '⠩'] / ![_]) { e } / e:contents(c.inside().closes(MODIFIED)) { e }
     /// A fraction with the denominator or the closing indicator missing
@@ -1099,10 +1140,10 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule modified_sign(c: Ctx) -> Expr = "⠐" b:comparison_cells() m:modifiers(c) { m(b) }
     /// What is over and under an expression, up to the ⠻. Gives a function that puts it on the expression.
     rule modifiers(c: Ctx) -> Box<dyn FnOnce(Expr) -> Expr>
-        = "⠩" u:layers(c, "⠩") "⠣" o:layers(c, "⠣") "⠻" { Box::new(move |b| Expr::UnderOver(bx(big(b)), bx(u), bx(o))) }
-        / "⠣" o:layers(c, "⠣") "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| Expr::UnderOver(bx(big(b)), bx(u), bx(o))) }
-        / "⠣" o:layers(c, "⠣") "⠻" { Box::new(move |b| Expr::Over(bx(b), bx(o))) }
-        / "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| Expr::Under(bx(big(b)), bx(u))) }
+        = "⠩" u:layers(c, "⠩") "⠣" o:layers(c, "⠣") "⠻" { Box::new(move |b| under_over(big(b), u, o)) }
+        / "⠣" o:layers(c, "⠣") "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| under_over(big(b), u, o)) }
+        / "⠣" o:layers(c, "⠣") "⠻" { Box::new(move |b| over(b, o)) }
+        / "⠩" u:layers(c, "⠩") "⠻" { Box::new(move |b| under(big(b), u)) }
     /// The modifiers on one side. Each one after the first is on the one before it, after the sign repeated once more:
     /// ⠩ for the first order, ⠩⠩ for the second, ⠩⠩⠩ for the third (Rules 15.3 and 15.4).
     rule layers(c: Ctx, sign: &'static str) -> Expr = a:modifier(c) b:more_layers(c, (sign, 2))? { on_layer(sign, a, b) }
@@ -1111,9 +1152,9 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         = s:$(['⠣' | '⠩']+) ({? check(s == layer.0.repeat(layer.1)) }) a:modifier(c) b:more_layers(c, (layer.0, layer.1 + 1))? { on_layer(layer.0, a, b) }
     /// One modifier: a sign that is usual there, or any expression
     rule modifier(c: Ctx) -> Expr = e:mark() &['⠻' | '⠣' | '⠩'] { e } / v:line(c.inside().closes(MODIFIED)) back(c)? { Expr::row(v) }
-    /// Signs with a different meaning as a modifier, such as ⠱ for a bar
+    /// Signs with a different meaning as a modifier, such as ⠱ for a bar. Two or three bars in a row are one modifier (Rule 15.5).
     rule mark() -> Expr
-        = "⠱" { op("¯") } / "⠈⠱" { op("~") } / "⠡⠡⠡" { op("⃛") } / "⠡⠡" { op("¨") } / "⠡" { op("˙") } / "⠸⠣" { op("^") } / "⠸⠩" { op("ˇ") } / "⠸⠦" { op("?") } / "⠨⠡" { op("∘") }
+        = "⠱⠱⠱" { op("¯¯¯") } / "⠱⠱" { op("¯¯") } / "⠱" { op("¯") } / "⠈⠱" { op("~") } / "⠡⠡⠡" { op("⃛") } / "⠡⠡" { op("¨") } / "⠡" { op("˙") } / "⠸⠣" { op("^") } / "⠸⠩" { op("ˇ") } / "⠸⠦" { op("?") } / "⠨⠡" { op("∘") }
         / "⠨⠷" { op("⏞") } / "⠨⠾" { op("⏟") } / "⠈⠷" { op("⎴") } / "⠈⠾" { op("⎵") } / comparison_cells()
 
     // ---------- Rules 12 and 62 to 68: fractions. The order is the number of ⠠, the same on all three signs.
@@ -1415,7 +1456,7 @@ mod tests {
     fn negated_comparison_signs() {
         assert_nemeth("⠭⠀⠌⠐⠅⠀⠽", &["<mo>&#x226E;</mo>"]);
         assert_nemeth("⠭⠀⠌⠈⠱⠈⠱⠱⠀⠽", &["<mo>&#x224A;&#x338;</mo>"]);
-        assert_nemeth("⠭⠀⠌⠫⠕⠀⠽", &["<mo>&#x2192;&#x338;</mo>"]);
+        assert_nemeth("⠭⠀⠌⠫⠕⠀⠽", &["<mo>&#x219B;</mo>"]);     // the contracted arrow: ↛ is in Unicode
     }
 
     /// A colon with a blank on each side is a ratio, like ⠐⠂. With no blank before it, it is a colon.

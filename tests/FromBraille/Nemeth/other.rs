@@ -310,8 +310,8 @@ fn modifiers_of_higher_order() -> Result<()> {
     // input only: Nemeth 2022 Example 15-35. Each modifier is under the one before it: ⠩, then ⠩⠩, then ⠩⠩⠩.
     let expr = "<math><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><munder><mo>¯</mo><munder><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow><mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></munder></munder></munder></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠩⠩⠁⠀⠨⠅⠀⠼⠒⠩⠩⠩⠃⠀⠨⠅⠀⠼⠆⠻")?;
-    // input only: Example 15-41. Two bars under and one over.
-    let expr = "<math><munderover><mi>x</mi><mrow><mo>¯</mo><mo>¯</mo></mrow><mo>¯</mo></munderover></math>";
+    // input only: Example 15-41. Two bars under and one over. The two bars are stacked, so each is under the one before it.
+    let expr = r#"<math><munder accentunder="true"><munder accentunder="true"><mover accent="true"><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></munder><mo>¯</mo></munder></math>"#;
     test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠣⠱⠻")?;
     // input only: Example 15-72. The inverted caret under x.
     let expr = "<math><munder><mi>x</mi><mo>ˇ</mo></munder></math>";
@@ -327,5 +327,81 @@ fn upper_limit_and_integral() -> Result<()> {
     // input only: Example 23-18. ⠣⠮ is the upper integral (Rule 23.12).
     let expr = "<math><msubsup><mo>⨛</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mi>d</mi><mi>x</mi><mo>=</mo><mn>0</mn></math>";
     test_from_braille("Nemeth", expr, "⠣⠮⠰⠁⠘⠃⠐⠋⠷⠭⠾⠙⠭⠀⠨⠅⠀⠼⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn literary_punctuation_in_set_notation() -> Result<()> {
+    // input only: Nemeth 2022 Example 3-86. A literary comma after each word in set notation. The forward rules write a
+    // mathematical comma.
+    let expr = "<math><mo>{</mo><mi>Minnesota</mi><mo>,</mo><mtext>&#xA0;</mtext><mi>Wisconsin</mi><mo>,</mo><mtext>&#xA0;</mtext><mi>Iowa</mi><mo>}</mo></math>";
+    test_from_braille("Nemeth", expr, "⠨⠷⠠⠍⠊⠝⠝⠑⠎⠕⠞⠁⠂⠀⠠⠺⠊⠎⠉⠕⠝⠎⠊⠝⠂⠀⠠⠊⠕⠺⠁⠨⠾")?;
+    // input only: Example 8-30. A literary period and comma after each abbreviation; the period before } has no comma.
+    let expr = "<math><mo>{</mo><mi>Wed</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Thurs</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Fri</mi><mo>.</mo><mo>}</mo></math>";
+    test_from_braille("Nemeth", expr, "⠨⠷⠠⠺⠑⠙⠲⠂⠀⠠⠞⠓⠥⠗⠎⠲⠂⠀⠠⠋⠗⠊⠲⠨⠾")?;
+    // input only: Example 10-34. The same with other abbreviations.
+    let expr = "<math><mo>{</mo><mi>Ariz</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Ark</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Conn</mi><mo>.</mo><mo>}</mo></math>";
+    test_from_braille("Nemeth", expr, "⠨⠷⠠⠁⠗⠊⠵⠲⠂⠀⠠⠁⠗⠅⠲⠂⠀⠠⠉⠕⠝⠝⠲⠨⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn quoted_comparison_signs() -> Result<()> {
+    // input only: Nemeth 2022 Example 8-19. The punctuation indicator is between a comparison sign and the closing quotation
+    // mark (8.2.12). The braille is the part of the sentence inside the Nemeth switch. "or" is a word of the sentence, after
+    // the single-word switch indicator ⠠⠄, which the forward rules don't write. A math comma has a blank after it in braille,
+    // so there is no space in the MathML.
+    let expr = "<math><mo>“</mo><mo>&lt;</mo><mo>”</mo><mo>,</mo><mo>“</mo><mo>=</mo><mo>”</mo><mo>,</mo><mtext>or</mtext><mtext>&#xA0;</mtext><mo>“</mo><mo>&gt;</mo><mo>”</mo></math>";
+    test_from_braille("Nemeth", expr, "⠦⠐⠅⠸⠴⠠⠀⠦⠨⠅⠸⠴⠠⠀⠠⠄⠕⠗⠀⠦⠨⠂⠸⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn abbreviation_with_period_and_comma() -> Result<()> {
+    // input only: Nemeth 2022 Example 10-31. Mixed numbers, each followed by an abbreviation with a literary period and
+    // (except the last) a literary comma. The forward rules write a mathematical comma.
+    let expr = "<math><mn>3</mn><mfrac><mn>1</mn><mn>2</mn></mfrac><mtext>&#xA0;</mtext><mi>gal</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mn>2</mn><mfrac><mn>1</mn><mn>4</mn></mfrac><mtext>&#xA0;</mtext><mi>qt</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mn>1</mn><mfrac><mn>1</mn><mn>8</mn></mfrac><mtext>&#xA0;</mtext><mi>pt</mi><mo>.</mo></math>";
+    test_from_braille("Nemeth", expr, "⠼⠒⠸⠹⠂⠌⠆⠸⠼⠀⠛⠁⠇⠲⠂⠀⠼⠆⠸⠹⠂⠌⠲⠸⠼⠀⠟⠞⠲⠂⠀⠼⠂⠸⠹⠂⠌⠦⠸⠼⠀⠏⠞⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn space_after_abbreviated_function_names() -> Result<()> {
+    // Nemeth 2022 Example 14-82. The space after each sin keeps the superscript level of the sin (14.8.4), so
+    // x and y are on the level of the sin and not of its exponent.
+    let expr = "<math><msup><mi>e</mi><mrow><msup><mi>sin</mi><mn>2</mn></msup><mtext>&#xA0;</mtext><mi>x</mi><mo>+</mo><msup><mi>sin</mi><mn>2</mn></msup><mtext>&#xA0;</mtext><mi>y</mi></mrow></msup></math>";
+    test_from_braille("Nemeth", expr, "⠑⠘⠎⠊⠝⠘⠘⠆⠀⠭⠬⠎⠊⠝⠘⠘⠆⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn parallel_bars_as_modifiers() -> Result<()> {
+    // Nemeth 2022 Example 15-38. A bar under x+y which has a=3 under it, and a bar over it which has b=2 over it.
+    let expr = "<math><munderover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><munder><mo>¯</mo><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></munder><mover><mo>¯</mo><mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></mover></munderover></math>";
+    test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠩⠩⠁⠀⠨⠅⠀⠼⠒⠣⠱⠣⠣⠃⠀⠨⠅⠀⠼⠆⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn stacked_bars_as_one_modifier() -> Result<()> {
+    // input only: Nemeth 2022 Example 15-40. A double bar under x and a double bar over it. The bars are stacked, so each one
+    // is another accent on the one before it (nesting munder and mover); an mrow of bars would put them side by side. A double
+    // bar is one modifier (15.5), so the braille is ⠩⠱⠱, not the ⠩⠱⠩⠩⠱ of a bar with a bar under it.
+    let expr = r#"<math><munder accentunder="true"><munder accentunder="true"><mover accent="true"><mover accent="true"><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></mover><mo>¯</mo></munder><mo>¯</mo></munder></math>"#;
+    test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠣⠱⠱⠻")?;
+    // input only: Example 15-42. A triple bar under x.
+    let expr = r#"<math><munder accentunder="true"><munder accentunder="true"><munder accentunder="true"><mi>x</mi><mo>¯</mo></munder><mo>¯</mo></munder><mo>¯</mo></munder></math>"#;
+    test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠱⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn limit_symbols() -> Result<()> {
+    // Nemeth 2022 Example 18-4. The bar over "lim" is part of its symbol, not a modifier (Rule 18.3).
+    let expr = "<math><munder><mover><mi>lim</mi><mo>¯</mo></mover><mrow><mi>n</mi><mo>→</mo><mo>∞</mo></mrow></munder><mtext>&#xA0;</mtext><msub><mi>f</mi><mi>n</mi></msub><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠐⠣⠇⠊⠍⠩⠝⠀⠫⠕⠀⠠⠿⠻⠀⠋⠰⠝⠐⠷⠭⠾")?;
+    // Nemeth 2022 Example 18-5. The bar under "lim" is part of its symbol, not a modifier (Rule 18.3).
+    let expr = "<math><munder><munder><mi>lim</mi><mo>¯</mo></munder><mrow><mi>n</mi><mo>→</mo><mo>∞</mo></mrow></munder><mtext>&#xA0;</mtext><msub><mi>f</mi><mi>n</mi></msub><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠐⠩⠇⠊⠍⠩⠝⠀⠫⠕⠀⠠⠿⠻⠀⠋⠰⠝⠐⠷⠭⠾")?;
     return Ok(());
 }

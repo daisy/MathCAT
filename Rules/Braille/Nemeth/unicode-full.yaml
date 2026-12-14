@@ -665,6 +665,8 @@
  - "ʹ": [t: "⠄"]                # 0x2b9
  - "ʺ": [t: "⠄⠄"]               # 0x2ba
  - "˙": [t: "⠡"]                # 0x2d9
+ - "¨": [t: "⠡⠡"]               # 0xa8 (two dots: Nemeth 2022 15-79)
+ - "⃛": [t: "⠡⠡⠡"]              # 0x20db (three dots: Nemeth 2022 15-80)
  - "˜": [t: "⠈⠱"]               # 0x2dc
  - "‐": [t: "⠤"]                # 0x2010
  - "‑": [t: "⠤"]                # 0x2011
@@ -678,8 +680,8 @@
  - "‥": [t: "⠄⠄"]               # 0x2025
  - "′": [t: "⠄"]                # 0x2032
  - "″": [t: "⠄⠄"]               # 0x2033
- - "‴": [t: "⠄⠄."]              # 0x2034 (Triple prime)
- - "⁗": [t: "⠄⠄.."]             # 0x2057 (Quadruple prime)
+ - "‴": [t: "⠄⠄⠄"]              # 0x2034 (Triple prime)
+ - "⁗": [t: "⠄⠄⠄⠄"]             # 0x2057 (Quadruple prime)
  - "‼": [t: "⠖⠖"]               # 0x203c
  - "‾": [t: "⠱"]                # 0x203e
  - "⁇": [t: "⠹⠹"]               # 0x2047
@@ -695,7 +697,7 @@
  - "∋": [t: "⠈⠢"]               # 0x220b
  - "∌": [t: "⠌⠈⠢"]              # 0x220c
  - "∍": [t: "⠈⠢"]               # 0x220d
- - "∎": [t: "⠸⠳"]               # 0x220e
+ - "∎": [t: "⠀⠈⠫⠟⠑⠙"]           # 0x220e (end of proof icon, preceded by a space: Nemeth 2022 23.8)
  - "−": [t: "⠤"]                # 0x2212
  - "∓": [t: "⠤⠬"]               # 0x2213
  - "∕": [t: "⠸⠌"]               # 0x2215
@@ -776,11 +778,13 @@
  - "≺": [t: "⠨⠐⠅"]              # 0x227a
  - "≻": [t: "⠨⠨⠂"]              # 0x227b
  - "≼": [t: "⠨⠐⠅⠱"]             # 0x227c
- - "≽": [t: "⠨⠨⠐⠱"]             # 0x227d
+ - "≽": [t: "⠨⠨⠂⠱"]             # 0x227d
  - "≾": [t: "⠨⠐⠅⠈⠱"]            # 0x227e
  - "≿": [t: "⠨⠨⠂⠈⠱"]            # 0x227f
  - "⊀": [t: "⠌⠨⠐⠅"]             # 0x2280
  - "⊁": [t: "⠌⠨⠨⠂"]             # 0x2281
+ - "⋠": [t: "⠌⠨⠐⠅⠱"]            # 0x22e0 (does not precede or equal)
+ - "⋡": [t: "⠌⠨⠨⠂⠱"]            # 0x22e1 (does not succeed or equal)
  - "⊂": [t: "⠸⠐⠅"]              # 0x2282
  - "⊃": [t: "⠸⠨⠂"]              # 0x2283
  - "⊄": [t: "⠌⠸⠐⠅"]             # 0x2284
@@ -873,7 +877,7 @@
  - "Â": [t: "⠠⠈⠁"]              # 0xc2
  - "Ã": [t: "⠠⠈⠁"]              # 0xc3
  - "Ä": [t: "⠠⠈⠁"]              # 0xc4
- - "Å": [t: "⠠⠈⠁"]              # 0xc5
+ - "Å": [t: "⠈⠠⠁"]              # 0xc5 (Angstrom, Nemeth 2022 23-1)
  - "Ç": [t: "⠠⠈⠉"]              # 0xc7
  - "È": [t: "⠠⠈⠑"]              # 0xc8
  - "É": [t: "⠠⠈⠑"]              # 0xc9
@@ -1048,6 +1052,7 @@
  - "€": [t: "⠈⠑"]               # 0x20AC (Euro sign)
  - "﻿": [t: "W"]                # 0xfeff
  - "☆": [t: "⠫⠎"]               # 0x2606
+ - "✩": [t: "⠫⠎"]               # 0x2729 (Stress outlined white star: Nemeth 2022 20-30)
  - "✕": [t: "⠈⠡"]               # 0x2715
  - "¼": [t: "⠹⠂⠌⠲⠼"]            # 0xbc
  - "½": [t: "⠹⠂⠌⠆⠼"]            # 0xbd
@@ -1083,8 +1088,12 @@
  - "’": [t: "P⠠⠴"]               # 0x2019 (Right single quotation mark)
  - "“": [t: "P⠦"]                # 0x201C (Left double quotation mark)
  - "”": [t: "P⠴"]                # 0x201D (Right double quotation mark)
- - "‰": [t: "`00"]
+ - "‰": [t: "⠈⠴⠴"]              # 0x2030 (Per mille, Nemeth 2022 23-33)
  - "ℏ": [t: "⠈⠓"]               # 0x210F (Planck constant over two pi)
+ - "℞": [t: "⠈⠠⠗"]              # 0x211E (Prescription take: Nemeth 2022 23-4)
+ - "ƛ": [t: "⠈⠨⠇"]              # 0x19B (Crossed lambda: Nemeth 2022 23-5)
+ - "‸": [t: "⠸⠣"]               # 0x2038 (Caret: Nemeth 2022 23-3)
+ - "〰": [t: "⠈⠠⠱"]              # 0x3030 (Wavy dash, extended tilde: Nemeth 2022 21-17)
  - "ℓ": [t: "TE⠇"]               # 0x2113 (Script small l (differs from 1d4c1: 4-56-123))
  - "℘": [tc: "TCL⠏"]             # 0x2118 (Script Capital P) 
 #  - "ℝ": [t: ""]                 # 0x211D (Double-struck capital R (no nemeth double struck))
@@ -1123,7 +1132,6 @@
  - "⊟": [t: "⠫⠲⠸⠫⠤⠻"]           # 0x229F (Squared minus)
  - "⊠": [t: "⠫⠲⠸⠫⠈⠡⠻"]          # 0x22A0 (Squared times)
  - "⊡": [t: "⠫⠲⠸⠫⠡⠻"]           # 0x22A1 (Squared dot operator)
- - "⊢": [t: "⠫⠳⠒"]            # 0x22A2 (Right tack)
  - "⊣": [t: "⠫⠒⠳"]            # 0x22A3 (Left tack)
  - "⊤": [t: "⠫⠩⠳⠒"]           # 0x22A4 (Down tack)
 #  - "⊥": [t: "⠀⠫⠏⠀ or ⠀⠫⠣⠳⠒⠀"]   # 0x22A5 (Up tack (See also 27C2))
@@ -1155,12 +1163,15 @@
  - "⌉": [t: "⠈⠘⠾"]              # 0x2309 (Right ceiling)
  - "⌊": [t: "⠈⠰⠷"]              # 0x230A (Left floor)
  - "⌋": [t: "⠈⠰⠾"]              # 0x230B (Right floor)
+ - "⌽": [t: "⠳⠈⠫⠉⠻"]            # 0x233D (Circle with vertical bar through it: Nemeth 2022 17-33)
+ - "⌒": [t: "⠫⠁"]             # 0x2312 (Arc)
  - "⌢": [t: "⠫⠁"]             # 0x2322 (Frown)
  - "⌣": [t: "⠫⠄"]             # 0x2323 (Smile)
  - "■": [t: "⠫⠸⠲"]              # 0x25A0 (Filled square)
  - "▫": [t: "⠫⠲"]               # 0x25AB (Small white Square)
  - "□": [t: "⠫⠲"]               # 0x25A1 (Square)
  - "◻": [t: "⠫⠲"]               # 0x25FB (Square)
+ - "◼": [t: "⠫⠸⠲"]              # 0x25FC (Filled square)
  - "▬": [t: "⠫⠸⠗"]              # 0x25AC (Filled rectangle)
  - "▭": [t: "⠫⠗"]               # 0x25AD (Rectangle)
  - "▲": [t: "⠫⠸⠞"]              # 0x25B2 (Black up-pointing triangle)
@@ -1227,6 +1238,10 @@
  - "⥂": [t: "⠫⠒⠒⠕⠫⠪⠒"]          # 0x2942 (Rightwards arrow above short leftwards arrow)
  - "⥄": [t: "⠫⠒⠕⠫⠪⠒⠒"]          # 0x2944 (Short rightwards arrow above leftwards arrow)
  - "⥃": [t: "⠫⠪⠒⠒⠫⠒⠕"]          # 0x2943 (Leftwards arrow above short rightwards arrow)
+ - "⥊": [t: "⠫⠈⠪⠒⠒⠠⠕"]          # 0x294A (Left barb up right barb down harpoon: Nemeth 2022 22-46)
+ - "⥋": [t: "⠫⠠⠪⠒⠒⠈⠕"]          # 0x294B (Left barb down right barb up harpoon: Nemeth 2022 22-47)
+ - "⥎": [t: "⠫⠈⠪⠒⠒⠈⠕"]          # 0x294E (Left barb up right barb up harpoon: Nemeth 2022 22-44)
+ - "⥐": [t: "⠫⠠⠪⠒⠒⠠⠕"]          # 0x2950 (Left barb down right barb down harpoon: Nemeth 2022 22-45)
  - "🣖": [t: "⠌⠫⠒⠒⠕"]            # 0x1f8d6 (long rightwards arrow with through X)
  - "🣗": [t: "⠌⠫⠒⠒⠕"]            # 0x1f8d7 (long rightwards arrow with double slash) chem code says it is same as 0x1f8d6
 

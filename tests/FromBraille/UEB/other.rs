@@ -400,3 +400,21 @@ fn sin_contracted_before_number() -> Result<()> {
     test_from_braille("UEB", expr, "⠎⠔⠼⠃⠨⠃")?;
     return Ok(());
 }
+
+#[test]
+fn quoted_single_letter_a() -> Result<()> {
+    // input only: RUEB 5.7.1, the letters "a" to "g". After the one-cell quotation mark ⠦, ⠁ is the letter, not the word "a",
+    // and needs no grade 1 indicator. (⠛ does: see one_cell_quotation_marks.)
+    let expr = "<math><mo>“</mo><mi>a</mi><mo>”</mo></math>";
+    test_from_braille("UEB", expr, "⠦⠁⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn function_name_directly_before_number() -> Result<()> {
+    // input only: GTM 9.3.1, Sin30. A function name directly followed by a number has no space. ⠔ in ⠎⠔ is "in" of Sin, not a
+    // superscript without its grade 1 indicator.
+    let expr = "<math><mi>Sin</mi><mn>30</mn></math>";
+    test_from_braille("UEB", expr, "⠠⠎⠔⠼⠉⠚")?;
+    return Ok(());
+}

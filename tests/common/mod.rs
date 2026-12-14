@@ -393,6 +393,7 @@ pub const FROM_BRAILLE_IGNORE_ATTRS: &[&str] = &[
     "stretchy",
     "accent",
     "accentover",
+    "accentunder",
     "columnspacing",
     "rowspacing",
     "rowlines",
