@@ -22,6 +22,7 @@ but add common mistakes of AI agents here instead.
 - don't demote from `T:` to `t:` unless instructed to.
 - In `definitions.yaml`, a value is marked the same way with a YAML tag: `"key": !t "value"` (unverified) or `!T` (verified).
 - tool for comparing rules across languages: `uv run --project PythonScripts audit-translations <language-code>`
+- To seed a new speech language (first AI-generated version with tests for review), follow the skill in `.agents/skills/seed-language/SKILL.md`.
 
 ## Python Tooling (`uv`)
 - `uv` is the Python dependency and project manager for repo tooling. Use `uv run <command-name>`
