@@ -28,7 +28,7 @@
       then: [T: "deriverte av"]
     - else_if: "*[3][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
       then: [x: "ToOrdinal(*[3])", T: "deriverte av"]
-      else: [T: "deriverte av grad", x: "*[3]", T: "av"]
+      else: [T: "deriverte av orden", x: "*[3]", pause: "short", T: "av"]
   - x: "*[1]"
   - T: "med hensyn på"
   - x: "*[2]"
@@ -46,13 +46,13 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
       - T: "den"
       - test:
           if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
           then: [x: "ToOrdinal(*[1]/*[1]/*[2])", T: "deriverte av"]
-          else: [T: "deriverte av grad", x: "*[1]/*[1]/*[2]", T: "av"]
+          else: [T: "deriverte av orden", x: "*[1]/*[1]/*[2]", pause: "short", T: "av"]
       - x: "*[1]/*[last()]"
       - pause: short
       - T: "med hensyn på"
@@ -85,9 +85,9 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
-      - T: "den første deriverte av"
+      - T: "den deriverte av"
       - x: "*[1]/*[last()]"
       - pause: short
       - T: "med hensyn på"
@@ -114,13 +114,13 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
       - T: "den"
       - test:
           if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
           then: [x: "ToOrdinal(*[1]/*[1]/*[2])", T: "deriverte av"]
-          else: [T: "deriverte av grad", x: "*[1]/*[1]/*[2]", T: "av"]
+          else: [T: "deriverte av orden", x: "*[1]/*[1]/*[2]", pause: "short", T: "av"]
       - x: "*[3]"
       - pause: short
       - T: "med hensyn på"
@@ -155,9 +155,9 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
-      - T: "den første deriverte av"
+      - T: "den deriverte av"
       - x: "*[3]"
       - pause: short
       - T: "med hensyn på"
