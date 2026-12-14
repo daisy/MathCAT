@@ -763,4 +763,116 @@ fn dropped_msubsup_bug_358() -> Result<()> {
 
 }
 
+// Normalized right arrows keep chemical wording and respect verbosity.
+#[test]
+fn mathjax_chemical_right_arrow_intent() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        for cp in ["E429", "E42D"] {
+            let expr = format!("<math><mrow intent='chemical-arrow-operator($op)'><mo arg='op'>&#x{cp};</mo></mrow></math>");
+            test("pl", style, &expr, "reaguje tworząc")?;
+            test_prefs("pl", style, vec![("Verbosity", "Terse")], &expr, "tworzy")?;
+        }
+        test("pl", style, "<math><mo>&#xE429;</mo></math>", "długa strzałka w prawo")?;
+        test("pl", style, "<math><mo>&#xE42D;</mo></math>", "strzałka w prawo")?;
+    }
+    return Ok(());
+}
 
+// An explicit chemistry concept must not override literal operator speech.
+#[test]
+fn mathjax_chemical_right_arrow_respects_explicit_literal() -> Result<()> {
+    let local = r#"<math><mrow intent="chemical-arrow-operator:literal($op)"><mo arg="op">&#xE429;</mo></mrow></math>"#;
+    let ancestor = r#"<math><mrow intent=":literal"><mrow intent="chemical-arrow-operator($op)"><mo arg="op">&#xE42D;</mo></mrow></mrow></math>"#;
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("pl", style, local, "długa strzałka w prawo")?;
+        test("pl", style, ancestor, "strzałka w prawo")?;
+    }
+    return Ok(());
+}
+
+// A chemical arrow can also be the token itself, with no child element.
+#[test]
+fn literal_chemical_right_arrow_leaf() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("pl", style, "<math><mo intent='chemical-arrow-operator:literal'>→</mo></math>", "strzałka w prawo")?;
+        test("pl", style, "<math><mo intent='chemical-arrow-operator:literal'>⟶</mo></math>", "długa strzałka w prawo")?;
+    }
+    return Ok(());
+}
+
+// Literal intent on the referenced arrow itself keeps its symbol name.
+#[test]
+fn mathjax_chemical_right_arrow_respects_literal_argument() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        for (cp, name) in [("E429", "długa strzałka w prawo"), ("E42D", "strzałka w prawo"),
+                           ("27F6", "długa strzałka w prawo"), ("2192", "strzałka w prawo")] {
+            let expr = format!("<math><mrow intent='chemical-arrow-operator($op)'><mo arg='op' intent=':literal'>&#x{cp};</mo></mrow></math>");
+            test("pl", style, &expr, name)?;
+        }
+    }
+    return Ok(());
+}
+
+// MathJax v4 export used by src/chemistry.rs::mhchem_ce_mathjax_pua_long_arrow.
+// The same export must activate chemistry from data-latex alone, except under :literal.
+#[test]
+fn mathjax_ce_automatic_right_arrow_and_literal_override() -> Result<()> {
+    let expr = r#"
+        <math xmlns="http://www.w3.org/1998/Math/MathML" data-latex="\ce{CO2 + C -&gt; 2 CO}" display="block">
+        <mrow data-mjx-texclass="ORD" data-latex="{\mathrm{CO}{\vphantom{A}}_{\smash[t]{2}} {}+{} \mathrm{C} {}\mathrel{\mhchemlongrightarrow}{} 2\,\mathrm{CO}}">
+            <mrow data-mjx-texclass="ORD" data-latex="\mathrm{CO}">
+            <mi data-mjx-auto-op="false" data-latex="CO">CO</mi>
+            </mrow>
+            <msub data-latex="{\vphantom{A}}_{\smash[t]{2}}">
+            <mrow data-mjx-texclass="ORD" data-latex="{\vphantom{A}}">
+                <mrow data-mjx-texclass="ORD" data-latex="\vphantom{A}">
+                <mpadded width="0">
+                    <mphantom>
+                    <mi data-latex="A">A</mi>
+                    </mphantom>
+                </mpadded>
+                </mrow>
+            </mrow>
+            <mrow data-mjx-texclass="ORD" data-latex="{\smash[t]{2}}">
+                <mrow data-mjx-texclass="ORD" data-latex="\smash[t]{2}">
+                <mpadded height="0">
+                    <mn data-latex="2">2</mn>
+                </mpadded>
+                </mrow>
+            </mrow>
+            </msub>
+            <mrow data-mjx-texclass="ORD" data-latex="{}"></mrow>
+            <mo data-latex="+">+</mo>
+            <mrow data-mjx-texclass="ORD" data-latex="{}"></mrow>
+            <mrow data-mjx-texclass="ORD" data-latex="\mathrm{C}">
+            <mi mathvariant="normal" data-latex="C">C</mi>
+            </mrow>
+            <mrow data-mjx-texclass="ORD" data-latex="{}"></mrow>
+            <mrow data-mjx-texclass="REL" data-latex="\mathrel{\mhchemlongrightarrow}">
+            <mo data-mjx-variant="-mhchem" data-mjx-texclass="REL" stretchy="true" data-latex="\mhchemlongrightarrow">&#xE429;</mo>
+            </mrow>
+            <mrow data-mjx-texclass="ORD" data-latex="{}"></mrow>
+            <mn data-latex="2">2</mn>
+            <mspace width="0.167em" data-latex="\,"></mspace>
+            <mrow data-mjx-texclass="ORD" data-latex="\mathrm{CO}">
+            <mi data-mjx-auto-op="false" data-latex="CO">CO</mi>
+            </mrow>
+        </mrow>
+        </math>"#;
+    let literal = expr.replacen("<math ", "<math intent=':literal' ", 1);
+    set_rules_dir(abs_rules_dir_path())?;
+    set_preference("Language", "pl")?;
+    set_preference("Verbosity", "Medium")?;
+    set_preference("TTS", "None")?;
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        set_preference("SpeechStyle", style)?;
+        set_mathml(expr)?;
+        let chemical = get_spoken_text()?;
+        assert!(chemical.contains("reaguje tworząc"), "{style}: {chemical}");
+        set_mathml(&literal)?;
+        let literal_speech = get_spoken_text()?;
+        assert!(!literal_speech.contains("reaguje tworząc") && literal_speech.contains("długa strzałka w prawo"),
+            "{style}: {literal_speech}");
+    }
+    return Ok(());
+}

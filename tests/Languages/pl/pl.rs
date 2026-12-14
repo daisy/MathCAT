@@ -853,6 +853,95 @@ fn clearspeak_vector_calculus_intents_are_polish() -> Result<()> {
     Ok(())
 }
 
+// Do not announce a column count when intent has renamed a cell.
+#[test]
+fn explicit_array_with_renamed_cell_preserves_base_speech() -> Result<()> {
+    let expr = r#"<math><mtable intent=":array"><mtr><mtd intent="_($x)"><mi arg="x">x</mi></mtd></mtr></mtable></math>"#;
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("pl", style, expr, "tablica z; wiersz 1; x")?;
+    }
+    return Ok(());
+}
+
+// Both axes use the same Polish plural classes, including the teen exceptions.
+#[test]
+fn explicit_array_dimension_inflections() -> Result<()> {
+    for (n, row_word, column_word) in [
+        (1, "wiersz", "kolumna"), (2, "wiersze", "kolumny"), (5, "wierszy", "kolumn"),
+        (12, "wierszy", "kolumn"), (13, "wierszy", "kolumn"), (14, "wierszy", "kolumn"),
+        (21, "wierszy", "kolumn"), (22, "wiersze", "kolumny"), (25, "wierszy", "kolumn"),
+    ] {
+        let cell = "<mtd><mi>x</mi></mtd>";
+        let rows = format!("<mtr>{cell}</mtr>").repeat(n);
+        let row_speech = (1..=n).map(|i| format!("wiersz {i}; kolumna 1; x")).collect::<Vec<_>>().join("; ");
+        test("pl", "SimpleSpeak", &format!("<math><mtable intent=':array'>{rows}</mtable></math>"),
+            &format!("tablica: {n} {row_word} i 1 kolumna; {row_speech}"))?;
+
+        let cells = cell.repeat(n);
+        let column_speech = (1..=n).map(|i| format!("kolumna {i}; x")).collect::<Vec<_>>().join(", ");
+        test("pl", "ClearSpeak", &format!("<math><mtable intent=':array'><mtr>{cells}</mtr></mtable></math>"),
+            &format!("tablica: 1 wiersz i {n} {column_word}; wiersz 1; {column_speech}"))?;
+    }
+    return Ok(());
+}
+
+// A label is spoken but is not a data column; a comma inside a cell is not a row separator.
+#[test]
+fn explicit_array_label_and_cell_comma() -> Result<()> {
+    let expr = r#"<math><mtable intent=":array">
+        <mlabeledtr><mtd><mn>7</mn></mtd><mtd><mi>a</mi><mo>,</mo><mi>b</mi></mtd></mlabeledtr>
+        <mtr><mtd><mi>c</mi></mtd></mtr>
+    </mtable></math>"#;
+    return test("pl", "SimpleSpeak", expr,
+        "tablica: 2 wiersze i 1 kolumna; wiersz 1 z etykietą 7; kolumna 1; a przecinek, b; wiersz 2; kolumna 1; c");
+}
+
+// The widest row sets the header even when it is not the first row.
+#[test]
+fn explicit_array_ragged_rows() -> Result<()> {
+    let expr = r#"<math><mtable intent=":array">
+        <mtr><mtd><mi>a</mi></mtd></mtr>
+        <mtr><mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd></mtr>
+    </mtable></math>"#;
+    let expected = "tablica: 2 wiersze i 2 kolumny; wiersz 1; kolumna 1; a; wiersz 2; kolumna 1; b, kolumna 2; c";
+    test("pl", "SimpleSpeak", expr, expected)?;
+    return test("pl", "ClearSpeak", expr, expected);
+}
+
+// Intent-generated row labels also do not count as data columns.
+#[test]
+fn explicit_array_equation_label_in_widest_row() -> Result<()> {
+    let expr = r#"<math><mtable intent=":array">
+        <mtr><mtd><mi>a</mi></mtd></mtr>
+        <mtr><mtd intent=":equation-label"><mn>7</mn></mtd><mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd></mtr>
+    </mtable></math>"#;
+    let expected = "tablica: 2 wiersze i 2 kolumny; wiersz 1; kolumna 1; a; wiersz 2 z etykietą 7; kolumna 1; b, kolumna 2; c";
+    test("pl", "SimpleSpeak", expr, expected)?;
+    return test("pl", "ClearSpeak", expr, expected);
+}
+
+// A silent array keeps its row and cell speech without announcing a header.
+#[test]
+fn explicit_array_silent_preserves_row_speech() -> Result<()> {
+    let expr = r#"<math><mtable intent=":array:silent"><mtr><mtd><mi>x</mi></mtd></mtr></mtable></math>"#;
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("pl", style, expr, "; wiersz 1; kolumna 1; x")?;
+    }
+    return Ok(());
+}
+
+// A late label does not add a column to the widest row.
+#[test]
+fn explicit_array_ragged_labeled_row() -> Result<()> {
+    let expr = r#"<math><mtable intent=":array">
+        <mtr><mtd><mi>a</mi></mtd></mtr>
+        <mlabeledtr><mtd><mn>7</mn></mtd><mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd></mlabeledtr>
+    </mtable></math>"#;
+    let expected = "tablica: 2 wiersze i 2 kolumny; wiersz 1; kolumna 1; a; wiersz 2 z etykietą 7; kolumna 1; b, kolumna 2; c";
+    test("pl", "SimpleSpeak", expr, expected)?;
+    return test("pl", "ClearSpeak", expr, expected);
+}
+
 #[test]
 fn clearspeak_array_intent_is_polish() -> Result<()> {
     let expr = r#"
@@ -867,7 +956,7 @@ fn clearspeak_array_intent_is_polish() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "tablica z; wiersz 1; kolumna 1; a, kolumna 2; b; przecinek; wiersz 2; kolumna 1; c, kolumna 2; d",
+        "tablica: 2 wiersze i 2 kolumny; wiersz 1; kolumna 1; a, kolumna 2; b; wiersz 2; kolumna 1; c, kolumna 2; d",
     )?;
     Ok(())
 }
@@ -1339,4 +1428,158 @@ fn get_spoken_text_cs(mathml: &str, label: &str) -> String {
     set_preference("ClearSpeak_MultiLineLabel", label).unwrap();
     set_mathml(mathml).unwrap();
     get_spoken_text().unwrap().split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn integral_limits_keep_sign_and_structure() -> Result<()> {
+    // Only simple signed infinities take the fixed genitive; never discard a subtree.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math><msubsup intent="definite-integral($a,$b)"><mo>∫</mo><mi arg="a">∞</mi><mrow arg="b"><mo>−</mo><mi>∞</mi></mrow></msubsup></math>"#;
+        test("pl", style, expr, "całka od nieskończoności do minus nieskończoności")?;
+        let expr = r#"<math><msubsup intent="definite-integral($a,$b)"><mo>∫</mo><mrow arg="a"><mo>−</mo><mi>∞</mi></mrow><mi arg="b">∞</mi></msubsup></math>"#;
+        test("pl", style, expr, "całka od minus nieskończoności do nieskończoności")?;
+        let expr = r#"<math><msubsup intent="definite-integral($a,$b)"><mo>∫</mo><mrow arg="a"><mo>+</mo><mi>∞</mi></mrow><mn arg="b">0</mn></msubsup></math>"#;
+        test("pl", style, expr, "całka od plus nieskończoności do 0")?;
+        let expr = r#"<math><msubsup intent="definite-integral($a,$b)"><mo>∫</mo><mn arg="a">0</mn><mrow arg="b"><mo>+</mo><mi>∞</mi></mrow></msubsup></math>"#;
+        test("pl", style, expr, "całka od 0 do plus nieskończoności")?;
+        let expr = r#"<math><msubsup intent="definite-integral($a,$b)"><mo>∫</mo><mn arg="a">0</mn><mrow arg="b"><mo>-</mo><mi>∞</mi></mrow></msubsup></math>"#;
+        test("pl", style, expr, "całka od 0 do minus nieskończoności")?;
+        let expr = r#"<math><msubsup intent="definite-integral($a,$b)"><mo>∫</mo><mn arg="a">0</mn><mrow arg="b"><mi>∞</mi><mo>+</mo><mn>1</mn></mrow></msubsup></math>"#;
+        test("pl", style, expr, "całka od 0 do nieskończoność plus 1")?;
+        let expr = r#"<math><msubsup intent="definite-integral($a,$b)"><mo>∫</mo><mfrac arg="a"><mn>1</mn><mi>∞</mi></mfrac><mn arg="b">0</mn></msubsup></math>"#;
+        // SimpleSpeak pauses after the fraction; ClearSpeak does not.
+        if style == "SimpleSpeak" {
+            test("pl", style, expr, "całka od 1 przez nieskończoność, do 0")?;
+        } else {
+            test("pl", style, expr, "całka od 1 przez nieskończoność do 0")?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn integral_domain_case() -> Result<()> {
+    // Read the actual variable, including the capital marker.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math><msub intent="definite-integral($d)"><mo>∫</mo><mi arg="d">D</mi></msub></math>"#;
+        test("pl", style, expr, "całka po obszarze wielka d")?;
+        let expr = r#"<math><msub intent="definite-integral($d)"><mo>∫</mo><mi arg="d">d</mi></msub></math>"#;
+        test("pl", style, expr, "całka po obszarze d")?;
+        let expr = r#"<math><msub intent="definite-integral($d)"><mo>∫</mo><mi arg="d">E</mi></msub></math>"#;
+        test("pl", style, expr, "całka po obszarze wielka e")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn literal_derivative_operator() -> Result<()> {
+    // The literal property applies to the whole operator, including the outer row.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math intent=":literal"><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>&#x2062;</mo><mi>f</mi></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "początek, d przez, d x, koniec ułamka; f")?;
+        let expr = r#"<math intent=":literal"><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>&#x2062;</mo><mi>f</mi></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "początek, d indeks górny 2 koniec indeksu górnego, przez, d, x indeks górny 2 koniec indeksu górnego, koniec ułamka; f")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn literal_on_operator_fraction() -> Result<()> {
+    // The operator must not consume a fraction marked literal inside a nonliteral row.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math><mfrac intent=":literal"><mi>d</mi><mrow><mi>d</mi><mo>⁢</mo><mi>x</mi></mrow></mfrac><mo>⁢</mo><mi>f</mi></math>"#;
+        test("pl", style, expr, "początek, d przez, d x, koniec ułamka; f")?;
+        let expr = r#"<math><mfrac intent=":literal"><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><mo>⁢</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>⁢</mo><mi>f</mi></math>"#;
+        test("pl", style, expr,
+                "początek, d indeks górny 2 koniec indeksu górnego, przez, d, x indeks górny 2 koniec indeksu górnego, koniec ułamka; f")?;
+    }
+    return Ok(());
+}
+
+// The square AM and PM symbols are time-of-day markers, not letters or units.
+#[test]
+fn square_am_pm() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("pl", style, "<math><mi>&#x33C2;</mi></math>", "przed południem")?;
+        test("pl", style, "<math><mi>&#x33D8;</mi></math>", "po południu")?;
+    }
+    return Ok(());
+}
+
+// Literal circled letters retain their case on both sides of the range boundary.
+#[test]
+fn circled_letters_keep_case() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        for (symbol, spoken) in [("Ⓐ", "w kółku wielka a"), ("Ⓩ", "w kółku wielka z"),
+                                 ("ⓐ", "w kółku a"), ("ⓩ", "w kółku z")] {
+            test("pl", style, &format!("<math intent=':literal'><mi>{symbol}</mi></math>"), spoken)?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn derivative_sqrt_order() -> Result<()> {
+    let expr = r#"<math><mrow intent="derivative($f,$x,$n)"><mi arg="f">f</mi><mi arg="x">x</mi><msqrt arg="n"><mn>2</mn></msqrt></mrow></math>"#;
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, expr, "pochodna rzędu pierwiastek kwadratowy z 2, funkcji f względem x")?;
+    }
+    return Ok(());
+}
+
+// The string values of the orders are equal, but 2^3 is not 23.
+#[test]
+fn distinct_leibniz_exponents() -> Result<()> {
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><msup><mn>2</mn><mn>3</mn></msup></msup><mi>f</mi></mrow>
+        <mrow><mi>d</mi><msup><mi>x</mi><mn>23</mn></msup></mrow></mfrac></math>";
+    test("pl", "ClearSpeak", expr, "ułamek z licznikiem; d do potęgi 2 do sześcianu, f; i mianownikiem d x do potęgi dwadzieścia trzeciej")?;
+    return test("pl", "SimpleSpeak", expr, "ułamek, d do potęgi 2 do sześcianu; f, przez, d x do potęgi dwadzieścia trzeciej, koniec ułamka");
+}
+
+#[test]
+fn distinct_derivative_operator_exponents() -> Result<()> {
+    let expr = "<math><mfrac><msup><mi>d</mi><msup><mn>2</mn><mn>3</mn></msup></msup>
+        <mrow><mi>d</mi><msup><mi>x</mi><mn>23</mn></msup></mrow></mfrac><mi>f</mi></math>";
+    test("pl", "ClearSpeak", expr, "ułamek z licznikiem; d do potęgi 2 do sześcianu; i mianownikiem d x do potęgi dwadzieścia trzeciej; f")?;
+    return test("pl", "SimpleSpeak", expr, "ułamek, d do potęgi 2 do sześcianu; przez, d x do potęgi dwadzieścia trzeciej, koniec ułamka; f");
+}
+
+#[test]
+fn explicit_array_spanned_columns() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for span in ["columnspan", "colspan"] {
+            let expr = format!(r#"<math><mtable intent=":array"><mtr><mtd {span}="2"><mn>4</mn></mtd><mtd><mn>5</mn></mtd></mtr></mtable></math>"#);
+            test("pl", style, &expr, "tablica: 1 wiersz i 3 kolumny; wiersz 1; kolumna 1; 4, kolumna 3; 5")?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn literal_derivative_numerator_power() -> Result<()> {
+    let expr = r#"<math><mfrac><msup intent=":literal"><mi>d</mi><mn>2</mn></msup>
+        <mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>f</mi></math>"#;
+    test("pl", "ClearSpeak", expr, "ułamek z licznikiem; d indeks górny 2 koniec indeksu górnego; i mianownikiem d x do kwadratu; f")?;
+    return test("pl", "SimpleSpeak", expr, "ułamek, d indeks górny 2 koniec indeksu górnego, przez, d x do kwadratu, koniec ułamka; f");
+}
+
+#[test]
+fn array_overview_with_spans() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for span in ["columnspan", "colspan"] {
+            let row = format!(r#"<mtr><mtd {span}="2"><mn>4</mn></mtd><mtd><mn>5</mn></mtd></mtr>"#);
+            for (extra, expected) in [
+                ("", "opisz bieżący; tabela: 1 wiersz, 3 kolumny"),
+                ("<mtr><mtd><mn>6</mn></mtd></mtr>", "opisz bieżący; tabela: 2 wiersze, do 3 kolumn"),
+            ] {
+                let expr = format!(r#"<math><mtable intent=":array">{row}{extra}</mtable></math>"#);
+                init_nav("pl", &expr)?;
+                set_preference("SpeechStyle", style)?;
+                assert_eq!(do_navigate_command("DescribeCurrent")?, expected);
+            }
+        }
+    }
+    return Ok(());
 }
