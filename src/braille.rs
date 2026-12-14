@@ -706,8 +706,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Punctuation is one or two chars. There are (currently) only 3 2-char punct chars (—‘’) -- we explicitly list them below
     static REMOVE_SPACE_BEFORE_PUNCTUATION_151: Lazy<Regex> =
         lazy_regex!(r"w(P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠾)");
+    // The period of an abbreviation ('A' marks its end) isn't punctuation for this rule: a comparison sign after it
+    //   is spaced (Example 10-44: "3 ft. = 1 yd.")
     static REMOVE_SPACE_AFTER_PUNCTUATION_151: Lazy<Regex> =
-        lazy_regex!(r"(P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠷)w");
+        lazy_regex!(r"(?P<abbr>A?)(?P<punct>P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠷)w");
 
     // Multipurpose indicator insertion
     // 149 -- consecutive comparison operators have no space -- instead a multipurpose indicator is used (doesn't require a regex)
@@ -767,8 +769,9 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //   and 'A' marks its end. Add the space before +, −, or a multiplication dot after it. The abbreviation's period, scripts,
     //   and closing cancellation indicator come before the space (Examples 10-46, 10-48, and 10-51).
     //   Rule 10.6.2: no space before a multiplication dot that has an abbreviation with no value after it (`kg⋅m`).
+    //   A "-" followed by letters is a hyphen joining two parts of an abbreviation, not a minus (10-11 "ft.-lbs.", 10-56 "watt-hour").
     static ABBREVIATION_SPACE_10_6: Lazy<Regex> =
-        lazy_regex!(r"(W⠪?(?:C?L.)+A(?:P⠲)?(?:[↑↓][^Wwb]*b)?⠻?)(B?(?:⠬|⠤|⠡[^CLE]))");
+        lazy_regex!(r"(W⠪?E?(?:C?L.)+A(?:P⠲)?(?:[↑↓][^Wwb]*b)?⠻?)(B?(?:⠬|⠤[^CLE]|⠡[^CLE]))");
 
     // Before 79b (punctuation)
     static REMOVE_LEVEL_IND_BEFORE_SPACE_COMMA_PUNCT: Lazy<Regex> = lazy_regex!(r"(?:[↑↓]+[b𝑏]?|[b𝑏])([Ww,P]|$)");
@@ -813,7 +816,12 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     let result = REMOVE_SPACE_AFTER_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
 
     let result = REMOVE_SPACE_BEFORE_PUNCTUATION_151.replace_all(&result, "$1");
-    let result = REMOVE_SPACE_AFTER_PUNCTUATION_151.replace_all(&result, "$1");
+    let result = REMOVE_SPACE_AFTER_PUNCTUATION_151.replace_all(&result, |cap: &Captures| {
+        if !cap["abbr"].is_empty() && cap["punct"].starts_with('P') {
+            return cap[0].to_string();
+        }
+        return format!("{}{}", &cap["abbr"], &cap["punct"]);
+    });
 //   debug!("spaces:  \"{}\"", result);
 
     let result = DOTS_99_A_2.replace_all(&result, "N⠨mN");
