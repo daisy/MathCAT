@@ -1,0 +1,1037 @@
+---
+ # Telugu (te) translation -- initial AI-assisted seed (Claude Opus 5.5); every word here is unverified ('t:' / '!t').
+ # Only what the 100 tests in tests/Languages/te need is translated; everything else is still English.
+ # Notes for reviewers:
+ #  * Standard written Telugu with the school terms of Andhra Pradesh and Telangana (లవం, హారం, వర్గమూలం, ...).
+ #    Spoken maths in Telugu often uses English loanwords instead (ప్లస్, మైనస్, ఇంటు); please say which you prefer.
+ #  * Latin letters are said by their Telugu-script names (x -> "ఎక్స్"); numbers are spoken as written (digits).
+ #  * Telugu is verb-final with postpositions, so some rules put words in a different order than English:
+ #    fractions say the denominator first ("4 లో 3" = 3/4), powers end with "ఘాతం" ("2 యొక్క ఐదవ ఘాతం"),
+ #    and the limits of sums and integrals are followed by "నుండి ... వరకు".
+ #  * Relations and set symbols are read by their names between the two sides ("x చిన్నది 3" for x < 3);
+ #    natural Telugu puts the relation last ("x, 3 కంటే చిన్నది"), which would need new rules.
+- include: "../../definitions.yaml"
+
+# IntentMappings Syntax:
+#
+# This section defines how each "intent" is spoken for various grammatical forms (fixities such as "prefix", "infix", "postfix", and "function"),
+#  along with supporting different verbosity levels.
+# The syntax is a little bit complicated, but allows a declarative syntax so you don't have to write as many rules.
+#
+# For each intent, you specify spoken forms for one or more fixities using the syntax below.
+#
+# - Each mapping has the form:
+#     "<intent>": "<fixity1>=<speech1> || <fixity2>=<speech2> || ...",
+#   Every alternative must name a fixity and use "="; the fixity requested when speaking selects one.
+#
+# - Separate multiple fixities with "||". Spaces are allowed around any delimiter for readability.
+# - Within a speech string, "|" selects the verbosity form:
+#     - one "|"  (two forms):   the first is 'terse', the second is used for 'medium' and 'verbose'
+#     - two "|"  (three forms): 'terse', 'medium', 'verbose', in that order
+#     - no "|":                 the same spoken form is used for all verbosity levels
+#
+# - Use semicolons ";" to divide opening; main; closing bracketing words within the name part,
+#   where such words make sense (a name with no ";" is just the main phrase).
+# - If an intent has multiple fixities but a definition does not specify one, the first fixity listed is chosen by default.
+#
+# Functions and argument glue (the part after the name):
+# - ":" separates the name/bracketing phrase from the argument-glue options that follow it.
+# - Arity template (two or more ":" options, or one option with ','-separated glue words): the
+#   number of glue words implies the arity, and the final argument is preceded by "of".
+#   Example: "sum: over: from,to"
+#      - 1 arg:  "sum of x"
+#      - 2 args: "sum over i of x"
+#      - 3 args: "sum from i to n of x"
+#   If no option matches the argument count, the arguments are separated with "comma".
+# - Binary separator (exactly one ":" option, no commas in it): after "of", that word joins the two args.
+#   Example: "quotient": "function=integer part: divided by" → "integer part of x divided by y"
+#   If there are not exactly two args, the arguments fall back to "comma".
+# - Paired "ratio-style" ("<name> : <glue> | <name2> : <glue2> | ..."): used when every "|"-separated
+#   piece is a single "name : glue" pair. Verbosity selects one pair, whose glue is the binary
+#   separator described above. Example: "ratio": "function=ratio : to | the ratio : to | the ratio : to"
+#
+# Conceptual grammar (with precedence):
+#
+#   IntentMappingsEntry ::= <intent> ":" <intent_speech>          # ":" is the YAML key/value separator
+#
+#   <intent_speech> ::= <fixity_speech> ( "||" <fixity_speech> )*
+#
+#   <fixity_speech> ::= <fixity> "=" <fixity_body>
+#
+#   <fixity> ::= "prefix" | "infix" | "postfix" | "function" | "nofix" | "silent"
+#
+#   <fixity_body> ::= <standard_body> | <paired_body>
+#
+#   # Standard form: a name/bracketing part, then ":"-separated argument-glue options.
+#   <standard_body> ::= <speech_part> ( ":" <arg_glue> )*
+#
+#   <speech_part> ::= <segment> [ ";" <segment> ";" <segment> ]   # 1 part: name; 3 parts: opening; main; closing
+#
+#   <segment>  ::= <word> [ "|" <word> [ "|" <word> ] ]           # terse | medium | verbose
+#
+#   <arg_glue> ::= <segment>                                      # a single glue word, or ","-separated arity words
+#
+#   # Paired "ratio-style" form: recognized only when every "|" piece is a single "name : glue" pair.
+#   <paired_body> ::= <pair> ( "|" <pair> )+
+#
+#   <pair> ::= <word> ":" <word>                                 # the glue <word> contains no ":"
+#
+#   <word> ::= text
+#
+# Precedence depends on the form:
+#   - Standard: split on ":" first (name vs. argument-glue options), then split each piece on "|"
+#     for terse|medium|verbose, and split only the name part on ";" for opening; main; closing.
+#   - Paired: split on "|" first into "name : glue" pairs, then verbosity selects one pair.
+#
+# Example:
+#   "absolute-value": "function= ; absolute value| the absolute value| the absolute value; end absolute value"
+#   "sum": "function=sum: over: from,to"
+#   "quotient": "function=integer part: divided by"
+#   "ratio": "function=ratio : to | the ratio : to | the ratio : to"  # verbosity of name:glue pairs
+#
+- IntentMappings: {
+    "binomial": "infix=binomial; choose; end binomial",
+
+    ### Functions and Inverses
+    # Speech rules for open-interval, open-closed-interval, closed-interval, and closed-open-interval
+    # are defined elsewhere: SharedRules/general.yaml (intervals).
+    "inverse":"function=విలోమ || postfix=విలోమ", 
+
+    "domain": "function= ; domain",
+    "codomain": "function= ; codomain",
+
+    "image":"function=image", 
+    # Speech rules defined elsewhere: ClearSpeak_Rules.yaml and SimpleSpeak_Rules.yaml.
+    # "fraction":"function=fraction; over; end fraction",
+    "mixed-fraction":"infix=and", # NOTE: in website says function, but follow infix speech pattern.
+    "quotient":"function=integer part: divided by",
+    "evaluated-at":"infix=evaluated at",
+    "remainder":"function=the remainder: divided by",
+
+    "max":"function=max",
+    "min":"function=min",
+
+    "power":"infix=to the power",
+    "root":"function=root",
+
+    "greatest-common-divisor": "function=gcd| the gcd| the greatest common divisor",
+    "least-common-multiple":"function=lcm| the lcm| the least common multiple", # In webpage typo "lest common"
+
+    "absolute-value": "function= ; పరమ విలువ| పరమ విలువ| పరమ విలువ; పరమ విలువ ముగింపు",
+    "complex-conjugate":"function=complex conjugate",
+    "complex-arg":"function=arg",
+    "real-part": "function=the real part",
+    "imaginary-part": "function=imaginary part| the imaginary part| the imaginary part",
+
+    "polar-coordinate":"function=polar coordinate",
+    "spherical-coordinate":"function=spherical coordinate",
+    "cartesian-coordinate":"function=cartesian coordinate",
+    "coordinate":"function=coordinate",
+    "floor":"function=floor",
+    "ceiling":"function=ceiling",
+    "round":"function=rounded-value",
+    "fractional-part":"function=fractional part",
+
+
+    ### Calculus
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (definite-integral-intent, derivative-intent).
+    # "definite-integral":"function=integral over || function=integral from; to",
+    # "derivative":"function=the derivative; with respect to",
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (partial-derivative).
+    # "partial-derivative":"function=partial",
+
+    "limit": "prefix=అవధి|అవధి",
+    "tends-to":"infix=tends to",
+    "tends-to-from-above":"infix=tends to from above",
+    "tends-to-from-below":"infix=tends to from below",
+
+
+    ### Sets
+    "set": "function= ; సమితి| సమితి",
+    "set-difference":"function=set difference: and || infix=minus",
+    "complement":"function=complement",
+    "empty-set":"nofix=empty set",
+    "cardinality":"function=cardinality", # NOTE: does not have a defined speech template in website
+    "list":"function=list",
+    "tuple": "function= ; tuple| the tuple",
+
+
+    ### Sequence and Series
+    "sum": "function=sum: over: from,to",
+    "product": "function=product: over: from,to",
+
+
+    ### Elementary classical functions
+    "sine":"function=సైన్ | సైన్",
+    "cosine":"function=cos | cosine",
+    "tangent":"function=tan | tangent",
+    "secant":"function=seech | secant",
+    "cosecant":"function=co-seech | cosecant",
+    "cotangent":"function=co-tan | cotangent",
+
+    "arcsine":"function=arcsine",
+    "arccosine":"function=arccosine",
+    "arctangent":"function=arctangent",
+    "arcsecant":"function=arcsecant",
+    "arccosecant":"function=arc-cosecant",
+    "arccotangent":"function=arc-cotangent",
+
+    "hyperbolic-sine":"function=shine",
+    "hyperbolic-cosine":"function=cosh",
+    "hyperbolic-tangent":"function=tanch",
+    "hyperbolic-secant":"function=sech",
+    "hyperbolic-cosecant":"function=cosech",
+    "hyperbolic-cotangent":"function=coth",
+
+    "arc-hyperbolic-sine":"function=arc shine",
+    "arc-hyperbolic-cosine":"function=arc cosh",
+    "arc-hyperbolic-tangent":"function=arc tanch",
+    "arc-hyperbolic-secant":"function=arc sech",
+    "arc-hyperbolic-cosecant":"function=arc cosech",
+    "arc-hyperbolic-cotangent":"function=arc coth",
+
+    "exponential":"function=exponential",
+    "natural-logarithm": "function=సహజ సంవర్గమానం| సహజ సంవర్గమానం| సహజ సంవర్గమానం",
+    "logarithm":"function=log", ##Check arity 2 
+
+
+    ### Statistics and Probability
+    "mean":"function=mean", 
+    "standard-deviation":"function=standard deviation",
+    "variance":"function=variance",
+    "median":"function=median",
+    "mode":"function=mode",
+
+    "conditional-probability":"function=probability: given", 
+
+
+    ### Linear Algebra
+    "vector": "function= ; vector || prefix=vector", # prefix not tested, also prefix not on webpage
+    "matrix":"function=మాత్రిక", # NOTE: Failing test, recheck
+    "determinant":"function=నిర్ధారకం",
+    "adjugate":"function=adjugate",
+    "magnitude":"function=magnitude",
+    "norm": "function=; norm| norm| norm; end norm",
+    "span":"function=span",
+
+    "unit-vector":"prefix=unit vector",
+
+    "identity-matrix":"nofix=identity matrix", # NOTE: no function specified
+    "transpose":"postfix=transpose || function=transpose",
+    "dimensional-product":"infix=by", # INFIX
+
+
+    ### Constants and Sets
+    "set-of-integers":"nofix=ℤ| set of all integers",
+    "set-of-reals":"nofix=ℝ| set of all real numbers",
+    "set-of-rationals":"nofix=ℚ| set of all rational numbers",
+    "set-of-natural-numbers":"nofix=ℕ| set of all natural numbers",
+    "set-of-complex-numbers":"nofix=ℂ| set of all complex numbers",
+    "set-of-primes":"nofix=ℙ| set of all prime numbers",
+
+    
+    ### Geometry
+    "line-segment":"prefix=line segment",
+    "directed-line-segment":"prefix=directed line segment", 
+    "line":"prefix=line",
+    "ray":"prefix=ray",
+    "arc":"prefix=arc",
+
+    "length":"function=length",
+    "area":"function=area",
+
+    "point":"prefix=point",  ## NOTE: Has ??? for property in site. Should it be prefix? Or something else.
+
+    ### Separators
+    # Speech rules defined elsewhere: SharedRules/general.yaml (invisible-operator-intent).
+    # "invisible-separator": "silent=",
+    # "invisible-times": "silent=",
+    "time-separator":"infix=",
+
+    ### General Concepts 
+    # Speech rules defined elsewhere: SharedRules/general.yaml (blank-intent).
+    # "blank": "nofix=blank",
+    "fenced-group":"function=fenced-group", # appears both under general concepts and grouping
+     # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
+    "ordered-pair": "function=the pair: and", # Needs to be tested
+    # Simple last arg: "x sub k". Complex: "… end sub" (terse/medium) / "end subscript" (verbose) via infix-intent.
+    "indexed-by": "infix= ; అధో; అధో ముగింపు| అధో ముగింపు| అధోసూచిక ముగింపు",
+    
+    "highlight":"postfix=highlighted",
+    "least-common-denominator":"function=least common denominator",
+    "rate":"infix=per",
+    "translation":"function=translation by",
+    "constraint":"infix= ; with constraint; ", 
+    
+    "binomial-coefficient":"infix=choose",
+    "pochhammer":"function=permutation",
+    "permutation-cycle":"function=permutation cycle",
+    "embellished-name":"infix=with annotation",
+
+    ### Grouping
+    "annotation":"infix= ; which is ;",              # NOTE: Follows the same order as indexed-by, in site listed as function. Should it be infix?
+    "braced-group":"function=grouped; end grouped",  # NOTE: not tested, site is missing "of" keyword function introduces
+    # Speech rules defined elsewhere: SharedRules/general.yaml (repeating-decimal).
+    # "repeating-decimal":"function=repeating decimal",
+
+
+    ### Other
+    ## Default fixity function
+    "curl": "function=curl",
+    "divergence": "function=div|divergence",
+    "gradient": "function=del|gradient",
+    "laplacian": "function=laplacian",
+
+    ## Default fixity prefix
+    "angle": "prefix=కోణం",
+    "angle-measure": "prefix=angle measure",
+    "change": "prefix=change in",
+    "for-all": "prefix=for all",
+    "measured-angle": "prefix=measured angle",
+    "not": "prefix=not",
+    "number-of": "prefix=number of",
+    "right-angle": "prefix=right angle",
+    "square-root-of": "prefix=square root of",
+    "there-does-not-exist": "prefix=there does not exist",
+    "there-exists": "prefix=there exists",
+
+
+    ## Default fixity infix
+    "and": "infix=and",
+    "applied-to": "infix=applied to",
+    "approximately": "infix=సుమారుగా",
+    "congruent": "infix=congruent to",
+    "cartesian-product": "infix=cartesian product",
+    "composed-with": "infix=composed with",
+    "cross-product": "infix=cross| cross product| cross product",
+    "defined-as": "infix=defined as",
+    "divided-by": "infix=divided by",
+    "divides": "infix=divides",
+    "does-not-belong-to": "infix=does not belong to",
+    "does-not-divide": "infix=does not divide",
+    "dot-product": "infix=dot product",
+    "downwards-diagonal-ellipsis": "infix=downwards diagonal ellipsis",
+    "direct-product": "infix=direct product",
+    "element-of": "infix=మూలకం",
+    "ellipsis": "infix=ellipsis",
+    "equals": "infix=equals",
+    "equivalent-to": "infix=equivalent to",
+    "evaluates-to": "infix=evaluates to",
+    "given": "infix=given",
+    "greater-than": "infix=greater than",
+    "greater-than-or-equal-to": "infix=greater than or equal to",
+    "identically-equals": "infix=identically equals",
+    "if-and-only-if": "infix=if and only if",
+    "implies": "infix=implies",
+    "inner-product": "infix=inner product",
+    "intersection": "infix=ఛేదనం",
+    "less-than": "infix=less than",
+    "less-than-or-equal-to": "infix=less than or equal to",
+    "list-separator": "infix=comma",
+    "maps-to": "infix=maps to",
+    "member-of": "infix=మూలకం",
+    "minus-or-plus": "infix=minus or plus",
+    "not-subset": "infix=not subset of",
+    "not-superset": "infix=not superset of",
+    "not-equal-to": "infix=not equal to",
+    "not-member-of": "infix=not member of",
+    "not-parallel-to": "infix=not parallel to",
+    "obtained-from": "infix=obtained from",
+    "or": "infix=or",
+    "outer-product": "infix=outer product",
+    "parallel-to": "infix=parallel to",
+    "perpendicular": "infix=లంబం",
+    "plus": "infix=plus || prefix=positive", # Prefix not tested
+    "minus": "infix=తీసివేత || prefix=రుణ", # Prefix not tested
+    "plus-or-minus": "infix=plus or minus",
+    "precedes": "infix=precedes",
+    "proportional": "infix=proportional to",
+    "range-separator": "infix=through",
+    "ratio": "function=ratio : to | the ratio : to",
+    "similar": "infix=similar to",
+    "subset": "infix=ఉపసమితి",
+    "subset-or-equal": "infix=ఉపసమితి లేదా సమానం",
+    "succeeds": "infix=succeeds",
+    "such-that": "infix=such that",
+    "superset": "infix=superset of",
+    "superset-or-equal": "infix=superset or equal to",
+    "tilde": "infix=tilde",
+    "times": "infix=times",
+    "union": "infix=సమ్మేళనం",
+    "upwards-diagonal-ellipsis": "infix=upwards diagonal ellipsis",
+    "vertical-ellipsis": "infix=vertical ellipsis",
+    "xor": "infix=exclusive or",
+
+    ## Default fixity postfix
+    "factorial": "postfix=క్రమగుణితం",
+    "percent": "postfix=percent",
+
+    ## Default fixity nofix
+    "diameter":"nofix=d| diameter",
+    "distance":"nofix=d; D| distance",
+    "probability":"nofix=P| probability || function=probability",
+    "radius":"nofix=r| radius",
+    "volume":"nofix=V| volume || function=volume",
+    "exponential-e":"nofix=e",
+    "imaginary-i":"nofix=i",
+    "differential-d":"nofix=d",
+    "golden-ratio":"nofix=golden ratio",
+    
+
+    ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
+    "modified-variable": "silent= ",
+    "say-super": "infix=super| superscript| superscript",   # used with 'mo' for superscripts (e.g, "<")
+    "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
+    # Speech rules defined elsewhere: SharedRules/general.yaml (bigop-both, bigop-under).
+    # "large-op": "infix=over || other=from,to",
+    "lim-sup": "prefix=lim sup as| the limit superior as| the limit superior as",
+    "lim-inf": "prefix=lim inf as| the limit inferior as| the limit inferior as",
+    "logarithm-with-base": "prefix=సంవర్గమానం ఆధారం| సంవర్గమానం ఆధారం| సంవర్గమానం ఆధారం",
+    # Infix speech rules defined elsewhere: SharedRules/general.yaml (permutation) reverses the arguments.
+    # The active function mapping above handles the other fixity.
+    # "pochhammer": "infix=permutations of",
+    "trace": "function= ; trace| trace| the trace; end trace",
+    "dimension": "function=; dimension| dimension| the dimension; end dimension",
+    "homomorphism": "function= ; homomorphism| homomorphism| the homomorphism; end homomorphism",
+    "kernel": "function= ; kernel| kernel| the kernel; end kernel",
+    
+    "chemistry-concentration": "function= ; concentration| concentration of| the concentration of; end concentration",
+  }
+
+  # The connector word to say for functional 'IntentMappings' (in English, "of")
+  # This is likely the word used for U+2061 in unicode.yaml, but for technical reasons needs to be defined here
+  # vector of length=1 because scalars not supported
+- FunctionApplicationWord: [
+        ""
+    ]
+
+  # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
+- TerseFunctionNames: {
+    "divergence", "del|gradient", "curl"
+  }
+
+# The spoken names of the parts listed in NavigationParts (in Rules/definitions.yaml), and a few that are only used in
+# navigate.yaml. The keys are the English names.
+#
+# Some languages use a different form of the word after some words (e.g., 'out of').
+# In that case, define another map with a name such as 'PartNames:of' and use {1:of} in the phrase.
+# Only the words that are different need to be in that map.
+- PartNames: {
+    "base": !t "ఆధారం",                         # phrase(the 'base' of the power)
+    "numerator": !t "లవం",
+    "denominator": !t "హారం",
+    "root": !t "మూలం",                         # phrase(the cube 'root' of x)
+    "root index": !t "మూల సూచిక",             # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !t "అధోసూచిక",               # phrase(x with 'subscript' 2)
+    "superscript": !t "ఊర్ధ్వసూచిక",           # phrase(x with 'superscript' 2)
+    "pre-subscript": !t "pre-subscript",       # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !t "pre-superscript",   # phrase(x with 'pre-superscript' 2)
+    "exponent": !t "ఘాతాంకం",
+    "lower limit": !t "దిగువ అవధి",           # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !t "ఎగువ అవధి",           # phrase(the 'upper limit' of the integral is one)
+    "under limit": !t "under limit",
+    "divisor": !t "divisor",
+    "result": !t "result",                       # the result of a long division
+    "dividend": !t "dividend",
+  }
+
+# The phrases used by navigate.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
+#
+# {1}, {2}, ... are replaced by the numbers or words described in the comment for the phrase.
+# They can be in any order, but all of the ones used in English should be used.
+#
+# A phrase with a ':' in its key is used instead of the phrase before the ':'. For example, "out:row" is used instead of "out" for a row.
+# You can add others where the language needs them. For example, if "out of" should be said differently for a numerator, add "out:numerator".
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !t "లోపలికి",
+    "ZoomOut": !t "బయటికి",
+    "ZoomInAll": !t "zoomed in all of the way",
+    "ZoomOutAll": !t "zoomed out all of the way",
+    "MoveNext": !t "కుడివైపుకు",
+    "MovePrevious": !t "ఎడమవైపుకు",
+    "MoveStart": !t "move to start of math",
+    "MoveEnd": !t "move to end of math",
+    "MoveLineStart": !t "move to start of line",
+    "MoveLineEnd": !t "move to end of line",
+    "MoveCellNext": !t "move right",                               # to the next cell in a table
+    "MoveCellPrevious": !t "move left",                            # to the previous cell in a table
+    "MoveCellUp": !t "move up",                                    # to the cell above in a table
+    "MoveCellDown": !t "move down",                                # to the cell below in a table
+    "ReadNext": !t "read right",
+    "ReadPrevious": !t "read left",
+    "ReadCurrent": !t "read current",
+    "ReadCellCurrent": !t "read current entry",                    # in a table
+    "DescribeNext": !t "describe right",
+    "DescribePrevious": !t "describe left",
+    "DescribeCurrent": !t "describe current",
+    "SetPlacemarker": !t "set placeholder {1}",                    # {1} is the placeholder's number
+    "MoveToPlacemarker": !t "move to placeholder {1}",
+    "ReadPlacemarker": !t "read placeholder {1}",
+    "DescribePlacemarker": !t "describe placeholder {1}",
+
+    "ZoomedInAll": !t "zoomed in all of the way",                  # can't zoom in any more
+    "ZoomedOutAll": !t "zoomed out all of the way",                # can't zoom out any more
+    "ZoomedToFirstCharacter": !t "zoomed in to first character",
+    "ZoomedToCharacter": !t "zoomed to character",
+    "ZoomedToColumn": !t "zoomed into the {1} column",             # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "zoomed into the ten to the {1} column", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !t "undo zoom in",
+    "UndoZoomOut": !t "undo zoom out",
+    "UndoZoomInAll": !t "undo zooming in all of the way",
+    "UndoZoomOutAll": !t "undo zooming out all of the way",
+    "UndoMovePrevious": !t "undo move left",
+    "UndoMoveNext": !t "undo move right",
+    "UndoNone": !t "no previous command",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !t "{1}లో",                                             # phrase('in' the denominator)
+    "out": !t "{1} నుండి బయటికి",                                        # phrase('out of' the denominator)
+    "start": !t "start of {1}",                                    # phrase('start of' the denominator)
+    "end": !t "end of {1}",                                        # phrase('end of' the denominator)
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !t "in part {1}",
+    "out:part": !t "out of part {1}",
+    "start:part": !t "start of part {1}",
+    "end:part": !t "end of part {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "in row {1}",
+    "out:row": !t "out of row {1}",
+    "start:row": !t "start of row {1}",
+    "end:row": !t "end of row {1}",
+    "start:equation": !t "start of equation {1}",
+    "end:equation": !t "end of equation {1}",
+    "start:line": !t "start of line {1}",
+    "end:line": !t "end of line {1}",
+    "start:case": !t "start of case {1}",
+    "end:case": !t "end of case {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !t "in {1}",
+    "out:intent": !t "out of {1}",
+    "start:intent": !t "start of {1}",
+    "end:intent": !t "end of {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !t "cannot move right",
+    "CannotMovePrevious": !t "cannot move left",
+    "CannotReadNext": !t "cannot read right",
+    "CannotDescribeNext": !t "cannot describe right",
+    "CannotReadPrevious": !t "cannot read left",
+    "CannotDescribePrevious": !t "cannot describe left",
+    "CannotMoveCellNext": !t "cannot move right",
+    "CannotMoveCellPrevious": !t "cannot move left",
+    "CannotMoveCellUp": !t "cannot move up",
+    "CannotMoveCellDown": !t "cannot move down",
+    "StartOfMath": !t "start of math",
+    "EndOfMath": !t "end of math",
+
+    # ------ Tables and elementary math -------
+    "Row": !t "row {1}",                                           # {1} is a number
+    "Row:equation": !t "equation {1}",                           # a row of a system of equations
+    "Row:line": !t "line {1}",                                   # a row of lines (e.g., a derivation)
+    "Row:case": !t "case {1}",                                   # a row of cases (a piecewise function)
+    "Column": !t "column {1}",                                     # {1} is a number
+    "NotInTable": !t "not in table",
+    "NoNextRow": !t "no next row",
+    "NoPreviousRow": !t "no previous row",
+    "NoNextColumn": !t "no next column",
+    "NoPreviousColumn": !t "no previous column",
+    "MoveToNextRow": !t "move to next row",
+    "MoveToPreviousRow": !t "move to previous row",
+    "MoveToNextColumn": !t "move to next column",
+    "MoveToPreviousColumn": !t "move to previous column",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !t "{1} column",                                # phrase(the tens 'column')
+    "InPlaceColumn": !t "in the {1} column",                       # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "in column {1}",                          # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} in the {2} column",                   # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "crossed out {1} in the {2} column", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "crossed out {1}",
+    "CarryInColumn": !t "carry {1} in the {2} column",
+    "CrossoutCarryInColumn": !t "crossout and carry {1} in the {2} column",
+    "NothingInColumn": !t "nothing in the {1} column",
+    "NoCarryInColumn": !t "no carry in the {1} column",
+    "CrossoutInColumn": !t "crossout in the {1} column",           # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "no crossout or carry in the {1} column",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} in column {2}",                 # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "crossed out {1} in column {2}",
+    "CarryInColumnNumber": !t "carry {1} in column {2}",
+    "CrossoutCarryInColumnNumber": !t "crossout and carry {1} in column {2}",
+    "Carry": !t "carry {1}",                                       # {1} is what is carried
+    "CrossoutCarry": !t "crossout and carry {1}",
+    "NothingInColumnNumber": !t "nothing in column {1}",           # {1} is a number
+    "Nothing": !t "nothing",                                       # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "no carry in column {1}",
+    "CrossoutInColumnNumber": !t "crossout in column {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "no crossout or carry in column {1}",
+    "EqualsLine": !t "equals",                                     # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "divisor",                                       # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "result",                                         # the result of a long division
+    "Dividend": !t "dividend",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "divided by",                           # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "equals",                                  # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "enhanced mode",
+    "SimpleMode": !t "simple mode",
+    "CharacterMode": !t "character mode",
+    "SpeakAfterMove": !t "speak expression after move",
+    "OverviewAfterMove": !t "overview of expression after move",
+
+    # ------ Where am I -------
+    "Inside": !t "inside",                                         # phrase('inside' a big expression)
+    "InsideNothingMore": !t "inside of nothing more",
+  }
+
+- KnownWords: {
+    # MathCAT will put together some runs of three or more mi's (a common mistake), but skips those in alphabetical order.
+    # This is a list of exceptions so that they do get put together. Don't list words with repeated letters.
+
+    # I asked bard and chatgpt for formula words that are alphabetical, and they failed.
+    # Here are the words I managed to find, but it almost certainly not complete. Change the list for other languages.
+    "Abel", "aery", "ails", "airy", "amps", "ceil", "cents", "chop", "flux", "flow", "knot", "most"
+  }
+
+# =============================================================================
+# Units and currency
+# =============================================================================
+# Spoken names for measures come from these maps. Keys are the MathML leaf text
+# (symbol or abbreviation); values are the spoken *singular* base word.
+#
+# Lookup order for a unit token (speech rules / canonicalize):
+#   1. SIUnits
+#   2. UnitsWithoutPrefixes
+#   3. EnglishUnits   (English-only; leave empty in other languages)
+#   4. SIPrefixes + SIUnits  (e.g. "km" → "kilo" + "metre"; "da" is two letters)
+# Currency symbols use CurrencySymbols (e.g. "$" → "dollar").
+#
+# Once the singular base word is known, speech uses UnitNumber(.) to choose
+# singular vs plural (one / few / many), then PluralForms (or PluralDefaultFromEnding /
+# PluralSpellingDefaultSuffix) when it is not "one". For "1" before a unit or currency,
+# languages with gender may also consult UnitGender / OneBeforeUnit (see Gender
+# below). English has no gender agreement, so "1" is spoken normally.
+#
+# --- Singular vs plural (one / few / many) ---
+# PluralSystem (see Rules/definitions.yaml) selects how integers map to one/few/many:
+#   - one_many      — 1 → "one", anything else → "many"   (English default; inherited)
+#   - one_few_many  — 1 → "one"; 2–4 (except 12–14) → "few"; else "many"  (pl, ru, …)
+# UnitNumber(node) returns that value for a unit/currency leaf, then applies compound
+# position from CompoundUnitPlural / NumberlessUnitPlural / VariableBeforeUnitPlural
+# (Rules/definitions.yaml):
+#   - last (default) — last counted-side factor takes the category (en, …)
+#   - first           — first counted-side factor (es, pt)
+#   - all             — every factor, including the "per" side (fr)
+#   - none            — every factor stays "one" after a numeral (hu with a number)
+# NumberlessUnitPlural is used when there is no coefficient at all (bare m/s); "same"
+# (default) reuses CompoundUnitPlural. VariableBeforeUnitPlural covers an identifier
+# coefficient (x m, x_i kg·m/s); "same" (default) reuses CompoundUnitPlural with
+# category "many". Hungarian sets NumberlessUnitPlural to last so a bare head can be
+# plural while counted forms and "x méter" stay singular (CompoundUnitPlural none).
+# Languages that need per-word exceptions (de/nl) or a different case/form without a
+# number (fi partitive vs nominative; pl/ru genitive vs nominative) stay on the
+# defaults — these keys alone cannot express those shifts.
+# A real count of one forces every factor to "one". Per-side factors with no local
+# count stay "one" unless the active policy is all.
+# Speech rules typically:
+#   UnitNumber = "one"  → speak the singular base word from the unit/currency map
+#   otherwise           → PluralForms[base word] if listed, else PluralDefaultFromEnding /
+#                         PluralSpellingDefaultSuffix (English: empty ByFinal + suffix "s")
+# Irregulars and words that stay the same in the plural go in PluralForms below
+# (keyed by the *spoken singular* base word, not the symbol). Languages with
+# one_few_many often also have PluralGenitive (or similar) for "many".
+#
+# Examples (English, PluralSystem one_many):
+#   UnitNumber = "one" (singular base word as spoken):
+#     1 m   → "1 metre"     (SIUnits "m" → "metre")
+#     $1    → "1 dollar"    (CurrencySymbols "$" → "dollar")
+#   UnitNumber ≠ "one" (plural form):
+#     3 m   → "3 metres"    (no PluralForms entry → default append "s")
+#     3 ft  → "3 feet"      (PluralForms "foot" → "feet")
+#
+# --- Gender (numeral–noun agreement for "1") ---
+# Gender attaches to the spoken singular base word (after SIUnits / CurrencySymbols
+# resolution), not to the symbol. Exception lists must only contain base words that
+# already appear as *values* in SIUnits / UnitsWithoutPrefixes / EnglishUnits /
+# CurrencySymbols (or the language’s equivalents)—not a general dictionary.
+#
+# GenderSystem (vec, like PluralSystem) chooses the default policy:
+#   - none            — no gender; UnitGender returns "" (English, zh, ja, …)
+#   - ending          — last letter of the last token via GenderDefaultFromEnding,
+#                       else GenderDefault (es, pt, …)
+#   - neuter_list     — common unless the *symbol* is in NeuterUnits /
+#                       NeuterUnitsWithoutPrefixes / CurrencySymbolsNeuter (nb, sv)
+#   - explicit_only   — GenderDefault unless listed in exception maps (de, fr, …)
+# Omit GenderSystem or use ["none"] when unused. Empty exception maps are fine.
+#
+# Ending map + default (for GenderSystem ending / as fallback for explicit_only):
+#   GenderDefaultFromEnding: { "a": "feminine" }   # final letter → gender
+#   GenderDefault: ["masculine"]
+#
+# Exception lists (spoken base words only), as needed per language:
+#   FeminineUnitWords / MasculineUnitWords / NeuterUnitWords
+#   FeminineCurrencyWords / MasculineCurrencyWords / NeuterCurrencyWords
+# Multiword base words ("degree celsius", "atomic mass unit"): gender uses the last
+# token’s ending unless the full base word is listed as an exception.
+#
+# How to speak "1" before the unit/currency (when gender is used):
+#   OneBeforeUnit: { "masculine": "un", "feminine": "una", "neuter": "ett", "common": "en" }
+# Missing key or GenderSystem none → fall back to normal number speech ("1" / NumbersOnes).
+#
+# Examples (Spanish-style GenderSystem ending + OneBeforeUnit un/una):
+#   Common case (GenderDefaultFromEnding / GenderDefault):
+#     1 m  → "metro" ends in "o" → not in map → GenderDefault masculine → "un metro"
+#     1 cd → "candela" ends in "a" → feminine → "una candela"
+#   Exception (listed override; "día" ends in "a" but is masculine):
+#     MasculineUnitWords includes "día" → "un día"  (not "una día")
+#
+# --- Default plural spelling (when PluralForms has no entry) ---
+#   PluralDefaultFromEnding: { "r": "es", "l": "es" }  # final letter → suffix
+#   PluralSpellingDefaultSuffix: ["s"]               # otherwise append this
+# Example (Spanish): "dólar" → "dólares"; "metro" → "metros"; "gray" → "grays".
+# Irregulars stay in PluralForms ("lumen" → "lúmenes").
+#
+# English: GenderSystem is none; do not add OneBeforeUnit or gender exception lists
+# unless agreement is intentionally introduced later. Plural spelling inherits
+# PluralSpellingDefaultSuffix "s" with an empty PluralDefaultFromEnding map.
+# =============================================================================
+
+- SIPrefixes: {
+    "Q": "quetta", "R": "ronna", "Y": "yotta", "Z": "zetta", "E": "exa", "P": "peta", "T": "tera", "G": "giga", "M": "mega", "k": "కిలో", "h": "hecto", "da": "deka",
+    "d": "deci", "c": "centi", "m": "milli", "µ": "micro", "μ": "micro", "n": "nano", "p": "pico", "f": "femto", "a": "atto", "z": "zepto", "y": "yocto", "r": "ronto", "q": "quecto"
+  }
+
+# Units that accept SI prefixes (symbol → spoken singular base word).
+# from www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf
+#   Prefixes may be used with any of the 29 SI units with special names
+#   The SI prefixes can be used with several of accepted units, but not, for example, with the non-SI units of time.
+- SIUnits: {
+    # base units
+    "A": "amp",
+    "cd": "candela",
+    "K": "kelvin", "K": "kelvin", # U+212A
+    "g": "gram",
+    "m": "మీటర్",     # British spelling works for US also
+    "mol": "mole",
+    "s": "సెకను", "sec": "second",  # "sec" not actually legal
+
+    # derived units
+    "Bq": "becquerel",
+    "C": "coulomb",
+    "°C": "degree celsius", "℃": "degree celsius", # should only take negative powers
+    "F": "farad",
+    "Gy": "gray",
+    "H": "henry",
+    "Hz": "hertz",
+    "J": "joule",
+    "kat": "katal",
+    "lm": "lumen",
+    "lx": "lux",
+    "N": "newton",
+    "Ω": "ohm", "Ω": "ohm",       # Greek Cap letter, U+2126 OHM SIGN
+    "Pa": "pascal",
+    "S": "siemens",
+    "Sv": "sievert",
+    "T": "tesla",
+    "V": "volt",
+    "W": "watt",
+    "Wb": "weber",
+
+    # accepted (plus a few variants) that take SI prefixes
+    "l": "litre", "L": "litre", "ℓ": "litre",  # Should only take negative powers; British spelling works for US also
+    "t": "metric ton",           # should only take positive powers
+    "Da": "dalton",
+    "Np": "neper",               # should only take negative powers
+    "u": "atomic mass unit",     # 'u' is correct: https://en.wikipedia.org/wiki/Dalton_(unit)
+    "eV": "electronvolt",
+    "rad": "radian",             # should only take negative powers
+    "sr": "steradian",           # should only take negative powers
+  
+    # others that take a prefix
+    "a": "annum",               # should only take positive powers
+    "as": "arcsecond",          # see en.wikipedia.org/wiki/Minute_and_second_of_arc
+
+    # technically wrong, but used in practice with SI Units
+    "b": "bit",               # should only take positive powers
+    "B": "byte",              # should only take positive powers
+    "Bd": "baud",             # should only take positive powers
+  }
+
+
+# Units that do not take SI prefixes (symbol → spoken singular base word).
+- UnitsWithoutPrefixes: {
+    # time
+    "″": "second", "\"": "second",
+    "′": "minute", "'": "minute","min": "minute",
+    "h": "hour", "hr": "hour", "Hr": "hour",
+    "d": "day", "dy": "day",
+    "w": "week", "wk": "week",
+    "y": "year", "yr": "year",    
+
+    # angles
+    "°": "డిగ్రీ", "deg": "degree", # should only take negative powers
+    "arcmin": "arcminute",
+    "amin": "arcminute",
+    "am": "arcminute",
+    "MOA": "arcminute",
+    "arcsec": "arcsecond",
+    "asec": "arcsecond",
+
+    # distance
+    "au": "astronomical unit", "AU": "astronomical unit",
+    "ltyr": "light year", "ly": "light year",
+    "pc": "parsec",
+    "Å": "angstrom", "Å": "angstrom",           # U+00C5 and U+212B
+    "fm": "fermi",
+
+    # others
+    "ha": "hectare",
+    # "B": "bel",    # "B" more commonly means bytes
+    "dB": "decibel", # already logarithmic, so not used with SI prefixes
+
+    "amu": "atomic mass unit",
+    "atm": "atmosphere",
+    "bar": "bar",
+    "cal": "calorie",
+    "Ci": "curie",
+    "grad": "gradian",
+    "M": "molar",
+    "R": "roentgen",
+    "rpm": "revolution per minute",
+    "℧": "m-h-o",
+    "dyn": "dyne",
+    "erg": "erg",
+
+    # powers of 2 used with bits and bytes
+    "Kib": "kibi-bit", "Mib": "mebi-bit", "Gib": "gibi-bit", "Tib": "tebi-bit", "Pib": "pebi-bit", "Eib": "exbi-bit", "Zib": "zebi-bit", "Yib": "yobi-bit",
+    "KiB": "kibi-byte", "MiB": "mebi-byte", "GiB": "gibi-byte", "TiB": "tebi-byte", "PiB": "pebi-byte", "EiB": "exbi-byte", "ZiB": "zebi-byte", "YiB": "yobi-byte",
+  }
+
+# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
+- EnglishUnits: {
+    # length
+    "in": "inch",
+    "ft": "foot",
+    "mi": "mile",
+    "rd": "rod",
+    "li": "link",
+    "ch": "chain",
+
+    # area
+    "sq in": "square inch", "sq. in": "square inch", "sq. in.": "square inch",
+    "sq ft": "square foot", "sq. ft": "square foot", "sq. ft.": "square foot",
+    "sq yd": "square yard", "sq. yd": "square yard", "sq. yd.": "square yard",
+    "sq mi": "square mile", "sq. mi": "square mile", "sq. mi.": "square mile",
+    "ac": "acre",
+    "FBM": "board foot",
+
+    # volume
+    "cu in": "cubic inch", "cu. in": "cubic inch", "cu. in.": "cubic inch",
+    "cu ft": "cubic foot", "cu. ft": "cubic foot", "cu. ft.": "cubic foot",
+    "cu yd": "cubic yard", "cu. yd": "cubic yard", "cu. yd.": "cubic yard",
+    "bbl": "barrel", "BBL": "barrel",
+    "pk": "peck",
+    "bu": "bushel",
+    "tsp": "teaspoon",
+    "tbl": "tablespoon",
+
+    # liquid
+    "fl dr": "fluid dram",
+    "fl oz": "fluid ounce",
+    "gi": "gill",
+    "cp": "cup", "cup": "cup",
+    "pt": "pint",
+    "qt": "quart",
+    "gal": "gallon",
+
+    # weight
+    "gr": "grain",
+    "dr": "dram",
+    "oz": "ounce", "℥": "ounce",
+    "lb": "pound",
+    "cwt": "hundredweight",
+    "dwt": "pennyweight",
+    "oz t": "troy ounce",
+    "lb t": "troy pound",
+
+    # energy
+    "hp": "horsepower",
+    "BTU": "BTU",
+    "°F": "degree fahrenheit", "℉": "degree fahrenheit",
+
+    # other
+    "mph": "mile per hour",
+    "mpg": "mile per gallon",
+  }
+
+# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
+- CurrencySymbols: {
+    "$": "dollar", "¢": "cent", "€": "euro", "£": "pound", "₡": "colón", "₤": "lira", "₨": "rupee",
+    "₩": "won", "₪": "shekel", "₱": "peso", "₹": "rupee", "₺": "lira", "₿": "bitcoin",
+    # could add more currencies...
+  }
+
+# Irregular or invariant plurals of spoken singular base words (from the maps above).
+# Used when UnitNumber is not "one". Anything omitted gets the language default
+# (English: append "s"). Do not key these by symbol ("m"); key by base word ("metre").
+- PluralForms: {
+    "డిగ్రీ": "డిగ్రీలు",
+    "సెకను": "సెకన్లు",
+    "మీటర్": "మీటర్లు",
+  # FIX: this needs to be flushed out
+    "inch": "inches", "square inch": "square inches", "cubic inch": "cubic inches",
+    "foot": "feet", "square foot": "square feet", "cubic foot": "cubic feet",
+    "board foot": "board feet",
+    "degree celsius": "degrees celsius",
+    "degree fahrenheit": "degrees fahrenheit",
+    "henry": "henries",
+    "hertz": "hertz",
+    "lux": "lux",
+    "siemens": "siemens",
+    "revolution per minute": "revolutions per minute",
+    "mile per hour": "miles per hour",
+    "mile per gallon": "miles per gallon",
+    "colón": "colones", "lira": "lire", "won": "won", "bitcoin": "bitcoin"
+  }
+
+# Lines starting with "#" are a comment
+# Each definition in this file is of the form
+# - name: { "...", "..." "..." }
+# For numbers, 
+# - name: [] "...", "..." "..." ]
+
+
+# ----------------  Cardinal and Ordinal Numbers  --------------------------
+# The following definitions are used to convert numbers to words
+# The are mainly used for ordinals, of which there are two cases:
+# 1. Regular ordinals: first, second, third, ...
+# 2. Ordinals used in the denominator of fractions (e.g, one half, one third)
+#    When used in the denominator of fractions, a plural version might be
+#    used (e.g., two halves, two thirds)
+# Although a lot of languages are regular after a few entries, for generality,
+# the following lists should be filled out even though they are the same
+# or easily derived from others in many languages (e.g, an 's' is added for plurals).
+# The larger ordinal numbers (e.g, millionth) is used when there are only
+# '0's after that decimal place (e.g., 23000000).:w
+
+# All definitions start 0, 10, 100, etc.
+
+# The definitions for the "ones" should extend until a regular pattern begins
+#   The minimum length is 10.
+
+# For English, a regular pattern starts at twenty
+- NumbersOnes: [
+        "సున్నా", "ఒకటి", "రెండు", "మూడు", "నాలుగు",
+        "ఐదు", "ఆరు", "ఏడు", "ఎనిమిది", "తొమ్మిది",
+        "పది", "పదకొండు", "పన్నెండు", "పదమూడు", "పద్నాలుగు",
+        "పదిహేను", "పదహారు", "పదిహేడు", "పద్దెనిమిది", "పందొమ్మిది"
+    ]
+
+- NumbersOrdinalOnes: [
+        "సున్నావ", "మొదటి", "రెండవ", "మూడవ", "నాలుగవ",
+        "ఐదవ", "ఆరవ", "ఏడవ", "ఎనిమిదవ", "తొమ్మిదవ",
+        "పదవ", "పదకొండవ", "పన్నెండవ", "పదమూడవ", "పద్నాలుగవ",
+        "పదిహేనవ", "పదహారవ", "పదిహేడవ", "పద్దెనిమిదవ", "పందొమ్మిదవ"
+    ]
+
+- NumbersOrdinalPluralOnes: [
+        "సున్నావ", "మొదటి", "రెండవ", "మూడవ", "నాలుగవ",
+        "ఐదవ", "ఆరవ", "ఏడవ", "ఎనిమిదవ", "తొమ్మిదవ",
+        "పదవ", "పదకొండవ", "పన్నెండవ", "పదమూడవ", "పద్నాలుగవ",
+        "పదిహేనవ", "పదహారవ", "పదిహేడవ", "పద్దెనిమిదవ", "పందొమ్మిదవ"
+    ]
+
+    # stop when regularity begins
+- NumbersOrdinalFractionalOnes: [
+        "సున్నా", "మొదటి", "అర"
+    ]
+
+    # stop when regularity begins
+- NumbersOrdinalFractionalPluralOnes: [
+        "సున్నా", "మొదటి", "అర"
+    ]
+
+
+    # What to use for multiples of 10
+- NumbersTens: [
+        "", "పది", "ఇరవై", "ముప్పై", "నలభై",
+        "యాభై", "అరవై", "డెబ్బై", "ఎనభై", "తొంభై"
+    ]
+
+- NumbersOrdinalTens: [
+        "", "పదవ", "ఇరవయ్యవ", "ముప్పయ్యవ", "నలభయ్యవ",
+        "యాభయ్యవ", "అరవయ్యవ", "డెబ్బయ్యవ", "ఎనభయ్యవ", "తొంభయ్యవ"
+    ]
+
+- NumbersOrdinalPluralTens: [
+        "", "పదవ", "ఇరవయ్యవ", "ముప్పయ్యవ", "నలభయ్యవ",
+        "యాభయ్యవ", "అరవయ్యవ", "డెబ్బయ్యవ", "ఎనభయ్యవ", "తొంభయ్యవ"
+    ]
+
+
+- NumbersHundreds: [
+        "", "వంద", "రెండు వందలు", "మూడు వందలు", "నాలుగు వందలు",
+        "ఐదు వందలు", "ఆరు వందలు", "ఏడు వందలు", "ఎనిమిది వందలు", "తొమ్మిది వందలు"
+    ]
+
+- NumbersOrdinalHundreds: [
+        "", "వందవ", "రెండు వందలవ", "మూడు వందలవ", "నాలుగు వందలవ",
+        "ఐదు వందలవ", "ఆరు వందలవ", "ఏడు వందలవ", "ఎనిమిది వందలవ", "తొమ్మిది వందలవ"
+    ]
+
+- NumbersOrdinalPluralHundreds: [
+        "", "వందవ", "రెండు వందలవ", "మూడు వందలవ", "నాలుగు వందలవ",
+        "ఐదు వందలవ", "ఆరు వందలవ", "ఏడు వందలవ", "ఎనిమిది వందలవ", "తొమ్మిది వందలవ"
+    ]
+      
+
+    # At this point, hopefully the language is regular. If not, code needs to be written
+- NumbersLarge: [
+        "", "వేలు", "మిలియన్", "బిలియన్", "ట్రిలియన్",
+        "క్వాడ్రిలియన్", "క్విన్టిలియన్", "సెక్స్టిలియన్", "సెప్టిలియన్", "ఆక్టిలియన్",
+        "నానిలియన్"
+    ]
+      
+- NumbersOrdinalLarge: [
+        "", "వేలవ", "మిలియన్వ", "బిలియన్వ", "ట్రిలియన్వ",
+        "క్వాడ్రిలియన్వ", "క్విన్టిలియన్వ", "సెక్స్టిలియన్వ", "సెప్టిలియన్వ", "ఆక్టిలియన్వ",
+        "నానిలియన్వ"
+    ]
+      
+- NumbersOrdinalPluralLarge: [
+        "", "వేలవ", "మిలియన్వ", "బిలియన్వ", "ట్రిలియన్వ",
+        "క్వాడ్రిలియన్వ", "క్విన్టిలియన్వ", "సెక్స్టిలియన్వ", "సెప్టిలియన్వ", "ఆక్టిలియన్వ",
+        "నానిలియన్వ"
+    ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "operator",         # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "separator",       # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "ones",
+    "1": !t "tens",
+    "2": !t "hundreds",
+    "3": !t "thousands",
+    "4": !t "ten thousands",
+    "5": !t "hundred thousands",
+    "6": !t "millions",
+    "7": !t "ten millions",
+    "8": !t "hundred millions",
+    "9": !t "billions",
+    "-1": !t "decimal point",          # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "tenths",
+    "-3": !t "hundredths",
+    "-4": !t "thousandths",
+    "-5": !t "ten thousandths",
+    "-6": !t "hundred thousandths",
+    "-7": !t "millionths",
+    "-8": !t "ten millionths",
+    "-9": !t "hundred millionths",
+    "-10": !t "billionths",
+    "-11": !t "ten billionths",
+  }

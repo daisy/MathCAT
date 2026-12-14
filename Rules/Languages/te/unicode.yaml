@@ -1,0 +1,568 @@
+---
+ # Telugu (te) translation -- initial AI-assisted seed (Claude Opus 5.5); every word here is unverified ('t:' / '!t').
+ # Only what the 100 tests in tests/Languages/te need is translated; everything else is still English.
+ # Notes for reviewers:
+ #  * Standard written Telugu with the school terms of Andhra Pradesh and Telangana (లవం, హారం, వర్గమూలం, ...).
+ #    Spoken maths in Telugu often uses English loanwords instead (ప్లస్, మైనస్, ఇంటు); please say which you prefer.
+ #  * Latin letters are said by their Telugu-script names (x -> "ఎక్స్"); numbers are spoken as written (digits).
+ #  * Telugu is verb-final with postpositions, so some rules put words in a different order than English:
+ #    fractions say the denominator first ("4 లో 3" = 3/4), powers end with "ఘాతం" ("2 యొక్క ఐదవ ఘాతం"),
+ #    and the limits of sums and integrals are followed by "నుండి ... వరకు".
+ #  * Relations and set symbols are read by their names between the two sides ("x చిన్నది 3" for x < 3);
+ #    natural Telugu puts the relation last ("x, 3 కంటే చిన్నది"), which would need new rules.
+ # Latin letters are spoken by their names in the language's own script.
+ - "a": [t: "ఏ"]
+ - "b": [t: "బీ"]
+ - "c": [t: "సీ"]
+ - "d": [t: "డీ"]
+ - "e": [t: "ఈ"]
+ - "f": [t: "ఎఫ్"]
+ - "g": [t: "జీ"]
+ - "h": [t: "హెచ్"]
+ - "i": [t: "ఐ"]
+ - "j": [t: "జే"]
+ - "k": [t: "కే"]
+ - "l": [t: "ఎల్"]
+ - "m": [t: "ఎమ్"]
+ - "n": [t: "ఎన్"]
+ - "o": [t: "ఓ"]
+ - "p": [t: "పీ"]
+ - "q": [t: "క్యూ"]
+ - "r": [t: "ఆర్"]
+ - "s": [t: "ఎస్"]
+ - "t": [t: "టీ"]
+ - "u": [t: "యూ"]
+ - "v": [t: "వీ"]
+ - "w": [t: "డబ్ల్యూ"]
+ - "x": [t: "ఎక్స్"]
+ - "y": [t: "వై"]
+ - "z": [t: "జెడ్"]
+
+ # Capital letters: the word for capital comes first (as in "cap A"), then the letter is spelled as lowercase,
+ # which runs it through the table above again.
+ - "A-Z":
+    - test:
+        if: "$CapitalLetters_Beep"
+        then:
+        - audio:
+            value: "beep.mp4"
+            replace: []
+    - test:
+        if: "$CapitalLetters_UseWord"
+        then_test:
+          if: "$SpeechOverrides_CapitalLetters = ''"
+          then_test:
+            if: "$Impairment = 'Blindness'"
+            then: [t: "పెద్ద"]
+          else: [x: "$SpeechOverrides_CapitalLetters"]
+    - pitch:
+        value: "$CapitalLetters_Pitch"
+        # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
+        replace: [spell: "translate('.', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"]
+
+ - "0-9": [t: "."]
+
+ - " ": [t: " "]                     # 0x20
+
+ - "!":                                            # 0x21
+    - test:
+        if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+        then_test:
+            if: "$Verbosity = 'Terse'"
+            then: [t: "bang"]                      # 0x21
+            else: [t: "exclamation point"]          # 0x21
+        else: [t: "క్రమగుణితం"]                     # 0x21
+          
+ - "\"": [t: "quotation mark"]                     # 0x22
+ - "#": [t: "number"]                              # 0x23
+ - "$": [t: "dollar"]                              # 0x24 — plural via currency/unit rules
+ - "%": [t: "శాతం"]                             # 0x25
+ - "&": [t: "ampersand"]                           # 0x26
+ - "'": [t: "apostrophe"]                          # 0x27
+ - "(":                                            # 0x28
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then_test:
+            if: "$Verbosity='Terse'"
+            then: [t: "ప్రారంభం"]                     # 0x28
+            else: [t: "కుండలీకరణం ప్రారంభం"]               # 0x28
+        else: [t: "ఎడమ కుండలీకరణం"]                   # 0x28                         
+ - ")":                                          # 0x29
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then_test:
+            if: "$Verbosity='Terse'"
+            then: [t: "ముగింపు"]                   # 0x29
+            else: [t: "కుండలీకరణం ముగింపు"]             # 0x29
+        else: [t: "కుడి కుండలీకరణం"]                 # 0x29                 
+
+ - "*":                                          # 0x2a
+    test:
+        if: "parent::*[name(.)='msup' or name(.)='msubsup' or name(.)='skip-super']"
+        then: [t: "star"]                        # 0x2a
+        else: [t: "గుణకారం"]                       # 0x2a
+ - "+": [t: "కూడిక"]                              # 0x2b
+ - ",":                                          # 0x2c
+    # the following deals with the interaction of "," with "…" which sometimes wants the ',' to be silent
+    # that this test is here and not with "…" is not ideal, but seems simplest
+     test:
+        if:
+            - "$SpeechStyle != 'ClearSpeak' or $ClearSpeak_Ellipses = 'Auto' or "
+               # must be ClearSpeak and $ClearSpeak_Ellipses = 'AndSoOn'
+               # speak "comma" when not adjacent to '…'
+            - "( following-sibling::*[1][text()!= '…'] and preceding-sibling::*[1][text()!='…']  ) or "
+               # except if expression starts with '…'
+            - "../*[1][.='…'] "
+        then:
+        - t: "కామా"                         # 	(en: 'comma', google translation)
+        - test:
+            if: "$Verbosity != Terse"
+            then: [pause: short]
+        # else silent
+
+ - "-": [t: "తీసివేత"]                               # 0x2d
+ - ".":                                          # 0x2e
+    - test:
+        if: "parent::*[1][self::m:mn]"
+        then: [t: "బిందువు"]
+        else: [t: "dot"]
+ - "/":                                           # 0x2f
+    - test:
+        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+          then: [t: "slash"]                        # 0x2f
+        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: "ప్రతి"]
+          else: [t: "భాగహారం"]                   # 0x2f
+
+ - ":": [t: "colon"]                               # 0x3a
+ - ";": [t: "semicolon"]                           # 0x3b
+ - "<":                                          # 0x3c
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "చిన్నది"
+ - "=":                                           # 0x3d
+    - test: 
+        if: "$Verbosity!='Terse'"
+        then: [t: "సమానం"]
+        else: [t: "సమానం"]
+
+ - ">":                                          # 0x3e
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "పెద్దది"
+ - "?": [t: "question mark"]                       # 0x3f
+ - "@": [t: "at sign"]                             # 0x40
+ - "[":                                          # 0x5b
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "open bracket"]
+        else: [t: "left bracket"]                            
+ - "\\": [t: "back slash"]                         # 0x5c
+ - "]":                                          # 0x5d
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "close bracket"]
+        else: [t: "right bracket"]
+ - "^":                                           # 0x5e
+    - test:
+        if: "parent::m:modified-variable or parent::m:mover"
+        then: [t: "hat"]
+        else: [t: "caret"]
+ - "_": [t: "under bar"]                          # 0x5f
+ - "`": [t: "grave"]                              # 0x60
+ - "{":                                         # 0x7b
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "open brace"]
+        else: [t: "left brace"]                            
+ - "|":                                          # 0x7c
+    # note: for ClearSpeak and SimpleSpeak, "|" inside of sets is handled at the mrow level, same for 'sets'
+     - with:
+        variables: [DefaultToGiven: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"] # P(A|B)
+        replace:
+        - test:
+            - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+              then: [t: "vertical line"]
+            - else_if: "$SpeechStyle != 'ClearSpeak'"
+              then_test:
+                - if: "$DefaultToGiven"
+                  then: [t: "given"]
+                - else_if: "preceding-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))] and 
+                            following-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))]"
+                  then: [t: "divides"]
+                  else: [t: "vertical line"]
+            - else_if: "not(preceding-sibling::*) or not(following-sibling::*)"
+              then: [t: "vertical line"]
+            - else_if: "$ClearSpeak_VerticalLine = 'SuchThat'"
+              then: [t: "ఇక్కడ"]
+            - else_if: "$ClearSpeak_VerticalLine = 'Given' or $DefaultToGiven"
+              then: [t: "given"] 
+            - else: [t: "divides"]                   
+
+ - "}":                                          # 0x7d
+    - test:
+        if: $SpeechStyle = 'ClearSpeak' or $SpeechStyle = 'SimpleSpeak'
+        then: [t: "close brace"]
+        else: [t: "right brace"]                            
+
+ - "~": [t: "tilde"]                               # 0x7e
+ - " ":                                            # 0xa0
+    - test:
+        # could be mtext in mtd or mtext in an mrow that is a concatenation of mtd's. Is there a better solution?
+        if: "@data-empty-in-2D and not(ancestor::*[self::m:piecewise or self::m:system-of-equations or self::m:lines])"
+        then: [t: "empty"]                         # want to say something for fraction (etc) with empty child
+        else: [t: ""]                            
+
+ - "¬": [t: "not"]                                 # 0xac
+ - "°": [t: "డిగ్రీలు"]                           # 0xb0
+ - "±": [t: "కూడిక లేదా తీసివేత"]                       # 0xb1
+ - "´": [t: "acute"]                            # 0xb4
+ - "·":                                            # 0xB7
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: ""]
+        - else_if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')] or not($SpeechStyle = 'ClearSpeak' and $ClearSpeak_MultSymbolDot = 'Auto')"
+          then: [t: "dot"]
+          else: [t: "గుణకారం"]
+ - "×":                                          # 0xd7
+    - test:
+        if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+        then: [t: ""]
+        else_test:
+            if: "$SpeechStyle = 'ClearSpeak'"
+            then_test:
+            - if: "$ClearSpeak_MultSymbolX = 'Auto'"
+              then: [t: "గుణకారం"]
+            - else_if: "$ClearSpeak_MultSymbolX = 'By'"
+              then: [t: "బై"]
+              else: [t: "cross"]
+            else_test:
+                if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+                then: [t: "cross"]
+                else: [t: "గుణకారం"]
+
+ - "÷": [t: "భాగహారం"]                          # 0xf7
+ - "̀": [t: "grave accent embellishment"]          # 0x300
+ - "́": [t: "acute accent embellishment"]          # 0x301
+ - "̂": [t: "circumflex accent embellishment"]     # 0x302
+ - "̃": [t: "tilde embellishment"]                 # 0x303
+ - "̄": [t: "macron embellishment"]                # 0x304
+ - "̅": [t: "overbar embellishment"]               # 0x305
+ - "̆": [t: "breve"]                               # 0x306
+ - "̇": [t: "dot above embellishment"]             # 0x307
+
+   # Note: ClearSpeak has pref TriangleSymbol for "Δ", but that is wrong
+ - "Α-Ω": 
+    - test: 
+        if: "$CapitalLetters_Beep"
+        then:
+        - audio:
+            value: "beep.mp4"
+            replace: []
+    - test: 
+        if: "$CapitalLetters_UseWord"
+        then_test:
+          if: "$SpeechOverrides_CapitalLetters = ''"
+          then_test:
+            if: "$Impairment = 'Blindness'"
+            then: [t: "పెద్ద"]
+          else: [x: "$SpeechOverrides_CapitalLetters"] 
+    - pitch:
+        value: "$CapitalLetters_Pitch"
+        # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
+        replace: [spell: "translate('.', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ', 'αβγδεζηθικλμνξοπρςστυφχψω')"]
+
+ - "α": [t: "ఆల్ఫా"]                               # 0x3b1
+ - "β": [t: "బీటా"]                                # 0x3b2
+ - "γ": [t: "గామా"]                               # 0x3b3
+ - "δ": [t: "డెల్టా"]                               # 0x3b4
+ - "ε": [t: "ఎప్సిలాన్"]                             # 0x3b5
+ - "ζ": [t: "జీటా"]                                # 0x3b6
+ - "η": [t: "ఈటా"]                                 # 0x3b7
+ - "θ": [t: "థీటా"]                               # 0x3b8
+ - "ι": [t: "అయోటా"]                                # 0x3b9
+ - "κ": [t: "కప్పా"]                               # 0x3ba
+ - "λ": [t: "లాంబ్డా"]                               # 0x3bb
+ - "μ": [t: "మ్యూ"]                                  # 0x3bc
+ - "ν": [t: "న్యూ"]                                  # 0x3bd
+ - "ξ": [t: "క్సై"]                                 # 0x3be
+ - "ο": [t: "ఓమిక్రాన్"]                             # 0x3bf
+ - "π": [t: "పై"]                                  # 0x3c0
+ - "ρ": [t: "రో"]                                 # 0x3c1
+ - "ς": [t: "final sigma"]                         # 0x3c2
+ - "σ": [t: "సిగ్మా"]                               # 0x3c3
+ - "τ": [t: "టౌ"]                                 # 0x3c4
+ - "υ": [t: "అప్సిలాన్"]                             # 0x3c5
+ - "φ": [t: "ఫై"]                                 # 0x3c6
+ - "χ": [t: "కై"]                                 # 0x3c7
+ - "ψ": [t: "సై"]                                 # 0x3c8
+ - "ω": [t: "ఒమేగా"]                               # 0x3c9
+ - "ϕ": [t: "ఫై"]                                 # 0x3d5
+ - "ϖ": [t: "పై"]                                  # 0x3d6
+ - "ϵ": [t: "ఎప్సిలాన్"]                             # 0x3f5
+ - "϶": [t: "reversed epsilon"]                    # 0x3f6
+
+ - "⁡":                                          # 0x2061
+    - test:
+        # skip saying "of" when Terse and a trig function, when it is a shape (does this happen?), or we are in :literal mode
+        if: "not(
+              ( $Verbosity='Terse' or ($SpeechStyle = 'ClearSpeak' and IsNode(following-sibling::*[1],'simple')) and
+                preceding-sibling::*[1][IfThenElse($SpeechStyle='ClearSpeak',
+                                                   IsInDefinition(., 'ClearSpeakTrigFunctionNames'),
+                                                   IsInDefinition(., 'TrigFunctionNames') )]
+              ) or
+              preceding-sibling::*[1][IsInDefinition(., 'GeometryShapes')] or
+              (@data-changed='added' and ancestor-or-self::*[contains(@data-intent-property, ':literal:')])
+            )"
+        then: [t: ""]
+ - "⁢": [t: ""]                                   # 0x2062
+ - "⁣": [t: ""]                                   # 0x2063
+ - "⁤": [t: "మరియు"]                                # 0x2064
+ - "ℂℕℚℝℤ":     # here we rely on this running through the table again to speak "cap xxx"
+    - t: "double-struck"
+    - spell: "translate('.', 'ℂℕℚℝℤ', 'CNQRZ')"
+
+ - "℃": [t: "degrees celsius"]                     # 0x2103
+ - "ℋℛℓ":                                          # 0x210b
+    - t: "script"
+    - spell: "translate('.', 'ℋℛℓ', 'HRl')"
+ - "ℜ":                                          # 0x211c
+    - t: "fraktur"
+    - spell: "'R'"
+
+ - "ⅆⅇⅈⅉ":                                          # 0x2146-9
+    - t: "double-struck italic"
+    - spell: "translate('.', 'ⅆⅇⅈⅉ', 'deij')"
+
+ - "←": [t: "left arrow"]                     # 0x2190
+ - "↑": [t: "up arrow"]                       # 0x2191
+ - "→":                                          # 0x2192
+     - test:
+        if: "ancestor::*[2][self::m:limit]"
+        then: [t: "సమీపిస్తుంది"]
+        else: [t: "కుడి బాణం"]
+
+ - "↓": [t: "down arrow"]                     # 0x2193
+ - "∈":                                          # 0x2208
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test:
+            if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"    # "the set x is an element of ..." sounds bad"
+            then: [t: ""]
+        - t: "మూలకం"
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "in"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "మూలకం"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "మూలకం"]
+              - else: [t: "belonging to"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "మూలకం"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "మూలకం"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "is in"]
+              - else: [t: "belongs to"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'
+ - "∥":                                           # 0x2225
+     - test:
+         if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+         then: [t: "double vertical line"]
+         else:
+         - test:
+              if: "$Verbosity!='Terse'"
+              then: [t: ""]
+         - t: "parallel to"
+ - "∦":                                           # 0x2226
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "not parallel to"
+ - "≤":                                          # 0x2264
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "చిన్నది లేదా సమానం"
+ - "≥":                                          # 0x2265
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "పెద్దది లేదా సమానం"
+
+ # --- restored complex short definitions (prefer over unicode-full) ---
+ - "…":                                          # 0x2026
+    test:
+        if:
+            - "$SpeechStyle != 'ClearSpeak' or $ClearSpeak_Ellipses = 'Auto' or"
+               # must be ClearSpeak and $ClearSpeak_Ellipses = 'AndSoOn'
+               # speak '…' as 'and so on...' unless expr starts with '…'
+            - "../*[1][.='…']"
+        then: [t: "dot dot dot"]
+        else_test:  # must have $ClearSpeak_Ellipses = 'AndSoOn'
+            if: "count(following-sibling::*) = 0"
+            then: [t: "and so on"]
+            else: [t: "and so on up to"]
+ - "∂":                                          # 0x2202
+     - test: 
+         if: "$Verbosity='Terse'"
+         then: [t: "డెల్"]
+         else: [t: "డెల్"]
+ - "∆":                                          # 0x2206
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [ot: ""]
+     - t: "laplacian of"
+ - "∉":                                          # 0x2209
+    # rule is identical to 0x2208
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test: 
+            if: "$Verbosity!='Terse'"
+            then: [t: ""]
+        - t: "మూలకం కాదు"
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "not in"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "not member of"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "not element of"]
+              - else: [t: "not belonging to"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "is not a member of"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "మూలకం కాదు"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "is not in"]
+              - else: [t: "does not belong to"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'
+ - "∊":                                          # 0x220a
+     - test:
+        if: "$SpeechStyle != 'ClearSpeak'"
+        then:
+        - test: 
+            if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"    # "the set x is an element of ..." sounds bad"
+            then: [t: ""]
+        - t: "మూలకం"
+        # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
+        else_test:
+            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            then_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "in"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "మూలకం"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "మూలకం"]
+              - else: [t: "belonging to"]             # $ClearSpeak_SetMemberSymbol = 'Belongs'
+            else_test:
+              - if: $ClearSpeak_SetMemberSymbol = 'Auto' or $ClearSpeak_SetMemberSymbol = 'Member'
+                then: [t: "మూలకం"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'Element'
+                then: [t: "మూలకం"]
+              - else_if: $ClearSpeak_SetMemberSymbol = 'In'
+                then: [t: "is in"]
+              - else: [t: "belongs to"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'
+ - "√":                                          # 0x221a
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [ot: ""]
+     - t: "square root of"
+ - "∝":                                          # 0x221d
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "proportional to"
+ - "∶":                                          # 0x2236
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "వరకు"
+ - "∾":                                          # 0x223e
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "most positive"
+ - "≠":                                          # 0x2260
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "సమానం కాదు"
+ - "≡":                                          # 0x2261
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "identical to"
+ - "⊂":                                          # 0x2282
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "ఉపసమితి"
+ - "⊃":                                          # 0x2283
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "superset of"
+ - "⊄":                                          # 0x2284
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "not a subset of"
+ - "⊅":                                          # 0x2285
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "not a superset of"
+ - "⊆":                                          # 0x2286
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "ఉపసమితి లేదా సమానం"
+ - "⊇":                                          # 0x2287
+     - test: 
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "superset of or equal to"
+
+ # --- restored short definitions that differ from unicode-full ---
+ - "⇒": [t: "right double arrow"]             # 0x21d2
+ - "∐": [t: "co-product"]                          # 0x2210
+
+ # Common symbols copied from en/unicode-full.yaml: without them they would be spoken in English.
+ - "′": [t: "డాష్"]                               # 0x2032
+ - "∅": [t: "శూన్య సమితి"]                           # 0x2205
+ - "∏": [t: "లబ్ధం"]                             # 0x220f
+ - "∑": [t: "మొత్తం"]                                 # 0x2211
+ - "∞": [t: "అనంతం"]                            # 0x221e
+ - "∠": [t: "కోణం"]                               # 0x2220
+ - "∩": [t: "ఛేదనం"]                        # 0x2229
+ - "∪": [t: "సమ్మేళనం"]                               # 0x222a
+ - "∫": [t: "సమాకలనం"]                            # 0x222b
+ - "≈":                                            # 0x2248
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [t: ""]
+     - t: "సుమారుగా సమానం"
+ - "⋂": [t: "ఛేదనం"]                        # 0x22c2
+ - "⋃": [t: "సమ్మేళనం"]                               # 0x22c3
+ - "⟂⊥":                                          # 0x27c2, 22A5 (22A5 wrongly used for perpendicular by most editors)
+     - test:
+        - if: "$SpeechStyle = 'LiteralSpeak' and text()='⊥'"   # 22A5 (up tack/bottom)
+          then: [t: "up tack"]
+        - else:
+          - test:
+              if: "$Verbosity!='Terse'"
+              then: [t: ""]
+          - t: "లంబం"
