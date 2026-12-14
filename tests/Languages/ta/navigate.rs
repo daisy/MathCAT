@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Zooming into a fraction names the numerator and the denominator.
 #[test]
 fn fraction_parts() -> Result<()> {
@@ -25,6 +23,7 @@ fn fraction_parts() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return assert_nav_sequence("ta", expr, &["ZoomIn", "MoveNext", "ZoomOut"], &[
         "உள்ளே; தொகுதி உள்ளே; ஏ கூட்டல், பீ",
         "வலப்புறம்; பகுதி உள்ளே; சீ கழித்தல் 1",
@@ -32,8 +31,6 @@ fn fraction_parts() -> Result<()> {
     ]);
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Zooming into a root with an index names its parts.
 #[test]
 fn root_parts() -> Result<()> {
@@ -49,6 +46,7 @@ fn root_parts() -> Result<()> {
             </mroot>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return assert_nav_sequence("ta", expr, &["ZoomIn", "MoveNext", "ZoomOut"], &[
         "உள்ளே; மூலம் உள்ளே; எக்ஸ், கூட்டல் 1",
         "வலப்புறம்; மூலச் சுட்டு உள்ளே; 3",
@@ -56,8 +54,6 @@ fn root_parts() -> Result<()> {
     ]);
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Zooming into a power names the base and the exponent.
 #[test]
 fn power_parts() -> Result<()> {
@@ -73,6 +69,7 @@ fn power_parts() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return assert_nav_sequence("ta", expr, &["ZoomIn", "MoveNext", "ZoomOut"], &[
         "உள்ளே; அடிமானம் உள்ளே; எக்ஸ்",
         "வலப்புறம்; அடுக்குக்குறி உள்ளே; என் கூட்டல் 1",

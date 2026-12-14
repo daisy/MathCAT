@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An angle named by three points.
 #[test]
 fn angle() -> Result<()> {
@@ -17,11 +15,10 @@ fn angle() -> Result<()> {
             <mi>C</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "கோணம்; பெரிய ஏ, பெரிய பீ, பெரிய சீ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An angle in degrees.
 #[test]
 fn degrees() -> Result<()> {
@@ -31,11 +28,10 @@ fn degrees() -> Result<()> {
             <mo>°</mo>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "90 பாகை");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Two perpendicular lines.
 #[test]
 fn perpendicular() -> Result<()> {
@@ -46,5 +42,6 @@ fn perpendicular() -> Result<()> {
             <mi>m</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எல், செங்குத்து, எம்");
 }

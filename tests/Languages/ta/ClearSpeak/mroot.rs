@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: the square root of x.
 #[test]
 fn square_root() -> Result<()> {
@@ -16,11 +14,10 @@ fn square_root() -> Result<()> {
             </msqrt>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "வர்க்கமூலம் எக்ஸ்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: the cube root of x.
 #[test]
 fn cube_root() -> Result<()> {
@@ -32,5 +29,6 @@ fn cube_root() -> Result<()> {
             </mroot>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "கனமூலம் எக்ஸ்");
 }

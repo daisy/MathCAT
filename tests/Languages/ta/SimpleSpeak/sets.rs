@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Membership in a set.
 #[test]
 fn element_of() -> Result<()> {
@@ -16,11 +14,10 @@ fn element_of() -> Result<()> {
             <mi>A</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எக்ஸ், உறுப்பு, பெரிய ஏ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Non-membership in a set.
 #[test]
 fn not_element_of() -> Result<()> {
@@ -31,11 +28,10 @@ fn not_element_of() -> Result<()> {
             <mi>B</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எக்ஸ், உறுப்பு அல்ல, பெரிய பீ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A subset relation.
 #[test]
 fn subset() -> Result<()> {
@@ -46,11 +42,10 @@ fn subset() -> Result<()> {
             <mi>B</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "பெரிய ஏ, உட்கணம் அல்லது சமம்; பெரிய பீ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Union and intersection.
 #[test]
 fn union_and_intersection() -> Result<()> {
@@ -63,11 +58,10 @@ fn union_and_intersection() -> Result<()> {
             <mi>C</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "பெரிய ஏ, சேர்ப்பு; பெரிய பீ, வெட்டு, பெரிய சீ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A set written as a list.
 #[test]
 fn set_of_numbers() -> Result<()> {
@@ -86,11 +80,10 @@ fn set_of_numbers() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "கணம் 1 காற்புள்ளி, 2 காற்புள்ளி, 3");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The empty set.
 #[test]
 fn empty_set() -> Result<()> {
@@ -101,11 +94,10 @@ fn empty_set() -> Result<()> {
             <mi>∅</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "பெரிய ஏ, சமம், வெற்றுக் கணம்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A letter in the real numbers.
 #[test]
 fn element_of_reals() -> Result<()> {
@@ -116,5 +108,6 @@ fn element_of_reals() -> Result<()> {
             <mi>ℝ</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எக்ஸ், உறுப்பு, மெய்யெண்கள்");
 }

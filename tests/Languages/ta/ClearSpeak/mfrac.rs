@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: a simple fraction of numbers.
 #[test]
 fn simple_fraction() -> Result<()> {
@@ -17,11 +15,10 @@ fn simple_fraction() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "4 இல் 3");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: a fraction of two letters.
 #[test]
 fn letters() -> Result<()> {
@@ -33,11 +30,10 @@ fn letters() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "பீ இல் ஏ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: a fraction with sums.
 #[test]
 fn complex_fraction() -> Result<()> {
@@ -57,11 +53,10 @@ fn complex_fraction() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "பின்னம், தொகுதி; எக்ஸ், கூட்டல் 1; பகுதி எக்ஸ், கழித்தல் 1");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak with Fractions = Over.
 #[test]
 fn over_preference() -> Result<()> {
@@ -73,5 +68,6 @@ fn over_preference() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test_prefs("ta", "ClearSpeak", vec![("ClearSpeak_Fractions", "Over")], expr, "4 இல் 3");
 }

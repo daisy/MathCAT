@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A sum with lower and upper limits.
 #[test]
 fn sum_with_limits() -> Result<()> {
@@ -23,11 +21,10 @@ fn sum_with_limits() -> Result<()> {
             <mi>i</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "கூட்டுத்தொகை, ஐ சமம் 1 முதல் என் வரை; ஐ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A product with lower and upper limits.
 #[test]
 fn product_with_limits() -> Result<()> {
@@ -45,11 +42,10 @@ fn product_with_limits() -> Result<()> {
             <mi>k</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "பெருக்குத்தொகை, கே சமம் 1 முதல் என் வரை; கே");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An integral without limits.
 #[test]
 fn indefinite_integral() -> Result<()> {
@@ -68,11 +64,10 @@ fn indefinite_integral() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "தொகையீடு எஃப் எக்ஸ், டீ எக்ஸ்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An integral with limits.
 #[test]
 fn definite_integral() -> Result<()> {
@@ -92,11 +87,10 @@ fn definite_integral() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "தொகையீடு, 0 முதல் 1 வரை; எக்ஸ் வர்க்கம், டீ எக்ஸ்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A limit as x approaches 0.
 #[test]
 fn limit() -> Result<()> {
@@ -120,11 +114,10 @@ fn limit() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எல்லை எக்ஸ், நெருங்குகிறது 0; எஃப் எக்ஸ்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A large union with an index below.
 #[test]
 fn union_over_index() -> Result<()> {
@@ -144,5 +137,6 @@ fn union_over_index() -> Result<()> {
             </msub>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "சேர்ப்பு, ஐ உறுப்பு, பெரிய ஐ மீது; பெரிய ஏ கீழ் ஐ");
 }

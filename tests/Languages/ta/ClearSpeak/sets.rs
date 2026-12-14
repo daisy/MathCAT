@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: membership in a set.
 #[test]
 fn element_of() -> Result<()> {
@@ -16,11 +14,10 @@ fn element_of() -> Result<()> {
             <mi>A</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "எக்ஸ், உறுப்பு, பெரிய ஏ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: a set written with a condition.
 #[test]
 fn set_builder() -> Result<()> {
@@ -39,5 +36,6 @@ fn set_builder() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "கணம் அனைத்து எக்ஸ் இங்கு எக்ஸ், பெரியது 0");
 }

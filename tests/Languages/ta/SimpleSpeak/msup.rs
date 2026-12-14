@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: x squared.
 #[test]
 fn squared() -> Result<()> {
@@ -17,11 +15,10 @@ fn squared() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எக்ஸ் வர்க்கம்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: x cubed.
 #[test]
 fn cubed() -> Result<()> {
@@ -33,11 +30,10 @@ fn cubed() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எக்ஸ் கனம்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A number as exponent: 2 to the 5th.
 #[test]
 fn number_power() -> Result<()> {
@@ -49,11 +45,10 @@ fn number_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "2 இன் ஐந்தாம் அடுக்கு");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A letter as exponent: x to the n.
 #[test]
 fn letter_power() -> Result<()> {
@@ -65,11 +60,10 @@ fn letter_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எக்ஸ் இன் என் ஆம் அடுக்கு");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A negative exponent.
 #[test]
 fn negative_power() -> Result<()> {
@@ -84,11 +78,10 @@ fn negative_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "எக்ஸ் இன் குறை 1 அடுக்கு");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An exponent that is a sum needs an end word.
 #[test]
 fn sum_power() -> Result<()> {
@@ -104,11 +97,10 @@ fn sum_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "ஈ இன் அடுக்கு எக்ஸ், கூட்டல் 1, அடுக்கு முடிவு");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Two squares added (Pythagoras).
 #[test]
 fn sum_of_squares() -> Result<()> {
@@ -130,11 +122,10 @@ fn sum_of_squares() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "ஏ வர்க்கம், கூட்டல், பீ வர்க்கம்; சமம், சீ வர்க்கம்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A parenthesised sum squared.
 #[test]
 fn parenthesized_base() -> Result<()> {
@@ -154,5 +145,6 @@ fn parenthesized_base() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "அடைப்புக்குறி தொடக்கம்; ஏ கூட்டல், பீ; அடைப்புக்குறி முடிவு வர்க்கம்");
 }

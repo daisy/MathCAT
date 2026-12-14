@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: x squared.
 #[test]
 fn squared() -> Result<()> {
@@ -17,11 +15,10 @@ fn squared() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "எக்ஸ் வர்க்கம்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: a number as exponent.
 #[test]
 fn number_power() -> Result<()> {
@@ -33,11 +30,10 @@ fn number_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "2 இன் ஐந்தாம் அடுக்கு");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: an exponent that is a sum.
 #[test]
 fn sum_power() -> Result<()> {
@@ -53,5 +49,6 @@ fn sum_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "ClearSpeak", expr, "ஈ இன் அடுக்கு, எக்ஸ், கூட்டல் 1, அடுக்கு முடிவு");
 }

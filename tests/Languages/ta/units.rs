@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A number with a unit with an SI prefix.
 #[test]
 fn kilometres() -> Result<()> {
@@ -15,11 +13,10 @@ fn kilometres() -> Result<()> {
             <mi intent=':unit'>km</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "5, கிலோமீட்டர்");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A number with a unit.
 #[test]
 fn seconds() -> Result<()> {
@@ -29,11 +26,10 @@ fn seconds() -> Result<()> {
             <mi intent=':unit'>s</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "10 வினாடி");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A rate: unit per unit.
 #[test]
 fn metres_per_second() -> Result<()> {
@@ -45,5 +41,6 @@ fn metres_per_second() -> Result<()> {
             <mi intent=':unit'>s</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Tamil speaker.
     return test("ta", "SimpleSpeak", expr, "3, மீட்டர், ஒவ்வொரு, வினாடி");
 }
