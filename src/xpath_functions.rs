@@ -26,7 +26,7 @@ use crate::definitions::{Definitions, SPEECH_DEFINITIONS, BRAILLE_DEFINITIONS};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use crate::pretty_print::mml_to_string;
-use std::{cell::{Ref, RefCell}, collections::HashMap};
+use std::{cell::RefCell, collections::HashMap};
 use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
@@ -564,7 +564,7 @@ impl ToOrdinal {
     }
 
 
-    fn hundreds_to_words(number: &[usize], words: &[Ref<Vec<String>>; 3]) -> Option<String> {
+    fn hundreds_to_words(number: &[usize], words: &[&Vec<String>; 3]) -> Option<String> {
         assert!( number.len() == 3 );
         return SPEECH_DEFINITIONS.with(|definitions| {
             let definitions = definitions.borrow();
