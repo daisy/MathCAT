@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: x squared.
 #[test]
 fn squared() -> Result<()> {
@@ -17,11 +15,10 @@ fn squared() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "ClearSpeak", expr, "ఎక్స్ వర్గం");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: a number as exponent.
 #[test]
 fn number_power() -> Result<()> {
@@ -33,11 +30,10 @@ fn number_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "ClearSpeak", expr, "2 యొక్క ఐదవ ఘాతం");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak: an exponent that is a sum.
 #[test]
 fn sum_power() -> Result<()> {
@@ -53,5 +49,6 @@ fn sum_power() -> Result<()> {
             </msup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "ClearSpeak", expr, "ఈ యొక్క ఘాతం, ఎక్స్ కూడిక 1, ఘాతం ముగింపు");
 }

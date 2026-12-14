@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A sum with lower and upper limits.
 #[test]
 fn sum_with_limits() -> Result<()> {
@@ -23,11 +21,10 @@ fn sum_with_limits() -> Result<()> {
             <mi>i</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "మొత్తం, ఐ సమానం 1 నుండి ఎన్ వరకు; ఐ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A product with lower and upper limits.
 #[test]
 fn product_with_limits() -> Result<()> {
@@ -45,11 +42,10 @@ fn product_with_limits() -> Result<()> {
             <mi>k</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "లబ్ధం, కే సమానం 1 నుండి ఎన్ వరకు; కే");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An integral without limits.
 #[test]
 fn indefinite_integral() -> Result<()> {
@@ -68,11 +64,10 @@ fn indefinite_integral() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "సమాకలనం ఎఫ్ ఎక్స్, డీ ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An integral with limits.
 #[test]
 fn definite_integral() -> Result<()> {
@@ -92,11 +87,10 @@ fn definite_integral() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "సమాకలనం, 0 నుండి 1 వరకు; ఎక్స్ వర్గం, డీ ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A limit as x approaches 0.
 #[test]
 fn limit() -> Result<()> {
@@ -120,11 +114,10 @@ fn limit() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "అవధి ఎక్స్, సమీపిస్తుంది 0; ఎఫ్ ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A large union with an index below.
 #[test]
 fn union_over_index() -> Result<()> {
@@ -144,5 +137,6 @@ fn union_over_index() -> Result<()> {
             </msub>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "సమ్మేళనం, ఐ మూలకం, పెద్ద ఐ పై; పెద్ద ఏ అధో ఐ");
 }

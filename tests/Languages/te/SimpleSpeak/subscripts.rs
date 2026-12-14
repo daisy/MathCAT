@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A number as subscript.
 #[test]
 fn numeric_subscript() -> Result<()> {
@@ -17,11 +15,10 @@ fn numeric_subscript() -> Result<()> {
             </msub>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎక్స్ అధో 1");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A letter as subscript.
 #[test]
 fn letter_subscript() -> Result<()> {
@@ -33,11 +30,10 @@ fn letter_subscript() -> Result<()> {
             </msub>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఏ అధో ఎన్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A subscript that is a sum.
 #[test]
 fn subscript_sum() -> Result<()> {
@@ -53,11 +49,10 @@ fn subscript_sum() -> Result<()> {
             </msub>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఏ అధో, ఎన్ కూడిక 1 అధో ముగింపు");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A letter with both subscript and exponent.
 #[test]
 fn subscript_and_power() -> Result<()> {
@@ -70,5 +65,6 @@ fn subscript_and_power() -> Result<()> {
             </msubsup>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎక్స్ అధో 1, వర్గం");
 }

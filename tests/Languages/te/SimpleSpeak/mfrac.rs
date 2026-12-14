@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The fraction 1/2.
 #[test]
 fn one_half() -> Result<()> {
@@ -17,11 +15,10 @@ fn one_half() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 లో 1");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The fraction 3/4.
 #[test]
 fn three_quarters() -> Result<()> {
@@ -33,11 +30,10 @@ fn three_quarters() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "4 లో 3");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The fraction 2/3.
 #[test]
 fn two_thirds() -> Result<()> {
@@ -49,11 +45,10 @@ fn two_thirds() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "3 లో 2");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A fraction with a larger denominator, 7/20.
 #[test]
 fn large_denominator() -> Result<()> {
@@ -65,11 +60,10 @@ fn large_denominator() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "20 లో 7");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A fraction of two letters, x/y.
 #[test]
 fn letters() -> Result<()> {
@@ -81,11 +75,10 @@ fn letters() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "వై లో ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A fraction with a sum in the numerator needs start and end words.
 #[test]
 fn sum_over_letter() -> Result<()> {
@@ -101,11 +94,10 @@ fn sum_over_letter() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "భిన్నం, సీ లో, ఏ కూడిక బీ, భిన్నం ముగింపు");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A fraction with sums in numerator and denominator.
 #[test]
 fn sum_over_sum() -> Result<()> {
@@ -125,11 +117,10 @@ fn sum_over_sum() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "భిన్నం, ఎక్స్, తీసివేత 1 లో, ఎక్స్ కూడిక 1, భిన్నం ముగింపు");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A mixed number, 2 and 1/2.
 #[test]
 fn mixed_number() -> Result<()> {
@@ -142,11 +133,10 @@ fn mixed_number() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 మరియు 2 లో 1");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A fraction followed by a letter.
 #[test]
 fn fraction_times_letter() -> Result<()> {
@@ -160,11 +150,10 @@ fn fraction_times_letter() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 లో 1, ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A fraction inside a fraction.
 #[test]
 fn nested_fraction() -> Result<()> {
@@ -183,5 +172,6 @@ fn nested_fraction() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "భిన్నం, 1 కూడిక; భిన్నం, ఎక్స్ లో 1, భిన్నం ముగింపు; లో, 1, భిన్నం ముగింపు");
 }

@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Latin letters are said by their native-script names.
 #[test]
 fn latin_lowercase() -> Result<()> {
@@ -18,11 +16,10 @@ fn latin_lowercase() -> Result<()> {
             <mi>c</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఏ కామా, బీ కామా, సీ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A capital Latin letter is marked as capital.
 #[test]
 fn latin_capital() -> Result<()> {
@@ -31,11 +28,10 @@ fn latin_capital() -> Result<()> {
             <mi>A</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "పెద్ద ఏ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Greek letters alpha and beta.
 #[test]
 fn greek_lowercase() -> Result<()> {
@@ -46,11 +42,10 @@ fn greek_lowercase() -> Result<()> {
             <mi>β</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఆల్ఫా కూడిక బీటా");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A capital Greek letter (Delta) is marked as capital.
 #[test]
 fn greek_capital() -> Result<()> {
@@ -60,11 +55,10 @@ fn greek_capital() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "పెద్ద డెల్టా, ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The Greek letter theta.
 #[test]
 fn greek_theta() -> Result<()> {
@@ -73,11 +67,10 @@ fn greek_theta() -> Result<()> {
             <mi>θ</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "థీటా");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The Greek letter pi times r.
 #[test]
 fn greek_pi() -> Result<()> {
@@ -90,11 +83,10 @@ fn greek_pi() -> Result<()> {
             <mi>r</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 పై ఆర్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The double-struck R is the set of real numbers.
 #[test]
 fn real_numbers() -> Result<()> {
@@ -103,11 +95,10 @@ fn real_numbers() -> Result<()> {
             <mi>ℝ</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "వాస్తవ సంఖ్యలు");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The double-struck N is the set of natural numbers.
 #[test]
 fn natural_numbers() -> Result<()> {
@@ -116,5 +107,6 @@ fn natural_numbers() -> Result<()> {
             <mi>ℕ</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "సహజ సంఖ్యలు");
 }

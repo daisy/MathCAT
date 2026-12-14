@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: dy/dx written as a fraction.
 #[test]
 fn derivative_fraction() -> Result<()> {
@@ -23,11 +21,10 @@ fn derivative_fraction() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "డీ వై బై డీ ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: f prime of x.
 #[test]
 fn prime() -> Result<()> {
@@ -45,11 +42,10 @@ fn prime() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎఫ్ డాష్; ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: x tends to infinity.
 #[test]
 fn infinity() -> Result<()> {
@@ -60,11 +56,10 @@ fn infinity() -> Result<()> {
             <mi>∞</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎక్స్, కుడి బాణం, అనంతం");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A partial derivative.
 #[test]
 fn partial_derivative() -> Result<()> {
@@ -82,5 +77,6 @@ fn partial_derivative() -> Result<()> {
             </mfrac>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "భిన్నం, డెల్ ఎక్స్ లో, డెల్ ఎఫ్, భిన్నం ముగింపు");
 }

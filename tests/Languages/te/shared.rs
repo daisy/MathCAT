@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: '+' and '=' between letters and a number.
 #[test]
 fn addition_and_equals() -> Result<()> {
@@ -18,11 +16,10 @@ fn addition_and_equals() -> Result<()> {
             <mn>5</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎక్స్ కూడిక వై; సమానం 5");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: '-' between two numbers.
 #[test]
 fn subtraction() -> Result<()> {
@@ -33,11 +30,10 @@ fn subtraction() -> Result<()> {
             <mn>3</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "7 తీసివేత 3");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: An explicit multiplication sign.
 #[test]
 fn explicit_times() -> Result<()> {
@@ -48,11 +44,10 @@ fn explicit_times() -> Result<()> {
             <mn>4</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "3 గుణకారం 4");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The division sign '÷'.
 #[test]
 fn division_sign() -> Result<()> {
@@ -63,11 +58,10 @@ fn division_sign() -> Result<()> {
             <mn>2</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "8 భాగహారం 2");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Implicit multiplication of a number and a letter is not spoken.
 #[test]
 fn implicit_times() -> Result<()> {
@@ -78,11 +72,10 @@ fn implicit_times() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A leading minus sign is spoken as 'negative'.
 #[test]
 fn negative_number() -> Result<()> {
@@ -92,11 +85,10 @@ fn negative_number() -> Result<()> {
             <mn>5</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "రుణ 5");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A number times a parenthesised sum: the parentheses are spoken.
 #[test]
 fn parenthesized_sum() -> Result<()> {
@@ -115,11 +107,10 @@ fn parenthesized_sum() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 గుణకారం; కుండలీకరణం ప్రారంభం; ఎక్స్ కూడిక 1; కుండలీకరణం ముగింపు");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A decimal number is spoken as written.
 #[test]
 fn decimal_number() -> Result<()> {
@@ -128,11 +119,10 @@ fn decimal_number() -> Result<()> {
             <mn>3.14</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "3.14");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The relation '<'.
 #[test]
 fn less_than() -> Result<()> {
@@ -143,11 +133,10 @@ fn less_than() -> Result<()> {
             <mn>3</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎక్స్, చిన్నది 3");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The relation '≥'.
 #[test]
 fn greater_or_equal() -> Result<()> {
@@ -158,11 +147,10 @@ fn greater_or_equal() -> Result<()> {
             <mn>0</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "వై, పెద్దది లేదా సమానం 0");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The relation '≠'.
 #[test]
 fn not_equal() -> Result<()> {
@@ -173,11 +161,10 @@ fn not_equal() -> Result<()> {
             <mi>b</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఏ సమానం కాదు, బీ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The relation '≈' with pi.
 #[test]
 fn approximately() -> Result<()> {
@@ -188,11 +175,10 @@ fn approximately() -> Result<()> {
             <mn>3.14</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "పై, సుమారుగా సమానం, 3.14");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The sign '±'.
 #[test]
 fn plus_or_minus() -> Result<()> {
@@ -204,11 +190,10 @@ fn plus_or_minus() -> Result<()> {
             <mn>2</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎక్స్ సమానం, కూడిక లేదా తీసివేత 2");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A percentage.
 #[test]
 fn percent() -> Result<()> {
@@ -218,5 +203,6 @@ fn percent() -> Result<()> {
             <mo>%</mo>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "50 శాతం");
 }

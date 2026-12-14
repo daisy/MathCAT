@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The square root of a number.
 #[test]
 fn square_root_number() -> Result<()> {
@@ -16,11 +14,10 @@ fn square_root_number() -> Result<()> {
             </msqrt>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "వర్గమూలం 2");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The square root of a letter.
 #[test]
 fn square_root_letter() -> Result<()> {
@@ -31,11 +28,10 @@ fn square_root_letter() -> Result<()> {
             </msqrt>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "వర్గమూలం ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The square root of a sum needs an end word.
 #[test]
 fn square_root_sum() -> Result<()> {
@@ -53,11 +49,10 @@ fn square_root_sum() -> Result<()> {
             </msqrt>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "వర్గమూలం ఎక్స్ వర్గం, కూడిక 1, మూలం ముగింపు");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The cube root.
 #[test]
 fn cube_root() -> Result<()> {
@@ -69,11 +64,10 @@ fn cube_root() -> Result<()> {
             </mroot>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఘనమూలం 8");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A root with index 4.
 #[test]
 fn fourth_root() -> Result<()> {
@@ -85,11 +79,10 @@ fn fourth_root() -> Result<()> {
             </mroot>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "నాలుగవ మూలం ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A root with a letter as index.
 #[test]
 fn nth_root() -> Result<()> {
@@ -101,5 +94,6 @@ fn nth_root() -> Result<()> {
             </mroot>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎన్ వ మూలం ఎక్స్");
 }

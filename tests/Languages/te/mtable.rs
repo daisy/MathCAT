@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A 2 by 2 matrix.
 #[test]
 fn matrix_2x2() -> Result<()> {
@@ -35,11 +33,10 @@ fn matrix_2x2() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 బై 2 మాత్రిక; వరుస 1; 1, 2; వరుస 2; 3, 4");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A 2 by 2 determinant.
 #[test]
 fn determinant() -> Result<()> {
@@ -69,11 +66,10 @@ fn determinant() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 బై 2 నిర్ధారకం; వరుస 1; ఏ, బీ; వరుస 2; సీ, డీ");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A column vector.
 #[test]
 fn column_vector() -> Result<()> {
@@ -97,5 +93,6 @@ fn column_vector() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "2 బై 1 నిలువు మాత్రిక; ఎక్స్; వై");
 }

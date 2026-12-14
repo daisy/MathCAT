@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The sine of x.
 #[test]
 fn sine() -> Result<()> {
@@ -16,11 +14,10 @@ fn sine() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "సైన్ ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: cos squared x.
 #[test]
 fn cosine_squared() -> Result<()> {
@@ -34,11 +31,10 @@ fn cosine_squared() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "కొసైన్ వర్గం, ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: tan of a parenthesised sum.
 #[test]
 fn tangent_of_sum() -> Result<()> {
@@ -57,11 +53,10 @@ fn tangent_of_sum() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "టాంజెంట్; కుండలీకరణం ప్రారంభం; ఎక్స్ కూడిక వై; కుండలీకరణం ముగింపు");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The natural logarithm.
 #[test]
 fn natural_log() -> Result<()> {
@@ -72,11 +67,10 @@ fn natural_log() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "సహజ సంవర్గమానం, ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A logarithm with a base.
 #[test]
 fn log_base() -> Result<()> {
@@ -90,11 +84,10 @@ fn log_base() -> Result<()> {
             <mn>8</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "సంవర్గమానం ఆధారం 2; 8");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A named function applied to x.
 #[test]
 fn f_of_x() -> Result<()> {
@@ -109,11 +102,10 @@ fn f_of_x() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎఫ్ ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A function defined by a formula.
 #[test]
 fn function_definition() -> Result<()> {
@@ -135,11 +127,10 @@ fn function_definition() -> Result<()> {
             <mn>1</mn>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎఫ్ ఎక్స్, సమానం, ఎక్స్ వర్గం, కూడిక 1");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The inverse sine.
 #[test]
 fn inverse_sine() -> Result<()> {
@@ -156,11 +147,10 @@ fn inverse_sine() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "విలోమ సైన్, ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The absolute value.
 #[test]
 fn absolute_value() -> Result<()> {
@@ -173,11 +163,10 @@ fn absolute_value() -> Result<()> {
             </mrow>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "పరమ విలువ ఎక్స్");
 }
 
-/// AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
-/// Delete this disclaimer after review.
 /// Purpose: The factorial sign.
 #[test]
 fn factorial() -> Result<()> {
@@ -187,5 +176,6 @@ fn factorial() -> Result<()> {
             <mo>!</mo>
         </math>
     "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
     return test("te", "SimpleSpeak", expr, "ఎన్, క్రమగుణితం");
 }
