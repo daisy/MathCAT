@@ -21,12 +21,12 @@ for basic school maths, and 100 tests a native speaker can review.
 
 Write 100 tests across broad topics (arithmetic, fractions, powers, roots, functions, sets,
 calculus, letters, units, matrices, navigation, ...) in `tests/Languages/<code>/`, using
-`tests/Languages/ar/` as the layout. Every test starts with:
+`tests/Languages/ar/` as the layout. Every test starts with `/// Purpose: <what is checked>.`
+and has this single line (easy to delete after review) right above the expected result:
 
 ```rust
-/// AI-generated (<model>) -- needs review by a native <Language> speaker.
-/// Delete this disclaimer after review.
-/// Purpose: <what is checked>.
+    // AI-generated (<model>) -- needs review by a native <Language> speaker.
+    return test("<code>", "SimpleSpeak", expr, "<expected speech>");
 ```
 
 ## Rules files
