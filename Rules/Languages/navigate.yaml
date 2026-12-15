@@ -477,6 +477,50 @@
   - x: "*[1]"
 
 # ********* ZoomIn  ***************
+# There is nothing inside that says something (e.g., all of it is ':silent'), so there is nothing to zoom into:
+# don't move (NavNode is still where the command started, e.g., 'math' when zoom-in-mrow-in-math comes here).
+- name: zoom-in-all-silent
+  tag: "*"
+  match:
+  - "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and * and"
+  - "not(*[not(IsNode(., 'silent'))])"
+  replace:
+  - test:
+      if: "$MatchCounter = 0 and $NavVerbosity != 'Terse'"
+      then:
+      - phrase: "ZoomedInAll"
+      - pause: medium
+
+# Something that says nothing is useless to land on: an invisible operator (U+2061-2064), e.g., a leading invisible separator
+# that an author (or a converter) added, or something that is silent (e.g., intent=":silent"). When zooming in (or into the
+# start of something), go on to the first thing after it that says something (zoom-in-all-silent makes sure there is one).
+# For ZoomIn in Enhanced mode, stop on it; otherwise keep zooming into it.
+- name: zoom-in-skip-silent
+  tag: "*"
+  variables:
+  - Next: "following-sibling::*[not(IsNode(., 'silent'))][1]"
+  match:
+  - "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll' or $NavCommand = 'MoveNextZoom') and"
+  - "IsNode(., 'silent') and $Next"
+  replace:
+  - test:
+      if: "$NavCommand = 'ZoomIn' and $NavMode = 'Enhanced'"
+      then:
+      - set_variables:
+          - NavNode: "$Next/@id"
+          - NavNodeOffset: "IfThenElse($Next/@data-id-offset, $Next/@data-id-offset, '0')"
+      else: [x: "$Next"]
+
+# The same at the end (e.g., MoveEnd): go back to the last thing before it that says something.
+- name: move-previous-zoom-skip-silent
+  tag: "*"
+  variables:
+  - Previous: "preceding-sibling::*[not(IsNode(., 'silent'))][1]"
+  match:
+  - "$NavCommand = 'MovePreviousZoom' and"
+  - "IsNode(., 'silent') and $Previous"
+  replace: [x: "$Previous"]
+
 - name: zoom-in-leaf
   tag: "*"
   match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and IsNode(., 'leaf')"
@@ -937,25 +981,28 @@
           - phrase: {xpath-key: "$NavCommand"}
           - pause: "medium"
       - test:
-          if: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart'"
-          then:
-          # move inside of the mrow inside of 'math' or inside the fraction, etc  (hence two levels down)
-          # Note: an apparent bug in the xpath code doesn't let me use IfThenElse for the 2 if: then: below
-          - with:
-              variables: [NavCommand: "'MoveNextZoom'"]
-              replace:
-              - test:
-                  if: "*[1]/*[1]"    # could be a <math><mi>x</mi></math>, so no grandchild
-                  then: [x: "*[1]/*[1]"]
-                  else: [x: "*[1]"]
-          else:
-          - with:
-              variables: [NavCommand: "'MovePreviousZoom'"]
-              replace:
-              - test:
-                  if: "*[last()]/*[last()]"  # could be a <math><mi>x</mi></math>, so no grandchild
-                  then: [x: "*[last()]/*[last()]"]
-                  else: [x: "*[last()]"]
+          if: "not(*[not(IsNode(., 'silent'))])"
+          then: [set_variables: [NavNode: "@id"]]     # nothing says anything (e.g., it is all ':silent'): nowhere to move to
+          else_test:
+            if: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart'"
+            then:
+            # move inside of the mrow inside of 'math' or inside the fraction, etc  (hence two levels down)
+            # Note: an apparent bug in the xpath code doesn't let me use IfThenElse for the 2 if: then: below
+            - with:
+                variables: [NavCommand: "'MoveNextZoom'"]
+                replace:
+                - test:
+                    if: "*[1]/*[1]"    # could be a <math><mi>x</mi></math>, so no grandchild
+                    then: [x: "*[1]/*[1]"]
+                    else: [x: "*[1]"]
+            else:
+            - with:
+                variables: [NavCommand: "'MovePreviousZoom'"]
+                replace:
+                - test:
+                    if: "*[last()]/*[last()]"  # could be a <math><mi>x</mi></math>, so no grandchild
+                    then: [x: "*[last()]/*[last()]"]
+                    else: [x: "*[last()]"]
 
 # In elementary math, a line is a row as it is drawn. In a long division, the divisor and the result can be drawn on the same
 # line as a row (see LongDivNeighbor), so moving to the start or end of the line can go to one of them (and says its name).
@@ -1780,20 +1827,22 @@
 
 
 
-# skip invisible chars except for Enhanced mode when "times" should be read
+# skip invisible chars except for Enhanced mode when "times" should be read; skip what is silent (e.g., intent=":silent")
+# The command is echoed by the rule that finishes the move (if the move can't be done, that is "cannot move right").
 - name: move-next-invisible
   tag: "*"
   match:
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext') and"
-  - "following-sibling::*[1][self::m:mo and translate(., '\u2061\u2062\u2063\u2064', '')='']"
+  - "following-sibling::*[1][IsNode(., 'silent')]"
   replace:
-  - with:
-      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
-      replace: [x: "."]
   - test:
       if: "following-sibling::*[1][.='\u2062' or .='\u2064'] and
            ($NavMode='Enhanced' or ($NavMode='Simple' and following-sibling::*[2][not(IsNode(., 'mathml'))]))"   # invisible times and plus
-      then: [set_variables: [NavNode: "following-sibling::*[1]/@id"]]
+      then:
+      - with:
+          variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+          replace: [x: "."]
+      - set_variables: [NavNode: "following-sibling::*[1]/@id"]
       else: [x: "following-sibling::*[1]"]
 
 - name: move-next-no-auto-zoom-at-edge
@@ -2012,19 +2061,21 @@
               replace: [x: "$Preceding"]
 
 
-# skip invisible chars except for Enhanced mode when "times" should be read
+# skip invisible chars except for Enhanced mode when "times" should be read; skip what is silent (e.g., intent=":silent")
+# The command is echoed by the rule that finishes the move (if the move can't be done, that is "cannot move left").
 - name: move-previous-invisible
   tag: "*"
   match:
   - "($NavCommand = 'MovePrevious' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious') and"
-  - "preceding-sibling::*[1][self::m:mo and translate(., '\u2061\u2062\u2063\u2064', '')='']"
+  - "preceding-sibling::*[1][IsNode(., 'silent')]"
   replace:
-  - with:
-      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
-      replace: [x: "."]
   - test:
       if: "preceding-sibling::*[1][.='\u2062' or .='\u2064'] and $NavMode='Enhanced'"   # invisible times and plus
-      then: [set_variables: [NavNode: "preceding-sibling::*[1]/@id"]]
+      then:
+      - with:
+          variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+          replace: [x: "."]
+      - set_variables: [NavNode: "preceding-sibling::*[1]/@id"]
       else: [x: "preceding-sibling::*[1]"]
 
 # two rules for when can't move left

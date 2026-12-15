@@ -15,8 +15,8 @@ fn tuple_basic() -> Result<()> {
       </math>
     "#;
 
-    test("hu", "ClearSpeak", expr, "a tuple x vessző, y")?;
-    test("hu", "SimpleSpeak", expr, "a tuple x vessző, y")?;
+    test("hu", "ClearSpeak", expr, "a rendezett n-es x vessző, y")?;
+    test("hu", "SimpleSpeak", expr, "a rendezett n-es x vessző, y")?;
 
     return Ok(());
 }
@@ -41,7 +41,7 @@ fn my_set_basic() -> Result<()> {
 fn fixed_test() -> Result<()> {
     let expr = r#"
       <math>
-        <mi intent="az összes valós szám halmaza">az összes valós szám halmaza
+        <mi intent="set-of-reals">R
         </mi>
       </math>
     "#;
@@ -54,12 +54,12 @@ fn fixed_test() -> Result<()> {
 fn i_test() -> Result<()> {
     let expr = r#"
       <math>
-    <mi intent="képzeletbeli én">képzeletbeli én
+    <mi intent="imaginary-i">i
         </mi>
       </math>
     "#;
 
-    test("hu", "ClearSpeak", expr, "képzeletbeli én")?;
+    test("hu", "ClearSpeak", expr, "képzetes egység")?;
     Ok(())
 }
 
@@ -74,7 +74,7 @@ fn floor_basic() -> Result<()> {
       </math>
     "#;
 
-    test("hu", "ClearSpeak", expr, "lépcső x")?;
+    test("hu", "ClearSpeak", expr, "alsó egész rész x")?;
 
     Ok(())
 }
@@ -169,7 +169,7 @@ fn prefix_test() -> Result<()> {
                 <mo>¯</mo>
             </mover>
             "#,
-            "line segment x",
+            "vonalszakasz x",
         ),
     ];
 
@@ -199,8 +199,8 @@ fn functions_and_inverses_tests() -> Result<()> {
         ("open-interval", "x től y ig terjedő intervallum, nem tartalmazza a(z) x elemet vagy y elemet"),
 
         ("inverse", "inverz x"),
-        ("domain", "domén x"),
-        ("codomain", "kodomán x"),
+        ("domain", "értelmezési tartomány x"),
+        ("codomain", "képhalmaz x"),
         ("image", "kép x"),
 
         //("fraction", "fraction x over y end fraction"),
@@ -221,18 +221,18 @@ fn functions_and_inverses_tests() -> Result<()> {
 
         ("absolute-value", "x abszolút értéke"),
 
-        ("complex-conjugate", "Komplex konjugált x"),
+        ("complex-conjugate", "komplex konjugált x"),
         ("complex-arg", "argumentum x"),
-        ("real-part", "az igazi rész x"),
-        ("imaginary-part", "a képzeletbeli rész x"),
+        ("real-part", "a valós rész x"),
+        ("imaginary-part", "a képzetes rész x"),
 
         ("polar-coordinate", "poláris koordináta x vessző, y"),
-        ("spherical-coordinate", "gömb koordináta x vessző, y vessző, z"),
-        ("cartesian-coordinate", "derékszögű koordináta x vessző, y vessző, z"),
+        ("spherical-coordinate", "gömbkoordináta x vessző, y vessző, z"),
+        ("cartesian-coordinate", "Descartes-koordináta x vessző, y vessző, z"),
         ("coordinate", "koordináta x vessző, y vessző, z"),
 
-        ("floor", "lépcső x"),
-        ("ceiling", "mennyezet x"),
+        ("floor", "alsó egész rész x"),
+        ("ceiling", "felső egész rész x"),
         ("round", "kerekített érték x"),
         ("fractional-part", "tört rész x"),
 
@@ -312,8 +312,8 @@ fn calculus_tests() -> Result<()> {
 
         // infix
         ("tends-to", "x ehhez tart y"),
-        ("tends-to-from-above", "x általában alulról indul y"),
-        ("tends-to-from-below", "x alulról indul y"),
+        ("tends-to-from-above", "x felülről tart ehhez y"),
+        ("tends-to-from-below", "x alulról tart ehhez y"),
     ];
 
     for (intent, expected) in tests {
@@ -355,11 +355,11 @@ fn set_tests() -> Result<()> {
     let tests = vec![
         ("set", "a halmaz x"),
         //("set-difference", "x és y halmaz különbsége"),
-        ("complement", "komplemens x"),
+        ("complement", "komplementer x"),
         //("empty-set", "üres halmaz"),
         ("cardinality", "számosság x"),
         ("list", "lista x"),
-        ("tuple", "a tuple x"),
+        ("tuple", "a rendezett n-es x"),
     ];
 
     for (intent, expected) in tests {
@@ -521,11 +521,11 @@ fn elementary_classical_tests() -> Result<()> {
 #[test]
 fn statistics_and_probability_tests() -> Result<()> {
     let tests = vec![
-        ("mean", "jelentése x"),
+        ("mean", "átlag x"),
         ("standard-deviation", "szórás x"),
-        ("variance", "variencia x"),
+        ("variance", "variancia x"),
         ("median", "medián x"),
-        ("mode", "mód x"),
+        ("mode", "módusz x"),
 
         // conditional probability typically two arguments
         // ("conditional-probability", "valószínűség x adott y"),
@@ -571,12 +571,12 @@ fn linear_algebra_tests() -> Result<()> {
         // ("matrix", "matrix of x"),
         ("determinant", "determináns a x"),
         ("adjugate", "adjugált x"),
-        ("magnitude", "nagyságrend x"),
-        ("norm", "normalizálás x"),
-        ("span", "fesztávolság x"),
+        ("magnitude", "nagyság x"),
+        ("norm", "norma x"),
+        ("span", "lineáris burok x"),
 
         // transpose supports both postfix and function; we test function explicitly
-        ("transpose", "x transzponált"),
+        ("transpose", "transzponált x"),
 
         // dimensional product is infix
         ("dimensional-product", "x a(z) y"),
@@ -596,6 +596,11 @@ fn linear_algebra_tests() -> Result<()> {
               </math>"
               .to_string()
           }
+          "transpose" => "<math>
+                  <mrow intent='transpose:function($x)'>
+                      <mi arg='x'>x</mi>
+                  </mrow>
+              </math>".to_string(),
           _ => format!(
               "<math>
                   <mrow intent='{intent}($x)'>
@@ -615,7 +620,7 @@ fn linear_algebra_tests() -> Result<()> {
 fn nofix_set_tests() -> Result<()> {
     let tests = vec![
         ("set-of-integers", "ℤ", "az összes egész szám halmaza"),
-        ("set-of-reals", "valós számok halmaza", "az összes valós szám halmaza"),
+        ("set-of-reals", "ℝ", "az összes valós szám halmaza"),
         ("set-of-rationals", "ℚ", "az összes racionális szám halmaza"),
         ("set-of-natural-numbers", "ℕ", "az összes természetes szám halmaza"),
         ("set-of-complex-numbers", "ℂ", "az összes komplex szám halmaza"),
@@ -625,7 +630,7 @@ fn nofix_set_tests() -> Result<()> {
     for (intent, symbol, expected) in tests {
         let expr = format!(
             "<math>
-                <mi intent='{}:nofix'>{}</mi>
+                <mi intent='{}'>{}</mi>
             </math>",
             intent,
             symbol
@@ -685,13 +690,13 @@ fn geometry_prefix_tests() -> Result<()> {
     let tests = vec![
         ("length", "hossz x"),
         ("area", "terület x"),
-        ("volume", "hangerő x"),
+        ("volume", "térfogat x"),
     ];
 
     for (intent, expected) in tests {
         let expr = format!(
             "<math>
-                <mrow intent='{intent}:function($x)'>
+                <mrow intent='{intent}($x)'>
                     <mi arg='x'>x</mi>
                 </mrow>
             </math>"
@@ -727,10 +732,10 @@ fn general_concepts_tests() -> Result<()> {
         ("permutation-cycle", "permutációs ciklus x"),
 
         // Binary structural / infix-style
-        ("ordered-pair", "a pár x és y"),
+        ("ordered-pair", "a rendezett pár x és y"),
         ("rate", "x per y"),
         
-        ("binomial-coefficient", "x választ y"),
+        ("binomial-coefficient", "x alatt a y"),
         ("embellished-name", "x megjegyzéssel y"),
         ("indexed-by", "x alsó index y"),
         ("translation", "fordítás x vessző, y"), // Changes translation to comma
@@ -831,7 +836,7 @@ fn grouping_tests() -> Result<()> {
 fn function_default_fixity_tests() -> Result<()> {
     let tests = vec![
         ("curl", "rotáció x"),
-        ("divergence", "eltérés x"),
+        ("divergence", "divergencia x"),
         ("gradient", "gradiens x"),
         ("laplacian", "laplaciánus x"),
     ];
@@ -856,13 +861,13 @@ fn function_default_fixity_tests() -> Result<()> {
 fn prefix_default_fixity_tests() -> Result<()> {
     let tests = vec![
         ("angle", "szög x"),
-        ("angle-measure", "szögmérés x"),
+        ("angle-measure", "szögmérték x"),
         ("change", "változás x"),
         ("for-all", "minden x"),
         ("measured-angle", "mért szög x"),
         ("not", "nem x"),
         ("number-of", "száma x"),
-        ("partial-derivative", "parciális derivált x"),
+        ("partial-derivative", "parciális x"),
         ("right-angle", "derékszög x"),
         ("square-root-of", "négyzetgyöke x"),
         ("there-does-not-exist", "nem létezik x"),
@@ -891,10 +896,10 @@ fn infix_default_fixity_tests() -> Result<()> {
         ("and", "x és y"),
         ("applied-to", "x alkalmazva y"),
         ("approximately", "x hozzávetőlegesen y"),
-        ("congruent", "x egybeesik y"),
-        ("cartesian-product", "x derékszögű szorzat y"),
+        ("congruent", "x egybevágó y"),
+        ("cartesian-product", "x Descartes-szorzat y"),
         ("composed-with", "x komponálva y"),
-        ("cross-product", "x kereszt szorzata y"),
+        ("cross-product", "x vektoriális szorzat y"),
         ("defined-as", "x definiálva y"),
         ("divided-by", "x osztva y"),
         ("divides", "x osztja y"),
@@ -911,11 +916,11 @@ fn infix_default_fixity_tests() -> Result<()> {
         ("given", "x adott y"),
         ("greater-than", "x nagyobb, mint y"),
         ("greater-than-or-equal-to", "x nagyobb vagy egyenlő, mint y"),
-        ("identically-equals", "x teljesen egyenlő y"),
+        ("identically-equals", "x azonosan egyenlő y"),
         ("if-and-only-if", "x akkor és csak akkor, ha y"),
-        ("implies", "x utal y"),
+        ("implies", "x implikálja y"),
         ("inner-product", "x belső szorzat y"),
-        ("intersection", "x keresztezi y"),
+        ("intersection", "x metszet y"),
         ("less-than", "x kisebb, mint y"),
         ("less-than-or-equal-to", "x kisebb vagy egyenlő, mint y"),
         ("list-separator", "x vessző y"),
@@ -930,7 +935,7 @@ fn infix_default_fixity_tests() -> Result<()> {
         ("not-parallel-to", "x nem párhuzamos y"),
         ("obtained-from", "x innen származik y"),
         ("or", "x vagy y"),
-        ("outer-product", "x külső szorzata y"),
+        ("outer-product", "x külső szorzat y"),
         ("parallel-to", "x párhuzamos y"),
         ("perpendicular", "x merőleges y"),
         ("plus", "x plusz y"),
@@ -938,7 +943,7 @@ fn infix_default_fixity_tests() -> Result<()> {
         ("precedes", "x megelőzi y"),
         ("proportional", "x arányos y"),
         ("range-separator", "x keresztül y"),
-        ("ratio", "x arány y"),
+        ("ratio", "az arány x és y"),
         ("similar", "x hasonló y"),
         ("subset", "x részhalmaza y"),
         ("subset-or-equal", "x részhalmaza vagy egyenlő y"),
@@ -997,13 +1002,13 @@ fn postfix_default_fixity_tests() -> Result<()> {
 #[test]
 fn nofix_default_fixity_tests() -> Result<()> {
     let tests = vec![
-        ("diameter", "átmérő", "átmérő"),
-        ("distance", "távolság", "távolság"),
-        ("probability", "valószínűség", "valószínűség"),
-        ("radius", "sugár", "sugár"),
-        ("volume", "hangerő", "hangerő"),
+        ("diameter", "d", "átmérő"),
+        ("distance", "D", "távolság"),
+        ("probability", "P", "valószínűség"),
+        ("radius", "r", "sugár"),
+        ("volume", "V", "térfogat"),
         ("exponential-e", "e", "e"),
-        ("imaginary-i", "képzeletbeli én", "képzeletbeli én"),
+        ("imaginary-i", "i", "képzetes egység"),
         ("differential-d", "d", "d"),
         ("golden-ratio", "φ", "aranymetszés"),
     ];
@@ -1011,7 +1016,7 @@ fn nofix_default_fixity_tests() -> Result<()> {
     for (intent, symbol, expected) in tests {
         let expr = format!(
             "<math>
-                <mi intent='{}:nofix'>{}</mi>
+                <mi intent='{}'>{}</mi>
             </math>",
             intent,
             symbol
@@ -1020,5 +1025,23 @@ fn nofix_default_fixity_tests() -> Result<()> {
         test("hu", "ClearSpeak", &expr, expected)?;
     }
 
+    Ok(())
+}
+
+#[test]
+fn ratio_function_basic() -> Result<()> {
+    let expr = r#"
+      <math>
+        <mrow intent="ratio($x,$y)">
+          <mi arg="x">6</mi>
+          <mi arg="y">3</mi>
+        </mrow>
+      </math>
+    "#;
+
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "arány 6 és 3")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], expr, "az arány 6 és 3")?;
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "az arány 6 és 3")?;
+    test("hu", "ClearSpeak", expr, "az arány 6 és 3")?;
     Ok(())
 }

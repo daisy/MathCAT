@@ -589,6 +589,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         nav_state.speak_overview = context_get_variable(context, "Overview", intent)? == "true";
         nav_state.mode = context_get_variable(context, "NavMode", intent)?;
         rules.pref_manager.as_ref().borrow_mut().set_user_prefs("NavMode", &nav_state.mode)?;
+        rules.pref_manager.as_ref().borrow_mut().set_api_boolean_pref("Overview", nav_state.speak_overview);
 
         // debug!("context value of NavNodeOffset: {:?}", context_get_variable(context, "NavNodeOffset", intent)?);
         let nav_position = get_nav_node(context, "NavNode", mathml, intent, start_node, nav_command, &nav_state.mode)?;
@@ -4692,6 +4693,26 @@ mod tests {
         }
     }
 
+    /// ToggleSpeakMode must switch back on the second press (issue #531)
+    #[test]
+    fn toggle_speak_mode() -> Result<()> {
+        let mathml_str = "<math id='math'><mfrac id='frac'>
+                <mrow id='num'><mi id='x'>x</mi><mo id='plus'>+</mo><mn id='one'>1</mn></mrow>
+                <mrow id='den'><mi id='y'>y</mi><mo id='minus'>-</mo><mn id='two'>2</mn></mrow>
+            </mfrac></math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert!(test_command("ToggleSpeakMode", mathml, "math")?.starts_with("overview of expression after move"));
+            assert!(test_command("ToggleSpeakMode", mathml, "math")?.starts_with("speak expression after move"));
+            test_command("ZoomIn", mathml, "num")?;
+            assert!(test_command("ToggleSpeakMode", mathml, "num")?.starts_with("overview of expression after move"));
+            assert!(test_command("ToggleSpeakMode", mathml, "num")?.starts_with("speak expression after move"));
+            return Ok( () );
+        });
+    }
+
     // --- intent on <math> (keeps a math wrapper; leaf nav matches intent-on-mrow) ---
 
     // used to panic (EdgeNode) on MoveNext/MovePrevious when the intent tree root was not "math"
@@ -4758,6 +4779,54 @@ mod tests {
             test_command("MoveNext", mathml, "n")?; // at edge -- cannot move right
             test_command("ZoomOut", mathml, "math-literal-0")?;
             return Ok(());
+        });
+    }
+
+    /// Everything is silent except the "6" that only Character mode sees (`intent="_-"` drops it in the other modes).
+    /// When every place a command goes says nothing, the command doesn't move, and it says what it says when it can't be done.
+    #[test]
+    fn navigate_all_silent() -> Result<()> {
+        let mathml_str = "<math id='math'><mi id='d' intent=':silent'>D</mi><mo id='open' intent=':silent'>(</mo>                <mrow id='inner' intent='_-'><mn id='six'>6</mn></mrow><mo id='close' intent=':silent'>)</mo></math>";
+        for mode in ["Enhanced", "Simple"] {
+            init_default_prefs(mathml_str, mode)?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                assert_eq!("zoomed in all of the way", test_command("ZoomIn", mathml, "math")?, "{mode}");
+                assert_eq!("cannot move right; end of math", test_command("MoveNext", mathml, "math")?, "{mode}");
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        init_default_prefs(mathml_str, "Character")?;
+        // As an app would, speak it first (Character mode says "D" if navigation comes first -- a separate problem)
+        crate::interface::get_spoken_text()?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert_eq!("zoom in; 6", test_command("ZoomIn", mathml, "six")?);
+            assert_eq!("cannot move right; end of math", test_command("MoveNext", mathml, "six")?);
+            assert_eq!("cannot move left; start of math", test_command("MovePrevious", mathml, "six")?);
+            // the moves that didn't happen aren't remembered: going back undoes the zoom in
+            test_command("MoveLastLocation", mathml, "math")?;
+            return Ok( () );
+        });
+    }
+
+    /// Zooming in goes past what says nothing to the next thing that says something; the silent parentheses around x
+    /// are at the edges of the math, so moving left or right can't be done.
+    #[test]
+    fn navigate_past_silent() -> Result<()> {
+        let mathml_str = "<math id='math'><mi id='d' intent=':silent'>D</mi><mo id='open' intent=':silent'>(</mo>                <mi id='x'>x</mi><mo id='close' intent=':silent'>)</mo></math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            // skips "D" and the (added) function application, and lands on "(x)" (an added mrow)
+            assert_eq!("zoom in; x", test_command("ZoomIn", mathml, "")?);
+            assert_eq!("zoom in; x", test_command("ZoomIn", mathml, "x")?);
+            assert_eq!("cannot move right; end of math", test_command("MoveNext", mathml, "x")?);
+            assert_eq!("cannot move left; start of math", test_command("MovePrevious", mathml, "x")?);
+            return Ok( () );
         });
     }
 }

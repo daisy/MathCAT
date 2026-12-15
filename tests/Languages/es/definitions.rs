@@ -883,7 +883,7 @@ fn prefix_default_fixity_tests() -> Result<()> {
         ("angle-measure", "medida del ángulo x"),
         ("change", "incremento de x"),
         ("for-all", "para todo x"),
-        ("measured-angle", "ángulo medido x"),
+        ("measured-angle", "medida del ángulo x"),
         ("not", "no x"),
         ("number-of", "número de x"),
         ("partial-derivative", "parcial x"),

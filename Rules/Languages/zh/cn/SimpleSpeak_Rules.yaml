@@ -330,7 +330,7 @@
           if: "$Verbosity!='Terse'"
           then: [T: ""]      # phrase('the' empty set)
       - T: "空集"      # phrase(when a set contains no value it is called an 'empty set' and this is valid)
-    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣']"
+    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣' or (.='/' and @data-such-that)]"
       then:
       - T: "满足"      # phrase(x 'such that' x is less than y)
       - x: "*[1]/*[3]"
@@ -365,6 +365,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - T: "乘"      # phrase(7 'times' 5 equals 35)

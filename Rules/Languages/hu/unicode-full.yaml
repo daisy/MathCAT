@@ -418,8 +418,8 @@
     - T: "dupla leütésű"                          	# 	(en: 'double struck', DeepL translation)
     - SPELL: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "planck-állandó"]                   	#  0x210e	(en: 'planck constant', DeepL translation)
- - "ℏ": [T: "h bar"]                            	#  0x210f	(DeepL translation)
+ - "ℎ": [SPELL: "'h'"]                   	#  0x210e	(en: 'planck constant', DeepL translation)
+ - "ℏ": [T: "h vonás"]                            	#  0x210f	(DeepL translation), don't change this string please, this is the right string
 
  - "ℐℒ℘ℬℰℱℳ":                                   	#  0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133
     - T: "alsó index"                               	# 	(DeepL translation)
@@ -636,7 +636,7 @@
  - "∃": [T: "létezik"]                          	#  0x2203	(en: 'there exists', DeepL translation)
  - "∄": [T: "nem létezik"]                      	#  0x2204	(en: 'there does not exist', DeepL translation)
  - "∅": [T: "üres halmaz"]                     	#  0x2205	(en: 'empty set', DeepL translation)
- - "∇": [T: "nahblah"]                          	#  0x2207	(DeepL translation)
+ - "∇": [T: "nabla"]                          	#  0x2207	(DeepL translation)
  - "∋": [T: "tagként tartalmazza"]              	#  0x220b	(en: 'contains the member', DeepL translation)
  - "∌": [T: "tagként nem tartalmazza"]          	#  0x220c	(en: 'does not contain the member', DeepL translation)
  - "∍": [T: "részben tagként tartalmazza"]              	#  0x220d	(en: 'contains the member', DeepL translation)
@@ -646,13 +646,6 @@
  - "−": [T: "mínusz"]                           	#  0x2212	(en: 'minus', DeepL translation)
  - "∓": [T: "mínusz vagy plusz"]                	#  0x2213	(en: 'minus or plus', DeepL translation)
  - "∔": [T: "pontozott plusz"]                       	#  0x2214	(en: 'dot plus', DeepL translation)
- - "∕":                                           # 0x2215
-    - test:
-        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
-          then: [T: "per"]
-        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
-          then: [T: "per"]
-          else: [T: "osztva"]
  - "∖": [T: "halmaz mínusz"]                	#  0x2216	(en: 'set minus', DeepL translation)
  - "∗": [T: "csillag operátor"]                             	#  0x2217	(en: 'times', DeepL translation)
  - "∘": [T: "gyűrű operátor"]                     	#  0x2218	(en: 'composed with', DeepL translation)
@@ -683,7 +676,7 @@
  - "∤": [T: "nem osztója"]                       	#  0x2224	(en: 'does not divide', DeepL translation)
  - "∧": [T: "logikai és"]                               	#  0x2227	(en: 'and', DeepL translation)
  - "∨": [T: "logikai vagy"]                             	#  0x2228	(en: 'or', DeepL translation)
- - "∩": [T: "metszéspont"]                    	#  0x2229	(en: 'intersection', DeepL translation)
+ - "∩": [T: "metszet"]                    	#  0x2229	(en: 'intersection', DeepL translation)
  - "∪": [T: "unió"]                             	#  0x222a	(en: 'union', DeepL translation)
  - "∫": [T: "integrált"]                        	#  0x222b	(en: 'integral', DeepL translation)
  - "∬": [T: "kettős integrál"]                  	#  0x222c	(en: 'double integral', DeepL translation)
@@ -805,13 +798,13 @@
      - T: "egyenlő szögű"                       	# 	(en: 'equiangular to', DeepL translation)
  - "≛": [T: "csillag egyenlő"]                  	#  0x225b	(en: 'star equals', DeepL translation)
  - "≜": [T: "delta egyenlő"]                    	#  0x225c	(en: 'delta equals', DeepL translation)
- - "≝": [T: "a következőképpen van definiálva"] 	#  0x225d	(en: 'is defined to be', DeepL translation)
+ - "≝": [T: "definíció szerint egyenlő"] 	#  0x225d	(en: 'is defined to be', DeepL translation)
  - "≞":                                         	#  0x225e
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "a(z)"]                        	# 	(en: 'is', DeepL translation)
      - T: "mért"                                	# 	(en: 'measured by', DeepL translation)
- - "≟": [T: "ismeretlen kapcsolatban áll"]      	#  0x225f	(en: 'has an unknown relationship with', DeepL translation)
+ - "≟": [T: "kérdőjelesen egyenlő"]      	#  0x225f	(en: 'has an unknown relationship with', DeepL translation)
  - "≢":                                         	#  0x2262
      - test: 
          if: "$Verbosity!='Terse'"
@@ -941,8 +934,8 @@
  - "⊐": [T: "négyzet eredetije"]                  	#  0x2290	(en: 'square original of', DeepL translation)
  - "⊑": [T: "négyzet képe vagy egyenlő ezzel:"]  	#  0x2291	(en: 'square image of or equal to', DeepL translation)
  - "⊒": [T: "négyzet eredetije vagy egyenlő ezzel:"]     	#  0x2292	(en: 'square original of or equal to', DeepL translation)
- - "⊓": [T: "négyzet alakú sapka"]                	#  0x2293	(en: 'square cap', DeepL translation)
- - "⊔": [T: "négyzet alakú csésze"]                 	#  0x2294	(en: 'square cup', DeepL translation)
+ - "⊓": [T: "négyzetes metszet"]                	#  0x2293	(en: 'square cap', DeepL translation)
+ - "⊔": [T: "négyzetes unió"]                 	#  0x2294	(en: 'square cup', DeepL translation)
  - "⊕": [T: "bekarikázott plusz"]                  	#  0x2295	(en: 'circled plus', DeepL translation)
  - "⊖": [T: "bekarikázott mínusz"]              	#  0x2296	(en: 'circled minus', DeepL translation)
  - "⊗": [T: "bekarikázott szorzás"]                	#  0x2297	(en: 'circled times', DeepL translation)
@@ -957,9 +950,9 @@
  - "⊠": [T: "szorzásjel négyzetben"]                    	#  0x22a0	(en: 'squared times', DeepL translation)
  - "⊡": [T: "négyzetes pont operátor"]           	#  0x22a1	(en: 'squared dot operator', DeepL translation)
  - "⊢": [T: "bizonyítja"]                       	#  0x22a2	(en: 'proves', DeepL translation)
- - "⊣": [T: "nem enged"]                        	#  0x22a3	(en: 'does not yield', DeepL translation)
+ - "⊣": [T: "rajzszeg balra"]                        	#  0x22a3	(en: 'does not yield', DeepL translation)
  - "⊤": [T: "felső"]                            	#  0x22a4	(en: 'top', DeepL translation)
- - "⊦": [T: "redukálódik"]                      	#  0x22a6	(en: 'reduces to', DeepL translation)
+ - "⊦": [T: "állítás"]                      	#  0x22a6	(en: 'reduces to', DeepL translation)
  - "⊧": [T: "modellezi"]                         	#  0x22a7	(en: 'models', DeepL translation)
  - "⊨":                                         	#  0x22a8
      - test: 
@@ -3610,18 +3603,6 @@
  - "\uE411": [T: "kettős részleges kötés "]     	#  0xe411	(en: 'double partial bond ', DeepL translation)
  - "\uE412": [T: "hármas részleges kötés "]     	#  0xe412	(en: 'triple partial bond ', DeepL translation)
 
-# MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
-# Hopefully these will be exported properly in future versions of MathJax
- - "\uE428": [SPELL: "'⟵'"]                     	#  0xe428  defer to def of arrow
- - "\uE429": [SPELL: "'⟶'"]                     	#  0xe429  defer to def of arrow
- - "\uE42A": [SPELL: "'⟷'"]                     	#  0xe42a  defer to def of arrow
- - "\uE408": [SPELL: "'🣑'"]                     	#  0xe408  defer to def of arrow
- - "\uE409": [SPELL: "'🣒'"]                     	#  0xe409  defer to def of arrow
- - "\uE40A": [SPELL: "'🣓'"]                     	#  0xe40a  defer to def of arrow
- - "\uE42B": [SPELL: "'⇄'"]                     	#  0xe42b  defer to def of arrow
- - "\uE42C": [SPELL: "'←'"]                     	#  0xe42c  defer to def of arrow
- - "\uE42D": [SPELL: "'→'"]                     	#  0xe42d  defer to def of arrow
- - "\uE42E": [SPELL: "'⇄'"]                     	#  0xe42e  defer to def of arrow
  - "-":    # 0xf52e - 0xf537  (old MathType)
     - test:
         if: "not($IgnoreBold)"

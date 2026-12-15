@@ -471,7 +471,7 @@
  - "‶": [T: nguyên hàm cấp hai]               # 0x2036
  - "‷": [T: nguyên hàm cấp ba]               # 0x2037
  - "℉": [T: độ F]                  # 0x2109
- - "ℎ": [T: hằng số plankc]                     # 0x210e
+ - "ℎ": [spell: "'h'"]                     # 0x210e
  - "ℓ": [T: l viết tay]                            # 0x2113
  - "Ω": [T: ohms]                                # 0x2126
  - "K": [T: kelvin]                              # 0x212a

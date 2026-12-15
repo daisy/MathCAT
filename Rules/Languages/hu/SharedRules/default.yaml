@@ -98,7 +98,7 @@
   tag: mfrac
   match: "."
   replace:
-  - T: "Tört kezdete"              # phrase("'start'  fraction x over y end of fraction")
+  - T: "tört kezdete"              # phrase("'start'  fraction x over y end of fraction")
   - pause: short
   - x: "*[1]"
   - test:
@@ -209,7 +209,7 @@
       else_test:
           if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"  # FIX: is this test necessary?
           then:
-          - T: "alsó index"      # phrase(x 'super' 2)
+          - T: "felső index"      # phrase(x 'super' 2)
           - x: "*[last()]"
           - test:
               if: "not(IsNode(*[last()], 'simple')) or $Impairment = 'Blindness'"
@@ -284,10 +284,10 @@
   replace:
   - with:
       variables:
-      - PreSubscript: "IfThenElse($Verbosity='Verbose', 'pre subscript', 'pre sub')"
-      - PreSuperscript: "IfThenElse($Verbosity='Verbose', 'pre superscript', 'pre super')"
-      - PostSubscript: "IfThenElse($Verbosity='Verbose', 'subscript', 'sub')"
-      - PostSuperscript: "IfThenElse($Verbosity='Verbose', 'superscript', 'super')"
+      - PreSubscript: "IfThenElse($Verbosity='Verbose', 'bal alsó index', 'bal alsó')"
+      - PreSuperscript: "IfThenElse($Verbosity='Verbose', 'bal felső index', 'bal felső')"
+      - PostSubscript: "IfThenElse($Verbosity='Verbose', 'alsó index', 'alsó')"
+      - PostSuperscript: "IfThenElse($Verbosity='Verbose', 'felső index', 'felső')"
       replace:
       - mmultiscripts:
           process-order: [base, prescripts, postscripts]
@@ -296,22 +296,30 @@
           - test: # only bother announcing if there is more than one prescript pair
               if: "count($Prescripts) > 2"
               then:
-              - T: "preskriptek"      # phrase(in this equation certain 'prescripts' apply)
+              - T: "bal oldali indexek"      # phrase(in this equation certain 'prescripts' apply)
               - x: "count($Prescripts) div 2"
               - pause: short
           prescript-sub:
-          - x: "$PreSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [T: "semmi"]
-              else: [x: "$Subscript"]
+              if: "not($Subscript[self::m:none] and count($Prescripts)=2)"   # one pair: no "none" (#1142)
+              then:
+              - x: "$PreSubscript"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [T: "semmi"]
+                  else: [x: "$Subscript"]
           prescript-super:
-          - T: "és"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PreSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [T: "semmi"]
-              else: [x: "$Superscript"]
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Prescripts)=2)"
+              then: [T: "és"]      # phrase(10 is greater than 8 'and' less than 15)
+          - test:
+              if: "not($Superscript[self::m:none] and count($Prescripts)=2)"
+              then:
+              - x: "$PreSuperscript"
+              - test:
+                  if: "$Superscript[self::m:none]"
+                  then: [T: "semmi"]
+                  else: [x: "$Superscript"]
           - test:
               # Pause after each pair except the last when there are multiple pairs;
               # always pause after a single pair (matches prior default rule).
@@ -324,30 +332,41 @@
               - test:
                   if: "$Prescripts"
                   then: [T: "és"]      # phrase(10 is greater than 8 'and' less than 15)
-              - T: "posskriptek"      # phrase(this material includes several 'postscripts')
+              - T: "jobb oldali indexek"      # phrase(this material includes several 'postscripts')
               - x: "count($Postscripts) div 2"
               - pause: short
-          - x: "$PostSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [T: "semmi"]
-              else: [x: "$Subscript"]
+              if: "not($Subscript[self::m:none] and count($Postscripts)=2)"   # one pair: no "none" (#1142)
+              then:
+              - x: "$PostSubscript"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [T: "semmi"]
+                  else: [x: "$Subscript"]
           postscript-super:
-          - T: "és"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PostSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [T: "semmi"]
-              else: [x: "$Superscript"]
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Postscripts)=2)"
+              then: [T: "és"]      # phrase(10 is greater than 8 'and' less than 15)
+          - test:
+              if: "not($Superscript[self::m:none] and count($Postscripts)=2)"
+              then:
+              - x: "$PostSuperscript"
+              - test:
+                  if: "$Superscript[self::m:none]"
+                  then: [T: "semmi"]
+                  else: [x: "$Superscript"]
 
-- name: default
+- name: default # audit-ignore
   tag: [mtable, array]
   variables:
   - IsColumnSilent: "false()"
   - NumColumns: "count(*[1]/*) - IfThenElse(*/self::m:mlabeledtr, 1, 0)"
   match: "."
   replace:
-  - T: "táblázat"      # phrase(the 'table with' 3 rows)
+  - test:
+      if: "self::m:mtable"
+      then: [T: "táblázat"]      # phrase(the 'table with' 3 rows)
+      else: [T: "tömb"]      # phrase(the 'array with' 3 rows)
   - x: count(*)
   - test:
       if: count(*)=1
@@ -562,16 +581,23 @@
   - x: "*[position() > 1]"
  
 # Here are the intent hints that need to be handled: 'prefix' | 'infix' | 'postfix' | 'function' | 'silent'
-- name: silent-intent # audit-ignore
+- name: silent-intent
   # uncaught intent -- the args have been inserted in the order of speech 
   tag: "*"
-  match: "count(*)>0 and contains(@data-intent-property, ':silent:')"
+  match: "count(*)>0 and (contains(@data-intent-property, ':silent:') or translate(name(.), '-_', '')='')"
   replace:
   - x: "*"
   - test:
       if: "IsNode(., '2D')"
       then: [pause: short]
       else: [pause: auto]
+
+- name: nofix-intent
+  # uncaught intent -- the args have been inserted in the order of speech 
+  tag: "*"
+  match: "contains(@data-intent-property, ':nofix:') "
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'nofix')"
 
 - name: prefix-intent
   # uncaught intent -- the args have been inserted in the order of speech 
@@ -587,13 +613,6 @@
       if: "IsNode(., '2D')"
       then: [pause: short]
       else: [pause: auto]
-
-- name: nofix-intent # audit-ignore
-  # uncaught intent -- the args have been inserted in the order of speech 
-  tag: "*"
-  match: "contains(@data-intent-property, ':nofix:') "
-  replace:
-  - x: "SpeakIntentName(name(.), $Verbosity, 'nofix')"
 
 - name: postfix-intent
   # uncaught intent -- the args have been inserted in the order of speech 

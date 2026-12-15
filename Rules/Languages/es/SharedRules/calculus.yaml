@@ -1,56 +1,314 @@
 ---
 
-- name: laplacian
-  tag: laplacian
-  match: "count(*) <= 1"   # can be on ∇^2 or on enclosing mrow
+# Cálculo: integrales, derivadas y derivadas parciales (como en en/SharedRules/calculus.yaml, #938).
+# Se incluye antes de las reglas de fracciones de ClearSpeak_Rules.yaml y SimpleSpeak_Rules.yaml,
+# porque las derivadas de Leibniz son fracciones.
+# Lectura (CMU): "la derivada segunda de y respecto de x", en todas las verbosidades (en Terse, sin "la").
+
+# W3C: los argumentos de definite-integral son el dominio o los dos límites, no el integrando.
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - T: "laplaciano"      # phrase(el 'laplaciano' de x)
+  - bookmark: "@id"
   - test:
-      if: "count(*) = 1"
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' integral desde a hasta b)
+  - T: "integral"      # phrase(la 'integral' desde a hasta b)
+  - test:
+      if: "count(*)=1"
+      then: [T: "sobre", x: "*[1]"]      # phrase(la integral 'sobre' D)
+      else: [T: "desde", x: "*[1]", T: "hasta", x: "*[2]"]      # phrase(la integral 'desde' a 'hasta' b)
+
+# derivative(f, x, n): sirve también para la notación con primas
+- name: derivative-intent
+  tag: derivative
+  match: "count(*)=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada de f respecto de x)
+  - T: "derivada"      # phrase(la 'derivada' de f respecto de x)
+  - test:
+    - if: "*[3] = 1"
+      then: []
+    - else_if: "*[3] = 2"
+      then: [T: "segunda"]      # phrase(la derivada 'segunda' de f respecto de x)
+    - else_if: "*[3] = 3"
+      then: [T: "tercera"]      # phrase(la derivada 'tercera' de f respecto de x)
+    - else_if: "*[3] = 4"
+      then: [T: "cuarta"]      # phrase(la derivada 'cuarta' de f respecto de x)
+    - else_if: "*[3][self::m:mi][.='n' or .='𝑛']"
+      then: [T: "enésima"]      # phrase(la derivada 'enésima' de f respecto de x)
+      else: [T: "de orden", x: "*[3]"]      # phrase(la derivada 'de orden' 5 de f respecto de x)
+  - T: "de"      # phrase(la derivada 'de' f respecto de x)
+  - x: "*[1]"
+  - T: "respecto de"      # phrase(la derivada de f 'respecto de' x)
+  - x: "*[2]"
+
+# Leibniz de orden 2 o más: d²y/dx² (d, ⅆ o 𝑑); el orden de d arriba debe ser el de x abajo
+- name: derivative-leibniz-higher-order
+  tag: fraction
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "*[1][self::m:mrow][count(*)=3][*[2]='⁢'] and *[2][self::m:mrow][count(*)=3][*[2]='⁢'] and"
+  - "*[2]/*[1][self::m:mi][.='d' or .='𝑑' or .='ⅆ'] and"
+  - "*[1]/*[1][self::m:msup or self::m:power][*[1][self::m:mi][.='d' or .='𝑑' or .='ⅆ']] and *[2]/*[3][self::m:msup or self::m:power][*[1][self::m:mi]] and"
+  - "*[1]/*[1]/*[2] = *[2]/*[3]/*[2]"
+  variables:
+  - Orden: "*[1]/*[1]/*[2]"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada segunda de y respecto de x)
+  - T: "derivada"      # phrase(la 'derivada' segunda de y respecto de x)
+  - test:
+    - if: "$Orden = 2"
+      then: [T: "segunda"]      # phrase(la derivada 'segunda' de y respecto de x)
+    - else_if: "$Orden = 3"
+      then: [T: "tercera"]      # phrase(la derivada 'tercera' de y respecto de x)
+    - else_if: "$Orden = 4"
+      then: [T: "cuarta"]      # phrase(la derivada 'cuarta' de y respecto de x)
+    - else_if: "$Orden[self::m:mi][.='n' or .='𝑛']"
+      then: [T: "enésima"]      # phrase(la derivada 'enésima' de y respecto de x)
+      else: [T: "de orden", x: "$Orden"]      # phrase(la derivada 'de orden' 5 de y respecto de x)
+  - T: "de"      # phrase(la derivada segunda 'de' y respecto de x)
+  - x: "*[1]/*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[1]/*[3]"
+  - T: "respecto de"      # phrase(la derivada segunda de y 'respecto de' x)
+  - x: "*[2]/*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[2]/*[3]/*[1]"
+
+# Leibniz de orden 1: dy/dx (d, ⅆ o 𝑑)
+- name: derivative-leibniz-first-order
+  tag: fraction
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "*[1][self::m:mrow][count(*)=3][*[2]='⁢'] and *[2][self::m:mrow][count(*)=3][*[2]='⁢'] and"
+  - "*[1]/*[1][self::m:mi][.='d' or .='𝑑' or .='ⅆ'] and *[2]/*[1][self::m:mi][.='d' or .='𝑑' or .='ⅆ'] and"
+  - "*[2]/*[3][self::m:mi]"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada de y respecto de x)
+  - T: "derivada de"      # phrase(la 'derivada de' y respecto de x)
+  - x: "*[1]/*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[1]/*[3]"
+  - T: "respecto de"      # phrase(la derivada de y 'respecto de' x)
+  - x: "*[2]/*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[2]/*[3]"
+
+# Forma de operador, orden 2 o más: d²/dx² seguido de y (y queda fuera de la fracción).
+# El mrow es: fracción, (producto invisible), y. Se lee igual que la fracción.
+- name: derivative-operator-higher-order
+  tag: mrow
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and"
+  - "*[1][count(*)=2 and"
+  - "  *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='𝑑' or .='ⅆ']] and"
+  - "  *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and"
+  - "  *[1]/*[2] = *[2]/*[last()]/*[2]]"
+  variables:
+  - Orden: "*[1]/*[1]/*[2]"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada segunda de f respecto de x)
+  - T: "derivada"      # phrase(la 'derivada' segunda de f respecto de x)
+  - test:
+    - if: "$Orden = 2"
+      then: [T: "segunda"]      # phrase(la derivada 'segunda' de f respecto de x)
+    - else_if: "$Orden = 3"
+      then: [T: "tercera"]      # phrase(la derivada 'tercera' de f respecto de x)
+    - else_if: "$Orden = 4"
+      then: [T: "cuarta"]      # phrase(la derivada 'cuarta' de f respecto de x)
+    - else_if: "$Orden[self::m:mi][.='n' or .='𝑛']"
+      then: [T: "enésima"]      # phrase(la derivada 'enésima' de f respecto de x)
+      else: [T: "de orden", x: "$Orden"]      # phrase(la derivada 'de orden' 5 de f respecto de x)
+  - T: "de"      # phrase(la derivada segunda 'de' f respecto de x)
+  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[3]"
+  - T: "respecto de"      # phrase(la derivada segunda de f 'respecto de' x)
+  - x: "*[1]/*[2]/*[last()]/*[1]"
+
+# Forma de operador, orden 1: d/dx seguido de y
+- name: derivative-operator-first-order
+  tag: mrow
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and"
+  - "*[1][count(*)=2 and"
+  - "  *[1][self::m:mi and (.='d' or .='𝑑' or .='ⅆ')] and"
+  - "  *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][self::m:mi]]]"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada de f respecto de x)
+  - T: "derivada de"      # phrase(la 'derivada de' f respecto de x)
+  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[3]"
+  - T: "respecto de"      # phrase(la derivada de f 'respecto de' x)
+  - x: "*[1]/*[2]/*[last()]"
+
+# Leibniz con ∂ (fracción): ∂f/∂x, ∂²f/∂x²; en no tiene esta regla
+- name: derivada-parcial
+  # ∂f/∂x, ∂²f/∂x² (CMU): "la derivada parcial (segunda) de f respecto de x"
+  tag: fraction
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "*[1][self::m:mrow][count(*)=2 or count(*)=3 and *[2]='\u2062'] and *[2][self::m:mrow][count(*)=2 or count(*)=3 and *[2]='\u2062'] and *[2]/*[1][.='∂' or .='𝜕'] and"
+  - "( (*[1]/*[1][.='∂' or .='𝜕'] and *[2]/*[last()][self::m:mi]) or"
+  - "  (*[1]/*[1][self::m:msup or self::m:power][*[1][.='∂' or .='𝜕']] and *[2]/*[last()][self::m:msup or self::m:power][*[1][self::m:mi]] and *[1]/*[1]/*[2] = *[2]/*[last()]/*[2]) )"
+  variables:
+  - Orden: "*[1]/*[1][self::m:msup or self::m:power]/*[2]"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada parcial de f respecto de x)
+  - T: "derivada parcial"      # phrase(la 'derivada parcial' de f respecto de x)
+  - test:
+    - if: "$Orden = 2"
+      then: [T: "segunda"]      # phrase(la derivada 'segunda' de y respecto de x)
+    - else_if: "$Orden = 3"
+      then: [T: "tercera"]      # phrase(la derivada 'tercera' de y respecto de x)
+    - else_if: "$Orden = 4"
+      then: [T: "cuarta"]      # phrase(la derivada 'cuarta' de y respecto de x)
+    - else_if: "$Orden[self::m:mi][.='n' or .='𝑛']"
+      then: [T: "enésima"]      # phrase(la derivada 'enésima' de y respecto de x)
+    - else_if: "$Orden"
+      then: [T: "de orden", x: "$Orden"]      # phrase(la derivada 'de orden' n de y respecto de x)
+  - T: "de"      # phrase(la derivada parcial 'de' f respecto de x)
+  - test:
+      if: "count(*[1]/*)=3"
+      then: [x: "*[1]/*[2]"]   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[1]/*[last()]"
+  - T: "respecto de"      # phrase(la derivada parcial de f 'respecto de' x)
+  - test:
+      if: "count(*[2]/*)=3"
+      then: [x: "*[2]/*[2]"]   # visit silent invisible times so MoveNext can mark/skip it
+  - test:
+      if: "$Orden"
+      then: [x: "*[2]/*[last()]/*[1]"]
+      else: [x: "*[2]/*[last()]"]
+
+# partial-derivative con un solo argumento (la variable): "parcial x"
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "parcial"      # phrase('parcial' x)
+  - x: "*[1]"
+
+# partial-derivative(f, x, 3, y, 1): la función y luego pares (variable, orden).
+# "la derivada parcial cuarta de f respecto de x tres veces y respecto de y una vez";
+# con una sola variable de orden 1: "la derivada parcial de f respecto de x".
+# Fuera de Verbose (en Terse, sin "la"); Verbose usa la regla siguiente, que dice lo mismo con "la".
+- name: partial-derivative
+  tag: partial-derivative
+  match: "$Verbosity != 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada parcial de f respecto de x)
+  - T: "derivada parcial"      # phrase(la 'derivada parcial' de f respecto de x)
+  - test:
+      # un orden que no es número da NaN, y NaN no es igual a sí mismo: se dice la suma ("de orden m más n")
+      if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
       then:
       - test:
-          if: "$Verbosity!='Terse'"
-          then: [T: "de"]             # phrase(función 'de' una variable)
+        - if: "sum(*[position() > 1 and position() mod 2 = 1]) = 1"
+          then: []
+        - else_if: "sum(*[position() > 1 and position() mod 2 = 1]) = 2"
+          then: [T: "segunda"]      # phrase(la derivada parcial 'segunda' de f)
+        - else_if: "sum(*[position() > 1 and position() mod 2 = 1]) = 3"
+          then: [T: "tercera"]      # phrase(la derivada parcial 'tercera' de f)
+        - else_if: "sum(*[position() > 1 and position() mod 2 = 1]) = 4"
+          then: [T: "cuarta"]      # phrase(la derivada parcial 'cuarta' de f)
+          else: [T: "de orden", x: "sum(*[position() > 1 and position() mod 2 = 1])"]      # phrase(la derivada parcial 'de orden' 5 de f)
+      else:
+      - T: "de orden"      # phrase(la derivada parcial 'de orden' m más n de f)
+      - insert:
+          nodes: "*[position() > 1 and position() mod 2 = 1]"
+          replace: [T: "más"]      # phrase(de orden m 'más' n)
+  - T: "de"      # phrase(la derivada parcial 'de' f respecto de x)
+  - x: "*[1]"
+  - T: "respecto de"      # phrase(la derivada parcial de f 'respecto de' x)
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
       - test:
-          if: "not(IsNode(*[1], 'leaf'))"
-          then: [pause: short]
-      - x: "*[1]"
+        - if: "*[2 * $InsertIndex - 1] = 1"
+          then: [T: "una vez"]      # phrase(respecto de x 'una vez')
+        - else_if: "*[2 * $InsertIndex - 1] = 2"
+          then: [T: "dos veces"]      # phrase(respecto de x 'dos veces')
+          else: [x: "*[2 * $InsertIndex - 1]", T: "veces"]      # phrase(respecto de x 3 'veces')
+      - T: "y respecto de"      # phrase(respecto de x dos veces 'y respecto de' y)
+  - test:
+      # con una sola variable no se dicen las veces: el orden ya lo dice ("la derivada parcial segunda de f respecto de x")
+      if: "count(*) > 3"
+      then:
+      - test:
+        - if: "*[last()] = 1"
+          then: [T: "una vez"]      # phrase(respecto de y 'una vez')
+        - else_if: "*[last()] = 2"
+          then: [T: "dos veces"]      # phrase(respecto de y 'dos veces')
+          else: [x: "*[last()]", T: "veces"]      # phrase(respecto de y 3 'veces')
 
-- name: divergence
-  tag: divergence
-  match: "count(*) = 1"
+# Verbose: lo mismo, siempre con "la"
+- name: partial-derivative-verbose
+  tag: partial-derivative
+  match: "$Verbosity = 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
   replace:
+  - bookmark: "@id"
+  - T: "la"      # phrase('la' derivada parcial de f respecto de x)
+  - T: "derivada parcial"      # phrase(la 'derivada parcial' de f respecto de x)
   - test:
-      if: "$Verbosity='Terse'"
-      then: [T: "div"]             # phrase('div' es la abreviatura de divergencia)
-      else: [T: "divergencia de"]      # phrase(la 'divergencia de' un campo)
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
+      # un orden que no es número da NaN, y NaN no es igual a sí mismo: se dice la suma ("de orden m más n")
+      if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
+      then:
+      - test:
+        - if: "sum(*[position() > 1 and position() mod 2 = 1]) = 1"
+          then: []
+        - else_if: "sum(*[position() > 1 and position() mod 2 = 1]) = 2"
+          then: [T: "segunda"]      # phrase(la derivada parcial 'segunda' de f)
+        - else_if: "sum(*[position() > 1 and position() mod 2 = 1]) = 3"
+          then: [T: "tercera"]      # phrase(la derivada parcial 'tercera' de f)
+        - else_if: "sum(*[position() > 1 and position() mod 2 = 1]) = 4"
+          then: [T: "cuarta"]      # phrase(la derivada parcial 'cuarta' de f)
+          else: [T: "de orden", x: "sum(*[position() > 1 and position() mod 2 = 1])"]      # phrase(la derivada parcial 'de orden' 5 de f)
+      else:
+      - T: "de orden"      # phrase(la derivada parcial 'de orden' m más n de f)
+      - insert:
+          nodes: "*[position() > 1 and position() mod 2 = 1]"
+          replace: [T: "más"]      # phrase(de orden m 'más' n)
+  - T: "de"      # phrase(la derivada parcial 'de' f respecto de x)
   - x: "*[1]"
-
-- name: curl
-  tag: curl
-  match: "count(*) = 1"
-  replace:
-  - T: "rotacional"      # phrase(el 'rotacional' de un campo)
+  - T: "respecto de"      # phrase(la derivada parcial de f 'respecto de' x)
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+        - if: "*[2 * $InsertIndex - 1] = 1"
+          then: [T: "una vez"]      # phrase(respecto de x 'una vez')
+        - else_if: "*[2 * $InsertIndex - 1] = 2"
+          then: [T: "dos veces"]      # phrase(respecto de x 'dos veces')
+          else: [x: "*[2 * $InsertIndex - 1]", T: "veces"]      # phrase(respecto de x 3 'veces')
+      - T: "y respecto de"      # phrase(respecto de x dos veces 'y respecto de' y)
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: "de"]             # phrase(función 'de' una variable)
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
-
-- name: gradient
-  tag: gradient
-  match: "count(*) = 1"
-  replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: "gradiente de"]      # phrase(el 'gradiente de' una función)
-      else: [T: "nabla"]      # phrase(el operador 'nabla')
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
+      # con una sola variable no se dicen las veces: el orden ya lo dice ("la derivada parcial segunda de f respecto de x")
+      if: "count(*) > 3"
+      then:
+      - test:
+        - if: "*[last()] = 1"
+          then: [T: "una vez"]      # phrase(respecto de y 'una vez')
+        - else_if: "*[last()] = 2"
+          then: [T: "dos veces"]      # phrase(respecto de y 'dos veces')
+          else: [x: "*[last()]", T: "veces"]      # phrase(respecto de y 3 'veces')

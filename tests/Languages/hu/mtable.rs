@@ -273,8 +273,8 @@ fn augmented_matrix_2x3() -> Result<()> {
       <mo>]</mo></mrow></mrow>
     </math>
                                 ";
-    test("hu", "ClearSpeak",  expr, "a(z) 2 x 3 mátrix; 1 . sor; 3, 1, elválasztó, 4; 2 . sor; 0, 2, elválasztó, 6")?;
-    test("hu", "SimpleSpeak", expr, "a(z) 2 x 3 mátrix; 1 . sor; 3, 1, elválasztó, 4; 2 . sor; 0, 2, elválasztó, 6")?;
+    test("hu", "ClearSpeak",  expr, "a(z) 2 x 3 kibővített mátrix; 1 . sor; 3, 1, elválasztó, 4; 2 . sor; 0, 2, elválasztó, 6")?;
+    test("hu", "SimpleSpeak", expr, "a(z) 2 x 3 kibővített mátrix; 1 . sor; 3, 1, elválasztó, 4; 2 . sor; 0, 2, elválasztó, 6")?;
     Ok(())
 }
 
@@ -334,8 +334,8 @@ fn matrix_row_and_column_separators() -> Result<()> {
         </mtable>
       <mo>]</mo></mrow>
     </math>";
-    test("hu", "ClearSpeak", expr, "a(z) 2 x 2 mátrix; 1 . sor; 1, elválasztó, 2, sorelválasztó; 2 . sor; 3, elválasztó, 4")?;
-    test("hu", "SimpleSpeak", expr, "a(z) 2 x 2 mátrix; 1 . sor; 1, elválasztó, 2, sorelválasztó; 2 . sor; 3, elválasztó, 4")?;
+    test("hu", "ClearSpeak", expr, "a(z) 2 x 2 kibővített mátrix; 1 . sor; 1, elválasztó, 2, sorelválasztó; 2 . sor; 3, elválasztó, 4")?;
+    test("hu", "SimpleSpeak", expr, "a(z) 2 x 2 kibővített mátrix; 1 . sor; 1, elválasztó, 2, sorelválasztó; 2 . sor; 3, elválasztó, 4")?;
     Ok(())
 }
 
@@ -988,9 +988,9 @@ let expr = "<math display='block' xmlns='http://www.w3.org/1998/Math/MathML'>
   </mrow>
 </math>";
 test_ClearSpeak("hu", "ClearSpeak_Matrix", "EndMatrix",
-        expr, "a(z) 3 x 4 mátrix; 1 . sor; oszlop 1; 1, oszlop 2; 2, oszlop 3; negatív 1, elválasztó, oszlop 4; 3; 2 . sor; oszlop 1; negatív 3, oszlop 2; 3, oszlop 3; negatív 1, elválasztó, oszlop 4; 2; 3 . sor; oszlop 1; 2, oszlop 2; 3, oszlop 3; 2, elválasztó, oszlop 4; negatív 1; vége a mátrixnak")?;
+        expr, "a(z) 3 x 4 kibővített mátrix; 1 . sor; oszlop 1; 1, oszlop 2; 2, oszlop 3; negatív 1, elválasztó, oszlop 4; 3; 2 . sor; oszlop 1; negatív 3, oszlop 2; 3, oszlop 3; negatív 1, elválasztó, oszlop 4; 2; 3 . sor; oszlop 1; 2, oszlop 2; 3, oszlop 3; 2, elválasztó, oszlop 4; negatív 1; vége a mátrixnak")?;
     test("hu", "SimpleSpeak",
-        expr, "a(z) 3 x 4 mátrix; 1 . sor; oszlop 1; 1, oszlop 2; 2, oszlop 3; negatív 1, elválasztó, oszlop 4; 3; 2 . sor; oszlop 1; negatív 3, oszlop 2; 3, oszlop 3; negatív 1, elválasztó, oszlop 4; 2; 3 . sor; oszlop 1; 2, oszlop 2; 3, oszlop 3; 2, elválasztó, oszlop 4; negatív 1; vége a mátrixnak")?;
+        expr, "a(z) 3 x 4 kibővített mátrix; 1 . sor; oszlop 1; 1, oszlop 2; 2, oszlop 3; negatív 1, elválasztó, oszlop 4; 3; 2 . sor; oszlop 1; negatív 3, oszlop 2; 3, oszlop 3; negatív 1, elválasztó, oszlop 4; 2; 3 . sor; oszlop 1; 2, oszlop 2; 3, oszlop 3; 2, elválasztó, oszlop 4; negatív 1; vége a mátrixnak")?;
     Ok(())
   }
 
@@ -1343,7 +1343,7 @@ fn matrix_simple_table() -> Result<()> {
   let expr = "<math>
         <mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
     </math>";
-  test("hu", "ClearSpeak", expr, "táblázat 2 sorral és 1 oszloppal; sor 1; oszlop 1; 3; sor 2; oszlop 1; 2")
+  test("hu", "ClearSpeak", expr, "tömb 2 sorral és 1 oszloppal; sor 1; oszlop 1; 3; sor 2; oszlop 1; 2")
   }
 
 
@@ -1353,7 +1353,7 @@ fn mtable_blank_op() -> Result<()>{
     let expr = "<math>
         <mo>\u{2062}</mo><mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
     </math>";
-    test("hu", "ClearSpeak", expr, "; táblázat 2 sorral és 1 oszloppal; sor 1; oszlop 1; 3; sor 2; oszlop 1; 2")
+    test("hu", "ClearSpeak", expr, "; tömb 2 sorral és 1 oszloppal; sor 1; oszlop 1; 3; sor 2; oszlop 1; 2")
   }
 
 #[test]
@@ -1361,7 +1361,7 @@ fn mtable_colspan_table() -> Result<()>{
   let expr = "<math>
         <mtable><mtr><mtd colspan=\"2\"><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>4</mn></mtd></mtr></mtable>
     </math>";
-  test("hu", "ClearSpeak", expr, "táblázat 2 sorral és 1 oszloppal; sor 1; oszlop 1; 3; sor 2; oszlop 1; 2, oszlop 2; 4")
+  test("hu", "ClearSpeak", expr, "tömb 2 sorral és 1 oszloppal; sor 1; oszlop 1; 3; sor 2; oszlop 1; 2, oszlop 2; 4")
   }
 
 #[test]
@@ -1382,7 +1382,7 @@ fn bug_mtable_rowspan_colspan() -> Result<()>{
         </mtable>
     </math>";
     test("hu", "ClearSpeak", expr,
-	 "táblázat 2 sorral és 3 oszloppal; sor 1; oszlop 1; a, oszlop 2; b, oszlop 3; c; sor 2; oszlop 1; d, oszlop 2; e")
+	 "tömb 2 sorral és 3 oszloppal; sor 1; oszlop 1; a, oszlop 2; b, oszlop 3; c; sor 2; oszlop 1; d, oszlop 2; e")
   }
 
 #[test]
@@ -1401,8 +1401,64 @@ fn mtable_array_no_comma_between_rows() -> Result<()> {
       </mtable>
     </math>";
   test("hu", "ClearSpeak", expr,
-    "táblázat 2 sorral és 2 oszloppal; sor 1; oszlop 1; a, oszlop 2; b; sor 2; oszlop 1; c, oszlop 2; d")?;
+    "tömb 2 sorral és 2 oszloppal; sor 1; oszlop 1; a, oszlop 2; b; sor 2; oszlop 1; c, oszlop 2; d")?;
   test("hu", "SimpleSpeak", expr,
-    "táblázat 2 sorral és 2 oszloppal; sor 1; oszlop 1; a, oszlop 2; b; sor 2; oszlop 1; c, oszlop 2; d")
+    "tömb 2 sorral és 2 oszloppal; sor 1; oszlop 1; a, oszlop 2; b; sor 2; oszlop 1; c, oszlop 2; d")
   }
 
+#[test]
+fn mtable_prefix_op() -> Result<()>{
+    // Ha a táblázat előtt nem üres operátor áll, akkor nem tömbként (array) értelmezzük
+    for (op, speech) in [("(", "nyitott zárójel"),
+			 ("[", "nyitott zárójel"),
+			 ("|", "függőleges vonal"),
+			 ("f", "f")] {
+	let expr = format!("<math>
+        <mo>{op}</mo><mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
+    </math>");
+	test("hu", "ClearSpeak", &expr, &format!("{speech}, 2 sor; 1 . sor; 3; 2 . sor; 2"))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn matrix_raised_to_power() -> Result<()> {
+  // A zárójelezett mátrix az msup alapjaként "mátrix ... négyzeten"-ként hangzik el (#762).
+  let expr = "<math><msup>
+      <mrow><mo>(</mo>
+        <mtable>
+          <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+          <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>
+        </mtable>
+      <mo>)</mo></mrow>
+      <mn>2</mn>
+    </msup></math>";
+  test("hu", "ClearSpeak", expr, "a(z) 2 x 2 mátrix; 1 . sor; 1, 2; 2 . sor; 3, 4; a négyzeten")
+}
+
+#[test]
+fn matrix_raised_to_power_lualatex_spacing() -> Result<()> {
+  // A #762-es hibajegy pontos MathML-je (LuaLaTeX pmatrix kimenet): negatív szélességű mspace a táblázat körül
+  // és fence attribútumok a zárójeleken. A kanonizálásnak el kell tüntetnie a térközöket, hogy a mátrix
+  // továbbra is a hatvány alapjaként legyen felismerve.
+  let expr = "<math display='block'>
+    <msup>
+      <mrow>
+        <mo fence='true' lspace='0' rspace='0' symmetric='true'>(</mo>
+        <mspace width='-4.981pt'/>
+        <mrow>
+          <mspace width='4.981pt'/>
+          <mtable>
+            <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+            <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>
+          </mtable>
+          <mspace width='4.981pt'/>
+        </mrow>
+        <mspace width='-4.981pt'/>
+        <mo fence='true' lspace='0' rspace='0' symmetric='true'>)</mo>
+      </mrow>
+      <mn>2</mn>
+    </msup>
+  </math>";
+  test("hu", "ClearSpeak", expr, "a(z) 2 x 2 mátrix; 1 . sor; 1, 2; 2 . sor; 3, 4; a négyzeten")
+}
