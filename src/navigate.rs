@@ -15,8 +15,6 @@ use crate::speech::{NAVIGATION_RULES, CONCAT_INDICATOR, CONCAT_STRING, SpeechRul
 use crate::infer_intent::add_fixity_children;
 use crate::interface::copy_mathml;
 use crate::tts::TTS;
-#[cfg(not(target_family = "wasm"))]
-use std::time::Instant;
 use crate::errors::*;
 use phf::phf_set;
 use log::{debug};
@@ -83,12 +81,6 @@ impl Default for NavigationPosition {
 pub struct NavigationState {
     history: Vec<NavigationHistoryEntry>,       // positions and commands, so we can undo them
     place_markers: [NavigationPosition; MAX_PLACE_MARKERS],
-    where_am_i: NavigationPosition,             // current 'where am i' location
-
-    #[cfg(target_family = "wasm")]
-    where_am_i_start_time: usize,               // FIX: for web
-    #[cfg(not(target_family = "wasm"))]
-    where_am_i_start_time: Instant,
     mode: String,                               // one of "Character", "Simple", or "Enhanced"
     speak_overview: bool,                       // true => describe after move; false => (standard) speech rules
 }
@@ -106,7 +98,6 @@ impl fmt::Display for NavigationState {
             write!(f, "{}{}", if i==0 {""} else {", "}, entry.command)?;
         }
         writeln!(f)?;
-        writeln!(f, "  where_am_i: {}, start_time: {:?}", self.where_am_i, self.where_am_i_start_time)?;
         writeln!(f, "  mode: {}, speak_overview: {}", self.mode, self.speak_overview)?;
         writeln!(f, "}}")?;
         return Ok( () );
@@ -118,12 +109,6 @@ impl NavigationState {
         return NavigationState {
             history: Vec::with_capacity(1024),
             place_markers: Default::default(),
-            where_am_i: NavigationPosition::default(),
-            // FIX: figure this out for the web
-            #[cfg(target_family = "wasm")]
-            where_am_i_start_time: 0,           // FIX: for web
-            #[cfg(not(target_family = "wasm"))]
-            where_am_i_start_time: Instant::now(),      // need to give it some value, and "default()" isn't an option
             mode: "".to_string(),                       // set latter when we have some context
             speak_overview: false,                      // set latter when we have some context
         };
@@ -131,22 +116,6 @@ impl NavigationState {
 
     pub fn reset(&mut self) {
         self.history.clear();
-        self.where_am_i = NavigationPosition::default();
-        self.reset_start_time()
-    }
-
-
-    // defining reset_start_time because of the following message if done inline
-    // attributes on expressions are experimental
-    // see issue #15701 <https://github.com/rust-lang/rust/issues/15701> for more information
-    #[cfg(target_family = "wasm")]
-    fn reset_start_time(&mut self) {
-         self.where_am_i_start_time = 0;
-    }
-
-    #[cfg(not(target_family = "wasm"))]
-    fn reset_start_time(&mut self) {
-         self.where_am_i_start_time = Instant::now();      // need to give it some value, and "default()" isn't an option
     }
 
 
@@ -199,9 +168,10 @@ impl NavigationState {
                                nav_state_top: Option<&NavigationHistoryEntry>) {
         context.set_variable("NavCommand", command);
 
-        if command == "WhereAmI" && self.where_am_i == NavigationPosition::default() {
-            context.set_variable("NavNode", self.where_am_i.current_node.as_str());
-            context.set_variable("NavNodeOffset", self.where_am_i.current_node_offset as f64);
+        // WhereAmI sets NavNode itself: until it does, NavNode isn't a position (so nothing is pushed if the rules don't set it)
+        if command == "WhereAmI" {
+            context.set_variable("NavNode", ILLEGAL_NODE_ID);
+            context.set_variable("NavNodeOffset", 0 as f64);
         } else {
             let position = &self.history.last().unwrap().position;
             context.set_variable("NavNode", position.current_node.as_str());
