@@ -437,8 +437,11 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // (the first entry is where navigation started -- there is nothing before that to go back to)
             if nav_command == "MoveLastLocation" && nav_state.history.len() > 1 {
                 nav_state.pop();
-                let column = nav_state.top().map_or("", |entry| entry.column.as_str());
-                rules_with_context.get_context().set_variable("NavColumn", column);
+                // Keep PreviousNavCommand from before the pop, but read the restored position.
+                let restored = nav_state.top().unwrap();
+                let context = rules_with_context.get_context();
+                context.set_variable("NavNodeOffset", restored.position.current_node_offset as f64);
+                context.set_variable("NavColumn", restored.column.as_str());
             }
 
             // If no speech happened for some calls, we try the call again (e.g, no speech for invisible times).

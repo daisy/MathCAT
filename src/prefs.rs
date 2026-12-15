@@ -333,10 +333,8 @@ impl PreferenceManager {
         self.set_files_based_on_changes(&prefs)?;
         self.user_prefs = prefs;
 
-        // set computed values for BLOCK_SEPARATORS and DECIMAL_SEPARATORS (a little messy about the language due immutable and mutable borrows)
-        let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-        let language = language.as_str().unwrap();
-        self.set_separators(language)?;
+        // Use the caller's detected locale even on a reload of unrelated user preferences.
+        self.set_separators(&self.speech_language())?;
         
         return Ok( () );
     }
@@ -413,16 +411,12 @@ impl PreferenceManager {
         let old_language = old_language.unwrap();
         let new_language = new_prefs.prefs.get("Language").unwrap();
         debug!("set_files_based_on_changes: old_language={old_language:?}, new_language={new_language:?}");
-        if old_language != new_language {
+        let old_speech_style = self.user_prefs.prefs.get("SpeechStyle").unwrap();
+        let new_speech_style = new_prefs.prefs.get("SpeechStyle").unwrap();
+        if old_language != new_language || old_speech_style != new_speech_style {
             let language_dir = self.rules_dir.join("Languages");
-            self.set_speech_files(&language_dir, new_language.as_str().unwrap(), None)?;  // also sets style file
-        } else {
-            let old_speech_style = self.user_prefs.prefs.get("SpeechStyle").unwrap();
-            let new_speech_style = new_prefs.prefs.get("SpeechStyle").unwrap();
-            let language_dir = self.rules_dir.join("Languages");
-            if old_speech_style != new_speech_style {
-                self.set_speech_files(&language_dir, new_language.as_str().unwrap(), new_speech_style.as_str())?;
-            }
+            let language = self.resolve_speech_language(new_language.as_str().unwrap().to_string());
+            self.set_speech_files(&language_dir, &language, new_speech_style.as_str())?;
         }
 
         let old_braille_code = self.user_prefs.prefs.get("BrailleCode").unwrap();
@@ -706,7 +700,8 @@ impl PreferenceManager {
         if pref_value.as_str().unwrap() == value {
             return Ok( () );
         }
-        let is_user_pref: bool = api_pref.is_none();
+        // LanguageAuto belongs to the caller even if the prefs file already starts in Auto mode.
+        let is_user_pref = api_pref.is_none() && key != "LanguageAuto";
         self.reset_files_from_preference_change(key, value)?;
 
         // debug!("Setting ({}) {} to '{}'", if is_user_pref {"user"} else {"sys"}, key, value);
@@ -731,7 +726,10 @@ impl PreferenceManager {
     }
 
     fn speech_language(&self) -> String {
-        let mut language = self.pref_to_string("Language");
+        return self.resolve_speech_language(self.pref_to_string("Language"));
+    }
+
+    fn resolve_speech_language(&self, mut language: String) -> String {
         if language == "Auto" {
             language = self.pref_to_string("LanguageAuto");
             if language.is_empty() || language == "Auto" {
@@ -935,6 +933,27 @@ mod tests {
 
     fn speech_definitions_files_cache_path() -> PathBuf {
         crate::speech::SPEECH_RULES.with(|rules| rules.borrow().definitions_files_cache_path())
+    }
+
+    /// A prefs file reload in Auto mode should not reset the caller's detected language or its decimal mark.
+    #[cfg(not(feature = "include-zip"))]
+    #[test]
+    fn automatic_language_survives_prefs_reload() {
+        use crate::interface::{set_preference, set_rules_dir};
+        let rules = TempRulesDir::new();
+        set_rules_dir(rules.path().to_str().unwrap()).unwrap();
+        set_preference("Language", "Auto").unwrap();
+        set_preference("LanguageAuto", "zz").unwrap();
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        set_preference("SpeechStyle", "SimpleSpeak").unwrap();
+        let manager = PreferenceManager::get();
+        let mut prefs = manager.borrow_mut();
+        // Reload the default ClearSpeak style, independent of filesystem timestamp resolution.
+        prefs.sys_prefs_file = None;
+        prefs.set_preference_files().unwrap();
+        assert_eq!(prefs.pref_to_string("LanguageAuto"), "zz");
+        assert_eq!(prefs.pref_to_string("DecimalSeparators"), ",");
+        assert_eq!(prefs.speech, rules.path().join("Languages/zz/ClearSpeak_Rules.yaml"));
     }
 
     /// An unset flag reads the user prefs file. Any set value, including empty, skips it.

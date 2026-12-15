@@ -929,6 +929,8 @@
   tag: math
   match: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart' or $NavCommand = 'MoveEnd' or $NavCommand = 'MoveLineEnd'"
   replace:
+  # An offset in the previous token would make MoveNextZoom or MovePreviousZoom step inside it.
+  - set_variables: [NavNodeOffset: "0"]
   - with:
       variables: [MatchCounter: "$MatchCounter + 1"]
       replace:
@@ -1040,6 +1042,8 @@
   - "                   @data-from-mathml='msubsup' or @data-from-mathml='mmultiscripts')"
   - "                 ] )"
   replace:
+  # An offset in the previous token would make MoveNextZoom or MovePreviousZoom step inside it.
+  - set_variables: [NavNodeOffset: "0"]
   - test:
       if: "$NavVerbosity = 'Verbose' and not($ReadEndpoint)"
       then:
@@ -1276,10 +1280,12 @@
   - with:
       variables:
       - IsDown: "$NavCommand='MoveCellDown'"
-      - Column: "count(preceding-sibling::*)+1" # store this because otherwise the value is used in the wrong context below
+      # A row label is not a data column. Either row may be labeled independently.
+      - Column: "count(preceding-sibling::*)+IfThenElse(parent::m:mlabeledtr, 0, 1)"
       - SiblingRow: "IfThenElse($NavCommand='MoveColumnStart', (../../*[1]),
                      IfThenElse($NavCommand='MoveColumnEnd', (../../*[last()]),
                      IfThenElse($IsDown, (../following-sibling::*[1]), (../preceding-sibling::*[1]))))"
+      - TargetCell: "$SiblingRow/*[$Column + count($SiblingRow[self::m:mlabeledtr])]"
       replace:
       - test:
           if: "$SiblingRow"
@@ -1291,22 +1297,28 @@
               if: "$NavVerbosity != 'Terse'"
               then:
               - phrase: {key: "Row", slots: [x: "count($SiblingRow/preceding-sibling::*)+1"]}
-              - pause: short
-              - phrase: {key: "Column", slots: [x: "$Column"]}
+              - test:
+                  if: "$Column > 0"
+                  then:
+                  - pause: short
+                  - phrase: {key: "Column", slots: [x: "$Column"]}
               - pause: medium
           - test:
             # rows don't have to be the same length
-            - if: "not($SiblingRow/*[$Column]/*)"
+            - if: "not($TargetCell/*)"
               then:
-              - phrase: {key: "NothingInColumnNumber", slots: [x: "$Column"]}
+              - test:
+                  if: "$Column > 0"
+                  then: [phrase: {key: "NothingInColumnNumber", slots: [x: "$Column"]}]
+                  else: [phrase: "Nothing"]
               - set_variables: [SpeakExpression: "'false'"]
             - else_if: "$NavMode='Character'"
               then:
               - with:
                   variables: [NavCommand: "'MoveNextZoom'"]
-                  replace: [x: "$SiblingRow/*[$Column]"]
+                  replace: [x: "$TargetCell"]
             - else:
-              - set_variables: [NavNode: "$SiblingRow/*[$Column]/*[1]/@id"]
+              - set_variables: [NavNode: "$TargetCell/*[1]/@id", NavNodeOffset: "0"]
           else:
           - with:
               variables: [EdgePhrase: "IfThenElse($IsDown, 'NoNextRow', 'NoPreviousRow')"]

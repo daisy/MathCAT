@@ -86,3 +86,84 @@ fn exit_and_unimplemented_read_to_key_are_safe() -> Result<()> {
     assert_eq!(get_navigation_mathml_id()?, ("root".to_string(), 0));
     return Ok(());
 }
+
+/// Character offsets in the current token must not turn endpoint reads into adjacent-character reads.
+#[test]
+fn endpoint_reads_from_a_digit() -> Result<()> {
+    let mathml = "<math><mn>1234</mn><mo>+</mo><mn id='b'>5678</mn><mo>+</mo><mn>9012</mn></math>";
+    init_nav("en", mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("b", 0)?;
+        do_navigate_command("ZoomIn")?;
+        do_navigate_command("MoveNext")?;
+        for (command, expected) in [
+            ("ReadStart", "1234"), ("ReadEnd", "9012"), ("ReadLineStart", "1234"), ("ReadLineEnd", "9012"),
+        ] {
+            assert_eq!(do_navigate_command(command)?, expected, "{mode}/{command}");
+            assert_eq!(get_navigation_mathml_id()?, ("b".to_string(), 2));
+        }
+        assert_move("MoveLastLocation", "b", &["5"])?;
+        assert_eq!(get_navigation_mathml_id()?.1, 1);
+    }
+    return Ok(());
+}
+
+/// A local line endpoint in a fraction is relative to that line, not the selected digit.
+#[test]
+fn fraction_line_reads_from_a_digit() -> Result<()> {
+    let mathml = "<math><mfrac><mrow><mn>1234</mn><mo>+</mo><mn id='b'>5678</mn><mo>+</mo><mn>9012</mn></mrow>
+                  <mn>3</mn></mfrac></math>";
+    init_nav("en", mathml)?;
+    set_navigation_node("b", 2)?;
+    assert_eq!(do_navigate_command("ReadLineStart")?, "1234");
+    assert_eq!(do_navigate_command("ReadLineEnd")?, "9012");
+    assert_eq!(get_navigation_mathml_id()?, ("b".to_string(), 2));
+    return Ok(());
+}
+
+/// Jumping to a shorter cell reads the full cell; undo restores the previous digit and reads it.
+#[test]
+fn column_jump_does_not_carry_character_offset() -> Result<()> {
+    let mathml = "<math><mo>[</mo><mtable>
+        <mtr><mtd><mn>11</mn></mtd><mtd><mn id='b'>1234</mn></mtd></mtr>
+        <mtr><mtd><mn>55</mn></mtd><mtd><mn id='d'>79</mn></mtd></mtr>
+        </mtable><mo>]</mo></math>";
+    init_nav("en", mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("b", 0)?;
+        do_navigate_command("ZoomIn")?;
+        do_navigate_command("MoveNext")?;
+        do_navigate_command("MoveNext")?;
+        assert_move("MoveColumnEnd", "d", &["79"])?;
+        assert_eq!(get_navigation_mathml_id()?.1, 0);
+        assert_move("ReadCurrent", "d", &["79"])?;
+        assert_eq!(do_navigate_command("MoveLastLocation")?, "3", "{mode}");
+        assert_eq!(get_navigation_mathml_id()?, ("b".to_string(), 3));
+    }
+    return Ok(());
+}
+
+/// A row label does not count as the first data column, even when only one row has a label.
+#[test]
+fn mixed_labeled_column_endpoints() -> Result<()> {
+    let mathml = "<math><mtable>
+        <mtr><mtd><mn>11</mn></mtd><mtd><mn id='b'>12</mn></mtd></mtr>
+        <mlabeledtr><mtd><mtext id='label'>label</mtext></mtd><mtd><mn>21</mn></mtd><mtd><mn id='d'>22</mn></mtd></mlabeledtr>
+        </mtable></math>";
+    init_nav("en", mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("b", 0)?;
+        assert_move("MoveColumnEnd", "d", &["column 2", "22"])?;
+        assert_move("MoveColumnStart", "b", &["column 2", "12"])?;
+        assert_move("MoveCellDown", "d", &["column 2", "22"])?;
+        assert_move("MoveCellUp", "b", &["column 2", "12"])?;
+        set_navigation_node("label", 0)?;
+        let speech = do_navigate_command("MoveColumnStart")?;
+        assert!(speech.contains("nothing") && !speech.contains("column 0"), "{mode}: {speech}");
+        assert_eq!(get_navigation_mathml_id()?, ("label".to_string(), 0));
+    }
+    return Ok(());
+}
