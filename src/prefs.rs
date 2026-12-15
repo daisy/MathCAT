@@ -350,10 +350,9 @@ impl PreferenceManager {
         // try to find ./Rules/lang/style.yaml and ./Rules/lang/style.yaml
         // we go through a series of fallbacks -- we try to maintain the language if possible
 
-        let language = self.pref_to_string("Language");
-        let language = if language.as_str() == "Auto" {"en"} else {language.as_str()};       // avoid 'temp value dropped while borrowed' error
+        let language = self.speech_language();
         let language_dir = rules_dir.join("Languages");
-        self.set_speech_files(&language_dir, language, None)?;  // also sets style file
+        self.set_speech_files(&language_dir, &language, None)?;  // also sets style file
 
         let braille_code = self.pref_to_string("BrailleCode");
         let braille_dir = rules_dir.join("Braille");
@@ -720,21 +719,32 @@ impl PreferenceManager {
             self.user_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
             if is_decimal_separators_changed || (current_decimal_separator == "Auto" && is_language_changed) {
                 // a little messy about the language due immutable and mutable borrows)
-                let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-                let language = language.as_str().unwrap();
-                self.set_separators(language)?;
+                self.set_separators(&self.speech_language())?;
             }
         } else {
             self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
         }
+        if key == "LanguageAuto" && self.pref_to_string("DecimalSeparator") == "Auto" {
+            self.set_separators(value)?;
+        }
         return Ok( () );
+    }
+
+    fn speech_language(&self) -> String {
+        let mut language = self.pref_to_string("Language");
+        if language == "Auto" {
+            language = self.pref_to_string("LanguageAuto");
+            if language.is_empty() || language == "Auto" {
+                return "en".to_string();
+            }
+        }
+        return language;
     }
 
     fn reset_files_from_preference_change(&mut self, changed_pref: &str, changed_value: &str) -> Result<()> {       
         if changed_pref == "Language" && changed_value == "Auto" {
             // Language must have had a non-Auto value -- set LanguageAuto to old value so (probable) next change to LanguageAuto works well
-            self.api_prefs.prefs.insert("LanguageAuto".to_string(),
-                                self.api_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone() );
+            self.api_prefs.prefs.insert("LanguageAuto".to_string(), Yaml::String(self.speech_language()));
             return Ok( () );
         }
 
@@ -746,9 +756,7 @@ impl PreferenceManager {
                 crate::speech::invalidate_speech_language_caches();
             },
             "SpeechStyle" => {
-                let language = self.pref_to_string("Language");
-                let language = if language.as_str() == "Auto" {"en"} else {language.as_str()};       // avoid 'temp value dropped while borrowed' error
-                self.set_style_file(&language_dir, language, changed_value)?;
+                self.set_style_file(&language_dir, &self.speech_language(), changed_value)?;
                 crate::speech::invalidate_speech_style_caches();
             },
             "BrailleCode" => {
