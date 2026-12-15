@@ -1,0 +1,73 @@
+//! Telugu (te): ClearSpeak fractions.
+//! AI-generated (Claude Opus 5.5) for the initial Telugu seed -- see tests/Languages/te.rs.
+
+use crate::common::*;
+use anyhow::Result;
+
+/// Purpose: ClearSpeak: a simple fraction of numbers.
+#[test]
+fn simple_fraction() -> Result<()> {
+    let expr = r#"
+        <math>
+            <mfrac>
+                <mn>3</mn>
+                <mn>4</mn>
+            </mfrac>
+        </math>
+    "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
+    return test("te", "ClearSpeak", expr, "4 లో 3");
+}
+
+/// Purpose: ClearSpeak: a fraction of two letters.
+#[test]
+fn letters() -> Result<()> {
+    let expr = r#"
+        <math>
+            <mfrac>
+                <mi>a</mi>
+                <mi>b</mi>
+            </mfrac>
+        </math>
+    "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
+    return test("te", "ClearSpeak", expr, "బీ లో ఏ");
+}
+
+/// Purpose: ClearSpeak: a fraction with sums.
+#[test]
+fn complex_fraction() -> Result<()> {
+    let expr = r#"
+        <math>
+            <mfrac>
+                <mrow>
+                    <mi>x</mi>
+                    <mo>+</mo>
+                    <mn>1</mn>
+                </mrow>
+                <mrow>
+                    <mi>x</mi>
+                    <mo>-</mo>
+                    <mn>1</mn>
+                </mrow>
+            </mfrac>
+        </math>
+    "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
+    return test("te", "ClearSpeak", expr, "భిన్నం, లవం; ఎక్స్ కూడిక 1; హారం ఎక్స్, తీసివేత 1");
+}
+
+/// Purpose: ClearSpeak with Fractions = Over.
+#[test]
+fn over_preference() -> Result<()> {
+    let expr = r#"
+        <math>
+            <mfrac>
+                <mn>3</mn>
+                <mn>4</mn>
+            </mfrac>
+        </math>
+    "#;
+    // AI-generated (Claude Opus 5.5) -- needs review by a native Telugu speaker.
+    return test_prefs("te", "ClearSpeak", vec![("ClearSpeak_Fractions", "Over")], expr, "4 లో 3");
+}
