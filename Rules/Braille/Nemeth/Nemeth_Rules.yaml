@@ -14,8 +14,9 @@
                            (IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames') and not(contains(BaseNode(.)/@intent, ':unit')))"
       replace:
       - test:
-          # ignore spaces at the beginning or end of math
-        - if: "not(parent::m:math) or preceding-sibling::*"
+          # ignore spaces at the beginning or end of math, even when the first or last element is inside an mrow (issue 468);
+          #   a space next to an operator there stands for something left out (57_8 "5×25 = ⠿")
+        - if: "preceding::* or self::m:mo"
           then:
           - test:
               # people sometimes use mtext for spaces around text -- see no_omission_for_spaces_in_middle()
@@ -27,8 +28,8 @@
               then: [t: "W"]
       - x: "."
       - test:
-          # ignore spaces at the beginning or end of math
-        - if: "not(parent::m:math) or following-sibling::*"
+          # ignore spaces at the beginning or end of math (see above)
+        - if: "following::* or self::m:mo"
           then:
           - test:
             - if: "@data-following-space-width > 1.1 and not(self::m:mtext)"
