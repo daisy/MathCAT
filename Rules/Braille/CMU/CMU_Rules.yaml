@@ -104,6 +104,43 @@
       - x: "*[3]/*[1]"
       - t: "⠔"
 
+# Ordinals (Apéndice 2.1): the number in the lower position followed by the letter: 1.º → #,o; 2.ª → #;a; 1.er → #,r
+# Same written forms as the Spanish speech rule: 1.º, 2.ª, 3.er, 1\text{.\textsuperscript{o}}, 1.^{\text{o}}
+- name: ordinal
+  tag: mn
+  match:
+  - "translate(., '0123456789', '') = '' and string-length(.) >= 1 and ("
+  - "  following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi][contains('|.o|.a|.er|.os|.as|.º|.ª|', concat('|', normalize-space(.), '|'))] or"
+  - "  following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:msup][*[1][self::m:mo][.='.'] and *[2][self::m:mtext or self::m:mi][contains('|o|a|er|os|as|º|ª|𝑜|𝑎|', concat('|', ., '|'))]] or"
+  - "  following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mo][.='.']/following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi][.='º' or .='ª']"
+  - ")"
+  variables:
+  - OrdM: "translate(normalize-space(string(following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi] | following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:msup]/*[2] | following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mo][.='.']/following-sibling::*[not(self::m:mo and .='\u2062')][1])), 'º𝑜ª𝑎.', 'ooaa')"
+  replace:
+  - x: "BrailleChars(translate(., '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'CMU')"
+  - test:
+    - if: "$OrdM = 'o'"
+      then: [t: "⠕"]
+    - else_if: "$OrdM = 'er'"
+      then: [t: "⠗"]
+    - else_if: "$OrdM = 'os'"
+      then: [t: "⠕⠎"]
+    - else_if: "$OrdM = 'as'"
+      then: [t: "⠁⠎"]
+      else: [t: "⠁"]
+
+# the ordinal mark was written with the number
+- name: ordinal-mark
+  tag: [mtext, mi, mo, msup]
+  match:
+  - "preceding-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mn][translate(., '0123456789', '') = '' and string-length(.) >= 1] and ("
+  - "  ((self::m:mtext or self::m:mi) and contains('|.o|.a|.er|.os|.as|.º|.ª|', concat('|', normalize-space(.), '|'))) or"
+  - "  (self::m:msup and *[1][self::m:mo][.='.'] and *[2][self::m:mtext or self::m:mi][contains('|o|a|er|os|as|º|ª|𝑜|𝑎|', concat('|', ., '|'))]) or"
+  - "  (self::m:mo and .='.' and following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi][.='º' or .='ª'])"
+  - ") or"
+  - "(self::m:mtext or self::m:mi) and (.='º' or .='ª') and preceding-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mo][.='.']/preceding-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mn][translate(., '0123456789', '') = '' and string-length(.) >= 1]"
+  replace: []
+
 # Fraction rules
   # The fraction part of a mixed number is always simple
   # They also differ because a two character sequence is needed to bracket the fraction

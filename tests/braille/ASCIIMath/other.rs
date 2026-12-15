@@ -266,7 +266,7 @@ fn text_and_space() -> Result<()> {
         <mo>&#xA0;</mo>
         <mi>b</mi>
     </math>"#;
-    test_braille("ASCIIMath", expr, r#"a\ "some text"\ b"#)?;
+    test_braille("ASCIIMath", expr, r#"a\ text(some text) \ b"#)?;
     return Ok(());
 
 }
@@ -364,4 +364,52 @@ fn invisible_parens_mmultiscripts() -> Result<()> {
         </math>"#;
         test_braille("ASCIIMath", expr, r#"{::}_92^235"U""#)?;
     Ok(())
+}
+
+#[test]
+fn nbsp_thousands_in_mn() -> Result<()> {
+    let expr = r#"<math><mn>10&#xA0;000</mn></math>"#;
+    test_braille("ASCIIMath", expr, r#"10\ 000"#)?;
+    return Ok(());
+}
+
+#[test]
+fn nbsp_in_mtext_and_mn() -> Result<()> {
+    // NBSP inside mtext is a plain space in text(...); NBSP inside mn stays a forced `\ `.
+    let expr = r#"<math>
+        <mtext>My&#xA0;answer:&#xA0;</mtext>
+        <mn>10&#xA0;000</mn>
+    </math>"#;
+    test_braille("ASCIIMath", expr, r#"text(My answer: ) 10\ 000"#)?;
+    return Ok(());
+}
+
+#[test]
+fn undefined_char_is_written_as_is() -> Result<()> {
+    // ASCIIMath has no name for a capital Alpha or for an emoji; they are written as themselves, not spelled in hex.
+    let expr = r#"<math><mi>Α</mi><mo>+</mo><mn>1</mn></math>"#;
+    test_braille("ASCIIMath", expr, r"Α+1")?;
+    let expr = r#"<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>"#;
+    test_braille("ASCIIMath", expr, r"x😀y")?;
+    return Ok(());
+}
+
+/// N₂ + 3H₂, the arrow, 2NH₃
+fn ammonia_with(arrow: &str) -> String {
+    return format!(r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>{arrow}<mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#);
+}
+
+/// MathJax 3's MathML for mhchem's arrows, which have no character of their own in MathJax 3: a long harpoon is an mrow
+/// of the harpoon and a "-". `<<=>`'s short upper harpoon has a `\vphantom{-}` before it, which canonicalization removes.
+const EQUILIBRIUM: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_RIGHT: &str = r#"<mover><mo>↽</mo><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mpadded width="0"><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>"#;
+
+#[test]
+fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
+    // <=> is U+1F8D1 (both harpoons long), <=>> U+1F8D2 (the upper, rightwards one long), <<=> U+1F8D3 (the lower one long)
+    test_braille("ASCIIMath", &ammonia_with(EQUILIBRIUM), "N_2+3H_2🣑2NH_3")?;
+    test_braille("ASCIIMath", &ammonia_with(BIASED_RIGHT), "N_2+3H_2🣒2NH_3")?;
+    test_braille("ASCIIMath", &ammonia_with(BIASED_LEFT), "N_2+3H_2🣓2NH_3")?;
+    return Ok(());
 }

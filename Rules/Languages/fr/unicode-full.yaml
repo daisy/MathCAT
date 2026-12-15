@@ -422,7 +422,7 @@
     - t: "double barre"                    	# 	(en: 'double struck', DeepL: 'double barre')
 
 
- - "ℎ": [t: "constante de planck"]              	#  0x210e	(en: 'planck constant')
+ - "ℎ": [spell: "'h'"]              	#  0x210e	(en: 'planck constant')
  - "ℏ": [t: "constante de planck sur deux pi"]  	#  0x210f	(en: 'h bar')
 
  - "ℐℒ℘ℬℰℱℳ":                                   	#  0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133

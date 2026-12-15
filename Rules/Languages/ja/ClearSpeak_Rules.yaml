@@ -750,6 +750,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - T: "掛ける"      # phrase(5 'times' 3 equals 15)
@@ -784,6 +785,7 @@
   - "not( $ClearSpeak_ImpliedTimes = 'None' and "
   - "     (preceding-sibling::*[1][.='⁢'] or following-sibling::*[1][.='⁢']) ) and "
   - "IsNode(*[2], 'simple') and"
+  - "not(following-sibling::*[1][.='\u2061'] and not(IsNode(*[2], 'leaf'))) and"   # (fg)(x): the parentheses say what the function is
   - "not(preceding-sibling::*[1][.='\u2062' and @data-function-guess]) and"
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   # missing clause: 'a positive fraction that is spoken as an ordinal

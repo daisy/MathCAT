@@ -20,7 +20,7 @@ fn trace() -> Result<()> {
 #[test]
 fn dimension() -> Result<()> {
   let expr = "<math> <mi>Dim</mi><mi>M</mi> </math>";
-  test("nb", "SimpleSpeak", expr, "dimensjonen til stor m")?;
+  test("nb", "SimpleSpeak", expr, "dimensjonen av stor m")?;
   return Ok(());
 
 }
@@ -28,7 +28,18 @@ fn dimension() -> Result<()> {
 #[test]
 fn homomorphism() -> Result<()> {
   let expr = "<math> <mi>Hom</mi><mo>(</mo><mi>M</mi><mo>)</mo> </math>";
-  test("nb", "SimpleSpeak", expr, "mengden av homomorfier på stor m")?;
+  test("nb", "SimpleSpeak", expr, "homomorfi av stor m")?;
+  return Ok(());
+
+}
+
+#[test]
+fn homomorphism_non_simple() -> Result<()> {
+  let expr = "<math>
+  <mi>Hom</mi><mo>&#x2061;</mo>
+  <mrow><mi>M</mi><mo>+</mo><mi>N</mi></mrow>
+</math>";
+  test("nb", "SimpleSpeak", expr, "homomorfi av stor m pluss stor n slutt homomorfi")?;
   return Ok(());
 
 }
@@ -68,7 +79,7 @@ fn norm_non_simple() -> Result<()> {
     </mrow>
 </math>
 ";
-  test("nb", "SimpleSpeak", expr, "normen til x pluss y, slutt norm")?;
+  test("nb", "SimpleSpeak", expr, "normen til x pluss y slutt norm")?;
   return Ok(());
 
 }

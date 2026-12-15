@@ -453,7 +453,7 @@
     - t: "με διπλή γραφή"             	# 	(en: 'double struck', google translation)
     - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [t: "σταθερά του Πλάνκ"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
+ - "ℎ": [spell: "'h'"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
  - "ℏ": [t: "h με παύλα"]                             
  #- "ℏ":                                         	#  0x210f
  #    - test: 

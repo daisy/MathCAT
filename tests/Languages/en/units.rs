@@ -971,3 +971,15 @@ fn unit_after_power_of_ten() -> Result<()> {
     test("en", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 times 10 to the sixth grams")?;
     return Ok(());
 }
+
+#[test]
+fn unit_after_parens_is_not_times() -> Result<()> {
+    // a unit after a parenthesized amount is not multiplied: "(1.2 ± 0.1) m" does not say "times metres"
+    let expr = r#"<math>
+        <mrow><mo>(</mo><mn>1.2</mn><mo>±</mo><mn>0.1</mn><mo>)</mo></mrow>
+        <mi intent=":unit">m</mi>
+    </math>"#;
+    test("en", "SimpleSpeak", expr, "open paren, 1.2 plus or minus 0.1, close paren; metres")?;
+    test("en", "ClearSpeak", expr, "open paren, 1.2 plus or minus 0.1, close paren; metres")?;
+    return Ok(());
+}

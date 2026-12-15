@@ -79,8 +79,10 @@
  - "𝒶-𝓏":    # 0x1d4b6 - 0x1d4cf
      - tc: "Ts"
      - spell: "translate('.', '𝒶𝒷𝒸𝒹𝒺𝒻𝒼𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓄𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏', 'abcdefghijklmnopqrstuvwxyz')"
- - "ℊ": [t: "TL⠛⠁"]             # 0x210a (Script Small G)
- - "ℋ": [t: "TCL⠓⠁"]            # 0x210b (Script Capital H)
+ - "ℊ": [t: "TL⠛"]              # 0x210a (Script Small G)
+ - "ℋ": [t: "TCL⠓"]             # 0x210b (Script Capital H)
+ - "ℬ": [t: "TCL⠃"]             # 0x212c (Script Capital B)
+ - "ℐ": [t: "TCL⠊"]             # 0x2110 (Script Capital I)
  - "ℒ": [t: "TCL⠇"]             # 0x2113 (Script Capital L)
  - "ℓ": [t: "TL⠇"]              # 0x2113 (Script Small L)
  - "℘": [t: "TCL⠏"]             # 0x2118 (Script Capital P)

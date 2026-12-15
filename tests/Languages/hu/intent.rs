@@ -154,3 +154,58 @@ fn silent_intent_msup() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn partial_derivative_non_verbose() -> Result<()> {
+    // A teljes rend sorszámnév. Az 1-es rend a változó után kimarad.
+    let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for verbosity in ["Terse", "Medium"] {
+            test_prefs("hu", style, vec![("Verbosity", verbosity)], first, "parciális első f parciális x")?;
+        }
+    }
+
+    // Másodrendű változó: "négyzet" a változó után; a teljes rend továbbra is sorszámnév.
+    let second = "<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], second, "parciális második f parciális x négyzet")?;
+
+    // A rendek összeadódnak: 2 + 1 = harmadik; a 2-esre "négyzet", az 1-es rend kimarad.
+    let mixed = "<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], mixed, "parciális harmadik f parciális x négyzet parciális y")?;
+
+    // Három változó: 2 + 1 + 3 = hatodik; a 3-asra "köb".
+    let three = "<math><mrow intent='partial-derivative($f,$x,2,$y,1,$z,3)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn><mi arg='y'>y</mi><mn>1</mn><mi arg='z'>z</mi><mn>3</mn></mrow></math>";
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], three, "parciális hatodik f parciális x négyzet parciális y parciális z köb")?;
+
+    // Más egész számok: "<sorszám> hatvány".
+    let fourth = "<math><mrow intent='partial-derivative($f,$x,4)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>4</mn></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], fourth, "parciális negyedik f parciális x negyedik hatvány")?;
+
+    // Szimbolikus rend: a változó mellett "n-edik hatvány"; a teljes rend "n-edik".
+    let symbolic = "<math><mrow intent='partial-derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], symbolic, "parciális n-edik f parciális x n-edik hatvány")?;
+
+    // Két szimbolikus rend: a teljes rend "m plusz n-edik".
+    let two_symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], two_symbolic, "parciális m plusz n-edik f parciális x m-edik hatvány parciális y n-edik hatvány")?;
+
+    // Számszerű utolsó rend szimbolikus összegben: "n plusz első".
+    let symbolic_plus_one = "<math><mrow intent='partial-derivative($f,$x,$n,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], symbolic_plus_one, "parciális n plusz első f parciális x n-edik hatvány parciális y")?;
+
+    // Verbose: megnevezi a deriváltat, és megmondja, hányszor deriválunk az egyes változók szerint.
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f első parciális deriváltja x szerint egyszer")?;
+    let verbose_fourth = "<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], verbose_fourth, "f negyedik parciális deriváltja x szerint három alkalommal és y szerint egyszer")?;
+
+    // Verbose, szimbolikus rendekkel: a teljes rend a rendek összege "-edik" toldalékkal.
+    let verbose_symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], verbose_symbolic, "f m plusz n-edik parciális deriváltja x szerint m alkalommal és y szerint n alkalommal")?;
+
+    // Verbose, számszerű utolsó renddel szimbolikus összegben: "n plusz első".
+    let verbose_symbolic_plus_one = "<math><mrow intent='partial-derivative($f,$x,$n,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Verbose")], verbose_symbolic_plus_one, "f n plusz első parciális deriváltja x szerint n alkalommal és y szerint egyszer")?;
+    return Ok(());
+}
+
+mod w3c;

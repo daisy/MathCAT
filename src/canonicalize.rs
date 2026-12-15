@@ -88,6 +88,62 @@ fn intent_has_unit(intent: &str) -> bool {
 	return intent.contains(":unit");
 }
 
+/// Unicode normalization (NFC) for negated signs: a sign followed by U+0338 (combining long solidus overlay) becomes
+/// the negated character when Unicode has one (e.g., "=" + U+0338 -> "≠"). A sign with no negated character
+/// (e.g., "≧" + U+0338) is left alone. Returns `None` if nothing changed.
+pub(crate) fn compose_negations(text: &str) -> Option<String> {
+	if !text.contains('\u{0338}') {
+		return None;
+	}
+	let mut result = String::with_capacity(text.len());
+	let mut changed = false;
+	let mut chars = text.chars().peekable();
+	while let Some(ch) = chars.next() {
+		if chars.peek() == Some(&'\u{0338}') && let Some(negated) = negated_char(ch) {
+			result.push(negated);
+			chars.next();
+			changed = true;
+		} else {
+			result.push(ch);
+		}
+	}
+	return if changed {Some(result)} else {None};
+
+	/// The canonical compositions with U+0338 (from the Unicode decomposition data)
+	fn negated_char(ch: char) -> Option<char> {
+		return Some( match ch {
+			'=' => '≠', '<' => '≮', '>' => '≯',
+			'←' => '↚', '→' => '↛', '↔' => '↮', '⇐' => '⇍', '⇔' => '⇎', '⇒' => '⇏',
+			'∃' => '∄', '∈' => '∉', '∋' => '∌', '∣' => '∤', '∥' => '∦',
+			'∼' => '≁', '≃' => '≄', '≅' => '≇', '≈' => '≉', '≍' => '≭', '≡' => '≢',
+			'≤' => '≰', '≥' => '≱', '≲' => '≴', '≳' => '≵', '≶' => '≸', '≷' => '≹',
+			'≺' => '⊀', '≻' => '⊁', '⊂' => '⊄', '⊃' => '⊅', '⊆' => '⊈', '⊇' => '⊉',
+			'⊢' => '⊬', '⊨' => '⊭', '⊩' => '⊮', '⊫' => '⊯',
+			'≼' => '⋠', '≽' => '⋡', '⊑' => '⋢', '⊒' => '⋣', '⊲' => '⋪', '⊳' => '⋫', '⊴' => '⋬', '⊵' => '⋭',
+			_ => return None,
+		});
+	}
+}
+
+/// True when `el`'s intent says it is a blank (an omission): the concept `blank` or the `:blank` property.
+/// A shape marked this way stands for something left out (e.g., the □ in "x □ y = y □ x"), so it isn't a function name.
+fn has_blank_intent(el: Element<'_>) -> bool {
+	return el.attribute_value(INTENT_ATTR).is_some_and(|intent| {
+		let intent = intent.trim();
+		return intent == "blank" || intent.starts_with("blank:") || intent.contains(":blank");
+	});
+}
+
+/// True when `el` is a blank (see [`has_blank_intent`]) between two operands, so it stands for an operator
+/// (e.g., the □ in "x □ y"). A blank next to an operator or at an end stands for an operand (e.g., the □ in "□ L = 1000 cc").
+fn is_blank_operator(el: Element<'_>) -> bool {
+	if !has_blank_intent(el) {
+		return false;
+	}
+	let is_operand = |sibling: Option<&ChildOfElement>| sibling.and_then(|child| child.element()).is_some_and(|sibling| name(sibling) != "mo");
+	return is_operand(el.preceding_siblings().last()) && is_operand(el.following_siblings().first());
+}
+
 /// Add `:unit` to a property-only intent, or set `intent=":unit"` if absent.
 /// An element with a concept-name intent is left unchanged.
 fn add_unit_property(el: Element<'_>) {
@@ -509,8 +565,8 @@ fn confirm_likely_units(mathml: Element<'_>) {
 
 	fn is_numeric_quantity(el: Element<'_>) -> bool {
 		let tag = as_str!(name(el));
-		if tag == "mn" {
-			return true;
+		if tag == "mn" || has_blank_intent(el) {
+			return true;		// a blank before a unit stands for the number (e.g., "□ L = 1000 cc")
 		}
 		if tag == "mfrac" {
 			let children = mathml_element_children(el);
@@ -636,7 +692,8 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		if tag == "mfrac" {
 			let children = mathml_element_children(mathml);
 			if children.len() >= 2 {
-				if is_unit_candidate_factor(children[0]) &&
+				// the numerator can have a number in it ("60 min" over "h")
+				if is_unit_quotient_operand(children[0]) &&
 				   is_unit_candidate_factor(children[1]) {
 					promote_likely_leaves_in(children[0]);
 					promote_likely_leaves_in(children[1]);
@@ -1576,6 +1633,17 @@ impl CanonicalizeContext {
 		// (so mi→mo conversion and mi merging see the leaf intent).
 		CanonicalizeContext::propagate_unit_intent(mathml);
 
+		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
+		if let Some(latex) = mathml.attribute_value("data-latex").as_deref() &&
+		   let Some(arrow) = mhchem_arrow(latex) &&
+		   (element_name == "mo" || element_name == "mover" ||
+		    (element_name == "mrow" && mathml.children().len() > 1)) {   // a one-child mrow goes away later
+			set_mathml_name(mathml, "mo");
+			mathml.set_text(arrow);
+			mathml.set_attribute_value("stretchy", "true");
+			return Some(mathml);
+		}
+
 		match element_name {
 			"mn" => {
 				let text = as_text(mathml);
@@ -1735,6 +1803,24 @@ impl CanonicalizeContext {
 					mathml.set_attribute_value(CHANGED_ATTR, "data-was-mo");
 					return Some(mathml);
 				} else {
+					// MathJax 4 draws some stretchy arrows with private-use chars: change them to the real arrows
+					let real_arrow = match text {
+						"\u{E408}" => "\u{1F8D1}",	// mhchem "<=>"
+						"\u{E409}" => "\u{1F8D2}",	// mhchem "<=>>"
+						"\u{E40A}" => "\u{1F8D3}",	// mhchem "<<=>"
+						"\u{E428}" => "⟵",
+						"\u{E429}" => "⟶",
+						"\u{E42A}" => "⟷",
+						"\u{E42B}" => "⇄",		// mhchem "<-->"
+						"\u{E42E}" => "↔",		// mhchem "<->"
+						"\u{E42C}" => "←",
+						"\u{E42D}" => "→",
+						_ => "",
+					};
+					if !real_arrow.is_empty() {
+						mathml.set_text(real_arrow);
+						return Some(mathml);
+					}
 					match text {
 						"arc" | "arc " | "arc " /* non-breaking space */ => {
 							if let Some(result) = merge_arc_trig(mathml) {
@@ -1782,7 +1868,7 @@ impl CanonicalizeContext {
 				return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
 					if ["…", "⋯", "∞"].contains(&text) ||
 					   definitions.borrow().get_hashset("FunctionNames").unwrap().contains(text) ||
-					   definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) {
+					   (definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) && !is_blank_operator(mathml)) {
 						set_mathml_name(mathml, "mi");
 						return Some(mathml);
 					}
@@ -2665,8 +2751,27 @@ impl CanonicalizeContext {
 		/// Note: Nemeth has some rules about roman numerals (capitalization and punctuation after)
 		fn is_roman_numeral_number_context(mathml: Element) -> bool {
 			assert!(name(mathml)=="mtext" || name(mathml)=="mi");
+			// a function name such as Spanish "mcd" (máximo común divisor) is not a number,
+			// nor is a name followed by function application (U+2061),
+			// nor is a lower case name followed by "(" such as Portuguese "mdc(12, 18)"
+			let raw = as_text(mathml);
+			let raw_text = raw.trim();
+			if crate::definitions::is_function_name(raw_text) {
+				return false;
+			}
+			if let Some(next) = mathml.following_siblings().first() &&
+			   let Some(next) = next.element() &&
+			   name(next) == "mo" {
+				let next_text = as_text(next);
+				let next_text = next_text.trim();
+				if next_text == "\u{2061}" ||
+				   (next_text == "(" && !raw_text.bytes().any(|b| b.is_ascii_uppercase())) {
+					return false;
+				}
+			}
 			let mut parent = mathml;
 			loop {
+				let child = parent;
 				parent = get_parent(parent);
 				let current_name = name(parent);
 				if current_name == "math" {
@@ -2674,9 +2779,15 @@ impl CanonicalizeContext {
 				} else if current_name == "msup" || current_name == "mmultiscripts" {
 					// could be a oxidation state in a Chemical formula
 					let children = parent.children();
-					// make sure that there is only one script and that 'mathml' is a superscript
-					if current_name == "mmultiscripts" && (children.len() > 3  || !mathml.following_siblings().is_empty()) {
-						return false;
+					// make sure that 'mathml' is a postscript superscript (mhchem's Fe^{III}_2 has the pairs (none, III) and (2, none))
+					if current_name == "mmultiscripts" {
+						let index = children.iter().position(|c| c.element() == Some(child));
+						let before_prescripts = children.iter()
+							.position(|c| c.element().is_some_and(|e| name(e) == "mprescripts"))
+							.unwrap_or(children.len());
+						if !index.is_some_and(|i| i >= 2 && i.is_multiple_of(2) && i < before_prescripts) {
+							return false;
+						}
 					}
 					let base = as_element(children[0]);
 					if is_chemical_element(base) {
@@ -2699,8 +2810,16 @@ impl CanonicalizeContext {
 				return true;
 			} else {
 				let is_upper_case = text[0].is_ascii_uppercase();	// safe since we know it is a roman numeral
-				let preceding = mathml.preceding_siblings();
-				let following = mathml.following_siblings();
+				let mut preceding = mathml.preceding_siblings();
+				let mut following = mathml.following_siblings();
+				if is_upper_case {
+					// parentheses right next to the numeral ("(I+II)") give no context, so ignore them for the "no context" test
+					while preceding.last().is_some_and(|c| is_paren(*c)) {
+						preceding.pop();
+					}
+					let leading_parens = following.iter().take_while(|c| is_paren(**c)).count();
+					following.drain(..leading_parens);
+				}
 				if preceding.is_empty() && following.is_empty() {
 					return false;		// no context and too short to confirm it is a roman numeral
 				}
@@ -2714,8 +2833,16 @@ impl CanonicalizeContext {
 					   is_roman_numeral_adjacent(following.iter(), is_upper_case);
 			}
 
+			fn is_paren(child: ChildOfElement) -> bool {
+				if let Some(element) = child.element() &&
+				   name(element) == "mo" {
+					return matches!(as_text(element).trim(), "(" | ")");
+				}
+				return false;
+			}
+
 			/// make sure all the non-mo leaf siblings are roman numerals
-			/// 'mo' should only be '+', '-', '=', ',', '.'  -- unlikely someone is doing anything sophisticated
+			/// 'mo' should only be '+', '-', '=', '<', '≤', '>', '≥' (and, for upper case, '(' and ')') -- unlikely someone is doing anything sophisticated
 			fn is_roman_numeral_adjacent<'a, I>(siblings: I, must_be_upper_case: bool) -> bool
 					where I: Iterator<Item = &'a ChildOfElement<'a>> {		
 				let mut found_match = false;				// guard against no siblings
@@ -2726,11 +2853,17 @@ impl CanonicalizeContext {
 					// debug!("maybe_roman_numeral: {}", mml_to_string(maybe_roman_numeral));
 					match as_str!(name(maybe_roman_numeral)) {
 						"mo" => {
+							let text = as_text(maybe_roman_numeral);
+							// Parentheses are transparent: they don't change whether the last thing was a numeral, so
+							//   "(I+II)+V" works and "I(II)" is still rejected (implicit multiplication).
+							// Only upper case: lower case such as "(c+d)" is much more likely to be variables.
+							if must_be_upper_case && matches!(text.trim(), "(" | ")") {
+								continue;
+							}
 							if !last_was_roman_numeral {
 								debug!("maybe_roman_numeral (mo): not last was roman numeral");
 								return false;
 							}
-							let text = as_text(maybe_roman_numeral);
 							// ",", "." omitted — [c,d] triggers this if "," is present
 							if !matches!(as_str!(text), "+" | "-" | "=" | "<" | "≤" | ">" | "≥") {
 								return false;
@@ -3178,6 +3311,9 @@ impl CanonicalizeContext {
 			}
 
 			let text = text.trim();	// could be space got merged into an mn (e.g., braille::UEB::iceb::expr_3_1_6)
+			if !text.chars().any(|ch| ch.is_alphanumeric()) {
+				return false;		// e.g., the "." and the space after it in "2.5 sq. inch" -- an abbreviation's period, not a number
+			}
 			// debug!("  text='{}', decimal num={}, 3 digit match={}, 3-5 match={}, 1 digit={}", &text,
 			// 		context.patterns.digit_only_decimal_number.is_match(text),
 			// 		context.patterns.block_3digit_pattern.is_match(text),
@@ -4278,6 +4414,10 @@ impl CanonicalizeContext {
 		
 		let mo_text_ns = as_text(mo);
 		let mut mo_text = as_str!(mo_text_ns);
+		let composed = compose_negations(mo_text);
+		if let Some(composed) = &composed {
+			mo_text = composed.as_str();
+		}
 		let parent = get_parent(mo);
 		let parent_name = name(parent);
 		let is_base = mo.preceding_siblings().is_empty();
@@ -4740,7 +4880,10 @@ impl CanonicalizeContext {
 	// If the name if followed by parens but doesn't fit into the above categories, we return a "maybe"
 	fn is_function_name<'a>(&self, node: Element<'a>, right_siblings: Option<&[ChildOfElement<'a>]>) -> FunctionNameCertainty {
 		let base_of_name = get_possible_embellished_node(node);
-	
+		if has_blank_intent(base_of_name) {
+			return FunctionNameCertainty::False;	// a blank stands for something left out (e.g., an operator)
+		}
+
 		// actually only 'mi' should be legal here, but some systems used 'mtext' for multi-char variables
 		let node_name = name(base_of_name);
 		if node_name != "mi" && node_name != "mtext" {
@@ -9121,6 +9264,153 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+    fn roman_like_function_name_is_not_number() -> Result<()> {
+        // "mdc(12, 18)" (Portuguese gcd) is a function call, not 1600 times (12, 18)
+        let test_str = "<math><mi>mdc</mi><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>mdc</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>18</mn></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_function_name_with_function_apply_is_not_number() -> Result<()> {
+        // "mdc" (Portuguese gcd) is not in FunctionNames, but the explicit function application (U+2061)
+        // after it shows that it is a function, not the roman numeral MDC (1600)
+        let test_str = "<math><mi>mdc</mi><mo>&#x2061;</mo><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>mdc</mi>
+				<mo>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>18</mn></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_known_function_name_is_not_number() -> Result<()> {
+        // "div" is in FunctionNames and is also syntactically a roman numeral (D + IV);
+        // it is a function even though there is no U+2061 after it
+        let test_str = "<math><mi>div</mi><mo>(</mo><mi>F</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>div</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mi>F</mi>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_upper_case_before_paren_is_number() -> Result<()> {
+        // an upper case name before "(" is still a roman numeral (e.g., "XIV(2)"), unlike lower case "mdc(12, 18)"
+        let test_str = "<math><mi>XIV</mi><mo>(</mo><mn>2</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn data-roman-numeral='true' data-number='14'>XIV</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mn>2</mn>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_upper_case_sum_in_parens_is_number() -> Result<()> {
+        // upper case numerals separated by operators are still numerals when some are inside parentheses
+        let test_str = "<math><mo>(</mo><mi>I</mi><mo>+</mo><mi>II</mi><mo>)</mo><mo>+</mo><mi>V</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'>
+						<mn data-roman-numeral='true' data-number='1'>I</mn>
+						<mo>+</mo>
+						<mn data-roman-numeral='true' data-number='2'>II</mn>
+					</mrow>
+					<mo>)</mo>
+				</mrow>
+				<mo>+</mo>
+				<mn data-roman-numeral='true' data-number='5'>V</mn>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_upper_case_followed_by_paren_numeral_is_not_number() -> Result<()> {
+        // parentheses don't allow implicit multiplication between numerals: "I(II)" is not two roman numerals
+        // (it is treated as a function application of "I" instead)
+        let test_str = "<math><mi>I</mi><mo>(</mo><mi>II</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>I</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mi>II</mi>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_lower_case_sum_in_parens_is_not_number() -> Result<()> {
+        // lower case letters in parentheses such as "(c+d)" are much more likely to be variables
+        let test_str = "<math><mo>(</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'>
+					<mi>c</mi>
+					<mo>+</mo>
+					<mi>d</mi>
+				</mrow>
+				<mo>)</mo>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_lower_case_sum_is_number() -> Result<()> {
+        // lower case numerals with no "(" or U+2061 after them are still roman numerals
+        let test_str = "<math><mi>xiv</mi><mo>+</mo><mi>vi</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn data-roman-numeral='true' data-number='14'>xiv</mn>
+				<mo>+</mo>
+				<mn data-roman-numeral='true' data-number='6'>vi</mn>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
     fn roman_like_single_letter_mi_is_not_number() -> Result<()> {
         // Regression test for https://github.com/daisy/MathCAT/issues/528
         let test_str = "<math>
@@ -9473,6 +9763,17 @@ mod canonicalize_tests {
 				<mi>…</mi>
 			</mrow></math>";
     	are_strs_canonically_equal_with_locale(test_str, target_str, &[], " .", ",")
+	}
+
+	#[test]
+    fn negated_sign_is_composed() -> Result<()> {
+        // A sign followed by U+0338 becomes the negated character when Unicode has one ("=" -> "≠", "→" -> "↛").
+        let test_str = "<math><mi>x</mi><mo>=&#x338;</mo><mi>y</mi><mo>→&#x338;</mo><mi>z</mi></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mi>x</mi><mo>≠</mo>
+			<mrow data-changed='added'><mi>y</mi><mo>↛</mo><mi>z</mi></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
 	#[test]

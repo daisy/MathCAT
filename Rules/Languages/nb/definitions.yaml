@@ -82,45 +82,318 @@
 #   "ratio": "function=ratio : to | the ratio : to | the ratio : to"  # verbosity of name:glue pairs
 #
 - IntentMappings: {
-    "indexed-by": "infix= ; senket| senket| nedre indeks; slutt senket| slutt senket| slutt nedre indeks",
-    "modified-variable": "silent= ",
-    "say-super": "infix=opphøyd| øvre indeks| øvre indeks",   # used with 'mo' for superscripts (e.g, "<")
-    "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
+
+    "binomial": "infix=binomialkoeffisient; over; slutt binomialkoeffisient",
+
+    ### Functions and Inverses
+    # Speech rules for open-interval, open-closed-interval, closed-interval, and closed-open-interval
+    # are defined elsewhere: SharedRules/general.yaml (intervals).
+    "inverse":"function=invers || postfix=invers",
+
+    "domain": "function= ; definisjonsmengden",
+    "codomain": "function= ; verdimengden",
+
+    "image":"function=bildet",
+    # Speech rules defined elsewhere: ClearSpeak_Rules.yaml and SimpleSpeak_Rules.yaml.
+    # "fraction":"function=fraction; over; end fraction",
+    "mixed-fraction":"infix=og", # NOTE: in website says function, but follow infix speech pattern
+    "quotient":"function=heltallsdel: delt på", # Norwegian: Not sure how to translate
+    "evaluated-at":"infix=evaluert i",
+    "remainder":"function=resten: delt på",
+
+    "max":"function=maks",
+    "min":"function=min",
+
+    "power":"infix=opphøyd i",
+    "root":"function=rot",
+
+    "greatest-common-divisor": "function=gcd: og| største felles divisor: og",
+    "least-common-multiple":"function=lcm: og| minste felles multiplum: og", # In webpage typo "lest common"
 
     "absolute-value": "function= ; absoluttverdien; slutt absoluttverdi",
-    "binomial": "infix=binomialkoeffisient; over; slutt binomialkoeffisient",
-    "dimension-product": "infix=ganger",
-    #"greatest-common-divisor": "function=gcd: gcd: største felles divisor",              # NORWEGIAN: We say "største felles divisor til 8 og 4" (greatest common divisor to 8 and 4)
-    "imaginary-part": "function=den imaginære delen",
-    #"least-common-multiple": "function=lcm: lcm: minste felles multiplum"                # NORWEGIAN: We say "minste felles multiplum til 2 og 6" (least common multiplum to 2 and 6)
-    "limit": "prefix=grenseverdien når",
-    "lim-sup": "prefix=den øvre grenseverdien når", 
-    "lim-inf": "prefix=den nedre grenseverdien når", 
-    "logarithm-with-base": "prefix=log med grunntall| logaritmen med grunntall| logaritmen med grunntall",
-    "natural-logarithm": "function=l n| den naturlige logaritmen| den naturlige logaritmen",
-    "minus": "infix=minus || prefix=minus",
-    "plus": "infix=pluss || prefix=pluss",
+    "complex-conjugate":"function=kompleks-konjugert",
+    "complex-arg":"function=argumentet",
     "real-part": "function=den reelle delen",
-    "set-of-integers": "nofix=mengden av alle heltallene",
+    "imaginary-part": "function=den komplekse delen",
 
-    "transpose": "postfix=transponert || function=transponert",
-    #"norm": "function=; normen; slutt norm",                                            # NORWEGIAN: We say "normen til" (the norm to), so this rule is in linear-algebra
-    "trace": "function= ; sporet; slutt spor",
-    #"dimension": "function=; dimensjonen; slutt dimensjon",                             # NORWEGIAN: We say "dimensjonen til" (the dimension to), so this rule is in linear-algebra
-    # "homomorphism": "function= ; homomorfi; slutt homomorfi",                                # doesn't fit function pattern
-    # "kernel": "function= ; nullrommet ; slutt nullrommet                               # NORWEGIAN: We say "nullrommet til" (the kernel to), so this rule is in linear-algebra
-    "vector": "function= ; vektor| vektoren| vektoren || prefix=vektor| vektoren| vektoren",
-    "cross-product": "infix=kryss| kryssprodukt| kryssprodukt",
-    "dot-product": "infix=prikk| skalarprodukt| skalarprodukt",
+    "polar-coordinate":"function=polarkoordinat",
+    "spherical-coordinate":"function=sfærisk koordinat",
+    "cartesian-coordinate":"function=kartesisk koordinat",
+    "coordinate":"function=koordinat",
+    "floor":"function=gulvfunksjon",
+    "ceiling":"function=takfunksjon",
+    "round":"function=avrundet verdi",
+    "fractional-part":"function=desimaldelen",
 
-    #"divergence": "function= ; div: divergens: divergens; slutt divergens",             #NORWEGIAN: We say "divergensen til" (the divergence to), so this rule is in calculus. 
-    #"curl": "function= ; curl; slutt curl",                                             #NORWEGIAN: We say "curlen til" (the curl to), so this rule is in calculus
-    #"gradient": "function= ; grad: gradient: gradient; slutt gradient",                 #NORWEGIAN: We say "gradienten til" (the gradient to), so this rule is in calculus
-    "laplacian": "function=laplace",   # speech engines don't do a good job with "laplacian" (swedish ones might)
+    ### Calculus
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (definite-integral-intent, derivative-intent).
+    # "definite-integral":"function=integral over || function=integral from; to",
+    # "derivative":"function=the derivative; with respect to",
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (partial-derivative).
+    # "partial-derivative":"function=partial",
+
+    "limit": "prefix=grenseverdien når",
+    "tends-to":"infix=går mot",
+    "tends-to-from-above":"infix=går mot ovenfra", # Norwegian: Works bad in Norwegian
+    "tends-to-from-below":"infix=går mot nedenfra", # Norwegian: Works bad in Norwegian
+
+    ### Sets
+    "set": "function=mengden",
+    "set-difference":"function=mengdedifferanse: og || infix=minus",
+    "complement":"function=komplementet",
+    "empty-set":"nofix=tom mengde",
+    "cardinality":"function=kardinaliteten", # NOTE: does not have a defined speech template in website
+    "list":"function=liste",
+    "tuple": "function=tuppel",
+
+    ### Sequence and Series
+    "sum": "function=sum: over: fra,til",
+    "product": "function=produkt: over: fra,til",
+
+    ### Elementary classical functions
+    "sine":"function=sin | sinus",
+    "cosine":"function=kos | cosinus", # Norwegian "cos" is not said correctly
+    "tangent":"function=tan | tangens",
+    "secant":"function=sek | sekans",
+    "cosecant":"function=cosec | cosekans",
+    "cotangent":"function=cotan | cotangens",
+
+    "arcsine":"function=arcsin | arcus sinus",
+    "arccosine":"function=arckos | arcus cosinus",
+    "arctangent":"function=arctan | arcus tangens",
+    "arcsecant":"function=arcsek | arcus sekans",
+    "arccosecant":"function=arc-cosec | arcus cosekans",
+    "arccotangent":"function=arc-cotan | arcus cotangens",
+
+    "hyperbolic-sine":"function=sin hyperbolicus | sinus hyperbolicus",
+    "hyperbolic-cosine":"function=kos hyperbolicus | cosinus hyperbolicus", # Norwegian: "cos" is not said correctly
+    "hyperbolic-tangent":"function=tan hyperbolicus | tangens hyperbolicus",
+    "hyperbolic-secant":"function=sek hyperbolicus | sekans hyperbolicus",
+    "hyperbolic-cosecant":"function=cosec hyperbolicus | cosekans hyperbolicus",
+    "hyperbolic-cotangent":"function=cotan hyperbolicus | cotangens hyperbolicus",
+
+    "arc-hyperbolic-sine":"function=arcus sinus hyperbolicus",
+    "arc-hyperbolic-cosine":"function=arcus cosinus hyperbolicus",
+    "arc-hyperbolic-tangent":"function=arcus tangens hyperbolicus",
+    "arc-hyperbolic-secant":"function=arcus sekans hyperbolicus",
+    "arc-hyperbolic-cosecant":"function=arcus cosekans hyperbolicus",
+    "arc-hyperbolic-cotangent":"function=arcus cotangens hyperbolicus",
+
+    "exponential":"function=eksponentialfunksjonen",
+    "natural-logarithm": "function=l n| den naturlige logaritmen",
+    "logarithm":"function=log | logaritmen", ##Check arity 2 
+
+    ### Statistics and Probability
+    "mean":"function=gjennomsnitt", 
+    "standard-deviation":"function=standardavviket",
+    "variance":"function=variansen",
+    "median":"function=medianen",
+    "mode":"function=typetallet",
+
+    "conditional-probability":"function=sannsynligheten: gitt", 
+
+    ### Linear Algebra
+    "vector": "function= ; vektor || prefix=vektor", # prefix not tested, also prefix not on webpage
+    "matrix":"function=matrise", # NOTE: Failing test, recheck
+    "determinant":"function=determinant",
+    "adjugate":"function=adjungert",
+    "magnitude":"function=størrelsen",
+    "norm": "function=; normen; slutt norm",
+    "span":"function=spennet",
+
+    "unit-vector":"prefix=enhetsvektor",
+
+    "identity-matrix":"nofix=identitetsmatrise", # NOTE: no function specified
+    "transpose":"postfix=transponert || function=transponert",
+    "dimensional-product":"infix=ganger", # INFIX
+
+    ### Constants and Sets
+    "set-of-integers":"nofix=ℤ| mengden av alle heltall",
+    "set-of-reals":"nofix=ℝ| mengden av alle reelle tall",
+    "set-of-rationals":"nofix=ℚ| mengden av alle rasjonale tall",
+    "set-of-natural-numbers":"nofix=ℕ| mengden av alle naturlige tall",
+    "set-of-complex-numbers":"nofix=ℂ| mengden av alle komplekse tall",
+    "set-of-primes":"nofix=ℙ| mengden av alle primtall",
+
+    ### Geometry
+    "line-segment":"prefix=linjestykke",
+    "directed-line-segment":"prefix=rettet linjestykke", 
+    "line":"prefix=linje",
+    "ray":"prefix=stråle",
+    "arc":"prefix=bue",
+
+    "length":"function=lengden",
+    "area":"function=arealet",
+
+    "point":"prefix=punkt",  ## NOTE: Has ??? for property in site. Should it be prefix? Or something else.
+
+    ### Separators
+    # Speech rules defined elsewhere: SharedRules/general.yaml (invisible-operator-intent).
+    # "invisible-separator": "silent=",
+    # "invisible-times": "silent=",
+    "time-separator":"infix=",
+
+    ### General Concepts 
+    # Speech rules defined elsewhere: SharedRules/general.yaml (blank-intent).
+    # "blank": "nofix=blank",
+    "fenced-group":"function=gruppert uttrykk", # appears both under general concepts and grouping
+     # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
+    "ordered-pair": "function=paret: og", # Needs to be tested
+    # Simple last arg: "x sub k". Complex: "… end sub" (terse/medium) / "end subscript" (verbose) via infix-intent.
+    "indexed-by": "infix= ; senket | senket | nedre indeks; slutt senket| slutt senket| slutt nedre indeks",
     
-    "chemistry-concentration": "function= ; konsentrasjon| konsentrasjonen av| konsentrasjonen av; slutt konsentrasjon",
+    "highlight":"postfix=uthevet",
+    "least-common-denominator":"function=minste felles nevner",
+    "rate":"infix=per",
+    "translation":"function=translasjon med",
+    "constraint":"infix= ; med begrensning; ", 
+    
+    "binomial-coefficient":"infix=over",
+    "pochhammer":"function=permutasjon",
+    "permutation-cycle":"function=syklisk permutasjon",
+    "embellished-name":"infix=med merknad",
+
+    ### Grouping
+    "annotation":"infix= ; som er ;",              # NOTE: Follows the same order as indexed-by, in site listed as function. Should it be infix?
+    "braced-group":"function= ; gruppering; slutt gruppering",  # NOTE: not tested, site is missing "of" keyword function introduces
+    # Speech rules defined elsewhere: SharedRules/general.yaml (repeating-decimal).
+    # "repeating-decimal":"function=repeating decimal",
+   
+    ### Other
+    ## Default fixity function
+    "curl": "function=curl | curlen",
+    "divergence": "function=div|divergensen",
+    "gradient": "function=gradienten",
+    "laplacian": "function=laplas",
+
+    ## Default fixity prefix
+    "angle": "prefix=vinkel",
+    "angle-measure": "prefix=vinkelmål",
+    "change": "prefix=endring i",
+    "for-all": "prefix=for alle",
+    "measured-angle": "prefix=målt vinkel",
+    "not": "prefix=ikke",
+    "number-of": "prefix=antall av",
+    "right-angle": "prefix=rett vinkel",
+    "square-root-of": "prefix=kvadratrot av",
+    "there-does-not-exist": "prefix=det eksisterer ikke",
+    "there-exists": "prefix=det eksisterer",
+
+    ## Default fixity infix
+    "and": "infix=og",
+    "applied-to": "infix=anvendt på",
+    "approximately": "infix=omtrent",
+    "congruent": "infix=kongruent med",
+    "cartesian-product": "infix=kartesisk produkt",
+    "composed-with": "infix=sammensatt med",
+    "cross-product": "infix=kryss| kryssprodukt",
+    "defined-as": "infix=definert som",
+    "divided-by": "infix=delt på",
+    "divides": "infix=deler",
+    "does-not-belong-to": "infix=tilhører ikke",
+    "does-not-divide": "infix=deler ikke",
+    "dot-product": "infix=prikk | skalarprodukt",
+    "downwards-diagonal-ellipsis": "infix=nedadgående diagonal ellipse",
+    "direct-product": "infix=direkte produkt",
+    "element-of": "infix=element av",
+    "ellipsis": "infix=ellipse",
+    "equals": "infix=lik",
+    "equivalent-to": "infix=ekvivalent med",
+    "evaluates-to": "infix=evalueres til",
+    "given": "infix=gitt",
+    "greater-than": "infix=større enn",
+    "greater-than-or-equal-to": "infix=større enn eller lik",
+    "identically-equals": "infix=identisk lik",
+    "if-and-only-if": "infix=hvis og bare hvis",
+    "implies": "infix=impliserer",
+    "inner-product": "infix=indreprodukt",
+    "intersection": "infix=snitt",
+    "less-than": "infix=mindre enn",
+    "less-than-or-equal-to": "infix=mindre enn eller lik",
+    "list-separator": "infix=komma",
+    "maps-to": "infix=avbildes til",
+    "member-of": "infix=medlem av",
+    "minus-or-plus": "infix=minus eller pluss",
+    "not-subset": "infix=ikke delmengde av",
+    "not-superset": "infix=ikke overmengde av",
+    "not-equal-to": "infix=ikke lik",
+    "not-member-of": "infix=ikke medlem av",
+    "not-parallel-to": "infix=ikke parallell med",
+    "obtained-from": "infix=utledet fra",
+    "or": "infix=eller",
+    "outer-product": "infix=ytreprodukt",
+    "parallel-to": "infix=parallell med",
+    "perpendicular": "infix=vinkelrett på",
+    "plus": "infix=pluss || prefix=pluss", # Prefix not tested
+    "minus": "infix=minus || prefix=minus", # Prefix not tested
+    "plus-or-minus": "infix=pluss eller minus",
+    "precedes": "infix=foregår",
+    "proportional": "infix=proporsjonal med",
+    "range-separator": "infix=til",
+    "ratio": "function=forholdet : til",
+    "similar": "infix=tilnærmet lik",
+    "subset": "infix=delmengde av",
+    "subset-or-equal": "infix=delmengde av eller lik",
+    "succeeds": "infix=følger",
+    "such-that": "infix=slik at",
+    "superset": "infix=overmengde av",
+    "superset-or-equal": "infix=overmengde av eller lik",
+    "tilde": "infix=tilde",
+    "times": "infix=ganger",
+    "union": "infix=union",
+    "upwards-diagonal-ellipsis": "infix=oppadgående vertikal ellipse",
+    "vertical-ellipsis": "infix=vertikal ellipse",
+    "xor": "infix=ekskluderende eller",
+
+    ## Default fixity postfix
+    "factorial": "postfix=fakultet",
+    "percent": "postfix=prosent",
+
+    ## Default fixity nofix
+    "diameter":"nofix=diameter",
+    "distance":"nofix=avstand",
+    "probability":"nofix=P| sannsynlighet || function=sannsynlighet",
+    "radius":"nofix=r| radius",
+    "volume":"nofix=V| volum || function=volumet",
+    "exponential-e":"nofix=e",
+    "imaginary-i":"nofix=i",
+    "differential-d":"nofix=d",
+    "golden-ratio":"nofix=det gylne snitt",
+
+    ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
+    "modified-variable": "silent= ",
+    "say-super": "infix=hevet| hevet| øvre indeks",   # used with 'mo' for superscripts (e.g, "<")
+    "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
+    # Speech rules defined elsewhere: SharedRules/general.yaml (bigop-both, bigop-under).
+    # "large-op": "infix=over || other=from,to",
+    "lim-sup": "prefix=øvre grense når",
+    "lim-inf": "prefix=nedre grense når",
+    "logarithm-with-base": "prefix=log med grunntall| logaritmen med grunntall",
+    # Infix speech rules defined elsewhere: SharedRules/general.yaml (permutation) reverses the arguments.
+    # The active function mapping above handles the other fixity.
+    # "pochhammer": "infix=permutations of",
+    "trace": "function= ; sporet; slutt spor",
+    "dimension": "function=; dimensjonen; slutt dimensjon",
+    "homomorphism": "function= ; homomorfi; slutt homomorfi",
+    "kernel": "function= ; nullrommet; slutt nullrommet",
+    
+    "chemistry-concentration": "function= ; konsentrasjon| konsentrasjonen av | konsentrasjonen av; slutt konsentrasjon",
   }
 
+- FunctionApplicationWordTil: {"domain", "codomain", "image", "curl", "divergence", "gradient", "greatest-common-divisor", "least-common-multiple", "cardinality", "variance", "standard-deviation", "norm", "kernel", "complex-arg", "complement", "least-common-denominator"
+
+  }
+
+  # The connector word to say for functional 'IntentMappings' (in English, "of")
+  # This is likely the word used for U+2061 in unicode.yaml, but for technical reasons needs to be defined here
+  # vector of length=1 because scalars not supported
+- FunctionApplicationWord: ["av"]
+  # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
+- TerseFunctionNames: {
+    "coordinate", "ratio", "polar-coordinate", "spherical-coordinate", "cartesian-coordinate"
+  }
+
+  
 # The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
 # The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
 # !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
@@ -142,9 +415,9 @@
     "lower limit": !T "nedre grense",                        # phrase(the 'lower limit' of the integral is zero)
     "upper limit": !T "øvre grense",                         # phrase(the 'upper limit' of the integral is one)
     "under limit": !T "nedre grense",
-    "divisor": !t "divisor",
-    "result": !t "kvotient",                                 # the result of a long division
-    "dividend": !t "dividend",
+    "divisor": !T "divisor",
+    "result": !T "kvotient",                                 # the result of a long division
+    "dividend": !T "dividend",
   }
 
 # The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
@@ -165,15 +438,15 @@
     "MoveCellPrevious": !T "gå venstre",                     # to the previous cell in a table
     "MoveCellUp": !T "gå opp",                               # to the cell above in a table
     "MoveCellDown": !T "gå ned",                             # to the cell below in a table
-    "ReadNext": !t "les høyre",
+    "ReadNext": !T "les høyre",
     "ReadPrevious": !T "les venstre",
     "ReadCurrent": !T "les nåværende",
     "ReadCellCurrent": !T "les nåværende celle",             # in a table
-    "DescribeNext": !t "beskriv høyre",
+    "DescribeNext": !T "beskriv høyre",
     "DescribePrevious": !T "beskriv venstre",
     "DescribeCurrent": !T "beskriv nåværende",
     "SetPlacemarker": !T "angi plassmerker {1}",             # {1} is the placeholder's number
-    "MoveToPlacemarker": !t "gå til plassmerker {1}",
+    "MoveToPlacemarker": !T "gå til plassmerker {1}",
     "ReadPlacemarker": !T "les plassmerker {1}",
     "DescribePlacemarker": !T "beskriv plassmerker {1}",
 
@@ -182,7 +455,7 @@
     "ZoomedToFirstCharacter": !T "zoomet inn til første tegn",
     "ZoomedToCharacter": !T "zoomet inn til tegn",
     "ZoomedToColumn": !T "zoomet inn til {1}",               # {1} is a word from ColumnsPlace
-    "ZoomedToPowerColumn": !t "zoomet inn til plassen for ti i {1}", # {1} is a number
+    "ZoomedToPowerColumn": !T "zoomet inn til plassen for ti opphøyd i {1}", # {1} is a number
 
     # ------ Undo of a command -------
     "UndoZoomIn": !T "angre zoom inn",
@@ -198,22 +471,22 @@
     "out": !T "ut av {1}",                                   # phrase('out of' the denominator)
     "start": !T "start på {1}",                              # phrase('start of' the denominator)
     "end": !T "slutt på {1}",                                # phrase('end of' the denominator)
-    "start:equation": !t "start på likning {1}",
-    "end:equation": !t "slutt på likning {1}",
+    "start:equation": !T "start på likning {1}",
+    "end:equation": !T "slutt på likning {1}",
     "start:line": !t "start på rad {1}",
-    "end:line": !t "slutt på rad {1}",
-    "start:case": !t "start på tilfelle {1}",
-    "end:case": !t "slutt på tilfelle {1}",
+    "end:line": !T "slutt på rad {1}",
+    "start:case": !T "start på tilfelle {1}",
+    "end:case": !T "slutt på tilfelle {1}",
     # ... when there is no name for the part, {1} is the part's number
     "in:part": !T "i del {1}",
-    "out:part": !t "ut av del {1}",
-    "start:part": !t "start på del {1}",
-    "end:part": !t "slutt på del {1}",
+    "out:part": !T "ut av del {1}",
+    "start:part": !T "start på del {1}",
+    "end:part": !T "slutt på del {1}",
     # ... for the rows of elementary math, {1} is the row's number
-    "in:row": !t "i rad {1}",
-    "out:row": !t "ut av rad {1}",
-    "start:row": !t "start på rad {1}",
-    "end:row": !t "slutt på rad {1}",
+    "in:row": !T "i rad {1}",
+    "out:row": !T "ut av rad {1}",
+    "start:row": !T "start på rad {1}",
+    "end:row": !T "slutt på rad {1}",
     # ... for a notation, {1} is the name of the intent such as 'absolute value'
     "in:intent": !T "i {1}",
     "out:intent": !T "ut av {1}",
@@ -225,20 +498,20 @@
     "CannotMovePrevious": !T "kan ikke gå venstre",
     "CannotReadNext": !T "kan ikke lese høyre",
     "CannotDescribeNext": !T "kan ikke beskrive høyre",
-    "CannotReadPrevious": !t "kan ikke lese venstre",
-    "CannotDescribePrevious": !t "kan ikke beskrive venstre",
+    "CannotReadPrevious": !T "kan ikke lese venstre",
+    "CannotDescribePrevious": !T "kan ikke beskrive venstre",
     "CannotMoveCellNext": !T "kan ikke gå høyre",
     "CannotMoveCellPrevious": !T "kan ikke gå venstre",
-    "CannotMoveCellUp": !t "kan ikke gå opp",
-    "CannotMoveCellDown": !t "kan ikke gå ned",
+    "CannotMoveCellUp": !T "kan ikke gå opp",
+    "CannotMoveCellDown": !T "kan ikke gå ned",
     "StartOfMath": !T "start på uttrykk",
     "EndOfMath": !T "slutt på uttrykk",
 
     # ------ Tables and elementary math -------
     "Row": !T "rad {1}",                                     # {1} is a number
-    "Row:equation": !t "likning {1}",                            # a row of a system of equations
-    "Row:line": !t "rad {1}",                                    # a row of lines (e.g., a derivation)
-    "Row:case": !t "tilfelle {1}",                               # a row of cases (a piecewise function)
+    "Row:equation": !T "likning {1}",                            # a row of a system of equations
+    "Row:line": !T "rad {1}",                                    # a row of lines (e.g., a derivation)
+    "Row:case": !T "tilfelle {1}",                               # a row of cases (a piecewise function)
     "Column": !T "kolonne {1}",                              # {1} is a number
     "NotInTable": !T "ikke i tabell",
     "NoNextRow": !T "ingen flere rader",
@@ -252,37 +525,37 @@
 
     # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
     "PlaceColumn": !T "{1}",                                 # phrase(the tens 'column')
-    "InPlaceColumn": !t "på {1}",                            # {1} is a word from ColumnsPlace (e.g., after a number)
-    "InColumnNumber": !t "i kolonne {1}",                    # {1} is a number (when the columns aren't place values)
+    "InPlaceColumn": !T "på {1}",                            # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !T "i kolonne {1}",                    # {1} is a number (when the columns aren't place values)
     "DigitInColumn": !T "{1} på {2}",                        # {1} is the digit (or digits), {2} is the column
-    "CrossedOutDigitInColumn": !t "overstreket {1} på {2}",  # a digit that is crossed out (by the carry above it)
-    "CrossedOutDigit": !t "overstreket {1}",
-    "CarryInColumn": !t "mente {1} på {2}",
-    "CrossoutCarryInColumn": !t "overstreking og mente {1} på {2}",
-    "NothingInColumn": !t "ingenting på {1}",
-    "NoCarryInColumn": !t "ingen mente på {1}",
-    "CrossoutInColumn": !t "overstreking på {1}",            # the digit is crossed out, but there is no carry
-    "NoCrossoutOrCarryInColumn": !t "ingen overstreking eller mente på {1}",
+    "CrossedOutDigitInColumn": !T "utstrøket {1} på {2}",  # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !T "utstrøket {1}",
+    "CarryInColumn": !T "{1} i mente på {2}",
+    "CrossoutCarryInColumn": !T "utstryking og {1} i mente på {2}",
+    "NothingInColumn": !T "ingenting på {1}",
+    "NoCarryInColumn": !T "ingenting i mente på {1}",
+    "CrossoutInColumn": !T "utstryking på {1}",            # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !T "ingen utstryking eller tall i mente på {1}",
     # ... if there is no name for the column
-    "DigitInColumnNumber": !t "{1} i kolonne {2}",           # {1} is the digit (or digits), {2} is a number
-    "CrossedOutDigitInColumnNumber": !t "overstreket {1} i kolonne {2}",
-    "CarryInColumnNumber": !t "mente {1} i kolonne {2}",
-    "CrossoutCarryInColumnNumber": !t "overstreking og mente {1} i kolonne {2}",
-    "Carry": !t "mente {1}",                                 # {1} is what is carried
-    "CrossoutCarry": !t "overstreking og mente {1}",
-    "NothingInColumnNumber": !t "ingenting i kolonne {1}",   # {1} is a number
-    "Nothing": !t "ingenting",                               # there is nothing in the current row
-    "NoCarryInColumnNumber": !t "ingen mente i kolonne {1}",
-    "CrossoutInColumnNumber": !t "overstreking i kolonne {1}",
-    "NoCrossoutOrCarryInColumnNumber": !t "ingen overstreking eller mente i kolonne {1}",
-    "EqualsLine": !t "er lik",                               # the line above the answer
+    "DigitInColumnNumber": !T "{1} i kolonne {2}",           # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !T "utstrøket {1} i kolonne {2}",
+    "CarryInColumnNumber": !T "{1} i mente i kolonne {2}",
+    "CrossoutCarryInColumnNumber": !T "utstryking {1} i mente i kolonne {2}",
+    "Carry": !T "{1} i mente ",                                 # {1} is what is carried
+    "CrossoutCarry": !T "utstryking og {1} i mente",
+    "NothingInColumnNumber": !T "ingenting i kolonne {1}",   # {1} is a number
+    "Nothing": !T "ingenting",                               # there is nothing in the current row
+    "NoCarryInColumnNumber": !T "ingenting i mente i kolonne {1}",
+    "CrossoutInColumnNumber": !T "utstryking i kolonne {1}",
+    "NoCrossoutOrCarryInColumnNumber": !T "ingen utstryking eller tall i mente i kolonne {1}",
+    "EqualsLine": !T "er lik",                               # the line above the answer
     # ... the parts of a long division are named instead of numbered
-    "Divisor": !t "divisor",                                 # phrase(zoomed in to the 'divisor' of a long division problem)
-    "Result": !t "kvotient",                                 # the result of a long division
-    "Dividend": !t "dividend",
+    "Divisor": !T "divisor",                                 # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !T "kvotient",                                 # the result of a long division
+    "Dividend": !T "dividend",
     # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
-    "LongDivDividedBy": !t "delt på",                        # the ':' between the dividend and the divisor
-    "LongDivEquals": !t "er lik",                            # the '=' before the result
+    "LongDivDividedBy": !T "delt på",                        # the ':' between the dividend and the divisor
+    "LongDivEquals": !T "er lik",                            # the '=' before the result
 
     # ------ Modes of navigation -------
     "EnhancedMode": !T "utvidet modus",
@@ -401,7 +674,7 @@
 
 - SIPrefixes: {
     "Q": "quetta", "R": "ronna", "Y": "yotta", "Z": "zetta", "E": "exa", "P": "peta", "T": "tera", "G": "giga", "M": "mega", "k": "kilo", "h": "hekto", "da": "deka",
-    "d": "desi", "c": "centi", "m": "milli", "µ": "mikro", "n": "nano", "p": "piko", "f": "femto", "a": "atto", "z": "zepto", "y": "yokto", "r": "ronto", "q": "quecto"
+    "d": "desi", "c": "centi", "m": "milli", "µ": "mikro", "μ": "mikro", "n": "nano", "p": "piko", "f": "femto", "a": "atto", "z": "zepto", "y": "yokto", "r": "ronto", "q": "quecto"
   }
 
 # Units that accept SI prefixes (symbol → spoken singular base word).
@@ -449,7 +722,8 @@
     "u": "atommasseenhet",     # 'u' is correct: https://en.wikipedia.org/wiki/Dalton_(unit)
     "eV": "elektronvolt",
     "rad": "radian",             # should only take negative powers
-    "sr": "steradian",          # should only take negative powers      
+    "sr": "steradian",          # should only take negative powers   
+    "Wh": "watt-time",   
   
     # others that take a prefix
     "a": "annuum",               # should only take positive powers
@@ -655,6 +929,8 @@
     "norsk krone": "norske kroner",
     
   }
+
+- NumberlessUnitPlural: ["none"]
 
 # Norwegian uses common vs neuter for “1” before units/currencies (`ett` vs digit/`en`).
 - GenderSystem: ["neuter_list"]

@@ -42,7 +42,8 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
         let braille_string = rules_with_context.match_pattern::<String>(mathml)
                         .context("Pattern match/replacement failure!")?;
         // debug!("braille_mathml: braille string: {}", &braille_string);
-        let braille_string = braille_string.replace(' ', "");
+        // braille from 'tc:' in an 'mo' still has the concat indicator (leaf text does not)
+        let braille_string = braille_string.replace(' ', "").replace(POSTFIX_CONCAT_INDICATOR, "");
         let pref_manager = rules_with_context.get_rules().pref_manager.borrow();
         let highlight_style = pref_manager.pref_to_string("BrailleNavHighlight");
         let braille_code = pref_manager.pref_to_string("BrailleCode");
@@ -705,8 +706,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Punctuation is one or two chars. There are (currently) only 3 2-char punct chars (—‘’) -- we explicitly list them below
     static REMOVE_SPACE_BEFORE_PUNCTUATION_151: Lazy<Regex> =
         lazy_regex!(r"w(P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠾)");
+    // The period of an abbreviation ('A' marks its end) isn't punctuation for this rule: a comparison sign after it
+    //   is spaced (Example 10-44: "3 ft. = 1 yd.")
     static REMOVE_SPACE_AFTER_PUNCTUATION_151: Lazy<Regex> =
-        lazy_regex!(r"(P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠷)w");
+        lazy_regex!(r"(?P<abbr>A?)(?P<punct>P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠷)w");
 
     // Multipurpose indicator insertion
     // 149 -- consecutive comparison operators have no space -- instead a multipurpose indicator is used (doesn't require a regex)
@@ -725,10 +728,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
     // Pattern for rule II.9a (add numeric indicator at start of line or after a space)
     // 1. start of line
-    // 2. optional minus sign (⠤)
+    // 2. optional minus sign (⠤), which might be bold
     // 3. optional typeface indicator
     // 4. number (N)
-    static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>⠤?)N");
+    static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>(?:B?⠤)?)N");
 
     // Needed after the left (enlarged) grouping symbol of a matrix/determinant, and after a minus that follows it (3.3.3)
     static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠠⠷|⠠⠳|⠠⠈⠷)(⠤?)N");
@@ -758,7 +761,17 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Rule II.9b (add numeric indicator after punctuation [optional minus[optional .][digit]
     //  because this is run after the above rule, some cases are already caught, so don't
     //  match if there is already a numeric indicator
-    static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P..?)(?P<minus>⠤?)N");
+    //  Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
+    //  a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
+    static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P(?:⠤⠤|⠠[⠦⠴]|.))(?P<minus>⠤?)N");
+
+    // Rule 10.6.1: a space on each side of an abbreviation. One with a number before it already has the space before it ('W'),
+    //   and 'A' marks its end. Add the space before +, −, or a multiplication dot after it. The abbreviation's period, scripts,
+    //   and closing cancellation indicator come before the space (Examples 10-46, 10-48, and 10-51).
+    //   Rule 10.6.2: no space before a multiplication dot that has an abbreviation with no value after it (`kg⋅m`).
+    //   A "-" followed by letters is a hyphen joining two parts of an abbreviation, not a minus (10-11 "ft.-lbs.", 10-56 "watt-hour").
+    static ABBREVIATION_SPACE_10_6: Lazy<Regex> =
+        lazy_regex!(r"(W⠪?E?(?:C?L.)+A(?:P⠲)?(?:[↑↓][^Wwb]*b)?⠻?)(B?(?:⠬|⠤[^CLE]|⠡[^CLE]))");
 
     // Before 79b (punctuation)
     static REMOVE_LEVEL_IND_BEFORE_SPACE_COMMA_PUNCT: Lazy<Regex> = lazy_regex!(r"(?:[↑↓]+[b𝑏]?|[b𝑏])([Ww,P]|$)");
@@ -796,13 +809,19 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 //   debug!("ELIs:    \"{}\"", result);
 
     let result = NUM_IND_ENCLOSED_LIST.replace_all(&result, "wn${1}");
+    let result = ABBREVIATION_SPACE_10_6.replace_all(&result, "${1}W${2}");
 
     // Remove blanks before and after braille indicators
     let result = REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
     let result = REMOVE_SPACE_AFTER_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
 
     let result = REMOVE_SPACE_BEFORE_PUNCTUATION_151.replace_all(&result, "$1");
-    let result = REMOVE_SPACE_AFTER_PUNCTUATION_151.replace_all(&result, "$1");
+    let result = REMOVE_SPACE_AFTER_PUNCTUATION_151.replace_all(&result, |cap: &Captures| {
+        if !cap["abbr"].is_empty() && cap["punct"].starts_with('P') {
+            return cap[0].to_string();
+        }
+        return format!("{}{}", &cap["abbr"], &cap["punct"]);
+    });
 //   debug!("spaces:  \"{}\"", result);
 
     let result = DOTS_99_A_2.replace_all(&result, "N⠨mN");
@@ -2582,7 +2601,7 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
 static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // "S" => "XXX",    // sans-serif -- from prefs
-    "B" => "⠔",     // bold
+    "B" => "⠬",     // bold: CMU 1.3 has only two typeface prefixes; the first (6/56) is for Fraktur, so bold takes the second (346/146)
     "𝔹" => "⠬",     // blackboard -- from prefs
     // "T" => "⠈",     // script
     "I" => "⠔",     // italic -- used for digits (not math letters); same cell as bold in CMU
@@ -2625,8 +2644,13 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     // let result = typeface_to_word_mode(&raw_braille);
 
     // let result = result.replace("tW", "W");
-    let result = raw_braille.replace("CG", "⠘")
+    // bold Fraktur is just Fraktur (CMU 1.3 uses it as the example), and bold sans-serif/script is just bold
+    let result = raw_braille.replace("BD", "D")
+                                .replace("BTs", "B")
+                                .replace("BS", "B")
+                                .replace("CG", "⠘")
                                 .replace("𝔹C", "⠩")
+                                .replace("BC", "⠩")
                                 .replace("DC", "⠰");
     // let result = result.replace("CC", "⠸");
 
@@ -3243,11 +3267,58 @@ fn ASCIIMath_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String)
     let result = REMOVE_SPACE_AFTER_OP.replace_all(&result, "$1$2");
     let result = result.replace('𝐰', " ");     // spaces around relational operators
     let result = COLLAPSE_SPACES.replace_all(&result, " ");
+    // NBSP maps to `\𝐰` (forced space). Inside text(...), that should be a plain space, not `\ `.
+    let result = plain_spaces_inside_asciimath_text(&result);
     // debug!("After remove: {}", &result);
     // let result = result.trim_matches('⠀');
     let result = result.trim_matches(' ');
    
     return result.to_string();
+}
+
+/// Replace `\ ` with ` ` inside `text(...)` arguments only (keep forced spaces elsewhere, e.g. `10\ 000`).
+fn plain_spaces_inside_asciimath_text(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut result = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if i + 5 <= chars.len() &&
+            chars[i] == 't' &&
+            chars[i + 1] == 'e' &&
+            chars[i + 2] == 'x' &&
+            chars[i + 3] == 't' &&
+            chars[i + 4] == '('
+        {
+            result.push_str("text(");
+            i += 5;
+            let mut depth = 1;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '(' {
+                    depth += 1;
+                    result.push('(');
+                    i += 1;
+                } else if chars[i] == ')' {
+                    depth -= 1;
+                    result.push(')');
+                    i += 1;
+                } else if depth == 1 &&
+                    chars[i] == '\\' &&
+                    i + 1 < chars.len() &&
+                    chars[i + 1] == ' '
+                {
+                    result.push(' ');
+                    i += 2;
+                } else {
+                    result.push(chars[i]);
+                    i += 1;
+                }
+            }
+        } else {
+            result.push(chars[i]);
+            i += 1;
+        }
+    }
+    return result;
 }
 
 
@@ -3398,6 +3469,8 @@ impl BrailleChars {
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let node_name = as_str!(name(node));
         let italic_ok = BrailleChars::uses_italic_typeform(node_name, &text);
+        // Fraktur is the German alphabet in Nemeth, not a typeform (Rule 7.1 lists six typeforms),
+        // so digits in fraktur are regular type and digits in bold fraktur are bold.
         let  attr_typeface = match math_variant {
             None => "R",
             Some(variant) => match variant {
@@ -3406,9 +3479,12 @@ impl BrailleChars {
                 "bold-italic" => if italic_ok {"BI"} else {"B"},
                 "double-struck" => "𝔹",
                 "script" => "T",
-                "fraktur" => "D",
-                "sans-serif" => "S",
-                _ => "R",       // normal and unknown
+                "bold-script" => "BT",
+                "fraktur" => if italic_ok {"R"} else {"D"},
+                "bold-fraktur" => if italic_ok {"B"} else {"BD"},
+                "sans-serif" | "sans-serif-italic" => "S",
+                "bold-sans-serif" | "sans-serif-bold-italic" => "SB",
+                _ => "R",       // normal, monospace, and unknown
             },
         };
         let braille_chars = braille_replace_chars(&text, node)?;
@@ -3466,11 +3542,45 @@ impl BrailleChars {
         } else {
             result.to_string()
         };
+        let result = if node_name == "mo" && attr_typeface == "B" {
+            place_bold_sign_indicator(result, &text)
+        } else {
+            result
+        };
         let mut text_chars = text.chars();     // see if more than one char
         if is_all_caps_valid && is_all_caps && text_chars.next().is_some() &&  text_chars.next().is_some() {
             return Ok( "CC".to_string() + &result.replace('C', ""));
         } else {
             return Ok( result );
+        }
+
+        /// Put the 'B' of a boldface sign where Nemeth has it (Rules 19, 20, and 22.3):
+        /// * after a blank or multipurpose indicator that comes before the sign
+        /// * on both bars of a double bar
+        /// * in an arrow, after the shape and direction indicators (bold → is ⠫⠸⠒⠒⠕, which can't use the contracted form)
+        fn place_bold_sign_indicator(braille: String, text: &str) -> String {
+            static ARROW: Lazy<Regex> = lazy_regex!(r"⠫(?P<direction>[⠣⠩⠘⠰]*)(?P<rest>[^⠫⠐]+)");
+            let Some(sign) = braille.strip_prefix('B') else {
+                return braille;
+            };
+            let unspaced = sign.trim_start_matches(['w', 'm']);
+            let before = &sign[..sign.len() - unspaced.len()];
+            if unspaced == "⠳⠳" {
+                return format!("{before}B⠳B⠳");
+            }
+            // a negated arrow (↛) doesn't start with the shape indicator, and other shapes (□) aren't listed in boldface
+            if !unspaced.starts_with('⠫') || !text.chars().all(|ch| matches!(ch, '←'..='⇿' | '⟰'..='⟿' | '⤀'..='⥿' | '⬀'..='⯿')) {
+                // Rule 7.5.1: only the signs that Rules 19, 20, and 21 list have a boldface form. Any other sign is written as usual.
+                let is_listed = matches!(text, "+" | "-" | "−" | "‒" | "=" | "[" | "]" | "|" | "‖");
+                return if is_listed { format!("{before}B{unspaced}") } else { format!("{before}{unspaced}") };
+            }
+            let arrow = if unspaced == "⠫⠕" { "⠫⠒⠒⠕" } else { unspaced };
+            let bold_arrow = ARROW.replace_all(arrow, |caps: &Captures| {
+                let rest = &caps["rest"];
+                let bold = if rest.starts_with('⠸') { "" } else { "B" };    // some, such as ⇨, are already like bold arrows
+                return format!("⠫{}{bold}{rest}", &caps["direction"]);
+            });
+            return format!("{before}{bold_arrow}");
         }
 
         /// Add 'A' after the last letter of each word so that the cleanup code knows not to add a punctuation

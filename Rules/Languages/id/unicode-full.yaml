@@ -804,7 +804,7 @@
          if: "($Blind or $Verbosity!='Terse')"
          then: [T: huruf besar]
      - T: h
- - "ℎ": [T: konstanta planck]                    # 0x210e
+ - "ℎ": [spell: "'h'"]                    # 0x210e
  - "ℏ":                                          # 0x210f
      - test: 
          if: "($Verbosity='Terse')"
