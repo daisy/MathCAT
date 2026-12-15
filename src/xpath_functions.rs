@@ -2728,6 +2728,83 @@ impl Function for UnitPluralForm {
     }
 }
 
+/// Normalize a number for speech without changing the source token or its navigation offsets.
+/// An empty result tells the caller to preserve the written punctuation.
+struct NormalizeSpeechNumber;
+
+impl NormalizeSpeechNumber {
+    fn normalize(text: &str, preferred: char, auto: bool) -> Option<String> {
+        let text = text.trim();
+        let sign_len = text.chars().next().filter(|ch| matches!(ch, '+' | '-' | '−'))
+            .map_or(0, char::len_utf8);
+        let (sign, unsigned) = text.split_at(sign_len);
+        let other = if preferred == '.' { ',' } else { '.' };
+        let ascii_digits = |segment: &str| segment.bytes().all(|ch| ch.is_ascii_digit());
+        let is_space = |ch| matches!(ch, ' ' | '\u{00a0}' | '\u{202f}');
+        let parse_integer = |integer: &str| -> Option<String> {
+            if ascii_digits(integer) {
+                return Some(integer.to_owned());
+            }
+            let spaced = integer.contains(is_space);
+            if spaced && integer.contains(other) {
+                return None;
+            }
+            let mut groups = integer.split(|ch| if spaced { is_space(ch) } else { ch == other });
+            let first = groups.next()?;
+            if first.is_empty() || first.starts_with('0') || first.len() > 3 || !ascii_digits(first) {
+                return None;
+            }
+            let mut digits = first.to_owned();
+            for group in groups {
+                if group.len() != 3 || !ascii_digits(group) {
+                    return None;
+                }
+                digits.push_str(group);
+            }
+            return Some(digits);
+        };
+
+        let (integer, fraction) = if let Some((integer, fraction)) = unsigned.split_once(preferred) {
+            (parse_integer(integer)?, Some(fraction))
+        } else if auto && unsigned.matches(other).count() == 1 {
+            let (integer, fraction) = unsigned.split_once(other)?;
+            // A single alternate mark followed by a valid group can also denote a decimal.
+            if parse_integer(unsigned).is_some() {
+                return None;
+            }
+            (parse_integer(integer)?, Some(fraction))
+        } else {
+            (parse_integer(unsigned)?, None)
+        };
+
+        let mut normalized = format!("{sign}{integer}");
+        if let Some(fraction) = fraction {
+            if fraction.is_empty() || !ascii_digits(fraction) {
+                return None;
+            }
+            normalized.push('.');
+            normalized.push_str(fraction);
+        } else if integer.is_empty() {
+            return None;
+        }
+        return Some(normalized);
+    }
+}
+
+impl Function for NormalizeSpeechNumber {
+    fn evaluate<'d>(&self, _: &context::Evaluation<'_, 'd>, args: Vec<Value<'d>>)
+        -> Result<Value<'d>, Error>
+    {
+        let mut args = Args(args);
+        args.exactly(3)?;
+        let auto = args.0.pop().ok_or(XPathError::ArgumentMissing)?.boolean();
+        let preferred = args.pop_string()?;
+        let text = args.pop_string()?;
+        let preferred = if preferred == "," { ',' } else { '.' };
+        return Ok(Value::String(Self::normalize(&text, preferred, auto).unwrap_or_default()));
+    }
+}
+
 /// Add all the functions defined in this module to `context`.
 pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("NestingChars", crate::braille::NemethNestingChars);
@@ -2736,6 +2813,7 @@ pub fn register_mathcat_xpath_functions(context: &mut Context) {
     context.set_function("IsNode", IsNode);
     context.set_function("ToOrdinal", ToOrdinal);
     context.set_function("ToCardinal", ToCardinal);
+    context.set_function("NormalizeSpeechNumber", NormalizeSpeechNumber);
     context.set_function("ToCommonFraction", ToCommonFraction);
     context.set_function("IsBracketed", IsBracketed);
     context.set_function("IsInDefinition", IsInDefinition);
@@ -2789,6 +2867,18 @@ mod tests {
         crate::interface::set_preference("Language", "en")?;
         crate::definitions::read_definitions_file(true)?;
         return Ok( () );
+    }
+
+    // Preserve every digit and decline ambiguous or malformed separators.
+    #[test]
+    fn speech_number_normalization_preserves_punctuation_semantics() {
+        let normalize = |text, preferred, auto| NormalizeSpeechNumber::normalize(text, preferred, auto);
+        assert_eq!(normalize("−9 007 199 254 740 993,050", ',', true).as_deref(),
+            Some("−9007199254740993.050"));
+        assert_eq!(normalize("7.50", ',', true).as_deref(), Some("7.50"));
+        assert_eq!(normalize("1.234", ',', true), None);
+        assert_eq!(normalize("1.234", ',', false).as_deref(), Some("1234"));
+        assert_eq!(normalize("12 34,5", ',', true), None);
     }
 
     // Pica widths must use the existing 12pt font estimate: 1pc, 12pt, and 1em are equivalent.
