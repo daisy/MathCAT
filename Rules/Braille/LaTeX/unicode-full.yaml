@@ -966,7 +966,6 @@
  - "∍": [t: "\\smallni𝐖"]                # 0x220d
  - "∎": [t: "\\QED𝐖"]                    # 0x220e
  - "∔": [t: "\\dotplus𝐖"]                # 0x2214
- - "∕": [t: "\\divslash𝐖"]               # 0x2215
  - "∖": [t: "\\setminus𝐖"]               # 0x2216
 # - "∖": [t: "\\smallsetminus𝐖"]         # 0x2216
  - "∙": [t: "\\vysmblkcircle𝐖"]          # 0x2219
