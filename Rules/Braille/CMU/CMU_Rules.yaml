@@ -147,6 +147,46 @@
   # The invisible plus should produce an empty string
 
 -
+  # 9.3: abbreviated derivatives (CMU_Abbreviate). ⠹ (1456), the order if there is one, the variables, ⠱ (156), then the function.
+  #   A partial derivative starts with ⠰ (56). With one variable, its power is the order, so it is left out (d^n f/dx^n is ⠹⠝⠭⠱⠋);
+  #   with more, each variable is followed by its power (∂^(m+n) f/∂x^m ∂y^n is ⠰⠹⠍⠖⠝⠭⠍⠽⠝⠱⠋).
+  name: abbreviated-derivative
+  tag: mfrac
+  match:
+    - "$CMU_Abbreviate and"
+    # the numerator is d or ∂ (or a power of one), alone or followed by the function
+    - "( *[1][self::m:mo[.='∂'] or self::m:mi[.='d'] or self::m:msup[*[1][self::m:mo[.='∂'] or self::m:mi[.='d']]]] or"
+    - "  *[1][self::m:mrow]/*[1][self::m:mo[.='∂'] or self::m:mi[.='d'] or self::m:msup[*[1][self::m:mo[.='∂'] or self::m:mi[.='d']]]]"
+    - ") and"
+    # the denominator is only d's or ∂'s, each followed by a variable (or a power of one)
+    - "count(*[2]/descendant-or-self::*[self::m:mo[.='∂'] or self::m:mi[.='d']]) > 0 and"
+    - "count(*[2]/descendant-or-self::*[self::m:mo[.='∂'] or self::m:mi[.='d']]) ="
+    - "   count(*[2]/descendant::*[self::m:mi or self::m:msup[*[1][self::m:mi]]]"
+    - "                          [preceding-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mo[.='∂'] or self::m:mi[.='d']]]) and"
+    - "not(*[2]/descendant-or-self::*[IsNode(., 'leaf')]"
+    - "                          [not(self::m:mo[.='∂' or .='⁢'] or self::m:mi)][not(parent::m:msup and preceding-sibling::*)])"
+  variables:
+  - Operator: "IfThenElse(child::*[1][self::m:mrow], child::*[1]/*[1], child::*[1])"   # "child::" -- a bare "*" is read as "times" here
+  - Variables: "*[2]/descendant::*[self::m:mi or self::m:msup[*[1][self::m:mi]]]
+                                  [preceding-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mo[.='∂'] or self::m:mi[.='d']]]"
+  replace:
+  - test:
+      if: "$Operator/descendant-or-self::m:mo[.='∂']"
+      then: [t: "⠰"]
+  - t: "⠹"
+  - test:
+      if: "$Operator[self::m:msup]"
+      then: [x: "$Operator/*[2]"]
+  - test:
+      if: "count($Variables) = 1"
+      then: [x: "$Variables/descendant-or-self::*[IsNode(., 'leaf')][1]"]
+      else: [x: "$Variables/descendant-or-self::*[IsNode(., 'leaf')]"]
+  - t: "⠱"
+  - test:
+      if: "*[1][self::m:mrow]"
+      then: [x: "*[1]/*[position() > 1][not(position() = 1 and self::m:mo[.='\u2062'])]"]
+
+-
   name: common-fraction-mixed-number
   tag: mfrac
   match:
@@ -205,6 +245,12 @@
       else:
       - x: "*[1]"
   - t: "⠲"
+  - test:
+      # The fraction bar is repeated on the next line when the fraction itself is broken there.
+      if: "@linebreak='newline' and @linebreakstyle='duplicate'"
+      then:
+      - t: "\n"
+      - t: "⠲"
   - test:
       if: "NeedsToBeGrouped(*[2], 'CMU', false())"
       then:
@@ -375,6 +421,33 @@
   - x: "BrailleChars(., 'CMU', 1, 2)"
   - x: "BrailleChars(translate(., 'IVXLCDM', 'ivxlcdm'), 'CMU', 2, string-length(.)+1)"
 
+- # Appendix 2.1: ordinals (1º, 10ª, 1er) are the number sign and the digits in the lower cells, followed by the letter
+  # The indicator is an mi/mtext after the number (º in a superscript is canonicalized to a degree sign)
+  name: ordinal-number
+  tag: mn
+  match:
+  - "translate(., '0123456789', '')='' and"
+  - "following-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mi or self::m:mtext][.='º' or .='ª' or .='er']"
+  replace:
+  # the lowered digits are written as braille cells: going through BrailleChars adds a number sign before each lowered digit
+  - t: "N"
+  - x: "translate(., '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
+
+- # Appendix 2.1: the ordinal indicator after the number (see ordinal-number): "o", "a", or just "r" for "er" (primer, tercer)
+  name: ordinal-indicator
+  tag: [mi, mtext]
+  match:
+  - "(.='º' or .='ª' or .='er') and"
+  - "preceding-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mn][translate(., '0123456789', '')='']"
+  replace:
+  # written as braille cells (not letters) so no ⠐ is added before "a" (the lowered digits can't be confused with letters)
+  - test:
+    - if: ".='º'"
+      then: [t: "⠕"]
+    - else_if: ".='ª'"
+      then: [t: "⠁"]
+    - else: [t: "⠗"]
+
 -
   name: Ln-hack
   tag: mi
@@ -410,7 +483,9 @@
   replace:
   - x: "BrailleChars(., 'CMU')"   # also deals with "dot after 'arc'"
   - test:  # Section 12 says strings longer than one should end with dot 3 rather than restricting to just listed functions (don't do this for mtext)
-      if: "string-length(.) > 1 and translate(., 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '') = '' and
+      # function names with accented letters (máx, mín, ínf -- 5.5) also end with dot 3
+      if: "string-length(.) > 1 and
+           (translate(., 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '') = '' or IsInDefinition(., 'Braille', 'CMUFunctionNames')) and
            not(@class='MathML-unit' or contains(@intent, ':unit') )"
       then: [t: "."]
       
@@ -428,6 +503,25 @@
   replace:
   - x: "BrailleChars(concat(substring(.,1,1), translate(substring(., 2), 'abcdefABCDEF',
             '\ue00a\ue00b\ue00c\ue00d\ue00e\ue00f\ue01a\ue01b\ue01c\ue01d\ue01e\ue01f')), 'CMU')"
+
+-
+  # An mo with linebreak='newline' is a forced break. 'duplicate' repeats the operator
+  # at the start of the next line (CMU 14.2). 'after' breaks after it; otherwise the break is before it.
+  name: operator-linebreak
+  tag: mo
+  match: "@linebreak='newline' or @linebreak='indentingnewline'"
+  replace:
+  - test:
+      if: "@linebreakstyle='after' or @linebreakstyle='duplicate'"
+      then: [x: "BrailleChars(., 'CMU')"]
+  # A separator comma that starts the next line does not carry its preceding blank onto that line.
+  - test:
+      if: ".=',' and not(@linebreakstyle='after') and not(@linebreakstyle='duplicate')"
+      then: [t: "\n⠂"]
+      else: [t: "\n"]
+  - test:
+      if: "@linebreakstyle='duplicate' or (not(@linebreakstyle='after') and .!=',')"
+      then: [x: "BrailleChars(., 'CMU')"]
 
 -
   name: default
@@ -719,6 +813,15 @@
       # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
       if: "not(*[2][.='°'] and *[1][self::m:mn or @data-chem-element])" 
       then: [t: "⠄"]
+
+-  # 9.2: the abbreviated limit (CMU_Abbreviate) is ⠇ (123), the value the variable tends to, and ⠱ (156)
+  name: abbreviated-limit
+  tag: [munder, msub]
+  match: "$CMU_Abbreviate and *[1][self::m:mi or self::m:mo][.='lim'] and *[2][self::m:mrow and count(*)=3 and *[2][self::m:mo]]"
+  replace:
+  - t: "⠇"
+  - x: "*[2]/*[3]"
+  - t: "⠱"
 
 -  # 9.2 (guessing this applies to limits written with both munder and msub)
   name: known-functions

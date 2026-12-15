@@ -742,6 +742,11 @@ static MINUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| OPERATORS.get("
 static PREFIX_MINUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| MINUS.next.as_ref().unwrap());
 
 static TIMES_SIGN: LazyLock<&'static OperatorInfo> = LazyLock::new(|| OPERATORS.get("×").unwrap());
+// "/" used for "such that" (e.g., {x / x ∈ ℕ}) gets the same priority as the infix "|" (also used for "such that")
+static SUCH_THAT_SLASH: LazyLock<&'static OperatorInfo> =
+	LazyLock::new(|| OperatorVersions::new(OPERATORS.get("|").unwrap()).infix.unwrap());
+/// attr set on an "/" that means "such that"
+const SUCH_THAT_ATTR: &str = "data-such-that";
 
 // IMPLIED_TIMES_HIGH_PRIORITY -- used in trig functions for things like sin 2x cos 2x where want > function app priority
 static IMPLIED_TIMES_HIGH_PRIORITY: OperatorInfo = OperatorInfo{
@@ -1241,14 +1246,28 @@ struct CanonicalizeContext {
 	patterns: Rc<CanonicalizeContextPatterns>,
 	/// Set by `clean_mathml` when it sees an `mstack` or `mlongdiv`, so the elementary math pass only walks the tree if it is needed
 	has_elem_math: std::cell::Cell<bool>,
+	/// "/" can mean "such that" (e.g., {x / x ∈ ℕ}) -- only in Spanish, Portuguese, and French or when the braille code is CMU
+	slash_can_be_such_that: bool,
+	/// Set just before canonicalizing an mrow that follows a "{" (e.g., `<mo>{</mo><mrow>x / x ∈ ℕ</mrow><mo>}</mo>`);
+	/// read and cleared when that mrow is parsed (see `is_such_that_slash`)
+	next_mrow_is_braced: std::cell::Cell<bool>,
 }
 
 
 impl CanonicalizeContext {
 	fn new() -> CanonicalizeContext {
+		let slash_can_be_such_that = {
+			let pref_manager = crate::prefs::PreferenceManager::get();
+			let pref_manager = pref_manager.borrow();
+			let language = pref_manager.pref_to_string("Language");
+			language.starts_with("es") || language.starts_with("pt") || language.starts_with("fr") ||
+				pref_manager.pref_to_string("BrailleCode") == "CMU"
+		};
 		return CanonicalizeContext {
 			patterns: CanonicalizeContextPatternsCache::get(),
 			has_elem_math: std::cell::Cell::new(false),
+			slash_can_be_such_that,
+			next_mrow_is_braced: std::cell::Cell::new(false),
 		};
 	}
 
@@ -1854,6 +1873,7 @@ impl CanonicalizeContext {
 						},
 						"::" =>{mathml.set_text("∷");},
 						"│" => {mathml.set_text("|");},	// ASCII vertical bar
+						"∕" => {mathml.set_text("/");},	// division slash (U+2215) is the same as "/"
 						"|" | "||" => if let Some(result) = merge_vertical_bars(mathml) {
 							return Some(result);
 						} else {
@@ -3035,7 +3055,12 @@ impl CanonicalizeContext {
 					}
 				}
 				if not_a_number {
-					i = end + 1;
+					// e.g., 1,2,3,4 -- none of the run is a number, so skip all of it, not just up to the second separator
+					//   (otherwise "3,4" would be merged into a number)
+					while end < children.len() && is_number_or_separator(context, as_element(children[end])) {
+						end += 1;
+					}
+					i = end;
 					continue;	// continue looking in the rest of the mrow
 				}
 				if ignore_final_punctuation(context, parent_mrow, &children[i..end]) {
@@ -3052,6 +3077,20 @@ impl CanonicalizeContext {
 				}
 				i += 1;
 			}
+		}
+
+		/// Return true if 'child' is an 'mn' or a block or decimal separator ('mo' or 'mtext')
+		fn is_number_or_separator(context: &CanonicalizeContext, child: Element) -> bool {
+			let child_name = name(child);
+			if child_name == "mn" {
+				return true;
+			}
+			if child_name == "mo" || child_name == "mtext" {
+				let text = as_text(child);
+				return context.patterns.block_separator.is_match(as_str!(text)) ||
+					   context.patterns.decimal_separator.is_match(as_str!(text));
+			}
+			return false;
 		}
 
 		/// Return true if we find a comma that doesn't have an <mn> on both sides
@@ -4588,6 +4627,95 @@ impl CanonicalizeContext {
 	}
 	
 	
+	/// Returns true if the "/" at `children[i_slash]` means "such that" (common in Spanish, Portuguese, and French), as in
+	///   {x / x ∈ ℕ, x < 5} or {x ∈ ℝ / x > 0}.
+	/// The imperfect/hack test is:
+	/// 1. between the opening "{" and the "/" is a variable (mi, possibly scripted) or a variable followed by ∈, ∉, ⊂, or ⊆ and an operand
+	/// 2. after the "/" (and before the matching "}") there is a relation (=, <, ≤, ∈, ...)
+	///    and no ":" or "|" separator comes before it (e.g., {x/2 : x ∈ ℤ} is division)
+	///
+	/// `children` before `i_slash` have been canonicalized; those after it have not.
+	/// `is_braced` is true if the row is the contents of "{...}" (the "{" is not in `children`); then the row's start and end act as the braces.
+	/// 
+	/// Fix: this is a lot of code for a small usage, but we need to change the precedence so that it parses with a reasonable structure. 
+	fn is_such_that_slash(&self, children: &[ChildOfElement], i_slash: usize, is_braced: bool) -> bool {
+		if !self.slash_can_be_such_that {
+			return false;
+		}
+
+		// left side: find the "{" and check what is between it and the "/"
+		let i_open = children[..i_slash].iter().rposition(|&child| {
+			let child = as_element(child);
+			return name(child) == "mo" && as_text(child) == "{";
+		});
+		let i_start = match i_open {
+			Some(i) => i + 1,
+			None => if is_braced {0} else {return false},
+		};
+		let between: Vec<Element> = children[i_start..i_slash].iter().map(|&child| as_element(child)).collect();
+		let is_ok_left_side = match between.len() {
+			1 => is_variable(between[0]),
+			3 => is_variable(between[0]) &&
+				 name(between[1]) == "mo" && matches!(as_str!(as_text(between[1])), "∈" | "∉" | "⊂" | "⊆") &&
+				 name(between[2]) != "mo",
+			_ => false,
+		};
+		if !is_ok_left_side {
+			return false;
+		}
+
+		// right side: look for a relation before the matching "}"
+		let mut depth = 0;			// nesting of fences
+		let mut in_abs_value = false;	// inside a "|...|" pair at depth 0
+		let mut previous_is_operator = true;	// the "/" is an operator
+		for &child in &children[i_slash+1..] {
+			let child = as_element(child);
+			if name(child) != "mo" {
+				previous_is_operator = false;
+				continue;
+			}
+			let text = as_str!(as_text(child));
+			if matches!(text, "(" | "[" | "{" | "⟨" | "⌊" | "⌈") {
+				depth += 1;
+			} else if matches!(text, ")" | "]" | "}" | "⟩" | "⌋" | "⌉") {
+				if depth == 0 {
+					return false;		// matching "}" (or something unbalanced) without seeing a relation
+				}
+				depth -= 1;
+			} else if depth == 0 && text == "|" {
+				if in_abs_value {
+					in_abs_value = false;		// closing bar
+				} else if previous_is_operator {
+					in_abs_value = true;		// opening bar (e.g., {x / |x| < 1})
+				} else {
+					return false;		// "|" used as "such that" (e.g., {x/2 | x ∈ ℤ})
+				}
+			} else if depth == 0 && !in_abs_value {
+				if text == ":" {
+					return false;		// ":" used as "such that"
+				}
+				if is_relation(text) {
+					return true;
+				}
+			}
+			previous_is_operator = true;
+		}
+		return false;
+
+		fn is_variable(el: Element) -> bool {
+			let el = if matches!(as_str!(name(el)), "msub" | "msup" | "msubsup") {as_element(el.children()[0])} else {el};
+			return name(el) == "mi";
+		}
+
+		fn is_relation(text: &str) -> bool {
+			// relations have priority 260 (=, <, ≤, ...) and 240 (∈, ⊂, ...)
+			return match OPERATORS.get(text) {
+				None => false,
+				Some(op) => (240..=260).contains(&op.priority),
+			};
+		}
+	}
+
 	fn determine_vertical_bar_op<'a>(&self, original_op: &'static OperatorInfo, mo_node: Element<'a>, 
 				next_child: Option<Element<'a>>,
 				parse_stack: &'a mut Vec<StackInfo>,
@@ -5489,9 +5617,16 @@ impl CanonicalizeContext {
 		let mut parse_stack = vec![StackInfo::new(mrow.document())];
 		let mut children = mrow.children();
 		let num_children = children.len();
+		let is_braced = self.next_mrow_is_braced.replace(false);
 	
 		for i_child in 0..num_children {
 			// debug!("\nDealing with child #{}: {}", i_child, mml_to_string(as_element(children[i_child])));
+			if i_child > 0 && name(as_element(children[i_child])) == "mrow" {
+				let previous_child = as_element(children[i_child-1]);
+				if name(previous_child) == "mo" && as_text(previous_child) == "{" {
+					self.next_mrow_is_braced.set(true);		// used for "/" as "such that"
+				}
+			}
 			let mut current_child = self.canonicalize_mrows(as_element(children[i_child]))?;
 			children[i_child] = ChildOfElement::Element( current_child );
 			let base_of_child = get_possible_embellished_node(current_child);
@@ -5530,6 +5665,12 @@ impl CanonicalizeContext {
 						&mut parse_stack,
 						self.n_vertical_bars_on_right(&children[i_child+1..], as_str!(current_op.ch))
 					);
+
+					// "/" can mean "such that" in some languages -- it then has the low priority of "|"
+					if as_str!(current_op.ch) == "/" && self.is_such_that_slash(&children, i_child, is_braced) {
+						current_op.op = *SUCH_THAT_SLASH;
+						base_of_child.set_attribute_value(SUCH_THAT_ATTR, "true");
+					}
 				}
 			} else {
 				let previous_child = top(&parse_stack).last_child_in_mrow();
@@ -6831,7 +6972,7 @@ fn show_invisible_op_char(ch: &str) -> &str {
 #[cfg(test)]
 mod canonicalize_tests {
 	use crate::errors::Result;
-	use crate::{are_strs_canonically_equal_result, are_strs_canonically_equal_with_locale};
+	use crate::{are_strs_canonically_equal_result, are_strs_canonically_equal_with_locale, are_strs_canonically_equal_in_language};
 
 #[allow(unused_imports)]
 	use super::super::init_logger;
@@ -8411,6 +8552,199 @@ mod canonicalize_tests {
     }
 
     #[test]
+    fn division_slash_is_slash() -> Result<()> {
+        // The division slash (∕, U+2215) is canonicalized to "/"
+        let test_str = "<math><mi>a</mi><mo>&#x2215;</mo><mi>b</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>a</mi><mo>/</mo><mi>b</mi></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    #[test]
+    fn slash_such_that_spanish() -> Result<()> {
+        // In Spanish, "/" after the variable at the start of a set means "such that":
+        //   it gets the priority of "|" (so "x ∈ ℕ" is its right operand) and is marked with data-such-that
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mi>x</mi>
+			<mo data-such-that='true'>/</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℕ</mi>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_such_that_with_domain_french() -> Result<()> {
+        // In French, "/" after "x ∈ ℝ" at the start of a set also means "such that"
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x211D;</mi><mo>/</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℝ</mi>
+			</mrow>
+			<mo data-such-that='true'>/</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>&gt;</mo>
+			  <mn>0</mn>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "fr");
+    }
+
+    #[test]
+    fn slash_such_that_not_in_english() -> Result<()> {
+        // In English, "/" is always division, even in a set
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>/</mo>
+			  <mi>x</mi>
+			</mrow>
+			<mo>∈</mo>
+			<mi>ℕ</mi>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "en");
+    }
+
+    #[test]
+    fn slash_division_in_set_spanish() -> Result<()> {
+        // In Spanish, "/" in {a/b, c} is division: there is no relation after it
+        let test_str = "<math>
+				<mo>{</mo><mi>a</mi><mo>/</mo><mi>b</mi><mo>,</mo><mi>c</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>a</mi>
+			  <mo>/</mo>
+			  <mi>b</mi>
+			</mrow>
+			<mo>,</mo>
+			<mi>c</mi>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_division_before_colon_spanish() -> Result<()> {
+        // In Spanish, "/" in {x/2 : x ∈ ℤ} is division: ":" is the "such that", and it comes before the relation
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mn>2</mn><mo>:</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2124;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>/</mo>
+			  <mn>2</mn>
+			</mrow>
+			<mo>:</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℤ</mi>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_division_before_vertical_bar_spanish() -> Result<()> {
+        // In Spanish, "/" in {x/2 | x ∈ ℤ} is division: "|" is the "such that", and it comes before the relation
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mn>2</mn><mo>|</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2124;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>/</mo>
+			  <mn>2</mn>
+			</mrow>
+			<mo>|</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℤ</mi>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_such_that_with_absolute_value_spanish() -> Result<()> {
+        // In Spanish, "|x|" after the "/" is an absolute value, not a "such that" bar, so the "/" is still "such that"
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mo>|</mo><mi>x</mi><mo>|</mo><mo>&lt;</mo><mn>1</mn><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mi>x</mi>
+			<mo data-such-that='true'>/</mo>
+			<mrow data-changed='added'>
+			  <mrow data-changed='added'>
+				<mo>|</mo>
+				<mi>x</mi>
+				<mo>|</mo>
+			  </mrow>
+			  <mo>&lt;</mo>
+			  <mn>1</mn>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
 	#[ignore]  // need to figure out a test for this ("|" should have a precedence around ":" since that is an alternative notation for "such that", but "∣" is higher precedence)
     fn vertical_bar_divides() -> Result<()> {
         let test_str = "<math>
@@ -9857,6 +10191,17 @@ mod canonicalize_tests {
 			<mn>0</mn>
 			</mrow></math>";
     	are_strs_canonically_equal_with_locale(test_str, target_str, &[], " .", ",")
+	}
+
+	#[test]
+	fn comma_list_of_four_numbers_with_decimal_comma() -> Result<()> {
+		// With "," as the decimal separator, 1,2,3,4 has too many commas to be a number, so it is a list.
+		// None of it should become a number -- before, "3,4" (after the second comma) was merged into one.
+		let test_str = "<math><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn></math>";
+		let target_str = "<math><mrow data-changed='added'>
+			<mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn>
+			</mrow></math>";
+		are_strs_canonically_equal_with_locale(test_str, target_str, &[], " .", ",")
 	}
 
 	#[test]

@@ -2600,16 +2600,17 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
 
 static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
-    // "S" => "XXX",    // sans-serif -- from prefs
-    "B" => "⠬",     // bold: CMU 1.3 has only two typeface prefixes; the first (6/56) is for Fraktur, so bold takes the second (346/146)
-    "𝔹" => "⠬",     // blackboard -- from prefs
-    // "T" => "⠈",     // script
-    "I" => "⠔",     // italic -- used for digits (not math letters); same cell as bold in CMU
+    // Only Fraktur, double-struck, script, and bold are marked (from prefs, handled in cmu_cleanup); other typefaces are not marked
+    "S" => "",      // sans-serif
+    // "B" => "",      // bold -- from prefs (handled in cmu_cleanup)
+    // "𝔹" => "⠬",     // blackboard -- from prefs (handled in cmu_cleanup)
+    // "T" => "⠈",     // script -- from prefs (handled in cmu_cleanup)
+    "I" => "",      // italic -- used for digits (not math letters)
     // "R" => "",      // roman
     // "E" => "⠰",     // English
     "1" => "⠐",     // Grade 1 symbol -- used here for a-j after number
     "L" => "",     // Letter left in to assist in locating letters
-    "D" => "⠠",     // German (Gothic)
+    // "D" => "⠠",     // German (Gothic) -- from prefs (handled in cmu_cleanup)
     "G" => "⠈",     // Greek
     "V" => "⠈⠬",    // Greek Variants
     // "H" => "⠠⠠",    // Hebrew
@@ -2637,27 +2638,33 @@ static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
 };
 
 
-fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
+fn cmu_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     static ADD_WHITE_SPACE: Lazy<Regex> = lazy_regex!(r"𝘄(.)|𝘄$");
 
     // debug!("cmu_cleanup: start={}", raw_braille);
     // let result = typeface_to_word_mode(&raw_braille);
 
     // let result = result.replace("tW", "W");
-    // bold Fraktur is just Fraktur (CMU 1.3 uses it as the example), and bold sans-serif/script is just bold
+
+    // Fraktur, double-struck, script, and bold letters use the typographic variant prefixes (1.3) from the prefs:
+    //   the pref's first char is the prefix for lowercase letters, the second for uppercase (it replaces the capital indicator)
+    // Other typefaces (italic, sans-serif) are not marked (see CMU_INDICATOR_REPLACEMENTS)
+    let (fraktur_lower, fraktur_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Fraktur"));
+    let (double_struck_lower, double_struck_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_DoubleStruck"));
+    let (script_lower, script_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Script"));
+    let (bold_lower, bold_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Bold"));
+    // bold Fraktur is just Fraktur (CMU 1.3 uses it as the example) and bold script is just script; bold sans-serif is bold
     let result = raw_braille.replace("BD", "D")
-                                .replace("BTs", "B")
-                                .replace("BS", "B")
+                                .replace("BTs", "Ts")
                                 .replace("CG", "⠘")
-                                .replace("𝔹C", "⠩")
-                                .replace("BC", "⠩")
-                                .replace("DC", "⠰");
+                                .replace("𝔹C", &double_struck_upper)
+                                .replace("DC", &fraktur_upper)
+                                .replace("TsC", &script_upper)      // script letters in a range have a single char indicator ("s")
+                                .replace("TC", &script_upper)
+                                .replace("BSC", &bold_upper)
+                                .replace("BC", &bold_upper);
     // let result = result.replace("CC", "⠸");
 
-    // these typeforms need to get pulled from user-prefs as they are transcriber-defined
-    // let double_struck = pref_manager.pref_to_string("CMU_DoubleStruck");
-    // let sans_serif = pref_manager.pref_to_string("CMU_SansSerif");
-    // let fraktur = pref_manager.pref_to_string("CMU_Fraktur");
 
     // debug!("Before remove mode changes: '{}'", &result);
     // This reuses the code just for getting rid of unnecessary "L"s and "N"s
@@ -2666,9 +2673,15 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     // debug!(" After remove mode changes: '{}'", &result);
 
     let result = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
-        match CMU_INDICATOR_REPLACEMENTS.get(&cap[0]) {
-            None => {error!("REPLACE_INDICATORS and CMU_INDICATOR_REPLACEMENTS are not in sync"); ""},
-            Some(&ch) => ch,
+        match &cap[0] {
+            "D" => fraktur_lower.as_str(),
+            "𝔹" => double_struck_lower.as_str(),
+            "T" => script_lower.as_str(),
+            "B" => bold_lower.as_str(),
+            indicator => match CMU_INDICATOR_REPLACEMENTS.get(indicator) {
+                None => {error!("REPLACE_INDICATORS and CMU_INDICATOR_REPLACEMENTS are not in sync"); ""},
+                Some(&ch) => ch,
+            },
         }
     });
     let result = ADD_WHITE_SPACE.replace_all(&result, |cap: &Captures| {
@@ -2691,6 +2704,17 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     fn has_left_dots(ch: char) -> bool {
         // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc -- the left dots are 1, 2, and 3
         return ( (ch as u32 - 0x2800) & 0b111 ) > 0;
+    }
+
+    /// Returns the (lowercase, uppercase) prefixes from a typeform pref such as "⠠⠰".
+    /// An empty pref means no prefix: the letter is written as a plain letter (an uppercase letter keeps its capital indicator).
+    fn typeform_prefixes(pref: &str) -> (String, String) {
+        let mut chars = pref.chars();
+        return match (chars.next(), chars.next()) {
+            (None, _) => (String::new(), "C".to_string()),
+            (Some(lower), None) => (lower.to_string(), lower.to_string()),
+            (Some(lower), Some(upper)) => (lower.to_string(), upper.to_string()),
+        };
     }
 }
 
