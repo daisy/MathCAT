@@ -145,6 +145,21 @@ pub fn read_definitions_file(use_speech_defs: bool) -> Result<Vec<PathBuf>> {
     }
 }
 
+/// Is `text` in the list (or a key in the map) `name` of the speech definitions? Not if there is no such list.
+fn in_speech_definitions(name: &str, text: &str) -> bool {
+    return SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        return definitions.get_hashset(name).is_some_and(|set| set.contains(text)) ||
+            definitions.get_hashmap(name).is_some_and(|map| map.contains_key(text));
+    });
+}
+
+/// True for a name in `FunctionNames`. "Sin" is the same name as "sin"; definitions.yaml lists the lowercase form.
+pub(crate) fn is_function_name(word: &str) -> bool {
+    return in_speech_definitions("FunctionNames", word) ||
+        (word.bytes().any(|b| b.is_ascii_uppercase()) && in_speech_definitions("FunctionNames", &word.to_ascii_lowercase()));
+}
+
 use crate::speech::*;
 fn read_one_definitions_file(use_speech_defs: bool, path: &Path) -> Result<Vec<PathBuf>> {
     // read in the file contents   

@@ -30,8 +30,10 @@
 
 
 
- - "ℊ": [tc: "TL⠛⠁"]             # 0x210a (Script Small G)
- - "ℋ": [tc: "TCL⠓⠁"]            # 0x210b (Script Capital H)
+ - "ℊ": [tc: "TL⠛"]              # 0x210a (Script Small G)
+ - "ℋ": [tc: "TCL⠓"]             # 0x210b (Script Capital H)
+ - "ℬ": [tc: "TCL⠃"]             # 0x212c (Script Capital B)
+ - "ℐ": [tc: "TCL⠊"]             # 0x2110 (Script Capital I)
  - "ℒ": [tc: "TCL⠇"]             # 0x2113 (Script Capital L)
  - "ℓ": [tc: "TL⠇"]              # 0x2113 (Script Small L)
  - "℘": [tc: "TCL⠏"]             # 0x2118 (Script Capital P)
@@ -129,6 +131,9 @@
  - "𝑎-𝑧":    # 0x1d44e - 0x1d467
     - tc: "I"
     - spell: "translate('.', '𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝑕𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧', 'abcdefghijklmnopqrstuvwxyz')"
+ - "ℎ":    # 0x210e (italic h, as LaTeX writes it; not in the 𝑎-𝑧 block)
+    - tc: "I"
+    - spell: "'h'"
 
  - "𝑨-𝒁":    # 0x1d468 - 0x1d481 
     - tc: "BIC"

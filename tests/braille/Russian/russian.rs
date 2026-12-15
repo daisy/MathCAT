@@ -1742,11 +1742,13 @@ fn source_geometry_matrix_chemistry() -> Result<()> {
 
 #[test]
 fn liblouis_operator_and_fraction_slash_compatibility() -> Result<()> {
-    // These operators distinguish the two Unicode fraction slashes and keep ∓ unspaced.
+    // These operators distinguish the fraction slash (⁄) from "/" and keep ∓ unspaced.
+    // The division slash (∕, U+2215) is canonicalized to "/", so it is brailled the same as "/".
     test_russian_braille(r#"<math><mrow><mi>x</mi><mo>∓</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠤⠖⠽")?;
     test_russian_braille(r#"<math><mrow><mn>2</mn><mo>/</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠠⠌⠼⠉")?;
     test_russian_braille(r#"<math><mrow><mn>2</mn><mo>⁄</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠳⠼⠉")?;
-    return test_russian_braille(r#"<math><mrow><mn>2</mn><mo>∕</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠴⠼⠉");
+    // this needs to be verified: ∕ used to be ⠴ (liblouis); it is now canonicalized to "/" and gets the braille for "/"
+    return test_russian_braille(r#"<math><mrow><mn>2</mn><mo>∕</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠠⠌⠼⠉");
 }
 
 #[test]
@@ -1811,5 +1813,16 @@ fn wikipedia_linear_parens_source_section() -> Result<()> {
 fn wikipedia_sqrt_source_section() -> Result<()> {
     let expr = r#"<math><msqrt><mn>10000</mn></msqrt><mo>&lt;</mo><mn>101</mn></math>"#;
     test_braille("Russian", expr, "⠩⠱⠼⠁⠚⠄⠚⠚⠚⠹⠀⠪⠀⠼⠁⠚⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and ℊ don't have a ⠁ at the end.
+    test_braille("Russian", "<math><mi>ℋ</mi></math>", "⠸⠨⠓⠸")?;
+    test_braille("Russian", "<math><mi>ℊ</mi></math>", "⠸⠛⠸")?;
+    // ℬ and ℐ are like the other script letters (they were hex codes).
+    test_braille("Russian", "<math><mi>ℬ</mi></math>", "⠸⠨⠃⠸")?;
+    test_braille("Russian", "<math><mi>ℐ</mi></math>", "⠸⠨⠊⠸")?;
     return Ok(());
 }

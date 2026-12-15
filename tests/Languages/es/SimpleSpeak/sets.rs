@@ -263,7 +263,7 @@ fn complicated_set_with_colon() -> Result<()> {
             <mn>7</mn>
             <mo>}</mo>
         </math>";
-    test("es", "SimpleSpeak", expr, "el conjunto de todos los x perteneciente a los enteros tal que 2 es menor que x es menor que 7")?;
+    test("es", "SimpleSpeak", expr, "el conjunto de todos los x pertenecientes a los enteros tal que 2 es menor que x es menor que 7")?;
     return Ok(());
 
 }
@@ -279,7 +279,7 @@ fn complicated_set_with_mtext() -> Result<()> {
         <mo>}</mo>
         </math>";
     test("es", "SimpleSpeak", expr, 
-            "el conjunto de todos los x perteneciente a, los números naturales tal que x es un número par")?;
+            "el conjunto de todos los x pertenecientes a, los números naturales tal que x es un número par")?;
             return Ok(());
 
 }

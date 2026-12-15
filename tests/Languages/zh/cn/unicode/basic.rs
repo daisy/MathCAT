@@ -16,7 +16,7 @@ fn unicode_letter_currency_and_operator_names_match_character_identity() -> Resu
         ("20b3", "奥斯特拉尔货币符号"),
         ("20e7", "年金符号"),
         ("2106", "每个"),
-        ("210e", "普朗克常量"),
+        ("210e", "h"),    // U+210E is the italic h of the math alphabet (#1172)
         ("210f", "约化普朗克常量"),
         ("2114", "磅符号"),
         ("2116", "序号符号"),

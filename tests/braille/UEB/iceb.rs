@@ -496,7 +496,7 @@ fn grade1_1_7_5_a() -> Result<()> {
 #[test]
 fn grade1_1_7_5_b() -> Result<()> {
     let expr = "<math><msub><mtext>luminosity</mtext><mtext>sun</mtext></msub></math>";
-    test_braille("UEB", expr, "⠰⠰⠇⠥⠍⠊⠝⠕⠎⠊⠞⠽⠢⠣⠎⠥⠝⠜")?;
+    test_braille("UEB", expr, "⠇⠥⠍⠔⠕⠎⠰⠽⠰⠰⠢⠣⠎⠥⠝⠜")?;
     return Ok(());
 
 }
@@ -750,7 +750,7 @@ fn grade1_1_7_9_24() -> Result<()> {
 #[test]
 fn grade1_1_7_9_25() -> Result<()> {
     let expr = "<math><msup><mtext>Version</mtext><mrow><mn>1</mn><mi>b</mi></mrow></msup></math>";
-    test_braille("UEB", expr, "⠰⠰⠠⠧⠑⠗⠎⠊⠕⠝⠔⠣⠼⠁⠰⠃⠜")?;
+    test_braille("UEB", expr, "⠠⠧⠻⠨⠝⠰⠰⠔⠣⠼⠁⠰⠃⠜")?;
     return Ok(());
 
 }
@@ -1005,7 +1005,7 @@ fn grade1_1_7_9_50() -> Result<()> {
     let expr = "<math><mtext>reliability</mtext><mo>=</mo>
                 <mfrac><mtext>number of faults</mtext><mtext>total number of items</mtext></mfrac>
                 <mo>=</mo><mi>p</mi></math>";
-    test_braille("UEB", expr, "⠰⠰⠰⠗⠑⠇⠊⠁⠃⠊⠇⠊⠞⠽⠀⠐⠶⠀⠷⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠋⠁⠥⠇⠞⠎⠨⠌⠞⠕⠞⠁⠇⠀⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠊⠞⠑⠍⠎⠾⠀⠐⠶⠀⠏⠰⠄")?;
+    test_braille("UEB", expr, "⠗⠑⠇⠊⠁⠃⠊⠇⠰⠽⠀⠐⠶⠀⠰⠰⠰⠷⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠋⠁⠥⠇⠞⠎⠨⠌⠞⠕⠞⠁⠇⠀⠝⠥⠍⠃⠑⠗⠀⠕⠋⠀⠊⠞⠑⠍⠎⠾⠀⠐⠶⠀⠏⠰⠄")?;
     return Ok(());
 
 }
@@ -2235,6 +2235,118 @@ fn bar_12_2_2() -> Result<()> {
 }
 
 #[test]
+fn arrow_13_2_1() -> Result<()> {
+    // GTM 13.2: a double shafted medium length right pointing arrow
+    let expr = "<math><mo>⇒</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠶⠶⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_2_2() -> Result<()> {
+    // GTM 13.2: a medium arrow pointing up with a sharp turn to the right
+    let expr = "<math><mo>↱</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠲⠲⠬")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_2_3() -> Result<()> {
+    // GTM 13.2: a medium length right pointing arrow bending clockwise
+    let expr = "<math><mo>↷</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠢⠢⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_1() -> Result<()> {
+    // GTM 13.3: the common horizontal bidirectional arrow
+    let expr = "<math><mo>↔</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠺⠗⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_2() -> Result<()> {
+    // GTM 13.3: a horizontal bidirectional arrow, tilted from lower left to upper right
+    let expr = "<math><mo>⤢</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠺⠗⠎")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_3() -> Result<()> {
+    // GTM 13.3: an otherwise ordinary right arrow, with tail and head tips
+    let expr = "<math><mo>↣</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠗⠗⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_4() -> Result<()> {
+    // GTM 13.3: an otherwise ordinary right arrow, with two head tips
+    let expr = "<math><mo>↠</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠒⠒⠗⠗⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_5() -> Result<()> {
+    // GTM 13.3: an otherwise ordinary left arrow, with tail and head tips
+    let expr = "<math><mo>↢</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠗⠗⠪")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_6() -> Result<()> {
+    // GTM 13.3: an otherwise ordinary left arrow, with two head tips
+    let expr = "<math><mo>↞</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠒⠒⠗⠗⠪")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_7() -> Result<()> {
+    // GTM 13.3: a right arrow with a straight tail tip and a normal head tip
+    let expr = "<math><mo>↦</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠳⠗⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_8() -> Result<()> {
+    // GTM 13.3: a common right arrow over a common left arrow (vertical juxtaposition)
+    let expr = "<math><mo>⇄</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠕⠻⠳⠪")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_13_3_9() -> Result<()> {
+    // GTM 13.3: a half-barbed left arrow over a half-barbed right arrow (reversible chemical reaction)
+    let expr = "<math><mo>⇋</mo></math>";
+    test_braille("UEB", expr, "⠰⠳⠈⠗⠪⠻⠳⠠⠗⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_16_1() -> Result<()> {
+    // GTM 16: the equilibrium arrow, trend to the right
+    let expr = "<math><mo>⥂</mo></math>";
+    test_braille("UEB", expr, "⠰⠐⠸⠶")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_16_2() -> Result<()> {
+    // GTM 16: the equilibrium arrow, trend to the left
+    let expr = "<math><mo>⥄</mo></math>";
+    test_braille("UEB", expr, "⠰⠈⠸⠶")?;
+    return Ok(());
+}
+
+#[test]
 fn shape_14_1_1_1() -> Result<()> {
     let expr = "<math><mo>△</mo><mo>&#xA0;</mo><mtext>ABC</mtext></math>";
     test_braille("UEB", expr, "⠰⠫⠼⠉⠀⠠⠠⠁⠃⠉")?;
@@ -2365,7 +2477,7 @@ fn omission_15_4_1() -> Result<()> {
     //    ,_|a5#ba a5#bb 444 a5<#bn>,_|
     //    ,_| 4 4 444 4 ,_|
     //    ,_|a5<m#a> a5<m#b> 444 a5<mn> ,_|;'
-    // Spec uses . (⠄) / ⋯ (⠄⠄⠄) for omission dots; U+2024 / U+22EF in the MathML.
+    // Spec uses . (⠲) / ⋯ (⠲⠲⠲) for omission dots (ASCII braille "4" / "444").
     let expr = r#"<math><mrow><mo>|</mo><mtable>
       <mtr>
         <mtd><msub><mi>a</mi><mn>11</mn></msub></mtd>
@@ -2396,7 +2508,7 @@ fn omission_15_4_1() -> Result<()> {
     test_braille(
         "UEB",
         expr,
-        "⠰⠰⠰⠠⠸⠳⠁⠢⠼⠁⠁⠀⠁⠢⠼⠁⠃⠀⠄⠄⠄⠀⠁⠢⠣⠼⠁⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠼⠃⠁⠀⠁⠢⠼⠃⠃⠀⠄⠄⠄⠀⠁⠢⠣⠼⠃⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠲⠀⠲⠀⠄⠄⠄⠀⠲⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠣⠍⠼⠁⠜⠀⠁⠢⠣⠍⠼⠃⠜⠀⠄⠄⠄⠀⠁⠢⠣⠍⠝⠜⠠⠸⠳⠰⠄",
+        "⠰⠰⠰⠠⠸⠳⠁⠢⠼⠁⠁⠀⠁⠢⠼⠁⠃⠀⠲⠲⠲⠀⠁⠢⠣⠼⠁⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠼⠃⠁⠀⠁⠢⠼⠃⠃⠀⠲⠲⠲⠀⠁⠢⠣⠼⠃⠝⠜⠠⠸⠳⠸⠀⠠⠸⠳⠲⠀⠲⠀⠲⠲⠲⠀⠲⠠⠸⠳⠸⠀⠠⠸⠳⠁⠢⠣⠍⠼⠁⠜⠀⠁⠢⠣⠍⠼⠃⠜⠀⠲⠲⠲⠀⠁⠢⠣⠍⠝⠜⠠⠸⠳⠰⠄",
     )?;
     return Ok(());
 }

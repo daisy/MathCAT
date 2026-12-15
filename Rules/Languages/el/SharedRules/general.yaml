@@ -1695,9 +1695,9 @@
         if: "$Verbosity='Terse'"
         then: [t: "σχηματίζουν"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [t: "αντιδρούν για να σχηματίσουν"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='\u1f8d2'"
+    - else_if: ".='⇌' or .='🣑'" # U+1F8D1
       then: [t: "είναι σε ισορροπία με"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='⇌' or .='🣑'" # U+01F8D1
+    - else_if: ".='🣓'" # U+1F8D3
       then: [t: "είναι σε ισορροπία μετατοπισμένη προς τα αριστερά με το"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
     - else_if: ".='🣒'" # U+1F8D2
       then: [t: "είναι σε ισορροπία μετατοπισμένη προς τα δεξιά με το"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)

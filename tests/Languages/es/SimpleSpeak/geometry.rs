@@ -34,3 +34,11 @@ fn ray_mtext() -> Result<()> {
   return Ok(());
 
 }
+
+#[test]
+fn measured_angle() -> Result<()> {
+    // ∡ se lee «medida del ángulo» (∠ es «ángulo»)
+    test("es", "SimpleSpeak", "<math><mo>∡</mo><mi>A</mi><mi>B</mi><mi>C</mi></math>", "medida del ángulo; mayúscula a mayúscula b mayúscula c")?;
+    test("es", "SimpleSpeak", "<math><mo>∠</mo><mi>A</mi><mi>B</mi><mi>C</mi></math>", "ángulo, mayúscula a mayúscula b mayúscula c")?;
+    return Ok(());
+}

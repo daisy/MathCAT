@@ -32,6 +32,7 @@ mod Languages {
     }
     mod el {
         mod elem_math;
+        mod chemistry;
     }
     mod es;
 }

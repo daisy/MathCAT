@@ -238,7 +238,7 @@
       if: "$ClearSpeak_Trig = 'TrigInverse'"
       then: [x: "*[1]", bookmark: "*[2]/@id", T: "inverse"]      # phrase(8 over 5 is the 'inverse' of 5 over 8)
       else_test:
-        if: "$ClearSpeak_Trig = 'ArcTrig'"
+        if: "$ClearSpeak_Trig = 'ArcTrig' and IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames'))"   # "arc" only for a trig name, not for f or log
         then: [bookmark: "*[2]/@id", T: "arc", x: "*[1]"]      # phrase(the 'arc' of a circle)
         else: [x: "*[1]", bookmark: "*[2]/@id", T: "inverse"] # default/Auto      # phrase(8 over 5 is the 'inverse' of 5 over 8)
 
@@ -524,7 +524,7 @@
           if: "$Verbosity!='Terse'"
           then: [T: "l'ensemble vide"]      # phrase('the empty set')
           else: [T: "ensemble vide"]      # phrase('empty set')
-    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣']"
+    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣' or (.='/' and @data-such-that)]"
       then:
       - test:
           if: "$Verbosity!='Terse'"
@@ -759,6 +759,7 @@
   - " or "
   - "  preceding-sibling::*[1]["
   - "    IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|')]" # followed by parens
+  - "    and not(BaseNode(following-sibling::*[1])[contains(@data-intent-property, ':unit')])"  # (1.2 ± 0.1) m
   - " )"
   replace:
   - T: "fois"      # phrase(5 'times' 3 equals 15)

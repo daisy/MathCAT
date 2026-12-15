@@ -1,56 +1,269 @@
 ---
 
-- name: laplacian
-  tag: laplacian
-  match: "count(*) <= 1"   # can be on ∇^2 or on enclosing mrow
+# Calculus speech: integrals, derivatives, and partial derivatives.
+# This file must be included before the style's own fraction rules (ClearSpeak_Rules.yaml and
+# SimpleSpeak_Rules.yaml), because the Leibniz derivative rules below match `fraction`.
+# Orders are said the Japanese way: の 2 乗 for a power of d or of x, 2 階 for the order of a derivative.
+# 導関数 is written どう関数 because Open JTalk reads 導 alone as シルベ (偏導関数 is read correctly).
+
+# W3C definite-integral arguments are the integration domain or the two bounds, not the sign.
+# インテグラル a から b まで follows Yamaguchi et al. (1996), the appendix reading of ∫.
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - T: "ラプラシアン"      # phrase('laplacian' of x)  -- "LahPlahsian" sounds better with speech engines tested
+  - bookmark: "@id"
+  - T: "インテグラル"      # phrase('integral')
   - test:
-      if: "count(*) = 1"
+      if: "count(*)=1"
+      then: [T: "オーバー", x: "*[1]"]      # phrase(integral 'over' the region)
+      else: [x: "*[1]", T: "から", x: "*[2]", T: "まで"]      # phrase(integral 'from' a 'to' b)
+
+# A semantic reading also works for prime notation; do not assume a Leibniz fraction.
+# f の x に関する 2 階 どう関数 = the second derivative of f with respect to x.
+- name: derivative-intent   # audit-ignore: Japanese puts the operand and the variable before どう関数 and says the order as N 階
+  tag: derivative
+  match: "count(*)=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - x: "*[1]"
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [pause: short]
+  - T: "の"      # phrase(the derivative 'of' f)
+  - x: "*[2]"
+  - T: "に関する"      # phrase(derivative 'with respect to' x)
+  - test:
+      if: "not(*[3][self::m:mn and .='1'])"
+      then: [x: "*[3]", T: "階"]      # phrase(the second 'order' derivative)
+  - T: "どう関数"      # phrase(the 'derivative')
+
+# Leibniz derivative of order 2 or more: d^k y / d x^k, with d or ⅆ as the differential.
+# The exponent on d in the numerator must match the exponent on x in the denominator.
+# Verbose: ワイ の エックス に関する 2 階 どう関数. Otherwise: ディー の 2 乗 ワイ バイ ディー エックス の 2 乗.
+- name: derivative-leibniz-higher-order   # audit-ignore: Japanese says the order as N 階 and a power as の N 乗, so there is no ordinal branch
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='ⅆ']]] and
+    *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+    *[1]/*[1]/*[2] = *[2]/*[last()]/*[2] and
+    local-name(*[1]/*[1]/*[2]) = local-name(*[2]/*[last()]/*[2]) and
+    count(*[1]/*[1]/*[2]//*) = count(*[2]/*[last()]/*[2]//*) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - x: "*[1]/*[last()]"
+      - test:
+          if: "not(IsNode(*[1]/*[last()], 'leaf'))"
+          then: [pause: short]
+      - T: "の"      # phrase(the derivative 'of' y)
+      - x: "*[2]/*[last()]/*[1]"
+      - T: "に関する"      # phrase(derivative 'with respect to' x)
+      - x: "*[1]/*[1]/*[2]"
+      - T: "階 どう関数"      # phrase(the second 'derivative')
+      else:
+      - T: "ディー"      # phrase('d' y by d x)
+      - T: "の"      # phrase(d 'squared')
+      - x: "*[1]/*[1]/*[2]"
+      - T: "乗"      # phrase(d 'squared')
+      - x: "*[1]/*[last()]"
+      - T: "バイ"      # phrase(d y 'by' d x)
+      - T: "ディー"      # phrase(d y by 'd' x)
+      - x: "*[2]/*[last()]/*[1]"
+      - T: "の"      # phrase(d x 'squared')
+      - x: "*[1]/*[1]/*[2]"
+      - T: "乗"      # phrase(d x 'squared')
+
+# Leibniz derivative of order 1: d y / d x, with d or ⅆ as the differential.
+# Verbose: ワイ の エックス に関する 1 階 どう関数. Otherwise: ディー ワイ バイ ディー エックス.
+- name: derivative-leibniz-first-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ']] and
+    *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]] and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - x: "*[1]/*[last()]"
+      - test:
+          if: "not(IsNode(*[1]/*[last()], 'leaf'))"
+          then: [pause: short]
+      - T: "の"      # phrase(the derivative 'of' y)
+      - x: "*[2]/*[last()]"
+      - T: "に関する 1 階 どう関数"      # phrase('with respect to' x, the 'first derivative')
+      else:
+      - T: "ディー"      # phrase('d' y by d x)
+      - x: "*[1]/*[last()]"
+      - T: "バイ"      # phrase(d y 'by' d x)
+      - T: "ディー"      # phrase(d y by 'd' x)
+      - x: "*[2]/*[last()]"
+
+# Operator form of the Leibniz derivative of order 2 or more: d^k/dx^k followed by y (y is outside the fraction).
+# Spoken the same as the fraction form.
+# The mrow is: fraction, (implicit times), operand.
+- name: derivative-operator-higher-order   # audit-ignore: Japanese says the order as N 階 and a power as の N 乗, so there is no ordinal branch
+  tag: mrow
+  match: "count(*)=3 and
+    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and
+    *[1][count(*)=2 and
+      *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='ⅆ']] and
+      *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+      *[1]/*[2] = *[2]/*[last()]/*[2] and
+      local-name(*[1]/*[2]) = local-name(*[2]/*[last()]/*[2]) and
+      count(*[1]/*[2]//*) = count(*[2]/*[last()]/*[2]//*)] and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - x: "*[3]"
+      - test:
+          if: "not(IsNode(*[3], 'leaf'))"
+          then: [pause: short]
+      - T: "の"      # phrase(the derivative 'of' y)
+      - x: "*[1]/*[2]/*[last()]/*[1]"
+      - T: "に関する"      # phrase(derivative 'with respect to' x)
+      - x: "*[1]/*[1]/*[2]"
+      - T: "階 どう関数"      # phrase(the second 'derivative')
+      else:
+      - T: "ディー"      # phrase('d' y by d x)
+      - T: "の"      # phrase(d 'squared')
+      - x: "*[1]/*[1]/*[2]"
+      - T: "乗"      # phrase(d 'squared')
+      - x: "*[3]"
+      - T: "バイ"      # phrase(d y 'by' d x)
+      - T: "ディー"      # phrase(d y by 'd' x)
+      - x: "*[1]/*[2]/*[last()]/*[1]"
+      - T: "の"      # phrase(d x 'squared')
+      - x: "*[1]/*[1]/*[2]"
+      - T: "乗"      # phrase(d x 'squared')
+
+# Operator form of the Leibniz derivative of order 1: d/dx followed by y (y is outside the fraction).
+# Verbose: ワイ の エックス に関する 1 階 どう関数. Otherwise: ディー ワイ バイ ディー エックス.
+- name: derivative-operator-first-order
+  tag: mrow
+  match: "count(*)=3 and
+    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and
+    *[1][count(*)=2 and
+      *[1][self::m:mi and (.='d' or .='ⅆ')] and
+      *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]]] and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - x: "*[3]"
+      - test:
+          if: "not(IsNode(*[3], 'leaf'))"
+          then: [pause: short]
+      - T: "の"      # phrase(the derivative 'of' y)
+      - x: "*[1]/*[2]/*[last()]"
+      - T: "に関する 1 階 どう関数"      # phrase('with respect to' x, the 'first derivative')
+      else:
+      - T: "ディー"      # phrase('d' y by d x)
+      - x: "*[3]"
+      - T: "バイ"      # phrase(d y 'by' d x)
+      - T: "ディー"      # phrase(d y by 'd' x)
+      - x: "*[1]/*[2]/*[last()]"
+
+# One argument is the variable itself: 偏微分 x (the same word as ∂ alone).
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "偏微分"      # phrase('partial' x)
+  - x: "*[1]"
+
+# Non-verbose partial derivative. Arguments are the function, then (variable, order) pairs:
+# partial-derivative(f, x, 2, y, 1) is ∂³f/∂x²∂y.
+# Said like the Leibniz form: 偏微分 の 3 乗 エフ バイ 偏微分 エックス の 2 乗 偏微分 ワイ.
+# A total order of 1 and an order of 1 are not said (偏微分 エフ バイ 偏微分 エックス).
+- name: partial-derivative   # audit-ignore: Japanese says a power as の N 乗 and leaves out an order or total of 1
+  tag: partial-derivative
+  match: "$Verbosity != 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "偏微分"      # phrase('partial' f)
+  - test:
+      # The orders are added up only when every order is a plain number (an order such as 2^3 is not 23, and 𝟐 does not convert).
+      # Otherwise the total is spoken as the sum of the orders: の エム プラス エヌ 乗.
+      if: "not(*[position() > 1 and position() mod 2 = 1][not(self::m:mn and number(.) = number(.))])"
       then:
       - test:
-          if: "$Verbosity!='Terse'"
-          then: [T: "オブ"]             # phrase(function 'of' one variable) -- note OneCore voices spell out "div"
+          if: "not(sum(*[position() > 1 and position() mod 2 = 1]) = 1)"
+          then: [T: "の", x: "sum(*[position() > 1 and position() mod 2 = 1])", T: "乗"]      # phrase(partial 'to the' third)
+      else:
+      - T: "の"      # phrase(partial 'to the' m plus n)
       - test:
-          if: "not(IsNode(*[1], 'leaf'))"
-          then: [pause: short]
-      - x: "*[1]"
-
-- name: divergence
-  tag: divergence
-  match: "count(*) = 1"
-  replace:
+          # Orders before the last are joined with プラス.
+          if: "count(*) > 3"
+          then:
+          - insert:
+              nodes: "*[position() >= 3 and position() mod 2 = 1 and position() != last()]"
+              replace: [T: "プラス"]      # phrase(m 'plus' n)
+          - T: "プラス"      # phrase(m 'plus' n)
+      - x: "*[last()]"
+      - T: "乗"      # phrase(partial to the m plus n 'th')
+  - x: "*[1]"
+  - T: "バイ 偏微分"      # phrase(partial f 'by partial' x)
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+          if: "not(*[2 * $InsertIndex - 1] = 1)"
+          then: [T: "の", x: "*[2 * $InsertIndex - 1]", T: "乗"]      # phrase(partial x 'squared')
+      - T: "偏微分"      # phrase(partial x 'partial' y)
   - test:
-      if: "$Verbosity='Terse'"
-      then: [T: "ダイバージェンス"]             # phrase('div' is short for divergence) -- note OneCore voices spell out "div"
-      else: [T: "発散 オブ"]      # phrase('divergence of' this function from the mean)
+      if: "not(*[last()] = 1)"
+      then: [T: "の", x: "*[last()]", T: "乗"]      # phrase(partial y 'squared')
+
+# Verbose partial derivative: エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数
+# (the fourth partial derivative of f with respect to x three times and y once).
+# A symbolic total is spoken as the sum of the orders: エム プラス エヌ 階.
+- name: partial-derivative-verbose   # audit-ignore: Japanese gives the count for each variable before the total N 階 偏導関数
+  tag: partial-derivative
+  match: "$Verbosity = 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - x: "*[1]"
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
       then: [pause: short]
-  - x: "*[1]"
-
-- name: curl
-  tag: curl
-  match: "count(*) = 1"
-  replace:
-  - T: "回転"      # phrase(the 'curl of' a field)
+  - T: "の"      # phrase(partial derivative 'of' f)
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - T: "について"      # phrase(with respect to x)
+      - x: "*[2 * $InsertIndex - 1]"
+      - T: "回"      # phrase(x three 'times')
+  - T: "について"      # phrase(with respect to y)
+  - x: "*[last()]"
+  - T: "回 の"      # phrase(y once, 'the' fourth partial derivative)
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]             # phrase(function 'of' one variable) -- note OneCore voices spell out "div"
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
-
-- name: gradient
-  tag: gradient
-  match: "count(*) = 1"
-  replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: "勾配 オブ"]      # phrase(the hill has a 'gradient of' five percent)
-      else: [T: "デル"]      # phrase(the delete key is labeled 'del')
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
+      # The orders are added up only when every order is a plain number (an order such as 2^3 is not 23, and 𝟐 does not convert).
+      if: "not(*[position() > 1 and position() mod 2 = 1][not(self::m:mn and number(.) = number(.))])"
+      then: [x: "sum(*[position() > 1 and position() mod 2 = 1])"]
+      else:
+      - test:
+          # Orders before the last are joined with プラス.
+          if: "count(*) > 3"
+          then:
+          - insert:
+              nodes: "*[position() >= 3 and position() mod 2 = 1 and position() != last()]"
+              replace: [T: "プラス"]      # phrase(m 'plus' n)
+          - T: "プラス"      # phrase(m 'plus' n)
+      - x: "*[last()]"
+  - T: "階 偏導関数"      # phrase(the fourth 'partial derivative')

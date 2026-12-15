@@ -177,3 +177,79 @@ fn moving_between_rows_names_the_row_in_kana() -> Result<()> {
     // NEEDS HUMAN VERIFICATION: Verbose now says 'cannot move up' before the edge (it was only the edge)
     assert_speech(TABLE, &["ZoomInAll", "MoveCellUp"], "上に移動できません; 前のぎょうはありません")
 }
+
+/// In a system of equations, each row is one equation and it is parsed as one (the cells are pieces of the equation):
+/// zooming in goes through the structure of the equation (e.g., its left side "x minus 3 y"), the edges say which equation
+/// it is, and zooming out goes back to the equation.
+#[test]
+fn system_of_equations_row() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("ja", expr,
+        &["ZoomIn",
+          "ZoomIn",
+          "ZoomIn",
+          "MoveNext",
+          "MoveNext",
+          "ZoomOut",
+          "MoveNext",
+          "MoveNext",
+          "MoveNext",
+          "ZoomOut",
+          "MoveNext",
+          "ZoomIn",
+          "ZoomIn",
+          "MovePrevious"],
+        &["ズーム イン; 式 1; x マイナス 3 y; イコール 5",
+          "ズーム イン; x マイナス 3 y",
+          "ズーム イン; x",
+          "右 に 移動; マイナス",
+          "右 に 移動; 3 y",
+          "ズーム アウト; x マイナス 3 y",
+          "右 に 移動; イコール",
+          "右 に 移動; 5",
+          "右に移動できません; 式 1 の終わり",
+          "ズーム アウト; 式 1; x マイナス 3 y; イコール 5",
+          "右 に 移動; 式 2; 2 x プラス y, イコール 1",
+          "ズーム イン; 2 x プラス y",
+          "ズーム イン; 2 x",
+          "左に移動できません; 式 2 の始め"]);
+}
+
+/// In a system of equations, there are no columns to move along in an equation: moving up or down a cell goes to the
+/// equation above or below, moving left or right a cell can't be done, and reading the current cell says which equation it is.
+/// Moving to the start or end of the line stays in the equation.
+#[test]
+fn system_of_equations_cells() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("ja", expr,
+        &["ZoomIn",
+          "ZoomIn",
+          "ZoomIn",
+          "MoveCellNext",
+          "ReadCellCurrent",
+          "MoveLineEnd",
+          "MoveLineStart",
+          "MoveCellDown",
+          "MoveCellDown",
+          "MoveCellUp",
+          "MoveStart",
+          "MoveEnd"],
+        &["ズーム イン; 式 1; x マイナス 3 y; イコール 5",
+          "ズーム イン; x マイナス 3 y",
+          "ズーム イン; x",
+          "右に移動できません; 次の列はありません",
+          "現在のセルを読む; 式 1, x",
+          "ぎょうの末尾に移動; 5",
+          "ぎょうの先頭に移動; x マイナス 3 y",
+          "下に移動; 式 2; 2 x プラス y, イコール 1",
+          "下に移動できません; 次のぎょうはありません",
+          "上に移動; 式 1; x マイナス 3 y; イコール 5",
+          "数式の先頭に移動; x マイナス 3 y",
+          "数式の末尾に移動; 1"]);
+}

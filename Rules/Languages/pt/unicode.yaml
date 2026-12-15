@@ -521,7 +521,7 @@
  - "‶": [T: "duas linhas invertidas"]                #  0x2036 (en: 'reversed double prime')
  - "‷": [T: "três linhas invertidas"]                   #  0x2037 (en: 'reversed triple prime', google: 'triple prime invertido')
  - "℉": [T: "graus Fahrenheit"]                 #  0x2109 (en: 'degrees fahrenheit')
- - "ℎ": [T: "constante de Planck"]               #  0x210e (en: 'planck constant', MathPlayer: 'constante de Planck', google: 'planck constante')
+ - "ℎ": [spell: "'h'"]               #  0x210e (en: 'planck constant', MathPlayer: 'constante de Planck', google: 'planck constante')
  - "K": [T: "kelvin"]                     #  0x212a (en: 'kelvin')
  - "←": [T: "seta para a esquerda"]                  #  0x2190 (en: 'leftwards arrow')
  - "↑": [T: "seta para cima"]                     #  0x2191 (en: 'upwards arrow')

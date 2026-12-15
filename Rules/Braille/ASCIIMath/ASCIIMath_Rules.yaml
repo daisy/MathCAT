@@ -216,6 +216,19 @@
   - t: "\""
 
 -
+  # Longer mtext uses text(...). A following sibling gets a kept space (𝐰) so "text(...)" and the next token stay separate.
+  name: mtext-multi
+  tag: mtext
+  match: "string-length(.) > 1"
+  replace:
+  - t: "text("
+  - x: "text()"
+  - t: ")"
+  - test:
+      if: "following-sibling::*"
+      then: [t: "𝐰"]
+
+-
   name: default
   tag: [mi, mtext]
   match: "."
@@ -254,9 +267,9 @@
       if: "*[1][self::m:mrow]"
       then_test:
           if: "*[2][self::m:mrow]"
-          then: [t: "🣒"]    # this is currently unassigned and may get used by UTC at some point (<=>)
-          else: [t: "🣔"]    # this is currently unassigned and may get used by UTC at some point (<<=>)
-      else: [t: "🣓"]        # this is currently unassigned and may get used by UTC at some point (<==>>)
+          then: [t: "🣑"]    # U+1F8D1 (<=>): both harpoons long
+          else: [t: "🣓"]    # U+1F8D3 (<<=>): the lower (leftwards) harpoon long
+      else: [t: "🣒"]        # U+1F8D2 (<=>>): the upper (rightwards) harpoon long
   - t: "𝐖"
 
 -

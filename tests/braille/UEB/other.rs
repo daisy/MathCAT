@@ -287,6 +287,38 @@ fn ueb_italic_typeform_for_digits() -> Result<()> {
 }
 
 #[test]
+fn undefined_bmp_char_is_four_hex_digits() -> Result<()> {
+    // ◇ (U+25C7) is not a UEB symbol. Spell it as \x25c7: four hex digits, no quotes.
+    // c needs a grade-1 indicator so it is not read as a digit.
+    let expr = "<math><mo>◇</mo></math>";
+    test_braille("UEB", expr, "⠸⠡⠭⠼⠃⠑⠰⠉⠼⠛")?;
+    Ok(())
+}
+
+#[test]
+fn undefined_astral_char_is_six_hex_digits() -> Result<()> {
+    // 😀 (U+1F600) is above U+FFFF, so it is \y01f600: six hex digits. f needs a grade-1 indicator after the digits.
+    let expr = "<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>";
+    test_braille("UEB", expr, "⠭⠸⠡⠽⠼⠚⠁⠰⠋⠼⠋⠚⠚⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn polygon_shapes() -> Result<()> {
+    // White polygons use the shape indicator; black polygons use the filled indicator.
+    // Horizontal black hexagon adds ⠈ so it is not the same cells as the regular black hexagon.
+    test_braille("UEB", "<math><mo>○</mo></math>", "⠰⠫⠿⠱")?;
+    test_braille("UEB", "<math><mo>●</mo></math>", "⠸⠫⠿⠱")?;
+    test_braille("UEB", "<math><mo>⬠</mo></math>", "⠰⠫⠼⠑⠱")?; // U+2B20
+    test_braille("UEB", "<math><mo>⬟</mo></math>", "⠸⠫⠼⠑⠱")?; // U+2B1F
+    test_braille("UEB", "<math><mo>⬢</mo></math>", "⠸⠫⠼⠋⠱")?; // U+2B22
+    test_braille("UEB", "<math><mo>⬣</mo></math>", "⠸⠫⠈⠼⠋⠱")?; // U+2B23
+    test_braille("UEB", "<math><mo>⯄</mo></math>", "⠰⠫⠼⠓⠱")?; // U+2BC4
+    test_braille("UEB", "<math><mo>⯃</mo></math>", "⠸⠫⠼⠓⠱")?; // U+2BC3
+    Ok(())
+}
+
+#[test]
 fn multiple_lines() -> Result<()> {
     // Bare equation-line mtable: `⠸⠀` between rows, no start/end bounds.
     let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd><mtd><mrow><mo>=</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>y</mi></mtd><mtd><mrow><mo>=</mo><mi>g</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr></mtable></math>";
@@ -298,3 +330,77 @@ fn multiple_lines() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn italic_h_planck() -> Result<()> {
+    // LaTeX writes an italic h as U+210E (ℎ), not in the 𝑎-𝑧 block
+    let expr = "<math><mi>ℎ</mi><mo>=</mo><mi>𝑔</mi></math>";
+    test_braille("UEB", expr, "⠰⠓⠀⠐⠶⠀⠰⠛")?;
+    return Ok(());
+}
+
+#[test]
+fn script_letters() -> Result<()> {
+    // Script letters have one typeform symbol indicator (⠈⠆). It used to be ⠈⠆⠆.
+    test_braille("UEB", "<math><mi>𝓍</mi></math>", "⠈⠆⠰⠭")?;
+    test_braille("UEB", "<math><mi>𝒳</mi></math>", "⠈⠆⠰⠠⠭")?;
+    test_braille("UEB", "<math><mi>𝓐</mi></math>", "⠘⠆⠈⠆⠠⠁")?;
+    test_braille("UEB", "<math><mi>𝓪</mi></math>", "⠘⠆⠈⠆⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // These are not in the 𝒜-𝒵 and 𝒶-𝓏 blocks, so each has its own entry.
+    test_braille("UEB", "<math><mi>ℋ</mi></math>", "⠈⠆⠰⠠⠓")?;
+    test_braille("UEB", "<math><mi>ℊ</mi></math>", "⠈⠆⠰⠛")?;
+    test_braille("UEB", "<math><mi>ℬ</mi></math>", "⠈⠆⠰⠠⠃")?;
+    test_braille("UEB", "<math><mi>ℐ</mi></math>", "⠈⠆⠠⠊")?;
+    return Ok(());
+}
+
+#[test]
+fn double_struck_greek() -> Result<()> {
+    // Unicode has these four double-struck Greek letters.
+    test_braille("UEB", "<math><mi>ℽ</mi></math>", "⠈⠆⠨⠛")?;
+    test_braille("UEB", "<math><mi>ℼ</mi></math>", "⠈⠆⠨⠏")?;
+    test_braille("UEB", "<math><mi>ℾ</mi></math>", "⠈⠆⠠⠨⠛")?;
+    test_braille("UEB", "<math><mi>ℿ</mi></math>", "⠈⠆⠠⠨⠏")?;
+    return Ok(());
+}
+
+#[test]
+fn styled_nabla() -> Result<()> {
+    // ∇ is ⠘⠙ (GTM 11). A bold one has the bold symbol indicator first; italic is not shown.
+    test_braille("UEB", "<math><mo>𝛻</mo></math>", "⠘⠙")?;
+    for nabla in ["𝛁", "𝜵", "𝝯", "𝞩"] {
+        test_braille("UEB", &format!("<math><mo>{nabla}</mo></math>"), "⠘⠆⠘⠙")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn styled_theta_and_kappa_symbols() -> Result<()> {
+    // Bold italic ϑ and ϰ were swapped, and capital ϴ was a sigma.
+    test_braille("UEB", "<math><mi>𝝑</mi></math>", "⠘⠆⠨⠹")?;
+    test_braille("UEB", "<math><mi>𝝒</mi></math>", "⠘⠆⠨⠅")?;
+    test_braille("UEB", "<math><mi>𝚹</mi></math>", "⠘⠆⠠⠨⠹")?;
+    test_braille("UEB", "<math><mi>𝛳</mi></math>", "⠠⠨⠹")?;
+    return Ok(());
+}
+
+#[test]
+fn no_concat_indicator_in_mo() -> Result<()> {
+    // Rules with 'tc:' end in an internal character (U+F8FF) that must not reach the braille.
+    test_braille("UEB", "<math><mi>x</mi><mo>⨯</mo><mi>y</mi></math>", "⠭⠐⠦⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn mathjax4_private_use_equilibrium_arrow() -> Result<()> {
+    // MathJax 4 writes mhchem's "<=>" as the private-use char U+E408; canonicalization changes it to U+1F8D1
+    let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
+    test_braille("UEB", expr, "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
+    // the same braille as the real character
+    test_braille("UEB", &expr.replace("&#xE408;", "🣑"), "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
+    return Ok(());
+}

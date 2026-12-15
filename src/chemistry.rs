@@ -135,11 +135,36 @@ fn is_chem_equation_arrow(ch: char) -> bool {
         '↔' | '⟷' | '⇔' | '⟺' |
         // vertical / other chem arrows
         '↑' | '↓' | '↿' | '↾' | '⇃' | '⇂' | '⥮' | '⥯' | '⇷' | '⇸' | '⤉' | '⤈' |
-        '\u{1f8d0}' | '\u{1f8d1}' | '\u{1f8d2}' | '\u{1f8d3}' | '\u{1f8d4}' | '\u{1f8d5}' | // new Unicode equilibrium arrows
-        // MathJax 4 PUA chars (stand-ins for real arrows; see unicode-full.yaml)
-        '\u{E428}' | '\u{E429}' | '\u{E42A}' | '\u{E408}' | '\u{E409}' | '\u{E40A}' |
-        '\u{E42B}' | '\u{E42C}' | '\u{E42D}' | '\u{E42E}'
+        '\u{1f8d0}' | '\u{1f8d1}' | '\u{1f8d2}' | '\u{1f8d3}' | '\u{1f8d4}' | '\u{1f8d5}'  // new Unicode equilibrium arrows
+        // (canonicalization changes MathJax 4's private-use arrows to real ones)
     )
+}
+
+/// If `latex` is one of mhchem's arrows (MathJax 3's `\longrightleftharpoons`, MathJax 4's `\mhchemlongrightleftharpoons`, ...),
+/// possibly inside `\mathrel{...}`, return the Unicode arrow for it.
+/// MathJax 3 builds the equilibrium arrows out of harpoons and "-"s, and MathJax 4 uses private-use chars for the arrows.
+pub fn mhchem_arrow(latex: &str) -> Option<&'static str> {
+    let mut macro_name = latex.trim();
+    if let Some(inner) = macro_name.strip_prefix(r"\mathrel{").and_then(|rest| rest.strip_suffix('}')) {
+        macro_name = inner.trim();
+    }
+    let is_mhchem_name = macro_name.starts_with(r"\mhchem");
+    let macro_name = macro_name.strip_prefix(r"\mhchem").or_else(|| macro_name.strip_prefix('\\'))?;
+    let arrow = match macro_name {
+        "longrightleftharpoons" => "\u{1F8D1}",   // mhchem "<=>"
+        "longRightleftharpoons" => "\u{1F8D2}",   // mhchem "<=>>"
+        "longLeftrightharpoons" => "\u{1F8D3}",   // mhchem "<<=>"
+        // the rest are only mhchem's when they have its prefix
+        "longrightarrow" if is_mhchem_name => "⟶",
+        "longleftarrow" if is_mhchem_name => "⟵",
+        "longleftrightarrow" if is_mhchem_name => "⟷",
+        "longleftrightarrows" if is_mhchem_name => "⇄",
+        "rightarrow" if is_mhchem_name => "→",
+        "leftarrow" if is_mhchem_name => "←",
+        "leftrightarrow" if is_mhchem_name => "↔",
+        _ => return None,
+    };
+    return Some(arrow);
 }
 
 // Returns true if the 'property' (should have ":") is in the intent
@@ -327,11 +352,6 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
                 } else {
                     likely_chem_equation_operator(child);   // need to mark MAYBE_CHEMISTRY for CHEMICAL_BOND tests
                 }
-            } else if child_name == "mrow" &&
-                      let Some(latex_value) = child.attribute_value("data-latex").as_deref() &&
-                      latex_value == r"\mathrel{\longrightleftharpoons}" {
-                child.set_attribute_value("data-unicode", "\u{1f8d2}");
-                child.set_attribute_value(MAYBE_CHEMISTRY, "2");    // same as is_hack_for_missing_arrows()
             }
             i += 1;
             new_children.push(child);
@@ -350,11 +370,12 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
         }
         
         // this is a little sloppy in that we allow matching text in any leaf element, but we can use the same function
+        // "(ac)" is the Spanish/Portuguese abbreviation for "aqueous"
         if is_text(children[i], "(") &&
-           is_text(children[i+1], "a") && is_text(children[i+2], "q") &&
+           is_text(children[i+1], "a") && (is_text(children[i+2], "q") || is_text(children[i+2], "c")) &&
            is_text(children[i+3], ")") {
             let mi = create_mathml_element(&children[i].document(), "mi");
-            mi.set_text("aq");
+            mi.set_text(if is_text(children[i+2], "q") {"aq"} else {"ac"});
             return make_mrow([children[i], mi, children[i+3]]);
         }
         return None;
@@ -603,13 +624,15 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     let child = as_element(mathml.children()[0]);
     // debug!("scan_and_mark_chemistry:\n{}", mml_to_string(child));
     assert_eq!(name(mathml), "math");
-    let is_chemistry = has_chem_intent(mathml, ":chemical-formula") ||
-        has_chem_intent(mathml, ":chemical-equation");
+    // The intent can be on the one child of `math`, which is all of the expression
+    let is_formula = has_chem_intent(mathml, ":chemical-formula") || has_chem_intent(child, ":chemical-formula");
+    let is_equation = has_chem_intent(mathml, ":chemical-equation") || has_chem_intent(child, ":chemical-equation");
+    let is_chemistry = is_formula || is_equation;
 
     if is_chemistry || is_chemistry_sanity_check(mathml) {
         assert_eq!(mathml.children().len(), 1);
         let likelihood = likely_chem_formula(child);
-        if likelihood >= CHEMISTRY_THRESHOLD || has_chem_intent(mathml, ":chemical-formula") {
+        if likelihood >= CHEMISTRY_THRESHOLD || is_formula {
             child.set_attribute_value(MAYBE_CHEMISTRY, std::cmp::max(CHEMISTRY_THRESHOLD, likelihood).to_string().as_str());
             set_marked_chemistry_attr(child, CHEM_FORMULA);
         }
@@ -617,7 +640,7 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
         if child.attribute(CHEM_FORMULA).is_none() {
             // can't be both an equation and a formula...
             let likelihood = likely_chem_equation(child);
-            if is_chemistry || likelihood >= CHEMISTRY_THRESHOLD || has_chem_intent(mathml, ":chemical-equation") {
+            if is_chemistry || likelihood >= CHEMISTRY_THRESHOLD || is_equation {
                 child.set_attribute_value(MAYBE_CHEMISTRY, std::cmp::max(CHEMISTRY_THRESHOLD, likelihood).to_string().as_str());
                 set_marked_chemistry_attr(child, CHEM_EQUATION);
             }
@@ -927,6 +950,10 @@ fn is_chemistry_sanity_check(mathml: Element) -> bool {
     if name(mathml) == "mrow" {
         let mrow_children = mathml.children();
         if mrow_children.len() == 3 && is_arrow_or_equal(as_element(mrow_children[1])) {
+            if let Some(latex) = as_element(mrow_children[1]).attribute_value("data-latex").as_deref() &&
+               mhchem_arrow(latex).is_some() {
+                return true;    // mhchem's arrow: it is chemistry, even if the two sides don't have the same elements
+            }
             let mut lhs_elements = HashSet::with_capacity(8);   // likely more than anything we'll encounter -- bigger affects '=' op
             let lhs_has_prescripts = gather_chemical_elements(as_element(mrow_children[0]), &mut lhs_elements);
             // need to include the arrow as it might have the addition of some chemical elements (see UEB/iceb.rs/chem_16_5_2)
@@ -1161,7 +1188,7 @@ fn likely_chem_subscript(subscript: Element) -> i32 {
         return 0;       // not really much chem info about an integer subscript
     } else if subscript_name == "mi" {
         let text = as_text(subscript);
-        if text == "s" || text == "l" || text == "g" || text == "aq" || text == "eau" {
+        if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
             subscript.set_attribute_value(CHEM_STATE, "true");
             return 2;
         }
@@ -1876,7 +1903,7 @@ pub fn likely_chem_state(mathml: Element) -> i32 {
         let contents_name = name(contents);
         if contents_name == "mi" || contents_name == "mtext" {
             let text = as_text(contents);
-            if text == "s" || text == "l" || text == "g" || text == "aq" || text == "eau" {
+            if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
                 return text.len() as i32 + 1;       // hack to count chars -- works because all are ASCII 
             };
         }
@@ -2598,7 +2625,7 @@ mod chem_tests {
 
     #[test]
     fn mhchem_ce_mathjax_pua_long_arrow() -> Result<()> {
-        // MathJax v4 mhchem uses PUA U+E429 for \mhchemlongrightarrow (⟶).
+        // MathJax v4 mhchem uses PUA U+E429 for \mhchemlongrightarrow; canonicalization changes it to ⟶.
         let test = r#"
         <math xmlns="http://www.w3.org/1998/Math/MathML" data-latex="\ce{CO2 + C -&gt; 2 CO}" display="block">
         <mrow data-mjx-texclass="ORD" data-latex="{\mathrm{CO}{\vphantom{A}}_{\smash[t]{2}} {}+{} \mathrm{C} {}\mathrel{\mhchemlongrightarrow}{} 2\,\mathrm{CO}}">
@@ -2659,7 +2686,7 @@ mod chem_tests {
                 <mo data-latex='+' data-chem-equation-op='1'>+</mo>
                 <mi data-mjx-texclass='ORD' data-latex='C' mathvariant='normal' data-chem-element='2'>C</mi>
                 </mrow>
-                <mo data-latex='\mhchemlongrightarrow' data-mjx-texclass='REL' data-mjx-variant='-mhchem' stretchy='true' data-chem-equation-op='1'>&#xE429;</mo>
+                <mo data-latex='\mhchemlongrightarrow' data-mjx-texclass='REL' data-mjx-variant='-mhchem' stretchy='true' data-chem-equation-op='1'>⟶</mo>
                 <mrow data-changed='added' data-chem-equation='5'>
                 <mn data-latex='2'>2</mn>
                 <mo data-changed='added' data-chem-equation-op='0'>&#x2062;</mo>

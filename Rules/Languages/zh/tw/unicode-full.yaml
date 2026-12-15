@@ -459,7 +459,7 @@
     - T: "雙線"
     - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "普朗克常數"]                            	#  0x210e	(en: 'planck constant', google translation)
+ - "ℎ": [spell: "'h'"]                            	#  0x210e	(en: 'planck constant', google translation)
  - "ℏ": [t: "h bar"]                               # 0x210f
 
  - "ℐℒ℘ℬℰℱℳ":                                   	#  0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133
@@ -758,7 +758,6 @@
  - "−": [T: "減"]                                	#  0x2212	(en: 'minus')
  - "∓": [T: "減加號"]                              	#  0x2213	(en: 'minus or plus')
  - "∔": [T: "點加號"]                              	#  0x2214	(en: 'dot plus')
- - "∕": [T: "除以"]                              	#  0x2215	(en: 'divided by')
  - "∖": [T: "差集"]                               	#  0x2216	(en: 'set minus')
  - "∗": [T: "乘"]                               	#  0x2217	(en: 'times', google translation)
  - "∘": [T: "合成"]                               	#  0x2218	(en: 'composed with')
@@ -3790,16 +3789,4 @@
  - "\uE411": [t: "double partial bond "]                          # 0xe411 
  - "\uE412": [t: "triple partial bond "]                          # 0xe412 
 
-# MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
-# Hopefully these will be exported properly in future versions of MathJax
- - "\uE428": [spell: "'⟵'"]                      # 0xe428  defer to def of arrow
- - "\uE429": [spell: "'⟶'"]                      # 0xe429  defer to def of arrow 
- - "\uE42A": [spell: "'⟷'"]                      # 0xe42a  defer to def of arrow 
- - "\uE408": [spell: "'🣑'"]                       # 0xe408  defer to def of arrow 
- - "\uE409": [spell: "'🣒'"]                       # 0xe409  defer to def of arrow 
- - "\uE40A": [spell: "'🣓'"]                       # 0xe40a  defer to def of arrow 
- - "\uE42B": [spell: "'⇄'"]                       # 0xe42b  defer to def of arrow 
- - "\uE42C": [spell: "'←'"]                       # 0xe42c  defer to def of arrow 
- - "\uE42D": [spell: "'→'"]                       # 0xe42d  defer to def of arrow 
- - "\uE42E": [spell: "'⇄'"]                       # 0xe42e  defer to def of arrow 
  - "﹨": [T: "整數除以"]                             	#  0xfe68	(en: 'integer divide', google translation)
