@@ -924,6 +924,7 @@
               - NavNodeOffset: "IfThenElse(../@data-id-offset, ../@data-id-offset, '0')"
 
 # ********* MoveStart/End  ***************
+# ReadEndpoint reuses the move target without announcing a move or changing the cursor.
 - name: math-move-to-start-or-end
   tag: math
   match: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart' or $NavCommand = 'MoveEnd' or $NavCommand = 'MoveLineEnd'"
@@ -932,7 +933,7 @@
       variables: [MatchCounter: "$MatchCounter + 1"]
       replace:
       - test:
-          if: "$NavVerbosity = 'Verbose'"
+          if: "$NavVerbosity = 'Verbose' and not($ReadEndpoint)"
           then:
           - phrase: {xpath-key: "$NavCommand"}
           - pause: "medium"
@@ -967,7 +968,7 @@
   match: "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd') and ancestor-or-self::*[parent::m:mstack or parent::m:mlongdiv]"
   replace:
   - with:
-      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+      variables: [SayCommand: "string($NavVerbosity = 'Verbose' and not($ReadEndpoint))"]
       replace: [x: "."]
   - with:
       variables:
@@ -1040,7 +1041,7 @@
   - "                 ] )"
   replace:
   - test:
-      if: "$NavVerbosity = 'Verbose'"
+      if: "$NavVerbosity = 'Verbose' and not($ReadEndpoint)"
       then:
       - phrase: {xpath-key: "$NavCommand"}
       - pause: "medium"
@@ -1270,14 +1271,15 @@
 
 - name: move-cell-vertical
   tag: mtd
-  match: "$NavCommand='MoveCellUp' or $NavCommand='MoveCellDown'"
+  match: "$NavCommand='MoveCellUp' or $NavCommand='MoveCellDown' or $NavCommand='MoveColumnStart' or $NavCommand='MoveColumnEnd'"
   replace:
   - with:
       variables:
       - IsDown: "$NavCommand='MoveCellDown'"
       - Column: "count(preceding-sibling::*)+1" # store this because otherwise the value is used in the wrong context below
-      - SiblingRow: "IfThenElse($IsDown, (../following-sibling::*[1]), (../preceding-sibling::*[1]))"
-      - RowNum: "IfThenElse($IsDown, count(../preceding-sibling::*)+2, count(../preceding-sibling::*))"
+      - SiblingRow: "IfThenElse($NavCommand='MoveColumnStart', (../../*[1]),
+                     IfThenElse($NavCommand='MoveColumnEnd', (../../*[last()]),
+                     IfThenElse($IsDown, (../following-sibling::*[1]), (../preceding-sibling::*[1]))))"
       replace:
       - test:
           if: "$SiblingRow"
@@ -1288,7 +1290,7 @@
           - test:
               if: "$NavVerbosity != 'Terse'"
               then:
-              - phrase: {key: "Row", slots: [x: "$RowNum"]}
+              - phrase: {key: "Row", slots: [x: "count($SiblingRow/preceding-sibling::*)+1"]}
               - pause: short
               - phrase: {key: "Column", slots: [x: "$Column"]}
               - pause: medium
