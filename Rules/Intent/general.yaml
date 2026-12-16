@@ -356,20 +356,18 @@
       children: [x: "*[2]"]
 
 # A decimal followed by a parenthesized digit block denotes a repeating decimal ("0,58(003)") in some
-# languages; elsewhere "2.5(3)" usually means 2.5×3, so a language turns this on by adding "parentheses"
-# to RepeatingDecimalNotations in its definitions.yaml.
+# languages (ru); elsewhere "2.5(3)" usually means 2.5×3, so this is only done for those languages.
 # Only infer this for the active decimal separator and implicit multiplication;
 # explicit multiplication and author-supplied intents retain their meaning.
 - name: repeating-decimal-parentheses
   tag: mrow
-  match: "count(*)=3 and not(@intent) and
+  match: "starts-with($Language, 'ru') and count(*)=3 and not(@intent) and
           *[1][self::m:mn and not(@intent) and
                translate(., concat('0123456789', $DecimalSeparators, $BlockSeparators), '')=''] and
           string-length(*[1]) - string-length(translate(*[1], $DecimalSeparators, ''))=1 and
           *[2][.='\u2062'] and
           *[3][self::m:mrow and not(@intent) and count(*)=3 and *[1][.='('] and *[3][.=')'] and
-               *[2][self::m:mn and not(@intent) and string-length(.)>0 and translate(., '0123456789', '')='']] and
-          IsInDefinition('parentheses', 'RepeatingDecimalNotations')"
+               *[2][self::m:mn and not(@intent) and string-length(.)>0 and translate(., '0123456789', '')='']]"
   replace:
   - intent:
       name: "repeating-decimal"

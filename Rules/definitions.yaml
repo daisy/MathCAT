@@ -19,11 +19,6 @@
 #   none  — every factor singular after a numeral (hu with a number)
 - CompoundUnitPlural: ["last"]
 
-# How the repeating part of a decimal is written. An overbar is always recognized.
-# Languages where a parenthesized block is the repeating part ("0,58(003)") add "parentheses" (e.g. ru);
-# elsewhere "2.5(3)" usually means 2.5×3.
-- RepeatingDecimalNotations: { "overbar" }
-
 # Same four values as CompoundUnitPlural, plus "same" (default).
 # Used when there is no coefficient at all (bare m/s). "same" means reuse
 # CompoundUnitPlural as if the count were not one. Hungarian overrides to ["last"]
