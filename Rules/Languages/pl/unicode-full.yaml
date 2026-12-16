@@ -1397,7 +1397,7 @@
     - T: "w nawiasie"
     - spell: "translate('.', '⒜⒝⒞⒟⒠⒡⒢⒣⒤⒥⒦⒧⒨⒩⒪⒫⒬⒭⒮⒯⒰⒱⒲⒳⒴⒵', 'abcdefghijklmnopqrstuvwxyz')"
 
- - "Ⓐ-ⓩ":                                         # 0x24b6 - 0x24cf
+ - "Ⓐ-Ⓩ":                                         # 0x24b6 - 0x24cf
     - T: "w kółku"
     - spell: "translate('.', 'ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
@@ -2536,7 +2536,7 @@
  - "㎿": [T: "megawaty"]                           # 0x33bf
  - "㏀": [T: "kilo omy"]                           # 0x33c0
  - "㏁": [T: "megaomy"]                            # 0x33c1
- - "㏂": [T: "A M"]                          # 0x33c2
+ - "㏂": [T: "przed południem"]                          # 0x33c2
  - "㏃": [T: "bekerele"]                          # 0x33c3
  - "㏄": [T: "centymetry sześcienne"]                   # 0x33c4
  - "㏅": [T: "kandele"]                            # 0x33c5
@@ -2558,7 +2558,7 @@
  - "㏕": [T: "mile"]                                # 0x33d5
  - "㏖": [T: "mole"]                                # 0x33d6
  - "㏗": [T: "p h"]                                 # 0x33d7
- - "㏘": [T: "pikometry"]                           # 0x33d8
+ - "㏘": [T: "po południu"]                           # 0x33d8
  - "㏙": [T: "części na milion"]                    # 0x33d9
  - "㏚": [T: "petarentgeny"]                        # 0x33da
  - "㏛": [T: "steradiany"]                          # 0x33db

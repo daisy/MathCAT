@@ -225,13 +225,40 @@
   - pause: short
   - x: "*[2]"
 
+# Navigation may speak just the repetend. Do not spell the prefix or unrelated numbers.
+- name: repeating-decimal-digits
+  tag: mn
+  # Character navigation uses presentation MathML, not the intent tree. Only match
+  # the named last argument, never the number before the overbar or the prefix.
+  match: "(parent::m:repeating-decimal and not(following-sibling::*) and count(../*) <= 2) or
+          ($NavMode='Character' and @arg and
+           (starts-with(translate(normalize-space(../@intent), ' ', ''), 'repeating-decimal(') or
+            starts-with(normalize-space(../@intent), 'repeating-decimal:')) and
+           substring(translate(normalize-space(../@intent), ' ', ''),
+             string-length(translate(normalize-space(../@intent), ' ', '')) - string-length(@arg) - 1) = concat('$', @arg, ')'))"
+  replace: [bookmark: "@id", spell: "text()"]
+
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2)"
   replace:
-  - x: "*[1]"
-  - T: "z okresem"      # phrase('with repeating digits')
-  - spell: "*[2]"
+  - test:
+    - if: "contains(@data-intent-property, ':silent:')"
+      then_test:
+        if: "count(*)=2"
+        then: [x: "*[1]"]
+    - else_if: "count(*)=2"
+      then: [x: "*[1]", T: "z okresem"]
+    # An explicitly annotated overbar can leave the decimal prefix in the surrounding row.
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "z okresem"]
+      else: [t: "ułamek dziesiętny okresowy, okres"]
+  - test:
+      if: "*[last()][self::m:mn]"
+      then: [x: "*[last()]"]
+      else: [spell: "*[last()]"]
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
@@ -401,6 +428,23 @@
   - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - bookmark: "*[1]/@id"
   - x: "*[1]"
+
+# Name the operator without changing the application or the lower index.
+- name: injective-projective-limit-name
+  tag: [mi, mo]
+  match:
+  - "(.='injlim' or .='inj lim' or .='inj\u2006lim' or
+      .='projlim' or .='proj lim' or .='proj\u2006lim') and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "(following-sibling::*[1][self::m:mo and .='\u2061'] or"
+  - " (not(preceding-sibling::*) and parent::*[self::m:munder or self::m:indexed-by]"
+  - "  and ../following-sibling::*[1][self::m:mo and .='\u2061']))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "starts-with(., 'inj')"
+      then: [T: "granica induktywna"]
+      else: [T: "granica projektywna"]
 
 - name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
   tag: mi
@@ -1159,7 +1203,14 @@
   # FIX: this might be better/more efficient if in unicode.yaml
   - bookmark: "@id"
   - test:
-    - if: ".='→' or .='⟶'"
+    - if: "(.='→' or .='⟶') and
+           (ancestor-or-self::*[contains(@data-intent-property, ':literal:')] or
+            descendant::*[contains(@data-intent-property, ':literal:')])"
+      then_test:
+        if: "*"
+        then: [x: "*"]
+        else: [x: "text()"]
+    - else_if: ".='→' or .='⟶'"
       then_test:
         if: "$Verbosity='Terse'"
         then: [T: "tworzy"]      # phrase(hydrogen and oxygen 'forms' water )
@@ -1190,3 +1241,18 @@
   match: "."
   replace:
   - x: "*"
+
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", t: "puste miejsce"]
+
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [t: ""]
+
