@@ -169,7 +169,7 @@
  - "͆": [t: "پل بالا"]                        # 0x346	(en: 'bridge above')
 
  - "ΪΫϏ":                                          # 0x3aa, 0x3ab, 0x3cf
-    - test: 
+    - test:
         if: "$CapitalLetters_Beep"
         then:
         - audio:
@@ -178,14 +178,14 @@
     - pitch:
         value: "$CapitalLetters_Pitch"
         replace: [spell: "translate('.', 'ΪΫϏ', 'ιυϗ')"]
-    - test: 
+    - test:
         if: "$CapitalLetters_UseWord"
         then_test:
           if: "$SpeechOverrides_CapitalLetters = ''"
           then_test:
             if: "$Impairment = 'Blindness'"
             then: [t: "بزرگ"]   # (en: 'cap')
-          else: [x: "$SpeechOverrides_CapitalLetters"] 
+          else: [x: "$SpeechOverrides_CapitalLetters"]
     - t: "با دیالیتیکا"   # (en: 'with dialytika')
  - "ϊ": [t: "یوتا با دیالیتیکا"]                 # 0x3ca	(en: 'iota with dialytika')
  - "ϋ": [t: "اوپسیلون با دیالیتیکا"]              # 0x3cb	(en: 'upsilon with dialytika')
@@ -201,7 +201,7 @@
  - "Ϙ": [t: "کوپای کهن بزرگ"]                   # 0x3d8	(en: 'cap archaic koppa')
  - "ϙ": [t: "کوپای کهن"]                       # 0x3d9	(en: 'archaic koppa')
  - "А-Я":                                          # 0x410 - 0x42f
-    - test: 
+    - test:
         if: "$CapitalLetters_Beep"
         then:
         - audio:
@@ -210,14 +210,14 @@
     - pitch:
         value: "$CapitalLetters_Pitch"
         replace: [spell: "translate('.', 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', 'абвгдежзийклмнопрстуфхцчшщъыьэюя')"]
-    - test: 
+    - test:
         if: "$CapitalLetters_UseWord"
         then_test:
           if: "$SpeechOverrides_CapitalLetters = ''"
           then_test:
             if: "$Impairment = 'Blindness'"
             then: [t: "بزرگ"]   # (en: 'cap')
-          else: [x: "$SpeechOverrides_CapitalLetters"] 
+          else: [x: "$SpeechOverrides_CapitalLetters"]
  - "а": [t: "آ"]                                   # 0x430	(en: 'a')
  - "б": [t: "به"]                                  # 0x431	(en: 'be')
  - "в": [t: "وه"]                                  # 0x432	(en: 've')
@@ -266,7 +266,7 @@
  - " - ": [t: " "]                                 # 0x2000 - 0x2007
 
  - "•":                                            # 0x2022
-    - test: 
+    - test:
         if: "@data-chem-formula-op"
         then: [t: "نقطه"]   # (en: 'dot')
         else: [t: "گلوله"]   # (en: 'bullet')
@@ -418,7 +418,7 @@
 
  - "ℍℙℾℿ":                                          # 0x210d, 0x2119, 0x213e, 0x213f
     - t: "دوخطی"   # (en: 'double struck')
-    - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
+    - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')"
 
  - "ℎ": [t: "ثابت پلانک"]                     # 0x210e	(en: 'planck constant')
  - "ℏ": [t: "اچ بار"]                               # 0x210f	(en: 'h bar')
@@ -438,7 +438,7 @@
  - "ℯ": [t: "ای اسکریپت"]                            # 0x212f	(en: 'script e')
 
    # coalesced some chars that use cap letters
- - "Ⅎ℺⅁⅂⅃⅄":        # 0x2132, 0x213a, 0x2141, 0x2142, 0x2143, 0x2144 
+ - "Ⅎ℺⅁⅂⅃⅄":        # 0x2132, 0x213a, 0x2141, 0x2142, 0x2143, 0x2144
     - test:
       - if: "'.' = '℺'"
         then: [t: "چرخیده"]   # (en: 'rotated')
@@ -631,7 +631,7 @@
  - "⇿": [t: "پیکان سرباز چپ راست"]        # 0x21ff	(en: 'left right open headed arrow')
  - "∀": [t: "برای هر"]                             # 0x2200	(en: 'for all')
  - "∁":                                          # 0x2201
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "متمم"   # (en: 'complement of')
@@ -667,12 +667,12 @@
           else: [t: "ضرب در"]   # (en: 'times')
 
  - "∛":                                          # 0x221b
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "ریشه سوم"   # (en: 'cube root of')
  - "∜":                                          # 0x221c
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "ریشه چهارم"   # (en: 'fourth root of')
@@ -702,12 +702,12 @@
  - "∸": [t: "نقطه منها"]                           # 0x2238	(en: 'dot minus')
  - "∹": [t: "مازاد دارد نسبت به"]              # 0x2239	(en: 'has excess compared to')
  - "∺":                                          # 0x223a
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "از نظر هندسی متناسب با"   # (en: 'geometrically proportional to')
  - "∻":                                          # 0x223b
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "متجانس با"   # (en: 'homothetic to')
@@ -718,75 +718,75 @@
  - "≁": [t: "نفی تیلدا"]                           # 0x2241	(en: 'not tilde')
  - "≂": [t: "منها تیلدا"]                         # 0x2242	(en: 'minus tilde')
  - "≃":                                          # 0x2243
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "مجانباً مساوی"   # (en: 'asymptotically equal to')
  - "≄":                                          # 0x2244
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه مجانباً مساوی"   # (en: 'not asymptotically equal to')
  - "≅":                                          # 0x2245
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "همنهشت با"   # (en: 'congruent to')
  - "≆":                                          # 0x2246
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "تقریباً اما نه دقیقاً مساوی"   # (en: 'approximately but not actually equal to')
  - "≇":                                          # 0x2247
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ناهمنهشت با"   # (en: 'not congruent to')
  - "≈":                                          # 0x2248
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "تقریباً مساوی"   # (en: 'approximately equal to')
  - "≉":                                          # 0x2249
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه تقریباً مساوی"   # (en: 'not approximately equal to')
  - "≊":                                          # 0x224a
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "تقریباً مساوی یا مساوی"   # (en: 'approximately equal or equal to')
  - "≋": [t: "تیلدای سه‌تایی"]                        # 0x224b	(en: 'triple tilde')
  - "≌": [t: "همه مساوی‌اند با"]                    # 0x224c	(en: 'are all equal to')
  - "≍":                                          # 0x224d
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "معادل"   # (en: 'equivalent to')
  - "≎":                                          # 0x224e
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "از نظر هندسی معادل"   # (en: 'geometrically equivalent to')
  - "≏":                                          # 0x224f
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "تفاوت بین"   # (en: 'difference between')
  - "≐": [t: "به حد میل می‌کند"]                # 0x2250	(en: 'approaches the limit')
  - "≑":                                          # 0x2251
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "از نظر هندسی مساوی"   # (en: 'geometrically equal to')
  - "≒":                                          # 0x2252
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "تقریباً مساوی یا تصویر"   # (en: 'approximately equal to or the image of')
  - "≓":                                          # 0x2253
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is the')
      - t: "تصویر یا تقریباً مساوی"   # (en: 'image of or approximately equal to')
@@ -794,14 +794,14 @@
  - "≕": [t: "مساوی دونقطه"]                        # 0x2255	(en: 'equals colon')
  - "≖": [t: "حلقه در مساوی"]                    # 0x2256	(en: 'ring in equal to')
  - "≗":                                          # 0x2257
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "تقریباً مساوی"   # (en: 'approximately equal to')
  - "≘": [t: "متناظر با"]                      # 0x2258	(en: 'corresponds to')
  - "≙": [t: "تخمین می‌زند"]                           # 0x2259	(en: 'estimates')
  - "≚":                                          # 0x225a
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "هم‌زاویه با"   # (en: 'equiangular to')
@@ -809,110 +809,110 @@
  - "≜": [t: "دلتا مساوی"]                        # 0x225c	(en: 'delta equals')
  - "≝": [t: "طبق تعریف برابر است با"]                    # 0x225d	(en: 'is defined to be')
  - "≞":                                          # 0x225e
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "اندازه‌گیری‌شده با"   # (en: 'measured by')
  - "≟": [t: "رابطه نامعلومی دارد با"]    # 0x225f	(en: 'has an unknown relationship with')
  - "≢":                                          # 0x2262
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ناهمانند با"   # (en: 'not identical to')
  - "≣":                                          # 0x2263
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "اکیداً معادل"   # (en: 'strictly equivalent to')
  - "≦": [t: "کوچک‌تر روی مساوی"]             # 0x2266	(en: 'less than over equal to')
  - "≧": [t: "بزرگ‌تر روی مساوی"]          # 0x2267	(en: 'greater than over equal to')
  - "≨":                                          # 0x2268
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "کوچک‌تر اما نه مساوی"   # (en: 'less than but not equal to')
  - "≩":                                          # 0x2269
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بزرگ‌تر اما نه مساوی"   # (en: 'greater than but not equal to')
  - "≪":                                          # 0x226a
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "خیلی کوچک‌تر از"   # (en: 'much less than')
  - "≫":                                          # 0x226b
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "خیلی بزرگ‌تر از"   # (en: 'much greater than')
  - "≬":                                          # 0x226c
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بین"   # (en: 'between')
  - "≭":                                          # 0x226d
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نامعادل با"   # (en: 'not equivalent to')
  - "≮":                                          # 0x226e
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه کوچک‌تر از"   # (en: 'not less than')
  - "≯":                                          # 0x226f
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه بزرگ‌تر از"   # (en: 'not greater than')
  - "≰":                                          # 0x2270
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه کوچک‌تر و نه مساوی"   # (en: 'neither less than nor equal to')
  - "≱":                                          # 0x2271
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه بزرگ‌تر و نه مساوی"   # (en: 'neither greater than nor equal to')
  - "≲":                                          # 0x2272
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "کوچک‌تر یا معادل"   # (en: 'less than or equivalent to')
  - "≳":                                          # 0x2273
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بزرگ‌تر یا معادل"   # (en: 'greater than or equivalent to')
  - "≴":                                          # 0x2274
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه کوچک‌تر و نه معادل"   # (en: 'neither less than nor equivalent to')
  - "≵":                                          # 0x2275
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه بزرگ‌تر و نه معادل"   # (en: 'neither greater than nor equivalent to')
  - "≶":                                          # 0x2276
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "کوچک‌تر یا بزرگ‌تر"   # (en: 'less than or greater than')
  - "≷":                                          # 0x2277
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بزرگ‌تر یا کوچک‌تر"   # (en: 'greater than or less than')
  - "≸":                                          # 0x2278
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه کوچک‌تر و نه بزرگ‌تر"   # (en: 'neither less than nor greater than')
  - "≹":                                          # 0x2279
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه بزرگ‌تر و نه کوچک‌تر"   # (en: 'neither greater than nor less than')
@@ -925,12 +925,12 @@
  - "⊀": [t: "مقدم نیست"]                    # 0x2280	(en: 'does not precede')
  - "⊁": [t: "مؤخر نیست"]                    # 0x2281	(en: 'does not succeed')
  - "⊈":                                          # 0x2288
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه زیرمجموعه و نه مساوی"   # (en: 'neither a subset of nor equal to')
  - "⊉":                                          # 0x2289
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه ابرمجموعه و نه مساوی"   # (en: 'neither a superset of nor equal to')
@@ -964,7 +964,7 @@
  - "⊦": [t: "تبدیل می‌شود به"]                          # 0x22a6	(en: 'reduces to')
  - "⊧": [t: "مدل می‌کند"]                              # 0x22a7	(en: 'models')
  - "⊨":                                          # 0x22a8
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "درست"   # (en: 'true')
@@ -973,7 +973,7 @@
  - "⊫": [t: "دو خط عمودی و دوراهی راست دوتایی"] # 0x22ab	(en: 'double vertical bar double right turnstile')
  - "⊬": [t: "اثبات نمی‌کند"]                      # 0x22ac	(en: 'does not prove')
  - "⊭":                                          # 0x22ad
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نادرست"   # (en: 'not true')
@@ -982,24 +982,24 @@
  - "⊰": [t: "مقدم زیر رابطه"]             # 0x22b0	(en: 'precedes under relation')
  - "⊱": [t: "مؤخر زیر رابطه"]             # 0x22b1	(en: 'succeeds under relation')
  - "⊲":                                          # 0x22b2
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "زیرگروه نرمال"   # (en: 'a normal subgroup of')
  - "⊳": [t: "شامل به عنوان زیرگروه نرمال"]       # 0x22b3	(en: 'contains as a normal subgroup')
  - "⊴":                                          # 0x22b4
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "زیرگروه نرمال یا مساوی"   # (en: 'a normal subgroup of or equal to')
  - "⊵": [t: "شامل به عنوان زیرگروه نرمال یا مساوی"] # 0x22b5	(en: 'contains as a normal subgroup or equal to')
  - "⊶":                                          # 0x22b6
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "اصل"   # (en: 'the original of')
  - "⊷":                                          # 0x22b7
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "تصویر"   # (en: 'an image of')
@@ -1028,22 +1028,22 @@
  - "⋇": [t: "تقسیم ضرب"]                      # 0x22c7	(en: 'division times')
  - "⋈": [t: "پاپیون"]                              # 0x22c8	(en: 'bowtie')
  - "⋉":                                          # 0x22c9
-    - test: 
+    - test:
         if: "$Verbosity!='Terse'"
         then: [t: ""]   # (en: 'is')
     - t: "ضرب نیم‌مستقیم عامل نرمال چپ"   # (en: 'the left normal factor semidirect product of')
  - "⋊":                                          # 0x22ca
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ضرب نیم‌مستقیم عامل نرمال راست"   # (en: 'the right normal factor semidirect product of')
  - "⋋":                                          # 0x22cb
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ضرب نیم‌مستقیم چپ"   # (en: 'the left semidirect product of')
  - "⋌":                                          # 0x22cc
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ضرب نیم‌مستقیم راست"   # (en: 'the right semidirect product of')
@@ -1051,74 +1051,74 @@
  - "⋎": [t: "یای منطقی خمیده"]                    # 0x22ce	(en: 'curly logical or')
  - "⋏": [t: "و منطقی خمیده"]                   # 0x22cf	(en: 'curly logical and')
  - "⋐":                                          # 0x22d0
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "زیرمجموعه دوگانه"   # (en: 'a double subset of')
  - "⋑":                                          # 0x22d1
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ابرمجموعه دوگانه"   # (en: 'a double superset of')
  - "⋒":                                          # 0x22d2
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "اشتراک دوگانه"   # (en: 'double intersection of')
  - "⋓":                                          # 0x22d3
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "اجتماع دوگانه"   # (en: 'double union of')
  - "⋔":                                          # 0x22d4
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "اشتراک سره"   # (en: 'proper intersection of')
  - "⋕":                                          # 0x22d5
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "مساوی و موازی با"   # (en: 'equal to and parallel to')
  - "⋖": [t: "کوچک‌تر با نقطه"]                  # 0x22d6	(en: 'less than with dot')
  - "⋗": [t: "بزرگ‌تر با نقطه"]               # 0x22d7	(en: 'greater than with dot')
  - "⋘":                                          # 0x22d8
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "خیلی خیلی کوچک‌تر از"   # (en: 'very much less than')
  - "⋙":                                          # 0x22d9
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "خیلی خیلی بزرگ‌تر از"   # (en: 'very much greater than')
  - "⋚":                                          # 0x22da
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "کوچک‌تر، مساوی یا بزرگ‌تر"   # (en: 'less than equal to or greater than')
  - "⋛":                                          # 0x22db
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بزرگ‌تر، مساوی یا کوچک‌تر"   # (en: 'greater than equal to or less than')
  - "⋜":                                          # 0x22dc
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "مساوی یا کوچک‌تر"   # (en: 'equal to or less than')
  - "⋝":                                          # 0x22dd
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "مساوی یا بزرگ‌تر"   # (en: 'equal to or greater than')
  - "⋞":                                          # 0x22de
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "مساوی یا مقدم"   # (en: 'equal to or precedes')
  - "⋟":                                          # 0x22df
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "مساوی یا مؤخر"   # (en: 'equal to or succeeds')
@@ -1129,25 +1129,25 @@
  - "⋤": [t: "تصویر مربعی یا نامساوی"]     # 0x22e4	(en: 'square image of or not equal to')
  - "⋥": [t: "اصل مربعی یا نامساوی"]  # 0x22e5	(en: 'square original of or not equal to')
  - "⋦":                                          # 0x22e6
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "کوچک‌تر اما نه معادل"   # (en: 'less than but not equivalent to')
  - "⋧":                                          # 0x22e7
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بزرگ‌تر اما نه معادل"   # (en: 'greater than but not equivalent to')
  - "⋨": [t: "مقدم است اما معادل نیست"]   # 0x22e8	(en: 'precedes but is not equivalent to')
  - "⋩": [t: "مؤخر است اما معادل نیست"]   # 0x22e9	(en: 'succeeds but is not equivalent to')
  - "⋪":                                          # 0x22ea
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "زیرگروه نرمال نیست"   # (en: 'not a normal subgroup of')
  - "⋫": [t: "شامل به عنوان زیرگروه نرمال نیست"] # 0x22eb	(en: 'does not contain as a normal subgroup')
  - "⋬":                                          # 0x22ec
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نه زیرگروه نرمال و نه مساوی"   # (en: 'not a normal subgroup of nor is equal to')
@@ -1560,12 +1560,12 @@
               then: [t: ""]   # (en: 'is')
           - t: "عمود بر"   # (en: 'perpendicular to')
  - "⟃":                                          # 0x27c3
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "زیرمجموعه باز"   # (en: 'an open subset of')
  - "⟄":                                          # 0x27c4
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ابرمجموعه باز"   # (en: 'an open superset of')
@@ -1932,7 +1932,7 @@
  - "⨭": [t: "علامت به اضافه داخل نیم‌دایره چپ"]       # 0x2a2d	(en: 'plus sign in left half circle')
  - "⨮": [t: "علامت به اضافه داخل نیم‌دایره راست"]      # 0x2a2e	(en: 'plus sign in right half circle')
  - "⨯":                                             # 0x2a2f
-      - test: 
+      - test:
          if: "$Verbosity='Terse'"
          then: [t: "ضربدر"]   # (en: 'cross')
          else: [t: "ضرب خارجی"]   # (en: 'cross product')
@@ -2971,7 +2971,7 @@
  - "-":    # 0xf01a - 0xf033
     - t: "فراکتور"   # (en: 'fraktur')
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
-    
+
  - "𝕬-𝖅":    # 0x1D56C - 0x1D585
     - t: "فراکتور"   # (en: 'fraktur')
     - test:
@@ -3024,7 +3024,7 @@
 
  - "": [t: "نابلای دوخطی"]                 # 0xf0ca	(en: 'double struck nahblah')
  - "": [t: "ثابت اویلر دوخطی"]        # 0xf0cb	(en: 'double struck euler constant')
- 
+
  # script chars in math alphabetic block and also MathType private use area
  - "𝒜-𝒵":    # 0x1d49c - 0x1d4b5
     - t: "اسکریپت"   # (en: 'script')
@@ -3070,10 +3070,10 @@
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "-":                                          # 0xf180 - 0xf199
-    - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')" 
+    - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "":                                          # 0xf19a
-    - test: 
+    - test:
         if: "$CapitalLetters_Beep"
         then:
         - audio:
@@ -3082,16 +3082,16 @@
     - pitch:
         value: "$CapitalLetters_Pitch"
         replace: [t: "حرف پیوسته ای ای"]   # (en: 'ligature ae')
-    - test: 
+    - test:
         if: "$CapitalLetters_UseWord"
         then_test:
           if: "$SpeechOverrides_CapitalLetters = ''"
           then_test:
             if: "$Impairment = 'Blindness'"
             then: [t: "بزرگ"]   # (en: 'cap')
-          else: [x: "$SpeechOverrides_CapitalLetters"] 
+          else: [x: "$SpeechOverrides_CapitalLetters"]
  - "":                                          # 0xf19b
-    - test: 
+    - test:
         if: "$CapitalLetters_Beep"
         then:
         - audio:
@@ -3100,16 +3100,16 @@
     - pitch:
         value: "$CapitalLetters_Pitch"
         replace: [t: "اس تیز"]   # (en: 'sharp s')
-    - test: 
+    - test:
         if: "$CapitalLetters_UseWord"
         then_test:
           if: "$SpeechOverrides_CapitalLetters = ''"
           then_test:
             if: "$Impairment = 'Blindness'"
             then: [t: "بزرگ"]   # (en: 'cap')
-          else: [x: "$SpeechOverrides_CapitalLetters"] 
+          else: [x: "$SpeechOverrides_CapitalLetters"]
  - "":                                          # 0xf19c
-    - test: 
+    - test:
         if: "$CapitalLetters_Beep"
         then:
         - audio:
@@ -3118,14 +3118,14 @@
     - pitch:
         value: "$CapitalLetters_Pitch"
         replace: [t: "اُ با خط"]   # (en: 'o with stroke')
-    - test: 
+    - test:
         if: "$CapitalLetters_UseWord"
         then_test:
           if: "$SpeechOverrides_CapitalLetters = ''"
           then_test:
             if: "$Impairment = 'Blindness'"
             then: [t: "بزرگ"]   # (en: 'cap')
-          else: [x: "$SpeechOverrides_CapitalLetters"] 
+          else: [x: "$SpeechOverrides_CapitalLetters"]
 
  # MathType only has a few of the cap Greek letters in PUA
  - "":                                          # 0xf201 - 0xf209
@@ -3214,7 +3214,7 @@
 
  - "-":    # 0xf31a - 0xf333
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
- 
+
  - "𝗔-𝗭":    # 0x1d5d4 - 0x1d5ed
     - test:
         if: "not($IgnoreBold)"
@@ -3497,7 +3497,7 @@
         then: [t: "پررنگ"]   # (en: 'bold')
     - spell: "translate('.', '', '0123456789')"
 
- - "𝟎-𝟗":    # 0x1d7ce - 0x1d7d7  
+ - "𝟎-𝟗":    # 0x1d7ce - 0x1d7d7
     - test:
         if: "not($IgnoreBold)"
         then: [t: "پررنگ"]   # (en: 'bold')
@@ -3509,7 +3509,7 @@
         then: [t: "پررنگ"]   # (en: 'bold')
     - spell: "translate('.', '', '0123456789')"
 
- - "𝟬-𝟵":    # 0x1D7EC - 0x1D7F5  
+ - "𝟬-𝟵":    # 0x1D7EC - 0x1D7F5
     - test:
         if: "not($IgnoreBold)"
         then: [t: "پررنگ"]   # (en: 'bold')
@@ -3518,11 +3518,11 @@
  - "-":    # 0xf556 - 0xf55f  (old MathType)
     - spell: "translate('.', '', '0123456789')"
 
- - "𝟢-𝟫":    # 0x1d7e2 - 0x1d7eb  
+ - "𝟢-𝟫":    # 0x1d7e2 - 0x1d7eb
     - spell: "translate('.', '𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫', '0123456789')"
 
 
- - "𝟶-𝟿":    # 0x1d7f6 - 0x1d7ff  
+ - "𝟶-𝟿":    # 0x1d7f6 - 0x1d7ff
     - spell: "translate('.', '𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿', '0123456789')"
 
 
@@ -3629,12 +3629,12 @@
 # MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
 # Hopefully these will be exported properly in future versions of MathJax
  - "\uE428": [spell: "'⟵'"]                      # 0xe428  defer to def of arrow
- - "\uE429": [spell: "'⟶'"]                      # 0xe429  defer to def of arrow 
- - "\uE42A": [spell: "'⟷'"]                      # 0xe42a  defer to def of arrow 
- - "\uE408": [spell: "'🣑'"]                       # 0xe408  defer to def of arrow 
- - "\uE409": [spell: "'🣒'"]                       # 0xe409  defer to def of arrow 
- - "\uE40A": [spell: "'🣓'"]                       # 0xe40a  defer to def of arrow 
- - "\uE42B": [spell: "'⇄'"]                       # 0xe42b  defer to def of arrow 
- - "\uE42C": [spell: "'←'"]                       # 0xe42c  defer to def of arrow 
- - "\uE42D": [spell: "'→'"]                       # 0xe42d  defer to def of arrow 
- - "\uE42E": [spell: "'⇄'"]                       # 0xe42e  defer to def of arrow 
+ - "\uE429": [spell: "'⟶'"]                      # 0xe429  defer to def of arrow
+ - "\uE42A": [spell: "'⟷'"]                      # 0xe42a  defer to def of arrow
+ - "\uE408": [spell: "'🣑'"]                       # 0xe408  defer to def of arrow
+ - "\uE409": [spell: "'🣒'"]                       # 0xe409  defer to def of arrow
+ - "\uE40A": [spell: "'🣓'"]                       # 0xe40a  defer to def of arrow
+ - "\uE42B": [spell: "'⇄'"]                       # 0xe42b  defer to def of arrow
+ - "\uE42C": [spell: "'←'"]                       # 0xe42c  defer to def of arrow
+ - "\uE42D": [spell: "'→'"]                       # 0xe42d  defer to def of arrow
+ - "\uE42E": [spell: "'⇄'"]                       # 0xe42e  defer to def of arrow

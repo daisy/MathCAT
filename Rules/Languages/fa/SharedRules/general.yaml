@@ -546,7 +546,7 @@
   match: "self::m:unit or (parent::m:power and contains(' m km hm dam dm cm mm µm μm nm pm ', concat(' ', ., ' ')))"
   variables:
   - Prefix: "''"
-  - Word: "''"  
+  - Word: "''"
   replace:
   - bookmark: "@id"
   - test:
@@ -565,7 +565,7 @@
       - set_variables: [Word: "DefinitionValue(., 'Speech', 'CurrencySymbols')"]
 
     # do the first two chars match "da" and the remainder match an SIUnit
-    - else_if: "string-length(.) >= 3 and 
+    - else_if: "string-length(.) >= 3 and
                 substring(., 1, 2) = 'da' and
                 DefinitionValue(substring(., 3), 'Speech', 'SIUnits') != ''"
       then:
@@ -574,7 +574,7 @@
         - Word: "DefinitionValue(substring(., 3), 'Speech', 'SIUnits')"
 
     # does the first char match a prefix and the remainder match an SIUnit
-    - else_if: "string-length(.) >= 2 and 
+    - else_if: "string-length(.) >= 2 and
                 DefinitionValue(substring(., 1, 1), 'Speech', 'SIPrefixes') != ''  and
                 DefinitionValue(substring(., 2), 'Speech', 'SIUnits') != ''"
       then:
@@ -904,7 +904,7 @@
       if: "self::m:determinant" # just need to check the first bracket since we know it must be (, [, or |
       then: [t: "دترمینان"]      # phrase(the 2 by 2 'determinant'))	(en: 'determinant')
       else: [t: "ماتریس"]      # phrase(the 2 by 2 'matrix')	(en: 'matrix')
-      
+
   - t: "۱ در ۱"      # phrase(the '1 by 1' matrix)	(en: '1 by 1')
   - t: "با درایه"      # phrase(the 2 by 2 matrix 'with entry' x)	(en: 'with entry')
   - x: "*[1]/*"
@@ -1170,7 +1170,7 @@
   match: . # should only be msubsup or mmultiscripts at this point
   replace:
   - test:
-      if: "$Prescripts" # we have at least one pre sub/super 
+      if: "$Prescripts" # we have at least one pre sub/super
       then:
       # nuclide: speak the superscript first
       - test:

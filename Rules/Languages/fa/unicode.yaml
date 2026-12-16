@@ -71,7 +71,7 @@
             then: [t: "علامت تعجب"]                      # 0x21	(en: 'bang')
             else: [t: "علامت تعجب"]          # 0x21	(en: 'exclamation point')
         else: [t: "فاکتوریل"]                     # 0x21	(en: 'factorial')
-          
+
  - "\"": [t: "گیومه"]                     # 0x22	(en: 'quotation mark')
  - "#": [t: "شماره"]                              # 0x23	(en: 'number')
  - "$": [t: "دلار"]                              # 0x24 — plural via currency/unit rules	(en: 'dollar')
@@ -136,18 +136,18 @@
  - ":": [t: "دونقطه"]                               # 0x3a	(en: 'colon')
  - ";": [t: "نقطه‌ویرگول"]                           # 0x3b	(en: 'semicolon')
  - "<":                                          # 0x3c
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "کوچک‌تر از"   # (en: 'less than')
  - "=":                                           # 0x3d
-    - test: 
+    - test:
         if: "$Verbosity!='Terse'"
         then: [t: "مساوی"]   # (en: 'is equal to')
         else: [t: "مساوی"]   # (en: 'equals')
 
  - ">":                                          # 0x3e
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بزرگ‌تر از"   # (en: 'greater than')
@@ -188,7 +188,7 @@
               then_test:
                 - if: "$DefaultToGiven"
                   then: [t: "به شرط"]   # (en: 'given')
-                - else_if: "preceding-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))] and 
+                - else_if: "preceding-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))] and
                             following-sibling::*[1][self::m:mn and not(contains(., $DecimalSeparators))]"
                   then: [t: "عاد می‌کند"]   # (en: 'divides')
                   else: [t: "خط عمودی"]   # (en: 'vertical line')
@@ -212,7 +212,7 @@
         # could be mtext in mtd or mtext in an mrow that is a concatenation of mtd's. Is there a better solution?
         if: "@data-empty-in-2D and not(ancestor::*[self::m:piecewise or self::m:system-of-equations or self::m:lines])"
         then: [t: "خالی"]                         # want to say something for fraction (etc) with empty child	(en: 'empty')
-        else: [t: ""]                            
+        else: [t: ""]
 
  - "¬": [t: "نقیض"]                                 # 0xac	(en: 'not')
  - "°": [t: "درجه"]                           # 0xb0	(en: 'degrees')
@@ -253,8 +253,8 @@
  - "̇": [t: "نشانه نقطه بالا"]             # 0x307	(en: 'dot above embellishment')
 
    # Note: ClearSpeak has pref TriangleSymbol for "Δ", but that is wrong
- - "Α-Ω": 
-    - test: 
+ - "Α-Ω":
+    - test:
         if: "$CapitalLetters_Beep"
         then:
         - audio:
@@ -264,14 +264,14 @@
         value: "$CapitalLetters_Pitch"
         # note: processing of ranges converts '.' into the character, so it needs to be in quotes below
         replace: [spell: "translate('.', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΢ΣΤΥΦΧΨΩ', 'αβγδεζηθικλμνξοπρςστυφχψω')"]
-    - test: 
+    - test:
         if: "$CapitalLetters_UseWord"
         then_test:
           if: "$SpeechOverrides_CapitalLetters = ''"
           then_test:
             if: "$Impairment = 'Blindness'"
             then: [t: "بزرگ"]   # (en: 'cap')
-          else: [x: "$SpeechOverrides_CapitalLetters"] 
+          else: [x: "$SpeechOverrides_CapitalLetters"]
 
  - "α": [t: "آلفا"]                               # 0x3b1	(en: 'alpha')
  - "β": [t: "بتا"]                                # 0x3b2	(en: 'beta')
@@ -381,17 +381,17 @@
               then: [t: ""]   # (en: 'is')
          - t: "موازی با"   # (en: 'parallel to')
  - "∦":                                           # 0x2226
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "موازی نیست با"   # (en: 'not parallel to')
  - "≤":                                          # 0x2264
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "کوچک‌تر یا مساوی"   # (en: 'less than or equal to')
  - "≥":                                          # 0x2265
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بزرگ‌تر یا مساوی"   # (en: 'greater than or equal to')
@@ -410,12 +410,12 @@
             then: [t: "و به همین ترتیب"]   # (en: 'and so on')
             else: [t: "و به همین ترتیب تا"]   # (en: 'and so on up to')
  - "∂":                                          # 0x2202
-     - test: 
+     - test:
          if: "$Verbosity='Terse'"
          then: [t: "جزئی"]   # (en: 'partial')
          else: [t: "مشتق جزئی"]   # (en: 'partial derivative')
  - "∆":                                          # 0x2206
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [ot: ""]   # (en: 'the')
      - t: "لاپلاسین"   # (en: 'laplacian of')
@@ -424,7 +424,7 @@
      - test:
         if: "$SpeechStyle != 'ClearSpeak'"
         then:
-        - test: 
+        - test:
             if: "$Verbosity!='Terse'"
             then: [t: ""]   # (en: 'is')
         - t: "عضو نیست"   # (en: 'not an element of')
@@ -451,7 +451,7 @@
      - test:
         if: "$SpeechStyle != 'ClearSpeak'"
         then:
-        - test: 
+        - test:
             if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"    # "the set x is an element of ..." sounds bad"
             then: [t: ""]   # (en: 'is')
         - t: "عضو"   # (en: 'an element of')
@@ -484,57 +484,57 @@
              then: [ot: ""]   # (en: 'the')
          - t: "جذر"   # (en: 'square root of')
  - "∝":                                          # 0x221d
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "متناسب با"   # (en: 'proportional to')
  - "∶":                                          # 0x2236
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "به"   # (en: 'to')
  - "∾":                                          # 0x223e
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "بیشترین مثبت"   # (en: 'most positive')
  - "≠":                                          # 0x2260
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "نامساوی"   # (en: 'not equal to')
  - "≡":                                          # 0x2261
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "همانند"   # (en: 'identical to')
  - "⊂":                                          # 0x2282
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is a')
      - t: "زیرمجموعه"   # (en: 'subset of')
  - "⊃":                                          # 0x2283
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is a')
      - t: "ابرمجموعه"   # (en: 'superset of')
  - "⊄":                                          # 0x2284
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "زیرمجموعه نیست"   # (en: 'not a subset of')
  - "⊅":                                          # 0x2285
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is')
      - t: "ابرمجموعه نیست"   # (en: 'not a superset of')
  - "⊆":                                          # 0x2286
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is a')
      - t: "زیرمجموعه یا مساوی"   # (en: 'subset of or equal to')
  - "⊇":                                          # 0x2287
-     - test: 
+     - test:
          if: "$Verbosity!='Terse'"
          then: [t: ""]   # (en: 'is a')
      - t: "ابرمجموعه یا مساوی"   # (en: 'superset of or equal to')

@@ -43,7 +43,7 @@
   replace:
   - bookmark: "@id"
   - test:
-    - if: "@data-roman-numeral" 
+    - if: "@data-roman-numeral"
       then: [spell: "text()", pause: "short"]
       else: [x: "translate(., $BlockSeparators, '')"]  # remove digit block separators
 
@@ -558,10 +558,10 @@
   - t: ""      # phrase(the sine 'of' x )	(en: 'of')
   - pause: auto
   - x: "*[position() > 1]"
- 
+
 # Here are the intent hints that need to be handled: 'prefix' | 'infix' | 'postfix' | 'function' | 'silent'
 - name: silent-intent
-  # uncaught intent -- the args have been inserted in the order of speech 
+  # uncaught intent -- the args have been inserted in the order of speech
   tag: "*"
   match: "count(*)>0 and (contains(@data-intent-property, ':silent:') or translate(name(.), '-_', '')='')"
   replace:
@@ -572,14 +572,14 @@
       else: [pause: auto]
 
 - name: nofix-intent
-  # uncaught intent -- the args have been inserted in the order of speech 
+  # uncaught intent -- the args have been inserted in the order of speech
   tag: "*"
   match: "contains(@data-intent-property, ':nofix:') "
   replace:
   - x: "SpeakIntentName(name(.), $Verbosity, 'nofix')"
 
 - name: prefix-intent
-  # uncaught intent -- the args have been inserted in the order of speech 
+  # uncaught intent -- the args have been inserted in the order of speech
   tag: "*"
   match: "count(*)>0 and contains(@data-intent-property, ':prefix:')"
   replace:
@@ -594,7 +594,7 @@
       else: [pause: auto]
 
 - name: postfix-intent
-  # uncaught intent -- the args have been inserted in the order of speech                
+  # uncaught intent -- the args have been inserted in the order of speech
   tag: "*"
   match: "count(*)>0 and contains(@data-intent-property, ':postfix:')"
   replace:
@@ -605,7 +605,7 @@
   - x: "SpeakIntentName(name(.), $Verbosity, 'postfix')"
 
 - name: infix-intent
-  # uncaught intent -- the args have been inserted in the order of speech 
+  # uncaught intent -- the args have been inserted in the order of speech
   tag: "*"
   match: "count(*)>0 and contains(@data-intent-property, ':infix:')"
   replace:

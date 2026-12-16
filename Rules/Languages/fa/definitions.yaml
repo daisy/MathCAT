@@ -91,12 +91,12 @@
 
     ### Functions and Inverses
     # Interval intents (open-/closed-interval, etc.) are handled by rules due to special cases involving ∞.
-    "inverse":"function=وارون || postfix=وارون", 
+    "inverse":"function=وارون || postfix=وارون",
 
     "domain": "function= ; دامنه",
     "codomain": "function= ; هم‌دامنه",
 
-    "image":"function=تصویر", 
+    "image":"function=تصویر",
     #"fraction":"function=fraction; over; end fraction", # NOTE: Fails
     "mixed-fraction":"infix=و", # NOTE: in website says function, but follow infix speech pattern.
     "quotient":"function=خارج قسمت صحیح: تقسیم بر",
@@ -185,17 +185,17 @@
 
     "exponential":"function=تابع نمایی",
     "natural-logarithm": "function=ال ان| لگاریتم طبیعی| لگاریتم طبیعی",
-    "logarithm":"function=لگاریتم", ##Check arity 2 
+    "logarithm":"function=لگاریتم", ##Check arity 2
 
 
     ### Statistics and Probability
-    "mean":"function=میانگین", 
+    "mean":"function=میانگین",
     "standard-deviation":"function=انحراف معیار",
     "variance":"function=واریانس",
     "median":"function=میانه",
     "mode":"function=نما",
 
-    "conditional-probability":"function=احتمال: به شرط", 
+    "conditional-probability":"function=احتمال: به شرط",
 
 
     ### Linear Algebra
@@ -222,10 +222,10 @@
     "set-of-complex-numbers":"nofix=ℂ| مجموعه همه اعداد مختلط",
     "set-of-primes":"nofix=ℙ| مجموعه همه اعداد اول",
 
-    
+
     ### Geometry
     "line-segment":"prefix=پاره‌خط",
-    "directed-line-segment":"prefix=پاره‌خط جهت‌دار", 
+    "directed-line-segment":"prefix=پاره‌خط جهت‌دار",
     "line":"prefix=خط",
     "ray":"prefix=نیم‌خط",
     "arc":"prefix=کمان",
@@ -238,19 +238,19 @@
     ### Separators
     "time-separator":"infix=",
 
-    ### General Concepts 
+    ### General Concepts
     "fenced-group":"function=fenced-group", # appears both under general concepts and grouping
      # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
     "ordered-pair": "function=زوج: و", # Needs to be tested
     # Simple last arg: "x sub k". Complex: "… end sub" (terse/medium) / "end subscript" (verbose) via infix-intent.
     "indexed-by": "infix= ; اندیس; پایان اندیس| پایان اندیس| پایان اندیس",
-    
+
     "highlight":"postfix=برجسته‌شده",
     "least-common-denominator":"function=کوچک‌ترین مخرج مشترک",
     "rate":"infix=بر",
     "translation":"function=انتقال با",
-    "constraint":"infix= ; با قید; ", 
-    
+    "constraint":"infix= ; با قید; ",
+
     "binomial-coefficient":"infix=انتخاب",
     "pochhammer":"function=جایگشت",
     "permutation-cycle":"function=دور جایگشت",
@@ -364,7 +364,7 @@
     "imaginary-i":"nofix=آی",
     "differential-d":"nofix=دی",
     "golden-ratio":"nofix=نسبت طلایی",
-    
+
 
     ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
     "modified-variable": "silent= ",
@@ -379,7 +379,7 @@
     "dimension": "function=; بعد| بعد| بعد; پایان بعد",
     "homomorphism": "function= ; هم‌ریختی| هم‌ریختی| هم‌ریختی; پایان هم‌ریختی",
     "kernel": "function= ; هسته| هسته| هسته; پایان هسته",
-    
+
     "chemistry-concentration": "function= ; غلظت| غلظت| غلظت; پایان غلظت",
   }
 
@@ -589,7 +589,7 @@
     "eV": "الکترون‌ولت",
     "rad": "رادیان",             # should only take negative powers
     "sr": "استرادیان",           # should only take negative powers
-  
+
     # others that take a prefix
     "a": "سال",               # should only take positive powers
     "as": "ثانیه قوسی",          # see en.wikipedia.org/wiki/Minute_and_second_of_arc
@@ -609,7 +609,7 @@
     "h": "ساعت", "hr": "ساعت", "Hr": "ساعت",
     "d": "روز", "dy": "روز",
     "w": "هفته", "wk": "هفته",
-    "y": "سال", "yr": "سال",    
+    "y": "سال", "yr": "سال",
 
     # angles
     "°": "درجه", "deg": "درجه", # should only take negative powers
@@ -727,7 +727,7 @@
 # Lines starting with "#" are a comment
 # Each definition in this file is of the form
 # - name: { "...", "..." "..." }
-# For numbers, 
+# For numbers,
 # - name: [] "...", "..." "..." ]
 
 
@@ -798,17 +798,17 @@
 - NumbersOrdinalPluralHundreds: [
         "", "صدم", "دویستم", "سیصدم", "چهارصدم", "پانصدم", "ششصدم", "هفتصدم", "هشتصدم", "نهصدم"
     ]
-      
+
 
     # At this point, hopefully the language is regular. If not, code needs to be written
 - NumbersLarge: [
         "", "هزار", "میلیون", "میلیارد", "تریلیون", "کوادریلیون", "کوینتیلیون", "سکستیلیون", "سپتیلیون", "اکتیلیون", "نونیلیون"
     ]
-      
+
 - NumbersOrdinalLarge: [
         "", "هزارم", "میلیونم", "میلیاردم", "تریلیونم", "کوادریلیونم", "کوینتیلیونم", "سکستیلیونم", "سپتیلیونم", "اکتیلیونم", "نونیلیونم"
     ]
-      
+
 - NumbersOrdinalPluralLarge: [
         "", "هزارم", "میلیونم", "میلیاردم", "تریلیونم", "کوادریلیونم", "کوینتیلیونم", "سکستیلیونم", "سپتیلیونم", "اکتیلیونم", "نونیلیونم"
     ]

@@ -20,7 +20,7 @@
   # say nothing
   replace: []
 
-# handling of negative numbers that come from 'intent' is hard -- we do something that is close to right here 
+# handling of negative numbers that come from 'intent' is hard -- we do something that is close to right here
 - name: intent-literal-negative-number
   tag: mn
   match: "starts-with(text(), '-')"

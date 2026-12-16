@@ -12,7 +12,7 @@
 # * Verbose -- always echo the command and end points (e.g., "can't move right")
 # * Medium -- only echo the command for obscure commands like the placemarker commands; also say end points
 # * Terse -- no echo of commands or end points
-# 
+#
 # For the second item, a common set of rules is used. These rules require the variable "Move2D"
 # to be set along with "Child2D", where "Move2D" is either 'in' or 'out'.
 #
@@ -20,7 +20,7 @@
 #
 # int DistanceFromLeaf(node, leftSide, treat2DElementsAsTokens)
 #   Returns the distance (number of children) until a leaf is reached by traversing the leftmost/rightmost child
-#   If 'treat2DElementsAsTokens' is true, then 2D notations such as fractions are treated like leaves 
+#   If 'treat2DElementsAsTokens' is true, then 2D notations such as fractions are treated like leaves
 #   A leaf has distance == 0
 #
 # EdgeNode(node, "left"/"right", stopNodeName)
@@ -63,11 +63,11 @@
           # CommandOffset is 1 + length of the English NavCommand stem (Zoom/Move/Read/Describe),
           # not the spoken Prefix length — so translations can use a different Prefix word.
           - if: "starts-with($NavCommand, 'Zoom')"
-            then: [set_variables: [Prefix: "'زوم'", CommandOffset: "5"]]          # phrase('zoom' in to see more details)     
+            then: [set_variables: [Prefix: "'زوم'", CommandOffset: "5"]]          # phrase('zoom' in to see more details)
           - else_if: "starts-with($NavCommand, 'Move')"
-            then: [set_variables: [Prefix: "'حرکت'", CommandOffset: "5"]]          # phrase('move' to next entry in table)     
+            then: [set_variables: [Prefix: "'حرکت'", CommandOffset: "5"]]          # phrase('move' to next entry in table)
           - else_if: "starts-with($NavCommand, 'Read')"
-            then: [set_variables: [Prefix: "'خواندن'", CommandOffset: "5"]]          # phrase('read' to next entry in table)     
+            then: [set_variables: [Prefix: "'خواندن'", CommandOffset: "5"]]          # phrase('read' to next entry in table)
           - else_if: "starts-with($NavCommand, 'Describe')"
             then: [set_variables: [Prefix: "'توصیف'", CommandOffset: "9"]]      # phrase('describe' to next entry in table)
         - test:
@@ -140,7 +140,7 @@
             - else_if: "$Child2D/preceding-sibling::*[self::m:mprescripts]" # are we before mprescripts and hence are postscripts
               then:
               - test:   # in postscripts -- base shifts by one
-                  if: "$NumPrecedingSiblings mod 2 = 0" 
+                  if: "$NumPrecedingSiblings mod 2 = 0"
                   then: [t: "پیش‌اندیس"]       # phrase(x with 'subscript' 2)	(en: 'pre-subscript')
                   else: [t: "پیش‌بالانویس"]     # phrase(x with 'superscript' 2)	(en: 'pre-superscript')
               else:
@@ -263,7 +263,7 @@
   - set_variables: [NavNode: "IfThenElse(count(*)=1, (*[1]/*[1]/@id), (*[1]/@id))"]
 
 - name: zoom-in-mrow-in-math
-  # zooming in only once is meaningless because 'math' has only a single child and it was spoken at the math level -- dig inside and do it again 
+  # zooming in only once is meaningless because 'math' has only a single child and it was spoken at the math level -- dig inside and do it again
   tag: math
   match: "$NavCommand = 'ZoomIn' or $NavCommand = 'MoveNextZoom' or $NavCommand = 'MovePreviousZoom'"
   replace:
@@ -321,7 +321,7 @@
           variables: [Move2D: "'داخل'", Child2D: "*[1]"]        # phrase('in' the denominator)
           replace: [x: "."]
       # "(...)" to get around some weird parse bug"
-      - set_variables: 
+      - set_variables:
           - NavNode: "*[1]/@id"
           - NavNodeOffset: "IfThenElse(*[1]/@data-id-offset, (*[1]/@data-id-offset), '0')"
 
@@ -507,7 +507,7 @@
       - NavNodeOffset: "IfThenElse(../@data-id-offset, ../@data-id-offset, '0')"
 
 - name: zoom-out
-  # a row around a single element -- these might duplicate the position/offset, so we jump an extra level here  
+  # a row around a single element -- these might duplicate the position/offset, so we jump an extra level here
   tag: "*"
   match: "$NavCommand = 'ZoomOut'"
   replace:
@@ -894,7 +894,7 @@
 
 - name: move-next-character
   tag: [mn, mi, mtext]
-  match: 
+  match:
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext' or $NavCommand = 'MoveNextZoom') and"
   - "$NavNodeOffset > 0 and"
   - "($NavNodeOffset < string-length(.) or name(EdgeNode(., 'right', 'math'))!='math')" # not at edge of math
@@ -966,14 +966,14 @@
 # skip 'none'
 - name: move-next-none
   tag: [none, mprescripts]
-  match: 
+  match:
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext' or $NavCommand = 'DescribePrevious' or $NavCommand = 'MoveNextZoom') and"
   - "parent::*[1][name(.)='mmultiscripts'] and following-sibling::*"
   replace:
   - with:
       variables: [Following: "following-sibling::*[1]"]
       replace:
-      # two 'none's in a row -- move over and try again; one 'none', zoom in on next 
+      # two 'none's in a row -- move over and try again; one 'none', zoom in on next
       - test:
           if: "$Following[name(.)='none']"
           then: [x: "$Following"]
@@ -1047,7 +1047,7 @@
   - set_variables: [SpeakExpression: "'false'"]
 
 - name: move-next-auto-zoom-up-one-level
-  # Last child or in auto-zoom'd in-- move up a level and try again 
+  # Last child or in auto-zoom'd in-- move up a level and try again
   # Note: we've already checked the for the case where we are at an edge and should not AutoZoomOut
   tag: "*"
   match:
@@ -1185,14 +1185,14 @@
 # skip 'none'
 - name: move-previous-none
   tag: [none, mprescripts]
-  match: 
+  match:
   - "($NavCommand = 'MovePrevious' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious' or $NavCommand = 'MovePreviousZoom') and"
   - "parent::*[1][name(.)='mmultiscripts'] and preceding-sibling::*"
   replace:
   - with:
       variables: [Preceding: "preceding-sibling::*[1]"]
       replace:
-      # two 'none's in a row -- move over and try again; one 'none', zoom in on preceding 
+      # two 'none's in a row -- move over and try again; one 'none', zoom in on preceding
       - test:
           if: "$Preceding[name(.)='none']"
           then: [x: "$Preceding"]
@@ -1270,7 +1270,7 @@
 
 - name: move-prev-character
   tag: [mn, mi, mtext]
-  match: 
+  match:
   - "($NavCommand = 'MovePrevious' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious' or $NavCommand = 'MovePreviousZoom') and"
   - "$NavNodeOffset > 0 and"
   - "($NavNodeOffset > 1 or name(EdgeNode(., 'left', 'math'))!='math')" # not at edge of math
@@ -1290,7 +1290,7 @@
       - x: "."
 
 - name: move-previous-auto-zoom-up-one-level
-  # Last child or in auto-zoom'd in-- move up a level and try again 
+  # Last child or in auto-zoom'd in-- move up a level and try again
   # Note: we've already checked the for the case where we are at an edge and should not AutoZoomOut
   tag: "*"
   match:
