@@ -1458,6 +1458,342 @@ fn omission_3_6_7() -> Result<()> {
 
 }
 
+// GTM Section 3, Signs of Operation and Comparison (approved Oct 2018, posted by ICEB in 2025).
+// It replaces the 2014 Section 3 that the tests above follow (the omission and calculator key parts were moved out).
+
+#[test]
+fn gtm3_1_1_a() -> Result<()> {
+    // GTM 3.1.1: 2y = x + 4
+    let expr = "<math><mn>2</mn><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mn>4</mn></math>";
+    test_braille("UEB", expr, "⠼⠃⠽⠀⠐⠶⠀⠭⠐⠖⠼⠙")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_b() -> Result<()> {
+    // GTM 3.1.1: 200g × 5 = 1kg
+    let expr = "<math><mn>200</mn><mi mathvariant='normal'>g</mi><mo>×</mo><mn>5</mn><mo>=</mo><mn>1</mn><mi>kg</mi></math>";
+    test_braille("UEB", expr, "⠼⠃⠚⠚⠰⠛⠐⠦⠼⠑⠀⠐⠶⠀⠼⠁⠅⠛")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_c() -> Result<()> {
+    // GTM 3.1.1: 3/15 = 3 ÷ 15 = 0.2
+    let expr = "<math><mfrac><mn>3</mn><mn>15</mn></mfrac><mo>=</mo><mn>3</mn><mo>÷</mo><mn>15</mn><mo>=</mo><mn>0.2</mn></math>";
+    test_braille("UEB", expr, "⠼⠉⠌⠁⠑⠀⠐⠶⠀⠼⠉⠐⠌⠼⠁⠑⠀⠐⠶⠀⠼⠚⠲⠃")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_d() -> Result<()> {
+    // GTM 3.1.1: x^2 − y^2 = (x ± y)(x ∓ y)
+    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mo>(</mo><mi>x</mi><mo>±</mo><mi>y</mi><mo>)</mo><mo>(</mo><mi>x</mi><mo>∓</mo><mi>y</mi><mo>)</mo></math>";
+    test_braille("UEB", expr, "⠭⠰⠔⠼⠃⠐⠤⠽⠔⠼⠃⠀⠐⠶⠀⠐⠣⠭⠸⠖⠽⠐⠜⠐⠣⠭⠸⠤⠽⠐⠜")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_e() -> Result<()> {
+    // GTM 3.1.1: 1 : 2 ∷ x : 6 (proportion sign is spaced)
+    let expr = "<math><mn>1</mn><mo>:</mo><mn>2</mn><mo>∷</mo><mi>x</mi><mo>:</mo><mn>6</mn></math>";
+    test_braille("UEB", expr, "⠼⠁⠒⠼⠃⠀⠒⠒⠀⠭⠒⠼⠋")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_e_ratio() -> Result<()> {
+    // GTM 3.1.1: 1 ∶ 2 ∷ x ∶ 6 with U+2236 RATIO
+    let expr = "<math><mn>1</mn><mo>∶</mo><mn>2</mn><mo>∷</mo><mi>x</mi><mo>∶</mo><mn>6</mn></math>";
+    test_braille("UEB", expr, "⠼⠁⠒⠼⠃⠀⠒⠒⠀⠭⠒⠼⠋")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_f() -> Result<()> {
+    // GTM 3.1.1: 3 × 1 < 3 + 1
+    let expr = "<math><mn>3</mn><mo>×</mo><mn>1</mn><mo>&lt;</mo><mn>3</mn><mo>+</mo><mn>1</mn></math>";
+    test_braille("UEB", expr, "⠼⠉⠐⠦⠼⠁⠀⠈⠣⠀⠼⠉⠐⠖⠼⠁")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_g() -> Result<()> {
+    // GTM 3.1.1: 4^2 > 4 + 4
+    let expr = "<math><msup><mn>4</mn><mn>2</mn></msup><mo>&gt;</mo><mn>4</mn><mo>+</mo><mn>4</mn></math>";
+    test_braille("UEB", expr, "⠼⠙⠔⠼⠃⠀⠈⠜⠀⠼⠙⠐⠖⠼⠙")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_h() -> Result<()> {
+    // GTM 3.1.1: 0 ≤ θ ≤ π (2014 edition used 2π)
+    let expr = "<math><mn>0</mn><mo>≤</mo><mi>θ</mi><mo>≤</mo><mi>π</mi></math>";
+    test_braille("UEB", expr, "⠼⠚⠀⠸⠈⠣⠀⠨⠹⠀⠸⠈⠣⠀⠨⠏")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_i() -> Result<()> {
+    // GTM 3.1.1: −a ≥ −b
+    let expr = "<math><mo>−</mo><mi>a</mi><mo>≥</mo><mo>−</mo><mi>b</mi></math>";
+    test_braille("UEB", expr, "⠐⠤⠁⠀⠸⠈⠜⠀⠐⠤⠃")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_j() -> Result<()> {
+    // GTM 3.1.1: 1 ≪ 1000000
+    let expr = "<math><mn>1</mn><mo>≪</mo><mn>1000000</mn></math>";
+    test_braille("UEB", expr, "⠼⠁⠀⠨⠈⠣⠀⠼⠁⠚⠚⠚⠚⠚⠚")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_k() -> Result<()> {
+    // GTM 3.1.1: 1 ≫ 0.0000001
+    let expr = "<math><mn>1</mn><mo>≫</mo><mn>0.0000001</mn></math>";
+    test_braille("UEB", expr, "⠼⠁⠀⠨⠈⠜⠀⠼⠚⠲⠚⠚⠚⠚⠚⠚⠁")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_l() -> Result<()> {
+    // GTM 3.1.1: 1 ≡ 5 (mod 4)
+    let expr = "<math><mn>1</mn><mo>≡</mo><mn>5</mn><mo>(</mo><mi>mod</mi><mn>4</mn><mo>)</mo></math>";
+    test_braille("UEB", expr, "⠼⠁⠀⠸⠿⠀⠼⠑⠐⠣⠍⠕⠙⠀⠼⠙⠐⠜")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_m() -> Result<()> {
+    // GTM 3.1.1: ABCD ⦀ EFGH (U+2980). form='infix' because the MathML operator dictionary makes ⦀ a fence.
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo form='infix'>⦀</mo><mi>E</mi><mi>F</mi><mi>G</mi><mi>H</mi></math>";
+    test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠙⠀⠼⠸⠇⠀⠠⠠⠑⠋⠛⠓")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_m_2af4() -> Result<()> {
+    // GTM 3.1.1: ABCD ⫴ EFGH (U+2AF4)
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo>⫴</mo><mi>E</mi><mi>F</mi><mi>G</mi><mi>H</mi></math>";
+    test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠙⠀⠼⠸⠇⠀⠠⠠⠑⠋⠛⠓")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_m_2afc() -> Result<()> {
+    // GTM 3.1.1: ABCD ⫼ EFGH (U+2AFC). form='infix' because the MathML operator dictionary makes ⫼ a large prefix operator.
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo form='infix'>⫼</mo><mi>E</mi><mi>F</mi><mi>G</mi><mi>H</mi></math>";
+    test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠙⠀⠼⠸⠇⠀⠠⠠⠑⠋⠛⠓")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_n() -> Result<()> {
+    // GTM 3.1.1: x ∼ y (U+223C)
+    let expr = "<math><mi>x</mi><mo>∼</mo><mi>y</mi></math>";
+    test_braille("UEB", expr, "⠰⠭⠀⠈⠔⠀⠰⠽")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_n_tilde() -> Result<()> {
+    // GTM 3.1.1: x ~ y (ASCII tilde)
+    let expr = "<math><mi>x</mi><mo>~</mo><mi>y</mi></math>";
+    test_braille("UEB", expr, "⠰⠭⠀⠈⠔⠀⠰⠽")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_o() -> Result<()> {
+    // GTM 3.1.1: △ABC ∼ △DEF
+    let expr = "<math><mo>△</mo><mi>A</mi><mi>B</mi><mi>C</mi><mo>∼</mo><mo>△</mo><mi>D</mi><mi>E</mi><mi>F</mi></math>";
+    test_braille("UEB", expr, "⠰⠫⠼⠉⠱⠠⠠⠁⠃⠉⠀⠈⠔⠀⠰⠫⠼⠉⠱⠠⠠⠙⠑⠋")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_p() -> Result<()> {
+    // GTM 3.1.1: 15°C ≈ −9°F
+    let expr = "<math><mn>15</mn><mo>°</mo><mi mathvariant='normal'>C</mi><mo>≈</mo><mo>−</mo><mn>9</mn><mo>°</mo><mi mathvariant='normal'>F</mi></math>";
+    test_braille("UEB", expr, "⠼⠁⠑⠘⠚⠠⠉⠀⠘⠔⠀⠐⠤⠼⠊⠘⠚⠠⠋")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_q() -> Result<()> {
+    // GTM 3.1.1: ABC ≅ XYZ
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mo>≅</mo><mi>X</mi><mi>Y</mi><mi>Z</mi></math>";
+    test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠀⠐⠸⠔⠀⠠⠠⠭⠽⠵")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_r() -> Result<()> {
+    // GTM 3.1.1: π ≑ 3.142
+    let expr = "<math><mi>π</mi><mo>≑</mo><mn>3.142</mn></math>";
+    test_braille("UEB", expr, "⠨⠏⠀⠨⠐⠶⠀⠼⠉⠲⠁⠙⠃")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_s() -> Result<()> {
+    // GTM 3.1.1: (k, l) ≑ (m, n) (the GTM also allows the grade 1 passage form used here)
+    let expr = "<math><mo>(</mo><mi>k</mi><mo>,</mo><mi>l</mi><mo>)</mo><mo>≑</mo><mo>(</mo><mi>m</mi><mo>,</mo><mi>n</mi><mo>)</mo></math>";
+    test_braille("UEB", expr, "⠰⠰⠰⠐⠣⠅⠂⠀⠇⠐⠜⠀⠨⠐⠶⠀⠐⠣⠍⠂⠀⠝⠐⠜⠰⠄")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_t() -> Result<()> {
+    // GTM 3.1.1: 46 × 32 ≏ 50 × 30
+    let expr = "<math><mn>46</mn><mo>×</mo><mn>32</mn><mo>≏</mo><mn>50</mn><mo>×</mo><mn>30</mn></math>";
+    test_braille("UEB", expr, "⠼⠙⠋⠐⠦⠼⠉⠃⠀⠘⠐⠶⠀⠼⠑⠚⠐⠦⠼⠉⠚")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_u() -> Result<()> {
+    // GTM 3.1.1: 2/3 ≏ 0.67
+    let expr = "<math><mfrac><mn>2</mn><mn>3</mn></mfrac><mo>≏</mo><mn>0.67</mn></math>";
+    test_braille("UEB", expr, "⠼⠃⠌⠉⠀⠘⠐⠶⠀⠼⠚⠲⠋⠛")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_v() -> Result<()> {
+    // GTM 3.1.1: v_1 ≏ 0
+    let expr = "<math><msub><mi>v</mi><mn>1</mn></msub><mo>≏</mo><mn>0</mn></math>";
+    test_braille("UEB", expr, "⠧⠰⠢⠼⠁⠀⠘⠐⠶⠀⠼⠚")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_w() -> Result<()> {
+    // GTM 3.1.1: PQ ∥ KL
+    let expr = "<math><mi>P</mi><mi>Q</mi><mo>∥</mo><mi>K</mi><mi>L</mi></math>";
+    test_braille("UEB", expr, "⠠⠠⠏⠟⠀⠼⠇⠀⠠⠠⠅⠇")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_x() -> Result<()> {
+    // GTM 3.1.1: PQ ⟂ XY
+    let expr = "<math><mi>P</mi><mi>Q</mi><mo>⟂</mo><mi>X</mi><mi>Y</mi></math>";
+    test_braille("UEB", expr, "⠠⠠⠏⠟⠀⠼⠤⠀⠠⠠⠭⠽")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_1_y() -> Result<()> {
+    // GTM 3.1.1: 5 ∙ 3 (U+2219 BULLET OPERATOR)
+    let expr = "<math><mn>5</mn><mo>∙</mo><mn>3</mn></math>";
+    test_braille("UEB", expr, "⠼⠑⠐⠲⠼⠉")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_3_1() -> Result<()> {
+    // GTM 3.1.3: comparison signs in limits are unspaced
+    let expr = "<math><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mn>10</mn></munderover><mrow><mn>3</mn><mi>n</mi></mrow></math>";
+    test_braille("UEB", expr, "⠠⠨⠎⠨⠢⠰⠣⠝⠐⠶⠼⠁⠜⠨⠔⠼⠁⠚⠼⠉⠝")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_3_2() -> Result<()> {
+    // GTM 3.1.3: comparison signs in limits are unspaced
+    let expr = "<math><msubsup><mo>∫</mo><mrow><mi>x</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>x</mi><mo>=</mo><mn>5</mn></mrow></msubsup><msup><mi>x</mi><mn>2</mn></msup><mi>d</mi><mi>x</mi></math>";
+    test_braille("UEB", expr, "⠰⠰⠮⠢⠣⠭⠐⠶⠼⠁⠜⠔⠣⠭⠐⠶⠼⠑⠜⠭⠔⠼⠃⠰⠙⠭")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_5_1() -> Result<()> {
+    // GTM 3.1.5: spaced units -> spaced operation signs -- the GTM says operation signs 'may' be spaced; that is the UseSpacesAroundAllOperators preference
+    let expr = "<math><mn>2</mn><mo>&#xA0;</mo><mi>ft</mi><mo>+</mo><mn>4</mn><mo>&#xA0;</mo><mi>ft</mi><mo>=</mo><mn>6</mn><mo>&#xA0;</mo><mi>ft</mi></math>";
+    test_braille_prefs("UEB", vec![("UseSpacesAroundAllOperators", "true")], expr, "⠼⠃⠀⠋⠞⠀⠐⠖⠀⠼⠙⠀⠋⠞⠀⠐⠶⠀⠼⠋⠀⠋⠞")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_1_5_2() -> Result<()> {
+    // GTM 3.1.5: spaced units -> spaced operation signs -- the GTM says operation signs 'may' be spaced; that is the UseSpacesAroundAllOperators preference
+    let expr = "<math><mn>57.2</mn><mo>&#xA0;</mo><mi>mm</mi><mo>÷</mo><mn>10</mn><mo>=</mo><mn>.572</mn><mo>&#xA0;</mo><mi>cm</mi></math>";
+    test_braille_prefs("UEB", vec![("UseSpacesAroundAllOperators", "true")], expr, "⠼⠑⠛⠲⠃⠀⠍⠍⠀⠐⠌⠀⠼⠁⠚⠀⠐⠶⠀⠼⠲⠑⠛⠃⠀⠉⠍")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_4_1_1() -> Result<()> {
+    // GTM 3.4.1: hollow dot
+    let expr = "<math><mo>(</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo>)</mo><mo>∘</mo><mi>h</mi><mo>=</mo><mi>f</mi><mo>∘</mo><mi>h</mi><mo>+</mo><mi>g</mi><mo>∘</mo><mi>h</mi></math>";
+    test_braille("UEB", expr, "⠐⠣⠋⠐⠖⠛⠐⠜⠐⠴⠓⠀⠐⠶⠀⠋⠐⠴⠓⠐⠖⠛⠐⠴⠓")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_4_1_2() -> Result<()> {
+    // GTM 3.4.1: hollow dot
+    let expr = "<math><mo>(</mo><mi>f</mi><mo>∘</mo><mi>g</mi><mo>)</mo><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>f</mi><mo>(</mo><mi>g</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></math>";
+    test_braille("UEB", expr, "⠐⠣⠋⠐⠴⠛⠐⠜⠐⠣⠭⠐⠜⠀⠐⠶⠀⠋⠐⠣⠛⠐⠣⠭⠐⠜⠐⠜")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_5_1_1() -> Result<()> {
+    // GTM 3.5.1: asterisk operator
+    let expr = "<math><mn>3</mn><mo>∗</mo><mn>2</mn><mo>=</mo><mn>2</mn><mo>∗</mo><mn>3</mn></math>";
+    test_braille("UEB", expr, "⠼⠉⠐⠔⠼⠃⠀⠐⠶⠀⠼⠃⠐⠔⠼⠉")?;
+    return Ok(());
+
+}
+
+#[test]
+fn gtm3_5_1_2() -> Result<()> {
+    // GTM 3.5.1: asterisk operator
+    let expr = "<math><mi>a</mi><mo>∗</mo><mo>(</mo><mi>b</mi><mo>∘</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>b</mi><mo>)</mo><mo>∘</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>c</mi><mo>)</mo></math>";
+    test_braille("UEB", expr, "⠁⠐⠔⠐⠣⠃⠐⠴⠉⠐⠜⠀⠐⠶⠀⠐⠣⠁⠐⠔⠃⠐⠜⠐⠴⠐⠣⠁⠐⠔⠉⠐⠜")?;
+    return Ok(());
+
+}
+
 #[test]
 fn fraction_6_1_1() -> Result<()> {
     let expr = "<math><mfrac><mn>5</mn><mn>8</mn></mfrac></math>";
@@ -2502,7 +2838,8 @@ fn arrow_13_3_9() -> Result<()> {
 fn arrow_16_1() -> Result<()> {
     // GTM 16: the equilibrium arrow, trend to the right
     let expr = "<math><mo>⥂</mo></math>";
-    test_braille("UEB", expr, "⠰⠐⠸⠶")?;
+    // Experts (Dec 2026): the equilibrium arrows don't need a grade 1 indicator.
+    test_braille("UEB", expr, "⠐⠸⠶")?;
     return Ok(());
 }
 
@@ -2510,7 +2847,8 @@ fn arrow_16_1() -> Result<()> {
 fn arrow_16_2() -> Result<()> {
     // GTM 16: the equilibrium arrow, trend to the left
     let expr = "<math><mo>⥄</mo></math>";
-    test_braille("UEB", expr, "⠰⠈⠸⠶")?;
+    // Experts (Dec 2026): the equilibrium arrows don't need a grade 1 indicator.
+    test_braille("UEB", expr, "⠈⠸⠶")?;
     return Ok(());
 }
 
@@ -3225,7 +3563,8 @@ fn chem_16_5_5() -> Result<()> {
             </mrow>
         </math>
         "#;
-    test_braille("UEB", expr, "⠰⠰⠠⠏⠃⠔⠣⠐⠖⠐⠖⠜⠐⠖⠼⠃⠰⠑⠀⠰⠘⠸⠶⠀⠠⠏⠃")?;
+    // Experts (Dec 2026): the equilibrium arrows don't need a grade 1 indicator.
+    test_braille("UEB", expr, "⠰⠰⠠⠏⠃⠔⠣⠐⠖⠐⠖⠜⠐⠖⠼⠃⠰⠑⠀⠘⠸⠶⠀⠠⠏⠃")?;
     return Ok(());
 
 }

@@ -463,7 +463,7 @@ fn inverse_hyperbolic_function_names_not_contracted() -> Result<()> {
 #[test]
 fn mod_prefix_and_infix() -> Result<()> {
     // "mod" must not run into the letters around it.
-    // Prefix "(mod n)": space before the lowercase letter, as after a function name (GTM 9.3.2).
+    // Prefix "(mod n)": a space after "mod", as in print (GTM 3 has "5(mod 4)" with a space before the 4: gtm3_1_1_l).
     test_braille("UEB", "<math><mn>10</mn><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", "⠼⠁⠚⠀⠸⠿⠀⠼⠁⠐⠣⠍⠕⠙⠀⠰⠝⠐⠜")?;
     // Infix "a mod n" and "10 mod 3": spaced on both sides, as in print.
     test_braille("UEB", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", "⠁⠀⠍⠕⠙⠀⠰⠝")?;

@@ -281,7 +281,8 @@
 
 -
   # "mod" (canonicalization makes it an mo). Infix ("a mod n") is spaced on both sides as in print.
-  # Prefix ("(mod n)") is spaced like a function name (GTM 9.3.2): a space only before a lowercase Latin letter.
+  # Prefix ("(mod n)") is followed by a space as in print, also before a number: GTM 3 (2018) brailles
+  # 1 ≡ 5(mod 4) as ⠼⠁⠀⠸⠿⠀⠼⠑⠐⠣⠍⠕⠙⠀⠼⠙⠐⠜. So "mod" is not spaced like a function name (GTM 9.3.1).
   name: mod
   tag: mo
   match: ".='mod' and parent::m:mrow"
@@ -291,10 +292,7 @@
       then: [t: "W"]
   - x: "text()"
   - test:
-      if: "preceding-sibling::* or
-           following-sibling::*[1][(self::m:mi and translate(., 'abcdefghijklmnopqrstuvwxyz', '') = '') or
-                                   ((self::m:mrow or (IsNode(., 'modified') and not(m:mprescripts))) and
-                                    *[1][self::m:mi and translate(., 'abcdefghijklmnopqrstuvwxyz', '') = ''])]"
+      if: "following-sibling::*"
       then: [t: "W"]
 
 -
