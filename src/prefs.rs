@@ -363,14 +363,15 @@ impl PreferenceManager {
 
     fn set_speech_files(&mut self, language_dir: &Path, language: &str, new_speech_style: Option<&str>) -> Result<()> {
         PreferenceManager::unzip_files(language_dir, language, Some("en"))?;
-        self.intent = PreferenceManager::find_file(language_dir, language, Some("en"), "intent.yaml")?;
-        self.overview = PreferenceManager::find_file(language_dir, language, Some("en"), "overview.yaml")?;
-        self.navigation = PreferenceManager::find_file(language_dir, language, Some("en"), "navigate.yaml")?;
+        let find = |file_name: &str| PreferenceManager::find_file(language_dir, language, Some("en"), file_name);
+        self.intent = find("intent.yaml")?;
+        self.overview = find("overview.yaml")?;
+        self.navigation = find("navigate.yaml")?;
 
-        self.speech_unicode = PreferenceManager::find_file(language_dir, language, Some("en"), "unicode.yaml")?;
-        self.speech_unicode_full = PreferenceManager::find_file(language_dir, language, Some("en"), "unicode-full.yaml")?;
+        self.speech_unicode = find("unicode.yaml")?;
+        self.speech_unicode_full = find("unicode-full.yaml")?;
 
-        self.speech_defs = PreferenceManager::find_file(language_dir, language, Some("en"), "definitions.yaml")?;
+        self.speech_defs = find("definitions.yaml")?;
 
         match new_speech_style {
             Some(style_name) => self.set_style_file(language_dir, language, style_name)?,
@@ -392,14 +393,13 @@ impl PreferenceManager {
         // Fix: Currently the braille code and the directory it lives in have to have the same name
         PreferenceManager::unzip_files(braille_rules_dir, braille_code_name, Some("UEB"))?;
 
-        let braille_file = braille_code_name.to_string() + "_Rules.yaml";
+        let find = |file_name: &str| PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), file_name);
+        self.braille = find(&(braille_code_name.to_string() + "_Rules.yaml"))?;
 
-        self.braille = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), &(braille_file))?;
+        self.braille_unicode = find("unicode.yaml")?;
+        self.braille_unicode_full = find("unicode-full.yaml")?;
 
-        self.braille_unicode = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), "unicode.yaml")?;
-        self.braille_unicode_full = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), "unicode-full.yaml")?;
-
-        self.braille_defs = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), "definitions.yaml")?;
+        self.braille_defs = find("definitions.yaml")?;
         return Ok( () );
     }
 
