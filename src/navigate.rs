@@ -387,6 +387,12 @@ fn do_navigate_command_and_param(mathml: Element, command: NavigationCommand, pa
 }
 
 pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) -> Result<String> {   
+    if nav_command == "Exit" {
+        // forget where navigation has been, but keep the placemarkers
+        NAVIGATION_STATE.with(|state| state.borrow_mut().reset());
+        return Ok(String::new());
+    }
+
     // first check to see if nav file has been changed -- don't bother checking in loop below
     NAVIGATION_RULES.with(|rules| {
         rules.borrow_mut().read_files()
@@ -422,8 +428,11 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // (the first entry is where navigation started -- there is nothing before that to go back to)
             if nav_command == "MoveLastLocation" && nav_state.history.len() > 1 {
                 nav_state.pop();
-                let column = nav_state.top().map_or("", |entry| entry.column.as_str());
-                rules_with_context.get_context().set_variable("NavColumn", column);
+                // Keep PreviousNavCommand from before the pop, but read the restored position.
+                let restored = nav_state.top().unwrap();
+                let context = rules_with_context.get_context();
+                context.set_variable("NavNodeOffset", restored.position.current_node_offset as f64);
+                context.set_variable("NavColumn", restored.column.as_str());
             }
 
             // If no speech happened for some calls, we try the call again (e.g, no speech for invisible times).
@@ -817,7 +826,6 @@ enum NavigationCommand {
     MoveLastLocation,
     Read,
     Describe,
-    ReadTo,
     Locate,
     ChangeNavMode,
     ToggleSpeakMode,
@@ -914,12 +922,14 @@ fn key_press_to_command_and_param(
             param =   choose(shift_key, control_key, NavigationParam::Current, NavigationParam::Last,                NavigationParam::CellCurrent, NavigationParam::Current);
             },
     
+        // Ctrl+Shift+Home/End request an unimplemented range read. Do not move the cursor.
+        VK_HOME | VK_END if shift_key && control_key => bail!("ReadTo navigation is not implemented"),
         VK_HOME => {
-            command = choose(shift_key, control_key, NavigationCommand::Move, NavigationCommand::Move,	   NavigationCommand::Move,      NavigationCommand::ReadTo);
+            command = NavigationCommand::Move;
             param =   choose(shift_key, control_key, NavigationParam::Start,NavigationParam::ColStart, NavigationParam::LineStart, NavigationParam::Start);
             },
         VK_END => {
-            command = choose(shift_key, control_key, NavigationCommand::Move, NavigationCommand::Move,   NavigationCommand::Move,    NavigationCommand::ReadTo);
+            command = NavigationCommand::Move;
             param =   choose(shift_key, control_key, NavigationParam::End,  NavigationParam::ColEnd, NavigationParam::LineEnd, NavigationParam::End);
             },
         VK_BACK => {
@@ -1024,9 +1034,6 @@ fn navigation_command_string(command: NavigationCommand, param: NavigationParam)
                     return DESCRIBE_PLACE_MARKERS[(param as usize) - (NavigationParam::Placemarker0 as usize)];
                 }
             }
-        },
-        NavigationCommand::ReadTo => {
-            todo!("ReadTo navigation command")
         },
         NavigationCommand::Locate => {
             if param ==NavigationParam::Previous {
