@@ -649,7 +649,12 @@
  - "∠": [T: "kulma"]                            	#  0x2220	(en: 'angle')
  - "∡": [T: "mitattu kulma"]                    	#  0x2221	(en: 'measured angle')
  - "∢": [T: "kaarellinen kulma"]                    #  0x2222	(en: 'spherical angle', google: 'pallomainen kulma')
- - "∣": [T: "jakaa"]                            	#  0x2223	(en: 'divides')
+ - "∣":                                          #  0x2223	(en: 'divides')
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "ehdolla"]
+        else: [T: "jakaa"]
  - "∤": [T: "ei jaa"]                           	#  0x2224	(en: 'does not divide')
  - "∩": [T: "leikkaus"]                         	#  0x2229	(en: 'intersection', google: 'risteys')
  - "∫": [T: "integraali"]                       	#  0x222b	(en: 'integral', google: 'olennainen')

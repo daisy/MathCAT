@@ -672,7 +672,12 @@
  - "∠": [T: "szög"]                             	#  0x2220	(en: 'angle', DeepL translation)
  - "∡": [T: "mért szög"]                        	#  0x2221	(en: 'measured angle', DeepL translation)
  - "∢": [T: "gömbszög"]                         	#  0x2222	(en: 'spherical angle', DeepL translation)
- - "∣": [T: "osztója"]                           	#  0x2223	(en: 'divides', DeepL translation)
+ - "∣":                                          #  0x2223	(en: 'divides', DeepL translation)
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "adott"]
+        else: [T: "osztója"]
  - "∤": [T: "nem osztója"]                       	#  0x2224	(en: 'does not divide', DeepL translation)
  - "∧": [T: "logikai és"]                               	#  0x2227	(en: 'and', DeepL translation)
  - "∨": [T: "logikai vagy"]                             	#  0x2228	(en: 'or', DeepL translation)
