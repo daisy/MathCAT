@@ -4627,6 +4627,89 @@ impl CanonicalizeContext {
 	}
 	
 	
+	/// Opening and closing brackets that `find_unmatched_bracket` and `is_such_that_slash` keep track of.
+	const OPEN_BRACKETS: [&'static str; 6] = ["(", "[", "{", "⟨", "⌊", "⌈"];
+	const CLOSE_BRACKETS: [&'static str; 6] = [")", "]", "}", "⟩", "⌋", "⌉"];
+
+	/// Looks from `children[from]` (not included) to the left (`look_left`) or right for the unmatched `bracket`
+	/// (an opening bracket on the left, a closing one on the right), skipping over bracketed groups.
+	/// Returns `Some(Some(index))` if found, `Some(None)` if the end of the row is reached, and
+	/// `None` at a different unmatched bracket or at one of `stops` (outside brackets).
+	fn find_unmatched_bracket(children: &[ChildOfElement], from: usize, look_left: bool, bracket: &str, stops: &[&str]) -> Option<Option<usize>> {
+		// looking left, a closing bracket starts a group and an opening bracket ends one; looking right, the other way around
+		let (group_starts, group_ends) = if look_left {
+			(&Self::CLOSE_BRACKETS, &Self::OPEN_BRACKETS)
+		} else {
+			(&Self::OPEN_BRACKETS, &Self::CLOSE_BRACKETS)
+		};
+		let n_to_check = if look_left {from} else {children.len() - from - 1};
+		let mut depth = 0;
+		for k in 0..n_to_check {
+			let i = if look_left {from - 1 - k} else {from + 1 + k};
+			let child = as_element(children[i]);
+			if name(child) != "mo" {
+				continue;
+			}
+			let text = as_str!(as_text(child));
+			if group_starts.contains(&text) {
+				depth += 1;
+			} else if group_ends.contains(&text) {
+				if depth == 0 {
+					return if text == bracket {Some(Some(i))} else {None};
+				}
+				depth -= 1;
+			} else if depth == 0 && stops.contains(&text) {
+				return None;
+			}
+		}
+		return Some(None);
+	}
+
+	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` means "such that":
+	/// it is the first separator at the top level of a set ("{x ∣ x > 0}", "{n ∈ ℕ ∣ 3 ∣ n}").
+	/// It isn't if a ":", "|", or "∣" comes before it at the top level (e.g., "{d ∈ ℕ : d ∣ n}").
+	///
+	/// `children` before `i_bar` have been canonicalized; those after it have not.
+	/// `is_braced` is true if the row is the contents of "{...}" (the "{" is not in `children`).
+	fn is_such_that_mid(children: &[ChildOfElement], i_bar: usize, is_braced: bool) -> bool {
+		let found_open = match Self::find_unmatched_bracket(children, i_bar, true, "{", &[":", "∣"]) {
+			Some(Some(_)) => true,
+			Some(None) if is_braced => false,
+			_ => return false,
+		};
+		// a "|" (other than |x| absolute value bars) before the "∣" is the "such that"
+		let n_bars_before = children[..i_bar].iter()
+			.filter(|&&child| {let child = as_element(child); name(child) == "mo" && as_text(child) == "|"})
+			.count();
+		if n_bars_before % 2 == 1 {
+			return false;
+		}
+		// if the "{" is in this row, the matching "}" must be too
+		return !found_open || matches!(Self::find_unmatched_bracket(children, i_bar, false, "}", &[]), Some(Some(_)));
+	}
+
+	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` is the only top-level bar in "P(...)"
+	/// (conditional probability, "P(A ∣ B)").
+	/// `row` is the mrow being parsed: for "P\left(A ∣ B\right)" the "(" is the row's first child and the "P" comes before the row.
+	/// `children` before `i_bar` have been canonicalized; those after it have not.
+	fn is_given_mid(row: Element, children: &[ChildOfElement], i_bar: usize) -> bool {
+		// the "(" and its ")" must be found with no other "∣" between them ("|" is allowed for absolute values)
+		let Some(Some(i_open)) = Self::find_unmatched_bracket(children, i_bar, true, "(", &["∣"]) else {
+			return false;
+		};
+		if !matches!(Self::find_unmatched_bracket(children, i_bar, false, ")", &["∣"]), Some(Some(_))) {
+			return false;
+		}
+		// what comes before the "(" (skipping an invisible function apply or times) must be "P"
+		let is_invisible_op = |el: Element| name(el) == "mo" && matches!(as_str!(as_text(el)), "\u{2061}" | "\u{2062}");
+		let before = if i_open > 0 {
+			children[..i_open].iter().rev().map(|&child| as_element(child)).find(|&el| !is_invisible_op(el))
+		} else {
+			row.preceding_siblings().into_iter().rev().map(as_element).find(|&el| !is_invisible_op(el))
+		};
+		return before.is_some_and(|el| name(el) == "mi" && as_text(el) == "P");
+	}
+
 	/// Returns true if the "/" at `children[i_slash]` means "such that" (common in Spanish, Portuguese, and French), as in
 	///   {x / x ∈ ℕ, x < 5} or {x ∈ ℝ / x > 0}.
 	/// The imperfect/hack test is:
@@ -4675,9 +4758,9 @@ impl CanonicalizeContext {
 				continue;
 			}
 			let text = as_str!(as_text(child));
-			if matches!(text, "(" | "[" | "{" | "⟨" | "⌊" | "⌈") {
+			if Self::OPEN_BRACKETS.contains(&text) {
 				depth += 1;
-			} else if matches!(text, ")" | "]" | "}" | "⟩" | "⌋" | "⌉") {
+			} else if Self::CLOSE_BRACKETS.contains(&text) {
 				if depth == 0 {
 					return false;		// matching "}" (or something unbalanced) without seeing a relation
 				}
@@ -5666,10 +5749,17 @@ impl CanonicalizeContext {
 						self.n_vertical_bars_on_right(&children[i_child+1..], as_str!(current_op.ch))
 					);
 
-					// "/" can mean "such that" in some languages -- it then has the low priority of "|"
-					if as_str!(current_op.ch) == "/" && self.is_such_that_slash(&children, i_child, is_braced) {
+					// "/" can mean "such that" in some languages, and LaTeX writes \mid as "∣" (divides): the first one in a set
+					// ("{n ∈ ℕ ∣ 3 ∣ n}") is "such that", and in "P(A ∣ B)" it is "given". They then have the low priority of "|"
+					// (so "P(|X| > 1 ∣ Y)" parses).
+					let is_slash = as_str!(current_op.ch) == "/";
+					let is_mid = as_str!(current_op.ch) == "∣";
+					if (is_slash && self.is_such_that_slash(&children, i_child, is_braced)) ||
+					   (is_mid && Self::is_such_that_mid(&children, i_child, is_braced)) {
 						current_op.op = *SUCH_THAT_SLASH;
 						base_of_child.set_attribute_value(SUCH_THAT_ATTR, "true");
+					} else if is_mid && Self::is_given_mid(mrow, &children, i_child) {
+						current_op.op = *SUCH_THAT_SLASH;
 					}
 				}
 			} else {
@@ -8548,6 +8638,123 @@ mod canonicalize_tests {
 		  <mo>}</mo>
 		</mrow>
 	   </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_set_builder() -> Result<()> {
+        // LaTeX's \mid ("∣") in a set builder is "such that": it gets the priority of "|" and is marked data-such-that
+        // (the character isn't changed, so braille and LaTeX output keep "∣"); a second "∣" is still "divides"
+        let test_str = "<math><mo>{</mo><mi>n</mi><mo>∈</mo><mi>ℕ</mi><mo>∣</mo><mn>3</mn><mo>∣</mo><mi>n</mi><mo>}</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mo>{</mo>
+			  <mrow data-changed='added'>
+				<mrow data-changed='added'><mi>n</mi><mo>∈</mo><mi>ℕ</mi></mrow>
+				<mo data-such-that='true'>∣</mo>
+				<mrow data-changed='added'><mn>3</mn><mo>∣</mo><mi>n</mi></mrow>
+			  </mrow>
+			  <mo>}</mo>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_conditional_probability() -> Result<()> {
+        // "∣" in P(A ∣ B) is not changed: the speech rules for "∣" say "given" there (as for "|")
+        let test_str = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>∣</mo><mi>B</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>P</mi>
+			  <mo data-changed='added' data-function-guess='true'>&#x2062;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'><mi>A</mi><mo>∣</mo><mi>B</mi></mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_conditional_probability_abs() -> Result<()> {
+        // in P(...), "∣" gets the low priority of "|" ("given"), so "|X| > 1" is grouped before it
+        let test_str = "<math><mi>P</mi><mo>(</mo><mo>|</mo><mi>X</mi><mo>|</mo><mo>&gt;</mo><mn>1</mn><mo>∣</mo><mi>Y</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>P</mi>
+			  <mo data-changed='added' data-function-guess='true'>&#x2062;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'>
+				  <mrow data-changed='added'>
+					<mrow data-changed='added'><mo>|</mo><mi>X</mi><mo>|</mo></mrow>
+					<mo>&gt;</mo>
+					<mn>1</mn>
+				  </mrow>
+				  <mo>∣</mo>
+				  <mi>Y</mi>
+				</mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_divides_kept() -> Result<()> {
+        // not in braces: "∣" is unchanged and not marked as "such that"
+        let test_str = "<math><mi>f</mi><mo>(</mo><mi>a</mi><mo>∣</mo><mi>b</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>f</mi>
+			  <mo data-changed='added'>&#x2061;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'><mi>a</mi><mo>∣</mo><mi>b</mi></mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    	#[test]
+    fn mid_set_builder_nested_mrow() -> Result<()> {
+        // the contents of the braces are already in an mrow (e.g., from an editor): still "such that"
+        let test_str = "<math><mrow><mo>{</mo><mrow><mi>n</mi><mo>∈</mo><mi>ℕ</mi><mo>∣</mo><mi>n</mi><mo>&lt;</mo><mn>5</mn></mrow><mo>}</mo></mrow></math>";
+        let target_str = "<math>
+			<mrow>
+			  <mo>{</mo>
+			  <mrow>
+				<mrow data-changed='added'><mi>n</mi><mo>∈</mo><mi>ℕ</mi></mrow>
+				<mo data-such-that='true'>∣</mo>
+				<mrow data-changed='added'><mi>n</mi><mo>&lt;</mo><mn>5</mn></mrow>
+			  </mrow>
+			  <mo>}</mo>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_set_builder_after_colon() -> Result<()> {
+        // ":" is the "such that", so the "∣" is "divides"
+        let test_str = "<math><mo>{</mo><mi>d</mi><mo>∈</mo><mi>ℕ</mi><mo>:</mo><mi>d</mi><mo>∣</mo><mi>n</mi><mo>}</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mo>{</mo>
+			  <mrow data-changed='added'>
+				<mrow data-changed='added'><mi>d</mi><mo>∈</mo><mi>ℕ</mi></mrow>
+				<mo>:</mo>
+				<mrow data-changed='added'><mi>d</mi><mo>∣</mo><mi>n</mi></mrow>
+			  </mrow>
+			  <mo>}</mo>
+			</mrow>
+		  </math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 

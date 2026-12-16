@@ -454,7 +454,12 @@
  - "∟": [T: "angle droit"]                      	#  0x221f	(en: 'right angle')
  - "∠": [T: "angle"]                            	#  0x2220
  - "∡": [T: "angle mesuré"]                     	#  0x2221	(en: 'measured angle')
- - "∣": [T: "est un diviseur de"]               	#  0x2223	(en: 'divides')
+ - "∣":                                          #  0x2223	(en: 'divides')
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "sachant"]
+        else: [T: "est un diviseur de"]
  - "∤": [T: "n'est pas un diviseur de"]         	#  0x2224	(en: 'does not divide')
  - "∥":                                         	#  0x2225
      - test:

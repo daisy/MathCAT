@@ -462,7 +462,12 @@
 - "∟": [T: sudut kanan] # 0x221f
 - "∠": [T: sudut] # 0x2220
 - "∡": [T: sudut terukur] # 0x2221
-- "∣": [T: membagi] # 0x2223
+- "∣":                                          # 0x2223
+   # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+   - test:
+       if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+       then: [T: diberikan]
+       else: [T: membagi]
 - "∤": [T: tidak membagi] # 0x2224
 - "∥": # 0x2225
     - test:
