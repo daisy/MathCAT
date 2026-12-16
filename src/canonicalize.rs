@@ -4627,40 +4627,72 @@ impl CanonicalizeContext {
 	}
 	
 	
+	/// Opening and closing brackets that `find_unmatched_open`, `find_matching_close`, and `is_such_that_slash` keep track of.
+	const OPEN_BRACKETS: [&'static str; 6] = ["(", "[", "{", "⟨", "⌊", "⌈"];
+	const CLOSE_BRACKETS: [&'static str; 6] = [")", "]", "}", "⟩", "⌋", "⌉"];
+
+	/// Looks left from `children[end]` (not included) for the unmatched opening bracket `open`, skipping over bracketed groups.
+	/// Returns `Some(Some(index))` if found, `Some(None)` if the start of the row is reached, and
+	/// `None` at a different unmatched opening bracket or at one of `stops` (outside brackets).
+	fn find_unmatched_open(children: &[ChildOfElement], end: usize, open: &str, stops: &[&str]) -> Option<Option<usize>> {
+		let mut depth = 0;
+		for (i, &child) in children[..end].iter().enumerate().rev() {
+			let child = as_element(child);
+			if name(child) != "mo" {
+				continue;
+			}
+			let text = as_str!(as_text(child));
+			if Self::CLOSE_BRACKETS.contains(&text) {
+				depth += 1;
+			} else if Self::OPEN_BRACKETS.contains(&text) {
+				if depth == 0 {
+					return if text == open {Some(Some(i))} else {None};
+				}
+				depth -= 1;
+			} else if depth == 0 && stops.contains(&text) {
+				return None;
+			}
+		}
+		return Some(None);
+	}
+
+	/// Looks right from `children[start]` (not included) for the closing bracket `close` that ends the group `start` is in,
+	/// skipping over bracketed groups. Returns its index, or `None` at a different unmatched closing bracket,
+	/// at one of `stops` (outside brackets), or at the end of the row.
+	fn find_matching_close(children: &[ChildOfElement], start: usize, close: &str, stops: &[&str]) -> Option<usize> {
+		let mut depth = 0;
+		for (i, &child) in children.iter().enumerate().skip(start + 1) {
+			let child = as_element(child);
+			if name(child) != "mo" {
+				continue;
+			}
+			let text = as_str!(as_text(child));
+			if Self::OPEN_BRACKETS.contains(&text) {
+				depth += 1;
+			} else if Self::CLOSE_BRACKETS.contains(&text) {
+				if depth == 0 {
+					return if text == close {Some(i)} else {None};
+				}
+				depth -= 1;
+			} else if depth == 0 && stops.contains(&text) {
+				return None;
+			}
+		}
+		return None;
+	}
+
 	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` means "such that":
 	/// it is the first separator at the top level of a set ("{x ∣ x > 0}", "{n ∈ ℕ ∣ 3 ∣ n}").
 	/// It isn't if a ":", "|", or "∣" comes before it at the top level (e.g., "{d ∈ ℕ : d ∣ n}").
 	///
 	/// `children` before `i_bar` have been canonicalized; those after it have not.
 	/// `is_braced` is true if the row is the contents of "{...}" (the "{" is not in `children`).
-	fn is_such_that_mid(&self, children: &[ChildOfElement], i_bar: usize, is_braced: bool) -> bool {
-		// find the "{" on the left (if any), checking there is no other separator between it and the "∣"
-		let mut depth = 0;
-		let mut found_open = false;
-		for &child in children[..i_bar].iter().rev() {
-			let child = as_element(child);
-			if name(child) != "mo" {
-				continue;
-			}
-			match as_str!(as_text(child)) {
-				")" | "]" | "}" | "⟩" | "⌋" | "⌉" => depth += 1,
-				"{" if depth == 0 => {
-					found_open = true;
-					break;
-				},
-				"(" | "[" | "{" | "⟨" | "⌊" | "⌈" => {
-					if depth == 0 {
-						return false;		// inside some other bracket (e.g., "f(a ∣ b)")
-					}
-					depth -= 1;
-				},
-				":" | "∣" if depth == 0 => return false,
-				_ => (),
-			}
-		}
-		if !found_open && !is_braced {
-			return false;
-		}
+	fn is_such_that_mid(children: &[ChildOfElement], i_bar: usize, is_braced: bool) -> bool {
+		let found_open = match Self::find_unmatched_open(children, i_bar, "{", &[":", "∣"]) {
+			Some(Some(_)) => true,
+			Some(None) if is_braced => false,
+			_ => return false,
+		};
 		// a "|" (other than |x| absolute value bars) before the "∣" is the "such that"
 		let n_bars_before = children[..i_bar].iter()
 			.filter(|&&child| {let child = as_element(child); name(child) == "mo" && as_text(child) == "|"})
@@ -4669,28 +4701,29 @@ impl CanonicalizeContext {
 			return false;
 		}
 		// if the "{" is in this row, the matching "}" must be too
-		if found_open {
-			let mut depth = 0;
-			for &child in &children[i_bar+1..] {
-				let child = as_element(child);
-				if name(child) != "mo" {
-					continue;
-				}
-				match as_str!(as_text(child)) {
-					"(" | "[" | "{" | "⟨" | "⌊" | "⌈" => depth += 1,
-					"}" if depth == 0 => return true,
-					")" | "]" | "}" | "⟩" | "⌋" | "⌉" => {
-						if depth == 0 {
-							return false;
-						}
-						depth -= 1;
-					},
-					_ => (),
-				}
-			}
+		return !found_open || Self::find_matching_close(children, i_bar, "}", &[]).is_some();
+	}
+
+	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` is the only top-level bar in "P(...)"
+	/// (conditional probability, "P(A ∣ B)").
+	/// `row` is the mrow being parsed: for "P\left(A ∣ B\right)" the "(" is the row's first child and the "P" comes before the row.
+	/// `children` before `i_bar` have been canonicalized; those after it have not.
+	fn is_given_mid(row: Element, children: &[ChildOfElement], i_bar: usize) -> bool {
+		// the "(" and its ")" must be found with no other "∣" between them ("|" is allowed for absolute values)
+		let Some(Some(i_open)) = Self::find_unmatched_open(children, i_bar, "(", &["∣"]) else {
+			return false;
+		};
+		if Self::find_matching_close(children, i_bar, ")", &["∣"]).is_none() {
 			return false;
 		}
-		return true;
+		// what comes before the "(" (skipping an invisible function apply or times) must be "P"
+		let is_invisible_op = |el: Element| name(el) == "mo" && matches!(as_str!(as_text(el)), "\u{2061}" | "\u{2062}");
+		let before = if i_open > 0 {
+			children[..i_open].iter().rev().map(|&child| as_element(child)).find(|&el| !is_invisible_op(el))
+		} else {
+			row.preceding_siblings().into_iter().rev().map(as_element).find(|&el| !is_invisible_op(el))
+		};
+		return before.is_some_and(|el| name(el) == "mi" && as_text(el) == "P");
 	}
 
 	/// Returns true if the "/" at `children[i_slash]` means "such that" (common in Spanish, Portuguese, and French), as in
@@ -4741,9 +4774,9 @@ impl CanonicalizeContext {
 				continue;
 			}
 			let text = as_str!(as_text(child));
-			if matches!(text, "(" | "[" | "{" | "⟨" | "⌊" | "⌈") {
+			if Self::OPEN_BRACKETS.contains(&text) {
 				depth += 1;
-			} else if matches!(text, ")" | "]" | "}" | "⟩" | "⌋" | "⌉") {
+			} else if Self::CLOSE_BRACKETS.contains(&text) {
 				if depth == 0 {
 					return false;		// matching "}" (or something unbalanced) without seeing a relation
 				}
@@ -5732,18 +5765,16 @@ impl CanonicalizeContext {
 						self.n_vertical_bars_on_right(&children[i_child+1..], as_str!(current_op.ch))
 					);
 
-					// "/" can mean "such that" in some languages -- it then has the low priority of "|"
-					if as_str!(current_op.ch) == "/" && self.is_such_that_slash(&children, i_child, is_braced) {
+					// "/" can mean "such that" in some languages, and LaTeX writes \mid as "∣" (divides): the first one in a set
+					// ("{n ∈ ℕ ∣ 3 ∣ n}") is "such that", and in "P(A ∣ B)" it is "given". They then have the low priority of "|"
+					// (so "P(|X| > 1 ∣ Y)" parses).
+					let is_slash = as_str!(current_op.ch) == "/";
+					let is_mid = as_str!(current_op.ch) == "∣";
+					if (is_slash && self.is_such_that_slash(&children, i_child, is_braced)) ||
+					   (is_mid && Self::is_such_that_mid(&children, i_child, is_braced)) {
 						current_op.op = *SUCH_THAT_SLASH;
 						base_of_child.set_attribute_value(SUCH_THAT_ATTR, "true");
-					}
-					// LaTeX writes \mid as "∣" (divides); the first one in a set ("{n ∈ ℕ ∣ 3 ∣ n}") is "such that"
-					if as_str!(current_op.ch) == "∣" && self.is_such_that_mid(&children, i_child, is_braced) {
-						current_op.op = *SUCH_THAT_SLASH;
-						base_of_child.set_attribute_value(SUCH_THAT_ATTR, "true");
-					}
-					// ... and in "P(A ∣ B)" it is "given": it gets the same low priority (as for "|") so "P(|X| > 1 ∣ Y)" parses
-					if as_str!(current_op.ch) == "∣" && is_given_mid(mrow, &children, i_child) {
+					} else if is_mid && Self::is_given_mid(mrow, &children, i_child) {
 						current_op.op = *SUCH_THAT_SLASH;
 					}
 				}
@@ -7043,80 +7074,6 @@ fn show_invisible_op_char(ch: &str) -> &str {
 	};
 }
 
-
-/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` is the only top-level bar in "P(...)"
-/// (conditional probability, "P(A ∣ B)").
-/// `row` is the mrow being parsed: for "P\left(A ∣ B\right)" the "(" is the row's first child and the "P" comes before the row.
-/// `children` before `i_bar` have been canonicalized; those after it have not.
-fn is_given_mid(row: Element, children: &[ChildOfElement], i_bar: usize) -> bool {
-	fn is_p(el: Element) -> bool {
-		return name(el) == "mi" && as_text(el) == "P";
-	}
-	fn is_invisible_op(el: Element) -> bool {
-		return name(el) == "mo" && matches!(as_str!(as_text(el)), "\u{2061}" | "\u{2062}");
-	}
-	// find the "(" on the left; no other bar or open bracket in between at the top level
-	let mut depth = 0;
-	let mut i_open = None;
-	for i in (0..i_bar).rev() {
-		let child = as_element(children[i]);
-		if name(child) != "mo" {
-			continue;
-		}
-		match as_str!(as_text(child)) {
-			")" | "]" | "}" => depth += 1,
-			"(" if depth == 0 => {
-				i_open = Some(i);
-				break;
-			},
-			"(" | "[" | "{" => {
-				if depth == 0 {
-					return false;
-				}
-				depth -= 1;
-			},
-			"∣" if depth == 0 => return false,
-			_ => (),
-		}
-	}
-	let Some(i_open) = i_open else {
-		return false;
-	};
-	// no other "∣" before the matching ")" ("|" is allowed for absolute values)
-	let mut depth = 0;
-	let mut found_close = false;
-	for &child in &children[i_bar+1..] {
-		let child = as_element(child);
-		if name(child) != "mo" {
-			continue;
-		}
-		match as_str!(as_text(child)) {
-			"(" | "[" | "{" => depth += 1,
-			")" if depth == 0 => {
-				found_close = true;
-				break;
-			},
-			")" | "]" | "}" => {
-				if depth == 0 {
-					return false;
-				}
-				depth -= 1;
-			},
-			"∣" if depth == 0 => return false,
-			_ => (),
-		}
-	}
-	if !found_close {
-		return false;
-	}
-	// what comes before the "(" (skipping an invisible function apply or times) must be "P"
-	let before = if i_open > 0 {
-		children[..i_open].iter().rev().map(|&child| as_element(child)).find(|&el| !is_invisible_op(el))
-	} else {
-		row.preceding_siblings().into_iter().rev().map(as_element).find(|&el| !is_invisible_op(el))
-	};
-	return before.is_some_and(is_p);
-}
 
 #[cfg(test)]
 mod canonicalize_tests {
