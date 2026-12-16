@@ -261,7 +261,7 @@
     - if: "count(*)=0"
       then:
       - T: "ensemble vide"
-    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣']"
+    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣' or (.='/' and @data-such-that)]"
       then:
       - T: "ensemble de tous les"
       - x: "*[1]/*[1]"

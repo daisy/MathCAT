@@ -320,7 +320,7 @@
           then: [t: "το"]      # phrase('the' empty set)
       - t: "κενό σύνολο"      # phrase(when a set contains no value it is called an 'empty set' and this is valid)
    #theodora. rule slightly modified for greek syntax/grammar
-    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣']"
+    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣' or (.='/' and @data-such-that)]"
       then:
       - test:
           if: "ancestor::m:mrow[m:mi[.='sup' or .='inf' or .='max' or .='min' or .='liminf' or .='limsup']]"

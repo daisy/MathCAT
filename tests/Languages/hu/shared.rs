@@ -128,9 +128,9 @@ fn tensor_mmultiscripts() -> Result<()> {
             <mi>R</mi> <mi>i</mi><none/> <none/><mi>j</mi> <mi>k</mi><none/> <mi>l</mi><none/> 
         </mmultiscripts></math>";
     test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "nagy r posskriptek 4, subscript i és superscript semmi subscript semmi és superscript j subscript k és superscript semmi subscript l és superscript semmi")?;
+            "nagy r jobb oldali indexek 4, alsó index i és felső index semmi alsó index semmi és felső index j alsó index k és felső index semmi alsó index l és felső index semmi")?;
     test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
-            "nagy r posskriptek 4, sub i és super semmi sub semmi és super j sub k és super semmi sub l és super semmi")?;
+            "nagy r jobb oldali indexek 4, alsó i és felső semmi alsó semmi és felső j alsó k és felső semmi alsó l és felső semmi")?;
             return Ok(());
 
 }
@@ -143,7 +143,7 @@ fn huge_num_mmultiscripts() -> Result<()> {
             <mprescripts/> <mi>I</mi><none/> <none/><mi>J</mi> <mi>K</mi><none/> <mi>L</mi><none/>
         </mmultiscripts></math>";
     test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "nagy r preskriptek 4, pre subscript nagy i és pre superscript semmi, pre subscript semmi és pre superscript nagy j, pre subscript nagy k és pre superscript semmi, pre subscript nagy l és pre superscript semmi és posskriptek 5, subscript i és superscript semmi subscript semmi és superscript j subscript k és superscript semmi subscript l és superscript semmi subscript m és superscript semmi")?;
+            "nagy r bal oldali indexek 4, bal alsó index nagy i és bal felső index semmi, bal alsó index semmi és bal felső index nagy j, bal alsó index nagy k és bal felső index semmi, bal alsó index nagy l és bal felső index semmi és jobb oldali indexek 5, alsó index i és felső index semmi alsó index semmi és felső index j alsó index k és felső index semmi alsó index l és felső index semmi alsó index m és felső index semmi")?;
             return Ok(());
 
 }
@@ -770,4 +770,19 @@ fn derivative_prime_notation_no_intent() -> Result<()> {
     test("hu", "ClearSpeak", second, "f dupla prím, x")?;
     test("hu", "SimpleSpeak", second, "f dupla prím, x")?;
     return Ok(());
+}
+
+#[test]
+fn multiscripts_one_pair_skips_none() -> Result<()> {
+  // Ha csak egy index-pár áll az alap előtt vagy után, az üres index nem hangzik el: a helye egyértelmű (#1142)
+  let pre_sub = "<math><mmultiscripts><mi>x</mi><mprescripts/><mn>2</mn><mrow/></mmultiscripts></math>";
+  test("hu", "SimpleSpeak", pre_sub, "x bal alsó 2")?;
+  let pre_super = "<math><mmultiscripts><mi>x</mi><mprescripts/><none/><mi>b</mi></mmultiscripts></math>";
+  test("hu", "SimpleSpeak", pre_super, "x bal felső b")?;
+  let both_sides = "<math><mmultiscripts><mi>x</mi><mi>a</mi><none/><mprescripts/><none/><mi>b</mi></mmultiscripts></math>";
+  test("hu", "SimpleSpeak", both_sides, "x bal felső b, alsó a")?;
+  // Két pár esetén a "semmi" megmondja, melyik helyen áll az egyes index
+  let two_pairs = "<math><mmultiscripts><mi>x</mi><mi>a</mi><none/><none/><mi>c</mi></mmultiscripts></math>";
+  test("hu", "SimpleSpeak", two_pairs, "x jobb oldali indexek 2, alsó a és felső semmi alsó semmi és felső c")?;
+  return Ok(());
 }

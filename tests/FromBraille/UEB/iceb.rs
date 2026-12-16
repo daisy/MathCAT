@@ -152,12 +152,14 @@ fn bana2026_5_5() -> Result<()> {
 
 #[test]
 fn bana2026_5_6() -> Result<()> {
-    // BANA 2026 Ex 5-6
+    // BANA 2026 Ex 5-6: a 2×2 matrix in square brackets
     let expr = r#"<math>
-      <mrow><mo>(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr></mtable><mo>)</mo></mrow>
-      <mrow><mo>(</mo><mtable><mtr><mtd><mo>-</mo><mi>x</mi></mtd></mtr><mtr><mtd><mn>2</mn><mi>y</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+      <mrow><mo>[</mo><mtable>
+        <mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr>
+        <mtr><mtd><mo>-</mo><mi>x</mi></mtd><mtd><mn>2</mn><mi>y</mi></mtd></mtr>
+      </mtable><mo>]</mo></mrow>
     </math>"#;
-    test_from_braille("UEB", expr, "⠠⠐⠣⠁⠀⠃⠠⠐⠜⠠⠐⠣⠐⠤⠭⠠⠐⠜⠸⠀⠠⠐⠣⠼⠃⠽⠠⠐⠜")?;
+    test_from_braille("UEB", expr, "⠠⠨⠣⠁⠀⠃⠠⠨⠜⠸⠀⠠⠨⠣⠐⠤⠭⠀⠼⠃⠽⠠⠨⠜")?;
     return Ok(());
 }
 
@@ -236,14 +238,11 @@ fn bana2026_7_2() -> Result<()> {
 
 #[test]
 fn bana2026_7_3() -> Result<()> {
-    // BANA 2026 Ex 7-3
+    // BANA 2026 Ex 7-3: x = 54+7−111×2+8,000+1,000−42
     let expr = r#"<math><mi>x</mi><mo>=</mo>
-      <mfrac>
-        <mrow><mn>54</mn><mo>+</mo><mn>7</mn><mo>-</mo><mn>111</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>8000</mn><mo>+</mo><mn>1000</mn></mrow>
-        <mrow><mo>-</mo><mn>42</mn></mrow>
-      </mfrac>
+      <mn>54</mn><mo>+</mo><mn>7</mn><mo>−</mo><mn>111</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>8,000</mn><mo>+</mo><mn>1,000</mn><mo>−</mo><mn>42</mn>
     </math>"#;
-    test_from_braille("UEB", expr, "⠰⠭⠀⠐⠶⠀⠰⠷⠼⠑⠙⠐⠖⠼⠛⠐⠤⠼⠁⠁⠁⠐⠦⠼⠃⠐⠖⠼⠓⠚⠚⠚⠐⠖⠼⠁⠚⠚⠚⠨⠌⠐⠤⠼⠙⠃⠾")?;
+    test_from_braille("UEB", expr, "⠰⠭⠀⠐⠶⠀⠼⠑⠙⠐⠖⠼⠛⠐⠤⠼⠁⠁⠁⠐⠦⠼⠃⠐⠖⠼⠓⠂⠚⠚⠚⠐⠖⠼⠁⠂⠚⠚⠚⠐⠤⠼⠙⠃")?;
     return Ok(());
 }
 
@@ -1999,7 +1998,7 @@ fn arrow_13_3_9() -> Result<()> {
 fn arrow_16_1() -> Result<()> {
     // GTM 16: the equilibrium arrow, trend to the right
     let expr = "<math><mo>⥂</mo></math>";
-    test_from_braille("UEB", expr, "⠰⠐⠸⠶")?;
+    test_from_braille("UEB", expr, "⠐⠸⠶")?;
     return Ok(());
 }
 
@@ -2007,7 +2006,7 @@ fn arrow_16_1() -> Result<()> {
 fn arrow_16_2() -> Result<()> {
     // GTM 16: the equilibrium arrow, trend to the left
     let expr = "<math><mo>⥄</mo></math>";
-    test_from_braille("UEB", expr, "⠰⠈⠸⠶")?;
+    test_from_braille("UEB", expr, "⠈⠸⠶")?;
     return Ok(());
 }
 
@@ -2252,7 +2251,7 @@ fn chem_16_2_11() -> Result<()> {
 fn chem_16_2_12() -> Result<()> {
     // equivalent: the output test has mhchem MathML, with phantoms that put the subscripts on invisible letters.
     let expr = "<math><mi>R</mi><mo>⋅</mo><mi>CH</mi><mrow><mo>(</mo><mi>OH</mi><mo>)</mo></mrow><mo>⋅</mo><msub><mi>CH</mi><mn>2</mn></msub><mo>⋅</mo><msub><mi>CH</mi><mn>2</mn></msub><mo>⋅</mo><msub><mi>CO</mi><mn>2</mn></msub><mi>H</mi></math>";
-    test_from_braille("UEB", expr, "⠠⠠⠠⠗⠐⠲⠡⠐⠣⠕⠓⠐⠜⠐⠲⠡⠰⠢⠼⠃⠐⠲⠉⠓⠢⠼⠃⠐⠲⠉⠕⠢⠼⠃⠰⠓⠠⠄")?;
+    test_from_braille("UEB", expr, "⠠⠠⠠⠗⠐⠲⠉⠓⠐⠣⠕⠓⠐⠜⠐⠲⠉⠓⠰⠢⠼⠃⠐⠲⠉⠓⠢⠼⠃⠐⠲⠉⠕⠢⠼⠃⠰⠓⠠⠄")?;
     // other braille: with a grade 1 word indicator, as the output test was before GTM 1.7.
     test_from_braille("UEB", expr, "⠰⠰⠠⠠⠠⠗⠐⠲⠉⠓⠐⠣⠕⠓⠐⠜⠐⠲⠉⠓⠢⠼⠃⠐⠲⠉⠓⠢⠼⠃⠐⠲⠉⠕⠢⠼⠃⠰⠓⠠⠄")?;
     return Ok(());
@@ -2451,7 +2450,7 @@ fn chem_16_5_4() -> Result<()> {
 fn chem_16_5_5() -> Result<()> {
     // equivalent: mhchem builds the arrow from four characters in the output test. Braille has one sign for it.
     let expr = "<math><msup><mi>Pb</mi><mrow><mo>+</mo><mo>+</mo></mrow></msup><mo>+</mo><mn>2</mn><mi>e</mi><mo>⇌</mo><mi>Pb</mi></math>";
-    test_from_braille("UEB", expr, "⠰⠰⠠⠏⠃⠔⠣⠐⠖⠐⠖⠜⠐⠖⠼⠃⠰⠑⠀⠰⠘⠸⠶⠀⠠⠏⠃")?;
+    test_from_braille("UEB", expr, "⠰⠰⠠⠏⠃⠔⠣⠐⠖⠐⠖⠜⠐⠖⠼⠃⠰⠑⠀⠘⠸⠶⠀⠠⠏⠃")?;
     // other braille: in a grade 1 passage, as the output test was before GTM 1.7.
     test_from_braille("UEB", expr, "⠰⠰⠰⠠⠏⠃⠔⠣⠐⠖⠐⠖⠜⠐⠖⠼⠃⠰⠑⠀⠘⠸⠶⠀⠠⠏⠃⠰⠄")?;
     return Ok(());

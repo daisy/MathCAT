@@ -888,7 +888,7 @@ fn prefix_default_fixity_tests() -> Result<()> {
         ("measured-angle", "kąt mierzony x"),
         ("not", "nie x"),
         ("number-of", "liczba x"),
-        ("partial-derivative", "cząstkowe x"),
+        ("partial-derivative", "różniczka cząstkowa x"),
         ("right-angle", "kąt prosty x"),
         ("square-root-of", "pierwiastek kwadratowy z x"),
         ("there-does-not-exist", "nie istnieje x"),
@@ -1047,4 +1047,45 @@ fn nofix_default_fixity_tests() -> Result<()> {
     }
 
     Ok(())
+}
+
+#[test]
+fn mixed_partial_orders() -> Result<()> {
+    // Inflect numeric factors even if the total order is symbolic.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$a,$y,$b)"><mi arg="f">f</mi><mi arg="x">x</mi><mn arg="a">1</mn><mi arg="y">y</mi><mn arg="b">m</mn></mrow></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "pochodna cząstkowa rzędu 1 plus m funkcji f; względem x jednokrotnie, względem y m razy")?;
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$a,$y,$b)"><mi arg="f">f</mi><mi arg="x">x</mi><mn arg="a">2</mn><mi arg="y">y</mi><mi arg="b">n</mi></mrow></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "pochodna cząstkowa rzędu 2 plus n funkcji f; względem x dwukrotnie, względem y n razy")?;
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$a,$y,$b)"><mi arg="f">f</mi><mi arg="x">x</mi><mn arg="a">1</mn><mi arg="y">y</mi><mn arg="b">m</mn></mrow></math>"#;
+        test("pl", style, expr, "pochodna cząstkowa rzędu 1 plus m funkcji f; względem x raz, względem y m razy")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn integral_domain_navigation() -> Result<()> {
+    // The intent has a Polish name; keep the capital marker on its argument.
+    let expr = r#"<math><msub intent="definite-integral($d)"><mo>∫</mo><mi arg="d">D</mi></msub></math>"#;
+    return assert_nav_sequence("pl", expr, &["ZoomIn", "ReadCurrent", "ZoomOut"], &[
+        "przybliż; wejście, całka oznaczona; wielka d",
+        "czytaj bieżący; wielka d",
+        "oddal; wyjście, całka oznaczona; całka po obszarze wielka d",
+    ]);
+}
+
+#[test]
+fn structured_partial_orders() -> Result<()> {
+    // Speak the order as an expression, not as the concatenation of its digits.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$n)"><mi arg="f">f</mi><mi arg="x">x</mi><msup arg="n"><mn>2</mn><mn>3</mn></msup></mrow></math>"#;
+        test("pl", style, expr,
+                "pochodna cząstkowa rzędu 2 do sześcianu funkcji f; względem x 2 do sześcianu razy")?;
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$n)"><mi arg="f">f</mi><mi arg="x">x</mi><mfrac arg="n"><mn>1</mn><mn>2</mn></mfrac></mrow></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "pochodna cząstkowa rzędu jedna druga funkcji f; względem x jedna druga razy")?;
+    }
+    return Ok(());
 }

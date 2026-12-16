@@ -187,6 +187,11 @@ pub fn test_braille(code: &str, mathml: &str, braille: &str) -> Result<()> {
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleCode", code).unwrap();
         set_preference("LaTeX_UseShortName", "false").unwrap();
+        set_preference("CMU_Abbreviate", "false").unwrap();
+        set_preference("CMU_Fraktur", "⠠⠰").unwrap();
+        set_preference("CMU_DoubleStruck", "⠬⠩").unwrap();
+        set_preference("CMU_Script", "").unwrap();
+        set_preference("CMU_Bold", "").unwrap();
         set_language_for_braille_code(code);
         if let Err(e) = set_mathml(mathml) {
             panic!("{}", errors_to_string(&e));
@@ -211,6 +216,11 @@ pub fn test_braille_prefs(code: &str, test_prefs: Vec<(&str, &str)>, mathml: &st
         set_language_for_braille_code(code);
 
         set_preference("UseSpacesAroundAllOperators", "false").unwrap();         // makes testing simpler
+        set_preference("CMU_Abbreviate", "false").unwrap();
+        set_preference("CMU_Fraktur", "⠠⠰").unwrap();
+        set_preference("CMU_DoubleStruck", "⠬⠩").unwrap();
+        set_preference("CMU_Script", "").unwrap();
+        set_preference("CMU_Bold", "").unwrap();
         for &(pref_name, pref_value) in &test_prefs {
             set_preference(pref_name, pref_value).unwrap();
         };

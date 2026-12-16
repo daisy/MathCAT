@@ -119,6 +119,8 @@
     "arccot", "arccotan", "arccotanh", "arccoth",
     "arccsc", "arccsch", "arcsec", "arcsech", "arcsin", "arcsinh",
     "arctan", "arctang", "arctanh",
+    "arsinh", "arcosh", "artanh", "arcoth", "arsech", "arcsch",   # ISO 80000-2 inverse hyperbolic functions
+    "erfc", "sinc", "argmax", "argmin",
     "exp", "Exp", "expt", "arg", "im", "Im", "ℑ", "re", "Re", "ℜ", "Pr", "cis",
     "gcd", "lcm",
     "min", "max", "deg", "det", "rank", "rg", "sgn",

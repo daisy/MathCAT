@@ -309,19 +309,19 @@
               - x: "$PreSubscript"
               - test:
                   if: "$Subscript[self::m:none]"
-                  then: [t: "vacío"]
+                  then: [T: "vacío"]
                   else: [x: "$Subscript"]
           prescript-super:
           - test:
               if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Prescripts)=2)"
-              then: [t: "y"]      # phrase(10 is greater than 8 'and' less than 15)
+              then: [T: "y"]      # phrase(10 is greater than 8 'and' less than 15)
           - test:
               if: "not($Superscript[self::m:none] and count($Prescripts)=2)"
               then:
               - x: "$PreSuperscript"
               - test:
                   if: "$Superscript[self::m:none]"
-                  then: [t: "vacío"]
+                  then: [T: "vacío"]
                   else: [x: "$Superscript"]
           - test:
               # Pause after each pair except the last when there are multiple pairs;
@@ -345,19 +345,19 @@
               - x: "$PostSubscript"
               - test:
                   if: "$Subscript[self::m:none]"
-                  then: [t: "vacío"]
+                  then: [T: "vacío"]
                   else: [x: "$Subscript"]
           postscript-super:
           - test:
               if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Postscripts)=2)"
-              then: [t: "y"]      # phrase(10 is greater than 8 'and' less than 15)
+              then: [T: "y"]      # phrase(10 is greater than 8 'and' less than 15)
           - test:
               if: "not($Superscript[self::m:none] and count($Postscripts)=2)"
               then:
               - x: "$PostSuperscript"
               - test:
                   if: "$Superscript[self::m:none]"
-                  then: [t: "vacío"]
+                  then: [T: "vacío"]
                   else: [x: "$Superscript"]
 
 - name: default
