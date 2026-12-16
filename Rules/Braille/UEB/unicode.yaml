@@ -69,6 +69,7 @@
  - "◦": [t: "⠐⠴"]               # 0x25E6 (White bullet)
  - "∼": [t: "⠈⠔"]               # 0x223C (Tilde operator)
  - "⋅": [t: "⠐⠲"]               # 0x22C5 (Dot operator)
+ - "∙": [t: "⠐⠲"]               # 0x2219 (Bullet operator) GTM 3
  - "∧": [t: "⠈⠦"]               # 0x2227 (Logical and)
  - "∨": [t: "⠈⠖"]               # 0x2228 (Logical or)
  - "∩": [t: "⠨⠦"]               # 0x2229 (Intersection)
@@ -150,6 +151,9 @@
  - "∥": [t: "⠼⠇"]               # 0x2225 (Parallel)
  - "∦": [t: "⠼⠇⠈⠱"]             # 0x2226 (Not parallel)
  - "⟂": [t: "⠼⠤"]               # 0x27C2 (Perpendicular)
+ - "⦀": [t: "⠼⠸⠇"]              # 0x2980 (Triple vertical bar delimiter, similar to) GTM 3
+ - "⫴": [t: "⠼⠸⠇"]              # 0x2AF4 (Triple vertical bar binary relation) GTM 3
+ - "⫼": [t: "⠼⠸⠇"]              # 0x2AFC (Large triple vertical bar operator) GTM 3
  - "⊥": [t: "⠼⠤"]               # 0x22A5 (Up tack (perpendicular))
  - "⊦": [t: "⠸⠒"]               # 0x22A6 (Assertion (is a theorem))
  - "⊨": [t: "⠘⠸⠒"]              # 0x22A8 (TRUE (is valid))
