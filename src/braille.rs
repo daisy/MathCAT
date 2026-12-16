@@ -3642,22 +3642,28 @@ impl BrailleChars {
         //   this routine merely deals with the mathvariant attr.
         // Canonicalize has already transformed all chars it can to math alphanumerics, but not all have bold/italic 
         // The typeform/caps transforms to (potentially) word mode are handled later.
+        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
+        return BrailleChars::braille_chars_with_typeforms(node, &text);
+    }
+
+    /// Translates `text` (the text of `node`) to braille chars and adds the bold, italic, and typeface markers
+    /// from `node`'s mathvariant. Used by UEB and CMU (which also use the same markers in their unicode.yaml).
+    fn braille_chars_with_typeforms(node: Element, text: &str) -> Result<String> {
         static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!(".*?(double-struck|script|fraktur|sans-serif).*");
         static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)");
     
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
-        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
-        let mut braille_chars = braille_replace_chars(&text, node)?;
+        let mut braille_chars = braille_replace_chars(text, node)?;
 
-        // debug!("get_braille_ueb_chars: before/after unicode.yaml: '{}'/'{}'", text, braille_chars);
+        // debug!("braille_chars_with_typeforms: before/after unicode.yaml: '{}'/'{}'", text, braille_chars);
         if math_variant.is_none() {         // nothing we need to do
             return Ok(braille_chars);
         }
         // mathvariant could be "sans-serif-bold-italic" -- get the parts
         // Italic typeform for digits (GTM 2.7); math letters do not get italic (GTM 1.5).
         let math_variant = math_variant.unwrap();
-        let italic_ok = BrailleChars::uses_italic_typeform(as_str!(name(node)), &text);
+        let italic_ok = BrailleChars::uses_italic_typeform(as_str!(name(node)), text);
         let italic = italic_ok && math_variant.contains("italic");
         if italic && !braille_chars.contains('I') {
             braille_chars = "I".to_string() + &braille_chars;
@@ -3666,7 +3672,7 @@ impl BrailleChars {
             braille_chars = braille_chars.replace('I', "");
         }
         let bold = math_variant.contains("bold");
-        if bold & !braille_chars.contains('B') {
+        if bold && !braille_chars.contains('B') {
             braille_chars = "B".to_string() + &braille_chars;
         }
         let typeface = match HAS_TYPEFACE.find(math_variant) {
@@ -3691,7 +3697,6 @@ impl BrailleChars {
                 + &caps["greek"]
                 + &caps["char"]
         });
-        // debug!("get_braille_ueb_chars: '{}'", &result);
         return Ok(result.to_string())
     }
 
@@ -3771,58 +3776,10 @@ impl BrailleChars {
         // In CMU, we need to replace spaces used for number blocks with "."
         // For other numbers, we need to add "." to create digit blocks
 
-        static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!(".*?(double-struck|script|fraktur|sans-serif).*");
-        static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)");
-    
-        let raw_math_variant = node.attribute_value("mathvariant");
-        let math_variant = raw_math_variant.as_deref();
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let text = add_separator(text);
-
-        let mut braille_chars = braille_replace_chars(&text, node)?;
-
-        // debug!("get_braille_ueb_chars: before/after unicode.yaml: '{}'/'{}'", text, braille_chars);
-        if math_variant.is_none() {         // nothing we need to do
-            return Ok(braille_chars);
-        }
-        // mathvariant could be "sans-serif-bold-italic" -- get the parts
-        // CMU: italic typeform for digits only (not math letters)
-        let math_variant = math_variant.unwrap();
-        let italic_ok = BrailleChars::uses_italic_typeform(as_str!(name(node)), &text);
-        let italic = italic_ok && math_variant.contains("italic");
-        if italic && !braille_chars.contains('I') {
-            braille_chars = "I".to_string() + &braille_chars;
-        }
-        if !italic_ok {
-            braille_chars = braille_chars.replace('I', "");
-        }
-        let bold = math_variant.contains("bold");
-        if bold && !braille_chars.contains('B') {
-            braille_chars = "B".to_string() + &braille_chars;
-        }
-        let typeface = match HAS_TYPEFACE.find(math_variant) {
-            None => "",
-            Some(m) => match m.as_str() {
-                "double-struck" => "𝔹",
-                "script" => "T",
-                "fraktur" => "D",
-                "sans-serif" => "S",
-                //  don't consider monospace as a typeform
-                _ => "",
-            },
-        };
-        let result = PICK_APART_CHAR.replace_all(&braille_chars, |caps: &Captures| {
-            // debug!("captures: {:?}", caps);
-            // debug!("  bold: {:?}, italic: {:?}, face: {:?}, cap: {:?}, char: {:?}",
-            //        &caps["bold"], &caps["italic"], &caps["face"], &caps["cap"], &caps["char"]);
-            if bold || !caps["bold"].is_empty() {"B"} else {""}.to_string()
-                + if italic || !caps["italic"].is_empty() {"I"} else {""}
-                + if !&caps["face"].is_empty() {&caps["face"]} else {typeface}
-                + &caps["cap"]
-                + &caps["greek"]
-                + &caps["char"]
-        });
-        return Ok(result.to_string());
+        // CMU: italic typeform for digits only (not math letters) -- same as UEB
+        return BrailleChars::braille_chars_with_typeforms(node, &text);
 
         fn add_separator(text: String) -> String {
             use crate::definitions::BRAILLE_DEFINITIONS;
