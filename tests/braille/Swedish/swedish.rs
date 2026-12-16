@@ -752,3 +752,12 @@ fn script_letters_outside_the_alphabet_block() -> Result<()> {
     test_braille("Swedish", "<math><mi>ℴ</mi></math>", "⠈⠕")?;
     return Ok(());
 }
+
+#[test]
+fn mod_prefix_and_infix() -> Result<()> {
+    // "mod" is spaced like the function name "div": a space after it (the spec has no example with "mod").
+    test_braille("Swedish", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", "⠁⠍⠕⠙⠀⠝")?;
+    test_braille("Swedish", "<math><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", "⠦⠍⠕⠙⠀⠝⠴")?;
+    test_braille("Swedish", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", "⠼⠁⠚⠍⠕⠙⠀⠼⠉⠀⠶⠀⠼⠁")?;
+    return Ok(());
+}
