@@ -141,7 +141,7 @@ fn w3c_derivative_prime_first_order() -> Result<()> {
 fn w3c_derivative_symbolic_order() -> Result<()> {
     // Symbolic orders need an order phrase, not a numeric-ordinal conversion of the letter n.
     let mathml="<math><mrow intent='derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>";
-    test_w3c_speech(mathml, "den deriverte av grad n av f med hensyn på x")
+    test_w3c_speech(mathml, "den deriverte av orden n, av f med hensyn på x")
 }
 
 #[test]

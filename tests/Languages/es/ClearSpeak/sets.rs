@@ -211,6 +211,36 @@ fn set_with_colon() -> Result<()> {
 }
 
 #[test]
+fn set_with_slash() -> Result<()> {
+    // In Spanish, "/" after the variable at the start of a set means "such that" ("tal que")
+    let expr = "<math>
+                    <mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x003E;</mo><mn>2</mn><mo>}</mo>
+            </math>";
+    test("es", "ClearSpeak", expr, "el conjunto de todos los x tal que x es mayor que 2")?;
+    return Ok(());
+}
+
+#[test]
+fn set_with_slash_in_mrow() -> Result<()> {
+    // Same as set_with_slash, with the contents of the braces in an mrow
+    let expr = "<math>
+                    <mo>{</mo> <mrow><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x003E;</mo><mn>2</mn></mrow> <mo>}</mo>
+            </math>";
+    test("es", "ClearSpeak", expr, "el conjunto de todos los x tal que x es mayor que 2")?;
+    return Ok(());
+}
+
+#[test]
+fn set_with_division_slash() -> Result<()> {
+    // The division slash (∕, U+2215) is canonicalized to "/", so it also means "such that" here
+    let expr = "<math>
+                    <mo>{</mo><mi>x</mi><mo>&#x2215;</mo><mi>x</mi><mo>&#x003E;</mo><mn>2</mn><mo>}</mo>
+            </math>";
+    test("es", "ClearSpeak", expr, "el conjunto de todos los x tal que x es mayor que 2")?;
+    return Ok(());
+}
+
+#[test]
 fn set_with_bar() -> Result<()> {
     let expr = "<math>
                     <mo>{</mo> <mrow><mi>x</mi><mo>|</mo><mi>x</mi><mo>&#x003E;</mo><mn>2</mn></mrow> <mo>}</mo>

@@ -639,8 +639,10 @@
   name: set
   tag: mrow
   # sets have { }s and should have at least one of ",∈∉|" (vertical bar is "such that") or be the empty set
+  #   "/" can also be "such that" (es, pt, fr) -- canonicalization marks it with data-such-that
   match: "IsBracketed(., '{', '}') and
-          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|:', ''))"
+          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|:', '') or
+           *[2]/*[2][self::m:mo][.='/' and @data-such-that])"
   replace: 
   - intent:
       name: "set"

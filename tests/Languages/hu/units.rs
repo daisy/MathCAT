@@ -823,3 +823,15 @@ fn unit_after_power_of_ten() -> Result<()> {
     test("hu", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 szorozva 10 a(z) hatodik hatványon, gram")?;
     return Ok(());
 }
+
+#[test]
+fn unit_after_parens_is_not_times() -> Result<()> {
+    // A zárójeles mennyiség utáni mértékegységet nem szorozzuk: "(1,2 ± 0,1) m" nem "szorozva méter"
+    let expr = r#"<math>
+        <mrow><mo>(</mo><mn>1,2</mn><mo>±</mo><mn>0,1</mn><mo>)</mo></mrow>
+        <mi intent=":unit">m</mi>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "nyitott zárójel, 1,2 plusz vagy mínusz 0,1, zárt zárójel; méter")?;
+    test("hu", "ClearSpeak", expr, "nyitott zárójel, 1,2 plusz vagy mínusz 0,1, zárt zárójel; méter")?;
+    return Ok(());
+}

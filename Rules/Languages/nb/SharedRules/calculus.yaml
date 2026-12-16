@@ -28,7 +28,7 @@
       then: [T: "deriverte av"]
     - else_if: "*[3][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
       then: [x: "ToOrdinal(*[3])", T: "deriverte av"]
-      else: [T: "deriverte av grad", x: "*[3]", T: "av"]
+      else: [T: "deriverte av orden", x: "*[3]", pause: "short", T: "av"]
   - x: "*[1]"
   - T: "med hensyn på"
   - x: "*[2]"
@@ -46,13 +46,13 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
       - T: "den"
       - test:
           if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
           then: [x: "ToOrdinal(*[1]/*[1]/*[2])", T: "deriverte av"]
-          else: [T: "deriverte av grad", x: "*[1]/*[1]/*[2]", T: "av"]
+          else: [T: "deriverte av orden", x: "*[1]/*[1]/*[2]", pause: "short", T: "av"]
       - x: "*[1]/*[last()]"
       - pause: short
       - T: "med hensyn på"
@@ -85,9 +85,9 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
-      - T: "den første deriverte av"
+      - T: "den deriverte av"
       - x: "*[1]/*[last()]"
       - pause: short
       - T: "med hensyn på"
@@ -114,13 +114,13 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
       - T: "den"
       - test:
           if: "*[1]/*[1]/*[2][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
           then: [x: "ToOrdinal(*[1]/*[1]/*[2])", T: "deriverte av"]
-          else: [T: "deriverte av grad", x: "*[1]/*[1]/*[2]", T: "av"]
+          else: [T: "deriverte av orden", x: "*[1]/*[1]/*[2]", pause: "short", T: "av"]
       - x: "*[3]"
       - pause: short
       - T: "med hensyn på"
@@ -155,9 +155,9 @@
   replace:
   - bookmark: "@id"
   - test:
-      if: "$Verbosity = 'Verbose'"
+      if: "$Verbosity != 'Terse'"
       then:
-      - T: "den første deriverte av"
+      - T: "den deriverte av"
       - x: "*[3]"
       - pause: short
       - T: "med hensyn på"
@@ -178,14 +178,16 @@
   - T: "partiell"
   - x: "*[1]"
 
-# Verbose partial derivative, e.g., "the fourth partial derivative of sine of x y with respect to x three times and y once".
-# A symbolic total is spoken as "the partial derivative of degree n" (or "of degree m plus n").
+# Terse partial derivative. Medium and verbose speech uses the generic intent fallback.
+# Arguments are the function, then (variable, order) pairs: partial-derivative(f, x, 2, y, 1).
+# "partial <ordinal of the sum of the orders> <function> partial <variable> [<order phrase unless order is 1>] ..."
+# The order phrase is "squared" (2), "cubed" (3), or "to the <ordinal>" (other integers).
 - name: partial-derivative
   tag: partial-derivative
-  match: "$Verbosity != 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  match: "$Verbosity = 'Terse' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
   replace:
   - bookmark: "@id"
-  - T: "d"
+  - T: "dell"
   - test:
       # Numeric total (a non-numeric order makes the sum NaN, and NaN != NaN)
       if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
@@ -207,11 +209,12 @@
   - x: "*[1]"
   - pause: short
   - T: "over"
-  - T: "d"
+  - pause: short
+  - T: "dell"
   - insert:
       nodes: "*[position() >= 2 and position() mod 2 = 0]"
       replace:
-      # order of the variable before the separator, then "d" for the next variable
+      # order of the variable before the separator, then "dell" for the next variable
       - test:
         - if: "*[2 * $InsertIndex - 1] = 1"
           then: []
@@ -219,7 +222,7 @@
           then: [T: "i", x: "ToOrdinal(*[2 * $InsertIndex - 1])"]
         - else: [T: "opphøyd i", x: "*[2 * $InsertIndex - 1]"]
       - pause: short
-      - T: "d"
+      - T: "dell"
   - test:
       # order of the last variable
       - if: "*[last()] = 1"
@@ -229,23 +232,29 @@
       - else: [T: "opphøyd i", x: "*[last()]"]
 
 
-# Verbose partial derivative, e.g., "the fourth partial derivative of sine of x y with respect to x three times and y once".
-# A symbolic total is spoken as "the partial derivative of degree n" (or "of degree m plus n").
+# Verbose and medium partial derivative
+# The variables are spoken from last to first, for any number of variables.
+# A symbolic total is spoken as "av orden n" (or "av orden m pluss n").
 - name: partial-derivative-verbose
   tag: partial-derivative
   match: "count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
   replace:
   - bookmark: "@id"
-  - T: "den"
   - test:
       # A non-numeric order makes the sum NaN, and NaN is not equal to itself.
       if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
       then:
-      - x: "ToOrdinal(sum(*[position() > 1 and position() mod 2 = 1]))"
-      - T: "partiell deriverte av"
+      - test:
+          # Total order 1 is left off: "partiellderivert av f med hensyn på x"
+          if: "sum(*[position() > 1 and position() mod 2 = 1]) != 1"
+          then: [x: "concat(ToOrdinal(sum(*[position() > 1 and position() mod 2 = 1])), 'ordens')"]
+      - T: "partiellderivert av"
+      - x: "*[1]"
       else:
-      # Symbolic order: "den partiell deriverte av grad n av f" (or "grad m pluss n av f")
-      - T: "partiell deriverte av grad"
+      - T: "partiellderivert av"
+      - x: "*[1]"
+      - pause: short
+      - T: "av orden"
       - test:
           # Orders before the last are joined with "pluss".
           if: "count(*) > 3"
@@ -255,26 +264,27 @@
               replace: [T: "pluss"]
           - T: "pluss"
       - x: "*[last()]"
-      - T: "av"
-  - x: "*[1]"
-  - pause: short
+  - test:
+      # Several variables: "først" starts the list, and the count of the last variable comes before it.
+      if: "count(*) > 3"
+      then:
+      - pause: short
+      - T: "først"
+      - test:
+          if: "*[last()] != 1"
+          then: [x: "*[last()]", T: "ganger"]
   - T: "med hensyn på"
   - insert:
-      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      # Speak the variables from last to first.
+      nodes: "*[last()]/preceding-sibling::*[position() mod 2 = 1]"
+      # A variable's count is the sibling right after it, at *[last() + 2 - 2 * $InsertIndex].
       replace:
-      - test:
-        - if: "*[2 * $InsertIndex - 1][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
-          then: [T: "i", x: "ToOrdinal(*[2 * $InsertIndex - 1])"]
-        - else: [T: "i", x: "*[2 * $InsertIndex - 1]"]
       - pause: short
-  - test:
-      # An order of 1 is left off only when there is a single variable ("første partiell deriverte av f med hensyn på x").
-      if: "not(*[last()] = 1 and count(*) = 3)"
-      then:
+      - T: "så"
       - test:
-        - if: "*[last()][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
-          then: [T: "i", x: "ToOrdinal(*[last()])"]
-        - else: [T: "i", x: "*[last()]"]
+          if: "*[last() + 2 - 2 * $InsertIndex] != 1"
+          then: [x: "*[last() + 2 - 2 * $InsertIndex]", T: "ganger"]
+      - T: "med hensyn på"
 
 # Kept this rule, since it should be spoken "laplas av" in all verbosity forms.
 - name: laplacian
