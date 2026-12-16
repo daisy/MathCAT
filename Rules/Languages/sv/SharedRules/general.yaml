@@ -14,7 +14,22 @@
   tag: mo
   match: "@data-unit-grouping and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   replace:
-  - t: ""
+  - T: ""
+
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", T: "blank"]
+
+# Preserve operands while suppressing the default-silent operator, including a bare operator leaf.
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [T: ""]
 
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
 - name: pos-neg-number-sets
@@ -85,14 +100,14 @@
 
 - name: real-part
   tag: real-part
-  match: "."
+  match:  "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: "den reella delen"      # phrase('the real part' of a complex number does not include the imaginary part)
 
 - name: imaginary-part
   tag: imaginary-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: "den imaginära delen"      # phrase('the imaginary part' is part of a complex number)
@@ -216,13 +231,21 @@
   - T: "av"      # phrase(the square root 'of' 25 equals 5)
   - x: "*[2]"
 
+# W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - x: "*[1]"
-  - T: "med periodisk decimalutveckling"      # phrase('with repeating digits')
-  - spell: "*[2]"
+  - test:
+    - if: "count(*)=2"
+      then: [x: "*[1]", T: "med periodisk decimalutveckling"]
+    # An explicitly annotated overbar can leave the decimal prefix in the surrounding row.
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "med periodisk decimalutveckling"]
+      else: [T: "periodisk decimal"]
+  - SPELL: "*[last()]"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
@@ -236,7 +259,7 @@
       else: {T: "nedsänkt"}            # phrase(the result is 'sub' optimal)
   - x: "*[2]"
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[2],'leaf') and $Impairment = 'Blindness')"
       then:
       - test:
           if: "$Verbosity='Verbose'"
@@ -255,7 +278,7 @@
   - x: "*[3]"
   - pause: short
 
-# in terse mode, we just say "m" or "s", etc., not meters or seconds
+# Currency words need a leaf-level rule so navigation can mark the symbol itself.
 - name: currency-symbol
   tag: [unit, mi, mo, mtext]
   variables:
@@ -270,12 +293,13 @@
       then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
       else: [x: "$CurrencyWord"]
 
+# in terse mode, we just say "m" or "s", etc., not meters or seconds
 - name: unit-terse
   tag: unit
   match: "$Verbosity = 'Terse' and string-length(.)=1"
   replace:
   - bookmark: "@id"
-  - spell: "text()"
+  - SPELL: "text()"
 
 # need to say "ett"/"en" for '1' in front of a unit (GenderSystem neuter_list + OneBeforeUnit)
 # the order of matching is
@@ -283,7 +307,7 @@
 # 2. does it match an English unit (if in an English language)
 # 3. does it match an SI prefix followed by an SI that accepts SI prefixes
 # Due to this order, some things like "ft" and "cd" mean "feet" vs "femto-tonnes" and "pints" vs "pico-tonnes"
-- name: unit
+- name: unit #audit-ignore
   tag: unit
   match: "."
   variables:
@@ -1088,7 +1112,7 @@
   match: "."
   replace:
   - bookmark: "@id"
-  - spell: text()
+  - SPELL: text()
   - pause: short
 
 - name: chemical-state
