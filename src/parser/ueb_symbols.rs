@@ -205,6 +205,14 @@ fn preference_rank(s: &str) -> i32 {
         if matches!(c, '⋅' | '*' | '⊦') {
             return 2;
         }
+        // GTM 3 (2018): the hollow dot is ∘ (not ◦), perpendicular is ⟂ (not ⊥), and of the three triple bars
+        // that are "similar to" (⦀ ⫴ ⫼), ⫴ is the one that is a relation (⦀ is a fence, ⫼ a large operator).
+        if matches!(c, '∘' | '⟂' | '⫴') {
+            return 5;
+        }
+        if matches!(c, '◦' | '⊥' | '⦀' | '⫼') {
+            return 2;
+        }
         return 4;
     }
     // Canonical Greek letters
