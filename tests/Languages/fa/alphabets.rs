@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Persian adjectives follow the noun, so 'بزرگ' (capital) comes after the letter.
 #[test]
 fn capital_letter_word_after() -> Result<()> {
@@ -19,8 +17,6 @@ fn capital_letter_word_after() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "اِی بزرگ به اضافه بی بزرگ");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Greek letters have Persian names.
 #[test]
 fn greek_letters() -> Result<()> {

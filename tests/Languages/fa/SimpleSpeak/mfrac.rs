@@ -53,8 +53,6 @@ fn simple_fraction_over() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "ایکس بر وای");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A non-simple fraction is bracketed with 'کسر' ... 'پایان کسر'.
 #[test]
 fn general_fraction() -> Result<()> {

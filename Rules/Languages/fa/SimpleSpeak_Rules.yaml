@@ -52,8 +52,11 @@
       then_test:
       - if: "*[2][.='2' or .='۲' or .='٢']"
         then: [t: "جذر"]        # phrase(the 'square root' of x)	(en: 'square root')
-      - else_if: "*[2][.='3']"
+      - else_if: "*[2][.='3' or .='۳' or .='٣']"
         then: [t: "ریشه سوم"]        # phrase(the 'cube root' of x)	(en: 'cube root')
+      - else_if: "*[2][string-length(.) > 0 and string-length(.) <= 15 and
+                       translate(., '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '')='']"
+        then: [t: "ریشه", x: "ToOrdinal(number(translate(*[2], '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')))"]
         # Persian: "root" comes before the ordinal ("ریشه پنجم" = fifth root)
       - else: [t: "ریشه", x: "ToOrdinal(*[2])"]      # phrase(the square 'root' of 25)	(en: 'root')
       else:

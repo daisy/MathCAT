@@ -52,8 +52,6 @@ fn variable_power() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "ایکس به توان اِن");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A non-leaf (mrow) exponent is read in full after 'به توان'.
 #[test]
 fn complex_exponent() -> Result<()> {

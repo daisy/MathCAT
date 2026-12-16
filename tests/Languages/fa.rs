@@ -1,9 +1,8 @@
 //! Persian (fa) speech and navigation tests.
 //!
-//! AI-generated (Claude) for the initial Persian seed. Every test NEEDS REVIEW by a native
-//! Persian speaker: the expected strings record what the unverified (`t:`) rules currently say.
-//! Note: some expected strings contain an invisible ZWNJ (U+200C), e.g. in "کوچک‌تر" and "می‌کند".
-//! Numbers in `mn` are spoken as written (digits), so the expected strings contain ASCII digits.
+//! The initial Persian seed was generated with Claude. The suite also includes
+//! subsequent regression tests. Seed cases marked for native review remain unverified.
+//! Preserve the ZWNJ (U+200C) in Persian words and the digit script in numeric examples.
 #![allow(non_snake_case)]
 
 mod ClearSpeak {

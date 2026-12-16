@@ -2377,9 +2377,21 @@
  - "㎊": [t: "پیکوفاراد"]                          # 0x338a	(en: 'picofarads')
  - "㎋": [t: "نانوفاراد"]                          # 0x338b	(en: 'nanofarads')
  - "㎌": [t: "میکروفاراد"]                         # 0x338c	(en: 'microfarads')
- - "㎍": [t: "میکروگرم"]                          # 0x338d	(en: 'micrograms')
- - "㎎": [t: "میلی‌گرم"]                          # 0x338e	(en: 'milligrams')
- - "㎏": [t: "کیلوگرم"]                           # 0x338f	(en: 'kilograms')
+ - "㎍":
+    - test:
+        if: "$TTS='SSML' or $TTS='ssml'"
+        then: [t: "میکروگِرَم"]
+        else: [t: "میکروگرم"]                          # 0x338d	(en: 'micrograms')
+ - "㎎":
+    - test:
+        if: "$TTS='SSML' or $TTS='ssml'"
+        then: [t: "می‌لی‌گِرَم"]
+        else: [t: "میلی‌گرم"]                          # 0x338e	(en: 'milligrams')
+ - "㎏":
+    - test:
+        if: "$TTS='SSML' or $TTS='ssml'"
+        then: [t: "کیلوگِرَم"]
+        else: [t: "کیلوگرم"]                           # 0x338f	(en: 'kilograms')
  - "㎐": [t: "هرتز"]                               # 0x3390	(en: 'hertz')
  - "㎑": [t: "کیلوهرتز"]                           # 0x3391	(en: 'kilohertz')
  - "㎒": [t: "مگاهرتز"]                           # 0x3392	(en: 'megahertz')
@@ -2392,14 +2404,26 @@
  - "㎙": [t: "فمتومتر"]                         # 0x3399	(en: 'femtometers')
  - "㎚": [t: "نانومتر"]                          # 0x339a	(en: 'nanometers')
  - "㎛": [t: "میکرومتر"]                         # 0x339b	(en: 'micrometers')
- - "㎜": [t: "میلی‌متر"]                         # 0x339c	(en: 'millimeters')
+ - "㎜":
+    - test:
+        if: "$TTS='SSML' or $TTS='ssml'"
+        then: [t: "می‌لی‌متر"]
+        else: [t: "میلی‌متر"]                         # 0x339c	(en: 'millimeters')
  - "㎝": [t: "سانتی‌متر"]                         # 0x339d	(en: 'centimeters')
  - "㎞": [t: "کیلومتر"]                          # 0x339e	(en: 'kilometers')
- - "㎟": [t: "میلی‌متر مربع"]                 # 0x339f	(en: 'millimeters squared')
+ - "㎟":
+    - test:
+        if: "$TTS='SSML' or $TTS='ssml'"
+        then: [t: "می‌لی‌مترِ مربع"]
+        else: [t: "میلی‌متر مربع"]                 # 0x339f	(en: 'millimeters squared')
  - "㎠": [t: "سانتی‌متر مربع"]                 # 0x33a0	(en: 'centimeters squared')
  - "㎡": [t: "متر مربع"]                      # 0x33a1	(en: 'meters squared')
  - "㎢": [t: "کیلومتر مربع"]                  # 0x33a2	(en: 'kilometers squared')
- - "㎣": [t: "میلی‌متر مکعب"]                   # 0x33a3	(en: 'millimeters cubed')
+ - "㎣":
+    - test:
+        if: "$TTS='SSML' or $TTS='ssml'"
+        then: [t: "می‌لی‌مترِ مکعب"]
+        else: [t: "میلی‌متر مکعب"]                   # 0x33a3	(en: 'millimeters cubed')
  - "㎤": [t: "سانتی‌متر مکعب"]                   # 0x33a4	(en: 'centimeters cubed')
  - "㎥": [t: "متر مکعب"]                        # 0x33a5	(en: 'meters cubed')
  - "㎦": [t: "کیلومتر مکعب"]                    # 0x33a6	(en: 'kilometers cubed')
@@ -2434,7 +2458,11 @@
  - "㏃": [t: "بکرل"]                          # 0x33c3	(en: 'becquerels')
  - "㏄": [t: "سانتی‌متر مکعب"]                   # 0x33c4	(en: 'cubic centimeters')
  - "㏅": [t: "کاندلا"]                            # 0x33c5	(en: 'candelas')
- - "㏆": [t: "کولن بر کیلوگرم"]               # 0x33c6	(en: 'coulombs per kilogram')
+ - "㏆":
+    - test:
+        if: "$TTS='SSML' or $TTS='ssml'"
+        then: [t: "کولن بر کیلوگِرَم"]
+        else: [t: "کولن بر کیلوگرم"]               # 0x33c6	(en: 'coulombs per kilogram')
  - "㏇": [t: "سی بزرگ، اُ، نقطه"]                    # 0x33c7 (I have no idea what this is)	(en: 'cap C, o, period')
  - "㏈": [t: "دسی‌بل"]                            # 0x33c8	(en: 'decibels')
  - "㏉": [t: "گری"]                               # 0x33c9	(en: 'grays')

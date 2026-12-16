@@ -941,6 +941,7 @@
   - "((($NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext') and"
   - "  following-sibling::*[1][self::m:none or self::m:mprescripts] and following-sibling::*[not(self::m:none or self::m:mprescripts)]) or"
   - " (($NavCommand='MovePrevious' or $NavCommand='ReadPrevious' or $NavCommand='DescribePrevious') and"
+  - "  ($NavMode!='Character' or $NavNodeOffset<=1) and"
   - "  preceding-sibling::*[1][self::m:none or self::m:mprescripts]))"
   replace:
   - with:

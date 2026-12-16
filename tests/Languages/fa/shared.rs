@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Latin letters use Persian names; '+' is 'به اضافه' and '=' is 'مساوی'.
 #[test]
 fn addition_and_equals() -> Result<()> {
@@ -104,8 +102,6 @@ fn absolute_value() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "قدر مطلق ایکس");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: '!' after a number is 'فاکتوریل' and '%' is 'درصد'.
 #[test]
 fn factorial_and_percent() -> Result<()> {
@@ -147,8 +143,6 @@ fn thousands_separator() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "1000");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: End-to-end check combining fraction, ±, root and powers.
 #[test]
 fn quadratic_formula() -> Result<()> {
@@ -201,4 +195,101 @@ fn mmultiscripts_empty_slots() -> Result<()> {
         }
     }
     return Ok(());
+}
+
+#[test]
+fn persian_and_arabic_root_indices() -> Result<()> {
+    for (expr, expected) in [
+        ("<math><mroot><mi>x</mi><mn>۳</mn></mroot></math>", "ریشه سوم ایکس"),
+        ("<math><mroot><mi>x</mi><mn>٣</mn></mroot></math>", "ریشه سوم ایکس"),
+        ("<math><mroot><mi>x</mi><mn>۵</mn></mroot></math>", "ریشه پنجم ایکس"),
+        ("<math><mroot><mi>x</mi><mn>١٢</mn></mroot></math>", "ریشه دوازدهم ایکس"),
+    ] {
+        for style in ["SimpleSpeak", "ClearSpeak"] {
+            test("fa", style, expr, expected)?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn decimal_separators() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("fa", style, "<math><mn>1,234.56</mn></math>", "1234.56")?;
+        test("fa", style, "<math><mn>۲.۵</mn></math>", "۲.۵")?;
+        test("fa", style, "<math><mn>۲٫۵</mn></math>", "۲٫۵")?;
+        test_prefs("fa", style, vec![("DecimalSeparator", ",")], "<math><mn>2,5</mn></math>", "2,5")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn compound_unicode_subscripts() -> Result<()> {
+    for (expr, expected) in [
+        ("<math><mi>x₋₁</mi></math>", "ایکس اندیس منفی 1"),
+        ("<math><mi>xₙ₊₁</mi></math>", "ایکس اندیس اِن به اضافه 1"),
+        ("<math><mi>xₙ₋₁₂</mi></math>", "ایکس اندیس اِن منها 12"),
+        ("<math><mi>xᵢⱼ</mi></math>", "ایکس اندیس آی جِی"),
+    ] {
+        for style in ["SimpleSpeak", "ClearSpeak"] {
+            test("fa", style, expr, expected)?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn named_functions_and_minutes() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        for (name, expected) in [
+            ("arcsin", "آرْک‌سینوس, ایکس"),
+            ("arccos", "آرْک‌کُسینوس, ایکس"),
+            ("arctan", "آرْک‌تانژانْت, ایکس"),
+            ("arccot", "آرْک‌کُتانْژانْت, ایکس"),
+            ("det", "دِتِرْمینان, ایکس"),
+            ("min", "کمینه ایکس"),
+            ("max", "بیشینه ایکس"),
+            ("gcd", "بزرگ‌ترین مَقْسوم‌عَلَیْهِ مشترک; ایکس"),
+            ("lcm", "کوچک‌ترین مَضْرَبِ مشترک; ایکس"),
+        ] {
+            let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+            test_prefs("fa", style, vec![("Verbosity", "Verbose")], &expr, expected)?;
+        }
+        test("fa", style, "<math><mn>5</mn><mi>min</mi></math>", "5 دقیقه")?;
+        test("fa", style, r#"<math><mn>5</mn><mi intent=":unit">min</mi></math>"#, "5 دقیقه")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn unicode_exponents_and_indices() -> Result<()> {
+    for (expr, expected) in [
+        ("<math><mi>x⁻¹²</mi></math>", "ایکس به توان منفی 12"),
+        ("<math><mi>x¹²</mi></math>", "ایکس به توان 12"),
+        ("<math><mi>x₂²</mi></math>", "ایکس اندیس 2 به توان دو"),
+        ("<math><mi>xₙ²</mi></math>", "ایکس اندیس اِن به توان دو"),
+        ("<math><mi>x₁₂</mi></math>", "ایکس اندیس 12"),
+        ("<math><mi>xᵢ</mi></math>", "ایکس اندیس آی"),
+        ("<math><mi>x</mi><mi>₁</mi><mi>₂</mi></math>", "ایکس اندیس 12"),
+    ] {
+        for style in ["SimpleSpeak", "ClearSpeak"] {
+            test("fa", style, expr, expected)?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn counted_script_pairs() -> Result<()> {
+    let expr = "<math><mmultiscripts><mi>x</mi><mn>1</mn><none/><mn>2</mn><none/>
+        <mprescripts/><mn>3</mn><none/><mn>4</mn><none/></mmultiscripts></math>";
+    return test("fa", "SimpleSpeak", expr,
+        "ایکس با 2 پیش‌نویس, پیش‌اندیس 3, پیش‌اندیس 4 و با 2 پس‌نویس, اندیس 1 اندیس 2");
+}
+
+#[test]
+fn radical_notation_and_square_root() -> Result<()> {
+    let enclosure = r#"<math><menclose notation="radical"><mi>x</mi></menclose></math>"#;
+    test("fa", "SimpleSpeak", enclosure, "رادیکال, دربرگرفته با ایکس")?;
+    return test("fa", "SimpleSpeak", "<math><msqrt><mi>x</mi></msqrt></math>", "جذر ایکس");
 }

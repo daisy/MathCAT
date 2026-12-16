@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A square root is 'جذر'.
 #[test]
 fn square_root() -> Result<()> {

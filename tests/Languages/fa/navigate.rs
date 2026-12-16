@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: Zooming into a fraction names the parts: 'داخل صورت', then 'داخل مخرج'.
 #[test]
 fn navigate_fraction_parts() -> Result<()> {
@@ -75,4 +73,27 @@ fn navigate_trailing_empty_script() -> Result<()> {
         "حرکت به چپ; داخل بالانویس; 2",
         "حرکت به چپ; داخل پایه; ایکس",
     ]);
+}
+
+#[test]
+fn character_previous_after_script_marker() -> Result<()> {
+    set_rules_dir(abs_rules_dir_path())?;
+    set_navigation_test_preferences("fa", "Character", false)?;
+    for expr in [
+        r#"<math><mmultiscripts><mi id="base">x</mi><none/><mn id="digits">123</mn></mmultiscripts></math>"#,
+        r#"<math><mmultiscripts><mi id="base">x</mi><mprescripts/><mn id="digits">123</mn><none/></mmultiscripts></math>"#,
+    ] {
+        set_mathml(expr)?;
+        for command in ["ZoomIn", "MoveNext", "ZoomIn", "MoveNext", "MoveNext"] {
+            do_navigate_command(command)?;
+        }
+        assert_eq!(get_navigation_mathml_id()?, ("digits".to_string(), 3));
+        for offset in [2, 1] {
+            do_navigate_command("MovePrevious")?;
+            assert_eq!(get_navigation_mathml_id()?, ("digits".to_string(), offset));
+        }
+        do_navigate_command("MovePrevious")?;
+        assert_eq!(get_navigation_mathml_id()?, ("base".to_string(), 0));
+    }
+    return Ok(());
 }

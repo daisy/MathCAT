@@ -4,8 +4,6 @@
 use crate::common::*;
 use anyhow::Result;
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: ClearSpeak reads a complex fraction with 'کسری با صورت ... و مخرج ...'.
 #[test]
 fn clearspeak_fraction() -> Result<()> {

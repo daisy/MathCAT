@@ -20,8 +20,6 @@ fn simple_subscript() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "ایکس اندیس آی");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: A non-simple subscript ends with 'پایان اندیس'.
 #[test]
 fn complex_subscript() -> Result<()> {

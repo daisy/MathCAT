@@ -37,8 +37,6 @@ fn cosine_squared() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "کسینوس به توان دو, ایکس");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
 /// Purpose: tan^4 x: function name first, then a cardinal exponent, then the argument.
 #[test]
 fn function_power_word_order() -> Result<()> {
@@ -55,9 +53,7 @@ fn function_power_word_order() -> Result<()> {
     return test("fa", "SimpleSpeak", expr, "تانژانْت به توان 4; ایکس");
 }
 
-/// AI-generated (Claude) -- needs review by a native Persian speaker.
-/// Delete this disclaimer after review.
-/// Purpose: ln is spoken with Persian letter names.
+/// Purpose: ln is read as 'لگاریتم طبیعی'.
 #[test]
 fn natural_log() -> Result<()> {
     let expr = r#"

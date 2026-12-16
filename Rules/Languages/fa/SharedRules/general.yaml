@@ -1,4 +1,7 @@
 ---
+# 0.7.7 can expose overlapping tokens for x⁻¹, x¹² and x₂². Retain the
+# pair and overlap rules for those trees and for explicitly split input.
+# 0.7.9 normally routes intact identifiers through the compact rules below.
 - name: fa-exponent-pair-head
   tag: [mi, say-super, msup]
   match:
@@ -197,6 +200,40 @@
       if: "$Verbosity!='Terse'"
       then: [t: "اندیس"]
   - x: "translate(substring(.,2), '₀₁₂₃₄₅₆₇₈₉⁢', '0123456789')"
+
+# A signed integer, two index letters, or a letter with an integer offset.
+# Keep the digits together but pronounce adjacent letters separately.
+- name: fa-compound-unicode-subscript
+  tag: mi
+  variables:
+  - IndexLetters: "'ₐₑₒₓₕₖₗₘₙₚₛₜᵢⱼᵣᵤᵥ'"
+  - HasLetter: "contains($IndexLetters, substring(.,2,1))"
+  - SignPos: "IfThenElse($HasLetter, 3, 2)"
+  - Sign: "substring(.,$SignPos,1)"
+  - Tail: "substring(.,$SignPos+1)"
+  match:
+  - "string-length(.)>=3 and contains('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZαβγδεζηθικλμνξοπρςστυφχψωΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ', substring(.,1,1)) and"
+  - "(($HasLetter and string-length(.)=3 and contains($IndexLetters,$Sign)) or"
+  - " (($Sign='₋' or $Sign='₊') and string-length($Tail)>0 and translate($Tail,'₀₁₂₃₄₅₆₇₈₉','')=''))"
+  replace:
+  - x: "substring(.,1,1)"
+  - t: "اندیس"
+  - test:
+      if: "$HasLetter"
+      then: [x: "translate(substring(.,2,1),$IndexLetters,'aeoxhklmnpstijruv')"]
+  - test:
+      if: "$Tail=''"
+      then: [x: "translate($Sign,$IndexLetters,'aeoxhklmnpstijruv')"]
+      else:
+      - test:
+        - if: "$Sign='₋' and $HasLetter"
+          then: [t: "منها"]
+        - else_if: "$Sign='₋'"
+          then: [t: "منفی"]
+        - else_if: "$HasLetter"
+          then: [t: "به اضافه"]
+          else: [t: "مثبت"]
+      - x: "translate($Tail,'₀₁₂₃₄₅₆₇₈₉','0123456789')"
 
 # One Latin or Greek identifier followed by a Unicode integer or one subscript letter.
 - name: fa-attached-subscript
@@ -475,14 +512,14 @@
   - x: "*[3]"
   - pause: short
 
-# Older engines use comma decimals for Persian in Auto mode. A decimal
-# point in a measured quantity must not be stripped as a thousands separator.
-- name: fa-measured-number
+# A rules-only installation on older engines defaults to comma decimals for fa.
+# Match the Persian language preference for standalone numbers as well as units.
+- name: fa-auto-decimal
   tag: mn
   match:
   - "$DecimalSeparator='Auto' and $DecimalSeparators=',' and not(@data-roman-numeral) and"
-  - "(contains(., '.') or (contains(., ',') and not(starts-with(., '0,')) and string-length(substring-after(., ','))=3)) and"
-  - "(../m:unit or ../*/m:unit or ../*/*/m:unit)"
+  - "(contains(., '.') or (contains(., ',') and not(starts-with(., '0,')) and
+      (string-length(substring-after(., ','))=3 or contains(substring-after(., ','), ','))))"
   replace:
   - bookmark: "@id"
   - test:
@@ -530,8 +567,11 @@
 
 # in terse mode, we just say "m" or "s", etc., not meters or seconds
 - name: unit-terse
-  tag: unit
-  match: "$Verbosity = 'Terse' and string-length(.)=1"
+  tag: [unit, mtext]
+  match:
+  - "$Verbosity='Terse' and string-length(.)=1 and"
+  - "(self::m:unit or (.='m' and parent::m:power[*[2][self::m:mn and"
+  - " (translate(., '۲۳٢٣', '2323')='2' or translate(., '۲۳٢٣', '2323')='3')]]))"
   replace:
   - bookmark: "@id"
   - spell: "text()"
@@ -628,6 +668,9 @@
   - x: "*[1]"
 
 # Function names written as identifiers or operators rather than semantic intents.
+# Keep pronunciation marks on function names and initialisms for all speech
+# consumers, including screen readers using plain text. The SSML-only unit
+# adjustments above tune eSpeak while preserving conventional written SI names.
 - name: fa-named-functions
   tag: [mi, mo]
   match:

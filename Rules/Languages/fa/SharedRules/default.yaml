@@ -295,7 +295,7 @@
               then:
               - t: "با"      # phrase(substitute x 'with' y)	(en: 'with')
               - x: "count($PrePairs)"
-              - t: "پیش‌نویس‌ها"      # phrase(in this equation certain 'prescripts' apply)	(en: 'prescripts')
+              - t: "پیش‌نویس"      # phrase(in this equation certain 'prescripts' apply)	(en: 'prescripts')
               - pause: short
           prescript-sub:
           - test:
@@ -324,7 +324,7 @@
                   then: [t: "و"]      # phrase(10 is greater than 8 'and' less than 15)	(en: 'and')
               - t: "با"      # phrase(substitute x 'with' y)	(en: 'with')
               - x: "count($PostPairs)"
-              - t: "پس‌نویس‌ها"      # phrase(this material includes several 'postscripts')	(en: 'postscripts')
+              - t: "پس‌نویس"      # phrase(this material includes several 'postscripts')	(en: 'postscripts')
               - pause: short
           - test:
               if: "$Subscript[not(self::m:none)]"
@@ -526,6 +526,8 @@
       if: ".[contains(@notation,'longdiv') or not(@notation) or normalize-space(@notation) ='']" # default
       then: [t: "نماد تقسیم طولانی", pause: short]      # phrase(the 'long division symbol' indicates  a long division calculation)	(en: 'long division symbol')
   - test:
+      # menclose lists drawing notations (possibly together with box or arrows).
+      # Name the radical sign here. The msqrt rule reads the operation as جذر.
       if: ".[contains(@notation,'radical')]"
       then: [t: "رادیکال", pause: short]      # phrase(5 is the 'square root' of 25)	(en: 'square root')
   - t: "دربرگرفته با"      # phrase(parentheses are 'enclosing' part of the equation)	(en: 'enclosing')

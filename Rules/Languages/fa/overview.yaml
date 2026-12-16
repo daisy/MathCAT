@@ -48,8 +48,11 @@
       then_test:
       - if: "*[2][.='2' or .='۲' or .='٢']"
         then: [t: "جذر"]   # (en: 'square root')
-      - else_if: "*[2][.='3']"
+      - else_if: "*[2][.='3' or .='۳' or .='٣']"
         then: [t: "ریشه سوم"]   # (en: 'cube root')
+      - else_if: "*[2][string-length(.) > 0 and string-length(.) <= 15 and
+                       translate(., '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '')='']"
+        then: [t: "ریشه", x: "ToOrdinal(number(translate(*[2], '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')))"]
       - else_if: "*[2][not(contains(., '.'))]"
         then: [t: "ریشه", x: "ToOrdinal(*[2])"]   # Persian: "ریشه پنجم" (en: 'root')
       else:
