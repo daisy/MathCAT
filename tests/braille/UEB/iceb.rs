@@ -2838,7 +2838,8 @@ fn arrow_13_3_9() -> Result<()> {
 fn arrow_16_1() -> Result<()> {
     // GTM 16: the equilibrium arrow, trend to the right
     let expr = "<math><mo>⥂</mo></math>";
-    test_braille("UEB", expr, "⠰⠐⠸⠶")?;
+    // Experts (Dec 2026): the equilibrium arrows don't need a grade 1 indicator.
+    test_braille("UEB", expr, "⠐⠸⠶")?;
     return Ok(());
 }
 
@@ -2846,7 +2847,8 @@ fn arrow_16_1() -> Result<()> {
 fn arrow_16_2() -> Result<()> {
     // GTM 16: the equilibrium arrow, trend to the left
     let expr = "<math><mo>⥄</mo></math>";
-    test_braille("UEB", expr, "⠰⠈⠸⠶")?;
+    // Experts (Dec 2026): the equilibrium arrows don't need a grade 1 indicator.
+    test_braille("UEB", expr, "⠈⠸⠶")?;
     return Ok(());
 }
 
@@ -3561,7 +3563,8 @@ fn chem_16_5_5() -> Result<()> {
             </mrow>
         </math>
         "#;
-    test_braille("UEB", expr, "⠰⠰⠠⠏⠃⠔⠣⠐⠖⠐⠖⠜⠐⠖⠼⠃⠰⠑⠀⠰⠘⠸⠶⠀⠠⠏⠃")?;
+    // Experts (Dec 2026): the equilibrium arrows don't need a grade 1 indicator.
+    test_braille("UEB", expr, "⠰⠰⠠⠏⠃⠔⠣⠐⠖⠐⠖⠜⠐⠖⠼⠃⠰⠑⠀⠘⠸⠶⠀⠠⠏⠃")?;
     return Ok(());
 
 }
