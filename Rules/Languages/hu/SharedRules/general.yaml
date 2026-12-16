@@ -9,6 +9,21 @@
   - t: ""
 
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", T: "üres"]
+
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [T: ""]
+
+
 - name: pos-neg-number-sets
   tag: number-sets
   match: "count(*)=2 and *[2][.='+' or .='-']"
@@ -199,13 +214,21 @@
   - T: ""      # phrase(the square root 'of' 25 equals 5)
   - x: "*[2]"
 
+# W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - x: "*[1]"
-  - T: "ismétlődő szakasszal:"      # phrase('with repeating digits')
-  - SPELL: "*[2]"
+  - test:
+    - if: "count(*)=2"
+      then: [x: "*[1]", T: "ismétlődő szakasszal:"]      # phrase('with repeating digits')
+    # An explicitly annotated overbar can leave the decimal prefix in the surrounding row.
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "ismétlődő szakasszal:"]      # phrase('with repeating digits')
+      else: [T: "szakaszos tizedes tört:"]      # phrase('repeating decimal')
+  - SPELL: "*[last()]"
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
@@ -355,6 +378,13 @@
   - bookmark: "*[1]/@id"
   - x: "*[1]"
 
+
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
 
 - name: sin
   tag: mi
@@ -763,7 +793,11 @@
   - test:
       if: "self::m:determinant"
       then: [T: "determináns"]      # phrase(the 2 by 2 'determinant')
-      else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
+      else:
+      - test:
+          if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
+          then: [T: "kibővített mátrix"]      # phrase(the 2 by 2 'augmented matrix')
+          else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
   - pause: long
   - x: "*"
   - test:
@@ -787,7 +821,11 @@
   - test:
       if: "self::m:determinant"
       then: [T: "determináns"]      # phrase(the 2 by 2 'determinant')
-      else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
+      else:
+      - test:
+          if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
+          then: [T: "kibővített mátrix"]      # phrase(the 2 by 2 'augmented matrix')
+          else: [T: "mátrix"]      # phrase(the 2 by 2 'matrix')
   - pause: long
   - x: "*"
   - test:
@@ -1064,16 +1102,16 @@
   # FIX: this might be better/more efficient if in unicode.yaml
   - bookmark: "@id"
   - test:
-    - if: ".='→' or .='⟶' or .='' or .=''"
+    - if: ".='→' or .='⟶'"
       then_test:
         if: "$Verbosity='Terse'"
         then: [T: "keletkezik"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "reakcióba lép, és keletkezik"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='🣑' or .=''" # U+1F8D1 / MathJax PUA E408
+    - else_if: ".='⇌' or .='🣑'" # U+1F8D1
       then: [T: "egyensúlyban van a következővel:"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='🣓' or .=''" # U+1F8D3 / MathJax PUA E40A
+    - else_if: ".='🣓'" # U+1F8D3
       then: [T: "balra eltolt egyensúlyban van a következővel:"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒' or .=''" # U+1F8D2 / MathJax PUA E409
+    - else_if: ".='🣒'" # U+1F8D2
       then: [T: "jobbra eltolt egyensúlyban van a következővel:"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
       else: [x: "*"]
 

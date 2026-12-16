@@ -61,9 +61,9 @@
   tag: mstack
   match:
   - "count(*)=2 and *[2][self::m:msrow] and count(*[2]/m:mn)>0 and"
-  - "*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.'])"
+  - "(*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.']))"
   variables:
-  - DotCount: "count(*[1]/*)"
+  - DotCount: "IfThenElse(*[1][self::m:mo], 1, count(*[1]/*))"
   - DigitCount: "count(*[2]/m:mn)"
   - NonRepeatEnd: "$DigitCount - $DotCount"
   replace:

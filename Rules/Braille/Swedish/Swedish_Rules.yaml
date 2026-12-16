@@ -340,9 +340,9 @@
       if: "*[1][self::m:mrow]"
       then_test:
           if: "*[2][self::m:mrow]"
-          then: [x: "'🣒'"]    # this is currently unassigned and may get used by UTC at some point (<=>)
-          else: [x: "'🣔'"]    # this is currently unassigned and may get used by UTC at some point (<<=>)
-      else: [x: "'🣓'"]        # this is currently unassigned and may get used by UTC at some point (<==>>)
+          then: [x: "'🣑'"]    # U+1F8D1 (<=>): both harpoons long
+          else: [x: "'🣓'"]    # U+1F8D3 (<<=>): the lower (leftwards) harpoon long
+      else: [x: "'🣒'"]        # U+1F8D2 (<=>>): the upper (rightwards) harpoon long
   - t: "W"
 
 -

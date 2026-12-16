@@ -504,8 +504,7 @@
   tag: [mo]
   # FIX: this is a duplicate of the list in chemistry.rs. Probably should pull out and add to definitions.yaml
   # Note: the chars that don't probably display are 0x1f8d1 - 0x1f8d4 (Unicode 17 equilibrium arrows)
-  # Also includes MathJax v4 PUA stand-ins (E408-E40A, E428-E42E) that map to real arrows in unicode-full.yaml
-  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥄🣑🣒🣓🣔', '')=''"
+  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥄🣑🣒🣓🣔', '')=''"
   replace:
   - intent:
       name: "chemical-arrow-operator"
@@ -539,7 +538,7 @@
   match:
     - "(@data-chem-formula or @data-chem-equation) and"
     - "IsBracketed(., '(', ')') and"
-    - "*[2][.='s' or .='l' or .='g' or .='aq']"
+    - "*[2][.='s' or .='l' or .='g' or .='aq' or .='ac']"
   replace:
   - intent:
       name: "chemical-state"
@@ -635,7 +634,7 @@
   - "*[2][self::m:mrow][count(*)=2] and"                        # exponent is an mrow with children...
   - "*[2]/*[1][self::m:mo][.='-'] and"                     #   '-'
   - "*[2]/*[2][self::m:mn][.=1] and"                       #  and '1'
-  - "*[1][self::m:mi] and IsInDefinition(*[1], 'TrigFunctionNames') and"        # base is a trig function name (e.g, sin, sinh)
+  - "*[1][self::m:mi] and"                                  # base is a name (a trig function name such as sin, or a function such as f)
   - "following-sibling::*[1][self::m:mo][.='\u2061']"      # and msup is followed by invisible function apply
   replace:
   - intent:
@@ -660,8 +659,10 @@
   name: set
   tag: mrow
   # sets have { }s and should have at least one of ",∈∉|" (vertical bar is "such that") or be the empty set
+  #   "/" can also be "such that" (es, pt, fr) -- canonicalization marks it with data-such-that
   match: "IsBracketed(., '{', '}') and
-          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|:', ''))"
+          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|:', '') or
+           *[2]/*[2][self::m:mo][.='/' and @data-such-that])"
   replace: 
   - intent:
       name: "set"

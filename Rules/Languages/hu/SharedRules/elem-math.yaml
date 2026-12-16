@@ -1,5 +1,4 @@
 ---
-# Translated from English (en/SharedRules/elem-math.yaml). The 't:' translations need to be checked by a Hungarian speaker.
 # Elementary math (mstack, mlongdiv, etc.) — converted from MathPlayer elementary-math-base.tdl + en/elementary-math.tdl
 #
 # Saying the column: use the phrases in definitions.yaml so that a translation can put the words in any order. For example,
@@ -19,14 +18,14 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "a végtelen szakaszos tizedes tört"
+  - T: "szakaszos tizedestört"
   - pause: 200
   - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
   - test:
       if: "$LineLength=1"
-      then: [t: "ismétlődő szakasza"]
-      else: [t: "ismétlődő szakasza"]
+      then: [T: "ezt követően ismétlődő számjegy"]
+      else: [T: "ezt követően ismétlődő számjegyek"]
   - pause: 100
   - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -44,14 +43,14 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "a végtelen szakaszos tizedes tört"
+  - T: "szakaszos tizedestört"
   - pause: 200
   - x: "*[1]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
   - test:
       if: "$LineLength=1"
-      then: [t: "ismétlődő szakasza"]
-      else: [t: "ismétlődő szakasza"]
+      then: [T: "ezt követően ismétlődő számjegy"]
+      else: [T: "ezt követően ismétlődő számjegyek"]
   - pause: 100
   - x: "*[1]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -62,18 +61,18 @@
   tag: mstack
   match:
   - "count(*)=2 and *[2][self::m:msrow] and count(*[2]/m:mn)>0 and"
-  - "*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.'])"
+  - "(*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.']))"
   variables:
-  - DotCount: "count(*[1]/*)"
+  - DotCount: "IfThenElse(*[1][self::m:mo], 1, count(*[1]/*))"
   - DigitCount: "count(*[2]/m:mn)"
   - NonRepeatEnd: "$DigitCount - $DotCount"
   replace:
   - bookmark: "@id"
-  - t: "a végtelen szakaszos tizedes tört"
+  - T: "a szakaszos tizedestört"
   - pause: 200
   - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
-  - t: "ismétlődő szakasza"
+  - T: "amit ismétlődő számjegyek követnek"
   - pause: 100
   - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -92,23 +91,23 @@
       - bookmark: "@id"
       - test:
         - if: "@stackalign='center' or @data-stackalign='center'"
-          then: [t: "középre igazítva"]
+          then: [T: "középre igazított"]
         - else_if: "@stackalign='left' or @data-stackalign='left'"
-          then: [t: "balra igazítva"]
+          then: [T: "balra igazított"]
       - test:
         - if: "@data-operator='+'"
           then:
-          - t: "írásbeli összeadás"
+          - T: "összeadási feladat"
           - pause: long
         - else_if: "@data-operator='-' or @data-operator='−'"
           then:
-          - t: "írásbeli kivonás"
+          - T: "kivonási feladat"
           - pause: long
         - else_if: "@data-operator='×'"
           then:
-          - t: "írásbeli szorzás"
+          - T: "szorzási feladat"
           - pause: long
-          else: [t: "számsorok"]
+          else: [T: "számsor kezdete"]
       - insert:
           nodes: "*"
           replace:
@@ -144,8 +143,8 @@
   - bookmark: "@id"
   - test:
       if: "@data-operator=' ' or not(@data-operator)"
-      then: [t: "számok vége"]
-      else: [t: "feladat vége"]
+      then: [T: "számsor vége"]
+      else: [T: "a feladat vége"]
   - pause: 200
 
 # --- mlongdiv ---
@@ -155,17 +154,17 @@
   match: "count(*)=3"
   replace:
   - bookmark: "@id"
-  - t: "írásbeli osztás"
+  - T: "hosszú osztási feladat"
   - x: "*[3]"
-  - t: "osztva"
+  - T: "osztva"
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "egyenlő"]
+      then: [T: "egyenlő"]
   - x: "*[2]"
   - pause: 100
   - bookmark: "@id"
-  - t: "írásbeli osztás vége"
+  - T: "hosszú osztás vége"
   - pause: 200
 
 - name: mlongdiv-full
@@ -177,20 +176,20 @@
   - test:
       if: "count(*) <= 10"
       then:
-      - t: "írásbeli osztás"
+      - T: "hosszú osztási feladat"
       - pause: 100
   - x: "*[3]"
   - pause: 100
-  - t: "osztva"
+  - T: "osztva"
   - x: "*[1]"
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "egyenlő"]
+      then: [T: "egyenlő"]
   - pause: 100
   - x: "*[2]"
   - pause: 600
-  - t: "a lépések"
+  - T: "Íme az oka"
   - pause: 300
   - with:
       # the steps are explained when reading the whole long division, but not when navigating to one of its rows (it is spoken like an mstack row)
@@ -198,7 +197,7 @@
       replace: [x: "*[position()>3]"]
   - bookmark: "@id"
   - pause: 200
-  - t: "írásbeli osztás vége"
+  - T: "hosszú osztás vége"
   - pause: 200
 
 - name: msgroup-normalized-away
@@ -263,11 +262,11 @@
   - bookmark: "@id"
   - test:
     - if: ".='.' and $DecPt='.'"
-      then: [t: "pont"]
+      then: [T: "pont"]
     - else_if: ".=',' and $DecPt=','"
-      then: [t: "vessző"]
+      then: [T: "egész"]
     - else_if: ".=' '"
-      then: [t: "szóköz"]
+      then: [T: "szóköz"]
     - else: [x: "translate(., $BlockSeparators, '')"]
 
 - name: elem-math-mn-in-mscarries
@@ -278,8 +277,8 @@
   replace:
   - test:
     - if: "$Crossout"
-      then: [t: "áthúzás és maradék"]
-      else: [t: "maradék"]
+      then: [T: "áthúzás és továbbvitel"]
+      else: [T: "továbbvitel"]
   - x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
@@ -314,7 +313,7 @@
                   IfThenElse(contains($ResultText, '.'), string-length(substring-before($ResultText, '.')) + 1 - $RowPos - 1, string-length($ResultText) - $RowPos))"
   replace:
   - x: "../*[1]"
-  - t: "szorozva"
+  - T: "szorozva"
   - pause: 100
   - x: "substring($ResultText, $DigitPos, 1)"
   - test:
@@ -324,7 +323,7 @@
           if: "ancestor::*[@data-not-place-value]"
           then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
           else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
-  - t: "egyenlő"
+  - T: "egyenlő"
   - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
     - if: "ancestor::*[@data-not-place-value]"
@@ -346,7 +345,7 @@
       then:
       - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($PrevRowPos)"}]}
   - pause: 100
-  - t: "mínusz"
+  - T: "mínusz"
   - pause: 100
   - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
@@ -380,7 +379,7 @@
       if: "$HasMore"
       then:
       - pause: 1000
-      - t: "következő lépés:"
+      - T: "következő lépés:"
 
 - name: msrow-longdiv-dividend
   tag: msrow
@@ -397,7 +396,7 @@
   tag: msline
   match: "$IsReadingLongDivSteps and parent::*[self::m:mlongdiv]"
   replace:
-  - t: "egyenlő"
+  - T: "egyenlő"
 
 # --- msrow / msline (general) ---
 
@@ -432,7 +431,7 @@
     - if: "not(following-sibling::*) and preceding-sibling::*[1][self::m:msrow][*[self::m:none]]"
       then: [pause: long]
     - else: [pause: 200]
-  - t: "egyenlő"
+  - T: "egyenlő"
   - test:
       if: "following-sibling::*[1][self::m:mscarries]"
       then: [pause: 200]
@@ -448,19 +447,19 @@
   - test:
     - if: "$RowPos > 0"
       then:
-      - t: "vonal balra eltolva"
+      - T: "a vonal balra tolódott"
       - x: "$RowPos"
       - test:
           if: "$RowPos=1"
-          then: [t: "számjeggyel"]
-          else: [t: "számjeggyel"]
+          then: [T: "számjegy"]
+          else: [T: "számjegyek"]
     - else:
-      - t: "vonal jobbra eltolva"
+      - T: "a vonal jobbra tolódott"
       - x: "-$RowPos"
       - test:
           if: "-$RowPos=1"
-          then: [t: "számjeggyel"]
-          else: [t: "számjeggyel"]
+          then: [T: "számjegy"]
+          else: [T: "számjegyek"]
   - pause: 100
 
 # --- carries ---
@@ -484,7 +483,7 @@
   tag: menclose
   match: "parent::*[self::m:mscarries] and m:mn"
   replace:
-  - t: "maradék"
+  - T: "továbbvíve"
   - x: "m:mn"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
@@ -503,7 +502,7 @@
   - "parent::*[self::m:mscarries] and not(@data-changed='added') and"
   - "following-sibling::* and ../@crossout and ../@crossout!='none'"
   replace:
-  - t: "áthúzás"
+  - T: "áthúzás"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
       then:
@@ -535,7 +534,7 @@
   - test:
       if: "$Crossout"
       then:
-      - t: "áthúzás"
+      - T: "áthúzás"
       - test:
           if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
           then:
@@ -557,8 +556,8 @@
   - bookmark: "@id"
   - test:
     - if: "$Crossout"
-      then: [t: "áthúzás és maradék"]
-      else: [t: "maradék"]
+      then: [T: "áthúzás és továbbvitel"]
+      else: [T: "visz"]
   - x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')"
   - test:
       if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
@@ -580,7 +579,7 @@
   - test:
       if: "$Crossout"
       then:
-      - t: "áthúzás"
+      - T: "áthúzás"
       - test:
           if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and ../@data-digit-col)"
           then:
@@ -596,8 +595,8 @@
   - bookmark: "@id"
   - test:
     - if: "IfThenElse(boolean(@crossout), @crossout!='none', boolean(../@crossout) and ../@crossout!='none')"
-      then: [t: "áthúzás és maradék"]
-      else: [t: "maradék"]
+      then: [T: "áthúzás és továbbvitel"]
+      else: [T: "visz"]
   - x: "*"
 
 # A row of carries. The pause after it is long:
@@ -621,7 +620,7 @@
       # "next row" separates two rows of carries when the problem is read; it isn't said when navigation speaks just this row
       - test:
           if: "$IsMultiplication and string(@id) != $NavNodeId"
-          then: [t: "következő sor"]
+          then: [T: "következő sor"]
       - pause: long
     - else_if: "@data-elem-carry-terminator='mscarry'"
       then: [pause: 200]
@@ -642,13 +641,13 @@
   # a digit can be crossed out by the carry above it (data-crossout)
   - test:
       if: "@data-crossout"
-      then: [t: "áthúzott"]
+      then: [T: "áthúzva"]
   # a cell is one character: a digit, the decimal point, or a block separator (e.g., the comma in 2,327)
   - test:
     - if: ". = $DecimalPoint"
       then: [x: "string(.)"]
     - else_if: ". = ','"
-      then: [t: "vessző"]
+      then: [T: "vessző"]
     - else_if: ". = '.'"
-      then: [t: "pont"]
+      then: [T: "pont"]
       else: [x: "string(.)"]

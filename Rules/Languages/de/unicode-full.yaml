@@ -458,7 +458,7 @@
          then: [T: "doppelt geschlagen"]        	# 	(en: 'double struck', google translation)
     - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "Planck-Konstante"]                 	#  0x210e	(en: 'planck constant', MathPlayer: 'planck constant', google: 'planck konstant')
+ - "ℎ": [spell: "'h'"]                 	#  0x210e	(en: 'planck constant', MathPlayer: 'planck constant', google: 'planck konstant')
  - "ℏ":                                         	#  0x210f
      - test: 
          if: "($Verbosity='Terse')"
@@ -781,7 +781,6 @@
  - "−": [T: "minus"]                            	#  0x2212
  - "∓": [T: "minus plus"]                       	#  0x2213	(en: 'minus or plus')
  - "∔": [T: "Plus mit Punkt"]                   	#  0x2214	(en: 'dot plus', MathPlayer: 'dot plus', google: 'punkt plus')
- - "∕": [T: "Division"]                         	#  0x2215	(en: 'divided by', MathPlayer: 'Schrägstrich (Division)', google: 'geteilt durch')
  - "∖": [T: "Mengendifferenz"]                  	#  0x2216	(en: 'set minus', MathPlayer: 'Mengen-Minus', google: 'minus einstellen')
  - "∗": [T: "Sternoperator"]                    	#  0x2217	(en: 'times', MathPlayer: 'asterisk operator', google: 'mal')
  - "∘": [T: "verknüpft mit"]                    	#  0x2218	(en: 'composed with')

@@ -422,7 +422,7 @@
     - t: "double barre"                    	# 	(en: 'double struck', DeepL: 'double barre')
 
 
- - "ℎ": [t: "constante de planck"]              	#  0x210e	(en: 'planck constant')
+ - "ℎ": [spell: "'h'"]              	#  0x210e	(en: 'planck constant')
  - "ℏ": [t: "constante de planck sur deux pi"]  	#  0x210f	(en: 'h bar')
 
  - "ℐℒ℘ℬℰℱℳ":                                   	#  0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133
@@ -654,7 +654,6 @@
  - "−": [t: "moins"]                            	#  0x2212	(en: 'minus')
  - "∓": [t: "moins ou plus"]                    	#  0x2213	(en: 'minus or plus', MathPlayer: 'moins-ou-plus')
  - "∔": [t: "plus pointé"]                      	#  0x2214	(en: 'dot plus')
- - "∕": [t: "division"]                         	#  0x2215	(en: 'divided by')
  - "∖": [t: "différence d'ensembles"]           	#  0x2216	(en: 'set minus')
  - "∗": [t: "opérateur astérisque"]             	#  0x2217	(en: 'times')
  - "∘": [t: "opérateur rond"]                   	#  0x2218	(en: 'composed with')

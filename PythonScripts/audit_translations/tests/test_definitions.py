@@ -84,9 +84,10 @@ def test_parse_definitions_rejects_empty_vector() -> None:
     assert_invalid("- Foo: []\n", "empty sequences")
 
 
-def test_parse_definitions_rejects_empty_mapping() -> None:
-    """An empty mapping is rejected because it could be either a set or a map."""
-    assert_invalid("- Foo: {}\n", "empty mappings")
+def test_parse_definitions_accepts_empty_mapping() -> None:
+    """An empty mapping is an empty set, as in src/definitions.rs (e.g., an empty gender list)."""
+    definitions = parse("- Foo: {}\n")
+    assert definitions["Foo"].kind is DefinitionKind.SET
 
 
 def test_parse_definitions_rejects_string_scalar() -> None:

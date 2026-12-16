@@ -77,6 +77,16 @@ pub fn abs_rules_dir_path() -> String {
 }
 
 pub fn are_strs_canonically_equal_with_locale(test: &str, target: &str, ignore_attrs: &[&str], block_separators: &str, decimal_separators: &str) -> Result<()> {
+    return are_strs_canonically_equal_with_language(test, target, ignore_attrs, block_separators, decimal_separators, "en");
+}
+
+/// Like `are_strs_canonically_equal_result`, but canonicalizes with the given speech language (some canonicalizations depend on it)
+pub fn are_strs_canonically_equal_in_language(test: &str, target: &str, ignore_attrs: &[&str], language: &str) -> Result<()> {
+    return are_strs_canonically_equal_with_language(test, target, ignore_attrs, ", \u{00A0}\u{202F}", ".", language);
+}
+
+fn are_strs_canonically_equal_with_language(test: &str, target: &str, ignore_attrs: &[&str],
+                                            block_separators: &str, decimal_separators: &str, language: &str) -> Result<()> {
     use crate::{interface::*, pretty_print::mml_to_string};
     use sxd_document_no_unsafe::parser;
     use crate::canonicalize::canonicalize;
@@ -86,7 +96,7 @@ pub fn are_strs_canonically_equal_with_locale(test: &str, target: &str, ignore_a
     let result = catch_unwind(AssertUnwindSafe(|| {
         // this forces initialization
         crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
-        set_preference("Language", "en").unwrap();
+        set_preference("Language", language).unwrap();
         set_preference("BlockSeparators", block_separators).unwrap();
         set_preference("DecimalSeparators", decimal_separators).unwrap();
         crate::speech::SPEECH_RULES.with(|rules|  rules.borrow_mut().read_files().unwrap());

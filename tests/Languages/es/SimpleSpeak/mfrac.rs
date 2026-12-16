@@ -212,7 +212,7 @@ fn units_with_powers() -> Result<()> {
             <msup> <mi intent=':unit'>s</mi><mn>2</mn> </msup>
         </mfrac>
     </math>";
-    test("es", "SimpleSpeak", expr, "3 metros por segundo al cuadrado")?;
+    test("es", "SimpleSpeak", expr, "3 metros por segundo cuadrado")?;
     return Ok(());
 
 }

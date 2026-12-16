@@ -101,6 +101,13 @@ static CHEMISTRY_THRESHOLD: i32 = 5;   // if this changes, change CHEMISTRY_THRE
 /// this might be chemistry -- should only exist during canonicalization
 pub static MAYBE_CHEMISTRY: &str = "data-maybe-chemistry";
 
+/// Marks a table whose cells have been scanned for chemistry -- only exists while scanning (see `likely_chem_table`)
+static CHEM_TABLE_SCANNED: &str = "data-chem-table-scanned";
+thread_local! {
+    /// true if `likely_chem_table` has marked a table since the marks were last removed
+    static IS_CHEM_TABLE_SCANNED_MARKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Attr flag to indicate chemical equation
 static CHEM_EQUATION: &str = "data-chem-equation";
 /// Attr flag to indicate chemical formula
@@ -128,11 +135,36 @@ fn is_chem_equation_arrow(ch: char) -> bool {
         '↔' | '⟷' | '⇔' | '⟺' |
         // vertical / other chem arrows
         '↑' | '↓' | '↿' | '↾' | '⇃' | '⇂' | '⥮' | '⥯' | '⇷' | '⇸' | '⤉' | '⤈' |
-        '\u{1f8d0}' | '\u{1f8d1}' | '\u{1f8d2}' | '\u{1f8d3}' | '\u{1f8d4}' | '\u{1f8d5}' | // new Unicode equilibrium arrows
-        // MathJax 4 PUA chars (stand-ins for real arrows; see unicode-full.yaml)
-        '\u{E428}' | '\u{E429}' | '\u{E42A}' | '\u{E408}' | '\u{E409}' | '\u{E40A}' |
-        '\u{E42B}' | '\u{E42C}' | '\u{E42D}' | '\u{E42E}'
+        '\u{1f8d0}' | '\u{1f8d1}' | '\u{1f8d2}' | '\u{1f8d3}' | '\u{1f8d4}' | '\u{1f8d5}'  // new Unicode equilibrium arrows
+        // (canonicalization changes MathJax 4's private-use arrows to real ones)
     )
+}
+
+/// If `latex` is one of mhchem's arrows (MathJax 3's `\longrightleftharpoons`, MathJax 4's `\mhchemlongrightleftharpoons`, ...),
+/// possibly inside `\mathrel{...}`, return the Unicode arrow for it.
+/// MathJax 3 builds the equilibrium arrows out of harpoons and "-"s, and MathJax 4 uses private-use chars for the arrows.
+pub fn mhchem_arrow(latex: &str) -> Option<&'static str> {
+    let mut macro_name = latex.trim();
+    if let Some(inner) = macro_name.strip_prefix(r"\mathrel{").and_then(|rest| rest.strip_suffix('}')) {
+        macro_name = inner.trim();
+    }
+    let is_mhchem_name = macro_name.starts_with(r"\mhchem");
+    let macro_name = macro_name.strip_prefix(r"\mhchem").or_else(|| macro_name.strip_prefix('\\'))?;
+    let arrow = match macro_name {
+        "longrightleftharpoons" => "\u{1F8D1}",   // mhchem "<=>"
+        "longRightleftharpoons" => "\u{1F8D2}",   // mhchem "<=>>"
+        "longLeftrightharpoons" => "\u{1F8D3}",   // mhchem "<<=>"
+        // the rest are only mhchem's when they have its prefix
+        "longrightarrow" if is_mhchem_name => "⟶",
+        "longleftarrow" if is_mhchem_name => "⟵",
+        "longleftrightarrow" if is_mhchem_name => "⟷",
+        "longleftrightarrows" if is_mhchem_name => "⇄",
+        "rightarrow" if is_mhchem_name => "→",
+        "leftarrow" if is_mhchem_name => "←",
+        "leftrightarrow" if is_mhchem_name => "↔",
+        _ => return None,
+    };
+    return Some(arrow);
 }
 
 // Returns true if the 'property' (should have ":") is in the intent
@@ -320,11 +352,6 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
                 } else {
                     likely_chem_equation_operator(child);   // need to mark MAYBE_CHEMISTRY for CHEMICAL_BOND tests
                 }
-            } else if child_name == "mrow" &&
-                      let Some(latex_value) = child.attribute_value("data-latex").as_deref() &&
-                      latex_value == r"\mathrel{\longrightleftharpoons}" {
-                child.set_attribute_value("data-unicode", "\u{1f8d2}");
-                child.set_attribute_value(MAYBE_CHEMISTRY, "2");    // same as is_hack_for_missing_arrows()
             }
             i += 1;
             new_children.push(child);
@@ -343,11 +370,12 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
         }
         
         // this is a little sloppy in that we allow matching text in any leaf element, but we can use the same function
+        // "(ac)" is the Spanish/Portuguese abbreviation for "aqueous"
         if is_text(children[i], "(") &&
-           is_text(children[i+1], "a") && is_text(children[i+2], "q") &&
+           is_text(children[i+1], "a") && (is_text(children[i+2], "q") || is_text(children[i+2], "c")) &&
            is_text(children[i+3], ")") {
             let mi = create_mathml_element(&children[i].document(), "mi");
-            mi.set_text("aq");
+            mi.set_text(if is_text(children[i+2], "q") {"aq"} else {"ac"});
             return make_mrow([children[i], mi, children[i+3]]);
         }
         return None;
@@ -581,6 +609,12 @@ pub fn convert_leaves_to_chem_elements(mathml: Element) -> Option<Vec<Element>> 
 /// 
 /// Returns true if not chemistry -- added attrs, mrows, and leaves are removed in preparation for a second parse
 pub fn scan_and_mark_chemistry(mathml: Element) -> bool {
+    let result = scan_and_mark_chemistry_without_cleanup(mathml);
+    remove_chem_table_scanned_marks(mathml);
+    return result;
+}
+
+fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     // `\ce` was turned into `:chemical-equation` during cleaning via `is_chemistry_off` /
     // `mhchem_ce_as_chemical_equation` (including lifting intent onto `math`).
     if is_chemistry_off(mathml) {
@@ -590,13 +624,15 @@ pub fn scan_and_mark_chemistry(mathml: Element) -> bool {
     let child = as_element(mathml.children()[0]);
     // debug!("scan_and_mark_chemistry:\n{}", mml_to_string(child));
     assert_eq!(name(mathml), "math");
-    let is_chemistry = has_chem_intent(mathml, ":chemical-formula") ||
-        has_chem_intent(mathml, ":chemical-equation");
+    // The intent can be on the one child of `math`, which is all of the expression
+    let is_formula = has_chem_intent(mathml, ":chemical-formula") || has_chem_intent(child, ":chemical-formula");
+    let is_equation = has_chem_intent(mathml, ":chemical-equation") || has_chem_intent(child, ":chemical-equation");
+    let is_chemistry = is_formula || is_equation;
 
     if is_chemistry || is_chemistry_sanity_check(mathml) {
         assert_eq!(mathml.children().len(), 1);
         let likelihood = likely_chem_formula(child);
-        if likelihood >= CHEMISTRY_THRESHOLD || has_chem_intent(mathml, ":chemical-formula") {
+        if likelihood >= CHEMISTRY_THRESHOLD || is_formula {
             child.set_attribute_value(MAYBE_CHEMISTRY, std::cmp::max(CHEMISTRY_THRESHOLD, likelihood).to_string().as_str());
             set_marked_chemistry_attr(child, CHEM_FORMULA);
         }
@@ -604,7 +640,7 @@ pub fn scan_and_mark_chemistry(mathml: Element) -> bool {
         if child.attribute(CHEM_FORMULA).is_none() {
             // can't be both an equation and a formula...
             let likelihood = likely_chem_equation(child);
-            if is_chemistry || likelihood >= CHEMISTRY_THRESHOLD || has_chem_intent(mathml, ":chemical-equation") {
+            if is_chemistry || likelihood >= CHEMISTRY_THRESHOLD || is_equation {
                 child.set_attribute_value(MAYBE_CHEMISTRY, std::cmp::max(CHEMISTRY_THRESHOLD, likelihood).to_string().as_str());
                 set_marked_chemistry_attr(child, CHEM_EQUATION);
             }
@@ -914,6 +950,10 @@ fn is_chemistry_sanity_check(mathml: Element) -> bool {
     if name(mathml) == "mrow" {
         let mrow_children = mathml.children();
         if mrow_children.len() == 3 && is_arrow_or_equal(as_element(mrow_children[1])) {
+            if let Some(latex) = as_element(mrow_children[1]).attribute_value("data-latex").as_deref() &&
+               mhchem_arrow(latex).is_some() {
+                return true;    // mhchem's arrow: it is chemistry, even if the two sides don't have the same elements
+            }
             let mut lhs_elements = HashSet::with_capacity(8);   // likely more than anything we'll encounter -- bigger affects '=' op
             let lhs_has_prescripts = gather_chemical_elements(as_element(mrow_children[0]), &mut lhs_elements);
             // need to include the arrow as it might have the addition of some chemical elements (see UEB/iceb.rs/chem_16_5_2)
@@ -1057,7 +1097,7 @@ fn likely_chem_equation(mathml: Element) -> i32 {
                     has_equilibrium_constant = true;
                     2
                 } else {
-                    likely_adorned_chem_formula(child)
+                    likely_adorned_chem_formula_with_base(child, None)
                 }
             },
             "mfrac" => {
@@ -1076,22 +1116,7 @@ fn likely_chem_equation(mathml: Element) -> i32 {
                 }     
             },
             // no need to check for mtr or mtd because they only exist in a table and the recursion is dealt with here.
-            "mtable" => {
-                for mrow in child.children() {
-                    let mrow = as_element(mrow);
-                    for mtd in mrow.children() {
-                        let mtd = as_element(mtd);
-                        let mut likely = likely_chem_formula(mtd);
-                        if likely < CHEMISTRY_THRESHOLD {
-                            likely = likely_chem_equation(mtd);
-                        }     
-                        if likely < CHEMISTRY_THRESHOLD {
-                            is_changed_after_unmarking_chemistry(mtd);
-                        }     
-                    }
-                }
-                NOT_CHEMISTRY
-            },
+            "mtable" => likely_chem_table(child),
             "semantics" => {
                 likely_chem_equation(get_presentation_element(mathml).1)
             },
@@ -1113,6 +1138,49 @@ fn likely_chem_equation(mathml: Element) -> i32 {
 }
 
 
+/// Marks the cells of a table that are likely chemistry. A table itself is never chemistry, so this returns NOT_CHEMISTRY.
+///
+/// A table can be reached several times (e.g., by both `likely_chem_formula` and `likely_chem_equation` of what it is in).
+/// Scanning it each time made tables nested in tables take time exponential in the nesting depth, so it is scanned only
+/// the first time and marked with `CHEM_TABLE_SCANNED`, which `remove_chem_table_scanned_marks` removes.
+fn likely_chem_table(mtable: Element) -> i32 {
+    if mtable.attribute(CHEM_TABLE_SCANNED).is_some() {
+        return NOT_CHEMISTRY;
+    }
+    mtable.set_attribute_value(CHEM_TABLE_SCANNED, "true");
+    IS_CHEM_TABLE_SCANNED_MARKED.with(|is_marked| is_marked.set(true));
+    for mtr in mtable.children() {
+        for mtd in as_element(mtr).children() {
+            let mtd = as_element(mtd);
+            let mut likely = likely_chem_formula(mtd);
+            if likely < CHEMISTRY_THRESHOLD {
+                likely = likely_chem_equation(mtd);
+            }
+            if likely < CHEMISTRY_THRESHOLD {
+                is_changed_after_unmarking_chemistry(mtd);
+            }
+        }
+    }
+    return NOT_CHEMISTRY;
+}
+
+/// Removes the `CHEM_TABLE_SCANNED` marks `likely_chem_table` added in `mathml` (if it added any since the last removal).
+fn remove_chem_table_scanned_marks(mathml: Element) {
+    if !IS_CHEM_TABLE_SCANNED_MARKED.with(|is_marked| is_marked.replace(false)) {
+        return;
+    }
+    remove_marks(mathml);
+
+    fn remove_marks(mathml: Element) {
+        mathml.remove_attribute(CHEM_TABLE_SCANNED);
+        for child in mathml.children() {
+            if let Some(child) = child.element() {
+                remove_marks(child);
+            }
+        }
+    }
+}
+
 /// could be a number, a state ("(l)", "(g)", etc), or a number followed by a state
 fn likely_chem_subscript(subscript: Element) -> i32 {
     let subscript_name = name(subscript);
@@ -1120,7 +1188,7 @@ fn likely_chem_subscript(subscript: Element) -> i32 {
         return 0;       // not really much chem info about an integer subscript
     } else if subscript_name == "mi" {
         let text = as_text(subscript);
-        if text == "s" || text == "l" || text == "g" || text == "aq" || text == "eau" {
+        if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
             subscript.set_attribute_value(CHEM_STATE, "true");
             return 2;
         }
@@ -1249,8 +1317,10 @@ fn likely_chem_formula(mathml: Element) -> i32 {
         "mtext" => 0,    // definitely need to skip empty mtext, but others are probably neutral also
         "mn" => 0,       // no info
         "msub" | "msup" | "msubsup" | "mmultiscripts" => {
-            likely_chem_formula(as_element(mathml.children()[0]));  // set MAYBE_CHEMISTRY attribute
-            likely_adorned_chem_formula(mathml)
+            // Score the base once and hand that score on: a negative score isn't cached, so scoring the base again
+            //   in likely_adorned_chem_formula makes nested bases (e.g., ((x^2)^2)^2...) take exponential time (#1206)
+            let base_likelihood = likely_chem_formula(as_element(mathml.children()[0]));  // also sets MAYBE_CHEMISTRY attribute
+            likely_adorned_chem_formula_with_base(mathml, Some(base_likelihood))
         },
         "mrow" => {
             let chem_state = likely_chem_state(mathml);
@@ -1274,22 +1344,7 @@ fn likely_chem_formula(mathml: Element) -> i32 {
             }
             likely
         }
-        "mtable" => {
-            for mrow in mathml.children() {
-                let mrow = as_element(mrow);
-                for mtd in mrow.children() {
-                    let mtd = as_element(mtd);
-                    let mut likely = likely_chem_formula(mtd);
-                    if likely < CHEMISTRY_THRESHOLD {
-                        likely = likely_chem_equation(mtd);
-                    }     
-                    if likely < CHEMISTRY_THRESHOLD {
-                        is_changed_after_unmarking_chemistry(mtd);
-                    }     
-                }
-            }
-            NOT_CHEMISTRY
-        },
+        "mtable" => likely_chem_table(mathml),
         "semantics" => {
             likely_chem_formula(get_presentation_element(mathml).1)
         },
@@ -1508,6 +1563,14 @@ fn is_ordered_by_electronegativity(elements: &[NameStr<'_>]) -> bool {
 ///
 /// Note: 'mathml' is not necessarily canonicalized   
 pub fn likely_adorned_chem_formula(mathml: Element) -> i32 {
+    let likelihood = likely_adorned_chem_formula_with_base(mathml, None);
+    remove_chem_table_scanned_marks(mathml);
+    return likelihood;
+}
+
+/// Same as `likely_adorned_chem_formula`, but `base_likelihood` is the base's `likely_chem_formula` score
+///   if the caller has already computed it (it isn't used if the base is regrouped, as that can change the score)
+fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Option<i32>) -> i32 {
     if !matches!(as_str!(name(mathml)), "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover") {
         return NOT_CHEMISTRY;
     }
@@ -1631,10 +1694,12 @@ pub fn likely_adorned_chem_formula(mathml: Element) -> i32 {
             let inside_of_parens = children.drain(1..children.len()-1);
             inner_mrow.append_children(inside_of_parens);
             base.replace_children(vec![children[0], ChildOfElement::Element(inner_mrow), children[children.len()-1]]);
+            likelihood += likely_chem_formula(base);    // the regrouping can change the score, so score it again
+        } else {
+            likelihood += base_likelihood.unwrap_or_else(|| likely_chem_formula(base));
         }
-        likelihood += likely_chem_formula(base);
     } else {
-        likelihood += likely_chem_formula(base);
+        likelihood += base_likelihood.unwrap_or_else(|| likely_chem_formula(base));
     }
     
     // debug!("returning from likely_adorned_chem_formula: likelihood={}, mathml\n{}", likelihood, mml_to_string(mathml));
@@ -1838,7 +1903,7 @@ pub fn likely_chem_state(mathml: Element) -> i32 {
         let contents_name = name(contents);
         if contents_name == "mi" || contents_name == "mtext" {
             let text = as_text(contents);
-            if text == "s" || text == "l" || text == "g" || text == "aq" || text == "eau" {
+            if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
                 return text.len() as i32 + 1;       // hack to count chars -- works because all are ASCII 
             };
         }
@@ -2560,7 +2625,7 @@ mod chem_tests {
 
     #[test]
     fn mhchem_ce_mathjax_pua_long_arrow() -> Result<()> {
-        // MathJax v4 mhchem uses PUA U+E429 for \mhchemlongrightarrow (⟶).
+        // MathJax v4 mhchem uses PUA U+E429 for \mhchemlongrightarrow; canonicalization changes it to ⟶.
         let test = r#"
         <math xmlns="http://www.w3.org/1998/Math/MathML" data-latex="\ce{CO2 + C -&gt; 2 CO}" display="block">
         <mrow data-mjx-texclass="ORD" data-latex="{\mathrm{CO}{\vphantom{A}}_{\smash[t]{2}} {}+{} \mathrm{C} {}\mathrel{\mhchemlongrightarrow}{} 2\,\mathrm{CO}}">
@@ -2621,7 +2686,7 @@ mod chem_tests {
                 <mo data-latex='+' data-chem-equation-op='1'>+</mo>
                 <mi data-mjx-texclass='ORD' data-latex='C' mathvariant='normal' data-chem-element='2'>C</mi>
                 </mrow>
-                <mo data-latex='\mhchemlongrightarrow' data-mjx-texclass='REL' data-mjx-variant='-mhchem' stretchy='true' data-chem-equation-op='1'>&#xE429;</mo>
+                <mo data-latex='\mhchemlongrightarrow' data-mjx-texclass='REL' data-mjx-variant='-mhchem' stretchy='true' data-chem-equation-op='1'>⟶</mo>
                 <mrow data-changed='added' data-chem-equation='5'>
                 <mn data-latex='2'>2</mn>
                 <mo data-changed='added' data-chem-equation-op='0'>&#x2062;</mo>
@@ -3717,6 +3782,44 @@ mod chem_tests {
             </mtable>
         </math>";
         are_strs_canonically_equal_result(test, target, &[])
+    }
+
+    #[test]
+    fn deeply_nested_script_bases() -> Result<()> {
+        // A script nested in the base of a script, such as ((x^2)^2)^2..., used to take time exponential in the depth (#1206):
+        //   each level scored its base twice. With 24 levels, that took several seconds (much more in a debug build);
+        //   it should now take a few milliseconds.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for script in ["msup", "msub"] {
+            let mut tower = "<mi>x</mi>".to_string();
+            for _ in 0..24 {
+                tower = format!("<{script}>{tower}<mn>2</mn></{script}>");
+            }
+            let start = std::time::Instant::now();
+            crate::interface::set_mathml(format!("<math>{tower}</math>"))?;
+            let elapsed = start.elapsed();
+            assert!(elapsed < std::time::Duration::from_secs(2), "{script} tower took {elapsed:?}");
+        }
+        return Ok( () );
+    }
+
+    #[test]
+    fn deeply_nested_tables() -> Result<()> {
+        // Tables in table cells next to chemical elements used to take time exponential in the depth:
+        //   each table was scanned again every time something containing it was scored.
+        //   With 10 levels, that took several seconds in a release build; it should now take a few milliseconds.
+        // The table marks used while scanning must not be left in the result.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        let mut nested = "<mi>x</mi>".to_string();
+        for _ in 0..10 {
+            nested = format!("<mtable><mtr><mtd><mi>H</mi><mo>+</mo>{nested}</mtd></mtr></mtable>");
+        }
+        let start = std::time::Instant::now();
+        let result = crate::interface::set_mathml(format!("<math>{nested}</math>"))?;
+        let elapsed = start.elapsed();
+        assert!(elapsed < std::time::Duration::from_secs(2), "nested tables took {elapsed:?}");
+        assert!(!result.contains(CHEM_TABLE_SCANNED), "{result}");
+        return Ok( () );
     }
 
 }

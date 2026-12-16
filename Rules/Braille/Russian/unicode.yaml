@@ -117,7 +117,6 @@
 - "−": [t: "⠀⠤"]  # 0x2212 (minus sign)
 - "∓": [T: "⠤⠖"]  # 0x2213 (minus-or-plus sign)
 - "∔": [t: "⠈⠖"]  # 0x2214 (dot plus)
-- "∕": [T: "⠴"]  # 0x2215 (division slash)
 - "⁄": [T: "⠳"]  # 0x2044 (fraction slash)
 - "∖": [t: "⠀⠰⠤"]  # 0x2216 (set minus)
 - "∗": [t: "⠔"]  # 0x2217 (asterisk operator)

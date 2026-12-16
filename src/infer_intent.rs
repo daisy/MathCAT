@@ -830,6 +830,18 @@ impl<'i> LexState<'i> {
     }
 }
 
+/// Counts a node built for the intent tree. It is an error to build more than `intent_nodes_limit` of them:
+///   that means some part of the expression is repeated many times (e.g., a nested intent such as `_($a,$a)`),
+///   and building the tree could take time exponential in the size of the MathML.
+pub fn count_intent_node(rules_with_context: &mut SpeechRulesWithContext) -> Result<()> {
+    rules_with_context.intent_nodes_built += 1;
+    if rules_with_context.intent_nodes_built > rules_with_context.intent_nodes_limit {
+        bail!("The intent tree is too large to build (over {} nodes): part of the math is probably repeated many times.",
+              rules_with_context.intent_nodes_limit);
+    }
+    return Ok(());
+}
+
 fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRulesWithContext<'c,'s,'m>,
                                          lex_state: &mut LexState<'b>,
                                          mathml: Element<'c>,
@@ -847,6 +859,7 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
     // Essentially, the grammar we deal with here is:
     // intent := property+ | (concept-or-literal | number | reference) property* '('?
     // debug!("  start build_intent: state: {}", lex_state);
+    count_intent_node(rules_with_context)?;
     let doc = rules_with_context.get_document();
     let mut intent;
     // debug!("    build_intent: start mathml name={}, intent_offset={}", name(mathml), intent_offset);

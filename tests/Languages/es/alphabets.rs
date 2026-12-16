@@ -425,3 +425,72 @@ fn enclosed_numbers() -> Result<()> {
   return Ok(());
 
 }
+
+#[test]
+fn greek_reviewed_names() -> Result<()> {
+    // χ/Χ «ji»; ϰ/ϱ «variante de kappa/rho» (revisión de unicode-full, #1085)
+    test("es", "SimpleSpeak", "<math><mi>χ</mi></math>", "ji")?;
+    test("es", "SimpleSpeak", "<math><mi>Χ</mi></math>", "mayúscula ji")?;
+    test("es", "SimpleSpeak", "<math><mi>ϰ</mi></math>", "variante de kappa")?;
+    test("es", "SimpleSpeak", "<math><mi>ϱ</mi></math>", "variante de rho")?;
+    return Ok(());
+}
+
+#[test]
+fn operators_reviewed_names() -> Result<()> {
+    // lecturas de unicode.yaml y unicode-full.yaml revisadas: sin calcos del inglés y como sus pares (≤, ⊆, ∼, ≅, ⊬)
+    let cases = [
+        ("ℝ", "x doble trazo mayúscula r y"),
+        ("∜", "x la raíz cuarta de y"),
+        ("⋔", "x la intersección propia de y"),
+        ("⊤", "x verdadero y"),
+        ("↦", "x, flecha hacia la derecha partiendo de una barra y"),
+        ("⦞", "x ángulo con s dentro y"),
+        ("∙", "x por y"),
+        ("≇", "x no es congruente con y"),
+        ("≁", "x no es similar a y"),
+        ("⩽", "x es menor o igual que y"),
+        ("⩾", "x es mayor o igual que y"),
+        ("⫅", "x está incluido o es igual a y"),
+        ("⫆", "x incluye o es igual a y"),
+        ("⊊", "x está incluido estrictamente en y"),
+        ("⊋", "x incluye estrictamente a y"),
+        ("≬", "x está entre y"),
+        ("⋀", "x la conjunción de y"),
+        ("⋁", "x la disyunción de y"),
+        ("⊢", "x demuestra y"),
+    ];
+    for (op, speech) in cases {
+        let expr = format!("<math><mi>x</mi><mo>{op}</mo><mi>y</mi></math>");
+        test("es", "ClearSpeak", &expr, speech)?;
+        test("es", "SimpleSpeak", &expr, speech)?;
+    }
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], "<math><mi>a</mi><mo>⩽</mo><mi>b</mi></math>", "a menor o igual que b")?;
+    return Ok(());
+}
+
+#[test]
+fn unicode_full_math_blocks_reviewed() -> Result<()> {
+    // bloques de flechas y operadores de unicode-full.yaml: lecturas distintas para símbolos distintos, sin calcos
+    let cases = [
+        ("⇤", "x flecha hacia la izquierda hasta una barra y"),
+        ("⇀", "x, arpón hacia la derecha con punta hacia arriba y"),
+        ("↾", "x arpón hacia arriba con punta a la derecha y"),
+        ("⋞", "x precede o es igual a y"),
+        ("⋦", "x es menor que pero no equivalente a y"),
+        ("⋕", "x es paralelo e igual a y"),
+        ("⟃", "x es un subconjunto abierto de y"),
+        ("⟄", "x es un superconjunto abierto de y"),
+        ("⟦", "x abrir corchetes de clase y"),
+        ("⟨", "x abrir paréntesis angulares y"),
+        ("⦨", "x; ángulo medido con brazo extendido terminando en flecha hacia arriba y hacia la derecha y"),
+        ("⪰", "x sigue o es igual a y"),
+        ("⬟", "x pentágono negro y"),
+    ];
+    for (op, speech) in cases {
+        let expr = format!("<math><mi>x</mi><mo>{op}</mo><mi>y</mi></math>");
+        test("es", "ClearSpeak", &expr, speech)?;
+        test("es", "SimpleSpeak", &expr, speech)?;
+    }
+    return Ok(());
+}

@@ -686,4 +686,10 @@ fn mhchem_roman_in_superscript() -> Result<()> {
 
 }
 
-
+#[test]
+fn mathjax4_private_use_equilibrium_arrow() -> Result<()> {
+    // MathJax 4 writes mhchem's "<=>" as the private-use char U+E408; canonicalization changes it to U+1F8D1
+    let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
+    test("sv", "SimpleSpeak", expr, "versal n, nedsänkt 2, plus, 3 versal h, nedsänkt 2; är i jämvikt med; 2, versal n, versal h, nedsänkt 3")?;
+    return Ok(());
+}

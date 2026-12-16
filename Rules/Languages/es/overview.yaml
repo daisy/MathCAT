@@ -90,7 +90,7 @@
   - T: "la tabla"
   - x: count(*)
   - T: por
-  - x: count(*[1]/*)
+  - x: "count(*[1]/*) - count(*[1][self::m:mlabeledtr])"   # a row label is not a column
 
 - name: short-mrow
   tag: mrow

@@ -1,10 +1,14 @@
 ---
-# Translated from English (en/SharedRules/elem-math.yaml). The 't:' translations need to be checked by a Japanese speaker.
+# Translated from English (en/SharedRules/elem-math.yaml) and checked.
+# In Japanese, the column is said before the digits (百の位 の 4, not "4 in the hundreds column"), so the carries and the
+# steps of a long division use the phrases in definitions.yaml (DigitInColumn, CarryInColumn, ...) instead of InPlaceColumn.
+# The small digits written above a column (carries in addition and multiplication, borrows in subtraction) are 補助数字:
+# navigation (the shared navigate.yaml) uses the same phrases and can't tell an addition from a subtraction.
 # Elementary math (mstack, mlongdiv, etc.) — converted from MathPlayer elementary-math-base.tdl + en/elementary-math.tdl
 #
-# Saying the column: use the phrases in definitions.yaml so that a translation can put the words in any order. For example,
-#   - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($Column)"}]}   (in the tens column)
-#   - phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}                      (in column 3)
+# Saying the column: the phrases in definitions.yaml take the digits and the column as slots, so the column can come first:
+#   - phrase: {key: "CarryInColumn", slots: [x: "...", lookup: {map: "ColumnsPlace", key: "string($Column)"}]}  (十の位 の 補助数字 1)
+#   - phrase: {key: "CarryInColumnNumber", slots: [x: "...", x: "count(preceding-sibling::*)+1"]}                (列 3 の 補助数字 1)
 
 # --- repeating decimals ---
 
@@ -19,14 +23,14 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "循環小数"
+  - T: "循環小数"
   - pause: 200
   - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
   - test:
       if: "$LineLength=1"
-      then: [t: "循環節"]
-      else: [t: "循環節"]
+      then: [T: "循環せつ"]
+      else: [T: "循環せつ"]
   - pause: 100
   - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -44,14 +48,14 @@
   - NonRepeatEnd: "$DigitCount - $LineLength"
   replace:
   - bookmark: "@id"
-  - t: "循環小数"
+  - T: "循環小数"
   - pause: 200
   - x: "*[1]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
   - test:
       if: "$LineLength=1"
-      then: [t: "循環節"]
-      else: [t: "循環節"]
+      then: [T: "循環せつ"]
+      else: [T: "循環せつ"]
   - pause: 100
   - x: "*[1]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -62,18 +66,18 @@
   tag: mstack
   match:
   - "count(*)=2 and *[2][self::m:msrow] and count(*[2]/m:mn)>0 and"
-  - "*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.'])"
+  - "(*[1][self::m:mo][.='.'] or (*[1][self::m:msrow] and *[1]/*[1][.='.'] and *[1]/*[last()][.='.']))"
   variables:
-  - DotCount: "count(*[1]/*)"
+  - DotCount: "IfThenElse(*[1][self::m:mo], 1, count(*[1]/*))"
   - DigitCount: "count(*[2]/m:mn)"
   - NonRepeatEnd: "$DigitCount - $DotCount"
   replace:
   - bookmark: "@id"
-  - t: "循環小数"
+  - T: "循環小数"
   - pause: 200
   - x: "*[2]/m:mn[position() <= $NonRepeatEnd]"
   - pause: 100
-  - t: "循環節"
+  - T: "循環せつ"
   - pause: 100
   - x: "*[2]/m:mn[position() > $NonRepeatEnd]"
   - pause: 100
@@ -92,23 +96,23 @@
       - bookmark: "@id"
       - test:
         - if: "@stackalign='center' or @data-stackalign='center'"
-          then: [t: "中央揃え"]
+          then: [T: "中央ぞろえ"]
         - else_if: "@stackalign='left' or @data-stackalign='left'"
-          then: [t: "左揃え"]
+          then: [T: "左ぞろえ"]
       - test:
         - if: "@data-operator='+'"
           then:
-          - t: "たし算の筆算"
+          - T: "たし算の筆算"
           - pause: long
         - else_if: "@data-operator='-' or @data-operator='−'"
           then:
-          - t: "ひき算の筆算"
+          - T: "ひき算の筆算"
           - pause: long
         - else_if: "@data-operator='×'"
           then:
-          - t: "かけ算の筆算"
+          - T: "かけ算の筆算"
           - pause: long
-          else: [t: "数の並び"]
+          else: [T: "数の並び"]
       - insert:
           nodes: "*"
           replace:
@@ -144,8 +148,8 @@
   - bookmark: "@id"
   - test:
       if: "@data-operator=' ' or not(@data-operator)"
-      then: [t: "数の並び 終わり"]
-      else: [t: "筆算 終わり"]
+      then: [T: "数の並び 終わり"]
+      else: [T: "筆算 終わり"]
   - pause: 200
 
 # --- mlongdiv ---
@@ -155,17 +159,17 @@
   match: "count(*)=3"
   replace:
   - bookmark: "@id"
-  - t: "わり算の筆算"
+  - T: "わり算の筆算"
   - x: "*[3]"
-  - t: "わる"
+  - T: "わる"
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "イコール"]
+      then: [T: "イコール"]
   - x: "*[2]"
   - pause: 100
   - bookmark: "@id"
-  - t: "わり算の筆算 終わり"
+  - T: "わり算の筆算 終わり"
   - pause: 200
 
 - name: mlongdiv-full
@@ -177,20 +181,20 @@
   - test:
       if: "count(*) <= 10"
       then:
-      - t: "わり算の筆算"
+      - T: "わり算の筆算"
       - pause: 100
   - x: "*[3]"
   - pause: 100
-  - t: "わる"
+  - T: "わる"
   - x: "*[1]"
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "イコール"]
+      then: [T: "イコール"]
   - pause: 100
   - x: "*[2]"
   - pause: 600
-  - t: "計算の手順"
+  - T: "計算の手順"
   - pause: 300
   - with:
       # the steps are explained when reading the whole long division, but not when navigating to one of its rows (it is spoken like an mstack row)
@@ -198,7 +202,7 @@
       replace: [x: "*[position()>3]"]
   - bookmark: "@id"
   - pause: 200
-  - t: "わり算の筆算 終わり"
+  - T: "わり算の筆算 終わり"
   - pause: 200
 
 - name: msgroup-normalized-away
@@ -263,11 +267,11 @@
   - bookmark: "@id"
   - test:
     - if: ".='.' and $DecPt='.'"
-      then: [t: "点"]
+      then: [T: "点"]
     - else_if: ".=',' and $DecPt=','"
-      then: [t: "コンマ"]
+      then: [T: "コンマ"]
     - else_if: ".=' '"
-      then: [t: "スペース"]
+      then: [T: "スペース"]
     - else: [x: "translate(., $BlockSeparators, '')"]
 
 - name: elem-math-mn-in-mscarries
@@ -277,23 +281,19 @@
   - Crossout: "../@crossout and ../@crossout!='none'"
   replace:
   - test:
-    - if: "$Crossout"
-      then: [t: "消して 繰り上がり"]
-      else: [t: "繰り上がり"]
-  - x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"
-  - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
       then:
       - test:
           if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+          then: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumnNumber')", slots: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')", x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumn')", slots: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')", lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
       # a short pause before what comes next: another carry, or the rows the carries are over
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose] or
                ((../@position or ../@data-position) and . != ../m:mn[last()]) or
                ../following-sibling::*[self::m:mn or self::m:msrow]"
           then: [pause: 200]
+      else: [phrase: {xpath-key: "IfThenElse($Crossout, 'CrossoutCarry', 'Carry')", slots: [x: "translate(translate(., $BlockSeparators, ''), '\u00A0\u202F', '')"]}]
 
 # The steps are only explained when the whole long division is read. A row that is navigated to is spoken like a row of mstack.
 - name: msrow-longdiv-step-ab
@@ -312,50 +312,45 @@
   - DigitPos: "IfThenElse($DecimalPoint!='' and contains($ResultText, $DecimalPoint),
                   string-length(substring-before($ResultText, $DecimalPoint)) + 1 - $RowPos - 1,
                   IfThenElse(contains($ResultText, '.'), string-length(substring-before($ResultText, '.')) + 1 - $RowPos - 1, string-length($ResultText) - $RowPos))"
+  # Japanese says the column before the digits (百の位 の 4), so the digits are a slot of DigitInColumn(Number)
+  # where en says the digits and then InPlaceColumn (4 in the hundreds column).
   replace:
   - x: "../*[1]"
-  - t: "かける"
+  - T: "かける"
   - pause: 100
-  - x: "substring($ResultText, $DigitPos, 1)"
-  - test:
-      if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
-      then:
-      - test:
-          if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
-  - t: "イコール"
-  - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
     - if: "ancestor::*[@data-not-place-value]"
-      then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "substring($ResultText, $DigitPos, 1)", x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "substring($ResultText, $DigitPos, 1)", lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+      else: [x: "substring($ResultText, $DigitPos, 1)"]
+  - T: "イコール"
+  - test:
+    - if: "ancestor::*[@data-not-place-value]"
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
     - else_if: "$RowPos=0"
-      then: []
-    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
-      then:
-      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}
+      then: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"]
+    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+      else: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"]
   - pause: 800
-  - x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
     - if: "ancestor::*[@data-not-place-value] and preceding-sibling::*[1][self::m:msrow]"
-      then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*[1]/m:mn[last()]/preceding-sibling::*)+1"]}]
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)", x: "count(preceding-sibling::*[1]/m:mn[last()]/preceding-sibling::*)+1"]}]
     - else_if: "preceding-sibling::*[1][self::m:mn]"
-      then:
-      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "'0'"}]}
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "'0'"}]}]
     - else_if: "DefinitionValue(string($PrevRowPos), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value])"
-      then:
-      - phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($PrevRowPos)"}]}
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "string($PrevRowPos)"}]}]
+      else: [x: "translate(string(preceding-sibling::*[1]/@data-row-digits), @data-decimalpoint, $DecimalSeparators)"]
   - pause: 100
-  - t: "ひく"
+  - T: "ひく"
   - pause: 100
-  - x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"
   - test:
-      if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
-      then:
-      - test:
-          if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+    - if: "ancestor::*[@data-not-place-value]"
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", x: "count(m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "DefinitionValue(string($RowPos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)", lookup: {map: "ColumnsPlace", key: "string($RowPos)"}]}]
+      else: [x: "translate(string(@data-row-digits), @data-decimalpoint, $DecimalSeparators)"]
 
 - name: msrow-longdiv-step-c
   tag: msrow
@@ -368,19 +363,17 @@
                 number(preceding-sibling::*[2]/m:mn[last()]/@data-digit-col), number(preceding-sibling::*[2]/@data-position))"
   - HasMore: "$RowIndex < count(../*) - 1"
   replace:
-  - x: "substring(string(@data-row-digits), 1, 1)"
   - test:
-      if: "DefinitionValue(string($LinePos), 'Speech', 'ColumnsPlace') != '' or ancestor::*[@data-not-place-value]"
-      then:
-      - test:
-          if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*[2]/m:mn[last()]/preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($LinePos)"}]}]
+    - if: "ancestor::*[@data-not-place-value]"
+      then: [phrase: {key: "DigitInColumnNumber", slots: [x: "substring(string(@data-row-digits), 1, 1)", x: "count(preceding-sibling::*[2]/m:mn[last()]/preceding-sibling::*)+1"]}]
+    - else_if: "DefinitionValue(string($LinePos), 'Speech', 'ColumnsPlace') != ''"
+      then: [phrase: {key: "DigitInColumn", slots: [x: "substring(string(@data-row-digits), 1, 1)", lookup: {map: "ColumnsPlace", key: "string($LinePos)"}]}]
+      else: [x: "substring(string(@data-row-digits), 1, 1)"]
   - test:
       if: "$HasMore"
       then:
       - pause: 1000
-      - t: "次の手順:"
+      - T: "次の手順:"
 
 - name: msrow-longdiv-dividend
   tag: msrow
@@ -397,7 +390,7 @@
   tag: msline
   match: "$IsReadingLongDivSteps and parent::*[self::m:mlongdiv]"
   replace:
-  - t: "イコール"
+  - T: "イコール"
 
 # --- msrow / msline (general) ---
 
@@ -432,7 +425,7 @@
     - if: "not(following-sibling::*) and preceding-sibling::*[1][self::m:msrow][*[self::m:none]]"
       then: [pause: long]
     - else: [pause: 200]
-  - t: "イコール"
+  - T: "イコール"
   - test:
       if: "following-sibling::*[1][self::m:mscarries]"
       then: [pause: 200]
@@ -448,19 +441,19 @@
   - test:
     - if: "$RowPos > 0"
       then:
-      - t: "線を左にずらす"
+      - T: "線 が 左に"
       - x: "$RowPos"
       - test:
           if: "$RowPos=1"
-          then: [t: "桁"]
-          else: [t: "桁"]
+          then: [T: "桁 ずれている"]
+          else: [T: "桁 ずれている"]
     - else:
-      - t: "線を右にずらす"
+      - T: "線 が 右に"
       - x: "-$RowPos"
       - test:
           if: "-$RowPos=1"
-          then: [t: "桁"]
-          else: [t: "桁"]
+          then: [T: "桁 ずれている"]
+          else: [T: "桁 ずれている"]
   - pause: 100
 
 # --- carries ---
@@ -484,18 +477,17 @@
   tag: menclose
   match: "parent::*[self::m:mscarries] and m:mn"
   replace:
-  - t: "繰り上がり"
-  - x: "m:mn"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
       then:
       - test:
           if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+          then: [phrase: {key: "CarryInColumnNumber", slots: [x: "m:mn", x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "CarryInColumn", slots: [x: "m:mn", lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
           then: [pause: 200]
+      else: [phrase: {key: "Carry", slots: [x: "m:mn"]}]
 
 - name: none-in-mscarries
   tag: none
@@ -503,17 +495,17 @@
   - "parent::*[self::m:mscarries] and not(@data-changed='added') and"
   - "following-sibling::* and ../@crossout and ../@crossout!='none'"
   replace:
-  - t: "消し線"
   - test:
       if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
       then:
       - test:
           if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+          then: [phrase: {key: "CrossoutInColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {key: "CrossoutInColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
           then: [pause: 200]
+      else: [T: "消し線"]
 
 - name: none-in-mscarries-silent
   tag: none
@@ -535,17 +527,17 @@
   - test:
       if: "$Crossout"
       then:
-      - t: "消し線"
       - test:
           if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
           then:
           - test:
               if: "ancestor::*[@data-not-place-value]"
-              then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-              else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($Column)"}]}]
+              then: [phrase: {key: "CrossoutInColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
+              else: [phrase: {key: "CrossoutInColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($Column)"}]}]
           - test:
               if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
               then: [pause: 200]
+          else: [T: "消し線"]
 
 - name: mscarry-in-mscarries
   tag: mscarry
@@ -556,20 +548,16 @@
   replace:
   - bookmark: "@id"
   - test:
-    - if: "$Crossout"
-      then: [t: "消して 繰り上がり"]
-      else: [t: "繰り上がり"]
-  - x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')"
-  - test:
       if: "DefinitionValue(string($Column), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and @data-digit-col)"
       then:
       - test:
           if: "ancestor::*[@data-not-place-value]"
-          then: [phrase: {key: "InColumnNumber", slots: [x: "count(preceding-sibling::*)+1"]}]
-          else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string($Column)"}]}]
+          then: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumnNumber')", slots: [x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')", x: "count(preceding-sibling::*)+1"]}]
+          else: [phrase: {xpath-key: "concat(IfThenElse($Crossout, 'CrossoutCarry', 'Carry'), 'InColumn')", slots: [x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')", lookup: {map: "ColumnsPlace", key: "string($Column)"}]}]
       - test:
           if: "following-sibling::*[self::m:mn or self::m:mscarry or self::m:menclose]"
           then: [pause: 200]
+      else: [phrase: {xpath-key: "IfThenElse($Crossout, 'CrossoutCarry', 'Carry')", slots: [x: "translate(translate(*[1], $BlockSeparators, ''), '\u00A0\u202F', '')"]}]
 
 - name: none-in-mscarry
   tag: none
@@ -580,14 +568,14 @@
   - test:
       if: "$Crossout"
       then:
-      - t: "消し線"
       - test:
           if: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) or (ancestor::*[@data-not-place-value] and ../@data-digit-col)"
           then:
           - test:
               if: "ancestor::*[@data-not-place-value]"
-              then: [phrase: {key: "InColumnNumber", slots: [x: "count(../preceding-sibling::*)+1"]}]
-              else: [phrase: {key: "InPlaceColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+              then: [phrase: {key: "CrossoutInColumnNumber", slots: [x: "count(../preceding-sibling::*)+1"]}]
+              else: [phrase: {key: "CrossoutInColumn", slots: [lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+          else: [T: "消し線"]
 
 - name: mscarry-content
   tag: mscarry
@@ -596,8 +584,8 @@
   - bookmark: "@id"
   - test:
     - if: "IfThenElse(boolean(@crossout), @crossout!='none', boolean(../@crossout) and ../@crossout!='none')"
-      then: [t: "消して 繰り上がり"]
-      else: [t: "繰り上がり"]
+      then: [T: "消して 補助数字"]
+      else: [T: "補助数字"]
   - x: "*"
 
 # A row of carries. The pause after it is long:
@@ -621,7 +609,7 @@
       # "next row" separates two rows of carries when the problem is read; it isn't said when navigation speaks just this row
       - test:
           if: "$IsMultiplication and string(@id) != $NavNodeId"
-          then: [t: "次のぎょう"]
+          then: [T: "次のぎょう"]
       - pause: long
     - else_if: "@data-elem-carry-terminator='mscarry'"
       then: [pause: 200]
@@ -642,13 +630,13 @@
   # a digit can be crossed out by the carry above it (data-crossout)
   - test:
       if: "@data-crossout"
-      then: [t: "消された"]
+      then: [T: "消された"]
   # a cell is one character: a digit, the decimal point, or a block separator (e.g., the comma in 2,327)
   - test:
     - if: ". = $DecimalPoint"
       then: [x: "string(.)"]
     - else_if: ". = ','"
-      then: [t: "コンマ"]
+      then: [T: "コンマ"]
     - else_if: ". = '.'"
-      then: [t: "点"]
+      then: [T: "点"]
       else: [x: "string(.)"]

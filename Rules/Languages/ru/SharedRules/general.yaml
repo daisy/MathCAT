@@ -750,6 +750,13 @@
   - x: "*[3]"
   - x: "*[1]"
 
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
+
 - name: sin
   tag: mi
   match: ".='sin'"
@@ -1563,11 +1570,11 @@
         if: "$Verbosity='Terse'"
         then: [T: "образует"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "реагирует с образованием"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='⇄' or .='⇆' or .='\u1f8d2'"
+    - else_if: ".='⇌' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
       then: [T: "находится в равновесии с"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='\u1f8d4'"
+    - else_if: ".='🣓'" # U+1F8D3
       then: [T: "находится в равновесии, смещено влево с"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='\u1f8d3'"
+    - else_if: ".='🣒'" # U+1F8D2
       then: [T: "находится в равновесии, смещено вправо с"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
       else: [x: "*"]
 

@@ -4,6 +4,18 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn contractions() -> Result<()> {
+    // "de" + "el" vienen de reglas distintas y se contraen en "del"
+    let expr = "<math><mi>max</mi><mrow><mo>{</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>}</mo></mrow></math>";
+    test("es", "SimpleSpeak", expr, "el máximo del conjunto a coma, b")?;
+    test("es", "ClearSpeak", expr, "el máximo del conjunto a coma, b")?;
+    // "de él" no se toca
+    let expr = "<math><mi>f</mi><mo>(</mo><mtext>de él</mtext><mo>)</mo></math>";
+    test("es", "SimpleSpeak", expr, "f de, abrir paréntesis de él cerrar paréntesis")?;
+    return Ok(());
+}
+
+#[test]
 fn modified_vars() -> Result<()> {
     let expr = "<math> <mrow>
         <mover> <mi>a</mi> <mo>`</mo> </mover>
@@ -829,6 +841,14 @@ fn cmu_2024_additions() -> Result<()> {
         ("<math><mi>Adj</mi><mo>&#x2061;</mo><mi>A</mi></math>", "la adjunta de mayúscula a"),
         ("<math><mi>antilog</mi><mo>&#x2061;</mo><mi>x</mi></math>", "el antilogaritmo de x"),
         ("<math><mi>colog</mi><mo>&#x2061;</mo><mi>x</mi></math>", "el cologaritmo de x"),
+        ("<math><mi>arg</mi><mo>&#x2061;</mo><mi>z</mi></math>", "el argumento de z"),
+        ("<math><mi>rot</mi><mo>&#x2061;</mo><mi>F</mi></math>", "el rotacional de mayúscula f"),
+        ("<math><mi>div</mi><mo>&#x2061;</mo><mi>F</mi></math>", "la divergencia de mayúscula f"),
+        ("<math><mi>grad</mi><mo>&#x2061;</mo><mi>f</mi></math>", "el gradiente de f"),
+        ("<math><mi>Img</mi><mo>&#x2061;</mo><mi>f</mi></math>", "la imagen de f"),
+        ("<math><mi>det</mi><mo>&#x2061;</mo><mi>A</mi></math>", "el determinante de mayúscula a"),
+        ("<math><mi>rank</mi><mo>&#x2061;</mo><mi>A</mi></math>", "el rango de mayúscula a"),
+        ("<math><mi mathvariant=\"normal\">det</mi><mspace width=\"0.167em\"></mspace><mi>𝐴</mi></math>", "el determinante de mayúscula a"),
         ("<math><mi mathvariant=\"normal\">Var</mi><mo>(</mo><mi>X</mi><mo>)</mo></math>", "la varianza de mayúscula x"),
         ("<math><mi>A</mi><mo>∆</mo><mi>B</mi></math>", "mayúscula a diferencia simétrica, mayúscula b"),
         ("<math><mo>∆</mo><mi>x</mi></math>", "el incremento x"),
@@ -944,5 +964,15 @@ fn w3c_general_intents() -> Result<()> {
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
     }
+    return Ok(());
+}
+
+#[test]
+fn angle_quotes_and_braces() -> Result<()> {
+    // « » (#1085) y llaves en plural, como el CMU
+    let expr = "<math><mo>«</mo><mi>x</mi><mo>»</mo></math>";
+    test("es", "SimpleSpeak", expr, "abrir comillas angulares, x cerrar comillas angulares")?;
+    let expr = "<math><mo>{</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>}</mo></math>";
+    test("es", "SimpleSpeak", expr, "abrir llaves x más 1, cerrar llaves")?;
     return Ok(());
 }
