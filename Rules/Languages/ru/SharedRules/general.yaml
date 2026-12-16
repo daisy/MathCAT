@@ -659,6 +659,13 @@
       then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
       else: [x: "$CurrencyWord"]
 
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
+
 - name: sin
   tag: mi
   match: ".='sin'"
