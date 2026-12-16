@@ -12,6 +12,10 @@ on:
       - 'docs/**'
 # note: pre-release job only runs on 'refs/heads/main' and on beta-* / rc-* branches
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-Dwarnings"

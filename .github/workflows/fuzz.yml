@@ -29,6 +29,10 @@ on:
     # Weekly long run (1 hour per configuration); corpus is cached between runs.
     - cron: "0 12 * * 1"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # Paths are relative to the repo root (cache / mkdir). The fuzz crate lives in fuzz/.
 env:
   FUZZ_CORPUS_ROOT: fuzz/corpus/fuzz_target_1
