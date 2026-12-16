@@ -413,3 +413,14 @@ fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
     test_braille("ASCIIMath", &ammonia_with(BIASED_LEFT), "N_2+3H_2🣓2NH_3")?;
     return Ok(());
 }
+
+#[test]
+fn mod_prefix_and_infix() -> Result<()> {
+    // "mod" must not run into the letters around it.
+    // Prefix "(mod n)": spaces keep it from joining the letters.
+    test_braille("ASCIIMath", "<math><mn>10</mn><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", r"10 -= 1(mod n)")?;
+    // Infix "a mod n" and "10 mod 3": spaced on both sides, as in print.
+    test_braille("ASCIIMath", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", r"a mod n")?;
+    test_braille("ASCIIMath", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", r"10 mod 3 = 1")?;
+    return Ok(());
+}

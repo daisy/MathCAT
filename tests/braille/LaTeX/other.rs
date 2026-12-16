@@ -160,3 +160,14 @@ fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
     test_braille("LaTeX", &ammonia_with(BIASED_LEFT), "N_2 +3H_2 🣓 2NH_3")?;
     return Ok(());
 }
+
+#[test]
+fn mod_prefix_and_infix() -> Result<()> {
+    // "mod" must not run into the letters around it.
+    // Prefix "(mod n)": \bmod works as a prefix too.
+    test_braille("LaTeX", "<math><mn>10</mn><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", r"10 \equiv 1(\bmod n)")?;
+    // Infix "a mod n" and "10 mod 3": spaced on both sides, as in print.
+    test_braille("LaTeX", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", r"a \bmod n")?;
+    test_braille("LaTeX", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", r"10 \bmod 3 =1")?;
+    return Ok(());
+}
