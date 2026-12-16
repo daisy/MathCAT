@@ -284,10 +284,10 @@
   replace:
   - with:
       variables:
-      - PreSubscript: "IfThenElse($Verbosity='Verbose', 'pre subscript', 'pre sub')"
-      - PreSuperscript: "IfThenElse($Verbosity='Verbose', 'pre superscript', 'pre super')"
-      - PostSubscript: "IfThenElse($Verbosity='Verbose', 'subscript', 'sub')"
-      - PostSuperscript: "IfThenElse($Verbosity='Verbose', 'superscript', 'super')"
+      - PreSubscript: "IfThenElse($Verbosity='Verbose', 'bal alsó index', 'bal alsó')"
+      - PreSuperscript: "IfThenElse($Verbosity='Verbose', 'bal felső index', 'bal felső')"
+      - PostSubscript: "IfThenElse($Verbosity='Verbose', 'alsó index', 'alsó')"
+      - PostSuperscript: "IfThenElse($Verbosity='Verbose', 'felső index', 'felső')"
       replace:
       - mmultiscripts:
           process-order: [base, prescripts, postscripts]
@@ -296,7 +296,7 @@
           - test: # only bother announcing if there is more than one prescript pair
               if: "count($Prescripts) > 2"
               then:
-              - T: "preskriptek"      # phrase(in this equation certain 'prescripts' apply)
+              - T: "bal oldali indexek"      # phrase(in this equation certain 'prescripts' apply)
               - x: "count($Prescripts) div 2"
               - pause: short
           prescript-sub:
@@ -306,19 +306,19 @@
               - x: "$PreSubscript"
               - test:
                   if: "$Subscript[self::m:none]"
-                  then: [t: "semmi"]
+                  then: [T: "semmi"]
                   else: [x: "$Subscript"]
           prescript-super:
           - test:
               if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Prescripts)=2)"
-              then: [t: "és"]      # phrase(10 is greater than 8 'and' less than 15)
+              then: [T: "és"]      # phrase(10 is greater than 8 'and' less than 15)
           - test:
               if: "not($Superscript[self::m:none] and count($Prescripts)=2)"
               then:
               - x: "$PreSuperscript"
               - test:
                   if: "$Superscript[self::m:none]"
-                  then: [t: "semmi"]
+                  then: [T: "semmi"]
                   else: [x: "$Superscript"]
           - test:
               # Pause after each pair except the last when there are multiple pairs;
@@ -332,7 +332,7 @@
               - test:
                   if: "$Prescripts"
                   then: [T: "és"]      # phrase(10 is greater than 8 'and' less than 15)
-              - T: "posskriptek"      # phrase(this material includes several 'postscripts')
+              - T: "jobb oldali indexek"      # phrase(this material includes several 'postscripts')
               - x: "count($Postscripts) div 2"
               - pause: short
           - test:
@@ -341,19 +341,19 @@
               - x: "$PostSubscript"
               - test:
                   if: "$Subscript[self::m:none]"
-                  then: [t: "semmi"]
+                  then: [T: "semmi"]
                   else: [x: "$Subscript"]
           postscript-super:
           - test:
               if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Postscripts)=2)"
-              then: [t: "és"]      # phrase(10 is greater than 8 'and' less than 15)
+              then: [T: "és"]      # phrase(10 is greater than 8 'and' less than 15)
           - test:
               if: "not($Superscript[self::m:none] and count($Postscripts)=2)"
               then:
               - x: "$PostSuperscript"
               - test:
                   if: "$Superscript[self::m:none]"
-                  then: [t: "semmi"]
+                  then: [T: "semmi"]
                   else: [x: "$Superscript"]
 
 - name: default # audit-ignore

@@ -8,10 +8,11 @@
   replace:
   - t: ""
 
-# After "/" or "∕" the hour or minute unit is already said by 毎時 or 毎分 (the "/" in unicode.yaml, the "∕" in unicode-full.yaml), so it is silent here.
+# After "/" the hour or minute unit is already said by 毎時 or 毎分 (the "/" in unicode.yaml), so it is silent here.
+#   ("∕" (U+2215) is canonicalized to "/".)
 - name: unit-after-per-slash
   tag: unit
-  match: "(.='h' or .='hr' or .='Hr' or .='min') and preceding-sibling::*[1][self::m:mo and (.='/' or .='\u2215')] and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  match: "(.='h' or .='hr' or .='Hr' or .='min') and preceding-sibling::*[1][self::m:mo and .='/'] and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   replace:
   - T: ""
 
@@ -478,6 +479,13 @@
   - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - bookmark: "*[1]/@id"
   - x: "*[1]"
+
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
 
 - name: sin
   tag: mi

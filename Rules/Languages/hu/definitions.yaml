@@ -347,6 +347,7 @@
     "imaginary-i":"nofix=i| képzetes egység",
     "differential-d":"nofix=d",
     "golden-ratio":"nofix=aranymetszés",
+    "planck-constant":"nofix=Planck-állandó",
 
 
     ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/

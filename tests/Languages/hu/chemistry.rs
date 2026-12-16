@@ -820,3 +820,51 @@ fn sulfate_empty_prescripts() -> Result<()> {
   test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], expr, "2; nagy s; láthatatlan elválasztó; nagy o, alsó index 4, felső index 2 mínusz")?;
   return Ok(());
 }
+
+#[test]
+fn chemistry_intent_on_child_of_math() -> Result<()> {
+  // A kémiai intent lehet a math egyetlen gyerekén (az egész kifejezésen) is a math helyett;
+  // mindkét esetben kémia az eredmény ("nagy c, 2 nagy q"), nem a matematikai "nagy c 2, nagy q"
+  let formula_on_math = r#"<math intent=":chemical-formula"><mrow><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  let formula_on_child = r#"<math><mrow intent=":chemical-formula"><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_math, "nagy c, 2, láthatatlan elválasztó, nagy q")?;
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_child, "nagy c, 2, láthatatlan elválasztó, nagy q")?;
+  // Ugyanez egyenletre: a nyila "keletkezik", nem "jobbra nyíl"
+  let equation_on_math = r#"<math intent=":chemical-equation"><mrow><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  let equation_on_child = r#"<math><mrow intent=":chemical-equation"><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_math, "nagy a plusz nagy b; keletkezik nagy q")?;
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_child, "nagy a plusz nagy b; keletkezik nagy q")?;
+  return Ok(());
+}
+
+#[test]
+fn oxidation_state_then_subscript() -> Result<()> {
+  // Az oxidációs szám, majd az alsó index két indexpár (ahogy a MathJax az mhchem Fe^{III}_2 kifejezéséhez készíti);
+  // a római szám továbbra is szám, nem az I I I betűk
+  let expr = r#"<math><mrow>
+      <mmultiscripts><mi mathvariant="normal">Fe</mi><none/><mi>III</mi><mn>2</mn><none/></mmultiscripts>
+      <mmultiscripts><mi mathvariant="normal">O</mi><mn>3</mn><none/></mmultiscripts>
+    </mrow></math>"#;
+  test("hu", "SimpleSpeak", expr, "nagy f e, felső index 3; alsó index 2; láthatatlan elválasztó, nagy o, alsó index 3")?;
+  return Ok(());
+}
+
+/// N₂ + 3H₂, a nyíl, 2NH₃
+fn ammonia_with(arrow: &str) -> String {
+    return format!(r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>{arrow}<mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#);
+}
+
+/// A MathJax 3 MathML-je az mhchem nyilaihoz, amelyeknek nincs saját karakterük: a hosszú szigony a szigony és a "-" mrow-ja.
+/// A `<<=>` rövid felső szigonya előtt `\vphantom{-}` áll, amit a kanonizálás eltávolít.
+const EQUILIBRIUM: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_RIGHT: &str = r#"<mover><mo>↽</mo><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mpadded width="0"><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>"#;
+
+#[test]
+fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
+  // <=> a U+1F8D1 (mindkét szigony hosszú), <=>> a U+1F8D2 (a felső, jobbra mutató hosszú), <<=> a U+1F8D3 (az alsó hosszú)
+  test("hu", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "nagy n, alsó index 2, plusz; 3 nagy h, alsó index 2; egyensúlyban van a következővel:, 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
+  test("hu", "SimpleSpeak", &ammonia_with(BIASED_RIGHT), "nagy n, alsó index 2, plusz, 3 nagy h, alsó index 2; jobbra eltolt egyensúlyban van a következővel:; 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
+  test("hu", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "nagy n, alsó index 2, plusz; 3 nagy h, alsó index 2; balra eltolt egyensúlyban van a következővel:; 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
+  return Ok(());
+}

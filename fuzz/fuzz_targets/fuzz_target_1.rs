@@ -101,7 +101,8 @@ fn value_choices_for_key(key: &str, default: &str) -> Vec<String> {
         "CopyAs" => vec!["MathML", "LaTeX", "ASCIIMath"],
         "BrailleNavHighlight" => vec!["Off", "FirstChar", "EndPoints", "All"],
         "UEB_StartMode" => vec!["Grade1", "Grade2"],
-        "LaTeX_UseShortName" | "Vietnam_UseDropNumbers" => vec!["true", "false"],
+        "LaTeX_UseShortName" | "Vietnam_UseDropNumbers" | "CMU_Abbreviate" => vec!["true", "false"],
+        "CMU_Fraktur" | "CMU_DoubleStruck" | "CMU_Script" | "CMU_Bold" => vec!["⠠⠰", "⠬⠩", ""],
         "DecimalSeparator" => vec!["Auto", ".", ","],
         _ if key.starts_with("ClearSpeak_") => vec![
             "Auto", "Verbose", "Ordinal", "Over", "None", "Speak", "TrigInverse", "AbsEnd",

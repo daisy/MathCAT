@@ -754,7 +754,6 @@
  - "−": [T: "minus"]                               # 0x2212
  - "∓": [T: "minus plus"]                       # 0x2213
  - "∔": [T: "kropka plus"]                            # 0x2214
- - "∕": [T: "podzielone przez"]                          # 0x2215
  - "∖": [T: "zbiór minus"]                           # 0x2216
  - "∗": [T: "razy"]                               # 0x2217
  - "∘": [T: "złożone z"]                       # 0x2218

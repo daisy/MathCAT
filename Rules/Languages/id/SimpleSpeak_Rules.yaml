@@ -248,7 +248,7 @@
       - test:
           if: "$Verbosity!='Terse'"
           then: [T: "kosong"]
-    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣']"
+    - else_if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo][.=':' or .='|' or .='∣' or (.='/' and @data-such-that)]"
       then:
       - test:
           if: "$Verbosity!='Terse'"

@@ -835,13 +835,6 @@
         then: [T: "减或加"]
         else: [T: "负或正"]
  - "∔": [T: "点加号"]                            # 0x2214
- - "∕":                                           # 0x2215
-    - test:
-        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
-          then: [T: "斜杠"]
-        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
-          then: [T: "每"]
-          else: [T: "除以"]
  - "∖": [T: "差集"]                           # 0x2216
  - "∗": [T: "乘"]                               # 0x2217
  - "∘": [T: "复合"]                       # 0x2218

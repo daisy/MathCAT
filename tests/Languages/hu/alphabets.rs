@@ -456,3 +456,20 @@ fn up_tack_330() -> Result<()> {
     test("hu", "LiteralSpeak", up_tack, "a felfelé mutató merőleges b")?;
     return Ok(());
   }
+
+#[test]
+fn planck_constant_intent() -> Result<()> {
+  // A ℎ (U+210E) alapértelmezésben a dőlt h betű; csak kifejezett intent esetén Planck-állandó
+  let expr = "<math><mi intent='planck-constant'>ℎ</mi></math>";
+  test("hu", "ClearSpeak", expr, "Planck-állandó")?;
+  return Ok(());
+}
+
+#[test]
+fn italic_h() -> Result<()> {
+  // A U+210E a matematikai dőlt h (a U+1D455 helyén lévő "lyuk"), nem a Planck-állandó (#1172)
+  let expr = "<math><munder><mo>lim</mo><mrow><mi>ℎ</mi><mo>→</mo><mn>0</mn></mrow></munder><mi>g</mi><mo>(</mo><mi>ℎ</mi><mo>)</mo></math>";
+  test("hu", "ClearSpeak", expr, "határérték h megközelítések 0; g h")?;
+  test("hu", "SimpleSpeak", expr, "határérték h megközelítések 0; g h")?;
+  return Ok(());
+}
