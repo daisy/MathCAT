@@ -101,7 +101,7 @@
  - "/":                                           # 0x2f
     - test:
         - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
-          then: [T: "smedstrecl"]                        # 0x2f
+          then: [T: "snedstreck"]                        # 0x2f
         - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
           then: [T: "per"]
           else: [T: "delat med"]                   # 0x2f
