@@ -328,7 +328,11 @@
     - test:
         if:
         - "preceding-sibling::*[1][self::m:mi and substring(., string-length(.), 1)!=' '] and " # avoid scripted function names and one that end with spaces
-        - "following-sibling::*[1][self::m:mi and translate(., 'abcdefghijklmnopqrstuvwxyz', '') = '']" # GTM 9.3.2
+        # GTM 9.3.2: the argument starts with a lowercase Latin letter with no braille indicator in between,
+        # possibly as the base of a script or at the start of an mrow ("arg z₁", "ln cos x", "Log ab").
+        - "following-sibling::*[1][(self::m:mi and translate(., 'abcdefghijklmnopqrstuvwxyz', '') = '') or "
+        - "  ((self::m:mrow or (IsNode(., 'modified') and not(m:mprescripts))) and *[1][(self::m:mi and translate(., 'abcdefghijklmnopqrstuvwxyz', '') = '') or "
+        - "     ((self::m:mrow or (IsNode(., 'modified') and not(m:mprescripts))) and *[1][self::m:mi and translate(., 'abcdefghijklmnopqrstuvwxyz', '') = ''])])]"
         then: [t: "W"]
         else: [t: ""]
 
@@ -342,7 +346,16 @@
         - "  following::*[1][self::m:mrow and count(*)=3 and "   # look for function apply
         - "     *[2][.='⁡'] and *[1][self::m:mi and translate(., 'abcdefghijklmnopqrstuvwxyz', '') = '']]" 
         then: [t: "W"]
-        else: [t: ""]
+        else:
+        - test:
+            # RUEB 10.12.1: separate variables are read as letters, so they are not contracted together ("st" in s⁢t is not ⠌).
+            # "k" (break) is an internal marker that ends a run of letters for contractions; it produces no braille.
+            if:
+            - "preceding-sibling::*[1][self::m:mi and contains('abcdefghijklmnopqrstuvwxyz', substring(., string-length(.), 1))] and "
+            - "following-sibling::*[1][(self::m:mi and contains('abcdefghijklmnopqrstuvwxyz', substring(., 1, 1))) or "
+            - "  ((self::m:mrow or (IsNode(., 'modified') and not(m:mprescripts))) and *[1][self::m:mi and contains('abcdefghijklmnopqrstuvwxyz', substring(., 1, 1))])]"
+            then: [t: "k"]
+            else: [t: ""]
  - "⁣": [t: ""]                 # 0x2063⁡ (invisible separator)
  - "⁤": [t: ""]                 # 0x2064 (invisible plus)
  - "0": [t: "N⠚"]               # 0x30 
