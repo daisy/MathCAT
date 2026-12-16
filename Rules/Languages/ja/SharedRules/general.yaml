@@ -480,6 +480,101 @@
   - bookmark: "*[1]/@id"
   - x: "*[1]"
 
+# MathJax writes \arcsin etc. as <mi>arcsin</mi>. Without these rules the name is passed on as
+# English text, which a Japanese speech engine spells out letter by letter. The words are the
+# same as the arcsine ... arc-hyperbolic-cotangent entries in IntentMappings (definitions.yaml).
+# The ISO 80000-2 names (arsinh, ...) are matched here too, so they read the same as arcsinh, ...
+- name: arcsin
+  tag: mi
+  match: ".='arcsin'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークサイン"]      # phrase('arcsin' is the inverse of sine)
+      else: [T: "逆正弦"]      # phrase(the 'inverse sine' of x)
+- name: arccos
+  tag: mi
+  match: ".='arccos'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークコサイン"]      # phrase('arccos' is the inverse of cosine)
+      else: [T: "逆余弦"]      # phrase(the 'inverse cosine' of x)
+- name: arctan
+  tag: mi
+  match: ".='arctan'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークタンジェント"]      # phrase('arctan' is the inverse of tangent)
+      else: [T: "逆正接"]      # phrase(the 'inverse tangent' of x)
+- name: arcsec
+  tag: mi
+  match: ".='arcsec'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークセカント"]      # phrase('arcsec' is the inverse of secant)
+      else: [T: "逆正割"]      # phrase(the 'inverse secant' of x)
+- name: arccsc
+  tag: mi
+  match: ".='arccsc'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークコセカント"]      # phrase('arccsc' is the inverse of cosecant)
+      else: [T: "逆よかつ"]      # phrase(the 'inverse cosecant' of x)
+- name: arccot
+  tag: mi
+  match: ".='arccot'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークコタンジェント"]      # phrase('arccot' is the inverse of cotangent)
+      else: [T: "逆余接"]      # phrase(the 'inverse cotangent' of x)
+- name: arcsinh
+  tag: mi
+  match: ".='arcsinh' or .='arsinh'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックサイン"      # phrase(the 'inverse hyperbolic sine' of x)
+- name: arccosh
+  tag: mi
+  match: ".='arccosh' or .='arcosh'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックコサイン"      # phrase(the 'inverse hyperbolic cosine' of x)
+- name: arctanh
+  tag: mi
+  match: ".='arctanh' or .='artanh'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックタンジェント"      # phrase(the 'inverse hyperbolic tangent' of x)
+- name: arcsech
+  tag: mi
+  match: ".='arcsech' or .='arsech'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックセカント"      # phrase(the 'inverse hyperbolic secant' of x)
+- name: arccsch
+  tag: mi
+  match: ".='arccsch' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックコセカント"      # phrase(the 'inverse hyperbolic cosecant' of x)
+- name: arccoth
+  tag: mi
+  match: ".='arccoth' or .='arcoth'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックコタンジェント"      # phrase(the 'inverse hyperbolic cotangent' of x)
+
 - name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
   tag: mi
   match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"

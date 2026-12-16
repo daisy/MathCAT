@@ -1022,6 +1022,52 @@ fn inverse_trigonometric_names() -> Result<()> {
     return Ok(());
 }
 
+/// MathJax writes \arcsin as <mi>arcsin</mi>. Without a ja rule the name was spoken as
+/// English text, which Open JTalk spells out letter by letter (エーアールシーエスアイエヌ).
+/// The words are the same as for the arcsine ... intents above; the ISO names (arsinh, ...)
+/// read the same as arcsinh, ...  The "," or ";" after the long hyperbolic names is the
+/// automatic pause, which grows with the length of the word before it (compute_auto_pause in tts.rs).
+#[test]
+fn inverse_function_names_as_text() -> Result<()> {
+    for (name, expected) in [
+        ("arcsin", "逆正弦 オブ x"),
+        ("arccos", "逆余弦 オブ x"),
+        ("arctan", "逆正接 オブ x"),
+        ("arcsec", "逆正割 オブ x"),
+        ("arccsc", "逆よかつ オブ x"),
+        ("arccot", "逆余接 オブ x"),
+        ("arcsinh", "アークハイパーボリックサイン, オブ x"),
+        ("arccosh", "アークハイパーボリックコサイン; オブ x"),
+        ("arctanh", "アークハイパーボリックタンジェント; オブ x"),
+        ("arcsech", "アークハイパーボリックセカント; オブ x"),
+        ("arccsch", "アークハイパーボリックコセカント; オブ x"),
+        ("arccoth", "アークハイパーボリックコタンジェント; オブ x"),
+        ("arsinh", "アークハイパーボリックサイン, オブ x"),
+        ("arcosh", "アークハイパーボリックコサイン; オブ x"),
+        ("artanh", "アークハイパーボリックタンジェント; オブ x"),
+        ("arsech", "アークハイパーボリックセカント; オブ x"),
+        ("arcsch", "アークハイパーボリックコセカント; オブ x"),
+        ("arcoth", "アークハイパーボリックコタンジェント; オブ x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    // Terse uses the katakana name, as the arcsine ... intents do; the "," is the automatic pause after a longer name
+    for (name, expected) in [
+        ("arcsin", "アークサイン x"),
+        ("arccos", "アークコサイン, x"),
+        ("arctan", "アークタンジェント, x"),
+        ("arcsec", "アークセカント, x"),
+        ("arccsc", "アークコセカント, x"),
+        ("arccot", "アークコタンジェント, x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, expected)?;
+    }
+    return Ok(());
+}
+
 /// Verifies that common lowercase Greek letters use their Japanese names.
 #[test]
 fn greek_letters() -> Result<()> {
