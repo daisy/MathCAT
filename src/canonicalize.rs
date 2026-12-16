@@ -4627,26 +4627,35 @@ impl CanonicalizeContext {
 	}
 	
 	
-	/// Opening and closing brackets that `find_unmatched_open`, `find_matching_close`, and `is_such_that_slash` keep track of.
+	/// Opening and closing brackets that `find_unmatched_bracket` and `is_such_that_slash` keep track of.
 	const OPEN_BRACKETS: [&'static str; 6] = ["(", "[", "{", "⟨", "⌊", "⌈"];
 	const CLOSE_BRACKETS: [&'static str; 6] = [")", "]", "}", "⟩", "⌋", "⌉"];
 
-	/// Looks left from `children[end]` (not included) for the unmatched opening bracket `open`, skipping over bracketed groups.
-	/// Returns `Some(Some(index))` if found, `Some(None)` if the start of the row is reached, and
-	/// `None` at a different unmatched opening bracket or at one of `stops` (outside brackets).
-	fn find_unmatched_open(children: &[ChildOfElement], end: usize, open: &str, stops: &[&str]) -> Option<Option<usize>> {
+	/// Looks from `children[from]` (not included) to the left (`look_left`) or right for the unmatched `bracket`
+	/// (an opening bracket on the left, a closing one on the right), skipping over bracketed groups.
+	/// Returns `Some(Some(index))` if found, `Some(None)` if the end of the row is reached, and
+	/// `None` at a different unmatched bracket or at one of `stops` (outside brackets).
+	fn find_unmatched_bracket(children: &[ChildOfElement], from: usize, look_left: bool, bracket: &str, stops: &[&str]) -> Option<Option<usize>> {
+		// looking left, a closing bracket starts a group and an opening bracket ends one; looking right, the other way around
+		let (group_starts, group_ends) = if look_left {
+			(&Self::CLOSE_BRACKETS, &Self::OPEN_BRACKETS)
+		} else {
+			(&Self::OPEN_BRACKETS, &Self::CLOSE_BRACKETS)
+		};
+		let n_to_check = if look_left {from} else {children.len() - from - 1};
 		let mut depth = 0;
-		for (i, &child) in children[..end].iter().enumerate().rev() {
-			let child = as_element(child);
+		for k in 0..n_to_check {
+			let i = if look_left {from - 1 - k} else {from + 1 + k};
+			let child = as_element(children[i]);
 			if name(child) != "mo" {
 				continue;
 			}
 			let text = as_str!(as_text(child));
-			if Self::CLOSE_BRACKETS.contains(&text) {
+			if group_starts.contains(&text) {
 				depth += 1;
-			} else if Self::OPEN_BRACKETS.contains(&text) {
+			} else if group_ends.contains(&text) {
 				if depth == 0 {
-					return if text == open {Some(Some(i))} else {None};
+					return if text == bracket {Some(Some(i))} else {None};
 				}
 				depth -= 1;
 			} else if depth == 0 && stops.contains(&text) {
@@ -4656,31 +4665,6 @@ impl CanonicalizeContext {
 		return Some(None);
 	}
 
-	/// Looks right from `children[start]` (not included) for the closing bracket `close` that ends the group `start` is in,
-	/// skipping over bracketed groups. Returns its index, or `None` at a different unmatched closing bracket,
-	/// at one of `stops` (outside brackets), or at the end of the row.
-	fn find_matching_close(children: &[ChildOfElement], start: usize, close: &str, stops: &[&str]) -> Option<usize> {
-		let mut depth = 0;
-		for (i, &child) in children.iter().enumerate().skip(start + 1) {
-			let child = as_element(child);
-			if name(child) != "mo" {
-				continue;
-			}
-			let text = as_str!(as_text(child));
-			if Self::OPEN_BRACKETS.contains(&text) {
-				depth += 1;
-			} else if Self::CLOSE_BRACKETS.contains(&text) {
-				if depth == 0 {
-					return if text == close {Some(i)} else {None};
-				}
-				depth -= 1;
-			} else if depth == 0 && stops.contains(&text) {
-				return None;
-			}
-		}
-		return None;
-	}
-
 	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` means "such that":
 	/// it is the first separator at the top level of a set ("{x ∣ x > 0}", "{n ∈ ℕ ∣ 3 ∣ n}").
 	/// It isn't if a ":", "|", or "∣" comes before it at the top level (e.g., "{d ∈ ℕ : d ∣ n}").
@@ -4688,7 +4672,7 @@ impl CanonicalizeContext {
 	/// `children` before `i_bar` have been canonicalized; those after it have not.
 	/// `is_braced` is true if the row is the contents of "{...}" (the "{" is not in `children`).
 	fn is_such_that_mid(children: &[ChildOfElement], i_bar: usize, is_braced: bool) -> bool {
-		let found_open = match Self::find_unmatched_open(children, i_bar, "{", &[":", "∣"]) {
+		let found_open = match Self::find_unmatched_bracket(children, i_bar, true, "{", &[":", "∣"]) {
 			Some(Some(_)) => true,
 			Some(None) if is_braced => false,
 			_ => return false,
@@ -4701,7 +4685,7 @@ impl CanonicalizeContext {
 			return false;
 		}
 		// if the "{" is in this row, the matching "}" must be too
-		return !found_open || Self::find_matching_close(children, i_bar, "}", &[]).is_some();
+		return !found_open || matches!(Self::find_unmatched_bracket(children, i_bar, false, "}", &[]), Some(Some(_)));
 	}
 
 	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` is the only top-level bar in "P(...)"
@@ -4710,10 +4694,10 @@ impl CanonicalizeContext {
 	/// `children` before `i_bar` have been canonicalized; those after it have not.
 	fn is_given_mid(row: Element, children: &[ChildOfElement], i_bar: usize) -> bool {
 		// the "(" and its ")" must be found with no other "∣" between them ("|" is allowed for absolute values)
-		let Some(Some(i_open)) = Self::find_unmatched_open(children, i_bar, "(", &["∣"]) else {
+		let Some(Some(i_open)) = Self::find_unmatched_bracket(children, i_bar, true, "(", &["∣"]) else {
 			return false;
 		};
-		if Self::find_matching_close(children, i_bar, ")", &["∣"]).is_none() {
+		if !matches!(Self::find_unmatched_bracket(children, i_bar, false, ")", &["∣"]), Some(Some(_))) {
 			return false;
 		}
 		// what comes before the "(" (skipping an invisible function apply or times) must be "P"
