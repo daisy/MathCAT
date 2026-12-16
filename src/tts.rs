@@ -506,7 +506,7 @@ impl TTS {
                 } else {
                     let amount = amount * TTS::get_pause_multiplier(prefs);
                     if amount > MIN_PAUSE {
-                        format!("<silence msec=='{}ms'/>", (amount * 180.0/prefs.get_rate()).round())
+                        self.pause_tag((amount * 180.0/prefs.get_rate()).round() as usize)
                     } else {
                         "".to_string()
                     }
@@ -568,7 +568,7 @@ impl TTS {
                     } else {
                         let amount = amount * TTS::get_pause_multiplier(prefs);
                         if amount > MIN_PAUSE {
-                            format!("<break time='{}ms'/>", (amount * 180.0/prefs.get_rate()).round())
+                            self.pause_tag((amount * 180.0/prefs.get_rate()).round() as usize)
                         } else {
                             "".to_string()
                         }
@@ -670,12 +670,23 @@ impl TTS {
     ///
     /// Until evidence points otherwise, use 'longest'.
     pub fn merge_pauses(&self, str: &str) -> String {
-        // we need specialized merges for each TTS engine because we need to know the format of the commands
+        // a run is two or more pause tags with only spaces between them (spaces after the last tag are not part of the run)
+        static SSML_RUN: Lazy<Regex> = lazy_regex!(r"<break time=[^>]+>(?: *<break time=[^>]+>)+");
+        static SAPI5_RUN: Lazy<Regex> = lazy_regex!(r"<silence msec[^>]+>(?: *<silence msec[^>]+>)+");
         return match self {
             TTS::None  => self.merge_pauses_none(str),
-            TTS::SSML  => self.merge_pauses_ssml(str),
-            TTS::SAPI5 => self.merge_pauses_sapi5(str),
-        };        
+            TTS::SSML  => self.merge_pause_runs(str, &SSML_RUN),
+            TTS::SAPI5 => self.merge_pause_runs(str, &SAPI5_RUN),
+        };
+    }
+
+    /// The engine's markup for a pause of `ms` milliseconds (used both when creating and when merging pauses)
+    fn pause_tag(&self, ms: usize) -> String {
+        return match self {
+            TTS::None  => "".to_string(),
+            TTS::SSML  => format!("<break time='{ms}ms'/>"),
+            TTS::SAPI5 => format!("<silence msec=='{ms}ms'/>"),
+        };
     }
 
     fn merge_pauses_none(&self, str: &str) -> String {
@@ -688,34 +699,17 @@ impl TTS {
         return merges_string;
     }
 
-    fn merge_pauses_xml<F>(str: &str, full_attr_re: &Regex, sub_attr_re: &Regex, replace_with: F) -> String 
-            where F: Fn(usize) -> String {
-        // we reduce all sequences of two or more pauses to the max pause amount
-        // other options would be the sum or an average
-        // maybe some amount a little longer than the max would be best???
-        let mut merges_string = str.to_string();
-        for cap in full_attr_re.captures_iter(str) {
-            let mut amount = 0;
-            for c in sub_attr_re.captures_iter(&cap[0]) {
-                amount = std::cmp::max(amount, c[1].parse::<usize>().unwrap());
-            };
-            merges_string = merges_string.replace(&cap[0], &replace_with(amount));
-        }
-        return merges_string;
-    }
-
-    fn merge_pauses_sapi5(&self, str: &str) -> String {
-        static CONSECUTIVE_BREAKS: Lazy<Regex> = lazy_regex!(r"(<silence msec[^>]+?> *){2,}"); // two or more pauses
-        static PAUSE_AMOUNT: Lazy<Regex> = lazy_regex!(r"msec=.*?(\d+)"); // amount after 'time'
-        let replacement = |amount: usize| format!("<silence msec=='{amount}ms'/>");
-        return TTS::merge_pauses_xml(str, &CONSECUTIVE_BREAKS, &PAUSE_AMOUNT, replacement);
-    }
-
-    fn merge_pauses_ssml(&self, str: &str) -> String {
-        static CONSECUTIVE_BREAKS: Lazy<Regex> = lazy_regex!(r"(<break time=[^>]+?> *){2,}"); // two or more pauses
-        static PAUSE_AMOUNT: Lazy<Regex> = lazy_regex!(r"time=.*?(\d+)"); // amount after 'time'
-        let replacement = |amount: usize| format!("<break time='{amount}ms'/>");
-        return TTS::merge_pauses_xml(str, &CONSECUTIVE_BREAKS, &PAUSE_AMOUNT, replacement);
+    /// Replace each run of two or more pause tags (matched by `run`) with one pause as long as the longest in the run.
+    fn merge_pause_runs(&self, str: &str, run: &Regex) -> String {
+        // the only numbers inside a run of pause tags are the pause lengths
+        static NUMBER: Lazy<Regex> = lazy_regex!(r"\d+");
+        return run.replace_all(str, |run: &regex::Captures| {
+            let longest = NUMBER.find_iter(&run[0])
+                .filter_map(|n| n.as_str().parse::<usize>().ok())
+                .max()
+                .unwrap_or(0);
+            return self.pause_tag(longest);
+        }).into_owned();
     }
 }
 
@@ -812,6 +806,23 @@ mod tests {
         let output = TTS::SAPI5.merge_pauses(input);
         assert!(!output.contains("100ms"));
         assert!(output.contains("300ms"));
+    }
+
+    #[test]
+    /// Merging a run of pauses keeps the space after the run, the same as for a single pause,
+    /// and runs separated by text are merged separately.
+    fn merge_pauses_ssml_keeps_surrounding_spaces() {
+        let input = "a <break time='100ms'/> <break time='300ms'/> b <break time='500ms'/>  <break time='200ms'/> c";
+        let output = TTS::SSML.merge_pauses(input);
+        assert_eq!(output, "a <break time='300ms'/> b <break time='500ms'/> c");
+    }
+
+    #[test]
+    /// Same as the SSML test: the merged SAPI5 pause has the longest length and the space after it is kept.
+    fn merge_pauses_sapi5_keeps_surrounding_spaces() {
+        let input = "a <silence msec=='100ms'/> <silence msec=='300ms'/> b";
+        let output = TTS::SAPI5.merge_pauses(input);
+        assert_eq!(output, "a <silence msec=='300ms'/> b");
     }
 
     /// Returns the same String allocation when escaping is not needed.
