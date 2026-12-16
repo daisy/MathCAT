@@ -104,3 +104,12 @@ fn function_notation() -> Result<()> {
     "#;
     return test("fa", "SimpleSpeak", expr, "اف ایکس");
 }
+
+#[test]
+fn terse_gcd_and_lcm() -> Result<()> {
+    for (name, expected) in [("gcd", "بِ میم میم ایکس"), ("lcm", "کِ میم میم ایکس")] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test_prefs("fa", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, expected)?;
+    }
+    return Ok(());
+}
