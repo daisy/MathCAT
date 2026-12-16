@@ -16,7 +16,82 @@ fn repeating_decimal_parentheses() -> Result<()> {
         <mn data-from-mathml='mn'>003</mn>
       </repeating-decimal>
     </math>";
-    test_intent(mathml, intent, vec![("DecimalSeparators", ","), ("BlockSeparators", " ")])?;
+    test_intent(mathml, intent, vec![("Language", "ru"), ("DecimalSeparators", ","), ("BlockSeparators", " ")])?;
+    return Ok(());
+}
+
+#[test]
+fn repeating_decimal_parentheses_not_english() -> Result<()> {
+    // English doesn't write the repeating part in parentheses: "2.5(3)" is 2.5 times 3.
+    let mathml = "<math><mrow><mn>2.5</mn><mo>(</mo><mn>3</mn><mo>)</mo></mrow></math>";
+    let intent = "<math data-from-mathml='math'>
+      <mrow data-from-mathml='mrow'>
+        <mn data-from-mathml='mn'>2.5</mn>
+        <mo data-from-mathml='mo' data-changed='added'>&#x2062;</mo>
+        <mrow data-from-mathml='mrow' data-changed='added'>
+          <mo data-from-mathml='mo'>(</mo>
+          <mn data-from-mathml='mn'>3</mn>
+          <mo data-from-mathml='mo'>)</mo>
+        </mrow>
+      </mrow>
+    </math>";
+    test_intent(mathml, intent, vec![])?;
+    return Ok(());
+}
+
+#[test]
+fn repeating_decimal_parentheses_explicit_times() -> Result<()> {
+    // An explicit multiplication sign keeps its meaning, even where parentheses mark the repeating part.
+    let mathml = "<math><mrow><mn>0,5</mn><mo>×</mo><mo>(</mo><mn>3</mn><mo>)</mo></mrow></math>";
+    let intent = "<math data-from-mathml='math'>
+      <mrow data-from-mathml='mrow'>
+        <mn data-from-mathml='mn'>0,5</mn>
+        <mo data-from-mathml='mo'>×</mo>
+        <mrow data-from-mathml='mrow' data-changed='added'>
+          <mo data-from-mathml='mo'>(</mo>
+          <mn data-from-mathml='mn'>3</mn>
+          <mo data-from-mathml='mo'>)</mo>
+        </mrow>
+      </mrow>
+    </math>";
+    test_intent(mathml, intent, vec![("Language", "ru"), ("DecimalSeparators", ","), ("BlockSeparators", " ")])?;
+    return Ok(());
+}
+
+#[test]
+fn repeating_decimal_parentheses_not_digits() -> Result<()> {
+    // Only digits can be the repeating part: "0,5(x)" is 0,5 times x.
+    let mathml = "<math><mrow><mn>0,5</mn><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    let intent = "<math data-from-mathml='math'>
+      <mrow data-from-mathml='mrow'>
+        <mn data-from-mathml='mn'>0,5</mn>
+        <mo data-from-mathml='mo' data-changed='added'>&#x2062;</mo>
+        <mrow data-from-mathml='mrow' data-changed='added'>
+          <mo data-from-mathml='mo'>(</mo>
+          <mi data-from-mathml='mi'>x</mi>
+          <mo data-from-mathml='mo'>)</mo>
+        </mrow>
+      </mrow>
+    </math>";
+    test_intent(mathml, intent, vec![("Language", "ru"), ("DecimalSeparators", ","), ("BlockSeparators", " ")])?;
+    return Ok(());
+}
+
+#[test]
+fn repeating_decimal_parentheses_author_intent() -> Result<()> {
+    // An intent written by the author is kept.
+    let mathml = "<math><mrow intent='times($a,$b)'><mn arg='a'>0,5</mn><mo>⁢</mo><mrow arg='b'><mo>(</mo><mn>3</mn><mo>)</mo></mrow></mrow></math>";
+    let intent = "<math data-from-mathml='math'>
+      <times data-from-mathml='mrow' data-intent-property=':infix:'>
+        <mn data-from-mathml='mn' arg='a'>0,5</mn>
+        <mrow data-from-mathml='mrow' arg='b'>
+          <mo data-from-mathml='mo'>(</mo>
+          <mn data-from-mathml='mn'>3</mn>
+          <mo data-from-mathml='mo'>)</mo>
+        </mrow>
+      </times>
+    </math>";
+    test_intent(mathml, intent, vec![("Language", "ru"), ("DecimalSeparators", ","), ("BlockSeparators", " ")])?;
     return Ok(());
 }
 

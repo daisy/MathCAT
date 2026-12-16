@@ -2,6 +2,9 @@
 - include: "../../definitions.yaml"
 - PluralSystem: ["one_few_many"] 
 
+# "0,58(003)": the repeating part of a decimal is written in parentheses (see Rules/Intent/general.yaml)
+- RepeatingDecimalNotations: { "overbar", "parentheses" }
+
 # Traditional Russian names shared by the grouped Latin alphabet rule.
 - RussianLatinLetterNames: {
     "b": "бэ",
