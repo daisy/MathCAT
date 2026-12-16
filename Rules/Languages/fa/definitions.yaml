@@ -157,7 +157,7 @@
     ### Elementary classical functions
     "sine":"function=سینوس | سینوس",
     "cosine":"function=کسینوس | کسینوس",
-    "tangent":"function=تانژانت | تانژانت",
+    "tangent":"function=تانژانْتِ | تانژانْتِ",
     "secant":"function=سکانت | سکانت",
     "cosecant":"function=کسکانت | کسکانت",
     "cotangent":"function=کتانژانت | کتانژانت",
@@ -318,10 +318,10 @@
     "list-separator": "infix=ویرگول",
     "maps-to": "infix=نظیر می‌شود به",
     "member-of": "infix=عضو",
-    "minus-or-plus": "infix=منها یا به علاوه",
+    "minus-or-plus": "infix=منها یا به اضافه",
     "not-subset": "infix=زیرمجموعه نیست",
     "not-superset": "infix=ابرمجموعه نیست",
-    "not-equal-to": "infix=مخالف",
+    "not-equal-to": "infix=نامساوی",
     "not-member-of": "infix=عضو نیست",
     "not-parallel-to": "infix=موازی نیست با",
     "obtained-from": "infix=به دست آمده از",
@@ -329,9 +329,9 @@
     "outer-product": "infix=ضرب بیرونی",
     "parallel-to": "infix=موازی با",
     "perpendicular": "infix=عمود بر",
-    "plus": "infix=به علاوه || prefix=مثبت", # Prefix not tested
+    "plus": "infix=به اضافه || prefix=مثبت", # Prefix not tested
     "minus": "infix=منهای || prefix=منفی", # Prefix not tested
-    "plus-or-minus": "infix=به علاوه یا منها",
+    "plus-or-minus": "infix=به اضافه یا منها",
     "precedes": "infix=مقدم است بر",
     "proportional": "infix=متناسب با",
     "range-separator": "infix=تا",

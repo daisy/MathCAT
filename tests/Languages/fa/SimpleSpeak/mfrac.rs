@@ -74,5 +74,5 @@ fn general_fraction() -> Result<()> {
             </mfrac>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "کسر, اِی به علاوه بی, بر, سی منها 1, پایان کسر");
+    return test("fa", "SimpleSpeak", expr, "کسر, اِی به اضافه بی, بر, سی منها 1, پایان کسر");
 }

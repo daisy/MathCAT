@@ -25,5 +25,5 @@ fn clearspeak_fraction() -> Result<()> {
             </mfrac>
         </math>
     "#;
-    return test("fa", "ClearSpeak", expr, "کسری با صورت; اِی به علاوه بی; و مخرج سی منها 1");
+    return test("fa", "ClearSpeak", expr, "کسری با صورت; اِی به اضافه بی; و مخرج سی منها 1");
 }

@@ -100,7 +100,7 @@
         if: "parent::*[name(.)='msup' or name(.)='msubsup' or name(.)='skip-super']"
         then: [t: "ستاره"]                        # 0x2a	(en: 'star')
         else: [t: "ضرب در"]                       # 0x2a	(en: 'times')
- - "+": [t: "به علاوه"]                              # 0x2b	(en: 'plus')
+ - "+": [t: "به اضافه"]                              # 0x2b	(en: 'plus')
  - ",":                                          # 0x2c
     # the following deals with the interaction of "," with "…" which sometimes wants the ',' to be silent
     # that this test is here and not with "…" is not ideal, but seems simplest
@@ -216,7 +216,7 @@
 
  - "¬": [t: "نقیض"]                                 # 0xac	(en: 'not')
  - "°": [t: "درجه"]                           # 0xb0	(en: 'degrees')
- - "±": [t: "به علاوه یا منها"]                       # 0xb1	(en: 'plus or minus')
+ - "±": [t: "به اضافه یا منها"]                       # 0xb1	(en: 'plus or minus')
  - "´": [t: "اکیوت"]                            # 0xb4	(en: 'acute')
  - "·":                                            # 0xB7
     - test:
@@ -475,10 +475,14 @@
                 then: [t: "در"]   # (en: 'is in')
               - else: [t: "متعلق است به"]              # $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'belongs to')
  - "√":                                          # 0x221a
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [ot: ""]   # (en: 'the')
-     - t: "جذر"   # (en: 'square root of')
+     - test:
+         if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+         then: [t: "رادیکال"]   # (en: 'radical sign')
+         else:
+         - test:
+             if: "$Verbosity!='Terse'"
+             then: [ot: ""]   # (en: 'the')
+         - t: "جذر"   # (en: 'square root of')
  - "∝":                                          # 0x221d
      - test: 
          if: "$Verbosity!='Terse'"

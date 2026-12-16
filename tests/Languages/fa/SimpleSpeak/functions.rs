@@ -39,7 +39,7 @@ fn cosine_squared() -> Result<()> {
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.
 /// Delete this disclaimer after review.
-/// Purpose: sin^4 x: function name first, then a cardinal exponent, then the argument.
+/// Purpose: tan^4 x: function name first, then a cardinal exponent, then the argument.
 #[test]
 fn function_power_word_order() -> Result<()> {
     let expr = r#"
@@ -52,7 +52,7 @@ fn function_power_word_order() -> Result<()> {
             <mi>x</mi>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "تانژانت به توان 4; ایکس");
+    return test("fa", "SimpleSpeak", expr, "تانژانْت به توان 4; ایکس");
 }
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.

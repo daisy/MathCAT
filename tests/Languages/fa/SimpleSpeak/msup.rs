@@ -69,5 +69,5 @@ fn complex_exponent() -> Result<()> {
             </msup>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "ای به توان ایکس به علاوه 1");
+    return test("fa", "SimpleSpeak", expr, "ای به توان ایکس به اضافه 1");
 }

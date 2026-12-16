@@ -37,5 +37,5 @@ fn complex_subscript() -> Result<()> {
             </msub>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "ایکس اندیس, آی به علاوه 1 پایان اندیس");
+    return test("fa", "SimpleSpeak", expr, "ایکس اندیس, آی به اضافه 1 پایان اندیس");
 }

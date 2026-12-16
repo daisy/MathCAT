@@ -6,7 +6,7 @@ use anyhow::Result;
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.
 /// Delete this disclaimer after review.
-/// Purpose: A square root is 'رادیکال'.
+/// Purpose: A square root is 'جذر'.
 #[test]
 fn square_root() -> Result<()> {
     let expr = r#"
@@ -16,7 +16,7 @@ fn square_root() -> Result<()> {
             </msqrt>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "رادیکال ایکس");
+    return test("fa", "SimpleSpeak", expr, "جذر ایکس");
 }
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.

@@ -33,9 +33,6 @@
   match: "."
   replace:
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [ot: ""]      # phrase('the' square root of 25)	(en: 'the')
-  - test:
       if: "$ClearSpeak_Roots = 'PosNegSqRoot' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
       - bookmark: "*[1]/@id"
@@ -43,7 +40,7 @@
           if: "parent::*[self::m:minus and count(*)=1]"
           then: [t: "منفی"]      # phrase(minus 4 is a 'negative' number)	(en: 'negative')
           else: [t: "مثبت"]      # phrase(10 is a 'positive' number)	(en: 'positive')
-  - t: "رادیکال"      # phrase(8 is the 'square root' of 64)	(en: 'square root')
+  - t: "جذر"      # phrase(8 is the 'square root' of 64)	(en: 'square root')
   - test:
       if: "$Verbosity!='Terse'"
       then: [t: ""]      # phrase(the square root 'of' 5)	(en: 'of')
@@ -53,7 +50,7 @@
     - if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
       - pause: short
-      - t: "پایان ریشه"      # phrase(the square root of x 'end root')	(en: 'end root')
+      - t: "پایان جذر"      # phrase(the square root of x 'end root')	(en: 'end root')
       - pause: medium
     - else_if: "IsNode(*[1], 'simple')"
       then: [pause: short]
@@ -63,9 +60,6 @@
   tag: root
   match: "."
   replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [ot: ""]      # phrase(6 is 'the' square root of 36)	(en: 'the')
   - test:
       if: "$ClearSpeak_Roots = 'PosNegSqRoot' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
@@ -79,8 +73,8 @@
   - test:
       if: "*[2][self::m:mn and not(contains(., '.'))]"
       then_test:
-      - if: "*[2][.='2']"
-        then: [t: "رادیکال"]      # phrase(5 is the 'square root' of 25)	(en: 'square root')
+      - if: "*[2][.='2' or .='۲' or .='٢']"
+        then: [t: "جذر"]      # phrase(5 is the 'square root' of 25)	(en: 'square root')
       - else_if: "*[2][.='3']"
         then: [t: "ریشه سوم"]      # phrase(5 is the 'cube root' of 625)	(en: 'cube root')
         # Persian: "root" comes before the ordinal ("ریشه پنجم" = fifth root)
@@ -99,7 +93,10 @@
       if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
       - pause: short
-      - t: "پایان ریشه"      # phrase(start the fifth root of x 'end root')	(en: 'end root')
+      - test:
+          if: "*[2][self::m:mn and (.='2' or .='۲' or .='٢')]"
+          then: [t: "پایان جذر"]      # (en: 'end root')
+          else: [t: "پایان ریشه"]      # phrase(start the fifth root of x 'end root')	(en: 'end root')
       - pause: medium
       else_test:
         if: "IsNode(*[1], 'simple')"
@@ -242,6 +239,21 @@
         if: "$ClearSpeak_Trig = 'ArcTrig'"
         then: [bookmark: "*[2]/@id", t: "آرک", x: "*[1]"]      # phrase(the 'arc' of a circle)	(en: 'arc')
         else: [bookmark: "*[2]/@id", t: "وارون", x: "*[1]"] # default/Auto      # phrase(8 over 5 is the 'inverse' of 5 over 8)	(en: 'inverse')
+
+# Area and volume of length units. A variable such as m stays an ordinary power.
+- name: fa-area-volume
+  tag: power
+  match:
+  - "*[1][(self::m:unit and contains(' m km hm dam dm cm mm µm μm nm pm fm in ft mi Å Å ', concat(' ', ., ' '))) or"
+  - "(self::m:mtext and contains(' m km hm dam dm cm mm µm μm nm pm ', concat(' ', ., ' ')))] and"
+  - "*[2][self::m:mn and (translate(., '۲۳٢٣', '2323')='2' or translate(., '۲۳٢٣', '2323')='3')]"
+  replace:
+  - x: "*[1]"
+  - bookmark: "*[2]/@id"
+  - test:
+      if: "translate(*[2], '۲٢', '22')='2'"
+      then: [t: "مربع"]
+      else: [t: "مکعب"]
 
 - name: function-squared-or-cubed
   tag: power

@@ -121,9 +121,6 @@
   tag: msqrt
   match: "."
   replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [ot: ""]    # phrase("'the' root of x")   # (en: 'the')
   - t: "ریشه"   # (en: 'root')
   - test:
       if: "$Verbosity!='Terse'"
@@ -139,9 +136,6 @@
   tag: mroot
   match: "."
   replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [ot: ""]   # phrase("'the' root of x")   # (en: 'the')
   - t: "ریشه با فرجه" # phrase("the 'root with index' 3 of 5")   # (en: 'root with index')
   - x: "*[1]"
   - pause: short
@@ -281,6 +275,9 @@
   - Prescripts: "m:mprescripts/following-sibling::*"
   - NumChildren: "count(*)" # need to stash this since the count is wrong inside '*[...]' below
   - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
+  # Count pairs with at least one visible script. Keep the original positions for pairing.
+  - PrePairs: "$Prescripts[position() mod 2 = 1][not(self::m:none) or following-sibling::*[1][not(self::m:none)]]"
+  - PostPairs: "$Postscripts[position() mod 2 = 1][not(self::m:none) or following-sibling::*[1][not(self::m:none)]]"
   replace:
   - with:
       variables:
@@ -294,53 +291,53 @@
           base:
           - x: "*[1]"
           - test: # only bother announcing if there is more than one prescript pair
-              if: "count($Prescripts) > 2"
+              if: "count($PrePairs) > 1"
               then:
               - t: "با"      # phrase(substitute x 'with' y)	(en: 'with')
-              - x: "count($Prescripts) div 2"
+              - x: "count($PrePairs)"
               - t: "پیش‌نویس‌ها"      # phrase(in this equation certain 'prescripts' apply)	(en: 'prescripts')
               - pause: short
           prescript-sub:
-          - x: "$PreSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [t: "هیچ"]   # (en: 'none')
-              else: [x: "$Subscript"]
+              if: "$Subscript[not(self::m:none)]"
+              then: [x: "$PreSubscript", x: "$Subscript"]
           prescript-super:
-          - t: "و"      # phrase(10 is greater than 8 'and' less than 15)	(en: 'and')
-          - x: "$PreSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [t: "هیچ"]   # (en: 'none')
-              else: [x: "$Superscript"]
+              if: "$Superscript[not(self::m:none)]"
+              then:
+              - test:
+                  if: "$Subscript[not(self::m:none)]"
+                  then: [t: "و"]
+              - x: "$PreSuperscript"
+              - x: "$Superscript"
           - test:
               # Pause after each pair except the last when there are multiple pairs;
               # always pause after a single pair (matches prior default rule).
-              if: "count($Prescripts) <= 2 or $ScriptIndex < count($Prescripts) div 2"
+              if: "($Subscript | $Superscript)[not(self::m:none)] and (count($PrePairs) = 1 or $Superscript/following-sibling::*[not(self::m:none)])"
               then: [pause: short]
           postscript-sub:
           - test: # announce once before the first postscript pair when there is more than one pair
-              if: "$ScriptIndex=1 and count($Postscripts) > 2"
+              if: "$ScriptIndex=1 and count($PostPairs) > 1"
               then:
               - test:
-                  if: "$Prescripts"
+                  if: "$PrePairs"
                   then: [t: "و"]      # phrase(10 is greater than 8 'and' less than 15)	(en: 'and')
               - t: "با"      # phrase(substitute x 'with' y)	(en: 'with')
-              - x: "count($Postscripts) div 2"
+              - x: "count($PostPairs)"
               - t: "پس‌نویس‌ها"      # phrase(this material includes several 'postscripts')	(en: 'postscripts')
               - pause: short
-          - x: "$PostSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [t: "هیچ"]   # (en: 'none')
-              else: [x: "$Subscript"]
+              if: "$Subscript[not(self::m:none)]"
+              then: [x: "$PostSubscript", x: "$Subscript"]
           postscript-super:
-          - t: "و"      # phrase(10 is greater than 8 'and' less than 15)	(en: 'and')
-          - x: "$PostSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [t: "هیچ"]   # (en: 'none')
-              else: [x: "$Superscript"]
+              if: "$Superscript[not(self::m:none)]"
+              then:
+              - test:
+                  if: "$Subscript[not(self::m:none)]"
+                  then: [t: "و"]
+              - x: "$PostSuperscript"
+              - x: "$Superscript"
 
 - name: default
   tag: [mtable, array]

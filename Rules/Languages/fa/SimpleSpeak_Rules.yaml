@@ -32,10 +32,7 @@
   tag: square-root
   match: "."
   replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [ot: ""]    # phrase('the' square root of x)	(en: 'the')
-  - t: "رادیکال"      # phrase(the 'square root' of x)	(en: 'square root')
+  - t: "جذر"      # phrase(the 'square root' of x)	(en: 'square root')
   - test:
       if: "$Verbosity!='Terse'"
       then: [t: ""]   # phrase(the square root 'of' x)	(en: 'of')
@@ -44,20 +41,17 @@
   - pause: short
   - test:
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
-      then: [t: "پایان ریشه", pause: medium]  # phrase(start the square root of x 'end of root')	(en: 'end root')
+      then: [t: "پایان جذر", pause: medium]  # phrase(start the square root of x 'end of root')	(en: 'end root')
 
 - name: default
   tag: root
   match: "."
   replace:
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [ot: ""]   # (en: 'the')
-  - test:
       if: "*[2][self::m:mn and not(contains(., '.'))]"
       then_test:
-      - if: "*[2][.='2']"
-        then: [t: "رادیکال"]        # phrase(the 'square root' of x)	(en: 'square root')
+      - if: "*[2][.='2' or .='۲' or .='٢']"
+        then: [t: "جذر"]        # phrase(the 'square root' of x)	(en: 'square root')
       - else_if: "*[2][.='3']"
         then: [t: "ریشه سوم"]        # phrase(the 'cube root' of x)	(en: 'cube root')
         # Persian: "root" comes before the ordinal ("ریشه پنجم" = fifth root)
@@ -75,7 +69,12 @@
   - pause: short
   - test:
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
-      then: [t: "پایان ریشه", pause: medium]  # phrase(start the square root of x 'end of root')	(en: 'end root')
+      then:
+      - test:
+          if: "*[2][self::m:mn and (.='2' or .='۲' or .='٢')]"
+          then: [t: "پایان جذر"]      # (en: 'end root')
+          else: [t: "پایان ریشه"]      # (en: 'end root')
+      - pause: medium
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
@@ -162,6 +161,21 @@
   replace:
   - t: "وارون"      # phrase(the 'inverse' of f)	(en: 'inverse')
   - x: "*[1]"
+
+# Area and volume of length units. A variable such as m stays an ordinary power.
+- name: fa-area-volume
+  tag: power
+  match:
+  - "*[1][(self::m:unit and contains(' m km hm dam dm cm mm µm μm nm pm fm in ft mi Å Å ', concat(' ', ., ' '))) or"
+  - "(self::m:mtext and contains(' m km hm dam dm cm mm µm μm nm pm ', concat(' ', ., ' ')))] and"
+  - "*[2][self::m:mn and (translate(., '۲۳٢٣', '2323')='2' or translate(., '۲۳٢٣', '2323')='3')]"
+  replace:
+  - x: "*[1]"
+  - bookmark: "*[2]/@id"
+  - test:
+      if: "translate(*[2], '۲٢', '22')='2'"
+      then: [t: "مربع"]
+      else: [t: "مکعب"]
 
 - name: function-squared-or-cubed
   tag: power

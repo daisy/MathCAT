@@ -16,7 +16,7 @@ fn capital_letter_word_after() -> Result<()> {
             <mi>B</mi>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "اِی بزرگ به علاوه بی بزرگ");
+    return test("fa", "SimpleSpeak", expr, "اِی بزرگ به اضافه بی بزرگ");
 }
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.
@@ -33,7 +33,7 @@ fn greek_letters() -> Result<()> {
             <mi>π</mi>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "آلفا به علاوه بتا; مساوی پی");
+    return test("fa", "SimpleSpeak", expr, "آلفا به اضافه بتا; مساوی پی");
 }
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.

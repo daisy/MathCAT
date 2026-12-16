@@ -913,6 +913,56 @@
       - set_variables: [NavNodeOffset: "0"]
       - x: "."
 
+# Trailing placeholders are not a destination. Report the last visible part.
+- name: end-before-script-markers
+  tag: "*"
+  match:
+  - "$NavCommand='MoveNext' and $NavMode!='Character' and not($AutoZoomOut) and"
+  - "(parent::m:mmultiscripts or ../@data-from-mathml='mmultiscripts') and"
+  - "following-sibling::* and not(following-sibling::*[not(self::m:none or self::m:mprescripts)])"
+  replace:
+  - test:
+      if: "$MatchCounter = 0 and $NavVerbosity = 'Verbose'"
+      then:
+      - t: "نمی‌توان به راست حرکت کرد"
+      - pause: medium
+  - with:
+      variables: [Move2D: "'پایان'", Child2D: "."]
+      replace: [x: ".."]
+  - pause: long
+  - set_variables: [SpeakExpression: "'false'"]
+
+# In mmultiscripts, skip empty slots and the prescript separator in one move.
+# Announce only the destination, without zooming into a normal script.
+- name: move-across-script-markers
+  tag: "*"
+  match:
+  - "(parent::m:mmultiscripts or ../@data-from-mathml='mmultiscripts') and"
+  - "((($NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext') and"
+  - "  following-sibling::*[1][self::m:none or self::m:mprescripts] and following-sibling::*[not(self::m:none or self::m:mprescripts)]) or"
+  - " (($NavCommand='MovePrevious' or $NavCommand='ReadPrevious' or $NavCommand='DescribePrevious') and"
+  - "  preceding-sibling::*[1][self::m:none or self::m:mprescripts]))"
+  replace:
+  - with:
+      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+      replace: [x: "."]
+  - with:
+      variables:
+      - Forward: "$NavCommand='MoveNext' or $NavCommand='ReadNext' or $NavCommand='DescribeNext'"
+      - Target: "IfThenElse($Forward, following-sibling::*[not(self::m:none or self::m:mprescripts)][1],
+                                      preceding-sibling::*[not(self::m:none or self::m:mprescripts)][1])"
+      replace:
+      - with:
+          variables: [Move2D: "'داخل'", Child2D: "$Target"]
+          replace: [x: ".."]
+      - test:
+          if: "$ReadZoomLevel>=0"
+          then:
+          - with:
+              variables: [NavCommand: "IfThenElse($Forward, 'MoveNextZoom', 'MovePreviousZoom')"]
+              replace: [x: "$Target"]
+          else: [set_variables: [NavNode: "$Target/@id"]]
+
 # skip 'none'
 - name: move-next-none
   tag: [none, mprescripts]

@@ -6,7 +6,7 @@ use anyhow::Result;
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.
 /// Delete this disclaimer after review.
-/// Purpose: Latin letters use Persian names; '+' is 'به علاوه' and '=' is 'مساوی'.
+/// Purpose: Latin letters use Persian names; '+' is 'به اضافه' and '=' is 'مساوی'.
 #[test]
 fn addition_and_equals() -> Result<()> {
     let expr = r#"
@@ -18,7 +18,7 @@ fn addition_and_equals() -> Result<()> {
             <mn>2</mn>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "ایکس به علاوه وای; مساوی 2");
+    return test("fa", "SimpleSpeak", expr, "ایکس به اضافه وای; مساوی 2");
 }
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.
@@ -118,7 +118,7 @@ fn factorial_and_percent() -> Result<()> {
             <mo>%</mo>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "5 فاکتوریل, به علاوه, 12 درصد");
+    return test("fa", "SimpleSpeak", expr, "5 فاکتوریل, به اضافه, 12 درصد");
 }
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.
@@ -177,5 +177,28 @@ fn quadratic_formula() -> Result<()> {
             </mfrac>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "کسر, منفی بی, به علاوه یا منها; رادیکال بی به توان دو, منها, 4 اِی سی, پایان ریشه; بر, 2 اِی, پایان کسر");
+    return test("fa", "SimpleSpeak", expr, "کسر, منفی بی, به اضافه یا منها; جذر بی به توان دو, منها, 4 اِی سی, پایان جذر; بر, 2 اِی, پایان کسر");
+}
+
+#[test]
+fn mmultiscripts_empty_slots() -> Result<()> {
+    for (scripts, expected) in [
+        ("<mn>1</mn><none/><mprescripts/><none/><mn>2</mn>", "ایکس پیش‌بالانویس 2, اندیس 1"),
+        ("<none/><mn>2</mn><mprescripts/><mn>1</mn><none/>", "ایکس پیش‌اندیس 1, بالانویس 2"),
+        ("<none/><none/><mprescripts/><none/><none/>", "ایکس"),
+        (
+            "<none/><none/><mn>1</mn><none/><mprescripts/><none/><none/><none/><mn>2</mn>",
+            "ایکس پیش‌بالانویس 2, اندیس 1",
+        ),
+        (
+            "<mn>1</mn><mn>2</mn><mprescripts/><mn>3</mn><mn>4</mn>",
+            "ایکس پیش‌اندیس 3 و پیش‌بالانویس 4, اندیس 1 و بالانویس 2",
+        ),
+    ] {
+        let expr = format!("<math><mmultiscripts><mi>x</mi>{scripts}</mmultiscripts></math>");
+        for style in ["SimpleSpeak", "ClearSpeak"] {
+            test("fa", style, &expr, expected)?;
+        }
+    }
+    return Ok(());
 }

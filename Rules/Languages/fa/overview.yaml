@@ -30,7 +30,7 @@
   tag: [msqrt, "square-root"]
   match: "."
   replace:
-  - t: "رادیکال"   # (en: 'square root')
+  - t: "جذر"   # (en: 'square root')
   - test:
       if: "IsNode(*[1], 'simple')"
       then:
@@ -46,8 +46,8 @@
   - test:
       if: "*[2][self::m:mn]"
       then_test:
-      - if: "*[2][.='2']"
-        then: [t: "رادیکال"]   # (en: 'square root')
+      - if: "*[2][.='2' or .='۲' or .='٢']"
+        then: [t: "جذر"]   # (en: 'square root')
       - else_if: "*[2][.='3']"
         then: [t: "ریشه سوم"]   # (en: 'cube root')
       - else_if: "*[2][not(contains(., '.'))]"
