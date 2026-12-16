@@ -1,0 +1,99 @@
+---
+- include: "../navigate.yaml"
+
+- name: say-elem-math-cell
+  tag: "!*"
+  match: "$NavCommand = 'SayElemMathCell'"
+  replace:
+  - test:
+      # The decimal point moves with its row; its column is not always -1.
+      if: "$NavMode!='Character' and parent::m:msrow/@data-decimalpoint = . and (.=',' or .='.') and not(ancestor::*[@data-not-place-value])"
+      then_test:
+        if: ".='.'"
+        then: [t: "kropka dziesiętna"]
+        else: [t: "przecinek dziesiętny"]
+      else:
+      - test:
+          if: "not(self::m:mo or @data-separator)"
+          then:
+          - with:
+              variables:
+              - Carry: "IfThenElse(parent::m:mscarries, IfThenElse(../@crossout and ../@crossout!='none', 'CrossoutCarry', 'Carry'), '')"
+              - HasPlace: "DefinitionValue(string(@data-digit-col), 'Speech', 'ColumnsPlace') != '' and not(ancestor::*[@data-not-place-value]) and not(. = ../@data-decimalpoint)"
+              # the columns are numbered from the left when they aren't place values
+              - HasColumnNumber: "boolean(ancestor::*[@data-not-place-value]) and boolean(@data-digit-col)"
+              replace:
+              - test:
+                - if: "IsBlank(.)"
+                  then:
+                  - with:
+                      variables: [NavCommand: "'SayBlankCell'"]
+                      replace: [x: "."]
+                - else_if: "$Carry != '' and $HasColumnNumber"
+                  then: [phrase: {xpath-key: "concat($Carry, 'InColumnNumber')", slots: [x: "string(.)", x: "count(preceding-sibling::*)+1"]}]
+                - else_if: "$Carry != ''"
+                  then:
+                  - phrase:
+                      xpath-key: "IfThenElse($HasPlace, concat($Carry, 'InColumn'), $Carry)"
+                      slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]
+                # a digit can be crossed out by the carry above it (data-crossout)
+                - else_if: "$HasPlace"
+                  then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumn', 'DigitInColumn')", slots: [x: "string(.)", lookup: {map: "ColumnsPlace", key: "string(@data-digit-col)"}]}]
+                - else_if: "$HasColumnNumber"
+                  then: [phrase: {xpath-key: "IfThenElse(@data-crossout, 'CrossedOutDigitInColumnNumber', 'DigitInColumnNumber')", slots: [x: "string(.)", x: "count(preceding-sibling::*)+1"]}]
+                - else_if: "@data-crossout"
+                  then: [phrase: {key: "CrossedOutDigit", slots: [x: "string(.)"]}]
+                  else: [x: "string(.)"]
+
+- name: into-or-out-of-default
+  tag: "*"
+  match:
+  - "$Move2D != '' and not(self::m:math or @data-from-mathml = 'mtable' or @data-from-mathml = 'mtd' or self::m:mtd or"
+  - "self::m:mstack or self::m:mlongdiv or self::m:msrow or self::m:mscarries)"
+  replace:
+  - with:
+      variables:
+      - PartNumber: "count($Child2D/preceding-sibling::*)"
+      - PartName: "GetNavigationPartName(name(.), $PartNumber)"
+      replace:
+      - test:
+        - if: "$PartName != ''"
+          then: [phrase: {xpath-key: "concat($Move2D, ':', $PartName)", slots: [lookup: {map: "PartNames", key: "$PartName"}]}]
+        - else_if: "count(*) = 1"
+          then:
+          - with:
+              variables:
+              - IntentName: "IfThenElse($NavVerbosity='Verbose' and not(contains(@data-intent-property, ':silent:')), SpeakIntentName(name(.), $Verbosity, IfThenElse(contains(@data-intent-property, ':prefix:'), 'prefix', IfThenElse(contains(@data-intent-property, ':postfix:'), 'postfix', IfThenElse(contains(@data-intent-property, ':infix:'), 'infix', IfThenElse(contains(@data-intent-property, ':nofix:'), 'nofix', IfThenElse(contains(@data-intent-property, ':other:'), 'other', 'function')))))), '')"
+              replace:
+              - test:
+                  if: "$IntentName != ''"
+                  then:
+                  - test:
+                    - if: "$Move2D = 'in'"
+                      then:
+                      - test:
+                          if: "name(.)='absolute-value'"
+                          then: [phrase: {key: "in:intent", slots: [t: "wartości bezwzględnej"]}]
+                          else: [t: "wejście,", x: "$IntentName"]
+                    - else_if: "$Move2D = 'out'"
+                      then:
+                      - test:
+                          if: "name(.)='absolute-value'"
+                          then: [phrase: {key: "out:intent", slots: [t: "wartości bezwzględnej"]}]
+                          else: [t: "wyjście,", x: "$IntentName"]
+                    - else_if: "$Move2D = 'start'"
+                      then:
+                      - test:
+                          if: "name(.)='absolute-value'"
+                          then: [phrase: {key: "start:intent", slots: [t: "wartości bezwzględnej"]}]
+                          else: [t: "początek,", x: "$IntentName"]
+                    - else_if: "$Move2D = 'end'"
+                      then:
+                      - test:
+                          if: "name(.)='absolute-value'"
+                          then: [phrase: {key: "end:intent", slots: [t: "wartości bezwzględnej"]}]
+                          else: [t: "koniec,", x: "$IntentName"]
+          else:
+          - phrase: {xpath-key: "concat($Move2D, IfThenElse(parent::m:mstack, ':row', ':part'))", slots: [x: "count($Child2D/preceding-sibling::*) + 1"]}
+      - pause: "medium"
+

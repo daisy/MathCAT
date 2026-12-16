@@ -172,6 +172,18 @@
 
 
 -
+  # "mod" (canonicalization makes it an mo) needs spaces so it isn't joined to the letters around it ("a mod n", "(mod n)")
+  name: mod
+  tag: mo
+  match: ".='mod' and parent::m:mrow"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "𝐰"]
+  - x: "text()"
+  - t: "𝐰"
+
+-
   name: default
   tag: mo
   match: "."

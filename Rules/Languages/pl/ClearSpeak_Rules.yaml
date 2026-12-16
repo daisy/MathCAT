@@ -1,4 +1,40 @@
 ---
+
+- name: inverse-function-application
+  tag: mrow
+  match: "$ClearSpeak_Functions != 'None' and count(*)=3 and *[1][self::m:inverse-function and not(IsInDefinition(*[1], 'TrigFunctionNames') and not(IsInDefinition(*[1], 'LogFunctionNames')))] and *[2]='⁡' and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "*[1]/@id"
+  - t: "funkcja odwrotna do"
+  - test:
+    - if: "*[1]/*[1][not(*)]='log'"
+      then: [t: "logarytmu"]
+    - else_if: "*[1]/*[1][not(*)]='exp'"
+      then: [t: "funkcji wykładniczej"]
+    - else_if: "*[1]/*[1][not(*)]='ln'"
+      then: [t: "logarytmu naturalnego"]
+      else: [x: "*[1]/*[1]"]
+  - pause: short
+  - t: "dla argumentu"
+  - test:
+      if: "IsBracketed(*[3], '(', ')')"
+      then: [x: "*[3]/*[2]"]
+      else: [x: "*[3]"]
+
+- name: compound-function-parentheses
+  tag: mrow
+  match: "count(*)=3 and IsBracketed(*[1], '(', ')') and not(IsNode(*[1]/*[2], 'leaf')) and *[2]='⁡' and not($ClearSpeak_Functions='None') and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - x: "*[1]/*[1]"
+  - pause: short
+  - x: "*[1]/*[2]"
+  - pause: short
+  - x: "*[1]/*[3]"
+  - pause: short
+  - x: "*[2]"
+  - x: "*[3]"
+
+- include: "SharedRules/calculus-intents.yaml"
 # Polska wymowa operatorow arg max / arg min / ess sup. Operator (mo, mi lub mrow[arg,max])
 # jest emitowany przez x: w regule named-under-operator (SharedRules/default.yaml) - emisja
 # czyni go nawigowalnym; tutaj nadajemy mu wlasciwa nazwe PL zamiast doslownego "arg max".
@@ -814,6 +850,7 @@
   - "not( $ClearSpeak_ImpliedTimes = 'None' and "
   - "     (preceding-sibling::*[1][.='⁢'] or following-sibling::*[1][.='⁢']) ) and "
   - "IsNode(*[2], 'simple') and"
+  - "not(following-sibling::*[1][.='\u2061'] and not(IsNode(*[2], 'leaf'))) and"   # (fg)(x): the parentheses say what the function is
   - "not(preceding-sibling::*[1][.='\u2062' and @data-function-guess]) and"
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   # missing clause: 'a positive fraction that is spoken as an ordinal

@@ -150,7 +150,8 @@ fn bana_5a_3_unit() -> Result<()> {
 
 #[test]
 fn bana_6_1() -> Result<()> {
-    // Punctuation before G1 terminator (BANA 2026 §5.4 / GTM 1.7.3b note)
+    // Former 2019 BANA §6 passage example. GTM 1.7.3: only two symbols-sequences need a grade 1
+    // symbol indicator, so there is no passage (and no terminator after the period).
     let expr = "<math><mi>x</mi><mo>+</mo><mi>y</mi><mo>=</mo><mi>z</mi>
                         <mo>=</mo><msup><mi>t</mi><mn>2</mn></msup><mo>.</mo></math>";
     test_braille("UEB", expr, "⠭⠐⠖⠽⠀⠐⠶⠀⠰⠵⠀⠐⠶⠀⠞⠰⠔⠼⠃⠲")?;
@@ -214,12 +215,17 @@ fn bana2026_5_5() -> Result<()> {
 
 #[test]
 fn bana2026_5_6() -> Result<()> {
-    // BANA 2026 Ex 5-6
+    // BANA 2026 Ex 5-6: a 2×2 matrix in square brackets (enlarged brackets ⠠⠨⠣ … ⠠⠨⠜, one row per line).
+    // The spec's braille is spatial: "⠠⠨⠣⠀⠀⠁⠀⠰⠃⠀⠠⠨⠜" / "⠠⠨⠣⠐⠤⠭⠀⠼⠃⠽⠠⠨⠜". MathCAT writes the rows linearly, separated by ⠸⠀.
+    // Adapted: in the spec, the column-alignment space after b makes b stand alone, so it needs ⠰. Linearly there is
+    // no space, and an enlarged bracket right after a letter doesn't make it stand alone (GTM 15.2: "⠙⠠⠐⠜", see matrix_15_2_3).
     let expr = r#"<math>
-      <mrow><mo>(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr></mtable><mo>)</mo></mrow>
-      <mrow><mo>(</mo><mtable><mtr><mtd><mo>-</mo><mi>x</mi></mtd></mtr><mtr><mtd><mn>2</mn><mi>y</mi></mtd></mtr></mtable><mo>)</mo></mrow>
+      <mrow><mo>[</mo><mtable>
+        <mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr>
+        <mtr><mtd><mo>-</mo><mi>x</mi></mtd><mtd><mn>2</mn><mi>y</mi></mtd></mtr>
+      </mtable><mo>]</mo></mrow>
     </math>"#;
-    test_braille("UEB", expr, "⠠⠐⠣⠁⠀⠃⠠⠐⠜⠠⠐⠣⠐⠤⠭⠠⠐⠜⠸⠀⠠⠐⠣⠼⠃⠽⠠⠐⠜")?;
+    test_braille("UEB", expr, "⠠⠨⠣⠁⠀⠃⠠⠨⠜⠸⠀⠠⠨⠣⠐⠤⠭⠀⠼⠃⠽⠠⠨⠜")?;
     return Ok(());
 
 }
@@ -295,8 +301,25 @@ fn bana2026_7_1() -> Result<()> {
 }
 
 #[test]
+fn bana2026_7_1_full() -> Result<()> {
+    // BANA 2026 Ex 7-1 as printed: V = lim_{Δx→0} Σ_{i=1}^{n} π[f(xᵢ)]² Δx
+    // The spec divides it over three lines; this is the same braille on one line (without the dot 5 continuation indicator).
+    // GTM 1.7.3(a): "V" stands alone (one symbol indicator); the second sequence needs several, so a word indicator.
+    let expr = r#"<math><mi>V</mi><mo>=</mo>
+      <munder><mi>lim</mi><mrow><mi>Δ</mi><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder>
+      <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+      <mi>π</mi><msup><mrow><mo>[</mo><mi>f</mi><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo><mo>]</mo></mrow><mn>2</mn></msup>
+      <mi>Δ</mi><mi>x</mi>
+    </math>"#;
+    test_braille("UEB", expr, "⠰⠠⠧⠀⠐⠶⠀⠰⠰⠇⠊⠍⠨⠢⠣⠠⠨⠙⠭⠳⠕⠼⠚⠜⠠⠨⠎⠨⠢⠣⠊⠐⠶⠼⠁⠜⠨⠔⠝⠨⠏⠨⠣⠋⠐⠣⠭⠢⠊⠐⠜⠨⠜⠔⠼⠃⠠⠨⠙⠭")?;
+    return Ok(());
+
+}
+
+#[test]
 fn bana2026_7_2() -> Result<()> {
-    // BANA 2026 Ex 7-2: first step of radical simplification chain
+    // Adapted from BANA 2026 Ex 7-2 (the printed numerator has a 6 before the root -- see bana2026_7_2_full).
+    // Without the 6, the fraction open and the root both need grade 1, so a word indicator.
     let expr = r#"<math><mi>x</mi><mo>=</mo>
       <mfrac><mrow><msqrt><mrow><mn>36</mn><mo>-</mo><mn>4</mn><mo>(</mo><mn>9</mn><mo>)</mo><mo>+</mo><mn>3</mn><mo>(</mo><mn>12</mn><mo>)</mo></mrow></msqrt></mrow><mn>18</mn></mfrac>
     </math>"#;
@@ -306,15 +329,33 @@ fn bana2026_7_2() -> Result<()> {
 }
 
 #[test]
-fn bana2026_7_3() -> Result<()> {
-    // BANA 2026 Ex 7-3
+fn bana2026_7_2_full() -> Result<()> {
+    // BANA 2026 Ex 7-2 as printed: x = 6√(36−4(9)+3(12))/18 = 6√(36−36+36)/18 = 6(6)/18 = 36/18 = 1/2 = 0.5
+    // The spec puts each "=" on a new line; this is the same braille on one line.
+    // GTM 1.7.3(b): four symbols-sequences need grade 1 (x and the three general fractions), so a grade 1 passage.
     let expr = r#"<math><mi>x</mi><mo>=</mo>
-      <mfrac>
-        <mrow><mn>54</mn><mo>+</mo><mn>7</mn><mo>-</mo><mn>111</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>8000</mn><mo>+</mo><mn>1000</mn></mrow>
-        <mrow><mo>-</mo><mn>42</mn></mrow>
-      </mfrac>
+      <mfrac><mrow><mn>6</mn><msqrt><mrow><mn>36</mn><mo>-</mo><mn>4</mn><mo>(</mo><mn>9</mn><mo>)</mo><mo>+</mo><mn>3</mn><mo>(</mo><mn>12</mn><mo>)</mo></mrow></msqrt></mrow><mn>18</mn></mfrac>
+      <mo>=</mo>
+      <mfrac><mrow><mn>6</mn><msqrt><mrow><mn>36</mn><mo>-</mo><mn>36</mn><mo>+</mo><mn>36</mn></mrow></msqrt></mrow><mn>18</mn></mfrac>
+      <mo>=</mo>
+      <mfrac><mrow><mn>6</mn><mo>(</mo><mn>6</mn><mo>)</mo></mrow><mn>18</mn></mfrac>
+      <mo>=</mo><mfrac><mn>36</mn><mn>18</mn></mfrac>
+      <mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>
+      <mo>=</mo><mn>0.5</mn>
     </math>"#;
-    test_braille("UEB", expr, "⠰⠭⠀⠐⠶⠀⠰⠷⠼⠑⠙⠐⠖⠼⠛⠐⠤⠼⠁⠁⠁⠐⠦⠼⠃⠐⠖⠼⠓⠚⠚⠚⠐⠖⠼⠁⠚⠚⠚⠨⠌⠐⠤⠼⠙⠃⠾")?;
+    test_braille("UEB", expr, "⠰⠰⠰⠭⠀⠐⠶⠀⠷⠼⠋⠩⠼⠉⠋⠐⠤⠼⠙⠐⠣⠼⠊⠐⠜⠐⠖⠼⠉⠐⠣⠼⠁⠃⠐⠜⠬⠨⠌⠼⠁⠓⠾⠀⠐⠶⠀⠷⠼⠋⠩⠼⠉⠋⠐⠤⠼⠉⠋⠐⠖⠼⠉⠋⠬⠨⠌⠼⠁⠓⠾⠀⠐⠶⠀⠷⠼⠋⠐⠣⠼⠋⠐⠜⠨⠌⠼⠁⠓⠾⠀⠐⠶⠀⠼⠉⠋⠌⠁⠓⠀⠐⠶⠀⠼⠁⠌⠃⠀⠐⠶⠀⠼⠚⠲⠑⠰⠄")?;
+    return Ok(());
+
+}
+
+#[test]
+fn bana2026_7_3() -> Result<()> {
+    // BANA 2026 Ex 7-3: x = 54+7−111×2+8,000+1,000−42
+    // The spec divides it before the final "−"; this is the same braille on one line.
+    let expr = r#"<math><mi>x</mi><mo>=</mo>
+      <mn>54</mn><mo>+</mo><mn>7</mn><mo>−</mo><mn>111</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>8,000</mn><mo>+</mo><mn>1,000</mn><mo>−</mo><mn>42</mn>
+    </math>"#;
+    test_braille("UEB", expr, "⠰⠭⠀⠐⠶⠀⠼⠑⠙⠐⠖⠼⠛⠐⠤⠼⠁⠁⠁⠐⠦⠼⠃⠐⠖⠼⠓⠂⠚⠚⠚⠐⠖⠼⠁⠂⠚⠚⠚⠐⠤⠼⠙⠃")?;
     return Ok(());
 
 }
@@ -1589,6 +1630,7 @@ fn msup_7_3_7() -> Result<()> {
 
 #[test]
 fn msup_7_3_11() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><msup><mi>x</mi><mfrac><mi>a</mi><mi>b</mi></mfrac></msup><mi>y</mi><mo>=</mo><mi>x</mi></math>";
     test_braille("UEB", expr, "⠰⠰⠭⠔⠷⠁⠨⠌⠃⠾⠽⠀⠐⠶⠀⠰⠭")?;
     return Ok(());
@@ -1647,6 +1689,7 @@ fn msup_7_6_2() -> Result<()> {
 
 #[test]
 fn msubsup_7_7_1() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><mo>=</mo><msubsup><mi>y</mi><mn>2</mn><mn>3</mn></msubsup></math>";
     test_braille("UEB", expr, "⠭⠰⠢⠼⠁⠔⠼⠃⠀⠐⠶⠀⠽⠰⠢⠼⠃⠔⠼⠉")?;
     return Ok(());
@@ -1672,6 +1715,7 @@ fn pre_msubsup_7_8_1() -> Result<()> {
 
 #[test]
 fn pre_sup_7_8_2() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><mmultiscripts><mn>2</mn><mprescripts/><none/><mo>-</mo></mmultiscripts>
             <mo>+</mo><mmultiscripts><mn>3</mn><mprescripts/><none/><mo>-</mo></mmultiscripts>
             <mo>=</mo><mmultiscripts><mn>5</mn><mprescripts/><none/><mo>-</mo></mmultiscripts>
@@ -1684,6 +1728,7 @@ fn pre_sup_7_8_2() -> Result<()> {
 
 #[test]
 fn sum_7_9_1() -> Result<()> {
+    // GTM 2014 used a grade 1 word indicator; updated to GTM 1.7 (2025): only one grade 1 symbol indicator is needed.
     let expr = "<math><munderover><mo>∑</mo><mrow><mi>x</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
             <msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup></math>";
     test_braille("UEB", expr, "⠠⠨⠎⠨⠢⠰⠣⠭⠐⠶⠼⠁⠜⠨⠔⠝⠭⠢⠊⠔⠼⠃")?;
@@ -1711,6 +1756,7 @@ fn sqrt_8_1_1() -> Result<()> {
 
 #[test]
 fn sqrt_8_1_2() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><mi>r</mi><mo>=</mo>
         <msqrt><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></msqrt></math>";
     test_braille("UEB", expr, "⠰⠗⠀⠐⠶⠀⠰⠰⠩⠭⠔⠼⠃⠐⠖⠽⠔⠼⠃⠬")?;
@@ -1735,6 +1781,7 @@ fn sqrt_8_1_3() -> Result<()> {
 
 #[test]
 fn sqrt_8_1_4() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math>
       <mi>x</mi> <mo>=</mo>
       <mfrac>
@@ -1764,6 +1811,7 @@ fn root_8_2_1() -> Result<()> {
 
 #[test]
 fn root_8_2_2() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><mi>q</mi><mo>=</mo>
         <mroot><mrow>
         <msup><mi>x</mi><mn>3</mn></msup><mo>+</mo>
@@ -1808,6 +1856,7 @@ fn root_letter_base() -> Result<()> {
 
 #[test]
 fn spacing_9_3_1_1() -> Result<()> {
+    // GTM 2014 contracted "sin" (⠎⠔); updated to GTM 1.7.5 (2025): function abbreviations are not words, so are never contracted.
     let expr = "<math> <mi>Sin</mi><mo>&#x2061;</mo> <mn>30</mn> </math>";
     test_braille("UEB", expr, "⠠⠎⠊⠝⠼⠉⠚")?;
     return Ok(());
@@ -1840,6 +1889,7 @@ fn spacing_9_3_2_1() -> Result<()> {
 
 #[test]
 fn spacing_9_3_2_2() -> Result<()> {
+    // GTM 2014 contracted "sin" (⠎⠔); updated to GTM 1.7.5 (2025): function abbreviations are not words, so are never contracted.
     let expr = "<math><mi>sin</mi><mi>θ</mi></math>";
     test_braille("UEB", expr, "⠎⠊⠝⠨⠹")?;
     return Ok(());
@@ -1874,6 +1924,7 @@ fn spacing_9_3_2_5() -> Result<()> {
 
 #[test]
 fn spacing_9_3_3_1() -> Result<()> {
+    // GTM 2014 contracted "sin" (⠎⠔); updated to GTM 1.7.5 (2025): function abbreviations are not words, so are never contracted.
     let expr = "<math><mi>x</mi><mi>sin</mi><mn>60</mn></math>";
     test_braille("UEB", expr, "⠰⠭⠀⠎⠊⠝⠼⠋⠚")?;
     return Ok(());
@@ -1882,6 +1933,7 @@ fn spacing_9_3_3_1() -> Result<()> {
 
 #[test]
 fn spacing_9_3_3_2() -> Result<()> {
+    // GTM 2014 contracted "sin" (⠎⠔); updated to GTM 1.7.5 (2025): function abbreviations are not words, so are never contracted.
     let expr = "<math><mi>x</mi><mrow><mi>Sin</mi><mo>&#x2061;</mo><mn>60</mn></mrow></math>";
     test_braille("UEB", expr, "⠭⠠⠎⠊⠝⠼⠋⠚")?;
     return Ok(());
@@ -1906,6 +1958,7 @@ fn spacing_9_3_3_4() -> Result<()> {
 
 #[test]
 fn spacing_9_3_3_5() -> Result<()> {
+    // GTM 2014 contracted "sin" (⠎⠔); updated to GTM 1.7.5 (2025): function abbreviations are not words, so are never contracted.
     let expr = "<math>
         <mi>sin</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>A</mi><mo>+</mo><mi>B</mi><mo>)</mo> </mrow>
         <mo>=</mo><mi>sin</mi><mo>&#x2061;</mo><mi>A</mi><mi>cos</mi><mo>&#x2061;</mo>  <mi>B</mi>
@@ -1917,9 +1970,119 @@ fn spacing_9_3_3_5() -> Result<()> {
 
 #[test]
 fn spacing_9_3_3_6() -> Result<()> {
+    // GTM 2014 contracted "sin" (⠎⠔); updated to GTM 1.7.5 (2025): function abbreviations are not words, so are never contracted.
     let expr = "<math><mi>sin</mi><mn>2</mn><mi>β</mi><mo>=</mo>
                 <mn>2</mn><mi>sin</mi><mi>β</mi><mi>cos</mi><mi>β</mi></math>";
     test_braille("UEB", expr, "⠎⠊⠝⠼⠃⠨⠃⠀⠐⠶⠀⠼⠃⠎⠊⠝⠨⠃⠉⠕⠎⠨⠃")?;
+    return Ok(());
+
+}
+
+// GTM 9.4-9.8 examples. The 2014 GTM braille contracts "sin" (⠎⠔); GTM 1.7.5 (2025) says function
+// abbreviations are not words, so they are never contracted. Grade 1 indicators follow GTM 1.7.3.
+
+#[test]
+fn trig_9_4_1() -> Result<()> {
+    // GTM 9.4: sin θ = o/h = 2/4 (math part of "If ... then")
+    // The fraction open and close both need grade 1, so a word indicator for that sequence (GTM 1.7.3(a)).
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mi>θ</mi><mo>=</mo><mfrac><mi>o</mi><mi>h</mi></mfrac><mo>=</mo><mfrac><mn>2</mn><mn>4</mn></mfrac></math>";
+    test_braille("UEB", expr, "⠎⠊⠝⠨⠹⠀⠐⠶⠀⠰⠰⠷⠕⠨⠌⠓⠾⠀⠐⠶⠀⠼⠃⠌⠙")?;
+    return Ok(());
+
+}
+
+#[test]
+fn trig_9_4_2() -> Result<()> {
+    // GTM 9.4: θ = sin⁻¹ 0.5 = 30°
+    // The superscript indicator and the grouping open need grade 1, so a word indicator; sin is not contracted.
+    let expr = "<math><mi>θ</mi><mo>=</mo><msup><mi>sin</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>&#x2061;</mo><mn>0.5</mn>
+                    <mo>=</mo><msup><mn>30</mn><mo>°</mo></msup></math>";
+    test_braille("UEB", expr, "⠨⠹⠀⠐⠶⠀⠰⠰⠎⠊⠝⠔⠣⠐⠤⠼⠁⠜⠼⠚⠲⠑⠀⠐⠶⠀⠼⠉⠚⠘⠚")?;
+    return Ok(());
+
+}
+
+#[test]
+fn trig_9_4_3() -> Result<()> {
+    // GTM 9.4: sec² x = 1 + tan² x (math part of "Prove ...")
+    // 2014 used a passage. GTM 1.7.3(a): one symbol indicator in the first sequence; the numeric
+    // indicator keeps grade 1 mode for the rest of the last sequence.
+    let expr = "<math><msup><mi>sec</mi><mn>2</mn></msup><mo>&#x2061;</mo><mi>x</mi><mo>=</mo>
+                    <mn>1</mn><mo>+</mo><msup><mi>tan</mi><mn>2</mn></msup><mo>&#x2061;</mo><mi>x</mi></math>";
+    test_braille("UEB", expr, "⠎⠑⠉⠰⠔⠼⠃⠭⠀⠐⠶⠀⠼⠁⠐⠖⠞⠁⠝⠔⠼⠃⠭")?;
+    return Ok(());
+
+}
+
+#[test]
+fn log_9_5_1() -> Result<()> {
+    // GTM 9.5: 3 log x
+    let expr = "<math><mn>3</mn><mi>log</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test_braille("UEB", expr, "⠼⠉⠇⠕⠛⠀⠰⠭")?;
+    return Ok(());
+
+}
+
+#[test]
+fn log_9_5_2() -> Result<()> {
+    // GTM 9.5: log₂ 8 = 3
+    // 2014 used a word indicator. GTM 1.7.3(a): only the subscript indicator needs grade 1 (compare BANA 2026 Ex 5-8).
+    let expr = "<math><msub><mi>log</mi><mn>2</mn></msub><mo>&#x2061;</mo><mn>8</mn><mo>=</mo><mn>3</mn></math>";
+    test_braille("UEB", expr, "⠇⠕⠛⠰⠢⠼⠃⠼⠓⠀⠐⠶⠀⠼⠉")?;
+    return Ok(());
+
+}
+
+#[test]
+fn log_9_5_3() -> Result<()> {
+    // GTM 9.5: ln e = 1
+    let expr = "<math><mi>ln</mi><mo>&#x2061;</mo><mi>e</mi><mo>=</mo><mn>1</mn></math>";
+    test_braille("UEB", expr, "⠇⠝⠀⠰⠑⠀⠐⠶⠀⠼⠁")?;
+    return Ok(());
+
+}
+
+#[test]
+fn log_9_5_4() -> Result<()> {
+    // GTM 9.5: Log a + Log b = Log ab
+    // 2014 used a passage. GTM 1.7.3: only the standing-alone b and ab (a shortform) need grade 1 (two sequences), so no passage.
+    let expr = "<math><mi>Log</mi><mo>&#x2061;</mo><mi>a</mi><mo>+</mo><mi>Log</mi><mo>&#x2061;</mo><mi>b</mi><mo>=</mo>
+                    <mi>Log</mi><mo>&#x2061;</mo><mrow><mi>a</mi><mo>&#x2062;</mo><mi>b</mi></mrow></math>";
+    test_braille("UEB", expr, "⠠⠇⠕⠛⠀⠁⠐⠖⠠⠇⠕⠛⠀⠰⠃⠀⠐⠶⠀⠠⠇⠕⠛⠀⠰⠁⠃")?;
+    return Ok(());
+
+}
+
+#[test]
+fn log_9_5_5() -> Result<()> {
+    // GTM 9.5: ∫ tan x dx = ln cos x + c
+    // 2014 used a passage. GTM 1.7.3: only the integral sign needs grade 1.
+    let expr = "<math><mo>∫</mo><mi>tan</mi><mo>&#x2061;</mo><mi>x</mi><mi>d</mi><mi>x</mi><mo>=</mo>
+                    <mi>ln</mi><mo>&#x2061;</mo><mrow><mi>cos</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mo>+</mo><mi>c</mi></math>";
+    test_braille("UEB", expr, "⠰⠮⠞⠁⠝⠀⠭⠙⠭⠀⠐⠶⠀⠇⠝⠀⠉⠕⠎⠀⠭⠐⠖⠉")?;
+    return Ok(());
+
+}
+
+#[test]
+fn complex_9_8_1() -> Result<()> {
+    // GTM 9.8: arg(z₁z₂) = arg z₁ + arg z₂ -- "arg" is not contracted (not ⠜⠛)
+    // Three symbols-sequences need a grade 1 symbol indicator (before each first subscript), so a passage (GTM 1.7.3(b)).
+    let expr = "<math><mi>arg</mi><mo>&#x2061;</mo><mrow><mo>(</mo><msub><mi>z</mi><mn>1</mn></msub><msub><mi>z</mi><mn>2</mn></msub><mo>)</mo></mrow>
+                    <mo>=</mo><mi>arg</mi><mo>&#x2061;</mo><msub><mi>z</mi><mn>1</mn></msub><mo>+</mo><mi>arg</mi><mo>&#x2061;</mo><msub><mi>z</mi><mn>2</mn></msub></math>";
+    test_braille("UEB", expr, "⠰⠰⠰⠁⠗⠛⠐⠣⠵⠢⠼⠁⠵⠢⠼⠃⠐⠜⠀⠐⠶⠀⠁⠗⠛⠀⠵⠢⠼⠁⠐⠖⠁⠗⠛⠀⠵⠢⠼⠃⠰⠄")?;
+    return Ok(());
+
+}
+
+#[test]
+fn complex_9_8_2() -> Result<()> {
+    // GTM 9.8: z = r cis θ = r cos θ + ir sin θ
+    // The standing-alone z and the two standing-alone r's need grade 1 (three sequences), so a passage (GTM 1.7.3(b)).
+    let expr = "<math><mi>z</mi><mo>=</mo><mi>r</mi><mo>&#x2062;</mo><mrow><mi>cis</mi><mo>&#x2061;</mo><mi>θ</mi></mrow><mo>=</mo>
+                    <mi>r</mi><mo>&#x2062;</mo><mrow><mi>cos</mi><mo>&#x2061;</mo><mi>θ</mi></mrow><mo>+</mo>
+                    <mi>i</mi><mo>&#x2062;</mo><mi>r</mi><mo>&#x2062;</mo><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>θ</mi></mrow></math>";
+    test_braille("UEB", expr, "⠰⠰⠰⠵⠀⠐⠶⠀⠗⠀⠉⠊⠎⠨⠹⠀⠐⠶⠀⠗⠀⠉⠕⠎⠨⠹⠐⠖⠊⠗⠀⠎⠊⠝⠨⠹⠰⠄")?;
     return Ok(());
 
 }
@@ -1982,6 +2145,7 @@ fn set_10_4() -> Result<()> {
 }
 #[test]
 fn set_10_5() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><msup><mi>A</mi><mo>'</mo></msup><mo>∪</mo><msup><mi>B</mi><mo>'</mo></msup><mo>=</mo>
                         <msup><mrow><mo>(</mo><mi>A</mi><mo>∩</mo><mi>B</mi><mo>)</mo></mrow><mo>'</mo></msup></math>";
     test_braille("UEB", expr, "⠰⠰⠠⠁⠶⠨⠖⠠⠃⠶⠀⠐⠶⠀⠐⠣⠠⠁⠨⠦⠠⠃⠐⠜⠰⠶")?;
@@ -1991,10 +2155,9 @@ fn set_10_5() -> Result<()> {
 
 #[test]
 fn set_10_6() -> Result<()> {
-    // Note: example uses the wrong char "├" in the display -- should be "⊢"
     let expr = "<math><mo>[</mo><mo>(</mo><mi>p</mi><mo>∨</mo><mi>q</mi><mo>)</mo><mo>∧</mo><mo>¬</mo><mi>p</mi><mo>]</mo>
                 <mo>⊢</mo><mi>q</mi></math>";
-    // GTM / BANA 2026: grade 1 passage
+    // GTM 2014 used a grade 1 passage. GTM 1.7.3: only the standing-alone q needs grade 1, so one symbol indicator.
     test_braille("UEB", expr, "⠨⠣⠐⠣⠏⠈⠖⠟⠐⠜⠈⠦⠈⠹⠏⠨⠜⠀⠸⠒⠀⠰⠟")?;
     return Ok(());
 
@@ -2011,7 +2174,7 @@ fn example_11_5_1_2() -> Result<()> {
 #[test]
 fn example_11_5_1_3() -> Result<()> {
     let expr = "<math><mi>f</mi><mo>'</mo><mo>(</mo><mi>x</mi><mo>)</mo></math>";
-    // GTM / BANA 2026: grade 1 word indicator
+    // GTM 2014 used a grade 1 word indicator. GTM 1.7.3(a): only the prime needs grade 1, so one symbol indicator.
     test_braille("UEB", expr, "⠋⠰⠶⠐⠣⠭⠐⠜")?;
     return Ok(());
 
@@ -2027,6 +2190,7 @@ fn example_11_5_1_4() -> Result<()> {
 
 #[test]
 fn example_11_5_2() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><msubsup><mo>∫</mo><mn>2</mn><mn>3</mn></msubsup><mo>(</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>d</mo><mi>x</mi>
         <mo>=</mo><msubsup><mfenced open='[' close=']'><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>x</mi></mrow></mfenced><mn>2</mn><mn>3</mn></msubsup>
         <mo>=</mo><mo>(</mo><msup><mn>3</mn><mn>2</mn></msup><mo>+</mo><mn>3</mn><mo>)</mo><mo>-</mo><mo>(</mo><msup><mn>2</mn><mn>2</mn></msup><mo>+</mo><mn>2</mn><mo>)</mo>
@@ -2038,6 +2202,7 @@ fn example_11_5_2() -> Result<()> {
 
 #[test]
 fn example_11_5_3() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): two symbols-sequences need grade 1, so word indicators.
     // from MathJaX
     let expr = "<math>
         <msup><mrow/><mi>n</mi></msup>
@@ -2088,6 +2253,7 @@ fn example_11_5_5_2() -> Result<()> {
 
 #[test]
 fn example_11_5_5_3() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     // this comes from MathJax
     let expr = "<math>
         <mi mathvariant='normal'>∀</mi>
@@ -2107,6 +2273,7 @@ fn example_11_5_5_3() -> Result<()> {
 
 #[test]
 fn example_11_5_6() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math> <mo>{</mo>
             <mo>(</mo> <mi>x</mi> <mo>,</mo> <mi>y</mi> <mo>)</mo>
             <mo>|</mo>
@@ -2135,6 +2302,7 @@ fn example_11_6() -> Result<()> {
 
 #[test]
 fn bar_over_12_1_1() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     let expr = "<math><mover><mi>x</mi><mo>_</mo></mover><mo>=</mo>
         <mfrac><mrow><mn>10</mn><mo>+</mo><mn>11</mn><mo>+</mo><mn>12</mn></mrow><mn>3</mn></mfrac></math>";
     test_braille("UEB", expr, "⠭⠰⠱⠀⠐⠶⠀⠰⠷⠼⠁⠚⠐⠖⠼⠁⠁⠐⠖⠼⠁⠃⠨⠌⠼⠉⠾")?;
@@ -2194,7 +2362,7 @@ fn dot_12_1_6_double() -> Result<()> {
 #[test]
 fn hat_12_1_7() -> Result<()> {
     let expr = "<math><mi>A</mi><mover><mi>B</mi><mo>^</mo></mover><mi>C</mi></math>";
-    // GTM / BANA 2026: grade 1 word indicator
+    // GTM 2014 used a grade 1 word indicator. GTM 1.7.3(a): only the hat (⠐⠱) needs grade 1, so one symbol indicator.
     test_braille("UEB", expr, "⠠⠁⠠⠃⠰⠐⠱⠠⠉")?;
     return Ok(());
 
@@ -2652,8 +2820,10 @@ fn chem_16_2_12() -> Result<()> {
             <mi mathvariant='normal'>H</mi>
             </mrow>
         </math>";
-    // GTM / BANA 2026: G2 with inline G1 symbols (not forced word mode)
-    test_braille("UEB", expr, "⠠⠠⠠⠗⠐⠲⠡⠐⠣⠕⠓⠐⠜⠐⠲⠡⠰⠢⠼⠃⠐⠲⠉⠓⠢⠼⠃⠐⠲⠉⠕⠢⠼⠃⠰⠓⠠⠄")?;
+    // GTM 16.2 (capital passage): letters of chemical elements are never contracted, so CH is ⠉⠓, not ⠡.
+    // GTM 1.7.3(a): one grade 1 symbol indicator (before the first subscript); the numeric indicator
+    // keeps grade 1 mode for the rest of the sequence, and the ⠰ before the final h (a-j after a digit) isn't counted.
+    test_braille("UEB", expr, "⠠⠠⠠⠗⠐⠲⠉⠓⠐⠣⠕⠓⠐⠜⠐⠲⠉⠓⠰⠢⠼⠃⠐⠲⠉⠓⠢⠼⠃⠐⠲⠉⠕⠢⠼⠃⠰⠓⠠⠄")?;
     return Ok(());
 
 }
@@ -2705,6 +2875,7 @@ fn chem_16_4_3() -> Result<()> {
 
 #[test]
 fn chem_16_5_1() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
     // from MathJax v3 mhchem, but substituted short arrow because that is what example uses (although it shouldn't)
     let expr = r#"
         <math>
@@ -3021,6 +3192,7 @@ fn chem_16_5_4() -> Result<()> {
 
 #[test]
 fn chem_16_5_5() -> Result<()> {
+    // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): two symbols-sequences need grade 1, so word/symbol indicators.
     // from MathJax v3 mhchem
     let expr = r#"
         <math>
