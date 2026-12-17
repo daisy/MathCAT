@@ -35,4 +35,5 @@ mod Languages {
         mod chemistry;
     }
     mod es;
+    mod uz;
 }

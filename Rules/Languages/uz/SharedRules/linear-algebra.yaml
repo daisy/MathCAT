@@ -1,0 +1,144 @@
+---
+- name: scalar-determinant
+  tag: determinant
+  match: "count(*)=1 and not(*[1][self::m:mtr or self::m:mlabeledtr])"
+  replace:
+  - x: "*[1]"
+  - t: "determinanti"
+
+- name: matrix
+  tag: [matrix, determinant, array, mtable]
+  match: "."
+  variables:
+  - Columns: "count(*[1]/*[self::m:mtd]) - count(*[1][self::m:mlabeledtr])"
+  replace:
+  - test:
+    - if: "self::m:determinant"
+      then: [t: "determinant"]
+    - else_if: "self::m:matrix"
+      then: [t: "matritsa"]
+      else: [t: "jadval"]
+  - x: "ToCardinal(count(*))"
+  - t: "satr"
+  - test:
+      if: "not(*[count(*[self::m:mtd]) - count(self::m:mlabeledtr) != $Columns] or .//*[@rowspan or @columnspan or @colspan])"
+      then: [x: "ToCardinal($Columns)", t: "ustun"]
+  - test:
+      if: "translate($TTS, 'NOSMLAPI', 'nosmlapi')!='none'"
+      then:
+      - pause: medium
+      - insert:
+          nodes: "*"
+          replace: [pause: medium]
+      - pause: medium
+      else: [x: "*"]
+  - test:
+    - if: "self::m:determinant"
+      then: [t: "determinant oxiri"]
+    - else_if: "self::m:matrix"
+      then: [t: "matritsa oxiri"]
+      else: [t: "jadval oxiri"]
+
+- name: equation-system
+  tag: [system-of-equations, piecewise, lines]
+  match: "."
+  replace:
+  - test:
+    - if: "self::m:system-of-equations"
+      then: [t: "tenglamalar sistemasi"]
+    - else_if: "self::m:piecewise"
+      then: [t: "boʻlakli funksiya"]
+      else: [t: "satrlar"]
+  - x: "*"
+  - test:
+      if: "self::m:piecewise"
+      then: [t: "boʻlakli funksiya oxiri"]
+      else: [t: "satrlar oxiri"]
+
+- name: labeled-row
+  tag: mlabeledtr
+  match: "count(*)>=1"
+  replace:
+  - x: "ToOrdinal(count(preceding-sibling::*)+1)"
+  - t: "satr yorligʻi"
+  - x: "*[1]"
+  - pause: short
+  - t: "satr qiymatlari"
+  - insert:
+      nodes: "*[position()>1]"
+      replace: [pause: short, t: "keyingi katak"]
+
+- name: row
+  tag: [mtr, mlabeledtr]
+  match: "."
+  replace:
+  - x: "ToOrdinal(count(preceding-sibling::*)+1)"
+  - t: "satr"
+  - insert:
+      nodes: "*"
+      replace: [t: "keyingi katak"]
+
+- name: norm
+  tag: [norm, subscripted-norm]
+  match: "(self::m:norm and count(*)=1 or self::m:subscripted-norm and count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - t: "norma"
+  - test:
+      if: "count(*)=2"
+      then: [t: "indeksi", x: "*[2]", t: "ifoda"]
+  - x: "*[1]"
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [t: "norma oxiri"]
+
+- name: named-vector
+  tag: [vector, directed-vector]
+  match: "count(*)=1 and *[1][self::m:mi and string-length(.)=1]"
+  replace:
+  - x: "*[1]"
+  - t: "vektori"
+
+- name: vector
+  tag: [vector, directed-vector]
+  match: "."
+  replace:
+  - t: "vektor"
+  - x: "*"
+  - test:
+      if: "count(*)>1 or not(IsNode(*[1], 'leaf'))"
+      then: [t: "vektor oxiri"]
+
+- name: vector-arrow
+  tag: mover
+  match: "count(*)=2 and *[2][.='→' or .='⃗']"
+  replace:
+  - test:
+      if: "*[1][self::m:mi and string-length(.)=1]"
+      then: [x: "*[1]", t: "vektori"]
+      else: [t: "vektor", x: "*[1]", t: "vektor oxiri"]
+
+- name: named-segment
+  tag: line-segment
+  match: "count(*)=2 and not(*[not(self::m:mi and string-length(.)=1)])"
+  replace:
+  - x: "*"
+  - t: "kesmasi"
+
+# Geometry operands retain order without treating point labels as coordinates.
+- name: geometry-points
+  tag: [line-segment, ray, arc, measure-of-angle]
+  match: "count(*)>=2"
+  replace:
+  - bookmark: "@id"
+  - x: "SpeakIntentName(name(.), $Verbosity, 'function')"
+  - x: "*"
+  - pause: short
+
+- name: geometric-notation
+  tag: [line-segment, ray, arc, measure-of-angle, coordinate, point]
+  match: "."
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'function')"
+  - insert:
+      nodes: "*"
+      replace: [t: "vergul"]

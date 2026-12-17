@@ -1,0 +1,212 @@
+---
+- name: simple-numeric-fraction
+  tag: fraction
+  match: "count(*)=2 and *[1][self::m:mn and translate(., '0123456789', '')=''] and *[2][self::m:mn and DefinitionValue(string(.), 'Speech', 'FractionDenominators')!=''] and not(ancestor::m:fraction or ancestor::m:mfrac)"
+  replace:
+  - x: "DefinitionValue(string(*[2]), 'Speech', 'FractionDenominators')"
+  - x: "*[1]"
+
+- name: fraction
+  tag: [fraction, mfrac]
+  match: "count(*)=2"
+  replace:
+  - t: "kasr, surati"
+  - x: "*[1]"
+  - test:
+      if: "translate($TTS, 'NOSMLAPI', 'nosmlapi')!='none' and (not(IsNode(*[1], 'leaf')) or not(IsNode(*[2], 'leaf')))"
+      then: [pause: medium]
+  - t: "maxraji"
+  - x: "*[2]"
+  - test:
+      if: "translate($TTS, 'NOSMLAPI', 'nosmlapi')!='none' and not(IsNode(*[2], 'leaf'))"
+      then: [pause: short]
+  - t: "kasr oxiri"
+
+- name: ratio
+  tag: ratio
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "*[1][(self::m:mn and translate(., '0123456789', '')='' and string-length(.)<=15) or
+                   (self::m:mi and string-length(.)=1)] and
+           *[2][(self::m:mn and translate(., '0123456789', '')='' and string-length(.)<=15) or
+                   (self::m:mi and string-length(.)=1)]"
+      then:
+      - x: "*[1]"
+      - ct: "ning"
+      - x: "*[2]"
+      - test:
+        - if: "*[2][self::m:mn and number(.) mod 100=40]"
+          then: [ct: "qa"]
+        - else_if: "*[2][self::m:mn and number(.) mod 100=50] or *[2][self::m:mi and IsInDefinition(., 'Speech', 'UzbekDativeK')]"
+          then: [ct: "ka"]
+        - else: [ct: "ga"]
+      - t: "nisbati"
+      else:
+      - t: "nisbat, birinchi had"
+      - x: "*[1]"
+      - t: "ikkinchi had"
+      - x: "*[2]"
+      - t: "nisbat oxiri"
+
+- name: square-root
+  tag: [square-root, msqrt, root, mroot]
+  match: "count(*)=1 or (count(*)=2 and *[2][self::m:mn and .='2'])"
+  replace:
+  - t: "kvadrat ildiz"
+  - x: "*[1]"
+  - test:
+      if: "$Verbosity='Verbose' or not(IsNode(*[1], 'leaf'))"
+      then: [t: "ildiz oxiri"]
+
+- name: cube-root
+  tag: [root, mroot]
+  match: "count(*)=2 and *[2][self::m:mn and .='3']"
+  replace:
+  - t: "kub ildiz"
+  - x: "*[1]"
+  - test:
+      if: "$Verbosity='Verbose' or not(IsNode(*[1], 'leaf'))"
+      then: [t: "ildiz oxiri"]
+
+- name: numeric-indexed-root
+  tag: [root, mroot]
+  match: "count(*)=2 and *[2][self::m:mn and string-length(.)<=15 and translate(., '0123456789', '')='']"
+  replace:
+  - x: "ToOrdinal(*[2])"
+  - t: "darajali ildiz"
+  - x: "*[1]"
+  - t: "ildiz oxiri"
+
+- name: indexed-root
+  tag: [root, mroot]
+  match: "count(*)=2"
+  replace:
+  - t: "ildiz, darajasi"
+  - x: "*[2]"
+  - t: "ildiz ostida"
+  - x: "*[1]"
+  - t: "ildiz oxiri"
+
+- name: small-power
+  tag: power
+  match: "count(*)=2 and IsNode(*[1], 'leaf') and *[2][self::m:mn and (.='2' or .='3')]"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "*[2]='2'"
+      then: [t: "kvadrati"]
+      else: [t: "kubi"]
+
+- name: power
+  tag: [power, msup]
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "not(IsNode(*[1], 'leaf') or *[1][self::m:indexed-by and IsNode(*[1], 'leaf') and IsNode(*[2], 'leaf')])"
+      then: [t: "asos"]
+  - x: "*[1]"
+  - t: "daraja koʻrsatkichi"
+  - x: "*[2]"
+  - test:
+      if: "$Verbosity='Verbose' or not(IsNode(*[2], 'leaf'))"
+      then: [t: "daraja oxiri"]
+
+- name: logarithm-base
+  tag: logarithm-with-base
+  match: "count(*)=1"
+  replace:
+  - t: "logarifm, asosi"
+  - x: "*[1]"
+
+- name: subscript
+  tag: [indexed-by, msub]
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - t: "indeks"
+  - x: "*[2]"
+  - test:
+      if: "$Verbosity='Verbose' or not(IsNode(*[2], 'leaf'))"
+      then: [t: "indeks oxiri"]
+
+- name: subscript-and-power
+  tag: [power-indexed-by, msubsup]
+  match: "count(*)=3"
+  replace:
+  - x: "*[1]"
+  - t: "indeks"
+  - x: "*[2]"
+  - t: "daraja koʻrsatkichi"
+  - x: "*[3]"
+  - test:
+      if: "$Verbosity='Verbose' or not(IsNode(*[3], 'leaf'))"
+      then: [t: "daraja oxiri"]
+
+- name: absolute-value
+  tag: absolute-value
+  match: "count(*)=1"
+  replace:
+  - t: "modul"
+  - x: "*[1]"
+  - test:
+      if: "$Verbosity='Verbose' or not(IsNode(*[1], 'leaf'))"
+      then: [t: "modul oxiri"]
+
+- name: inverse-function
+  tag: inverse-function
+  match: "count(*)=1"
+  replace:
+  - t: "teskari funksiya"
+  - x: "*[1]"
+
+- name: function-application
+  tag: apply-function
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - t: "argumenti"
+  - x: "*[2]"
+  - test:
+      if: "not(IsNode(*[2], 'leaf'))"
+      then: [t: "argument oxiri"]
+
+- name: set
+  tag: set
+  match: "."
+  replace:
+  - test:
+    - if: "not(*)"
+      then: [t: "boʻsh toʻplam"]
+      else:
+      - t: "toʻplam"
+      - test:
+          if: "count(*[1]/*)=3 and *[1]/*[2][self::m:mo and (.=':' or .='|' or .='∣')]"
+          then: [x: "*[1]/*[1]", t: "shart", x: "*[1]/*[3]"]
+          else: [x: "*"]
+      - t: "toʻplam oxiri"
+
+- name: named-function
+  tag: mi
+  match: "IsInDefinition(string(.), 'Speech', 'UzbekFunctionWords')"
+  replace:
+  - bookmark: "@id"
+  - x: "DefinitionValue(string(.), 'Speech', 'UzbekFunctionWords')"
+
+- name: signed-number-set
+  tag: number-sets
+  match: "count(*)=2 and *[2][.='+' or .='-' or .='−']"
+  replace:
+  - test:
+      if: "*[2]='+'"
+      then: [t: "musbat"]
+      else: [t: "manfiy"]
+  - x: "*[1]"
+
+- name: cartesian-power
+  tag: number-sets
+  match: "count(*)=2 and *[2][self::m:mn]"
+  replace:
+  - x: "*[1]"
+  - t: "dekart darajasi"
+  - x: "*[2]"
