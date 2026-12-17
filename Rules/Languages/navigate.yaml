@@ -968,15 +968,21 @@
               - NavNodeOffset: "IfThenElse(../@data-id-offset, ../@data-id-offset, '0')"
 
 # ********* MoveStart/End  ***************
+# ReadStart/ReadEnd/ReadLineStart/ReadLineEnd use these rules too (the cursor doesn't move for a Read command).
+# Only the Move commands say the command (e.g., "move to start of math").
 - name: math-move-to-start-or-end
   tag: math
-  match: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart' or $NavCommand = 'MoveEnd' or $NavCommand = 'MoveLineEnd'"
+  match:
+  - "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart' or $NavCommand = 'MoveEnd' or $NavCommand = 'MoveLineEnd' or"
+  - "$NavCommand = 'ReadStart' or $NavCommand = 'ReadLineStart' or $NavCommand = 'ReadEnd' or $NavCommand = 'ReadLineEnd'"
   replace:
+  # An offset in the previous token would make MoveNextZoom or MovePreviousZoom step inside it.
+  - set_variables: [NavNodeOffset: "0"]
   - with:
       variables: [MatchCounter: "$MatchCounter + 1"]
       replace:
       - test:
-          if: "$NavVerbosity = 'Verbose'"
+          if: "$NavVerbosity = 'Verbose' and starts-with($NavCommand, 'Move')"
           then:
           - phrase: {xpath-key: "$NavCommand"}
           - pause: "medium"
@@ -984,7 +990,7 @@
           if: "not(*[not(IsNode(., 'silent'))])"
           then: [set_variables: [NavNode: "@id"]]     # nothing says anything (e.g., it is all ':silent'): nowhere to move to
           else_test:
-            if: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart'"
+            if: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart' or $NavCommand = 'ReadStart' or $NavCommand = 'ReadLineStart'"
             then:
             # move inside of the mrow inside of 'math' or inside the fraction, etc  (hence two levels down)
             # Note: an apparent bug in the xpath code doesn't let me use IfThenElse for the 2 if: then: below
@@ -1011,14 +1017,16 @@
 # (these aren't split into cells), the move goes to its first or last character if a character is selected.
 - name: elem-math-move-to-line-start-or-end
   tag: "*"
-  match: "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd') and ancestor-or-self::*[parent::m:mstack or parent::m:mlongdiv]"
+  match:
+  - "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd' or $NavCommand = 'ReadLineStart' or $NavCommand = 'ReadLineEnd') and"
+  - "ancestor-or-self::*[parent::m:mstack or parent::m:mlongdiv]"
   replace:
   - with:
-      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+      variables: [SayCommand: "string($NavVerbosity = 'Verbose' and starts-with($NavCommand, 'Move'))"]
       replace: [x: "."]
   - with:
       variables:
-      - IsStart: "$NavCommand = 'MoveLineStart'"
+      - IsStart: "$NavCommand = 'MoveLineStart' or $NavCommand = 'ReadLineStart'"
       - Row: "ancestor-or-self::*[parent::m:mstack or parent::m:mlongdiv][1]"
       replace:
       - with:
@@ -1078,7 +1086,7 @@
   tag: "*"
   match:
   # (the mrow that holds an equation of a system of equations comes from a row, but it is a line, not a 2D notation)
-  - "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd') and IsNode(.., '2D') and not(..[@id = concat(../../@id, '-mrow')]) and"
+  - "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd' or $NavCommand = 'ReadLineStart' or $NavCommand = 'ReadLineEnd') and IsNode(.., '2D') and not(..[@id = concat(../../@id, '-mrow')]) and"
   - "not( IsNode(., 'leaf') and"
   - "     parent::*[1][self::m:msub or self::m:msup or self::m:msubsup or self::m:mmultiscripts or"
   - "                 @data-from-mathml and"
@@ -1086,15 +1094,17 @@
   - "                   @data-from-mathml='msubsup' or @data-from-mathml='mmultiscripts')"
   - "                 ] )"
   replace:
+  # An offset in the previous token would make MoveNextZoom or MovePreviousZoom step inside it.
+  - set_variables: [NavNodeOffset: "0"]
   - test:
-      if: "$NavVerbosity = 'Verbose'"
+      if: "$NavVerbosity = 'Verbose' and starts-with($NavCommand, 'Move')"
       then:
       - phrase: {xpath-key: "$NavCommand"}
       - pause: "medium"
   - test:
       if: "self::m:mrow or @data-from-mathml = 'mrow'"
       then_test:
-        if: "$NavCommand = 'MoveLineStart'"
+        if: "$NavCommand = 'MoveLineStart' or $NavCommand = 'ReadLineStart'"
         then:
         - with:
             variables: [NavCommand: "'MoveNextZoom'"]
@@ -1107,7 +1117,9 @@
 
 - name: move-to-start-or-end-default
   tag: "*"
-  match: "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart' or $NavCommand = 'MoveEnd' or $NavCommand = 'MoveLineEnd'"
+  match:
+  - "$NavCommand = 'MoveStart' or $NavCommand = 'MoveLineStart' or $NavCommand = 'MoveEnd' or $NavCommand = 'MoveLineEnd' or"
+  - "$NavCommand = 'ReadStart' or $NavCommand = 'ReadLineStart' or $NavCommand = 'ReadEnd' or $NavCommand = 'ReadLineEnd'"
   replace:
   - with:
       variables: [MatchCounter: "$MatchCounter + 1"]
@@ -1317,14 +1329,17 @@
 
 - name: move-cell-vertical
   tag: mtd
-  match: "$NavCommand='MoveCellUp' or $NavCommand='MoveCellDown'"
+  match: "$NavCommand='MoveCellUp' or $NavCommand='MoveCellDown' or $NavCommand='MoveColumnStart' or $NavCommand='MoveColumnEnd'"
   replace:
   - with:
       variables:
       - IsDown: "$NavCommand='MoveCellDown'"
-      - Column: "count(preceding-sibling::*)+1" # store this because otherwise the value is used in the wrong context below
-      - SiblingRow: "IfThenElse($IsDown, (../following-sibling::*[1]), (../preceding-sibling::*[1]))"
-      - RowNum: "IfThenElse($IsDown, count(../preceding-sibling::*)+2, count(../preceding-sibling::*))"
+      # A row label is not a data column. Either row may be labeled independently.
+      - Column: "count(preceding-sibling::*)+IfThenElse(parent::m:mlabeledtr, 0, 1)"
+      - SiblingRow: "IfThenElse($NavCommand='MoveColumnStart', (../../*[1]),
+                     IfThenElse($NavCommand='MoveColumnEnd', (../../*[last()]),
+                     IfThenElse($IsDown, (../following-sibling::*[1]), (../preceding-sibling::*[1]))))"
+      - TargetCell: "$SiblingRow/*[$Column + count($SiblingRow[self::m:mlabeledtr])]"
       replace:
       - test:
           if: "$SiblingRow"
@@ -1335,23 +1350,29 @@
           - test:
               if: "$NavVerbosity != 'Terse'"
               then:
-              - phrase: {key: "Row", slots: [x: "$RowNum"]}
-              - pause: short
-              - phrase: {key: "Column", slots: [x: "$Column"]}
+              - phrase: {key: "Row", slots: [x: "count($SiblingRow/preceding-sibling::*)+1"]}
+              - test:
+                  if: "$Column > 0"
+                  then:
+                  - pause: short
+                  - phrase: {key: "Column", slots: [x: "$Column"]}
               - pause: medium
           - test:
             # rows don't have to be the same length
-            - if: "not($SiblingRow/*[$Column]/*)"
+            - if: "not($TargetCell/*)"
               then:
-              - phrase: {key: "NothingInColumnNumber", slots: [x: "$Column"]}
+              - test:
+                  if: "$Column > 0"
+                  then: [phrase: {key: "NothingInColumnNumber", slots: [x: "$Column"]}]
+                  else: [phrase: "Nothing"]
               - set_variables: [SpeakExpression: "'false'"]
             - else_if: "$NavMode='Character'"
               then:
               - with:
                   variables: [NavCommand: "'MoveNextZoom'"]
-                  replace: [x: "$SiblingRow/*[$Column]"]
+                  replace: [x: "$TargetCell"]
             - else:
-              - set_variables: [NavNode: "$SiblingRow/*[$Column]/*[1]/@id"]
+              - set_variables: [NavNode: "$TargetCell/*[1]/@id", NavNodeOffset: "0"]
           else:
           - with:
               variables: [EdgePhrase: "IfThenElse($IsDown, 'NoNextRow', 'NoPreviousRow')"]
