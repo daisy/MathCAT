@@ -816,7 +816,11 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [t: "is"]
-     - t: "not identical to"
+     - test:
+         # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         if: "parent::*/parent::m:modulo"
+         then: [t: "not congruent to"]
+         else: [t: "not identical to"]
  - "≣":                                          # 0x2263
      - test: 
          if: "$Verbosity!='Terse'"

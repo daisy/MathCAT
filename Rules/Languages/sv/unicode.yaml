@@ -478,4 +478,8 @@
  - "∾":                                          #  audit-ignore 0x223e
      # SWEDISH: Could not find any examples of how this character is used and what specific meaning it has. Resorting to a literal description.
      - T: "omvänt liggande s"                  #  (en: 'most positive', MathPlayer: 'inverted lazy s', google: 'mest positiva')
- - "≡": [T: "identisk med"]                   #  audit-ignore 0x2261
+ - "≡":                                          #  audit-ignore 0x2261
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "kongruent med"]                   # (en: 'congruent to')
+         else: [T: "identisk med"]                 #  (en: 'identical to')

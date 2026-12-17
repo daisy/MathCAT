@@ -814,7 +814,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "a(z)"]                        	# 	(en: 'is', DeepL translation)
-     - T: "nem azonos"                          	# 	(en: 'not identical to', DeepL translation)
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "nem kongruens"]                   # (en: 'not congruent to')
+         else: [T: "nem azonos"]                 # 	(en: 'not identical to', DeepL translation)
  - "≣":                                         	#  0x2263
      - test: 
          if: "$Verbosity!='Terse'"

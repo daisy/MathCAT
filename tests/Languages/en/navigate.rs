@@ -362,3 +362,13 @@ fn all_silent_navigation() -> anyhow::Result<()> {
     }
     return Ok(());
 }
+
+#[test]
+fn congruence_modulo_parts() -> Result<()> {
+    // "a ≡ b (mod n)" has two parts: the relation and "mod n" (the modulus is spoken with "mod", not by itself)
+    let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+    return assert_nav_sequence("en", expr,
+        &["ZoomIn", "MoveNext", "ZoomIn", "MoveNext", "ZoomOut"],
+        &["zoom in; in part 1; 5 x plus 1, is congruent to 13", "move right; in part 2; mod 26",
+          "zoom in; mod", "move right; 26", "zoom out; mod 26"]);
+}

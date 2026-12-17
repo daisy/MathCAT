@@ -3221,3 +3221,16 @@ fn partial_derivative_leaf_and_bold_order() -> Result<()> {
     test("ja", "ClearSpeak", bold, "偏微分 の 太字 2 プラス 1 乗 f バイ 偏微分 x の 太字 2 乗 偏微分 y")?;
     return Ok(());
 }
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("ja", "ClearSpeak", expr, "5 x プラス 1, 合同 13, 26 を法として")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("ja", "ClearSpeak", not_congruent, "q ノット 合同 1, p を法として")?;
+  return Ok(());
+}

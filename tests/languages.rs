@@ -27,10 +27,12 @@ mod Languages {
         mod elem_math;
     }
     mod id {
+        mod shared;
         mod units;
         mod elem_math;
     }
     mod el {
+        mod shared;
         mod elem_math;
         mod chemistry;
     }

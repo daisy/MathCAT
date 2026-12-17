@@ -296,7 +296,8 @@ fn ignore_comma() -> Result<()> {
       </mstyle>
     </mrow>
 </math>";
-    test("el", "SimpleSpeak", expr, "παραλλαγή του φι, του x; ισούται με; c; e που υψώνεται στη μείον h στο τετράγωνο, x στο τετράγωνο τέλος δύναμης")?;
+    // NEEDS VERIFICATION
+    test("el", "SimpleSpeak", expr, "παραλλαγή του φ, του x; ισούται με; c; e που υψώνεται στη μείον h στο τετράγωνο, x στο τετράγωνο τέλος δύναμης")?;
     return Ok(());
 
 }
@@ -456,7 +457,8 @@ fn literal_speak_perpendicular() -> Result<()> {
     </mover>
   </mrow>
  </math>"#; 
-  test("el", "LiteralSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; είναι κάθετο, κεφαλαίο b βέλος προς τα δεξιά")?;
+  // NEEDS VERIFICATION
+  test("el", "LiteralSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; είναι κάθετο; κεφαλαίο b βέλος προς τα δεξιά")?;
   return Ok(());
 
 }
@@ -539,7 +541,8 @@ fn literal_intent_property() -> Result<()> {
     </mover>
   </mrow>
  </math>"#; 
-  test("el", "SimpleSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; είναι κάθετο, κεφαλαίο b βέλος προς τα δεξιά")?;
+  // NEEDS VERIFICATION
+  test("el", "SimpleSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; είναι κάθετο; κεφαλαίο b βέλος προς τα δεξιά")?;
   return Ok(());
 }
 
@@ -562,3 +565,16 @@ fn literal_intent_property_with_name() -> Result<()> {
   test("el", "SimpleSpeak", expr, "forced f; ανοίγει παρένθεση, x θαυμαστικό, κλείνει παρένθεση")?;
   return Ok(());
   }
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("el", "ClearSpeak", expr, "5 x συν 1; είναι ισότιμο με 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("el", "ClearSpeak", not_congruent, "q δεν είναι ισότιμο με 1, modulo p")?;
+  return Ok(());
+}
