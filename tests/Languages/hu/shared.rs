@@ -786,3 +786,16 @@ fn multiscripts_one_pair_skips_none() -> Result<()> {
   test("hu", "SimpleSpeak", two_pairs, "x jobb oldali indexek 2, alsó a és felső semmi alsó semmi és felső c")?;
   return Ok(());
 }
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("hu", "ClearSpeak", expr, "5 x plusz 1, van kongruens 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("hu", "ClearSpeak", not_congruent, "q a(z) nem kongruens 1, modulo p")?;
+  return Ok(());
+}

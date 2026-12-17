@@ -418,9 +418,13 @@
          then: [T: ""]
      - T: khác
  - "≡":                                          # 0x2261
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: trùng với]
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "đồng dư với"]             # (en: 'congruent to')
+         else:
+         - test: 
+             if: "$Verbosity!='Terse'"
+             then: [T: trùng với]
  - "≤": [T: nhỏ hơn hoặc bằng]                                         # 0x2264
      #- test: 
          #if: "$Verbosity!='Terse'"
