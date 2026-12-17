@@ -2,7 +2,7 @@ name: Label issues and pull requests
 
 # Every hour, add labels to open issues and pull requests that nobody has labeled by hand within a day of opening them.
 # The labels come from a model on the OpenAI platform; the key is the OPENAI_API_KEY repo secret.
-# See .github/scripts/label_issues.py for which ones are picked and which labels are allowed.
+# See .github/scripts/label_issues_and_prs.py for which ones are picked and which labels are allowed.
 # It runs from main on a schedule and never checks out pull request code, so it also labels pull requests from forks.
 
 on:
@@ -25,7 +25,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: label-issues
+  group: label-issues-and-prs
 
 jobs:
   label:
@@ -38,7 +38,7 @@ jobs:
           sparse-checkout: .github/scripts
 
       - name: Label issues
-        run: python3 .github/scripts/label_issues.py
+        run: python3 .github/scripts/label_issues_and_prs.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}

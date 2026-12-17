@@ -1,6 +1,6 @@
 """Add labels to open issues and pull requests that nobody has labeled, using a model on the OpenAI platform.
 
-Run by .github/workflows/label-issues.yml every hour. An issue or pull request is labeled when:
+Run by .github/workflows/label-issues-and-prs.yml every hour. An issue or pull request is labeled when:
   - it is older than MIN_AGE_DAYS (so people can label it themselves, and nobody is interrupted while working on it),
   - it is younger than MAX_AGE_DAYS (so old ones are left alone, and one the model adds nothing to isn't asked about forever),
   - it has no labels; for issues, labels an issue template adds don't count (a label added by hand means "leave it").
