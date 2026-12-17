@@ -1068,6 +1068,33 @@ fn inverse_function_names_as_text() -> Result<()> {
     return Ok(());
 }
 
+/// cosec, cotan, tang, ... are other spellings of csc, cot, tan, ... that MathCAT already treats as
+/// function names (TrigFunctionNames, AdditionalFunctionNames). Without a ja rule they were spoken as
+/// English text ("cosec オブ x"), which Open JTalk spells out. They now read the same as csc, cot, tan, ...
+/// ClearSpeak still says オブ after cosec and cotan (but not after csc and cot), because only tang of
+/// these is in ClearSpeakTrigFunctionNames.
+#[test]
+fn trig_name_spelling_variants() -> Result<()> {
+    for (name, clear_speak, simple_speak, terse) in [
+        ("tang", "タンジェント x", "タンジェント オブ x", "タンジェント x"),
+        ("cosec", "コセカント オブ x", "コセカント オブ x", "コセカント x"),
+        ("cotan", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("cosech", "双曲線よかつ オブ x", "双曲線よかつ オブ x", "ハイパーボリックコセカント, x"),
+        ("cotanh", "双曲線よせつ オブ x", "双曲線よせつ オブ x", "ハイパーボリックコタンジェント; x"),
+        ("arctang", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
+        ("arccosec", "逆よかつ オブ x", "逆よかつ オブ x", "アークコセカント, x"),
+        ("arccotan", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+        ("arccosech", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; x"),
+        ("arccotanh", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, clear_speak)?;
+        test("ja", "SimpleSpeak", &expr, simple_speak)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
+    }
+    return Ok(());
+}
+
 /// Verifies that common lowercase Greek letters use their Japanese names.
 #[test]
 fn greek_letters() -> Result<()> {

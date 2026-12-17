@@ -504,7 +504,7 @@
       else: [T: "逆余弦"]      # phrase(the 'inverse cosine' of x)
 - name: arctan
   tag: mi
-  match: ".='arctan'"
+  match: ".='arctan' or .='arctang'"
   replace:
   - bookmark: "@id"
   - test:
@@ -522,7 +522,7 @@
       else: [T: "逆正割"]      # phrase(the 'inverse secant' of x)
 - name: arccsc
   tag: mi
-  match: ".='arccsc'"
+  match: ".='arccsc' or .='arccosec'"
   replace:
   - bookmark: "@id"
   - test:
@@ -531,7 +531,7 @@
       else: [T: "逆よかつ"]      # phrase(the 'inverse cosecant' of x)
 - name: arccot
   tag: mi
-  match: ".='arccot'"
+  match: ".='arccot' or .='arccotan'"
   replace:
   - bookmark: "@id"
   - test:
@@ -564,13 +564,13 @@
   - T: "アークハイパーボリックセカント"      # phrase(the 'inverse hyperbolic secant' of x)
 - name: arccsch
   tag: mi
-  match: ".='arccsch' or .='arcsch'"
+  match: ".='arccsch' or .='arcsch' or .='arccosech'"
   replace:
   - bookmark: "@id"
   - T: "アークハイパーボリックコセカント"      # phrase(the 'inverse hyperbolic cosecant' of x)
 - name: arccoth
   tag: mi
-  match: ".='arccoth' or .='arcoth'"
+  match: ".='arccoth' or .='arcoth' or .='arccotanh'"
   replace:
   - bookmark: "@id"
   - T: "アークハイパーボリックコタンジェント"      # phrase(the 'inverse hyperbolic cotangent' of x)
@@ -599,7 +599,7 @@
       else: [T: "コサイン"]      # phrase(find the 'cosine' in a right-angle triangle)
 - name: tan
   tag: mi
-  match: ".='tan' or .='tg'"
+  match: ".='tan' or .='tg' or .='tang'"
   replace:
   - bookmark: "@id"
   - test:
@@ -617,7 +617,7 @@
       else: [T: "セカント"]      # phrase(a 'secant' intersects a curve at two or more points)
 - name: csc
   tag: mi
-  match: ".='csc'"
+  match: ".='csc' or .='cosec'"
   replace:
   - bookmark: "@id"
   - test:
@@ -626,7 +626,7 @@
       else: [T: "コセカント"]      # phrase(the 'cosecant' is the reciprocal of the secant)
 - name: cot
   tag: mi
-  match: ".='cot'"
+  match: ".='cot' or .='cotan'"
   replace:
   - bookmark: "@id"
   - test:
@@ -672,7 +672,7 @@
       else: [T: "双曲線せいかつ"]      # phrase('hyperbolic secant' is a mathematical function)
 - name: csch
   tag: mi
-  match: ".='csch'"
+  match: ".='csch' or .='cosech'"
   replace:
   - bookmark: "@id"
   - test:
@@ -681,7 +681,7 @@
       else: [T: "双曲線よかつ"]      # phrase('hyperbolic cosecant' is a mathematical function)
 - name: coth
   tag: mi
-  match: ".='coth'"
+  match: ".='coth' or .='cotanh'"
   replace:
   - bookmark: "@id"
   - test:
