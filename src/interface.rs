@@ -89,9 +89,20 @@ thread_local! {
 
 /// Initialize the panic handler to catch panics and store the message, file, and line number in `PANIC_INFO`.
 ///
-/// Installed once. Under `#[cfg(test)]` the previous hook (cargo's) is chained so assert failures
+/// Installed once, and only with the `ffi` feature. A panic hook is global to the process: installed by a
+/// library, it replaces the hook of the program that uses the library, and every panic in that program, not
+/// only MathCAT's, goes through MathCAT's hook. Without the feature this does nothing, the program keeps
+/// its own hook, and [`report_any_panic`] still reports a panic's message, without its file and line.
+///
+/// Under `#[cfg(test)]` the previous hook (cargo's) is chained so assert failures
 /// still print normally; production stays silent and relies on [`report_any_panic`].
 pub fn init_panic_handler() {
+    #[cfg(feature = "ffi")]
+    install_panic_handler();
+}
+
+#[cfg(feature = "ffi")]
+fn install_panic_handler() {
     use std::panic;
     use std::sync::Once;
 

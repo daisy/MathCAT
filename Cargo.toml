@@ -16,6 +16,10 @@ default = ["rules-all"]
 "include-zip" = []
 "enable-logs" = ["android_logger"]
 "no-unsafe" = ["sxd-document-no-unsafe/no-unsafe", "sxd-xpath-no-unsafe/no-unsafe"]
+# For programs that call MathCAT through FFI, such as MathCATForC and MathCATForPython.
+# MathCAT then installs a panic hook, so that an error from a panic gives its file and line.
+# The hook is global to the process, so a Rust program that uses MathCAT leaves this off and keeps its own.
+"ffi" = []
 
 # Which Rules/Languages and Rules/Braille directories `include-zip` embeds. Every one is on by default.
 # To embed fewer, turn off default features and name the ones you want, for example
