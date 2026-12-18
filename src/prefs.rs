@@ -740,7 +740,7 @@ impl PreferenceManager {
     }
 
     /// The language used for speech: "Language", or "LanguageAuto" when "Language" is "Auto" ("en" if that isn't set either).
-    fn speech_language(&self) -> String {
+    pub(crate) fn speech_language(&self) -> String {
         return self.resolve_speech_language(self.pref_to_string("Language"));
     }
 
