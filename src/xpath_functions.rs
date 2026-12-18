@@ -881,8 +881,10 @@ impl IsBracketed {
             return false;
         }
 
-        let first_child = as_element(children[0]);
-        let last_child = as_element(children[children.len()-1]);
+        // a leaf (e.g., an intent with no arguments, such as intent='g' on an mrow) has a text child
+        let (Some(first_child), Some(last_child)) = (children[0].element(), children[n_children-1].element()) else {
+            return false;
+        };
         // debug!("first_child: {}", crate::pretty_print::mml_to_string(first_child));
         // debug!("last_child: {}", crate::pretty_print::mml_to_string(last_child));
         if (left.is_empty()  && (name(first_child) != "mo" || !is_fence(first_child))) ||

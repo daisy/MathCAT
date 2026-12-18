@@ -199,4 +199,27 @@ fn partial_derivative_non_verbose() -> Result<()> {
     return Ok(());
 }
 
+/// Issue #1255: an intent with no arguments on an mrow (here `g`) is a leaf, but it was marked as coming from an mrow.
+/// When it was an argument of the generic "f of ..." rule (and of negative, inverse, pair, ...), looking for brackets
+/// around it found its text instead of an element and MathCAT crashed. Each now reads like the intent on an `mi`.
+#[test]
+fn no_argument_intent_on_mrow_as_argument() -> Result<()> {
+    test("en", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "f of g")?;
+    test("en", "SimpleSpeak", r#"<math><mrow intent="negative($a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "negative of g")?;
+    test("en", "SimpleSpeak", r#"<math><mrow intent="inverse($a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "inverse of g")?;
+    test("en", "SimpleSpeak", r#"<math><mrow intent="pair($a,$a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "pair of g comma, g")?;
+    test("en", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mrow arg="a"><mrow intent="g"><mi>x</mi></mrow></mrow></mrow></math>"#, "f of g")?;
+    test("en", "SimpleSpeak",
+        r#"<math><mrow intent="f($b,$a)"><mrow arg="a" intent="g"><mi>x</mi></mrow><mo>+</mo><mrow arg="b"><mi>y</mi></mrow></mrow></math>"#,
+        "f of y comma, g")?;
+    return Ok(());
+}
+
+/// Issue #1255: navigation also crashed on such a leaf, because it was treated as an mrow to look inside.
+#[test]
+fn no_argument_intent_on_mrow_navigation() -> Result<()> {
+    let expr = r#"<math><mrow intent="f($a,$b)"><mrow arg="a" intent="g"><mi>x</mi></mrow><mo>+</mo><mrow arg="b" intent="h"><mi>y</mi></mrow></mrow></math>"#;
+    return assert_nav_sequence("en", expr, &["MovePrevious", "ToggleZoomLockUp", "MoveNext"], &["cannot move left; start of math", "character mode; in part 1; x plus y", "cannot move right; end of math"]);
+}
+
 mod w3c;
