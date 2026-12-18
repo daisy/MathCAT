@@ -273,10 +273,10 @@
       - T: "módulo"         # (en: 'modulo')
       - x: "*[2]/*[2]"
 
-# "a mod n" (the operation, not a congruence): Spanish says "a módulo n"
+# "a mod n" (the operation, not a congruence): Spanish says "a módulo n" ("mód" is babel's \bmod and \pmod)
 - name: mod-operator
   tag: mo
-  match: ".='mod'"
+  match: ".='mod' or .='mód'"
   replace:
   - bookmark: "@id"
   - test:

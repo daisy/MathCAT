@@ -999,3 +999,15 @@ fn mod_operator() -> Result<()> {
   test("es", "ClearSpeak", expr, "10 módulo 3, es igual a 1")?;
   return Ok(());
 }
+
+#[test]
+fn mod_with_accent() -> Result<()> {
+  // babel's Spanish \bmod and \pmod write "mód"; it is read like "mod"
+  let expr = "<math><mn>10</mn><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mód</mi><mn>3</mn><mo>)</mo></math>";
+  test("es", "ClearSpeak", expr, "10 es congruente con 1, módulo 3")?;
+  let expr = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mi>mód</mi><mi>n</mi></math>";
+  test("es", "ClearSpeak", expr, "a es congruente con b, módulo n")?;
+  let expr = "<math><mi>a</mi><mi>mód</mi><mi>n</mi></math>";
+  test("es", "ClearSpeak", expr, "a módulo n")?;
+  return Ok(());
+}

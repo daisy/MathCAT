@@ -3599,5 +3599,8 @@ fn mod_prefix_and_infix() -> Result<()> {
     // "mod" is an abbreviation like "div", so it ends with dot 3 (function theory table: "div.", "arg.", "rot.").
     test_braille("CMU", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", "⠁⠍⠕⠙⠄⠝")?;
     test_braille("CMU", "<math><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", "⠣⠍⠕⠙⠄⠝⠜")?;
+    // Spanish "mód" (babel's \bmod and \pmod) also ends with dot 3
+    test_braille("CMU", "<math><mi>a</mi><mi>mód</mi><mi>n</mi></math>", "⠁⠍⠬⠙⠄⠝")?;
+    test_braille("CMU", "<math><mo>(</mo><mi>mód</mi><mi>n</mi><mo>)</mo></math>", "⠣⠍⠬⠙⠄⠝⠜")?;
     return Ok(());
 }
