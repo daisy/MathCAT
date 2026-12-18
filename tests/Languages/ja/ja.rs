@@ -1095,6 +1095,27 @@ fn trig_name_spelling_variants() -> Result<()> {
     return Ok(());
 }
 
+/// ctg, cotg, arctg, arcctg and arccotg are the cot, arctan and arccot spellings used in Russian and
+/// Spanish texts (tg already read as タンジェント). They were spoken as English text ("arctg オブ x"),
+/// which Open JTalk spells out letter by letter; they now read the same as cot, arctan and arccot.
+/// As with cotan, ClearSpeak says オブ after ctg and cotg, because they are not in ClearSpeakTrigFunctionNames.
+#[test]
+fn trig_names_with_tg() -> Result<()> {
+    for (name, clear_speak, simple_speak, terse) in [
+        ("ctg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("cotg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("arctg", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
+        ("arcctg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+        ("arccotg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, clear_speak)?;
+        test("ja", "SimpleSpeak", &expr, simple_speak)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
+    }
+    return Ok(());
+}
+
 /// Verifies that common lowercase Greek letters use their Japanese names.
 #[test]
 fn greek_letters() -> Result<()> {
@@ -1974,6 +1995,36 @@ fn chemical_arrows() -> Result<()> {
         let expr = format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>
             <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
         test_prefs("ja", "SimpleSpeak", vec![("Verbosity", verbosity)], &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// src/chemistry.rs treats ⇋ ⇄ ⇆ ⥂ ⥃ ⥄ as equilibrium arrows, but the ja chemical-arrow-operator rule only
+/// had ⇌ and the 🣑 🣒 🣓 arrows, so for the others it fell through to its children and the whole expression
+/// failed to speak. ⇋ ⥂ ⥄ are recognized in a plain equation, so this happened without any intent;
+/// ⇄ ⇆ ⥃ only with the intent. ⇋ ⇄ ⇆ now read like ⇌, ⥂ (long arrow to the right) like 🣒,
+/// and ⥄ ⥃ (long arrow to the left) like 🣓.
+#[test]
+fn chemical_arrows_equilibrium() -> Result<()> {
+    for (arrow, expected) in [
+        ("&#x21CB;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x21C4;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x21C6;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x2942;", "おおもじ エー, と右に偏った平衡にある, おおもじ b"),
+        ("&#x2944;", "おおもじ エー, と左に偏った平衡にある, おおもじ b"),
+        ("&#x2943;", "おおもじ エー, と左に偏った平衡にある, おおもじ b"),
+    ] {
+        let expr = format!("<math><mrow><mi>A</mi><mo intent='chemical-arrow-operator'>{arrow}</mo><mi>B</mi></mrow></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], &expr, expected)?;
+    }
+    for (arrow, expected) in [
+        ("&#x21CB;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+        ("&#x2942;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と右に偏った平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+        ("&#x2944;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と左に偏った平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+    ] {
+        let expr = format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>
+            <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], &expr, expected)?;
     }
     return Ok(());
 }
