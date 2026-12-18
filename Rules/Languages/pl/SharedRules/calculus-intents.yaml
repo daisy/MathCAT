@@ -1,0 +1,287 @@
+# Reguły odczytu całek i pochodnych.
+---
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "count(*)=1"
+      then:
+      - t: "całka po obszarze"
+      - x: "*[1]"
+      else:
+      - t: "całka od"
+      - test:
+        - if: "*[1][not(*) and .='∞']"
+          then: [t: "nieskończoności"]
+        - else_if: "*[1][(self::m:minus and count(*)=1 and *[1][not(*) and .='∞']) or
+                    (self::m:mrow and count(*)=2 and *[1][self::m:mo and (.='-' or .='−')] and *[2][not(*) and .='∞']) or
+                    (not(*) and translate(normalize-space(.), '− ', '-')='-∞')]"
+          then: [t: "minus nieskończoności"]
+        - else_if: "*[1][(self::m:plus and count(*)=1 and *[1][not(*) and .='∞']) or
+                    (self::m:mrow and count(*)=2 and *[1][self::m:mo and .='+'] and *[2][not(*) and .='∞']) or
+                    (not(*) and translate(normalize-space(.), ' ', '')='+∞')]"
+          then: [t: "plus nieskończoności"]
+          else: [x: "*[1]"]
+      - t: "do"
+      - test:
+        - if: "*[2][not(*) and .='∞']"
+          then: [t: "nieskończoności"]
+        - else_if: "*[2][(self::m:minus and count(*)=1 and *[1][not(*) and .='∞']) or
+                    (self::m:mrow and count(*)=2 and *[1][self::m:mo and (.='-' or .='−')] and *[2][not(*) and .='∞']) or
+                    (not(*) and translate(normalize-space(.), '− ', '-')='-∞')]"
+          then: [t: "minus nieskończoności"]
+        - else_if: "*[2][(self::m:plus and count(*)=1 and *[1][not(*) and .='∞']) or
+                    (self::m:mrow and count(*)=2 and *[1][self::m:mo and .='+'] and *[2][not(*) and .='∞']) or
+                    (not(*) and translate(normalize-space(.), ' ', '')='+∞')]"
+          then: [t: "plus nieskończoności"]
+          else: [x: "*[2]"]
+
+- name: derivative-intent
+  tag: derivative
+  match: "(count(*)=2 or count(*)=3) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "count(*)=2 or *[3][not(*)]=1"
+      then: [t: "pochodna funkcji"]
+    - else_if: "*[3][not(*)]=2"
+      then: [t: "pochodna drugiego rzędu funkcji"]
+    - else_if: "*[3][not(*)]=3"
+      then: [t: "pochodna trzeciego rzędu funkcji"]
+      else: [t: "pochodna rzędu", x: "*[3]", t: "funkcji"]
+  - x: "*[1]"
+  - t: "względem"
+  - x: "*[2]"
+
+# Compare only leaf orders: XPath gives both 2^3 and 23 the string value 23.
+# Let the fraction rules speak both exponents when either is structured.
+- name: derivative-leibniz-higher-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][(self::m:msup or self::m:power) and not(contains(@data-intent-property, ':literal:')) and *[1][.='d' or .='ⅆ']]] and
+    *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+    *[1]/*[1]/*[2][not(*)] = *[2]/*[last()]/*[2][not(*)] and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - test:
+        - if: "*[1]/*[1]/*[2]=1"
+          then: [t: "pochodna funkcji"]
+        - else_if: "*[1]/*[1]/*[2]=2"
+          then: [t: "pochodna drugiego rzędu funkcji"]
+        - else_if: "*[1]/*[1]/*[2]=3"
+          then: [t: "pochodna trzeciego rzędu funkcji"]
+          else: [t: "pochodna rzędu", x: "*[1]/*[1]/*[2]", t: "funkcji"]
+      - x: "*[1]/*[last()]"
+      - t: "względem"
+      - x: "*[2]/*[last()]/*[1]"
+      else:
+      - t: "d"
+      - test:
+        - if: "*[1]/*[1]/*[2]=2"
+          then: [t: "do kwadratu"]
+        - else_if: "*[1]/*[1]/*[2]=3"
+          then: [t: "do sześcianu"]
+        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
+      - x: "*[1]/*[last()]"
+      - t: "przez d"
+      - x: "*[2]/*[last()]/*[1]"
+      - test:
+        - if: "*[1]/*[1]/*[2]=2"
+          then: [t: "do kwadratu"]
+        - else_if: "*[1]/*[1]/*[2]=3"
+          then: [t: "do sześcianu"]
+        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
+
+- name: derivative-leibniz-first-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ']] and
+    *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]] and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - t: "pochodna funkcji"
+      - x: "*[1]/*[last()]"
+      - t: "względem"
+      - x: "*[2]/*[last()]"
+      else:
+      - t: "d"
+      - x: "*[1]/*[last()]"
+      - t: "przez d"
+      - x: "*[2]/*[last()]"
+
+- name: derivative-operator-higher-order
+  tag: mrow
+  match: "count(*)=3 and
+    *[1][(self::m:mfrac or self::m:fraction) and not(contains(@data-intent-property, ':literal:'))] and *[2][self::m:mo and (.='\u2062' or .='\u2061')] and
+    *[1][count(*)=2 and
+      *[1][(self::m:msup or self::m:power) and not(contains(@data-intent-property, ':literal:')) and *[1][.='d' or .='ⅆ']] and
+      *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+      *[1]/*[2][not(*)] = *[2]/*[last()]/*[2][not(*)]] and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - test:
+        - if: "*[1]/*[1]/*[2]=1"
+          then: [t: "pochodna funkcji"]
+        - else_if: "*[1]/*[1]/*[2]=2"
+          then: [t: "pochodna drugiego rzędu funkcji"]
+        - else_if: "*[1]/*[1]/*[2]=3"
+          then: [t: "pochodna trzeciego rzędu funkcji"]
+          else: [t: "pochodna rzędu", x: "*[1]/*[1]/*[2]", t: "funkcji"]
+      - x: "*[3]"
+      - t: "względem"
+      - x: "*[1]/*[2]/*[last()]/*[1]"
+      else:
+      - t: "d"
+      - test:
+        - if: "*[1]/*[1]/*[2]=2"
+          then: [t: "do kwadratu"]
+        - else_if: "*[1]/*[1]/*[2]=3"
+          then: [t: "do sześcianu"]
+        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
+      - t: "przez d"
+      - x: "*[1]/*[2]/*[last()]/*[1]"
+      - test:
+        - if: "*[1]/*[1]/*[2]=2"
+          then: [t: "do kwadratu"]
+        - else_if: "*[1]/*[1]/*[2]=3"
+          then: [t: "do sześcianu"]
+        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
+      - pause: short
+      - t: "z funkcji"
+      - x: "*[3]"
+
+- name: derivative-operator-first-order
+  tag: mrow
+  match: "count(*)=3 and
+    *[1][(self::m:mfrac or self::m:fraction) and not(contains(@data-intent-property, ':literal:'))] and *[2][self::m:mo and (.='\u2062' or .='\u2061')] and
+    *[1][count(*)=2 and
+      *[1][self::m:mi and (.='d' or .='ⅆ')] and
+      *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]]] and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+    not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity = 'Verbose'"
+      then:
+      - t: "pochodna funkcji"
+      - x: "*[3]"
+      - t: "względem"
+      - x: "*[1]/*[2]/*[last()]"
+      else:
+      - t: "d"
+      - t: "przez d"
+      - x: "*[1]/*[2]/*[last()]"
+      - pause: short
+      - t: "z funkcji"
+      - x: "*[3]"
+
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "różniczka cząstkowa"
+  - x: "*[1]"
+
+- name: partial-derivative
+  tag: partial-derivative
+  match: "$Verbosity != 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  # XPath converts a structured order such as 2^3 to the string 23.
+  - NumericOrders: "not(*[position() >= 3 and position() mod 2 = 1][* or not(number(.)=number(.))])"
+  replace:
+  - bookmark: "@id"
+  - t: "pochodna cząstkowa rzędu"
+  - test:
+      if: "$NumericOrders"
+      then: [x: "sum(*[position() >= 3 and position() mod 2 = 1])"]
+      else:
+      - insert:
+          nodes: "*[position() >= 3 and position() mod 2 = 1]"
+          replace: [t: "plus"]
+  - t: "funkcji"
+  - x: "*[1]"
+  - pause: medium
+  - t: "względem"
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+        - if: "*[2 * $InsertIndex - 1][not(*)]=1"
+          then: [t: "raz"]
+        - else_if: "*[2 * $InsertIndex - 1][not(*)]=2"
+          then: [t: "dwa razy"]
+          else: [x: "*[2 * $InsertIndex - 1]", t: "razy"]
+      - pause: short
+      - t: "względem"
+  - test:
+    - if: "*[last()][not(*)]=1"
+      then: [t: "raz"]
+    - else_if: "*[last()][not(*)]=2"
+      then: [t: "dwa razy"]
+      else: [x: "*[last()]", t: "razy"]
+
+- name: partial-derivative-verbose
+  tag: partial-derivative
+  match: "$Verbosity = 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  # XPath converts a structured order such as 2^3 to the string 23.
+  - NumericOrders: "not(*[position() >= 3 and position() mod 2 = 1][* or not(number(.)=number(.))])"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$NumericOrders and sum(*[position() >= 3 and position() mod 2 = 1])=3"
+      then: [t: "pochodna cząstkowa trzeciego rzędu funkcji"]
+      else:
+      - t: "pochodna cząstkowa rzędu"
+      - test:
+          if: "$NumericOrders"
+          then: [x: "sum(*[position() >= 3 and position() mod 2 = 1])"]
+          else:
+          - insert:
+              nodes: "*[position() >= 3 and position() mod 2 = 1]"
+              replace: [t: "plus"]
+      - t: "funkcji"
+  - x: "*[1]"
+  - test:
+      if: "not($NumericOrders)"
+      then: [pause: medium]
+  - t: "względem"
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+        - if: "*[2 * $InsertIndex - 1][not(*)]=1"
+          then: [t: "jednokrotnie"]
+        - else_if: "*[2 * $InsertIndex - 1][not(*)]=2"
+          then: [t: "dwukrotnie"]
+          else: [x: "*[2 * $InsertIndex - 1]", t: "razy"]
+      - test:
+          if: "$NumericOrders"
+          then: [t: "i względem"]
+          else: [pause: short, t: "względem"]
+  - test:
+    - if: "*[last()][not(*)]=1"
+      then: [t: "jednokrotnie"]
+    - else_if: "*[last()][not(*)]=2"
+      then: [t: "dwukrotnie"]
+      else: [x: "*[last()]", t: "razy"]
+

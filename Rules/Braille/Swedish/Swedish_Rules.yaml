@@ -275,6 +275,25 @@
   - t: "⠬"   # empty space for omission
 
 -
+  # "mod" (canonicalization makes it an mo) is spaced like the function name "div": a space before it when it follows
+  # an operand (not an operator such as "(" or "="), and a space after it, unless what follows is bracketed or a fraction
+  # (see U+2061 in unicode.yaml)
+  name: mod
+  tag: mo
+  match: ".='mod'"
+  replace:
+  - test:
+      if: "preceding-sibling::*[1][not(self::m:mo)]"
+      then: [t: "W"]
+  - x: "text()"
+  - test:
+      if: "following-sibling::*[1][
+              (IsNode(., 'leaf') and
+               translate(substring(., 1, 1), 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '') = '') or
+              ($NewScriptContext='' and not(ancestor::*[self::m:mfrac]) and not(self::m:mfrac or IsBracketed(., '', '')))]"
+      then: [t: "w"]
+
+-
   name: default
   tag: mo
     # add spaces around comparison operators unless they are in a script position,

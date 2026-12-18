@@ -3593,3 +3593,11 @@ fn script_letters_outside_the_alphabet_block() -> Result<()> {
     test_braille("CMU", "<math><mi>ℐ</mi></math>", "⠨⠊")?;
     return Ok(());
 }
+
+#[test]
+fn mod_prefix_and_infix() -> Result<()> {
+    // "mod" is an abbreviation like "div", so it ends with dot 3 (function theory table: "div.", "arg.", "rot.").
+    test_braille("CMU", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", "⠁⠍⠕⠙⠄⠝")?;
+    test_braille("CMU", "<math><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", "⠣⠍⠕⠙⠄⠝⠜")?;
+    return Ok(());
+}

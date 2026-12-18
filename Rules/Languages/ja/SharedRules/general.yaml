@@ -113,6 +113,17 @@
   - bookmark: "@id"
   - T: "虚部"      # phrase('the imaginary part' is part of a complex number)
 
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - x: "*[2]/*[2]"
+  - T: "を法として"         # (en: 'modulo')
+
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
   tag: evaluate
@@ -480,6 +491,108 @@
   - bookmark: "*[1]/@id"
   - x: "*[1]"
 
+# MathJax writes \arcsin etc. as <mi>arcsin</mi>. Without these rules the name is passed on as
+# English text, which a Japanese speech engine spells out letter by letter. The words are the
+# same as the arcsine ... arc-hyperbolic-cotangent entries in IntentMappings (definitions.yaml).
+# The ISO 80000-2 names (arsinh, ...) are matched here too, so they read the same as arcsinh, ...
+- name: arcsin
+  tag: mi
+  match: ".='arcsin'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークサイン"]      # phrase('arcsin' is the inverse of sine)
+      else: [T: "逆正弦"]      # phrase(the 'inverse sine' of x)
+- name: arccos
+  tag: mi
+  match: ".='arccos'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークコサイン"]      # phrase('arccos' is the inverse of cosine)
+      else: [T: "逆余弦"]      # phrase(the 'inverse cosine' of x)
+- name: arctan
+  tag: mi
+  match: ".='arctan' or .='arctang' or .='arctg'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークタンジェント"]      # phrase('arctan' is the inverse of tangent)
+      else: [T: "逆正接"]      # phrase(the 'inverse tangent' of x)
+- name: arcsec
+  tag: mi
+  match: ".='arcsec'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークセカント"]      # phrase('arcsec' is the inverse of secant)
+      else: [T: "逆正割"]      # phrase(the 'inverse secant' of x)
+- name: arccsc
+  tag: mi
+  match: ".='arccsc' or .='arccosec'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークコセカント"]      # phrase('arccsc' is the inverse of cosecant)
+      else: [T: "逆よかつ"]      # phrase(the 'inverse cosecant' of x)
+- name: arccot
+  tag: mi
+  match: ".='arccot' or .='arccotan' or .='arcctg' or .='arccotg'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "アークコタンジェント"]      # phrase('arccot' is the inverse of cotangent)
+      else: [T: "逆余接"]      # phrase(the 'inverse cotangent' of x)
+- name: arcsinh
+  tag: mi
+  match: ".='arcsinh' or .='arsinh'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックサイン"      # phrase(the 'inverse hyperbolic sine' of x)
+- name: arccosh
+  tag: mi
+  match: ".='arccosh' or .='arcosh'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックコサイン"      # phrase(the 'inverse hyperbolic cosine' of x)
+- name: arctanh
+  tag: mi
+  match: ".='arctanh' or .='artanh'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックタンジェント"      # phrase(the 'inverse hyperbolic tangent' of x)
+- name: arcsech
+  tag: mi
+  match: ".='arcsech' or .='arsech'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックセカント"      # phrase(the 'inverse hyperbolic secant' of x)
+- name: arccsch
+  tag: mi
+  match: ".='arccsch' or .='arcsch' or .='arccosech'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックコセカント"      # phrase(the 'inverse hyperbolic cosecant' of x)
+- name: arccoth
+  tag: mi
+  match: ".='arccoth' or .='arcoth' or .='arccotanh'"
+  replace:
+  - bookmark: "@id"
+  - T: "アークハイパーボリックコタンジェント"      # phrase(the 'inverse hyperbolic cotangent' of x)
+
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
+
 - name: sin
   tag: mi
   match: ".='sin'"
@@ -497,7 +610,7 @@
       else: [T: "コサイン"]      # phrase(find the 'cosine' in a right-angle triangle)
 - name: tan
   tag: mi
-  match: ".='tan' or .='tg'"
+  match: ".='tan' or .='tg' or .='tang'"
   replace:
   - bookmark: "@id"
   - test:
@@ -515,7 +628,7 @@
       else: [T: "セカント"]      # phrase(a 'secant' intersects a curve at two or more points)
 - name: csc
   tag: mi
-  match: ".='csc'"
+  match: ".='csc' or .='cosec'"
   replace:
   - bookmark: "@id"
   - test:
@@ -524,7 +637,7 @@
       else: [T: "コセカント"]      # phrase(the 'cosecant' is the reciprocal of the secant)
 - name: cot
   tag: mi
-  match: ".='cot'"
+  match: ".='cot' or .='cotan' or .='ctg' or .='cotg'"
   replace:
   - bookmark: "@id"
   - test:
@@ -570,7 +683,7 @@
       else: [T: "双曲線せいかつ"]      # phrase('hyperbolic secant' is a mathematical function)
 - name: csch
   tag: mi
-  match: ".='csch'"
+  match: ".='csch' or .='cosech'"
   replace:
   - bookmark: "@id"
   - test:
@@ -579,7 +692,7 @@
       else: [T: "双曲線よかつ"]      # phrase('hyperbolic cosecant' is a mathematical function)
 - name: coth
   tag: mi
-  match: ".='coth'"
+  match: ".='coth' or .='cotanh'"
   replace:
   - bookmark: "@id"
   - test:
@@ -1205,13 +1318,15 @@
         if: "$Verbosity='Terse'"
         then: [T: "から"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "が反応して"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='🣑'" # U+01F8D1
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
       then: [T: "と平衡にある"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='🣓'" # U+1F8D3
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
       then: [T: "と左に偏った平衡にある"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒'" # U+1F8D2
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [T: "と右に偏った平衡にある"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator

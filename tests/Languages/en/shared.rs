@@ -509,7 +509,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-    test("en", "ClearSpeak", expr, "cap p, open paren, cap eigh divides cap b, close paren; is equal to; the fraction with numerator; cap p, open paren, cap eigh intersection cap b; close paren; and denominator cap p of cap b")?;
+    test("en", "ClearSpeak", expr, "cap p, open paren, cap eigh given cap b, close paren; is equal to; the fraction with numerator; cap p, open paren, cap eigh intersection cap b; close paren; and denominator cap p of cap b")?;
     return Ok(());
 
 }
@@ -767,4 +767,43 @@ fn multiscripts_one_pair_skips_none() -> Result<()> {
   let two_pairs = "<math><mmultiscripts><mi>x</mi><mi>a</mi><none/><none/><mi>c</mi></mmultiscripts></math>";
   test("en", "SimpleSpeak", two_pairs, "x with 2 postscripts, sub eigh and super none sub none and super c")?;
   return Ok(());
+}
+
+#[test]
+fn congruence_paren_mod() -> Result<()> {
+  // "(mod n)" qualifies the whole relation: no "times" before it and no parens are spoken; "≡" is "congruent to"
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  test("en", "ClearSpeak", expr, "5 x plus 1, is congruent to 13, modulo 26")?;
+  test("en", "SimpleSpeak", expr, "5 x plus 1, is congruent to 13, modulo 26")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "5 x plus 1, congruent to 13, mod 26")?;
+  // MathJax's \pmod (with spacing), several factors before "(mod p)", and "≢"
+  let pmod = "<math><mi>r</mi><mo>≡</mo><mi>s</mi><mspace width='0.444em'></mspace><mo stretchy='false'>(</mo><mi>mod</mi><mspace width='0.333em'></mspace><mi>n</mi><mo stretchy='false'>)</mo></math>";
+  test("en", "ClearSpeak", pmod, "r is congruent to s, modulo n")?;
+  let factors = "<math><mi>a</mi><mo>≡</mo><mn>2</mn><mi>x</mi><mo>(</mo><mi>mod</mi><mn>3</mn><mo>)</mo></math>";
+  test("en", "ClearSpeak", factors, "eigh is congruent to 2 x, modulo 3")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  test("en", "ClearSpeak", not_congruent, "q is not congruent to 1, modulo p")?;
+  return Ok(());
+}
+
+#[test]
+fn congruence_infix_mod() -> Result<()> {
+  // "a ≡ b mod n" (\mod, \bmod) is the same congruence; with other relations or alone, "mod" is the operation
+  let congruence = "<math><mi>x</mi><mo>≡</mo><mn>3</mn><mspace width='1em'/><mi>mod</mi><mspace width='0.333em'/><mn>7</mn></math>";
+  test("en", "ClearSpeak", congruence, "x is congruent to 3, modulo 7")?;
+  let operation = "<math><mn>10</mn><mo>mod</mo><mn>3</mn><mo>=</mo><mn>1</mn></math>";
+  test("en", "ClearSpeak", operation, "10 mod 3, is equal to 1")?;
+  let equals = "<math><mi>a</mi><mo>=</mo><mi>b</mi><mo>mod</mo><mi>n</mi></math>";
+  test("en", "ClearSpeak", equals, "eigh is equal to b mod n")?;
+  return Ok(());
+}
+
+/// Issue #1292: SAPI5 pauses were written as `<silence msec=='400ms'/>`, which is not valid XML, and SAPI5 wants a
+/// whole number of milliseconds. Pitch changes ended with the SSML `</prosody>` instead of `</pitch>`.
+#[test]
+fn sapi5_tags() -> Result<()> {
+    let expr = "<math><mfrac><mi>A</mi><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>";
+    test_prefs("en", "SimpleSpeak", vec![("TTS", "SAPI5"), ("CapitalLetters_Pitch", "30")], expr,
+        r#"fraction <silence msec='200'/> cap <pitch middle="9"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
+    return Ok(());
 }
