@@ -216,7 +216,7 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
     static HTML_ENTITIES: Lazy<Regex> = lazy_regex!(r#"&([a-zA-Z]{2,32});"#);
     let result = catch_unwind(AssertUnwindSafe(|| {
         NAVIGATION_STATE.with(|nav_stack| {
-            nav_stack.borrow_mut().reset();
+            nav_stack.borrow_mut().reset_for_new_expression();
         });
 
         // We need the main definitions files to be read in so canonicalize can work.
