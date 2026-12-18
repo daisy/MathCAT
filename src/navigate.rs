@@ -135,6 +135,12 @@ impl NavigationState {
         self.reset_start_time()
     }
 
+    /// Reset for a new expression: also forget the placemarkers, whose ids belong to the old expression (issue #1317).
+    pub fn reset_for_new_expression(&mut self) {
+        self.reset();
+        self.place_markers = Default::default();
+    }
+
 
     // defining reset_start_time because of the following message if done inline
     // attributes on expressions are experimental
