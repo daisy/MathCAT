@@ -175,6 +175,17 @@ impl NavigationState {
         }
     }
 
+    /// Like `get_navigation_mathml`, but if the navigation node is only in the intent tree, its nearest ancestor in the MathML
+    /// is returned (with offset 0).
+    pub fn get_navigation_mathml_or_ancestor<'a>(&self, mathml: Element<'a>) -> Result<(Element<'a>, usize)> {
+        if let Some(top) = self.top() &&
+           get_node_by_id(mathml, &top.position).is_none() &&
+           let Some(ancestor) = get_mathml_node_or_ancestor(mathml, &top.position)? {
+            return Ok( (ancestor, 0) );
+        }
+        return self.get_navigation_mathml(mathml);
+    }
+
     /// The navigation node might only be in the intent tree (e.g., the left side of an equation in a system of equations,
     /// which intent groups). Return that intent node (as a string) if there is one. Its descendants have the ids of the MathML.
     pub fn get_navigation_intent_mathml(&self, mathml: Element) -> Result<Option<String>> {
@@ -269,6 +280,46 @@ fn get_node_by_id<'a>(mathml: Element<'a>, pos: &NavigationPosition) -> Option<E
             }
     }
     return None;
+}
+
+/// Return the MathML element at `pos`. A node that intent made is not in the MathML (e.g., the "v₀" made for msubsup,
+/// id "<msubsup id>-indexed-by"): then return the nearest of its ancestors in the intent tree that is in the MathML.
+/// Returns None if `pos` is in neither tree. `mathml` must be the math element that was set.
+fn get_mathml_node_or_ancestor<'m>(mathml: Element<'m>, pos: &NavigationPosition) -> Result<Option<Element<'m>>> {
+    if let Some(node) = get_node_by_id(mathml, pos) {
+        return Ok(Some(node));
+    }
+    let package = Package::new();
+    let intent = crate::speech::intent_from_mathml(mathml, package.as_document())?;
+    let Some(mut intent_node) = get_node_by_id(intent, pos) else {
+        return Ok(None);
+    };
+    while let Some(parent) = intent_node.parent().and_then(|parent| parent.element()) {
+        intent_node = parent;
+        if let Some(id) = intent_node.attribute_value("id") {
+            let position = NavigationPosition {
+                current_node: id.to_string(),
+                current_node_offset: intent_node.attribute_value(ID_OFFSET).as_deref().unwrap_or_default().parse::<usize>().unwrap_or_default(),
+            };
+            if let Some(node) = get_node_by_id(mathml, &position) {
+                return Ok(Some(node));
+            }
+        }
+    }
+    return Ok(None);
+}
+
+/// The id of the MathML element with `id`, or if intent made that node, of its nearest ancestor that is in the MathML
+/// (see `get_mathml_node_or_ancestor`). `id` is returned if it is in neither tree. Used to braille the navigation node.
+pub(crate) fn get_mathml_id_or_ancestor_id(mathml: Element, id: &str) -> Result<String> {
+    if id.is_empty() {
+        return Ok(String::new());
+    }
+    let position = NavigationPosition { current_node: id.to_string(), current_node_offset: 0 };
+    return Ok(match get_mathml_node_or_ancestor(mathml, &position)? {
+        Some(node) => node.attribute_value("id").as_deref().unwrap_or(id).to_string(),
+        None => id.to_string(),
+    });
 }
 
 /// Search the mathml for the id and set the navigation node to that id
@@ -489,8 +540,8 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
     }
 
     /// Character mode navigates the MathML, but after switching to Character mode, the current node might be one that
-    /// only the intent tree has (e.g., the "v₀" made for msubsup, id "<msubsup id>-indexed-by").
-    /// Return the nearest ancestor of that intent node that is in the MathML, or None if the current node is in the MathML.
+    /// only the intent tree has. Return its nearest ancestor that is in the MathML (see `get_mathml_node_or_ancestor`),
+    /// or None if the current node is in the MathML.
     fn get_character_mode_start_node<'m>(mathml: Element<'m>, nav_state: &RefMut<NavigationState>) -> Result<Option<Element<'m>>> {
         let Some(entry) = nav_state.top() else {
             return Ok(None);
@@ -498,24 +549,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         if get_node_by_id(mathml, &entry.position).is_some() {
             return Ok(None);
         }
-        let package = Package::new();
-        let intent = crate::speech::intent_from_mathml(mathml, package.as_document())?;
-        let Some(mut intent_node) = get_node_by_id(intent, &entry.position) else {
-            return Ok(None);    // get_start_node() reports the error
-        };
-        while let Some(parent) = intent_node.parent().and_then(|parent| parent.element()) {
-            intent_node = parent;
-            if let Some(id) = intent_node.attribute_value("id") {
-                let position = NavigationPosition {
-                    current_node: id.to_string(),
-                    current_node_offset: intent_node.attribute_value(ID_OFFSET).as_deref().unwrap_or_default().parse::<usize>().unwrap_or_default(),
-                };
-                if let Some(node) = get_node_by_id(mathml, &position) {
-                    return Ok(Some(node));
-                }
-            }
-        }
-        return Ok(None);
+        return get_mathml_node_or_ancestor(mathml, &entry.position);
     }
 
     #[allow(clippy::too_many_arguments)]  // the state of one try of a navigation command; a struct just to pass it would be noise

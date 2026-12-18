@@ -419,7 +419,9 @@ fn to_float(name: &str, value: &str) -> Result<f64> {
 /// If 'nav_node_id' is given, it is highlighted based on the value of `BrailleNavHighlight` (default: `EndPoints`)
 pub fn get_braille(nav_node_id: impl AsRef<str>) -> Result<String> {
     return with_mathml(|mathml| {
-        let braille = crate::braille::braille_mathml(mathml, nav_node_id.as_ref())?.0;
+        // a node that intent made is not in the MathML: highlight its nearest ancestor that is
+        let nav_node_id = get_mathml_id_or_ancestor_id(mathml, nav_node_id.as_ref())?;
+        let braille = crate::braille::braille_mathml(mathml, &nav_node_id)?.0;
         return Ok(braille);
     });
 }
@@ -432,7 +434,8 @@ pub fn get_navigation_braille() -> Result<String> {
         let new_package = Package::new(); // used if we need to create a new tree
         let new_doc = new_package.as_document();
         let nav_mathml = NAVIGATION_STATE.with(|nav_stack| {
-            return match nav_stack.borrow_mut().get_navigation_mathml(mathml) {
+            // a node that intent made is not in the MathML: braille its nearest ancestor that is
+            return match nav_stack.borrow_mut().get_navigation_mathml_or_ancestor(mathml) {
                 Err(e) => Err(e),
                 Ok((found, offset)) => {
                     // get the MathML node and wrap it inside of a <math> element
@@ -590,7 +593,8 @@ pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
 pub fn get_braille_position() -> Result<(usize, usize)> {
     return with_mathml(|mathml| {
         let nav_node = get_navigation_mathml_id()?;
-        let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node.0)?;
+        let nav_node_id = get_mathml_id_or_ancestor_id(mathml, &nav_node.0)?;
+        let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node_id)?;
         return Ok((start, end));
     });
 }
