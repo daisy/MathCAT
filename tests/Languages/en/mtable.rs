@@ -1455,3 +1455,21 @@ fn matrix_raised_to_power_lualatex_spacing() -> Result<()> {
   </math>";
   test("en", "ClearSpeak", expr, "the 2 by 2 matrix; row 1; 1, 2; row 2; 3, 4; squared")
 }
+
+/// Issue #527: in a table cell, capital letters such as `(A B)` are first tried as chemistry. When the cell turned out
+/// not to be chemistry, the chemistry parse was undone but the cell was never parsed again, so `(A B)` stayed a flat
+/// `( A B )` and only "cap eigh" was spoken (the B and the parentheses were lost). The cell is now parsed again.
+#[test]
+fn issue_527_capital_letters_in_cell() -> Result<()> {
+    let expr = "<math><mtable>
+        <mtr><mtd><mo>=</mo><mi>r</mi><msub><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo></mrow><mrow><mi>i</mi><mi>j</mi></mrow></msub>
+            <mo>+</mo><mi>s</mi><msub><mrow><mo>(</mo><mi>A</mi><mi>C</mi><mo>)</mo></mrow><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr>
+        <mtr><mtd><mo>=</mo><msub><mrow><mo>(</mo><mi>r</mi><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo><mo>+</mo><mi>s</mi><mo>(</mo><mi>A</mi><mi>C</mi><mo>)</mo><mo>)</mo></mrow>
+            <mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr>
+    </mtable></math>";
+    test("en", "ClearSpeak", expr, "2 lines; line 1; is equal to; r; open paren, cap eigh cap b, close paren sub i j; plus; s; open paren, cap eigh cap c, close paren sub i j; line 2; is equal to; open paren; r, open paren, cap eigh cap b, close paren; plus, s, open paren, cap eigh cap c, close paren; close paren sub i j")?;
+    test("en", "SimpleSpeak", expr, "2 equations; equation 1; is equal to; r; open paren, cap eigh cap b, close paren sub i j; plus; s; open paren, cap eigh cap c, close paren sub i j; equation 2; is equal to; open paren; r, open paren, cap eigh cap b, close paren; plus, s, open paren, cap eigh cap c, close paren; close paren sub i j")?;
+    let expr = "<math><mtable><mtr><mtd><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>x</mi></mtd></mtr></mtable></math>";
+    test("en", "ClearSpeak", expr, "array with 2 rows and 1 column; row 1; column 1; open paren, cap eigh cap b, close paren; row 2; column 1; x")?;
+    return Ok(());
+}
