@@ -1259,7 +1259,7 @@ impl CanonicalizeContext {
 		let slash_can_be_such_that = {
 			let pref_manager = crate::prefs::PreferenceManager::get();
 			let pref_manager = pref_manager.borrow();
-			let language = pref_manager.pref_to_string("Language");
+			let language = pref_manager.speech_language();     // with "Language: Auto", this is "LanguageAuto"
 			language.starts_with("es") || language.starts_with("pt") || language.starts_with("fr") ||
 				pref_manager.pref_to_string("BrailleCode") == "CMU"
 		};
@@ -8817,6 +8817,27 @@ mod canonicalize_tests {
 		</mrow>
 	   </math>";
         return are_strs_canonically_equal_in_language(test_str, target_str, &[], "fr");
+    }
+
+    #[test]
+    fn slash_such_that_language_auto() {
+        // With "Language: Auto", the language that decides whether "/" can mean "such that" is "LanguageAuto"
+        fn has_such_that(language_auto: &str) -> bool {
+            use crate::interface::{set_preference, get_element, trim_element};
+            crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
+            set_preference("Language", "en").unwrap();
+            set_preference("Language", "Auto").unwrap();
+            set_preference("LanguageAuto", language_auto).unwrap();
+            crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+            let package = parser::parse("<math><mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi><mo>}</mo></math>").unwrap();
+            let mathml = get_element(&package);
+            trim_element(mathml, false);
+            let mathml = canonicalize(mathml).unwrap();
+            return crate::pretty_print::mml_to_string(mathml).contains("data-such-that");
+        }
+        assert!(has_such_that("es"));
+        assert!(has_such_that("fr"));
+        assert!(!has_such_that("en"));
     }
 
     #[test]
