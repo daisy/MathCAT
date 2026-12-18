@@ -344,3 +344,16 @@ fn mn_with_space() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("pt", "ClearSpeak", expr, "5 x mais 1, é congruente a 13, módulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("pt", "ClearSpeak", not_congruent, "q não é congruente a 1, módulo p")?;
+  return Ok(());
+}

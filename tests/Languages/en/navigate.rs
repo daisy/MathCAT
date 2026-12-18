@@ -530,3 +530,24 @@ fn mixed_labeled_column_endpoints() -> Result<()> {
     }
     return Ok(());
 }
+
+#[test]
+fn congruence_modulo_parts() -> Result<()> {
+    // "a ≡ b (mod n)" has two parts: the relation and "mod n" (the modulus is spoken with "mod", not by itself)
+    let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+    return assert_nav_sequence("en", expr,
+        &["ZoomIn", "MoveNext", "ZoomIn", "MoveNext", "ZoomOut"],
+        &["zoom in; in part 1; 5 x plus 1, is congruent to 13", "move right; in part 2; mod 26",
+          "zoom in; mod", "move right; 26", "zoom out; mod 26"]);
+}
+
+/// Issue #1317: a placemarker set in one expression was kept when a new expression was loaded. Its id isn't in the
+/// new expression, so MoveTo0 said only "move to placeholder 0", and the next command gave an internal error.
+/// Loading a new expression now clears the placemarkers, so MoveTo0 acts as it does for a placemarker never set.
+#[test]
+fn placemarker_cleared_by_new_expression() -> Result<()> {
+    assert_nav_sequence("en", "<math><mi>x</mi><mo>+</mo><mi>y</mi></math>",
+        &["ZoomIn", "SetPlacemarker0"], &["zoom in; x", "set placeholder 0; x"])?;
+    return assert_nav_sequence("en", "<math><mi>a</mi><mo>-</mo><mi>b</mi></math>",
+        &["MoveTo0", "MoveNext"], &["move to placeholder 0", "cannot move right; end of math"]);
+}

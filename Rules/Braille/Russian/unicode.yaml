@@ -1,5 +1,7 @@
 ---
 # Russian mathematical braille characters
+- " ": [t: "⠀"]  # 0x0020 (space)
+- " ": [t: "⠀"]  # 0x00A0 (no-break space)
 - ".": [t: "⠠⠲"]  # 0x002E (full stop)
 - ",": [t: "⠠⠂"]  # 0x002C (comma)
 - "!": [t: "⠠⠖"]  # 0x0021 (exclamation mark)

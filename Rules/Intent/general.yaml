@@ -96,6 +96,53 @@
       - x: "*[3]"
 
 -
+  # Match congruence notation, either "a ≡ b (mod n)" (\pmod) or "a ≡ b mod n" (\mod, \bmod).
+  # Canonicalization makes "mod" an mo. The modulus qualifies the whole relation, but canonicalization puts it in the last operand:
+  #   "(mod n)":  a ≡ [b ⁢ [( [mod n] )]]  (b can be several factors: a ≡ [2 ⁢ x ⁢ (mod 3)])
+  #               The main operator (*[2]) can be any comparison operator, e.g. x = 3 (mod 7)
+  #   "mod n":    a ≡ [b mod n]  -- only when *[2] is ≡ or ≢; otherwise (e.g., "a = b mod n") "mod" is the operation
+  # Both become modulo([a ≡ b], [mod n]), so the relation can be spoken "congruent to" and the parens and "times" are not spoken.
+  name: modulo
+  tag: mrow
+  variables:
+  - Last: "*[last()]"
+  - ParenMod: "*[last()]/*[last()][IsBracketed(., '(', ')') and
+                                    *[2][self::m:mrow and count(*)=2 and *[1][self::m:mo and .='mod']]]"
+  match:
+  - "count(*) >= 3 and count(*) mod 2 = 1 and *[2][self::m:mo and IsInDefinition(., 'ComparisonOperators')] and"
+  - "$Last[self::m:mrow and"
+  - "  ( (count(*) >= 3 and *[last()-1][self::m:mo and .='⁢'] and $ParenMod) or"
+  - "    (count(*) = 3 and *[2][self::m:mo and .='mod'] and ../*[2][.='≡' or .='≢']) ) ]"
+  replace:
+  - intent:
+      name: "modulo"
+      attrs: "data-intent-property='concat(data-intent-property, \":infix:\")'"
+      children:
+      - intent:
+          name: "mrow"
+          attrs: "id='concat(@id, \"-relation\")'"
+          children:
+          - x: "*[position() < last()]"
+          - test:
+              if: "count($Last/*) = 3"
+              then: [x: "$Last/*[1]"]
+              else:
+              # several factors before "(mod n)": a ≡ 2x (mod 3)
+              - intent:
+                  name: "mrow"
+                  attrs: "id='concat(@id, \"-operand\")'"
+                  children: [x: "$Last/*[position() < last()-1]"]
+      # the second child is "mod n", so navigation zooms into "mod n", not just "n"
+      - test:
+          if: "$ParenMod"
+          then: [x: "$ParenMod/*[2]"]
+          else:
+          - intent:
+              name: "mrow"
+              attrs: "id='concat(@id, \"-modulus\")'"
+              children: [x: "$Last/*[position() > 1]"]
+
+-
   # (a,b) has many interpretations; (a, b] (etc) have fewer interpretations.
   # as an interval, it represents a set and hence a clue that it is an interval is that a set operator comes
   #   before or after it. '=' is also common.
@@ -355,11 +402,31 @@
       attrs: "data-intent-property='concat(data-intent-property, \":prefix:\")'"
       children: [x: "*[2]"]
 
+# A decimal followed by a parenthesized digit block denotes a repeating decimal ("0,58(003)") in some
+# languages (ru); elsewhere "2.5(3)" usually means 2.5×3, so this is only done for those languages.
+# Only infer this for the active decimal separator and implicit multiplication;
+# explicit multiplication and author-supplied intents retain their meaning.
+- name: repeating-decimal-parentheses
+  tag: mrow
+  match: "starts-with($Language, 'ru') and count(*)=3 and not(@intent) and
+          *[1][self::m:mn and not(@intent) and
+               translate(., concat('0123456789', $DecimalSeparators, $BlockSeparators), '')=''] and
+          string-length(*[1]) - string-length(translate(*[1], $DecimalSeparators, ''))=1 and
+          *[2][.='\u2062'] and
+          *[3][self::m:mrow and not(@intent) and count(*)=3 and *[1][.='('] and *[3][.=')'] and
+               *[2][self::m:mn and not(@intent) and string-length(.)>0 and translate(., '0123456789', '')='']]"
+  replace:
+  - intent:
+      name: "repeating-decimal"
+      children:
+      - x: "*[1]"
+      - x: "*[3]/*[2]"
+
 - name: repeating-decimal
   tag: mrow
-  match: "count(*)=3 and *[1][self::m:mn] and 
+  match: "count(*)=3 and not(@intent) and *[1][self::m:mn and not(@intent)] and
           *[2][.='\u2062'] and
-          *[3][self::m:mover][*[1][self::m:mn] and *[2][.='\u00AF']]"
+          *[3][self::m:mover and not(@intent)][*[1][self::m:mn] and *[2][.='\u00AF']]"
   replace:
   - intent:
       name: "repeating-decimal"
@@ -484,7 +551,7 @@
   tag: [mo]
   # FIX: this is a duplicate of the list in chemistry.rs. Probably should pull out and add to definitions.yaml
   # Note: the chars that don't probably display are 0x1f8d1 - 0x1f8d4 (Unicode 17 equilibrium arrows)
-  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥄🣑🣒🣓🣔', '')=''"
+  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌⇄⇆↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥃⥄🣑🣒🣓🣔', '')=''"
   replace:
   - intent:
       name: "chemical-arrow-operator"
@@ -640,8 +707,9 @@
   tag: mrow
   # sets have { }s and should have at least one of ",∈∉|" (vertical bar is "such that") or be the empty set
   #   "/" can also be "such that" (es, pt, fr) -- canonicalization marks it with data-such-that
+  #   "∣" (LaTeX's \mid) is also "such that" in a set
   match: "IsBracketed(., '{', '}') and
-          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|:', '') or
+          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|∣:', '') or
            *[2]/*[2][self::m:mo][.='/' and @data-such-that])"
   replace: 
   - intent:

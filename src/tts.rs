@@ -473,13 +473,13 @@ impl TTS {
 
             // pitch must be in [-10, 10], logarithmic based on octaves
             // note MathPlayer uses 'absmiddle' (requires keeping a stack) -- could be 'middle' is not well supported
-            (TTS::SAPI5, Pitch)    => (format!("<pitch middle=\"{}\">", (24.0*(1.0+value.get_num()?/100.0).log2()).round()), "</prosody>"),
+            (TTS::SAPI5, Pitch)    => (format!("<pitch middle=\"{}\">", (24.0*(1.0+value.get_num()?/100.0).log2()).round()), "</pitch>"),
             // rate must be in [-10, 10], but we get relative %s. 300% => 10 (see comments at top of file)
             (TTS::SAPI5, Rate)     => (format!("<rate speed='{:.1}'>", 10.0*(0.01*value.get_num()?).log(3.0)), "</rate>"),
             (TTS::SAPI5, Volume)   => (format!("<volume level='{}'>", value.get_num()?), "</volume>"),
             (TTS::SAPI5, Audio)    => (String::new(), ""),  // SAPI5 doesn't support audio
-            (TTS::SAPI5, Gender)   => (format!("<voice required=\"Gender={}\">", value.get_string()?), "</prosody>"),
-            (TTS::SAPI5, Voice)    => (format!("<voice required=\"Name={}\">", value.get_string()?), "</prosody>"),
+            (TTS::SAPI5, Gender)   => (format!("<voice required=\"Gender={}\">", value.get_string()?), "</voice>"),
+            (TTS::SAPI5, Voice)    => (format!("<voice required=\"Name={}\">", value.get_string()?), "</voice>"),
             (TTS::SAPI5, Spell)    => (format!("<spell>{}", value.get_string()?), "</spell>"),
             (TTS::SAPI5, Pronounce) => {
                 let pronounce = value.get_pronounce()?;
@@ -589,7 +589,7 @@ impl TTS {
         return match self {
             TTS::None  => "".to_string(),
             TTS::SSML  => format!("<break time='{ms}ms'/>"),
-            TTS::SAPI5 => format!("<silence msec=='{ms}ms'/>"),
+            TTS::SAPI5 => format!("<silence msec='{ms}'/>"),     // msec is a whole number of milliseconds
         };
     }
 
@@ -706,10 +706,9 @@ mod tests {
     #[test]
     /// Uses the maximum pause when merging consecutive SAPI5 breaks.
     fn merge_pauses_sapi5_keeps_max() {
-        let input = "<silence msec=='100ms'/><silence msec=='300ms'/>";
+        let input = "<silence msec='100'/><silence msec='300'/>";
         let output = TTS::SAPI5.merge_pauses(input);
-        assert!(!output.contains("100ms"));
-        assert!(output.contains("300ms"));
+        assert_eq!(output, "<silence msec='300'/>");
     }
 
     #[test]
@@ -724,9 +723,9 @@ mod tests {
     #[test]
     /// Same as the SSML test: the merged SAPI5 pause has the longest length and the space after it is kept.
     fn merge_pauses_sapi5_keeps_surrounding_spaces() {
-        let input = "a <silence msec=='100ms'/> <silence msec=='300ms'/> b";
+        let input = "a <silence msec='100'/> <silence msec='300'/> b";
         let output = TTS::SAPI5.merge_pauses(input);
-        assert_eq!(output, "a <silence msec=='300ms'/> b");
+        assert_eq!(output, "a <silence msec='300'/> b");
     }
 
     /// Prefs with the default rate (180) and pause factor (100), so pauses are not scaled.
@@ -793,15 +792,15 @@ mod tests {
     #[test]
     /// The SAPI5 start and end tag for each TTS command (some of these are wrong, see issue #1292).
     fn tags_sapi5() {
-        assert_tags(TTS::SAPI5, TTSCommand::Pause, tts_num(400.0), "<silence msec=='400ms'/>", "");
+        assert_tags(TTS::SAPI5, TTSCommand::Pause, tts_num(400.0), "<silence msec='400'/>", "");
         assert_tags(TTS::SAPI5, TTSCommand::Pause, tts_num(30.0), "", "");
         assert_tags(TTS::SAPI5, TTSCommand::Pause, tts_num(PAUSE_AUTO), PAUSE_AUTO_STR, "");
-        assert_tags(TTS::SAPI5, TTSCommand::Pitch, tts_num(50.0), "<pitch middle=\"14\">", "</prosody>");
+        assert_tags(TTS::SAPI5, TTSCommand::Pitch, tts_num(50.0), "<pitch middle=\"14\">", "</pitch>");
         assert_tags(TTS::SAPI5, TTSCommand::Rate, tts_num(200.0), "<rate speed='6.3'>", "</rate>");
         assert_tags(TTS::SAPI5, TTSCommand::Volume, tts_num(80.0), "<volume level='80'>", "</volume>");
         assert_tags(TTS::SAPI5, TTSCommand::Audio, tts_string("beep"), "", "");
-        assert_tags(TTS::SAPI5, TTSCommand::Gender, tts_string("female"), "<voice required=\"Gender=female\">", "</prosody>");
-        assert_tags(TTS::SAPI5, TTSCommand::Voice, tts_string("Zira"), "<voice required=\"Name=Zira\">", "</prosody>");
+        assert_tags(TTS::SAPI5, TTSCommand::Gender, tts_string("female"), "<voice required=\"Gender=female\">", "</voice>");
+        assert_tags(TTS::SAPI5, TTSCommand::Voice, tts_string("Zira"), "<voice required=\"Name=Zira\">", "</voice>");
         assert_tags(TTS::SAPI5, TTSCommand::Spell, tts_string("ab"), "<spell>ab", "</spell>");
         assert_tags(TTS::SAPI5, TTSCommand::Pronounce, tts_pronounce(), "<pron sym='ae l f ax'>alpha", "</pron>");
     }

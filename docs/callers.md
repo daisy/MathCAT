@@ -69,7 +69,7 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String>
 /// The list of known user preferences is in the MathCAT user documentation.
 /// Here are common preferences set by programs (not settable by the user):
 /// * TTS -- SSML, SAPI5, None
-/// * Pitch -- normalized at '1.0'
+/// * Pitch -- percentage change from the voice's pitch (default 0: no change)
 /// * Rate -- words per minute (should match current speech rate).
 ///       There is a separate "MathRate" that is user settable that causes a relative percentage change from this rate.
 /// * Volume -- default 100
@@ -80,7 +80,7 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String>
 ///
 /// These are use to control speech and pitch changes for capital letters:
 /// * CapitalLetters_UseWord -- say "cap" (or whatever is appropriate for the language) [default: true]
-/// * CapitalLetters_Pitch -- add a pitch change around a capital letter (normalized at '1.0' -- '1.0' [default] does nothing)
+/// * CapitalLetters_Pitch -- percentage change in pitch around a capital letter, e.g. 30 raises it 30% (default 0: no change)
 /// * CapitalLetters_Beep -- generates a fake SSML audio take with audio src='beep.mp4' -- used as a flag to beep in NVDA
 ///
 /// * IntentErrorRecovery -- determines what should happen if the MathML contains illegal `intent` values. Options are a "Error" and "IgnoreIntent" (default)

@@ -30,6 +30,9 @@ fn braille_at(braille: &str, index: usize) -> char {
 
 }
 
+/// Rules write this for the row separator "⣍" (see `braille_mathml`). It is unchanged by adding dots 7 & 8 (0xC0).
+const ROW_SEPARATOR_MARKER: char = '⏎';
+
 /// braille the MathML
 /// If 'nav_node_id' is not an empty string, then the element with that id will have dots 7 & 8 turned on as per the pref
 /// Returns the braille string (highlighted) along with the *character* start/end of the highlight (whole string if no highlight)
@@ -53,14 +56,15 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
             None => braille_string.trim_matches('⠀').to_string(),
         };
 
-        return Ok(
-            if highlight_style != "Off" {
-                highlight_braille_chars(braille, &braille_code, highlight_style == "All")
-            } else {
-                let end = braille.len()/3;
-                (braille, 0, end)
-            }
-        );
+        let (braille, start, end) = if highlight_style != "Off" {
+            highlight_braille_chars(braille, &braille_code, highlight_style == "All")
+        } else {
+            let end = braille.len()/3;
+            (braille, 0, end)
+        };
+        // The row separator "⣍" has dots 7 & 8, so it would be taken as part of the navigation highlight.
+        // The rules write ROW_SEPARATOR_MARKER instead; it is 3 bytes like a braille char, so the positions don't change.
+        return Ok( (braille.replace(ROW_SEPARATOR_MARKER, "⣍"), start, end) );
     });
     
     /// highlight with dots 7 & 8 based on the highlight style
@@ -942,6 +946,7 @@ static UEB_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     "o" => "",       // flag that what follows is an open indicator (used for standing alone rule)
     "c" => "",       // flag that what follows is an close indicator (used for standing alone rule)
     "b" => "",       // flag that what follows is an open or close indicator (used for standing alone rule)
+    "k" => "",       // contraction break between separate letters (see remove_unneeded_mode_changes_contracting)
     "," => "⠂",     // comma
     "." => "⠲",     // period
     "-" => "-",     // hyphen
@@ -1006,7 +1011,7 @@ fn is_letter_prefix(ch: char) -> bool {
 // Note: fraction over is not listed due to example 42(4) which shows a space before the "/"
 // static ref REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: Regex =
 //     Regex::new(r"(⠄⠄⠄|⠤⠤⠤)W+([⠼⠸⠪])").unwrap();
-static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLAMNW𝐖swe,.-—―#ocb])");
+static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLAMNW𝐖swe,.-—―#ocbk])");
 static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
 /// Transcriber-defined typeforms pulled from prefs (their braille is configurable), used by the
@@ -1096,17 +1101,20 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
         // Capital passage (RUEB §8.5): like word mode's extra 'C' (CC…), passage uses CCC…Ce.
         // Count G1 on the original (with capital markers) so standing-alone letters still force
-        // passage when needed (BANA Ex 5-15), but apply mode changes after stripping C/𝐶 so
-        // Grade 2 contractions are not blocked by cap_word_mode (chem "ch" → ⠡).
+        // passage when needed (BANA Ex 5-15), but apply mode changes after stripping C/𝐶: inside
+        // the passage the letters have no capital indicator, so a-j after a digit needs grade 1.
+        // The passage holds only capitals, whose letters are read separately (chemical elements
+        // in "CH", points in "ST"), so they are not contracted (GTM 16.2; RUEB 10.12.1).
         let had_unit_break = raw_braille.contains('𝐖');
         let raw_braille = raw_braille.replace('𝐖', "W");
         let use_cap_passage = is_cap_passage_mode_good(&raw_braille);
         let stripped_caps = raw_braille.replace(['C', '𝐶'], "");
         let apply_to = if use_cap_passage { stripped_caps.as_str() } else { raw_braille.as_str() };
+        let contract = !use_cap_passage;
         let result = if use_only_grade1 {
-            remove_unneeded_mode_changes(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage)
+            remove_unneeded_mode_changes_contracting(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage, contract)
         } else {
-            gtm_1_7_mode(&raw_braille, apply_to, had_unit_break)
+            gtm_1_7_mode(&raw_braille, apply_to, had_unit_break, contract)
         };
         if use_cap_passage {
             return convert_to_cap_passage_mode(&result);
@@ -1248,13 +1256,13 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
         /// G2 form of a general-fraction sequence when two symbol indicators keep words
         /// contracted (GTM 1.7.5(a)). `None` if more than two G1 symbols would remain.
-        fn g2_two_symbol_form(raw_word: &str) -> Option<String> {
+        fn g2_two_symbol_form(raw_word: &str, contract: bool) -> Option<String> {
             // Only the GTM 1.7.5(a) case: a general fraction whose numerator/denominator
             // contain literary words. Superscripts, radicals, etc. keep 1.7.3 word indicators.
             if !(raw_word.contains('⠷') && raw_word.contains("⠨⠌")) {
                 return None;
             }
-            let g2 = remove_unneeded_mode_changes(raw_word, UEB_Mode::Grade2, UEB_Duration::Symbol);
+            let g2 = remove_unneeded_mode_changes_contracting(raw_word, UEB_Mode::Grade2, UEB_Duration::Symbol, contract);
             let chars: Vec<char> = g2.chars().collect();
             let n_g1 = chars.iter().enumerate()
                 .filter(|&(i, &ch)| ch == '1' && !is_forced_grade1(&chars, i))
@@ -1286,7 +1294,7 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
         /// GTM 1.7.5(b): if a symbols-sequence starts with a word (4+ letters) that needs no grade 1
         /// indicator, return the sequence with the word in grade 2 followed by a grade 1 word
         /// indicator and the rest of the sequence. `None` if the sequence doesn't start that way.
-        fn leading_word_split(count_word: &str, apply_word: &str) -> Option<String> {
+        fn leading_word_split(count_word: &str, apply_word: &str, contract: bool) -> Option<String> {
             fn leading_word_end(chars: &[char]) -> Option<usize> {
                 let mut n_letters = 0;
                 let mut i = 0;
@@ -1309,8 +1317,8 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
             }
             let word: String = apply_chars[..apply_end].iter().collect();
             let rest: String = apply_chars[apply_end..].iter().collect();
-            return Some(remove_unneeded_mode_changes(&word, UEB_Mode::Grade2, UEB_Duration::Symbol) +
-                        "⠰⠰" + &remove_unneeded_mode_changes(&rest, UEB_Mode::Grade1, UEB_Duration::Word));
+            return Some(remove_unneeded_mode_changes_contracting(&word, UEB_Mode::Grade2, UEB_Duration::Symbol, contract) +
+                        "⠰⠰" + &remove_unneeded_mode_changes_contracting(&rest, UEB_Mode::Grade1, UEB_Duration::Word, contract));
         }
 
         /// ICEB GTM 1.7 grade 1 indicator placement (per symbols-sequence).
@@ -1320,7 +1328,7 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
         /// (e.g. ⠷…⠾ around work/distance). More than two still uses a word indicator.
         /// `count_src` decides passage vs word vs symbol; changes are applied to `apply_to`
         /// (may differ when capital markers were stripped for capital-passage mode).
-        fn gtm_1_7_mode(count_src: &str, apply_to: &str, had_unit_break: bool) -> String {
+        fn gtm_1_7_mode(count_src: &str, apply_to: &str, had_unit_break: bool, contract: bool) -> String {
             let count_words: Vec<&str> = count_src.split('W').collect();
             let apply_words: Vec<&str> = apply_to.split('W').collect();
             assert_eq!(count_words.len(), apply_words.len(),
@@ -1343,10 +1351,10 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
                     (had_unit_break || count_words[..first].iter().any(|w| contains_lowercase_word(w)));
                 if delay_start {
                     let prefix: Vec<String> = apply_words[..first].iter()
-                        .map(|w| remove_unneeded_mode_changes(w, UEB_Mode::Grade2, UEB_Duration::Symbol))
+                        .map(|w| remove_unneeded_mode_changes_contracting(w, UEB_Mode::Grade2, UEB_Duration::Symbol, contract))
                         .collect();
                     let rest = apply_words[first..].join("W");
-                    let passage = remove_unneeded_mode_changes(&rest, UEB_Mode::Grade1, UEB_Duration::Passage);
+                    let passage = remove_unneeded_mode_changes_contracting(&rest, UEB_Mode::Grade1, UEB_Duration::Passage, contract);
                     let mut out = prefix.join("W");
                     if !out.is_empty() {
                         out.push('W');
@@ -1356,7 +1364,7 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
                     out.push_str("⠰⠄");
                     return out;
                 }
-                let grade1_passage = remove_unneeded_mode_changes(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage);
+                let grade1_passage = remove_unneeded_mode_changes_contracting(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage, contract);
                 return "⠰⠰⠰".to_string() + &grade1_passage + "⠰⠄";
             }
 
@@ -1368,18 +1376,18 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
                     if n_g1 >= 2 {
                         // GTM 1.7.5(a): two symbol indicators if that preserves contractions
                         if sequence_contains_word(count_word)
-                            && let Some(g2) = g2_two_symbol_form(apply_word) {
+                            && let Some(g2) = g2_two_symbol_form(apply_word, contract) {
                                 g2
-                            } else if let Some(split) = leading_word_split(count_word, apply_word) {
+                            } else if let Some(split) = leading_word_split(count_word, apply_word, contract) {
                                 // GTM 1.7.5(b): the word indicator goes just before the first symbol
                                 // that could be misread, so a leading word stays contracted.
                                 split
                             } else {
-                                "⠰⠰".to_string() + &remove_unneeded_mode_changes(apply_word, UEB_Mode::Grade1, UEB_Duration::Word)
+                                "⠰⠰".to_string() + &remove_unneeded_mode_changes_contracting(apply_word, UEB_Mode::Grade1, UEB_Duration::Word, contract)
                             }
                     } else {
                         // 0 or 1 grade 1 indicators: the grade 2 form leaves a single symbol indicator inline
-                        remove_unneeded_mode_changes(apply_word, UEB_Mode::Grade2, UEB_Duration::Symbol)
+                        remove_unneeded_mode_changes_contracting(apply_word, UEB_Mode::Grade2, UEB_Duration::Symbol, contract)
                     }
                 })
                 .collect::<Vec<String>>();
@@ -1719,6 +1727,11 @@ enum Grade1WordIndicator {
 }
 
 fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_duration: UEB_Duration) -> String {
+    return remove_unneeded_mode_changes_contracting(raw_braille, start_mode, start_duration, true);
+}
+
+/// `remove_unneeded_mode_changes`, but grade 2 contractions are only used if `contract` is true.
+fn remove_unneeded_mode_changes_contracting(raw_braille: &str, start_mode: UEB_Mode, start_duration: UEB_Duration, contract: bool) -> String {
     // FIX: need to be smarter about moving on wrt to typeforms/typefaces, caps, bold/italic. [maybe just let them loop through the default?]
     let mut mode = start_mode;
     let mut duration = start_duration;
@@ -1726,7 +1739,20 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
     let mut i_g2_start = None;  // set to 'i' when entering G2 mode; None in other modes. '1' indicator goes here if standing alone
     let mut cap_word_mode = false;     // only set to true in G2 to prevent contractions
     let mut result = String::default();
-    let chars = raw_braille.chars().collect::<Vec<char>>();
+    // 'k' (from invisible times between separate letter variables) ends a run of letters for contractions
+    // without producing any braille (RUEB 10.12.1: "st" in s⁢t is not ⠌). Take it out of 'chars' so nothing
+    // else (standing alone, grade 1 decisions) sees it, and remember where each run must end.
+    // It is also in UEB_INDICATOR_REPLACEMENTS (as "") in case one is left.
+    const CONTRACTION_BREAK: char = 'k';
+    let mut chars = Vec::with_capacity(raw_braille.len());
+    let mut contraction_breaks = Vec::new();
+    for ch in raw_braille.chars() {
+        if ch == CONTRACTION_BREAK {
+            contraction_breaks.push(chars.len());
+        } else {
+            chars.push(ch);
+        }
+    }
     let mut g1_word_indicator = Grade1WordIndicator::NotInChars;        // almost always true (and often irrelevant)
     if mode == UEB_Mode::Grade2 || duration == UEB_Duration::Symbol {
         g1_word_indicator = use_g1_word_mode(&chars);
@@ -1882,8 +1908,8 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
                         // (GTM 11.6). Close any current contraction run, emit the typeform
                         // item on its own, then let following letters start a new word.
                         if let Some(start) = start_g2_letter {
-                            if !cap_word_mode {
-                                result = handle_contractions(&chars, start, i, result);
+                            if contract && !cap_word_mode {
+                                result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                             }
                             cap_word_mode = false;
                             start_g2_letter = None;
@@ -1990,8 +2016,8 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
                         // to increment first, so handle_contractions saw "work1" and the whole-word
                         // patterns `^work$` / `^time$` failed (GTM 1.7.9 work/distance, 1.7.5(a) time).
                         if let Some(start) = start_g2_letter {
-                            if !cap_word_mode {
-                                result = handle_contractions(&chars, start, i, result);
+                            if contract && !cap_word_mode {
+                                result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                             }
                             cap_word_mode = false;
                             start_g2_letter = None;
@@ -2015,8 +2041,8 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
                     },
                     _ => {
                         if let Some(start) = start_g2_letter {
-                            if !cap_word_mode {
-                                result = handle_contractions(&chars, start, i, result);
+                            if contract && !cap_word_mode {
+                                result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                             }
                             cap_word_mode = false;
                             start_g2_letter = None;     // not start of char sequence
@@ -2030,9 +2056,9 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
 
                     }
                 }
-                if mode != UEB_Mode::Grade2 && !cap_word_mode &&
+                if mode != UEB_Mode::Grade2 && contract && !cap_word_mode &&
                    let Some(start) = start_g2_letter {
-                        result = handle_contractions(&chars, start, i, result);
+                        result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                         start_g2_letter = None;     // not start of char sequence
                     }
             },
@@ -2050,9 +2076,9 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
             }
         }
     }
-    if mode == UEB_Mode::Grade2 &&
+    if mode == UEB_Mode::Grade2 && contract && !cap_word_mode &&
        let Some(start) = start_g2_letter {
-            result = handle_contractions(&chars, start, i, result);
+            result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
         }
 
     return result;
@@ -2184,6 +2210,29 @@ fn stands_alone(chars: &[char], i: usize) -> (bool, &[char], usize) {
 
 /// Return a modified result if chars can be contracted.
 /// Otherwise, the original string is returned
+/// `handle_contractions` on `chars[start..end]`, contracting each piece between contraction breaks separately.
+/// Like `handle_contractions`, `result` must end with the letters `chars[start..end]`.
+fn contract_letter_run(chars: &[char], start: usize, end: usize, breaks: &[usize], mut result: String) -> String {
+    let inner_breaks: Vec<usize> = breaks.iter().copied().filter(|&i_break| start < i_break && i_break < end).collect();
+    if inner_breaks.is_empty() {
+        return handle_contractions(chars, start, end, result);
+    }
+    // 'handle_contractions' rewrites the end of 'result', so take the run off and put it back one piece at a time
+    let run: String = chars[start..end].iter().collect();
+    if !result.ends_with(&run) {
+        error!("Internal error: contract_letter_run: '{result}' doesn't end with '{run}'");
+        return result;
+    }
+    result.truncate(result.len() - run.len());
+    let mut piece_start = start;
+    for piece_end in inner_breaks.into_iter().chain(std::iter::once(end)) {
+        result.extend(chars[piece_start..piece_end].iter());
+        result = handle_contractions(chars, piece_start, piece_end, result);
+        piece_start = piece_end;
+    }
+    return result;
+}
+
 fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result: String) -> String {
     struct Replacement {
         pattern: String,
@@ -4447,6 +4496,51 @@ mod tests {
         });
     }
     
+    /// Nemeth separates table rows with "⣍", which has dots 7 & 8 like a highlighted char.
+    /// It must not be taken as part of the highlight: only the navigation node is highlighted.
+    #[test]
+    fn nemeth_highlight_table_row_separator() -> Result<()> {
+        return braille_test(|| {
+        let mathml_str = "<math id='m'><mtable id='t'>
+                <mtr id='r1'><mtd id='d1'><mi id='x'>x</mi></mtd><mtd id='d2'><mn id='three'>3</mn></mtd></mtr>
+                <mtr id='r2'><mtd id='d3'><mi id='y'>y</mi></mtd><mtd id='d4'><mn id='one'>1</mn></mtd></mtr>
+            </mtable></math>";
+        init_braille_mathml(mathml_str)?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        assert_eq!(get_braille("x")?, "⣰⣭⠀⠼⠒⠀⣍⠽⠀⠼⠂");
+        set_navigation_node("x", 0)?;
+        assert_eq!(get_braille_position()?, (0,2));
+        assert_eq!(get_braille("three")?, "⠰⠭⠀⣼⣒⠀⣍⠽⠀⠼⠂");
+        set_navigation_node("three", 0)?;
+        assert_eq!(get_braille_position()?, (3,5));
+        assert_eq!(get_braille("y")?, "⠰⠭⠀⠼⠒⠀⣍⣽⠀⠼⠂");
+        set_navigation_node("y", 0)?;
+        assert_eq!(get_braille_position()?, (7,8));
+        set_preference("BrailleNavHighlight", "Off")?;
+        assert_eq!(get_braille("x")?, "⠰⠭⠀⠼⠒⠀⣍⠽⠀⠼⠂");
+        return Ok( () );
+        });
+    }
+
+    /// msubsup becomes a power of a subscripted base in the intent tree: navigation can be on that base (v₀), which is not
+    /// in the MathML. Its braille is that of the nearest node that is in the MathML (the msubsup), not an error.
+    #[test]
+    fn highlight_intent_only_navigation_node() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><msubsup id='s'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        set_preference("NavMode", "Enhanced")?;
+        do_navigate_command("ZoomIn")?;
+        assert_eq!(get_navigation_mathml_id()?, ("s-indexed-by".to_string(), 0));
+        assert_eq!(get_navigation_braille()?, "⠧⠴⠘⠭");
+        assert_eq!(get_braille("s-indexed-by")?, "⣧⣴⣘⣭");
+        assert_eq!(get_braille_position()?, (0,4));
+        return Ok( () );
+        });
+    }
+
     #[test]
     fn ueb_lower_word_sign_contractions() -> Result<()> {
         return braille_test(|| {

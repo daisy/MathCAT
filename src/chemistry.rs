@@ -106,6 +106,8 @@ static CHEM_TABLE_SCANNED: &str = "data-chem-table-scanned";
 thread_local! {
     /// true if `likely_chem_table` has marked a table since the marks were last removed
     static IS_CHEM_TABLE_SCANNED_MARKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// true if `likely_chem_table` removed what the chemistry parse added to a cell, so the cell needs to be parsed again
+    static IS_CHEM_TABLE_CELL_CHANGED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Attr flag to indicate chemical equation
@@ -609,9 +611,12 @@ pub fn convert_leaves_to_chem_elements(mathml: Element) -> Option<Vec<Element>> 
 /// 
 /// Returns true if not chemistry -- added attrs, mrows, and leaves are removed in preparation for a second parse
 pub fn scan_and_mark_chemistry(mathml: Element) -> bool {
+    IS_CHEM_TABLE_CELL_CHANGED.with(|is_changed| is_changed.set(false));
     let result = scan_and_mark_chemistry_without_cleanup(mathml);
     remove_chem_table_scanned_marks(mathml);
-    return result;
+    // a table cell that isn't chemistry had the chemistry parse undone, so it needs a second parse (issue #527)
+    let is_table_cell_changed = IS_CHEM_TABLE_CELL_CHANGED.with(|is_changed| is_changed.replace(false));
+    return result && !is_table_cell_changed;
 }
 
 fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
@@ -1156,8 +1161,8 @@ fn likely_chem_table(mtable: Element) -> i32 {
             if likely < CHEMISTRY_THRESHOLD {
                 likely = likely_chem_equation(mtd);
             }
-            if likely < CHEMISTRY_THRESHOLD {
-                is_changed_after_unmarking_chemistry(mtd);
+            if likely < CHEMISTRY_THRESHOLD && is_changed_after_unmarking_chemistry(mtd) {
+                IS_CHEM_TABLE_CELL_CHANGED.with(|is_changed| is_changed.set(true));
             }
         }
     }
@@ -3762,6 +3767,7 @@ mod chem_tests {
                 <mtd>
                 <mrow data-changed='added'>
                     <mi>A</mi>
+                    <mo data-changed='added'>&#x2061;</mo>
                     <mrow>
                     <mo data-changed='from_mfenced'>(</mo>
                     <mtable>
@@ -3769,6 +3775,7 @@ mod chem_tests {
                         <mtd>
                             <mrow>
                             <mi>c</mi>
+                            <mo data-changed='added'>&#x2062;</mo>
                             <mi>n</mi>
                             </mrow>
                         </mtd>

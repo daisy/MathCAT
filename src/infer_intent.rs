@@ -926,6 +926,12 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
                     *intent_offset += 1;
                 }
             }
+            // With no arguments, the intent is a leaf even when it comes from an mrow (e.g., intent='g' on an mrow).
+            // Saying it came from an mrow makes code that walks into mrows find its text child instead of an element (issue #1255).
+            if !lex_state.is_terminal("(") &&
+               !is_leaf_name(intent.attribute_value(MATHML_FROM_NAME_ATTR).as_deref().unwrap_or_default()) {
+                intent.set_attribute_value(MATHML_FROM_NAME_ATTR, "mi");
+            }
         },
         Token::ArgRef(word) => {
             intent = match find_arg(rules_with_context, &word[1..], mathml, intent_offset, true, false)? {

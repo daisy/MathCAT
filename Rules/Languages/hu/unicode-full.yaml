@@ -672,7 +672,12 @@
  - "∠": [T: "szög"]                             	#  0x2220	(en: 'angle', DeepL translation)
  - "∡": [T: "mért szög"]                        	#  0x2221	(en: 'measured angle', DeepL translation)
  - "∢": [T: "gömbszög"]                         	#  0x2222	(en: 'spherical angle', DeepL translation)
- - "∣": [T: "osztója"]                           	#  0x2223	(en: 'divides', DeepL translation)
+ - "∣":                                          #  0x2223	(en: 'divides', DeepL translation)
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "adott"]
+        else: [T: "osztója"]
  - "∤": [T: "nem osztója"]                       	#  0x2224	(en: 'does not divide', DeepL translation)
  - "∧": [T: "logikai és"]                               	#  0x2227	(en: 'and', DeepL translation)
  - "∨": [T: "logikai vagy"]                             	#  0x2228	(en: 'or', DeepL translation)
@@ -809,7 +814,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "a(z)"]                        	# 	(en: 'is', DeepL translation)
-     - T: "nem azonos"                          	# 	(en: 'not identical to', DeepL translation)
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "nem kongruens"]                   # (en: 'not congruent to')
+         else: [T: "nem azonos"]                 # 	(en: 'not identical to', DeepL translation)
  - "≣":                                         	#  0x2263
      - test: 
          if: "$Verbosity!='Terse'"

@@ -685,3 +685,13 @@ fn operations_with_functions() -> Result<()> {
     test("hu", "ClearSpeak", expr, "nyitott zárójel g per f zárt zárójel; x")?;
     return Ok(());
 }
+
+#[test]
+fn inverse_hyperbolic_iso_names() -> Result<()> {
+    // The ISO 80000-2 names (arsinh, arcosh, ...) are spoken the same as arcsinh, arccosh, ...
+    let expr = "<math><mi>arsinh</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("en", "ClearSpeak", expr, "arcsinh of x")?;
+    let expr = "<math><mi>arcsch</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("hu", "ClearSpeak", expr, "arccsch x")?;
+    return Ok(());
+}

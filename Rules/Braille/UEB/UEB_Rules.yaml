@@ -280,6 +280,22 @@
   - x: "text()"
 
 -
+  # "mod" (canonicalization makes it an mo). Infix ("a mod n") is spaced on both sides as in print.
+  # Prefix ("(mod n)") is followed by a space as in print, also before a number: GTM 3 (2018) brailles
+  # 1 ≡ 5(mod 4) as ⠼⠁⠀⠸⠿⠀⠼⠑⠐⠣⠍⠕⠙⠀⠼⠙⠐⠜. So "mod" is not spaced like a function name (GTM 9.3.1).
+  name: mod
+  tag: mo
+  match: ".='mod' and parent::m:mrow"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "W"]
+  - x: "text()"
+  - test:
+      if: "following-sibling::*"
+      then: [t: "W"]
+
+-
    name: default
    tag: mo
      # add spaces around comparison operators unless they are in a script position,
