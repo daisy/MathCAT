@@ -333,11 +333,10 @@ impl PreferenceManager {
         self.set_files_based_on_changes(&prefs)?;
         self.user_prefs = prefs;
 
-        // set computed values for BLOCK_SEPARATORS and DECIMAL_SEPARATORS (a little messy about the language due immutable and mutable borrows)
-        let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-        let language = language.as_str().unwrap();
-        self.set_separators(language)?;
-        
+        // set computed values for BLOCK_SEPARATORS and DECIMAL_SEPARATORS
+        let language = self.language_for_separators();
+        self.set_separators(&language)?;
+
         return Ok( () );
     }
 
@@ -378,6 +377,15 @@ impl PreferenceManager {
             None => self.set_style_file(language_dir, language, &self.pref_to_string("SpeechStyle"))?,
         }
         return Ok( () );
+    }
+
+    /// The speech files that `set_speech_files` sets (the ones `invalidate_speech_language_caches` invalidates the caches of)
+    fn speech_files(&self) -> [PathBuf; 7] {
+        return [
+            self.intent.clone(), self.overview.clone(), self.navigation.clone(),
+            self.speech_unicode.clone(), self.speech_unicode_full.clone(),
+            self.speech_defs.clone(), self.speech.clone(),
+        ];
     }
 
     fn set_style_file(&mut self, language_dir: &Path, language: &str, style_file_name: &str) -> Result<()> {
@@ -710,24 +718,36 @@ impl PreferenceManager {
         let is_user_pref: bool = api_pref.is_none();
         self.reset_files_from_preference_change(key, value)?;
 
+        // the value is known to differ from the old one (see above)
+        let is_decimal_separators_changed = key == "DecimalSeparator";
+        let is_language_changed = matches!(key, "Language" | "LanguageAuto");
+        let current_decimal_separator = self.pref_to_string("DecimalSeparator");
+
         // debug!("Setting ({}) {} to '{}'", if is_user_pref {"user"} else {"sys"}, key, value);
         if is_user_pref {
-            // a little messy about the DecimalSeparator due immutable and mutable borrows
-            let current_decimal_separator = self.user_prefs.prefs.get("DecimalSeparator").unwrap().clone();
-            let current_decimal_separator = current_decimal_separator.as_str().unwrap();
-            let is_decimal_separators_changed = key == "DecimalSeparator" && current_decimal_separator != value;
-            let is_language_changed = key == "Language" && self.user_prefs.prefs.get("Language").unwrap().as_str().unwrap() != value;
             self.user_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
-            if is_decimal_separators_changed || (current_decimal_separator == "Auto" && is_language_changed) {
-                // a little messy about the language due immutable and mutable borrows)
-                let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-                let language = language.as_str().unwrap();
-                self.set_separators(language)?;
-            }
         } else {
+            // "LanguageAuto" can be here (see reset_files_from_preference_change)
             self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
         }
+        if is_decimal_separators_changed || (current_decimal_separator == "Auto" && is_language_changed) {
+            let language = self.language_for_separators();
+            self.set_separators(&language)?;
+        }
         return Ok( () );
+    }
+
+    /// The language that decides the separators when "DecimalSeparator" is "Auto":
+    /// "Language", or if that is "Auto", "LanguageAuto" (the language the AT says "Auto" means), if it has been set.
+    fn language_for_separators(&self) -> String {
+        let language = self.pref_to_string("Language");
+        if language == "Auto" {
+            let language_auto = self.pref_to_string("LanguageAuto");
+            if !language_auto.is_empty() && language_auto != NO_PREFERENCE {
+                return language_auto;
+            }
+        }
+        return language;
     }
 
     fn reset_files_from_preference_change(&mut self, changed_pref: &str, changed_value: &str) -> Result<()> {       
@@ -742,8 +762,13 @@ impl PreferenceManager {
         let language_dir = self.rules_dir.join("Languages");
         match changed_pref {
             "Language" => {
+                let old_speech_files = self.speech_files();
                 self.set_speech_files(&language_dir, changed_value, None)?;
-                crate::speech::invalidate_speech_language_caches();
+                // Reading the rule files is slow. A new language often uses the same files
+                // (e.g., "en-us" after "en", since there is no "en/us" dir), and then the cached rules are still good.
+                if self.speech_files() != old_speech_files {
+                    crate::speech::invalidate_speech_language_caches();
+                }
             },
             "SpeechStyle" => {
                 let language = self.pref_to_string("Language");
@@ -1123,6 +1148,49 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         });
     }
 
+    /// With "Language: Auto", the separators come from "LanguageAuto"
+    #[test]
+    fn separators_follow_language_auto() {
+        use crate::interface::{set_preference, get_preference};
+        PREF_MANAGER.with(|pref_manager| {
+            pref_manager.borrow_mut().initialize(abs_rules_dir_path()).unwrap();
+        });
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        set_preference("Language", "en").unwrap();
+        set_preference("Language", "Auto").unwrap();
+        // "Auto" alone doesn't say what the separators are, so they are left alone
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+
+        set_preference("LanguageAuto", "es").unwrap();
+        assert_eq!(get_preference("Language").unwrap(), "Auto");
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+        assert_eq!(get_preference("BlockSeparators").unwrap(), ". \u{00A0}\u{202F}");
+
+        set_preference("LanguageAuto", "en").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        assert_eq!(get_preference("BlockSeparators").unwrap(), ", \u{00A0}\u{202F}");
+
+        set_preference("LanguageAuto", "fr").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+
+        // country override
+        set_preference("LanguageAuto", "es-mx").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+
+        // changing DecimalSeparator back to Auto uses LanguageAuto too
+        set_preference("LanguageAuto", "sv").unwrap();
+        set_preference("DecimalSeparator", ".").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+
+        // an explicit DecimalSeparator is not changed by LanguageAuto
+        set_preference("DecimalSeparator", ".").unwrap();
+        set_preference("LanguageAuto", "de").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        set_preference("DecimalSeparator", "Auto").unwrap();
+    }
+
     #[test]
     fn test_language_change() {
         // set_preference borrows the pref manager, so the previous borrow's lifetime needs to be ended before using it
@@ -1188,6 +1256,37 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         assert!(!speech_definitions_files_cache_is_empty());
         assert!(en_defs_path.to_string_lossy().contains("en"));
         assert_ne!(nb_defs_path, en_defs_path);
+    }
+
+    #[test]
+    fn test_language_change_to_same_files_keeps_caches() {
+        use crate::speech::SPEECH_RULES;
+
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.set_user_prefs("SpeechStyle", "ClearSpeak").unwrap();
+            pref_manager.set_user_prefs("Language", "zz").unwrap();
+        });
+        SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+        assert!(!speech_rule_files_cache_is_empty());
+        assert!(!speech_definitions_files_cache_is_empty());
+
+        // there is no zz/ab dir, so zz-ab uses the zz files: nothing needs to be read again
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.set_user_prefs("Language", "zz-ab").unwrap();
+            assert_eq!(&pref_manager.pref_to_string("Language"), "zz-ab");
+        });
+        assert!(!speech_rule_files_cache_is_empty());
+        assert!(!speech_definitions_files_cache_is_empty());
+
+        // zz/aa has its own ClearSpeak_Rules.yaml and definitions.yaml, so zz-aa must read them
+        PREF_MANAGER.with(|pref_manager| {
+            pref_manager.borrow_mut().set_user_prefs("Language", "zz-aa").unwrap();
+        });
+        assert!(speech_rule_files_cache_is_empty());
+        assert!(speech_definitions_files_cache_is_empty());
     }
 
     #[test]
