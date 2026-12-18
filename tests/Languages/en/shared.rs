@@ -797,3 +797,13 @@ fn congruence_infix_mod() -> Result<()> {
   test("en", "ClearSpeak", equals, "eigh is equal to b mod n")?;
   return Ok(());
 }
+
+/// Issue #1292: SAPI5 pauses were written as `<silence msec=='400ms'/>`, which is not valid XML, and SAPI5 wants a
+/// whole number of milliseconds. Pitch changes ended with the SSML `</prosody>` instead of `</pitch>`.
+#[test]
+fn sapi5_tags() -> Result<()> {
+    let expr = "<math><mfrac><mi>A</mi><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>";
+    test_prefs("en", "SimpleSpeak", vec![("TTS", "SAPI5"), ("CapitalLetters_Pitch", "0.5")], expr,
+        r#"fraction <silence msec='200'/> cap <pitch middle="0"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
+    return Ok(());
+}
