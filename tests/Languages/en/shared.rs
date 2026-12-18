@@ -803,7 +803,7 @@ fn congruence_infix_mod() -> Result<()> {
 #[test]
 fn sapi5_tags() -> Result<()> {
     let expr = "<math><mfrac><mi>A</mi><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>";
-    test_prefs("en", "SimpleSpeak", vec![("TTS", "SAPI5"), ("CapitalLetters_Pitch", "0.5")], expr,
-        r#"fraction <silence msec='200'/> cap <pitch middle="0"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
+    test_prefs("en", "SimpleSpeak", vec![("TTS", "SAPI5"), ("CapitalLetters_Pitch", "30")], expr,
+        r#"fraction <silence msec='200'/> cap <pitch middle="9"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
     return Ok(());
 }
