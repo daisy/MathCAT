@@ -576,9 +576,25 @@ fn ignore_bold() -> Result<()> {
 #[test]
 fn mn_with_block_and_decimal_separators() -> Result<()> {
   let expr = "<math><mn>1,234.56</mn></math>";                                       // may want to change this for another language
-  test_prefs("es", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234.56")?;
+  test_prefs("es", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234 punto 56")?;
   return Ok(());
 
+}
+
+#[test]
+fn decimal_separator_as_word() -> Result<()> {
+  // the decimal separator is said as a word: es-MX voices read "1,5" as "uno a cinco"
+  let expr = "<math><mn>1,5</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1 coma 5")?;
+  test_prefs("es", "SimpleSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1 coma 5")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse"), ("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1 coma 5")?;
+  let expr = "<math><mn>1.234,56</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1234 coma 56")?;
+  let expr = "<math><mn>1.5</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", ", ")], expr, "1 punto 5")?;
+  let expr = "<math><mn>1234</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1234")?;
+  return Ok(());
 }
 
 #[test]
@@ -959,7 +975,7 @@ fn w3c_general_intents() -> Result<()> {
         ("<math><mi intent='blank'>_</mi><mo>+</mo><mn>2</mn></math>", "espacio en blanco más 2"),
         ("<math><mrow intent='invisible-times($a,$b)'><mi arg='a'>a</mi><mi arg='b'>b</mi></mrow></math>", "a b"),
         ("<math><mrow intent='repeating-decimal($p)'><mn arg='p'>142857</mn></mrow></math>", "decimal periódico 1 4 2 8 5 7"),
-        ("<math><mn>0,</mn><mover intent='repeating-decimal($p)'><mn arg='p'>3</mn><mo>¯</mo></mover></math>", "0, con período 3"),
+        ("<math><mn>0,</mn><mover intent='repeating-decimal($p)'><mn arg='p'>3</mn><mo>¯</mo></mover></math>", "0 coma con período 3"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
