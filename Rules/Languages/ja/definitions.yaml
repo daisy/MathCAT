@@ -354,7 +354,7 @@
     "distance":"nofix=ディー; ディー| 間隔",
     "probability":"nofix=ピー| 確率 || function=確率",
     "radius":"nofix=アール| 半径",
-    "volume":"nofix=ブイ| ボリューム || function=ボリューム",
+    "volume":"nofix=ブイ| 体積 || function=体積",
     "exponential-e":"nofix=イー",
     "imaginary-i":"nofix=アイ",
     "differential-d":"nofix=ディー",
@@ -364,7 +364,7 @@
 
     ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
     "modified-variable": "silent=",
-    "say-super": "infix=スーパースクリプト|スーパースクリプト",   # used with 'mo' for superscripts (e.g, "<")
+    "say-super": "infix=上付き|上付き",   # used with 'mo' for superscripts (e.g, "<")
     "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
     # "large-op": "infix=over || other=from,to",
     # じょう/か in kana: Open JTalk reads 上極限 as ウエキョクゲン and 下極限 as シモキョクゲン

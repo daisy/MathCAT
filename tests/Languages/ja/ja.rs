@@ -149,6 +149,22 @@ fn vector_calculus_operators() -> Result<()> {
     return Ok(());
 }
 
+/// An operator used as a superscript (the + of 0⁺ in a one-sided limit) is
+/// announced with 上付き, the word the other superscript rules use, instead of
+/// the katakana スーパースクリプト. The volume intent says 体積 (the math word
+/// for volume); Terse keeps the letter ブイ.
+#[test]
+fn superscript_operator_and_volume() -> Result<()> {
+    let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><msup><mn>0</mn><mo>+</mo></msup></mrow></munder><mfrac><mn>1</mn><mi>x</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "極限 x 近づく, 0 上付き プラス; 1 オーバー x")?;
+    let expr = "<math><mrow intent='volume($x)'><mi arg='x'>x</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "体積 オブ x")?;
+    let expr = "<math><mi intent='volume'>V</mi></math>";
+    test("ja", "ClearSpeak", expr, "体積")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "ブイ")?;
+    return Ok(());
+}
+
 /// Verifies that multiplication and division symbols use Japanese operator names.
 #[test]
 fn multiplication_and_division() -> Result<()> {
