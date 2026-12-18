@@ -506,7 +506,7 @@ impl TTS {
                 } else {
                     let amount = amount * TTS::get_pause_multiplier(prefs);
                     if amount > MIN_PAUSE {
-                        format!("<silence msec=='{}ms'/>", (amount * 180.0/prefs.get_rate()).round())
+                        format!("<silence msec='{}'/>", (amount * 180.0/prefs.get_rate()).round())     // msec is a whole number of milliseconds
                     } else {
                         "".to_string()
                     }
@@ -519,7 +519,7 @@ impl TTS {
             TTSCommand::Pitch => if is_start_tag {
                 Ok(format!("<pitch middle=\"{}\">", (24.0*(1.0+command.value.get_num()?/100.0).log2()).round()))
             } else {
-                Ok(String::from("</prosody>"))
+                Ok(String::from("</pitch>"))
             },
             // rate must be in [-10, 10], but we get relative %s. 300% => 10 (see comments at top of file)
             TTSCommand::Rate => if is_start_tag {
@@ -536,12 +536,12 @@ impl TTS {
             TTSCommand::Gender => if is_start_tag {
                 Ok(format!("<voice required=\"Gender={}\">", command.value.get_string()?))
             } else {
-                Ok(String::from("</prosody>"))
+                Ok(String::from("</voice>"))
             },
             TTSCommand::Voice => if is_start_tag {
                 Ok(format!("<voice required=\"Name={}\">", command.value.get_string()?))
             } else {
-                Ok(String::from("</prosody>"))
+                Ok(String::from("</voice>"))
             },
             TTSCommand::Spell => if is_start_tag {
                 Ok(format!("<spell>{}", command.value.get_string()?))
@@ -707,7 +707,7 @@ impl TTS {
     fn merge_pauses_sapi5(&self, str: &str) -> String {
         static CONSECUTIVE_BREAKS: Lazy<Regex> = lazy_regex!(r"(<silence msec[^>]+?> *){2,}"); // two or more pauses
         static PAUSE_AMOUNT: Lazy<Regex> = lazy_regex!(r"msec=.*?(\d+)"); // amount after 'time'
-        let replacement = |amount: usize| format!("<silence msec=='{amount}ms'/>");
+        let replacement = |amount: usize| format!("<silence msec='{amount}'/>");
         return TTS::merge_pauses_xml(str, &CONSECUTIVE_BREAKS, &PAUSE_AMOUNT, replacement);
     }
 
@@ -808,10 +808,9 @@ mod tests {
     #[test]
     /// Uses the maximum pause when merging consecutive SAPI5 breaks.
     fn merge_pauses_sapi5_keeps_max() {
-        let input = "<silence msec=='100ms'/><silence msec=='300ms'/>";
+        let input = "<silence msec='100'/><silence msec='300'/>";
         let output = TTS::SAPI5.merge_pauses(input);
-        assert!(!output.contains("100ms"));
-        assert!(output.contains("300ms"));
+        assert_eq!(output, "<silence msec='300'/>");
     }
 
     /// Returns the same String allocation when escaping is not needed.
