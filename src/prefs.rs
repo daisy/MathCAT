@@ -375,6 +375,15 @@ impl PreferenceManager {
         return Ok( () );
     }
 
+    /// The speech files that `set_speech_files` sets (the ones `invalidate_speech_language_caches` invalidates the caches of)
+    fn speech_files(&self) -> [PathBuf; 7] {
+        return [
+            self.intent.clone(), self.overview.clone(), self.navigation.clone(),
+            self.speech_unicode.clone(), self.speech_unicode_full.clone(),
+            self.speech_defs.clone(), self.speech.clone(),
+        ];
+    }
+
     fn set_style_file(&mut self, language_dir: &Path, language: &str, style_file_name: &str) -> Result<()> {
         let style_file_name = style_file_name.to_string() + "_Rules.yaml";
         self.speech = PreferenceManager::find_file(language_dir, language, Some("en"), &style_file_name)?;
@@ -756,8 +765,13 @@ impl PreferenceManager {
         let language_dir = self.rules_dir.join("Languages");
         match changed_pref {
             "Language" => {
+                let old_speech_files = self.speech_files();
                 self.set_speech_files(&language_dir, changed_value, None)?;
-                crate::speech::invalidate_speech_language_caches();
+                // Reading the rule files is slow. A new language often uses the same files
+                // (e.g., "en-us" after "en", since there is no "en/us" dir), and then the cached rules are still good.
+                if self.speech_files() != old_speech_files {
+                    crate::speech::invalidate_speech_language_caches();
+                }
             },
             "SpeechStyle" => {
                 self.set_style_file(&language_dir, &self.speech_language(), changed_value)?;
@@ -1238,6 +1252,37 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         assert!(!speech_definitions_files_cache_is_empty());
         assert!(en_defs_path.to_string_lossy().contains("en"));
         assert_ne!(nb_defs_path, en_defs_path);
+    }
+
+    #[test]
+    fn test_language_change_to_same_files_keeps_caches() {
+        use crate::speech::SPEECH_RULES;
+
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.set_user_prefs("SpeechStyle", "ClearSpeak").unwrap();
+            pref_manager.set_user_prefs("Language", "zz").unwrap();
+        });
+        SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+        assert!(!speech_rule_files_cache_is_empty());
+        assert!(!speech_definitions_files_cache_is_empty());
+
+        // there is no zz/ab dir, so zz-ab uses the zz files: nothing needs to be read again
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.set_user_prefs("Language", "zz-ab").unwrap();
+            assert_eq!(&pref_manager.pref_to_string("Language"), "zz-ab");
+        });
+        assert!(!speech_rule_files_cache_is_empty());
+        assert!(!speech_definitions_files_cache_is_empty());
+
+        // zz/aa has its own ClearSpeak_Rules.yaml and definitions.yaml, so zz-aa must read them
+        PREF_MANAGER.with(|pref_manager| {
+            pref_manager.borrow_mut().set_user_prefs("Language", "zz-aa").unwrap();
+        });
+        assert!(speech_rule_files_cache_is_empty());
+        assert!(speech_definitions_files_cache_is_empty());
     }
 
     #[test]
