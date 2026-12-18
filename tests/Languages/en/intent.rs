@@ -222,4 +222,21 @@ fn no_argument_intent_on_mrow_navigation() -> Result<()> {
     return assert_nav_sequence("en", expr, &["MovePrevious", "ToggleZoomLockUp", "MoveNext"], &["cannot move left; start of math", "character mode; in part 1; x plus y", "cannot move right; end of math"]);
 }
 
+/// Issue #1257: when an intent argument's only child also has an `arg` (with a different name), canonicalization merged
+/// the two rows and kept only the inner `arg`, so the outer argument (`$a`) wasn't found and speech failed.
+/// The rows are now kept apart when their `arg` names differ, also when an mrow between them is removed.
+#[test]
+fn nested_args_with_different_names() -> Result<()> {
+    test("en", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow arg="c"><mi>x</mi></mrow></mrow></mrow></math>"#, "f of x")?;
+    test("en", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow arg="a"><mi>x</mi></mrow></mrow></mrow></math>"#, "f of x")?;
+    test("en", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow><mrow arg="c"><mi>x</mi></mrow></mrow></mrow></mrow></math>"#, "f of x")?;
+    test("en", "SimpleSpeak",
+        r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow arg="c" intent="g($d)"><mi arg="d">x</mi><mo>!</mo></mrow></mrow></mrow></math>"#,
+        "f of g of x")?;
+    test("en", "SimpleSpeak",
+        r#"<math><mrow intent="plus($a,$b)"><mrow arg="a"><mi>x</mi></mrow><mo>+</mo><mrow arg="b"><mrow arg="c"><mi>y</mi></mrow></mrow></mrow></math>"#,
+        "x plus y")?;
+    return Ok(());
+}
+
 mod w3c;

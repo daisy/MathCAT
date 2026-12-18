@@ -1507,10 +1507,26 @@ impl CanonicalizeContext {
 
 	/// most of the time it is ok to merge the mrow with its singleton child, but there are some exceptions:
 	///   mrow has 'intent' -- this might reference the child and you aren't allowed to self reference
+	///   mrow and child both have an 'arg' with different names -- the merged element can only keep one of them (issue #1257)
 	fn is_ok_to_merge_mrow_child(mrow: Element) -> bool {
 		assert_eq!(name(mrow), "mrow");
 		assert!(mrow.children().len() == 1);
-		return mrow.attribute(INTENT_ATTR).is_none();		// could check if child is referenced, but that's a chunk of code
+		if mrow.attribute(INTENT_ATTR).is_some() {
+			return false;		// could check if child is referenced, but that's a chunk of code
+		}
+		if let Some(child) = mrow.children()[0].element() {
+			return !CanonicalizeContext::have_different_args(mrow, child);
+		}
+		return true;
+	}
+
+	/// true if both elements have an 'arg' and the names differ (merging them would lose one)
+	fn have_different_args(mrow: Element, child: Element) -> bool {
+		if let Some(mrow_arg) = mrow.attribute_value(ARG_ATTR) &&
+		   let Some(child_arg) = child.attribute_value(ARG_ATTR) {
+			return mrow_arg != child_arg;
+		}
+		return false;
 	}
 
 	/// "lift" the child up into the mrow so all the links (e.g., siblings) are correct
@@ -1995,6 +2011,11 @@ impl CanonicalizeContext {
 					} else if children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 						let is_from_mhchem = is_from_mhchem_hack(mathml);
 						if let Some(new_mathml) = self.clean_mathml(as_element(children[0])) {
+							if CanonicalizeContext::have_different_args(mathml, new_mathml) {
+								// cleaning the child can lift an 'arg' up from its descendants (issue #1257)
+								mathml.replace_children(vec![new_mathml]);
+								return Some(mathml);
+							}
 							return Some(CanonicalizeContext::lift_single_child(mathml, new_mathml));
 						} else if parent_requires_child {
 							let empty = CanonicalizeContext::make_empty_element(mathml);
