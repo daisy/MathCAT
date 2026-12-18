@@ -333,11 +333,10 @@ impl PreferenceManager {
         self.set_files_based_on_changes(&prefs)?;
         self.user_prefs = prefs;
 
-        // set computed values for BLOCK_SEPARATORS and DECIMAL_SEPARATORS (a little messy about the language due immutable and mutable borrows)
-        let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-        let language = language.as_str().unwrap();
-        self.set_separators(language)?;
-        
+        // set computed values for BLOCK_SEPARATORS and DECIMAL_SEPARATORS
+        let language = self.language_for_separators();
+        self.set_separators(&language)?;
+
         return Ok( () );
     }
 
@@ -719,24 +718,36 @@ impl PreferenceManager {
         let is_user_pref: bool = api_pref.is_none();
         self.reset_files_from_preference_change(key, value)?;
 
+        // the value is known to differ from the old one (see above)
+        let is_decimal_separators_changed = key == "DecimalSeparator";
+        let is_language_changed = matches!(key, "Language" | "LanguageAuto");
+        let current_decimal_separator = self.pref_to_string("DecimalSeparator");
+
         // debug!("Setting ({}) {} to '{}'", if is_user_pref {"user"} else {"sys"}, key, value);
         if is_user_pref {
-            // a little messy about the DecimalSeparator due immutable and mutable borrows
-            let current_decimal_separator = self.user_prefs.prefs.get("DecimalSeparator").unwrap().clone();
-            let current_decimal_separator = current_decimal_separator.as_str().unwrap();
-            let is_decimal_separators_changed = key == "DecimalSeparator" && current_decimal_separator != value;
-            let is_language_changed = key == "Language" && self.user_prefs.prefs.get("Language").unwrap().as_str().unwrap() != value;
             self.user_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
-            if is_decimal_separators_changed || (current_decimal_separator == "Auto" && is_language_changed) {
-                // a little messy about the language due immutable and mutable borrows)
-                let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-                let language = language.as_str().unwrap();
-                self.set_separators(language)?;
-            }
         } else {
+            // "LanguageAuto" can be here (see reset_files_from_preference_change)
             self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
         }
+        if is_decimal_separators_changed || (current_decimal_separator == "Auto" && is_language_changed) {
+            let language = self.language_for_separators();
+            self.set_separators(&language)?;
+        }
         return Ok( () );
+    }
+
+    /// The language that decides the separators when "DecimalSeparator" is "Auto":
+    /// "Language", or if that is "Auto", "LanguageAuto" (the language the AT says "Auto" means), if it has been set.
+    fn language_for_separators(&self) -> String {
+        let language = self.pref_to_string("Language");
+        if language == "Auto" {
+            let language_auto = self.pref_to_string("LanguageAuto");
+            if !language_auto.is_empty() && language_auto != NO_PREFERENCE {
+                return language_auto;
+            }
+        }
+        return language;
     }
 
     fn reset_files_from_preference_change(&mut self, changed_pref: &str, changed_value: &str) -> Result<()> {       
@@ -1135,6 +1146,49 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
 
             }
         });
+    }
+
+    /// With "Language: Auto", the separators come from "LanguageAuto"
+    #[test]
+    fn separators_follow_language_auto() {
+        use crate::interface::{set_preference, get_preference};
+        PREF_MANAGER.with(|pref_manager| {
+            pref_manager.borrow_mut().initialize(abs_rules_dir_path()).unwrap();
+        });
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        set_preference("Language", "en").unwrap();
+        set_preference("Language", "Auto").unwrap();
+        // "Auto" alone doesn't say what the separators are, so they are left alone
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+
+        set_preference("LanguageAuto", "es").unwrap();
+        assert_eq!(get_preference("Language").unwrap(), "Auto");
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+        assert_eq!(get_preference("BlockSeparators").unwrap(), ". \u{00A0}\u{202F}");
+
+        set_preference("LanguageAuto", "en").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        assert_eq!(get_preference("BlockSeparators").unwrap(), ", \u{00A0}\u{202F}");
+
+        set_preference("LanguageAuto", "fr").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+
+        // country override
+        set_preference("LanguageAuto", "es-mx").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+
+        // changing DecimalSeparator back to Auto uses LanguageAuto too
+        set_preference("LanguageAuto", "sv").unwrap();
+        set_preference("DecimalSeparator", ".").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+
+        // an explicit DecimalSeparator is not changed by LanguageAuto
+        set_preference("DecimalSeparator", ".").unwrap();
+        set_preference("LanguageAuto", "de").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        set_preference("DecimalSeparator", "Auto").unwrap();
     }
 
     #[test]
