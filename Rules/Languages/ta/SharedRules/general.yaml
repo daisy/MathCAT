@@ -105,6 +105,17 @@
   - bookmark: "@id"
   - t: "the imaginary part"      # phrase('the imaginary part' is part of a complex number)
 
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - t: "மாடுலோ"         # (en: 'modulo')
+  - x: "*[2]/*[2]"
+
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
   tag: evaluate
