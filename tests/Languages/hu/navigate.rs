@@ -718,3 +718,21 @@ fn all_silent_navigation() -> Result<()> {
     }
     return Ok(());
 }
+
+#[test]
+fn congruence_modulo_parts() -> Result<()> {
+    // Az "a ≡ b (mod n)" két részből áll: a relációból és a "mod n"-ből (a modulust "mod"-dal mondjuk, nem önmagában)
+    let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+    return assert_nav_sequence("hu", expr,
+        &["ZoomIn", "MoveNext", "ZoomIn", "MoveNext", "ZoomOut"],
+        &["nagyítás; rész 1; 5 x plusz 1, kongruens 13", "ugrás jobbra; rész 2; mod 26",
+          "nagyítás; mod", "ugrás jobbra; 26", "kicsinyítés; mod 26"]);
+}
+
+#[test]
+fn placemarker_cleared_by_new_expression() -> Result<()> {
+    assert_nav_sequence("hu", "<math><mi>x</mi><mo>+</mo><mi>y</mi></math>",
+        &["ZoomIn", "SetPlacemarker0"], &["nagyítás; x", "helyjelző 0 beállítása; x"])?;
+    return assert_nav_sequence("hu", "<math><mi>a</mi><mo>-</mo><mi>b</mi></math>",
+        &["MoveTo0", "MoveNext"], &["ugrás a helyjelzőre 0", "nem tud jobbra mozogni; matematikai blokk vége"]);
+}
