@@ -521,6 +521,23 @@ fn subset_and_superset() -> Result<()> {
     return Ok(());
 }
 
+/// The source gives 真部分集合オブ (or 部分集合オブ しかし ノット イコール) for ⊊; the seed's
+/// アンド ノット イコール ("and not equal") is a word-for-word English form. Open JTalk reads 真部分集合 as
+/// マブブンシューゴー, so it is written 真の部分集合 (シンノブブンシューゴー), which is also common;
+/// ⊋ follows it as 真の上位集合.
+#[test]
+fn proper_subset_and_superset() -> Result<()> {
+    for (ch, expected) in [
+        ("&#x228A;", "x 真の部分集合オブ y"),
+        ("&#x228B;", "x 真の上位集合オブ y"),
+    ] {
+        let expr = format!("<math><mi>x</mi><mo>{ch}</mo><mi>y</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
 /// ∾ is "most positive" in the numeric sense; 最も肯定的な is "most affirmative".
 #[test]
 fn most_positive() -> Result<()> {
