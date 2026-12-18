@@ -1099,13 +1099,15 @@
         if: "$Verbosity='Terse'"
         then: [T: "forment"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "réagissent pour former"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='🣑'" # U+01F8D1
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
       then: [T: "est en équilibre avec"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='🣓'" # U+1F8D3
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
       then: [T: "est en équilibre biaisé vers la gauche avec"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒'" # U+1F8D2
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [T: "est en équilibre biaisé vers la droite avec"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator
