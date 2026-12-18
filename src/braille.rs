@@ -4492,6 +4492,24 @@ mod tests {
         });
     }
     
+    /// msubsup becomes a power of a subscripted base in the intent tree: navigation can be on that base (v₀), which is not
+    /// in the MathML. Its braille is that of the nearest node that is in the MathML (the msubsup), not an error.
+    #[test]
+    fn highlight_intent_only_navigation_node() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><msubsup id='s'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        set_preference("NavMode", "Enhanced")?;
+        do_navigate_command("ZoomIn")?;
+        assert_eq!(get_navigation_mathml_id()?, ("s-indexed-by".to_string(), 0));
+        assert_eq!(get_navigation_braille()?, "⠧⠴⠘⠭");
+        assert_eq!(get_braille("s-indexed-by")?, "⣧⣴⣘⣭");
+        assert_eq!(get_braille_position()?, (0,4));
+        return Ok( () );
+        });
+    }
+
     #[test]
     fn ueb_lower_word_sign_contractions() -> Result<()> {
         return braille_test(|| {
