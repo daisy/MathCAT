@@ -1105,13 +1105,15 @@
         if: "$Verbosity='Terse'"
         then: [T: "forma"]
         else: [T: "reage formando"]
-    - else_if: ".='⇌' or .='🣑'" # U+01F8D1
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
       then: [T: "está em equilíbrio com"]
-    - else_if: ".='🣓'" # U+1F8D3
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
       then: [T: "está em equilíbrio deslocado para a esquerda com"]
-    - else_if: ".='🣒'" # U+1F8D2
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [T: "está em equilíbrio deslocado para a direita com"]
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator

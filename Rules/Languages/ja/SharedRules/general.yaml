@@ -1324,7 +1324,9 @@
       then: [T: "と左に偏った平衡にある"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [T: "と右に偏った平衡にある"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator

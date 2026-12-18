@@ -1528,13 +1528,15 @@
         if: "$Verbosity='Terse'"
         then: [T: "da"]      # phrase(hidrógeno más oxígeno 'da' agua)
         else: [T: "produce"]      # phrase(hidrógeno más oxígeno 'produce' agua) (SEP, EcuRed)
-    - else_if: ".='⇌' or .='🣑' or .='⇄' or .='⇆'" # U+01F8D1; ⇄ ⇆ también son equilibrio (ONCE B 6-1, 6.3)
+    - else_if: ".='⇌' or .='⇋' or .='🣑' or .='⇄' or .='⇆'" # U+01F8D1; ⇄ ⇆ también son equilibrio (ONCE B 6-1, 6.3)
       then: [T: "está en equilibrio con"]
-    - else_if: ".='🣓'" # U+1F8D3
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
       then: [T: "está en equilibrio desplazado a la izquierda con"]
-    - else_if: ".='🣒'" # U+1F8D2
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [T: "está en equilibrio desplazado a la derecha con"]
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-gas-precipitate-hydrate
   # CO₂↑, CaCO₃↓ y el punto de los hidratos (ONCE B 6-1, 6.5, 6.6 y 8.2.2; SEP)

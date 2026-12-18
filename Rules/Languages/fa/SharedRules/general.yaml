@@ -1433,13 +1433,15 @@
         if: "$Verbosity='Terse'"
         then: [t: "تشکیل می‌دهد"]      # phrase(hydrogen and oxygen 'forms' water )	(en: 'forms')
         else: [t: "واکنش می‌دهد و تشکیل می‌دهد"]      # phrase(hydrogen and oxygen 'reacts to form' water)	(en: 'reacts to form')
-    - else_if: ".='⇌' or .='🣑' or .=''" # U+1F8D1 / MathJax PUA E408
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑' or .=''" # U+1F8D1 / MathJax PUA E408
       then: [t: "در تعادل است با"]      # phrase(a reactant 'is in equilibrium with' a product)	(en: 'is in equilibrium with')
-    - else_if: ".='🣓' or .=''" # U+1F8D3 / MathJax PUA E40A
+    - else_if: ".='🣓' or .='⥄' or .='⥃' or .=''" # U+1F8D3 / MathJax PUA E40A
       then: [t: "در تعادل با تمایل به چپ است با"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)	(en: 'is in equilibrium biased to the left with')
-    - else_if: ".='🣒' or .=''" # U+1F8D2 / MathJax PUA E409
+    - else_if: ".='🣒' or .='⥂' or .=''" # U+1F8D2 / MathJax PUA E409
       then: [t: "در تعادل با تمایل به راست است با"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)	(en: 'is in equilibrium biased to the right with')
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator
