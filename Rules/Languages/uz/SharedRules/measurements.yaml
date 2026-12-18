@@ -1,0 +1,168 @@
+---
+- name: unit
+  tag: unit
+  match: "not(*)"
+  variables:
+  - PrefixWidth: "IfThenElse(starts-with(., 'da'), 2, 1)"
+  - Prefix: "DefinitionValue(substring(., 1, $PrefixWidth), 'Speech', 'SIPrefixes')"
+  - Base: "DefinitionValue(substring(., $PrefixWidth + 1), 'Speech', 'SIUnits')"
+  - Direct: "DefinitionValue(., 'Speech', 'SIUnits')"
+  - Special: "DefinitionValue(., 'Speech', 'UnitsWithoutPrefixes')"
+  - Imperial: "DefinitionValue(., 'Speech', 'EnglishUnits')"
+  - Currency: "DefinitionValue(., 'Speech', 'CurrencySymbols')"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "$Direct!=''"
+      then: [x: "$Direct"]
+    - else_if: "$Special!=''"
+      then: [x: "$Special"]
+    - else_if: "$Imperial!=''"
+      then: [x: "$Imperial"]
+    - else_if: "$Currency!=''"
+      then: [x: "$Currency"]
+    - else_if: "$Prefix!='' and $Base!=''"
+      then: [x: "concat($Prefix, $Base)"]
+    - else: [t: "birlik belgisi", spell: "text()"]
+
+- name: unit-quantity
+  tag: mo
+  match: ".='⁢' and @data-changed='added' and following-sibling::*[1][contains(@data-intent-property, ':unit:')]"
+  replace: []
+
+- name: unit-fraction
+  tag: fraction
+  match: "contains(@data-intent-property, ':unit:') and count(*)=2"
+  replace: [x: "*[1]", t: "taqsim", x: "*[2]"]
+
+- name: powered-unit
+  tag: power
+  match: "contains(@data-intent-property, ':unit:') and *[2][.='2' or .='3']"
+  replace:
+  - test:
+      if: "*[2]='2'"
+      then: [t: "kvadrat"]
+      else: [t: "kub"]
+  - x: "*[1]"
+
+- name: currency
+  tag: mrow
+  match: "count(*)=3 and *[1][DefinitionValue(., 'Speech', 'CurrencySymbols')!=''] and
+          *[2][.='⁢' and @data-changed='added'] and *[3][self::m:mn] and
+          not(*[1]/@id=$NavNodeId or *[2]/@id=$NavNodeId)"
+  replace: [x: "*[3]", x: "*[1]"]
+
+- name: currency-symbol
+  tag: [mo, mi, mtext]
+  variables:
+  - Currency: "DefinitionValue(., 'Speech', 'CurrencySymbols')"
+  match: "$Currency!=''"
+  replace: [bookmark: "@id", x: "$Currency"]
+
+- name: chemical-element
+  tag: chemical-element
+  match: "."
+  variables:
+  - Element: "DefinitionValue(., 'Speech', 'UzbekElements')"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Element!=''"
+      then: [x: "$Element"]
+      else: [spell: "text()"]
+
+- name: chemical-quantity
+  tag: chemical-formula
+  match: "*[1][self::m:mi and (.='msub' or .='msup' or .='msubsup')] and count(*)>=3"
+  replace:
+  - x: "*[2]"
+  - test:
+      if: "*[1]='msub' or *[1]='msubsup'"
+      then: [t: "quyi indeks", x: "*[3]"]
+  - test:
+      if: "*[1]='msup' or *[1]='msubsup'"
+      then:
+      - t: "zaryad"
+      - test:
+        - if: "*[last()]='+'"
+          then: [t: "musbat"]
+        - else_if: "*[last()]='−' or *[last()]='-'"
+          then: [t: "manfiy"]
+        - else: [x: "*[last()]"]
+
+- name: chemical-state
+  tag: chemical-state
+  match: "count(*)=1 and (*[1]='s' or *[1]='l' or *[1]='g' or *[1]='aq')"
+  replace:
+  - bookmark: "*[1]/@id"
+  - test:
+    - if: "*[1]='s'"
+      then: [t: "qattiq holatda"]
+    - else_if: "*[1]='l'"
+      then: [t: "suyuq holatda"]
+    - else_if: "*[1]='g'"
+      then: [t: "gaz holatida"]
+    - else: [t: "suvli eritmada"]
+
+- name: chemical-bond
+  tag: chemical-formula-operator
+  match: "@data-chemical-bond"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: ".='-' or .='−' or .=':'"
+      then: [t: "birlamchi bogʻ"]
+    - else_if: ".='=' or .='∷'"
+      then: [t: "qoʻsh bogʻ"]
+    - else_if: ".='≡'"
+      then: [t: "uch bogʻ"]
+    - else_if: ".='≣'"
+      then: [t: "toʻrt bogʻ"]
+    - else: [x: "text()"]
+
+- name: chemical-reaction-arrow
+  tag: chemical-arrow-operator
+  match: "not(*)"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: ".='→' or .='⟶' or .='➔' or .='' or .=''"
+      then: [t: "reaksiyada hosil boʻladi"]
+    - else_if: ".='⇌' or .='⇋' or .='🣑' or .=''"
+      then: [t: "muvozanatda"]
+    - else_if: ".='🣓' or .=''"
+      then: [t: "muvozanat chap tomonga siljigan"]
+    - else_if: ".='🣒' or .=''"
+      then: [t: "muvozanat oʻng tomonga siljigan"]
+    - else: [x: "text()"]
+
+- name: isotope
+  tag: chemical-nuclide
+  variables:
+  - Pre: "m:mprescripts/following-sibling::*"
+  - Post: "m:mprescripts/preceding-sibling::*[position()>1]"
+  match: "count($Pre)=2 and count($Post)<=2 and *[1]"
+  replace:
+  - bookmark: "@id"
+  - x: "*[1]"
+  - test:
+      if: "$Pre[2][not(self::m:none)]"
+      then: [t: "massa soni", x: "$Pre[2]"]
+  - test:
+      if: "$Pre[1][not(self::m:none)]"
+      then: [t: "atom raqami", x: "$Pre[1]"]
+  - test:
+      if: "$Post[1][not(self::m:none)]"
+      then: [t: "quyi indeks", x: "$Post[1]"]
+  - test:
+      if: "$Post[2][not(self::m:none)]"
+      then: [t: "zaryadi", x: "$Post[2]"]
+
+- name: chemical-structure
+  tag: [chemical-formula, chemical-equation, chemical-formula-operator, chemical-equation-operator]
+  match: "."
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*[not(self::m:mi and (.='mrow' or .='msub' or .='msup' or .='msubsup' or .='mmultiscripts'))]"]
+      else: [x: "text()"]

@@ -102,6 +102,62 @@ fn intent_has_unit(intent: &str) -> bool {
 	return intent.contains(":unit");
 }
 
+/// Unicode normalization (NFC) for negated signs: a sign followed by U+0338 (combining long solidus overlay) becomes
+/// the negated character when Unicode has one (e.g., "=" + U+0338 -> "≠"). A sign with no negated character
+/// (e.g., "≧" + U+0338) is left alone. Returns `None` if nothing changed.
+pub(crate) fn compose_negations(text: &str) -> Option<String> {
+	if !text.contains('\u{0338}') {
+		return None;
+	}
+	let mut result = String::with_capacity(text.len());
+	let mut changed = false;
+	let mut chars = text.chars().peekable();
+	while let Some(ch) = chars.next() {
+		if chars.peek() == Some(&'\u{0338}') && let Some(negated) = negated_char(ch) {
+			result.push(negated);
+			chars.next();
+			changed = true;
+		} else {
+			result.push(ch);
+		}
+	}
+	return if changed {Some(result)} else {None};
+
+	/// The canonical compositions with U+0338 (from the Unicode decomposition data)
+	fn negated_char(ch: char) -> Option<char> {
+		return Some( match ch {
+			'=' => '≠', '<' => '≮', '>' => '≯',
+			'←' => '↚', '→' => '↛', '↔' => '↮', '⇐' => '⇍', '⇔' => '⇎', '⇒' => '⇏',
+			'∃' => '∄', '∈' => '∉', '∋' => '∌', '∣' => '∤', '∥' => '∦',
+			'∼' => '≁', '≃' => '≄', '≅' => '≇', '≈' => '≉', '≍' => '≭', '≡' => '≢',
+			'≤' => '≰', '≥' => '≱', '≲' => '≴', '≳' => '≵', '≶' => '≸', '≷' => '≹',
+			'≺' => '⊀', '≻' => '⊁', '⊂' => '⊄', '⊃' => '⊅', '⊆' => '⊈', '⊇' => '⊉',
+			'⊢' => '⊬', '⊨' => '⊭', '⊩' => '⊮', '⊫' => '⊯',
+			'≼' => '⋠', '≽' => '⋡', '⊑' => '⋢', '⊒' => '⋣', '⊲' => '⋪', '⊳' => '⋫', '⊴' => '⋬', '⊵' => '⋭',
+			_ => return None,
+		});
+	}
+}
+
+/// True when `el`'s intent says it is a blank (an omission): the concept `blank` or the `:blank` property.
+/// A shape marked this way stands for something left out (e.g., the □ in "x □ y = y □ x"), so it isn't a function name.
+fn has_blank_intent(el: Element<'_>) -> bool {
+	return el.attribute_value(INTENT_ATTR).is_some_and(|intent| {
+		let intent = intent.trim();
+		return intent == "blank" || intent.starts_with("blank:") || intent.contains(":blank");
+	});
+}
+
+/// True when `el` is a blank (see [`has_blank_intent`]) between two operands, so it stands for an operator
+/// (e.g., the □ in "x □ y"). A blank next to an operator or at an end stands for an operand (e.g., the □ in "□ L = 1000 cc").
+fn is_blank_operator(el: Element<'_>) -> bool {
+	if !has_blank_intent(el) {
+		return false;
+	}
+	let is_operand = |sibling: Option<&ChildOfElement>| sibling.and_then(|child| child.element()).is_some_and(|sibling| name(sibling) != "mo");
+	return is_operand(el.preceding_siblings().last()) && is_operand(el.following_siblings().first());
+}
+
 /// Add `:unit` to a property-only intent, or set `intent=":unit"` if absent.
 /// An element with a concept-name intent is left unchanged.
 fn add_unit_property(el: Element<'_>) {
@@ -523,8 +579,8 @@ fn confirm_likely_units(mathml: Element<'_>) {
 
 	fn is_numeric_quantity(el: Element<'_>) -> bool {
 		let tag = as_str!(name(el));
-		if tag == "mn" {
-			return true;
+		if tag == "mn" || has_blank_intent(el) {
+			return true;		// a blank before a unit stands for the number (e.g., "□ L = 1000 cc")
 		}
 		if tag == "mfrac" {
 			let children = mathml_element_children(el);
@@ -650,7 +706,8 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		if tag == "mfrac" {
 			let children = mathml_element_children(mathml);
 			if children.len() >= 2 {
-				if is_unit_candidate_factor(children[0]) &&
+				// the numerator can have a number in it ("60 min" over "h")
+				if is_unit_quotient_operand(children[0]) &&
 				   is_unit_candidate_factor(children[1]) {
 					promote_likely_leaves_in(children[0]);
 					promote_likely_leaves_in(children[1]);
@@ -699,6 +756,11 @@ static MINUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| OPERATORS.get("
 static PREFIX_MINUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| MINUS.next.as_ref().unwrap());
 
 static TIMES_SIGN: LazyLock<&'static OperatorInfo> = LazyLock::new(|| OPERATORS.get("×").unwrap());
+// "/" used for "such that" (e.g., {x / x ∈ ℕ}) gets the same priority as the infix "|" (also used for "such that")
+static SUCH_THAT_SLASH: LazyLock<&'static OperatorInfo> =
+	LazyLock::new(|| OperatorVersions::new(OPERATORS.get("|").unwrap()).infix.unwrap());
+/// attr set on an "/" that means "such that"
+const SUCH_THAT_ATTR: &str = "data-such-that";
 
 // IMPLIED_TIMES_HIGH_PRIORITY -- used in trig functions for things like sin 2x cos 2x where want > function app priority
 static IMPLIED_TIMES_HIGH_PRIORITY: OperatorInfo = OperatorInfo{
@@ -1198,14 +1260,28 @@ struct CanonicalizeContext {
 	patterns: Rc<CanonicalizeContextPatterns>,
 	/// Set by `clean_mathml` when it sees an `mstack` or `mlongdiv`, so the elementary math pass only walks the tree if it is needed
 	has_elem_math: std::cell::Cell<bool>,
+	/// "/" can mean "such that" (e.g., {x / x ∈ ℕ}) -- only in Spanish, Portuguese, and French or when the braille code is CMU
+	slash_can_be_such_that: bool,
+	/// Set just before canonicalizing an mrow that follows a "{" (e.g., `<mo>{</mo><mrow>x / x ∈ ℕ</mrow><mo>}</mo>`);
+	/// read and cleared when that mrow is parsed (see `is_such_that_slash`)
+	next_mrow_is_braced: std::cell::Cell<bool>,
 }
 
 
 impl CanonicalizeContext {
 	fn new() -> CanonicalizeContext {
+		let slash_can_be_such_that = {
+			let pref_manager = crate::prefs::PreferenceManager::get();
+			let pref_manager = pref_manager.borrow();
+			let language = pref_manager.speech_language();     // with "Language: Auto", this is "LanguageAuto"
+			language.starts_with("es") || language.starts_with("pt") || language.starts_with("fr") ||
+				pref_manager.pref_to_string("BrailleCode") == "CMU"
+		};
 		return CanonicalizeContext {
 			patterns: CanonicalizeContextPatternsCache::get(),
 			has_elem_math: std::cell::Cell::new(false),
+			slash_can_be_such_that,
+			next_mrow_is_braced: std::cell::Cell::new(false),
 		};
 	}
 
@@ -1445,10 +1521,26 @@ impl CanonicalizeContext {
 
 	/// most of the time it is ok to merge the mrow with its singleton child, but there are some exceptions:
 	///   mrow has 'intent' -- this might reference the child and you aren't allowed to self reference
+	///   mrow and child both have an 'arg' with different names -- the merged element can only keep one of them (issue #1257)
 	fn is_ok_to_merge_mrow_child(mrow: Element) -> bool {
 		assert_eq!(name(mrow), "mrow");
 		assert!(mrow.children().len() == 1);
-		return mrow.attribute(INTENT_ATTR).is_none();		// could check if child is referenced, but that's a chunk of code
+		if mrow.attribute(INTENT_ATTR).is_some() {
+			return false;		// could check if child is referenced, but that's a chunk of code
+		}
+		if let Some(child) = mrow.children()[0].element() {
+			return !CanonicalizeContext::have_different_args(mrow, child);
+		}
+		return true;
+	}
+
+	/// true if both elements have an 'arg' and the names differ (merging them would lose one)
+	fn have_different_args(mrow: Element, child: Element) -> bool {
+		if let Some(mrow_arg) = mrow.attribute_value(ARG_ATTR) &&
+		   let Some(child_arg) = child.attribute_value(ARG_ATTR) {
+			return mrow_arg != child_arg;
+		}
+		return false;
 	}
 
 	/// "lift" the child up into the mrow so all the links (e.g., siblings) are correct
@@ -1589,6 +1681,17 @@ impl CanonicalizeContext {
 		// Push `:unit` from property-only containers onto mi/mtext leaves before cleaning children
 		// (so mi→mo conversion and mi merging see the leaf intent).
 		CanonicalizeContext::propagate_unit_intent(mathml);
+
+		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
+		if let Some(latex) = mathml.attribute_value("data-latex").as_deref() &&
+		   let Some(arrow) = mhchem_arrow(latex) &&
+		   (element_name == "mo" || element_name == "mover" ||
+		    (element_name == "mrow" && mathml.children().len() > 1)) {   // a one-child mrow goes away later
+			set_mathml_name(mathml, "mo");
+			mathml.set_text(arrow);
+			mathml.set_attribute_value("stretchy", "true");
+			return Some(mathml);
+		}
 
 		match element_name {
 			"mn" => {
@@ -1749,6 +1852,24 @@ impl CanonicalizeContext {
 					mathml.set_attribute_value(CHANGED_ATTR, "data-was-mo");
 					return Some(mathml);
 				} else {
+					// MathJax 4 draws some stretchy arrows with private-use chars: change them to the real arrows
+					let real_arrow = match text {
+						"\u{E408}" => "\u{1F8D1}",	// mhchem "<=>"
+						"\u{E409}" => "\u{1F8D2}",	// mhchem "<=>>"
+						"\u{E40A}" => "\u{1F8D3}",	// mhchem "<<=>"
+						"\u{E428}" => "⟵",
+						"\u{E429}" => "⟶",
+						"\u{E42A}" => "⟷",
+						"\u{E42B}" => "⇄",		// mhchem "<-->"
+						"\u{E42E}" => "↔",		// mhchem "<->"
+						"\u{E42C}" => "←",
+						"\u{E42D}" => "→",
+						_ => "",
+					};
+					if !real_arrow.is_empty() {
+						mathml.set_text(real_arrow);
+						return Some(mathml);
+					}
 					match text {
 						"arc" | "arc " | "arc " /* non-breaking space */ => {
 							if let Some(result) = merge_arc_trig(mathml) {
@@ -1782,6 +1903,7 @@ impl CanonicalizeContext {
 						},
 						"::" =>{mathml.set_text("∷");},
 						"│" => {mathml.set_text("|");},	// ASCII vertical bar
+						"∕" => {mathml.set_text("/");},	// division slash (U+2215) is the same as "/"
 						"|" | "||" => if let Some(result) = merge_vertical_bars(mathml) {
 							return Some(result);
 						} else {
@@ -1796,7 +1918,7 @@ impl CanonicalizeContext {
 				return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
 					if ["…", "⋯", "∞"].contains(&text) ||
 					   definitions.borrow().get_hashset("FunctionNames").unwrap().contains(text) ||
-					   definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) {
+					   (definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) && !is_blank_operator(mathml)) {
 						set_mathml_name(mathml, "mi");
 						return Some(mathml);
 					}
@@ -1903,6 +2025,11 @@ impl CanonicalizeContext {
 					} else if children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 						let is_from_mhchem = is_from_mhchem_hack(mathml);
 						if let Some(new_mathml) = self.clean_mathml(as_element(children[0])) {
+							if CanonicalizeContext::have_different_args(mathml, new_mathml) {
+								// cleaning the child can lift an 'arg' up from its descendants (issue #1257)
+								mathml.replace_children(vec![new_mathml]);
+								return Some(mathml);
+							}
 							return Some(CanonicalizeContext::lift_single_child(mathml, new_mathml));
 						} else if parent_requires_child {
 							let empty = CanonicalizeContext::make_empty_element(mathml);
@@ -2679,8 +2806,27 @@ impl CanonicalizeContext {
 		/// Note: Nemeth has some rules about roman numerals (capitalization and punctuation after)
 		fn is_roman_numeral_number_context(mathml: Element) -> bool {
 			assert!(name(mathml)=="mtext" || name(mathml)=="mi");
+			// a function name such as Spanish "mcd" (máximo común divisor) is not a number,
+			// nor is a name followed by function application (U+2061),
+			// nor is a lower case name followed by "(" such as Portuguese "mdc(12, 18)"
+			let raw = as_text(mathml);
+			let raw_text = raw.trim();
+			if crate::definitions::is_function_name(raw_text) {
+				return false;
+			}
+			if let Some(next) = mathml.following_siblings().first() &&
+			   let Some(next) = next.element() &&
+			   name(next) == "mo" {
+				let next_text = as_text(next);
+				let next_text = next_text.trim();
+				if next_text == "\u{2061}" ||
+				   (next_text == "(" && !raw_text.bytes().any(|b| b.is_ascii_uppercase())) {
+					return false;
+				}
+			}
 			let mut parent = mathml;
 			loop {
+				let child = parent;
 				parent = get_parent(parent);
 				let current_name = name(parent);
 				if current_name == "math" {
@@ -2688,9 +2834,15 @@ impl CanonicalizeContext {
 				} else if current_name == "msup" || current_name == "mmultiscripts" {
 					// could be a oxidation state in a Chemical formula
 					let children = parent.children();
-					// make sure that there is only one script and that 'mathml' is a superscript
-					if current_name == "mmultiscripts" && (children.len() > 3  || !mathml.following_siblings().is_empty()) {
-						return false;
+					// make sure that 'mathml' is a postscript superscript (mhchem's Fe^{III}_2 has the pairs (none, III) and (2, none))
+					if current_name == "mmultiscripts" {
+						let index = children.iter().position(|c| c.element() == Some(child));
+						let before_prescripts = children.iter()
+							.position(|c| c.element().is_some_and(|e| name(e) == "mprescripts"))
+							.unwrap_or(children.len());
+						if !index.is_some_and(|i| i >= 2 && i.is_multiple_of(2) && i < before_prescripts) {
+							return false;
+						}
 					}
 					let base = as_element(children[0]);
 					if is_chemical_element(base) {
@@ -2713,8 +2865,16 @@ impl CanonicalizeContext {
 				return true;
 			} else {
 				let is_upper_case = text[0].is_ascii_uppercase();	// safe since we know it is a roman numeral
-				let preceding = mathml.preceding_siblings();
-				let following = mathml.following_siblings();
+				let mut preceding = mathml.preceding_siblings();
+				let mut following = mathml.following_siblings();
+				if is_upper_case {
+					// parentheses right next to the numeral ("(I+II)") give no context, so ignore them for the "no context" test
+					while preceding.last().is_some_and(|c| is_paren(*c)) {
+						preceding.pop();
+					}
+					let leading_parens = following.iter().take_while(|c| is_paren(**c)).count();
+					following.drain(..leading_parens);
+				}
 				if preceding.is_empty() && following.is_empty() {
 					return false;		// no context and too short to confirm it is a roman numeral
 				}
@@ -2728,8 +2888,16 @@ impl CanonicalizeContext {
 					   is_roman_numeral_adjacent(following.iter(), is_upper_case);
 			}
 
+			fn is_paren(child: ChildOfElement) -> bool {
+				if let Some(element) = child.element() &&
+				   name(element) == "mo" {
+					return matches!(as_text(element).trim(), "(" | ")");
+				}
+				return false;
+			}
+
 			/// make sure all the non-mo leaf siblings are roman numerals
-			/// 'mo' should only be '+', '-', '=', ',', '.'  -- unlikely someone is doing anything sophisticated
+			/// 'mo' should only be '+', '-', '=', '<', '≤', '>', '≥' (and, for upper case, '(' and ')') -- unlikely someone is doing anything sophisticated
 			fn is_roman_numeral_adjacent<'a, I>(siblings: I, must_be_upper_case: bool) -> bool
 					where I: Iterator<Item = &'a ChildOfElement<'a>> {		
 				let mut found_match = false;				// guard against no siblings
@@ -2740,11 +2908,17 @@ impl CanonicalizeContext {
 					// debug!("maybe_roman_numeral: {}", mml_to_string(maybe_roman_numeral));
 					match as_str!(name(maybe_roman_numeral)) {
 						"mo" => {
+							let text = as_text(maybe_roman_numeral);
+							// Parentheses are transparent: they don't change whether the last thing was a numeral, so
+							//   "(I+II)+V" works and "I(II)" is still rejected (implicit multiplication).
+							// Only upper case: lower case such as "(c+d)" is much more likely to be variables.
+							if must_be_upper_case && matches!(text.trim(), "(" | ")") {
+								continue;
+							}
 							if !last_was_roman_numeral {
 								debug!("maybe_roman_numeral (mo): not last was roman numeral");
 								return false;
 							}
-							let text = as_text(maybe_roman_numeral);
 							// ",", "." omitted — [c,d] triggers this if "," is present
 							if !matches!(as_str!(text), "+" | "-" | "=" | "<" | "≤" | ">" | "≥") {
 								return false;
@@ -2916,7 +3090,12 @@ impl CanonicalizeContext {
 					}
 				}
 				if not_a_number {
-					i = end + 1;
+					// e.g., 1,2,3,4 -- none of the run is a number, so skip all of it, not just up to the second separator
+					//   (otherwise "3,4" would be merged into a number)
+					while end < children.len() && is_number_or_separator(context, as_element(children[end])) {
+						end += 1;
+					}
+					i = end;
 					continue;	// continue looking in the rest of the mrow
 				}
 				if ignore_final_punctuation(context, parent_mrow, &children[i..end]) {
@@ -2933,6 +3112,20 @@ impl CanonicalizeContext {
 				}
 				i += 1;
 			}
+		}
+
+		/// Return true if 'child' is an 'mn' or a block or decimal separator ('mo' or 'mtext')
+		fn is_number_or_separator(context: &CanonicalizeContext, child: Element) -> bool {
+			let child_name = name(child);
+			if child_name == "mn" {
+				return true;
+			}
+			if child_name == "mo" || child_name == "mtext" {
+				let text = as_text(child);
+				return context.patterns.block_separator.is_match(as_str!(text)) ||
+					   context.patterns.decimal_separator.is_match(as_str!(text));
+			}
+			return false;
 		}
 
 		/// Return true if we find a comma that doesn't have an <mn> on both sides
@@ -3192,6 +3385,9 @@ impl CanonicalizeContext {
 			}
 
 			let text = text.trim();	// could be space got merged into an mn (e.g., braille::UEB::iceb::expr_3_1_6)
+			if !text.chars().any(|ch| ch.is_alphanumeric()) {
+				return false;		// e.g., the "." and the space after it in "2.5 sq. inch" -- an abbreviation's period, not a number
+			}
 			// debug!("  text='{}', decimal num={}, 3 digit match={}, 3-5 match={}, 1 digit={}", &text,
 			// 		context.patterns.digit_only_decimal_number.is_match(text),
 			// 		context.patterns.block_3digit_pattern.is_match(text),
@@ -4292,6 +4488,10 @@ impl CanonicalizeContext {
 		
 		let mo_text_ns = as_text(mo);
 		let mut mo_text = as_str!(mo_text_ns);
+		let composed = compose_negations(mo_text);
+		if let Some(composed) = &composed {
+			mo_text = composed.as_str();
+		}
 		let parent = get_parent(mo);
 		let parent_name = name(parent);
 		let is_base = mo.preceding_siblings().is_empty();
@@ -4462,6 +4662,178 @@ impl CanonicalizeContext {
 	}
 	
 	
+	/// Opening and closing brackets that `find_unmatched_bracket` and `is_such_that_slash` keep track of.
+	const OPEN_BRACKETS: [&'static str; 6] = ["(", "[", "{", "⟨", "⌊", "⌈"];
+	const CLOSE_BRACKETS: [&'static str; 6] = [")", "]", "}", "⟩", "⌋", "⌉"];
+
+	/// Looks from `children[from]` (not included) to the left (`look_left`) or right for the unmatched `bracket`
+	/// (an opening bracket on the left, a closing one on the right), skipping over bracketed groups.
+	/// Returns `Some(Some(index))` if found, `Some(None)` if the end of the row is reached, and
+	/// `None` at a different unmatched bracket or at one of `stops` (outside brackets).
+	fn find_unmatched_bracket(children: &[ChildOfElement], from: usize, look_left: bool, bracket: &str, stops: &[&str]) -> Option<Option<usize>> {
+		// looking left, a closing bracket starts a group and an opening bracket ends one; looking right, the other way around
+		let (group_starts, group_ends) = if look_left {
+			(&Self::CLOSE_BRACKETS, &Self::OPEN_BRACKETS)
+		} else {
+			(&Self::OPEN_BRACKETS, &Self::CLOSE_BRACKETS)
+		};
+		let n_to_check = if look_left {from} else {children.len() - from - 1};
+		let mut depth = 0;
+		for k in 0..n_to_check {
+			let i = if look_left {from - 1 - k} else {from + 1 + k};
+			let child = as_element(children[i]);
+			if name(child) != "mo" {
+				continue;
+			}
+			let text = as_str!(as_text(child));
+			if group_starts.contains(&text) {
+				depth += 1;
+			} else if group_ends.contains(&text) {
+				if depth == 0 {
+					return if text == bracket {Some(Some(i))} else {None};
+				}
+				depth -= 1;
+			} else if depth == 0 && stops.contains(&text) {
+				return None;
+			}
+		}
+		return Some(None);
+	}
+
+	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` means "such that":
+	/// it is the first separator at the top level of a set ("{x ∣ x > 0}", "{n ∈ ℕ ∣ 3 ∣ n}").
+	/// It isn't if a ":", "|", or "∣" comes before it at the top level (e.g., "{d ∈ ℕ : d ∣ n}").
+	///
+	/// `children` before `i_bar` have been canonicalized; those after it have not.
+	/// `is_braced` is true if the row is the contents of "{...}" (the "{" is not in `children`).
+	fn is_such_that_mid(children: &[ChildOfElement], i_bar: usize, is_braced: bool) -> bool {
+		let found_open = match Self::find_unmatched_bracket(children, i_bar, true, "{", &[":", "∣"]) {
+			Some(Some(_)) => true,
+			Some(None) if is_braced => false,
+			_ => return false,
+		};
+		// a "|" (other than |x| absolute value bars) before the "∣" is the "such that"
+		let n_bars_before = children[..i_bar].iter()
+			.filter(|&&child| {let child = as_element(child); name(child) == "mo" && as_text(child) == "|"})
+			.count();
+		if n_bars_before % 2 == 1 {
+			return false;
+		}
+		// if the "{" is in this row, the matching "}" must be too
+		return !found_open || matches!(Self::find_unmatched_bracket(children, i_bar, false, "}", &[]), Some(Some(_)));
+	}
+
+	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` is the only top-level bar in "P(...)"
+	/// (conditional probability, "P(A ∣ B)").
+	/// `row` is the mrow being parsed: for "P\left(A ∣ B\right)" the "(" is the row's first child and the "P" comes before the row.
+	/// `children` before `i_bar` have been canonicalized; those after it have not.
+	fn is_given_mid(row: Element, children: &[ChildOfElement], i_bar: usize) -> bool {
+		// the "(" and its ")" must be found with no other "∣" between them ("|" is allowed for absolute values)
+		let Some(Some(i_open)) = Self::find_unmatched_bracket(children, i_bar, true, "(", &["∣"]) else {
+			return false;
+		};
+		if !matches!(Self::find_unmatched_bracket(children, i_bar, false, ")", &["∣"]), Some(Some(_))) {
+			return false;
+		}
+		// what comes before the "(" (skipping an invisible function apply or times) must be "P"
+		let is_invisible_op = |el: Element| name(el) == "mo" && matches!(as_str!(as_text(el)), "\u{2061}" | "\u{2062}");
+		let before = if i_open > 0 {
+			children[..i_open].iter().rev().map(|&child| as_element(child)).find(|&el| !is_invisible_op(el))
+		} else {
+			row.preceding_siblings().into_iter().rev().map(as_element).find(|&el| !is_invisible_op(el))
+		};
+		return before.is_some_and(|el| name(el) == "mi" && as_text(el) == "P");
+	}
+
+	/// Returns true if the "/" at `children[i_slash]` means "such that" (common in Spanish, Portuguese, and French), as in
+	///   {x / x ∈ ℕ, x < 5} or {x ∈ ℝ / x > 0}.
+	/// The imperfect/hack test is:
+	/// 1. between the opening "{" and the "/" is a variable (mi, possibly scripted) or a variable followed by ∈, ∉, ⊂, or ⊆ and an operand
+	/// 2. after the "/" (and before the matching "}") there is a relation (=, <, ≤, ∈, ...)
+	///    and no ":" or "|" separator comes before it (e.g., {x/2 : x ∈ ℤ} is division)
+	///
+	/// `children` before `i_slash` have been canonicalized; those after it have not.
+	/// `is_braced` is true if the row is the contents of "{...}" (the "{" is not in `children`); then the row's start and end act as the braces.
+	/// 
+	/// Fix: this is a lot of code for a small usage, but we need to change the precedence so that it parses with a reasonable structure. 
+	fn is_such_that_slash(&self, children: &[ChildOfElement], i_slash: usize, is_braced: bool) -> bool {
+		if !self.slash_can_be_such_that {
+			return false;
+		}
+
+		// left side: find the "{" and check what is between it and the "/"
+		let i_open = children[..i_slash].iter().rposition(|&child| {
+			let child = as_element(child);
+			return name(child) == "mo" && as_text(child) == "{";
+		});
+		let i_start = match i_open {
+			Some(i) => i + 1,
+			None => if is_braced {0} else {return false},
+		};
+		let between: Vec<Element> = children[i_start..i_slash].iter().map(|&child| as_element(child)).collect();
+		let is_ok_left_side = match between.len() {
+			1 => is_variable(between[0]),
+			3 => is_variable(between[0]) &&
+				 name(between[1]) == "mo" && matches!(as_str!(as_text(between[1])), "∈" | "∉" | "⊂" | "⊆") &&
+				 name(between[2]) != "mo",
+			_ => false,
+		};
+		if !is_ok_left_side {
+			return false;
+		}
+
+		// right side: look for a relation before the matching "}"
+		let mut depth = 0;			// nesting of fences
+		let mut in_abs_value = false;	// inside a "|...|" pair at depth 0
+		let mut previous_is_operator = true;	// the "/" is an operator
+		for &child in &children[i_slash+1..] {
+			let child = as_element(child);
+			if name(child) != "mo" {
+				previous_is_operator = false;
+				continue;
+			}
+			let text = as_str!(as_text(child));
+			if Self::OPEN_BRACKETS.contains(&text) {
+				depth += 1;
+			} else if Self::CLOSE_BRACKETS.contains(&text) {
+				if depth == 0 {
+					return false;		// matching "}" (or something unbalanced) without seeing a relation
+				}
+				depth -= 1;
+			} else if depth == 0 && text == "|" {
+				if in_abs_value {
+					in_abs_value = false;		// closing bar
+				} else if previous_is_operator {
+					in_abs_value = true;		// opening bar (e.g., {x / |x| < 1})
+				} else {
+					return false;		// "|" used as "such that" (e.g., {x/2 | x ∈ ℤ})
+				}
+			} else if depth == 0 && !in_abs_value {
+				if text == ":" {
+					return false;		// ":" used as "such that"
+				}
+				if is_relation(text) {
+					return true;
+				}
+			}
+			previous_is_operator = true;
+		}
+		return false;
+
+		fn is_variable(el: Element) -> bool {
+			let el = if matches!(as_str!(name(el)), "msub" | "msup" | "msubsup") {as_element(el.children()[0])} else {el};
+			return name(el) == "mi";
+		}
+
+		fn is_relation(text: &str) -> bool {
+			// relations have priority 260 (=, <, ≤, ...) and 240 (∈, ⊂, ...)
+			return match OPERATORS.get(text) {
+				None => false,
+				Some(op) => (240..=260).contains(&op.priority),
+			};
+		}
+	}
+
 	fn determine_vertical_bar_op<'a>(&self, original_op: &'static OperatorInfo, mo_node: Element<'a>, 
 				next_child: Option<Element<'a>>,
 				parse_stack: &'a mut Vec<StackInfo>,
@@ -4754,7 +5126,10 @@ impl CanonicalizeContext {
 	// If the name if followed by parens but doesn't fit into the above categories, we return a "maybe"
 	fn is_function_name<'a>(&self, node: Element<'a>, right_siblings: Option<&[ChildOfElement<'a>]>) -> FunctionNameCertainty {
 		let base_of_name = get_possible_embellished_node(node);
-	
+		if has_blank_intent(base_of_name) {
+			return FunctionNameCertainty::False;	// a blank stands for something left out (e.g., an operator)
+		}
+
 		// actually only 'mi' should be legal here, but some systems used 'mtext' for multi-char variables
 		let node_name = name(base_of_name);
 		if node_name != "mi" && node_name != "mtext" {
@@ -5360,9 +5735,16 @@ impl CanonicalizeContext {
 		let mut parse_stack = vec![StackInfo::new(mrow.document())];
 		let mut children = mrow.children();
 		let num_children = children.len();
+		let is_braced = self.next_mrow_is_braced.replace(false);
 	
 		for i_child in 0..num_children {
 			// debug!("\nDealing with child #{}: {}", i_child, mml_to_string(as_element(children[i_child])));
+			if i_child > 0 && name(as_element(children[i_child])) == "mrow" {
+				let previous_child = as_element(children[i_child-1]);
+				if name(previous_child) == "mo" && as_text(previous_child) == "{" {
+					self.next_mrow_is_braced.set(true);		// used for "/" as "such that"
+				}
+			}
 			let mut current_child = self.canonicalize_mrows(as_element(children[i_child]))?;
 			children[i_child] = ChildOfElement::Element( current_child );
 			let base_of_child = get_possible_embellished_node(current_child);
@@ -5401,6 +5783,19 @@ impl CanonicalizeContext {
 						&mut parse_stack,
 						self.n_vertical_bars_on_right(&children[i_child+1..], as_str!(current_op.ch))
 					);
+
+					// "/" can mean "such that" in some languages, and LaTeX writes \mid as "∣" (divides): the first one in a set
+					// ("{n ∈ ℕ ∣ 3 ∣ n}") is "such that", and in "P(A ∣ B)" it is "given". They then have the low priority of "|"
+					// (so "P(|X| > 1 ∣ Y)" parses).
+					let is_slash = as_str!(current_op.ch) == "/";
+					let is_mid = as_str!(current_op.ch) == "∣";
+					if (is_slash && self.is_such_that_slash(&children, i_child, is_braced)) ||
+					   (is_mid && Self::is_such_that_mid(&children, i_child, is_braced)) {
+						current_op.op = *SUCH_THAT_SLASH;
+						base_of_child.set_attribute_value(SUCH_THAT_ATTR, "true");
+					} else if is_mid && Self::is_given_mid(mrow, &children, i_child) {
+						current_op.op = *SUCH_THAT_SLASH;
+					}
 				}
 			} else {
 				let previous_child = top(&parse_stack).last_child_in_mrow();
@@ -6772,7 +7167,7 @@ fn show_invisible_op_char(ch: &str) -> &str {
 #[cfg(test)]
 mod canonicalize_tests {
 	use crate::errors::Result;
-	use crate::{are_strs_canonically_equal_result, are_strs_canonically_equal_with_locale};
+	use crate::{are_strs_canonically_equal_result, are_strs_canonically_equal_with_locale, are_strs_canonically_equal_in_language};
 
 #[allow(unused_imports)]
 	use super::super::init_logger;
@@ -8486,6 +8881,337 @@ mod canonicalize_tests {
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 
+	#[test]
+    fn mid_set_builder() -> Result<()> {
+        // LaTeX's \mid ("∣") in a set builder is "such that": it gets the priority of "|" and is marked data-such-that
+        // (the character isn't changed, so braille and LaTeX output keep "∣"); a second "∣" is still "divides"
+        let test_str = "<math><mo>{</mo><mi>n</mi><mo>∈</mo><mi>ℕ</mi><mo>∣</mo><mn>3</mn><mo>∣</mo><mi>n</mi><mo>}</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mo>{</mo>
+			  <mrow data-changed='added'>
+				<mrow data-changed='added'><mi>n</mi><mo>∈</mo><mi>ℕ</mi></mrow>
+				<mo data-such-that='true'>∣</mo>
+				<mrow data-changed='added'><mn>3</mn><mo>∣</mo><mi>n</mi></mrow>
+			  </mrow>
+			  <mo>}</mo>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_conditional_probability() -> Result<()> {
+        // "∣" in P(A ∣ B) is not changed: the speech rules for "∣" say "given" there (as for "|")
+        let test_str = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>∣</mo><mi>B</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>P</mi>
+			  <mo data-changed='added' data-function-guess='true'>&#x2062;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'><mi>A</mi><mo>∣</mo><mi>B</mi></mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_conditional_probability_abs() -> Result<()> {
+        // in P(...), "∣" gets the low priority of "|" ("given"), so "|X| > 1" is grouped before it
+        let test_str = "<math><mi>P</mi><mo>(</mo><mo>|</mo><mi>X</mi><mo>|</mo><mo>&gt;</mo><mn>1</mn><mo>∣</mo><mi>Y</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>P</mi>
+			  <mo data-changed='added' data-function-guess='true'>&#x2062;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'>
+				  <mrow data-changed='added'>
+					<mrow data-changed='added'><mo>|</mo><mi>X</mi><mo>|</mo></mrow>
+					<mo>&gt;</mo>
+					<mn>1</mn>
+				  </mrow>
+				  <mo>∣</mo>
+				  <mi>Y</mi>
+				</mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_divides_kept() -> Result<()> {
+        // not in braces: "∣" is unchanged and not marked as "such that"
+        let test_str = "<math><mi>f</mi><mo>(</mo><mi>a</mi><mo>∣</mo><mi>b</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mi>f</mi>
+			  <mo data-changed='added'>&#x2061;</mo>
+			  <mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'><mi>a</mi><mo>∣</mo><mi>b</mi></mrow>
+				<mo>)</mo>
+			  </mrow>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    	#[test]
+    fn mid_set_builder_nested_mrow() -> Result<()> {
+        // the contents of the braces are already in an mrow (e.g., from an editor): still "such that"
+        let test_str = "<math><mrow><mo>{</mo><mrow><mi>n</mi><mo>∈</mo><mi>ℕ</mi><mo>∣</mo><mi>n</mi><mo>&lt;</mo><mn>5</mn></mrow><mo>}</mo></mrow></math>";
+        let target_str = "<math>
+			<mrow>
+			  <mo>{</mo>
+			  <mrow>
+				<mrow data-changed='added'><mi>n</mi><mo>∈</mo><mi>ℕ</mi></mrow>
+				<mo data-such-that='true'>∣</mo>
+				<mrow data-changed='added'><mi>n</mi><mo>&lt;</mo><mn>5</mn></mrow>
+			  </mrow>
+			  <mo>}</mo>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn mid_set_builder_after_colon() -> Result<()> {
+        // ":" is the "such that", so the "∣" is "divides"
+        let test_str = "<math><mo>{</mo><mi>d</mi><mo>∈</mo><mi>ℕ</mi><mo>:</mo><mi>d</mi><mo>∣</mo><mi>n</mi><mo>}</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+			  <mo>{</mo>
+			  <mrow data-changed='added'>
+				<mrow data-changed='added'><mi>d</mi><mo>∈</mo><mi>ℕ</mi></mrow>
+				<mo>:</mo>
+				<mrow data-changed='added'><mi>d</mi><mo>∣</mo><mi>n</mi></mrow>
+			  </mrow>
+			  <mo>}</mo>
+			</mrow>
+		  </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    #[test]
+    fn division_slash_is_slash() -> Result<()> {
+        // The division slash (∕, U+2215) is canonicalized to "/"
+        let test_str = "<math><mi>a</mi><mo>&#x2215;</mo><mi>b</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>a</mi><mo>/</mo><mi>b</mi></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    #[test]
+    fn slash_such_that_spanish() -> Result<()> {
+        // In Spanish, "/" after the variable at the start of a set means "such that":
+        //   it gets the priority of "|" (so "x ∈ ℕ" is its right operand) and is marked with data-such-that
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mi>x</mi>
+			<mo data-such-that='true'>/</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℕ</mi>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_such_that_with_domain_french() -> Result<()> {
+        // In French, "/" after "x ∈ ℝ" at the start of a set also means "such that"
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x211D;</mi><mo>/</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℝ</mi>
+			</mrow>
+			<mo data-such-that='true'>/</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>&gt;</mo>
+			  <mn>0</mn>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "fr");
+    }
+
+    #[test]
+    fn slash_such_that_language_auto() {
+        // With "Language: Auto", the language that decides whether "/" can mean "such that" is "LanguageAuto"
+        fn has_such_that(language_auto: &str) -> bool {
+            use crate::interface::{set_preference, get_element, trim_element};
+            crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
+            set_preference("Language", "en").unwrap();
+            set_preference("Language", "Auto").unwrap();
+            set_preference("LanguageAuto", language_auto).unwrap();
+            crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+            let package = parser::parse("<math><mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi><mo>}</mo></math>").unwrap();
+            let mathml = get_element(&package);
+            trim_element(mathml, false);
+            let mathml = canonicalize(mathml).unwrap();
+            return crate::pretty_print::mml_to_string(mathml).contains("data-such-that");
+        }
+        assert!(has_such_that("es"));
+        assert!(has_such_that("fr"));
+        assert!(!has_such_that("en"));
+    }
+
+    #[test]
+    fn slash_such_that_not_in_english() -> Result<()> {
+        // In English, "/" is always division, even in a set
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>/</mo>
+			  <mi>x</mi>
+			</mrow>
+			<mo>∈</mo>
+			<mi>ℕ</mi>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "en");
+    }
+
+    #[test]
+    fn slash_division_in_set_spanish() -> Result<()> {
+        // In Spanish, "/" in {a/b, c} is division: there is no relation after it
+        let test_str = "<math>
+				<mo>{</mo><mi>a</mi><mo>/</mo><mi>b</mi><mo>,</mo><mi>c</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>a</mi>
+			  <mo>/</mo>
+			  <mi>b</mi>
+			</mrow>
+			<mo>,</mo>
+			<mi>c</mi>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_division_before_colon_spanish() -> Result<()> {
+        // In Spanish, "/" in {x/2 : x ∈ ℤ} is division: ":" is the "such that", and it comes before the relation
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mn>2</mn><mo>:</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2124;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>/</mo>
+			  <mn>2</mn>
+			</mrow>
+			<mo>:</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℤ</mi>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_division_before_vertical_bar_spanish() -> Result<()> {
+        // In Spanish, "/" in {x/2 | x ∈ ℤ} is division: "|" is the "such that", and it comes before the relation
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mn>2</mn><mo>|</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2124;</mi><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>/</mo>
+			  <mn>2</mn>
+			</mrow>
+			<mo>|</mo>
+			<mrow data-changed='added'>
+			  <mi>x</mi>
+			  <mo>∈</mo>
+			  <mi>ℤ</mi>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
+    #[test]
+    fn slash_such_that_with_absolute_value_spanish() -> Result<()> {
+        // In Spanish, "|x|" after the "/" is an absolute value, not a "such that" bar, so the "/" is still "such that"
+        let test_str = "<math>
+				<mo>{</mo><mi>x</mi><mo>/</mo><mo>|</mo><mi>x</mi><mo>|</mo><mo>&lt;</mo><mn>1</mn><mo>}</mo>
+            </math>";
+        let target_str = "<math>
+		<mrow data-changed='added'>
+		  <mo>{</mo>
+		  <mrow data-changed='added'>
+			<mi>x</mi>
+			<mo data-such-that='true'>/</mo>
+			<mrow data-changed='added'>
+			  <mrow data-changed='added'>
+				<mo>|</mo>
+				<mi>x</mi>
+				<mo>|</mo>
+			  </mrow>
+			  <mo>&lt;</mo>
+			  <mn>1</mn>
+			</mrow>
+		  </mrow>
+		  <mo>}</mo>
+		</mrow>
+	   </math>";
+        return are_strs_canonically_equal_in_language(test_str, target_str, &[], "es");
+    }
+
     #[test]
 	#[ignore]  // need to figure out a test for this ("|" should have a precedence around ":" since that is an alternative notation for "such that", but "∣" is higher precedence)
     fn vertical_bar_divides() -> Result<()> {
@@ -9340,6 +10066,153 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+    fn roman_like_function_name_is_not_number() -> Result<()> {
+        // "mdc(12, 18)" (Portuguese gcd) is a function call, not 1600 times (12, 18)
+        let test_str = "<math><mi>mdc</mi><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>mdc</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>18</mn></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_function_name_with_function_apply_is_not_number() -> Result<()> {
+        // "mdc" (Portuguese gcd) is not in FunctionNames, but the explicit function application (U+2061)
+        // after it shows that it is a function, not the roman numeral MDC (1600)
+        let test_str = "<math><mi>mdc</mi><mo>&#x2061;</mo><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>mdc</mi>
+				<mo>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>18</mn></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_like_known_function_name_is_not_number() -> Result<()> {
+        // "div" is in FunctionNames and is also syntactically a roman numeral (D + IV);
+        // it is a function even though there is no U+2061 after it
+        let test_str = "<math><mi>div</mi><mo>(</mo><mi>F</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>div</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mi>F</mi>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_upper_case_before_paren_is_number() -> Result<()> {
+        // an upper case name before "(" is still a roman numeral (e.g., "XIV(2)"), unlike lower case "mdc(12, 18)"
+        let test_str = "<math><mi>XIV</mi><mo>(</mo><mn>2</mn><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn data-roman-numeral='true' data-number='14'>XIV</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mn>2</mn>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_upper_case_sum_in_parens_is_number() -> Result<()> {
+        // upper case numerals separated by operators are still numerals when some are inside parentheses
+        let test_str = "<math><mo>(</mo><mi>I</mi><mo>+</mo><mi>II</mi><mo>)</mo><mo>+</mo><mi>V</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'>
+						<mn data-roman-numeral='true' data-number='1'>I</mn>
+						<mo>+</mo>
+						<mn data-roman-numeral='true' data-number='2'>II</mn>
+					</mrow>
+					<mo>)</mo>
+				</mrow>
+				<mo>+</mo>
+				<mn data-roman-numeral='true' data-number='5'>V</mn>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_upper_case_followed_by_paren_numeral_is_not_number() -> Result<()> {
+        // parentheses don't allow implicit multiplication between numerals: "I(II)" is not two roman numerals
+        // (it is treated as a function application of "I" instead)
+        let test_str = "<math><mi>I</mi><mo>(</mo><mi>II</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>I</mi>
+				<mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mi>II</mi>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_lower_case_sum_in_parens_is_not_number() -> Result<()> {
+        // lower case letters in parentheses such as "(c+d)" are much more likely to be variables
+        let test_str = "<math><mo>(</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>)</mo></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mo>(</mo>
+				<mrow data-changed='added'>
+					<mi>c</mi>
+					<mo>+</mo>
+					<mi>d</mi>
+				</mrow>
+				<mo>)</mo>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn roman_numeral_lower_case_sum_is_number() -> Result<()> {
+        // lower case numerals with no "(" or U+2061 after them are still roman numerals
+        let test_str = "<math><mi>xiv</mi><mo>+</mo><mi>vi</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn data-roman-numeral='true' data-number='14'>xiv</mn>
+				<mo>+</mo>
+				<mn data-roman-numeral='true' data-number='6'>vi</mn>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
     fn roman_like_single_letter_mi_is_not_number() -> Result<()> {
         // Regression test for https://github.com/daisy/MathCAT/issues/528
         let test_str = "<math>
@@ -9695,6 +10568,17 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+    fn negated_sign_is_composed() -> Result<()> {
+        // A sign followed by U+0338 becomes the negated character when Unicode has one ("=" -> "≠", "→" -> "↛").
+        let test_str = "<math><mi>x</mi><mo>=&#x338;</mo><mi>y</mi><mo>→&#x338;</mo><mi>z</mi></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mi>x</mi><mo>≠</mo>
+			<mrow data-changed='added'><mi>y</mi><mo>↛</mo><mi>z</mi></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
     fn ellipsis() -> Result<()> {
         let test_str = "<math><mn>5</mn><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><mn>8</mn><mo>,</mo>
 				<mn>9</mn><mo>,</mo><mo>.</mo><mo>.</mo><mo>.</mo><mo>,</mo><mn>11</mn><mo>,</mo>
@@ -9775,6 +10659,17 @@ mod canonicalize_tests {
 			<mn>0</mn>
 			</mrow></math>";
     	are_strs_canonically_equal_with_locale(test_str, target_str, &[], " .", ",")
+	}
+
+	#[test]
+	fn comma_list_of_four_numbers_with_decimal_comma() -> Result<()> {
+		// With "," as the decimal separator, 1,2,3,4 has too many commas to be a number, so it is a list.
+		// None of it should become a number -- before, "3,4" (after the second comma) was merged into one.
+		let test_str = "<math><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn></math>";
+		let target_str = "<math><mrow data-changed='added'>
+			<mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn>
+			</mrow></math>";
+		are_strs_canonically_equal_with_locale(test_str, target_str, &[], " .", ",")
 	}
 
 	#[test]

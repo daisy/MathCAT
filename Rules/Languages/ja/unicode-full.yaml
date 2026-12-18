@@ -421,7 +421,7 @@
     - T: "黒板太字"
     - SPELL: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "プランク定数"]                     # 0x210e
+ - "ℎ": [SPELL: "'h'"]                     # 0x210e
  - "ℏ": [T: "エイチバー"]                               # 0x210f
 
  - "ℐℒ℘ℬℰℱℳ":                          # 0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133
@@ -652,18 +652,6 @@
  - "−": [T: "マイナス"]                               # 0x2212
  - "∓": [T: "マイナスプラス"]                      # 0x2213
  - "∔": [T: "ドットプラス"]                            # 0x2214
- - "∕":                                           # 0x2215
-    - test:
-        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
-          then: [T: "スラッシュ"]
-        # same as "/" in unicode.yaml: 毎時 and 毎分 before an hour or minute unit, 毎 next to a unit
-        - else_if: "following-sibling::*[1][(self::m:unit or contains(@data-intent-property, ':unit:')) and (.='h' or .='hr' or .='Hr')]"
-          then: [T: "毎時"]
-        - else_if: "following-sibling::*[1][(self::m:unit or contains(@data-intent-property, ':unit:')) and .='min']"
-          then: [T: "毎分"]
-        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
-          then: [T: "毎"]
-          else: [T: "わる"]
  - "∖": [T: "差集合"]                               # 0x2216
  - "∗": [T: "掛ける"]                               # 0x2217
  - "∘": [T: "合成"]                           # 0x2218
@@ -691,7 +679,12 @@
  - "∠": [T: "かく"]                                  # 0x2220
  - "∡": [T: "測定角"]                       # 0x2221
  - "∢": [T: "球面角"]                       # 0x2222
- - "∣": [T: "割り切る"]                              # 0x2223
+ - "∣":                                          # 0x2223
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "条件は"]
+        else: [T: "割り切る"]
  - "∤": [T: "割り切らない"]                     # 0x2224
  - "∧": [T: "アンド"]                                 # 0x2227
  - "∨": [T: "オア"]                                   # 0x2228
@@ -1306,7 +1299,7 @@
     - SPELL: "translate('.', 'ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "🅐-🅩":                                         # 0x1f150 - 0x1f169
-    - t: "黒丸"
+    - T: "黒丸"
     - SPELL: "translate('.', '🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "ⓐ-ⓩ":                                         # 0x24d0 - 0x24e9
@@ -2636,7 +2629,7 @@
  - "㍷": [T: "デシメートル"]                          # 0x3377
  - "㍸": [T: "平方デシメートル"]                     # 0x3378
  - "㍹": [T: "立方デシメートル"]                      # 0x3379
- - "㍺": [t: "アイ ユー"]                   # 0x337a
+ - "㍺": [T: "国際単位"]                   # 0x337a
  - "㍻": [T: "平成"]                            # 0x337b
  - "㍼": [T: "昭和"]                            # 0x337c
  - "㍽": [T: "大正"]                            # 0x337d
@@ -2719,7 +2712,7 @@
  - "㏊": [T: "ヘクタール"]                            # 0x33ca
  - "㏋": [T: "馬力"]                           # 0x33cb
  - "㏌": [T: "インチ"]                              # 0x33cc
- - "㏍": [t: "キロケルビン"]                        # 0x33cd
+ - "㏍": [T: "ケーケー"]                        # 0x33cd
  - "㏎": [T: "キロメートル"]                      # 0x33ce
  - "㏏": [T: "ノット"]                               # 0x33cf
  - "㏐": [T: "ルーメン"]                              # 0x33d0
@@ -3935,15 +3928,3 @@
  - "\uE411": [T: "二重部分結合"]                           # 0xe411 
  - "\uE412": [T: "3重部分結合"]                            # 0xe412 
 
-# MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
-# Hopefully these will be exported properly in future versions of MathJax
- - "\uE428": [SPELL: "'⟵'"]                      # 0xe428  defer to def of arrow
- - "\uE429": [SPELL: "'⟶'"]                      # 0xe429  defer to def of arrow 
- - "\uE42A": [SPELL: "'⟷'"]                      # 0xe42a  defer to def of arrow 
- - "\uE408": [SPELL: "'🣑'"]                       # 0xe408  defer to def of arrow 
- - "\uE409": [SPELL: "'🣒'"]                       # 0xe409  defer to def of arrow 
- - "\uE40A": [SPELL: "'🣓'"]                       # 0xe40a  defer to def of arrow 
- - "\uE42B": [SPELL: "'⇄'"]                       # 0xe42b  defer to def of arrow 
- - "\uE42C": [SPELL: "'←'"]                       # 0xe42c  defer to def of arrow 
- - "\uE42D": [SPELL: "'→'"]                       # 0xe42d  defer to def of arrow 
- - "\uE42E": [SPELL: "'⇄'"]                       # 0xe42e  defer to def of arrow 

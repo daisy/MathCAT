@@ -335,7 +335,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-test("zh-tw", "SimpleSpeak", expr, "大寫 p, 左小括, 大寫 a 整除 大寫 b, 右小括; 等於; 分數 大寫 p 大寫 b, 分之, 大寫 p, 左小括, 大寫 a 交集 大寫 b, 右小括 結束分數; 點")?;
+test("zh-tw", "SimpleSpeak", expr, "大寫 p, 左小括, 大寫 a 給定 大寫 b, 右小括; 等於; 分數 大寫 p 大寫 b, 分之, 大寫 p, 左小括, 大寫 a 交集 大寫 b, 右小括 結束分數")?;
 return Ok(());
 
 }
@@ -558,4 +558,17 @@ fn literal_intent_property_with_name() -> Result<()> {
   test("zh-tw", "SimpleSpeak", expr, "forced f, 左小括 x 階乘 右小括")?;
   return Ok(());
 
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("zh-tw", "SimpleSpeak", expr, "5 x 加 1, 同餘 13, 模 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("zh-tw", "SimpleSpeak", not_congruent, "q 不同餘 1, 模 p")?;
+  return Ok(());
 }

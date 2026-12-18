@@ -346,7 +346,7 @@
  - "ℋℛℓ":                                       	#  0x210b
     - t: "καλλιγραφικό"                   	# 	(en: 'script', google: 'γραφή')
     - spell: "translate('.', 'ℋℛℓ', 'HRl')"
- - "ℎ": [t: "σταθερά του Πλάνκ"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
+ - "ℎ": [spell: "'h'"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
  - "ℜ":                                         	#  0x211c
     - t: "φράκτουρ"                  	# 	(en: 'fraktur', google: 'fraktur')
     - spell: "'R'"
@@ -499,7 +499,12 @@
  - "∟": [t: "ορθή γωνία"]                     	#  0x221f	(en: 'right angle', google: 'ορθή γωνία')
  - "∠": [t: "γωνία"]                            	#  0x2220	(en: 'angle')
  - "∡": [t: "γωνία με τόξο εντός της"]                      	#  0x2221	(en: 'measured angle', google: 'μετρούμενη γωνία')
- - "∣": [t: "διαιρεί"]                          	#  0x2223	(en: 'divides', google: 'χωρίζει')
+ - "∣":                                          #  0x2223	(en: 'divides', google: 'χωρίζει')
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [t: "δεδομένου"]
+        else: [t: "διαιρεί"]
  - "∤": [t: "δεν διαιρεί"]                      	#  0x2224	(en: 'does not divide', google: 'δεν χωρίζει')
  - "∥":                                           # 0x2225
      - test:
@@ -548,7 +553,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [t: "είναι"]                     	# 	(en: 'is', google translation)
-     - t: "ταυτόσημο με"                        	# 	(en: 'identical to', google: 'ολόιδιος με')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "ισότιμο με"]                   # (en: 'congruent to')
+         else: [t: "ταυτόσημο με"]                 # 	(en: 'identical to', google: 'ολόιδιος με')
  - "≤":                                         	#  0x2264
      - test: 
          if: "$Verbosity!='Terse'"

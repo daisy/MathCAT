@@ -96,7 +96,7 @@ fn find_baseline_indicator_bug_364() -> Result<()> {
 #[test]
 fn no_omission_for_spaces_at_start_or_end_single() -> Result<()> {
     // http://github.com/TalkingCatSW/MathCAT/issues/468
-    let expr = r#" <math><mtext> </mtext><mtext> </mtext><mi>x</mi><mtext> </mtext><mtext> </mtext></math>"#;
+    let expr = r#" <math><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mi>x</mi><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext></math>"#;
     test_braille("Nemeth", expr, "⠰⠭")?;
     return Ok(());
 
@@ -105,7 +105,7 @@ fn no_omission_for_spaces_at_start_or_end_single() -> Result<()> {
 #[test]
 fn no_omission_for_spaces_at_start() -> Result<()> {
     // http://github.com/TalkingCatSW/MathCAT/issues/468
-    let expr = r#"<math><mtext> </mtext><mtext> </mtext><mn>2</mn><mo>+</mo><mi>x</mi></math>"#;
+    let expr = r#"<math><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mn>2</mn><mo>+</mo><mi>x</mi></math>"#;
     test_braille("Nemeth", expr, "⠼⠆⠬⠭")?;
     return Ok(());
 
@@ -115,7 +115,7 @@ fn no_omission_for_spaces_at_start() -> Result<()> {
 fn no_omission_for_spaces_at_end() -> Result<()> {
     // http://github.com/TalkingCatSW/MathCAT/issues/468
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>9</mn>
-                        <mtext> </mtext><mtext> </mtext><mtext> </mtext><mtext> </mtext><mtext> </mtext></math>"#;
+                        <mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext></math>"#;
     test_braille("Nemeth", expr, "⠭⠘⠆⠐⠬⠔")?;
     return Ok(());
 
@@ -281,5 +281,93 @@ fn single_letters_get_english_letter_indicator() -> Result<()> {
     test_braille("Nemeth", "<math><mi>𝚤</mi></math>", "⠰⠊")?;
     test_braille("Nemeth", "<math><mi>ⅆ</mi></math>", "⠰⠙")?;
     test_braille("Nemeth", "<math><mrow><mi>ⅆ</mi><mi>x</mi></mrow></math>", "⠙⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_plus() -> Result<()> {
+    // Nemeth 20-2: boldface plus.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠸⠬⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_minus() -> Result<()> {
+    // Nemeth 20-1: boldface minus.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>-</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠸⠤⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_minus_before_number() -> Result<()> {
+    // The numeric indicator follows a minus that is first, also when it is boldface.
+    let expr = "<math><mo mathvariant='bold'>-</mo><mn>2</mn></math>";
+    test_braille("Nemeth", expr, "⠸⠤⠼⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_plus_then_bold_minus() -> Result<()> {
+    // Nemeth 20-2: boldface plus followed by boldface minus. The multipurpose indicator is before dots 456.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mrow><mo mathvariant='bold'>-</mo><mi>b</mi></mrow></math>";
+    test_braille("Nemeth", expr, "⠁⠸⠬⠐⠸⠤⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_brackets_19_21() -> Result<()> {
+    // Nemeth Example 19-21: boldface brackets.
+    let expr = "<math><mo mathvariant='bold'>[</mo><mi>x</mi><mo mathvariant='bold'>]</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠈⠷⠭⠸⠈⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_bars() -> Result<()> {
+    // Nemeth 19-1: boldface single vertical bars.
+    let expr = "<math><mo mathvariant='bold'>|</mo><mi>x</mi><mo mathvariant='bold'>|</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠳⠭⠸⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_double_bars_19_25() -> Result<()> {
+    // Nemeth Example 19-25: boldface double vertical bars. Each bar has dots 456.
+    let expr = "<math><mo mathvariant='bold'>‖</mo><mi>f</mi><mo mathvariant='bold'>‖</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠳⠸⠳⠋⠸⠳⠸⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_right_arrow() -> Result<()> {
+    // Nemeth 22.1 and 22.3: a boldface right arrow has dots 456 before the shaft, and is not contracted.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>→</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠸⠒⠒⠕⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_vertical_arrow_22_1() -> Result<()> {
+    // Nemeth Example 22-1: the direction comes before the arrow type. It is spaced as a comparison sign.
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>↕</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠣⠸⠪⠒⠒⠕⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn undefined_bmp_char_is_four_hex_digits() -> Result<()> {
+    // ≒ (U+2252) has no Nemeth braille. MathCAT spells it as \x2252: digits are lower cells after ⠐, with no numeric indicator.
+    let expr = "<math><mi>x</mi><mo>≒</mo><mi>y</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠀⠸⠡⠭⠐⠆⠆⠢⠆⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn undefined_astral_char_is_six_hex_digits() -> Result<()> {
+    // 😀 (U+1F600) is above U+FFFF, so it is \y01f600: six hex digits. The letter f comes between two runs of digits.
+    let expr = "<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠸⠡⠽⠐⠴⠂⠋⠐⠖⠴⠴⠽")?;
     return Ok(());
 }

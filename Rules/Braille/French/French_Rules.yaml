@@ -337,9 +337,9 @@
       if: "*[1][self::m:mrow]"
       then_test:
           if: "*[2][self::m:mrow]"
-          then: [x: "'🣑'"]    # 0x1f8d1 -- this is currently unassigned and may get used by UTC at some point (<=>)
-          else: [x: "'🣓'"]    # 0x1f8d3 -- this is currently unassigned and may get used by UTC at some point (<<=>)
-      else: [x: "'🣒'"]        # 0x1f8d2 -- this is currently unassigned and may get used by UTC at some point (<=>>)
+          then: [x: "'🣑'"]    # U+1F8D1 (<=>), new in Unicode 17.0
+          else: [x: "'🣓'"]    # U+1F8D3 (<<=>), new in Unicode 17.0
+      else: [x: "'🣒'"]        # U+1F8D2 (<=>>), new in Unicode 17.0
   - t: "W"
 
 -

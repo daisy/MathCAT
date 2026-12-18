@@ -840,6 +840,7 @@
     # length
     "in": "inch",
     "ft": "foot",
+    "yd": "yard",
     "mi": "mile",
     "rd": "rod",
     "li": "link",

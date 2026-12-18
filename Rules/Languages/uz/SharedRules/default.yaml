@@ -1,0 +1,205 @@
+---
+- name: default
+  tag: math
+  match: "."
+  replace:
+  - rate:
+      value: "$MathRate"
+      replace: [x: "*"]
+
+- name: silent-token
+  tag: [mi, mn, mo, mtext]
+  match: "contains(@data-intent-property, ':silent:')"
+  replace: []
+
+# ToCardinal handles groups up to 999. Split the integer as text so XPath
+# never rounds a long input, and spell the decimal digits to keep leading zeros.
+- name: number
+  tag: mn
+  match: "not(@data-roman-numeral) and $Width + $Places > 0 and
+          translate(concat($Integer, $Fraction), '0123456789', '')='' and
+          (not(contains($Unsigned, $DecimalSeparators)) or $Places>0) and
+          ($Groups='' or
+            (not(starts-with($Integer, '0')) and $FirstGroupSize>=1 and $FirstGroupSize<=3 and
+             $Width=$FirstGroupSize + 3 * string-length($Groups) and
+             translate($Groups, substring($Groups, 1, 1), '')='' and
+             substring($IntegerPart, string-length($IntegerPart) - 3)=concat(substring($Groups, 1, 1), substring($Integer, $Width - 2))))"
+  variables:
+  - Digits: "translate(., '𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿', '01234567890123456789012345678901234567890123456789')"
+  - Last: "substring($Digits, string-length($Digits))"
+  - Whole: "substring($Digits, 1, string-length($Digits) - 1)"
+  - WholeDigits: "substring($Whole, IfThenElse(contains('+-−', substring($Whole, 1, 1)), 2, 1))"
+  - Mixed: "$WholeDigits!='' and contains('¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞↉', $Last) and translate($WholeDigits, '0123456789   ', '')=''"
+  - Input: "IfThenElse($Mixed, $Whole, $Digits)"
+  # Use MathCAT's resolved separators, including in Auto mode. Keep the sign
+  # and fractional part as text so neither grouping nor trailing zeros are lost.
+  - Unsigned: "substring($Input, IfThenElse(contains('+-−', substring($Input, 1, 1)), 2, 1))"
+  - IntegerPart: "substring-before(concat($Unsigned, $DecimalSeparators), $DecimalSeparators)"
+  - Groups: "translate($IntegerPart, '0123456789', '')"
+  - FirstGroupSize: "string-length(substring-before($IntegerPart, substring($Groups, 1, 1)))"
+  - Integer: "translate($IntegerPart, $BlockSeparators, '')"
+  - Width: "string-length($Integer)"
+  - Fraction: "substring-after($Unsigned, $DecimalSeparators)"
+  - Places: "string-length($Fraction)"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "starts-with($Input, '-') or starts-with($Input, '−')"
+      then: [t: "minus"]
+    - else_if: "starts-with($Input, '+')"
+      then: [t: "plus"]
+  - test:
+      if: "$Width>15"
+      then: [t: "raqamlar", spell: "$Integer"]
+      else:
+      - test:
+          if: "$Width>12 and number(substring($Integer, 1, $Width - 12))>0"
+          then: [x: "ToCardinal(number(substring($Integer, 1, $Width - 12)))", t: "trillion"]
+      - test:
+          if: "$Width>9 and number(substring($Integer, $Width - 11, 3))>0"
+          then: [x: "ToCardinal(number(substring($Integer, $Width - 11, 3)))", t: "milliard"]
+      - test:
+          if: "$Width>6 and number(substring($Integer, $Width - 8, 3))>0"
+          then: [x: "ToCardinal(number(substring($Integer, $Width - 8, 3)))", t: "million"]
+      - test:
+          if: "$Width>3 and number(substring($Integer, $Width - 5, 3))>0"
+          then: [x: "ToCardinal(number(substring($Integer, $Width - 5, 3)))", t: "ming"]
+      - test:
+        - if: "number(substring($Integer, $Width - 2))>0"
+          then: [x: "ToCardinal(number(substring($Integer, $Width - 2)))"]
+        - else_if: "$Width=0 or translate($Integer, '0', '')=''"
+          then: [t: "nol"]
+  - test:
+      if: "contains($Unsigned, $DecimalSeparators)"
+      then:
+      - test:
+          if: "$Places>=1 and $Places<=3 and not(substring($Fraction, $Places)='0') and $Verbosity!='Verbose'"
+          then:
+          - t: "butun"
+          - test:
+            - if: "$Places=1"
+              then: [t: "oʻndan"]
+            - else_if: "$Places=2"
+              then: [t: "yuzdan"]
+            - else: [t: "mingdan"]
+          - x: "ToCardinal(number($Fraction))"
+          else: [t: "vergul", spell: "$Fraction"]
+  - test:
+      if: "$Mixed"
+      then: [t: "butun", spell: "$Last"]
+
+# Malformed numeric punctuation is spoken in source order.
+- name: written-number
+  tag: mn
+  match: "not(@data-roman-numeral) and (contains(., '.') or contains(., ','))"
+  replace:
+  - bookmark: "@id"
+  - spell: "text()"
+
+- name: roman-number
+  tag: mn
+  match: "@data-roman-numeral"
+  replace:
+  - bookmark: "@id"
+  - spell: "text()"
+
+# Whole-expression speech can explain juxtaposition without creating a stop
+# at a character that does not appear in the original expression.
+- name: skip-implicit-product-in-navigation
+  tag: mo
+  match: ".='⁢' and string(@id)=$NavNodeId and $NavMode!='Character'"
+  replace: []
+
+- name: implicit-coefficient
+  tag: mo
+  match: ".='⁢' and preceding-sibling::*[1][self::m:mn] and
+          following-sibling::*[1][(self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '')='') or
+             (self::m:power and *[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '')=''] and *[2][self::m:mn and (.='2' or .='3')])] and
+          not(string(@id)=$NavNodeId and $NavMode='Character') and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace: []
+
+- name: empty-cell
+  tag: [mtext, mtd]
+  match: "@data-empty-in-2D='true' or self::m:mtd[not(*)]"
+  replace: [t: "boʻsh katak"]
+
+- name: quoted-string
+  tag: ms
+  match: "."
+  replace: [bookmark: "@id", t: "matn", x: "text()", t: "matn oxiri"]
+
+- name: token
+  tag: [mi, mo, mtext]
+  match: "."
+  replace:
+  - bookmark: "@id"
+  - x: "text()"
+
+- name: layout
+  tag: [mrow, mstyle, mtd, mpadded, merror, intent-wrapper]
+  match: "."
+  replace: [x: "*"]
+
+- name: semantics
+  tag: semantics
+  match: "."
+  replace: [x: "*[1]"]
+
+- name: phantom
+  tag: [mphantom, mspace]
+  match: "."
+  replace: []
+
+- name: silent
+  tag: "*"
+  match: "count(*)>0 and contains(@data-intent-property, ':silent:')"
+  replace: [x: "*"]
+
+- name: nofix
+  tag: "*"
+  match: "contains(@data-intent-property, ':nofix:')"
+  replace: [x: "SpeakIntentName(name(.), $Verbosity, 'nofix')"]
+
+- name: infix
+  tag: "*"
+  match: "count(*)>0 and contains(@data-intent-property, ':infix:')"
+  replace:
+  - insert:
+      nodes: "*"
+      replace: [x: "SpeakIntentName(name(.), $Verbosity, 'infix')"]
+
+- name: prefix
+  tag: "*"
+  match: "count(*)>0 and contains(@data-intent-property, ':prefix:')"
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'prefix')"
+  - x: "*"
+
+- name: postfix
+  tag: "*"
+  match: "count(*)>0 and contains(@data-intent-property, ':postfix:')"
+  replace:
+  - x: "*"
+  - x: "SpeakIntentName(name(.), $Verbosity, 'postfix')"
+
+- name: function
+  tag: "*"
+  match: "count(*)>0"
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'function')"
+  - insert:
+      nodes: "*"
+      replace: [t: "vergul"]
+  - test:
+      if: "not(IsNode(*[last()], 'leaf'))"
+      then: [t: "ifoda oxiri"]
+
+- name: intent-leaf
+  tag: "*"
+  match: "."
+  replace:
+  - test:
+      if: "string-length(text())>0"
+      then: [x: "text()"]
+      else: [x: "SpeakIntentName(name(.), $Verbosity, '')"]

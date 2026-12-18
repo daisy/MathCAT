@@ -1,0 +1,58 @@
+---
+- name: overview-fraction
+  tag: [fraction, mfrac]
+  match: "."
+  replace: [t: "kasr"]
+
+- name: overview-square-root
+  tag: [square-root, msqrt]
+  match: "."
+  replace: [t: "kvadrat ildiz"]
+
+- name: overview-root
+  tag: [root, mroot]
+  match: "."
+  replace: [t: "ildiz"]
+
+- name: overview-power
+  tag: [power, msup, power-indexed-by, msubsup]
+  match: "."
+  replace: [t: "darajali ifoda"]
+
+- name: overview-matrix
+  tag: matrix
+  match: "."
+  replace: [t: "matritsa"]
+
+- name: overview-determinant
+  tag: determinant
+  match: "."
+  replace: [t: "determinant"]
+
+- name: overview-fenced-table
+  tag: mrow
+  match: "count(*)=3 and *[2][self::m:mtable] and (IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '|', '|'))"
+  variables:
+  - Table: "*[2]"
+  replace:
+  - test:
+      if: "*[1]='|'"
+      then: [t: "determinant"]
+      else: [t: "matritsa"]
+  - x: "ToCardinal(count($Table/*))"
+  - t: "satr"
+  - test:
+      if: "not($Table/*[count(m:mtd)!=count($Table/*[1]/m:mtd)] or $Table/m:mlabeledtr or $Table//*[@rowspan or @columnspan])"
+      then: [x: "ToCardinal(count($Table/*[1]/m:mtd))", t: "ustun"]
+
+- name: overview-table
+  tag: [array, mtable]
+  match: "."
+  replace: [t: "jadval"]
+
+- name: overview-expression
+  tag: mrow
+  match: "count(*)>5"
+  replace: [t: "murakkab ifoda"]
+
+- include: "SimpleSpeak_Rules.yaml"

@@ -8,10 +8,9 @@
 //!   in some way so they can be written at runtime when the files are read.
 //!   This is done by putting them inside of a lock (`thread_local`).
 //!
-//! Furthermore, it was necessary to use `RefCell` and `Rc` to deal with interior mutability.
-//! All of this means that a lock needs to be obtained _and_ the contents borrowed to access a definition.
+//! Each global is a `RefCell<Definitions>`, so access means calling `with` on the global and then borrowing it.
 //!
-//! To minimize the global variable footprint, all of the definitions are put inside of a single global variable [`DEFINITIONS`].
+//! The definitions are put inside of two global variables: [`SPEECH_DEFINITIONS`] and [`BRAILLE_DEFINITIONS`].
 //!
 //! //! Note: some of the variables are `vec`s and some are `hashset`s.
 //! Numbers are typically vectors so that indexing a digit is easy.
@@ -28,16 +27,16 @@ use yaml_rust::yaml::Hash;
 use yaml_rust::Yaml;
 use crate::errors::*;
 use crate::prefs::*;
-use std::{cell::RefCell, cell::Ref, cell::RefMut, rc::Rc};
+use std::{cell::RefCell, cell::RefMut};
 use std::path::{Path, PathBuf};
 use std::collections::{HashMap, HashSet};
 use crate::shim_filesystem::read_to_string_shim;
 
 #[derive(Debug, Clone)]
 pub enum DefinitionCollection {
-    Vec(Rc<RefCell<Vec<String>>>),
-    Set(Rc<RefCell<HashSet<String>>>),
-    Map(Rc<RefCell<HashMap<String, String>>>),
+    Vec(Vec<String>),
+    Set(HashSet<String>),
+    Map(HashMap<String, String>),
 }
 
 /// Global structure containing all of the definitions.
@@ -46,7 +45,7 @@ pub enum DefinitionCollection {
 /// The names of "variables" in the definition files use camel case (e.g., "FunctionNames"). In the code, to fit with rust
 /// naming conventions, snake case is used (e.g, "function_names").
 ///
-/// There should only be one instance of this structure ([`DEFINITIONS`])
+/// There should only be two instances of this structure ([`SPEECH_DEFINITIONS`] and [`BRAILLE_DEFINITIONS`])
 // FIX: this probably can done with a macro to remove all the repetition
 pub struct Definitions {
     pub name_to_var_mapping: HashMap<String, DefinitionCollection>,
@@ -61,23 +60,23 @@ impl Default for Definitions {
 }
 
 impl Definitions {
-    pub fn get_hashset(&self, name: &str) -> Option<Ref<'_, HashSet<String>>> {
+    pub fn get_hashset(&self, name: &str) -> Option<&HashSet<String>> {
         match self.name_to_var_mapping.get(name)? {
-            DefinitionCollection::Set(set) => Some(set.borrow()),
+            DefinitionCollection::Set(set) => Some(set),
             _ => None,
         }
     }
 
-    pub fn get_hashmap(&self, name: &str) ->  Option<Ref<'_, HashMap<String, String>>> {
+    pub fn get_hashmap(&self, name: &str) -> Option<&HashMap<String, String>> {
         match self.name_to_var_mapping.get(name)? {
-            DefinitionCollection::Map(map) => Some(map.borrow()),
+            DefinitionCollection::Map(map) => Some(map),
             _ => None,
         }
     }
 
-    pub fn get_vec(&self, name: &str) -> Option<Ref<'_, Vec<String>>> {
+    pub fn get_vec(&self, name: &str) -> Option<&Vec<String>> {
         match self.name_to_var_mapping.get(name)? {
-            DefinitionCollection::Vec(vec) => Some(vec.borrow()),
+            DefinitionCollection::Vec(vec) => Some(vec),
             _ => None,
         }
     }
@@ -88,7 +87,6 @@ thread_local!{
     /// See [`Definitions`] for more details.
     pub static SPEECH_DEFINITIONS: RefCell<Definitions> = RefCell::new( Definitions::default() );
     pub static BRAILLE_DEFINITIONS: RefCell<Definitions> = RefCell::new( Definitions::default() );
-    pub static DEFINITIONS: &'static std::thread::LocalKey<RefCell<Definitions>> = const { &SPEECH_DEFINITIONS };
 }
 
 /// Reads the `definitions.yaml` files specified by current_files -- these are presumed to need updating. 
@@ -129,12 +127,12 @@ pub fn read_definitions_file(use_speech_defs: bool) -> Result<Vec<PathBuf>> {
         // let name_to_mapping = defs.name_to_var_mapping.borrow_mut();
         for set_name in used_set_names {
             if defs.get_hashset(set_name).is_none() {
-                defs.name_to_var_mapping.insert(set_name.to_string(), DefinitionCollection::Set( Rc::new( RefCell::new( HashSet::with_capacity(0) ) ) ));
+                defs.name_to_var_mapping.insert(set_name.to_string(), DefinitionCollection::Set(HashSet::new()));
             }
         }
         if defs.get_hashset("FunctionNames").is_none() {
             let all_functions = build_all_functions_set(defs);
-            defs.name_to_var_mapping.insert("FunctionNames".to_string(), DefinitionCollection::Set( Rc::new( RefCell::new( all_functions ) ) ));
+            defs.name_to_var_mapping.insert("FunctionNames".to_string(), DefinitionCollection::Set(all_functions));
         }
     }
 
@@ -144,6 +142,21 @@ pub fn read_definitions_file(use_speech_defs: bool) -> Result<Vec<PathBuf>> {
         all_functions.extend(defs.get_hashset("TrigFunctionNames").unwrap().iter().cloned());
         return all_functions;
     }
+}
+
+/// Is `text` in the list (or a key in the map) `name` of the speech definitions? Not if there is no such list.
+fn in_speech_definitions(name: &str, text: &str) -> bool {
+    return SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        return definitions.get_hashset(name).is_some_and(|set| set.contains(text)) ||
+            definitions.get_hashmap(name).is_some_and(|map| map.contains_key(text));
+    });
+}
+
+/// True for a name in `FunctionNames`. "Sin" is the same name as "sin"; definitions.yaml lists the lowercase form.
+pub(crate) fn is_function_name(word: &str) -> bool {
+    return in_speech_definitions("FunctionNames", word) ||
+        (word.bytes().any(|b| b.is_ascii_uppercase()) && in_speech_definitions("FunctionNames", &word.to_ascii_lowercase()));
 }
 
 use crate::speech::*;
@@ -194,20 +207,20 @@ fn build_values(definition: &Yaml, use_speech_defs: bool, path: &Path) -> Result
     }
 
     let result = if let Some(vec) = value.as_vec() {
-        DefinitionCollection::Vec( Rc::new( RefCell::new( get_vec_values(vec)? ) ) )
+        DefinitionCollection::Vec(get_vec_values(vec)?)
     } else {
         let dict = value.as_hash().ok_or_else(|| anyhow!("definition list value '{}' is not an array or dictionary", yaml_to_type(value)))?;
         if dict.is_empty() {
-            DefinitionCollection::Set( Rc::new( RefCell::new( HashSet::with_capacity(0) ) ) )
+            DefinitionCollection::Set(HashSet::new())
         } else {
             // peak and see if this is a set or a map
             let (_, entry_value) = dict.iter().next().unwrap();
             if entry_value.is_null() {
-                DefinitionCollection::Set( Rc::new( RefCell::new( get_set_values(dict)
-                            .with_context(||format!("while reading value '{def_name}'"))? ) ) )
+                DefinitionCollection::Set(get_set_values(dict)
+                            .with_context(||format!("while reading value '{def_name}'"))?)
             } else {
-                DefinitionCollection::Map( Rc::new( RefCell::new( get_map_values(dict)
-                            .with_context(||format!("while reading value '{def_name}'"))? ) ) )
+                DefinitionCollection::Map(get_map_values(dict)
+                            .with_context(||format!("while reading value '{def_name}'"))?)
             }
         }
     };

@@ -223,6 +223,17 @@
   - bookmark: "@id"
   - t: "φανταστικό μέρος"      # phrase('the imaginary part' is part of a complex number)
 
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - t: "modulo"         # (en: 'modulo')
+  - x: "*[2]/*[2]"
+
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
   tag: evaluate
@@ -819,6 +830,13 @@
       then: [t: "ινφ"]
       else: [t: "ινφίμουμ"]
 #####################
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
+
 - name: sin
   tag: mi
   match: ".='sin'"
@@ -1695,13 +1713,15 @@
         if: "$Verbosity='Terse'"
         then: [t: "σχηματίζουν"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [t: "αντιδρούν για να σχηματίσουν"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='\u1f8d2'"
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
       then: [t: "είναι σε ισορροπία με"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='⇌' or .='🣑'" # U+01F8D1
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
       then: [t: "είναι σε ισορροπία μετατοπισμένη προς τα αριστερά με το"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒'" # U+1F8D2
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [t: "είναι σε ισορροπία μετατοπισμένη προς τα δεξιά με το"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator

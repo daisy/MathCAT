@@ -258,6 +258,21 @@
   - bookmark: "@id"
   - T: "la parte imaginaria"      # phrase('la parte imaginaria' de un número complejo)
 
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [x: "*[2]"]     # "mod n"
+      else:
+      - t: "módulo"         # (en: 'modulo')
+      - x: "*[2]/*[2]"
+
 - name: evaluated-at-2
   tag: evaluate
   match: "count(*)=2"
@@ -438,8 +453,9 @@
   match: "$CurrencyWord != '' and ../*[self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by]"
   replace:
   - bookmark: "@id"
+  # singular con 1 o sin cantidad delante ni detrás ($ solo: «peso»)
   - test:
-      if: "PluralCategory(.) = 'one'"
+      if: "PluralCategory(.) = 'one' or not(GetQuantity(.) or preceding-sibling::*[1][self::m:mo][.='\u2062'] or following-sibling::*[1][self::m:mo][.='\u2062'])"
       then: [x: "$CurrencyWord"]
       else: [x: "UnitPluralForm($CurrencyWord)"]
 
@@ -466,6 +482,8 @@
     # If in a fraction, only look in the numerator to find the coefficient
   - Prefix: "''"
   - Word: "''"  
+  # singular con 1, en el denominador, sin número delante (m, m/s) o detrás de otra unidad (5 kg·m/s: solo «kilogramos»)
+  - Singular: "PluralCategory(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']] or not(ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='\u2062']][preceding-sibling::*[2][not(self::m:unit or .//m:unit)]]) or ancestor-or-self::*[preceding-sibling::*[1][self::m:mo][.='⋅' or .='·' or .='\u2062']][preceding-sibling::*[2][self::m:unit or .//m:unit]]"
   replace:
   - bookmark: "@id"
   - test:
@@ -516,15 +534,40 @@
       if: "$Prefix = ''"
       then:
       - test:
-        - if: "PluralCategory(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "$Singular"
           then: [x: "$Word"]
           else: [x: "UnitPluralForm($Word)"]
       else:
       - x: "$Prefix"
       - test:
-        - if: "PluralCategory(.) = 'one' or ancestor::*[preceding-sibling::*[1][self::m:mo][.='/']]"
+        - if: "$Singular"
           then: [x: "concat('\uF8FE', $Word)"]
           else: [x: "concat('\uF8FE', UnitPluralForm($Word))"]
+  # m², cm³, s⁻² tras otra unidad: «metros cuadrados», «millas cuadradas», «por segundo cuadrado» (nombres del SI)
+  - test:
+      if: "parent::m:power[not(preceding-sibling::*[1][self::m:mo][.='\u2061'])][*[2][self::m:mn or self::m:minus[count(*)=1]][.='2' or .='3' or *[1][.='2' or .='3']]] and not(preceding-sibling::*)"
+      then:
+      - test:
+        - if: "../*[2][.='2' or *[1][.='2']] and UnitGender(.) = 'feminine'"
+          then_test:
+            if: "$Singular"
+            then: [T: "cuadrada"]      # phrase(una milla 'cuadrada')
+            else: [T: "cuadradas"]     # phrase(3 millas 'cuadradas')
+        - else_if: "../*[2][.='2' or *[1][.='2']]"
+          then_test:
+            if: "$Singular"
+            then: [T: "cuadrado"]      # phrase(un metro 'cuadrado')
+            else: [T: "cuadrados"]     # phrase(25 metros 'cuadrados')
+        - else_if: "UnitGender(.) = 'feminine'"
+          then_test:
+            if: "$Singular"
+            then: [T: "cúbica"]        # phrase(una pulgada 'cúbica')
+            else: [T: "cúbicas"]       # phrase(2 pulgadas 'cúbicas')
+        - else:
+          - test:
+              if: "$Singular"
+              then: [T: "cúbico"]      # phrase(un metro 'cúbico')
+              else: [T: "cúbicos"]     # phrase(8 centímetros 'cúbicos')
 
 # need to reverse the order of speech: $ 3 -> 3 dólares
 - name: un-grado
@@ -831,11 +874,13 @@
   - x: "*[1]"
 
 - name: max-min
-  # propia del español: "máx" y "mín" se leen enteros ("el máximo de a coma b"); el sintetizador diría "max"
+  # propia del español: "máx", "mcd", "det"... se leen enteros ("el máximo de a coma b"); el sintetizador diría "max"
+  # los nombres y su lectura están en SpokenFunctionNames (definitions.yaml); «la» para FeminineFunctionNames
   tag: mi
+  variables:
+  - Word: "DefinitionValue(., 'Speech', 'SpokenFunctionNames')"
   match:
-  - "(.='max' or .='máx' or .='min' or .='mín' or .='mcd' or .='mcm' or .='gcd' or .='lcm' or"
-  - " .='sgn' or .='Dom' or .='dom' or .='Rec' or .='rec' or .='rg' or .='Adj' or .='adj' or .='antilog' or .='colog') and"   # CMU
+  - "$Word != '' and"
   - "(parent::m:apply-function or following-sibling::*[1][.='⁡'] or"
   - " (not(preceding-sibling::*) and parent::*[self::m:munder or self::m:munderover or self::m:msub or self::m:msubsup or self::m:indexed-by]))"   # no "m sub min"
   replace:
@@ -843,31 +888,10 @@
   - test:
       if: "$Verbosity!='Terse'"
       then_test:
-        if: ".='Adj' or .='adj'"
+        if: "IsInDefinition($Word, 'FeminineFunctionNames')"
         then: [T: "la"]      # phrase('la' adjunta de A)
         else: [T: "el"]      # phrase('el' máximo de a coma b)
-  - test:
-    - if: ".='max' or .='máx'"
-      then: [T: "máximo"]      # phrase(el 'máximo' de a coma b)
-    - else_if: ".='min' or .='mín'"
-      then: [T: "mínimo"]      # phrase(el 'mínimo' de a coma b)
-    - else_if: ".='mcd' or .='gcd'"
-      then: [T: "máximo común divisor"]      # phrase(el 'máximo común divisor' de 28 y 34)
-    - else_if: ".='mcm' or .='lcm'"
-      then: [T: "mínimo común múltiplo"]      # phrase(el 'mínimo común múltiplo' de 4 y 6)
-    - else_if: ".='sgn'"
-      then: [T: "signo"]      # phrase(el 'signo' de x)
-    - else_if: ".='Dom' or .='dom'"
-      then: [T: "dominio"]      # phrase(el 'dominio' de f)
-    - else_if: ".='Rec' or .='rec'"
-      then: [T: "recorrido"]      # phrase(el 'recorrido' de f)
-    - else_if: ".='rg'"
-      then: [T: "rango"]      # phrase(el 'rango' de A)
-    - else_if: ".='Adj' or .='adj'"
-      then: [T: "adjunta"]      # phrase(la 'adjunta' de A)
-    - else_if: ".='antilog'"
-      then: [T: "antilogaritmo"]      # phrase(el 'antilogaritmo' de x)
-      else: [T: "cologaritmo"]      # phrase(el 'cologaritmo' de x)
+  - x: "$Word"
 
 - name: existe-un-unico
   # ∃!x (CMU): "existe un único x"; sin esto se lee "existe factorial x"
@@ -1504,13 +1528,15 @@
         if: "$Verbosity='Terse'"
         then: [T: "da"]      # phrase(hidrógeno más oxígeno 'da' agua)
         else: [T: "produce"]      # phrase(hidrógeno más oxígeno 'produce' agua) (SEP, EcuRed)
-    - else_if: ".='⇌' or .='🣑' or .='⇄' or .='⇆'" # U+01F8D1; ⇄ ⇆ también son equilibrio (ONCE B 6-1, 6.3)
+    - else_if: ".='⇌' or .='⇋' or .='🣑' or .='⇄' or .='⇆'" # U+01F8D1; ⇄ ⇆ también son equilibrio (ONCE B 6-1, 6.3)
       then: [T: "está en equilibrio con"]
-    - else_if: ".='🣓'" # U+1F8D3
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
       then: [T: "está en equilibrio desplazado a la izquierda con"]
-    - else_if: ".='🣒'" # U+1F8D2
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [T: "está en equilibrio desplazado a la derecha con"]
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-gas-precipitate-hydrate
   # CO₂↑, CaCO₃↓ y el punto de los hidratos (ONCE B 6-1, 6.5, 6.6 y 8.2.2; SEP)

@@ -813,3 +813,25 @@ fn derived_unit_farad_base_expansion() -> Result<()> {
     test("hu", "ClearSpeak", expr, "farád egyenlő; kiló-gram a mínusz első hatványon; méter a mínusz második hatványon; másodperc a(z) negyedik hatványon, amper a négyzeten")?;
     return Ok(());
 }
+
+#[test]
+fn unit_after_power_of_ten() -> Result<()> {
+    // tudományos jelölés: a mértékegység közvetlenül a tíz hatványa után áll (#391)
+    test("hu", "ClearSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 szorozva 10 a(z) hatodik hatványon, gram")?;
+    test("hu", "ClearSpeak", r#"<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant="normal">m</mi></math>"#, "2 szorozva, 10 a mínusz harmadik hatványon, méter")?;
+    test("hu", "ClearSpeak", r#"<math><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">kg</mi></math>"#, "10 a(z) hatodik hatványon, kiló-gram")?;
+    test("hu", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 szorozva 10 a(z) hatodik hatványon, gram")?;
+    return Ok(());
+}
+
+#[test]
+fn unit_after_parens_is_not_times() -> Result<()> {
+    // A zárójeles mennyiség utáni mértékegységet nem szorozzuk: "(1,2 ± 0,1) m" nem "szorozva méter"
+    let expr = r#"<math>
+        <mrow><mo>(</mo><mn>1,2</mn><mo>±</mo><mn>0,1</mn><mo>)</mo></mrow>
+        <mi intent=":unit">m</mi>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "nyitott zárójel, 1,2 plusz vagy mínusz 0,1, zárt zárójel; méter")?;
+    test("hu", "ClearSpeak", expr, "nyitott zárójel, 1,2 plusz vagy mínusz 0,1, zárt zárójel; méter")?;
+    return Ok(());
+}

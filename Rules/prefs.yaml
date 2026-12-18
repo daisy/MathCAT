@@ -55,7 +55,7 @@
 
 
   Braille:
-    BrailleCode: "Nemeth"                # Any supported braille code (currently Nemeth, UEB)
+    BrailleCode: "Nemeth"                # Any supported braille code: a directory name in Rules/Braille (e.g., Nemeth, UEB, CMU)
     BrailleNavHighlight: EndPoints   # Highlight with dots 7 & 8 the current nav node -- values are Off, FirstChar, EndPoints, All
     UseSpacesAroundAllOperators: false  # true/false (otherwise typically around comparison operators only)
 
@@ -91,6 +91,15 @@
 
     French:
       UseShortForm: false   # Use the short form for trig functions and other abbreviations
+
+    CMU:
+      Abbreviate: false     # Use the abbreviated forms of limits (9.2) and derivatives (9.3)
+      # Typographic variants of letters (1.3): the prefix for lowercase letters followed by the prefix for uppercase letters
+      #   first variant: "⠠⠰" (dots 6 and 56), second variant: "⠬⠩" (dots 346 and 146), "" for no prefix (a plain letter)
+      Fraktur:      "⠠⠰"   # first variant (the book's example for the first variant is Fraktur)
+      DoubleStruck: "⠬⠩"   # second variant
+      Script:       ""     # no prefix (only two variants are defined -- set this if script letters need to be distinguished)
+      Bold:         ""     # no prefix (no example in the CMU book distinguishes bold letters from regular ones)
 
   Other:
     # Note: DecimalSeparator is user-facing (can be Auto), DecimalSeparators is code-facing (always a char)

@@ -383,3 +383,44 @@ fn nbsp_in_mtext_and_mn() -> Result<()> {
     test_braille("ASCIIMath", expr, r#"text(My answer: ) 10\ 000"#)?;
     return Ok(());
 }
+
+#[test]
+fn undefined_char_is_written_as_is() -> Result<()> {
+    // ASCIIMath has no name for a capital Alpha or for an emoji; they are written as themselves, not spelled in hex.
+    let expr = r#"<math><mi>Α</mi><mo>+</mo><mn>1</mn></math>"#;
+    test_braille("ASCIIMath", expr, r"Α+1")?;
+    let expr = r#"<math><mi>x</mi><mo>😀</mo><mi>y</mi></math>"#;
+    test_braille("ASCIIMath", expr, r"x😀y")?;
+    return Ok(());
+}
+
+/// N₂ + 3H₂, the arrow, 2NH₃
+fn ammonia_with(arrow: &str) -> String {
+    return format!(r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>{arrow}<mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#);
+}
+
+/// MathJax 3's MathML for mhchem's arrows, which have no character of their own in MathJax 3: a long harpoon is an mrow
+/// of the harpoon and a "-". `<<=>`'s short upper harpoon has a `\vphantom{-}` before it, which canonicalization removes.
+const EQUILIBRIUM: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_RIGHT: &str = r#"<mover><mo>↽</mo><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mpadded width="0"><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>"#;
+
+#[test]
+fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
+    // <=> is U+1F8D1 (both harpoons long), <=>> U+1F8D2 (the upper, rightwards one long), <<=> U+1F8D3 (the lower one long)
+    test_braille("ASCIIMath", &ammonia_with(EQUILIBRIUM), "N_2+3H_2🣑2NH_3")?;
+    test_braille("ASCIIMath", &ammonia_with(BIASED_RIGHT), "N_2+3H_2🣒2NH_3")?;
+    test_braille("ASCIIMath", &ammonia_with(BIASED_LEFT), "N_2+3H_2🣓2NH_3")?;
+    return Ok(());
+}
+
+#[test]
+fn mod_prefix_and_infix() -> Result<()> {
+    // "mod" must not run into the letters around it.
+    // Prefix "(mod n)": spaces keep it from joining the letters.
+    test_braille("ASCIIMath", "<math><mn>10</mn><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", r"10 -= 1(mod n)")?;
+    // Infix "a mod n" and "10 mod 3": spaced on both sides, as in print.
+    test_braille("ASCIIMath", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", r"a mod n")?;
+    test_braille("ASCIIMath", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", r"10 mod 3 = 1")?;
+    return Ok(());
+}

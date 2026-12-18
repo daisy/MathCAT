@@ -803,7 +803,7 @@
     "ltyr": "año luz", "ly": "año luz",
     "pc": "parsec",
     "Å": "ángstrom", "Å": "ángstrom",           # U+00C5 and U+212B
-    "fm": "fermio",
+    "fm": "femtómetro",   # nombre del SI, como pm, nm (fermi: con intent)
 
     # others
     "ha": "hectárea",
@@ -851,7 +851,7 @@
     "Qm": "quettámetro", "Rm": "ronnámetro", "Ym": "yottámetro", "Zm": "zettámetro", "Em": "exámetro", "Pm": "petámetro",
       "Tm": "terámetro", "Gm": "gigámetro", "Mm": "megámetro", "km": "kilómetro", "hm": "hectómetro", "dam": "decámetro",
     "dm": "decímetro", "cm": "centímetro", "mm": "milímetro", "µm": "micrómetro", "μm": "micrómetro", "nm": "nanómetro", "pm": "picómetro",
-    #  conflicts: "fm": "femtómetro", "am": "attómetro",
+    #  conflicts: "am": "attómetro",
     "zm": "zeptómetro", "ym": "yoctómetro", "rm": "rontómetro", "qm": "quectómetro",
   
     # powers of 2 used with bits and bytes
@@ -952,6 +952,20 @@
 - MonthNames: {
     "1": "enero", "2": "febrero", "3": "marzo", "4": "abril", "5": "mayo", "6": "junio",
     "7": "julio", "8": "agosto", "9": "septiembre", "10": "octubre", "11": "noviembre", "12": "diciembre",
+  }
+# nombres de función que se leen enteros (regla max-min; CMU 2024, pp. 62 y 74-75): nombre → lectura
+- SpokenFunctionNames: {
+    "max": "máximo", "máx": "máximo", "min": "mínimo", "mín": "mínimo",
+    "mcd": "máximo común divisor", "MCD": "máximo común divisor", "gcd": "máximo común divisor",
+    "mcm": "mínimo común múltiplo", "MCM": "mínimo común múltiplo", "lcm": "mínimo común múltiplo",
+    "sgn": "signo", "Dom": "dominio", "dom": "dominio", "Rec": "recorrido", "rec": "recorrido",
+    "rg": "rango", "rank": "rango", "det": "determinante", "Adj": "adjunta", "adj": "adjunta",
+    "arg": "argumento", "rot": "rotacional", "div": "divergencia", "grad": "gradiente", "Img": "imagen",
+    "antilog": "antilogaritmo", "colog": "cologaritmo",
+  }
+# lecturas de SpokenFunctionNames que van con «la» (las demás, con «el»)
+- FeminineFunctionNames: {
+    "adjunta", "divergencia", "imagen",
   }
 - MasculineCurrencyWords: {
     "taka", "naira",

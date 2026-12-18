@@ -809,3 +809,74 @@ fn dropped_msubsup_bug_358() -> Result<()> {
 }
 
 
+
+#[test]
+fn chemistry_intent_on_child_of_math() -> Result<()> {
+  // the chemistry intent may be on the one child of math (the whole expression) instead of on math itself;
+  // either way, the expression is chemistry ("cap c, 2 cap q", not the math "cap c 2, cap q")
+  let formula_on_math = r#"<math intent=":chemical-formula"><mrow><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  let formula_on_child = r#"<math><mrow intent=":chemical-formula"><msub><mi>C</mi><mn>2</mn></msub><mi>Q</mi></mrow></math>"#;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_math, "cap c, 2 cap q")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], formula_on_child, "cap c, 2 cap q")?;
+  // the same for an equation: its arrow is "forms", not "right arrow"
+  let equation_on_math = r#"<math intent=":chemical-equation"><mrow><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  let equation_on_child = r#"<math><mrow intent=":chemical-equation"><mi>A</mi><mo>+</mo><mi>B</mi><mo>→</mo><mi>Q</mi></mrow></math>"#;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_math, "cap eigh plus cap b; forms cap q")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], equation_on_child, "cap eigh plus cap b; forms cap q")?;
+  return Ok(());
+}
+
+#[test]
+fn oxidation_state_then_subscript() -> Result<()> {
+  // an oxidation state and then a subscript are two pairs of scripts (as MathJax makes for mhchem's Fe^{III}_2);
+  // the roman numeral is still a number, not the letters I I I
+  let expr = r#"<math><mrow>
+      <mmultiscripts><mi mathvariant="normal">Fe</mi><none/><mi>III</mi><mn>2</mn><none/></mmultiscripts>
+      <mmultiscripts><mi mathvariant="normal">O</mi><mn>3</mn><none/></mmultiscripts>
+    </mrow></math>"#;
+  test("en", "SimpleSpeak", expr, "cap f e, super 3; sub 2; cap o, sub 3")?;
+  return Ok(());
+}
+
+/// N₂ + 3H₂, the arrow, 2NH₃
+fn ammonia_with(arrow: &str) -> String {
+    return format!(r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>{arrow}<mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#);
+}
+
+/// MathJax 3's MathML for mhchem's arrows, which have no character of their own in MathJax 3: a long harpoon is an mrow
+/// of the harpoon and a "-". `<<=>`'s short upper harpoon has a `\vphantom{-}` before it, which canonicalization removes.
+const EQUILIBRIUM: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_RIGHT: &str = r#"<mover><mo>↽</mo><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
+const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mpadded width="0"><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>"#;
+
+#[test]
+fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
+  // <=> is U+1F8D1 (both harpoons long), <=>> U+1F8D2 (the upper, rightwards one long), <<=> U+1F8D3 (the lower one long)
+  test("en", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "cap n, sub 2 plus; 3 cap h, sub 2 is in equilibrium with, 2, cap n, cap h, sub 3")?;
+  test("en", "SimpleSpeak", &ammonia_with(BIASED_RIGHT), "cap n, sub 2 plus 3 cap h, sub 2; is in equilibrium biased to the right with; 2, cap n, cap h, sub 3")?;
+  test("en", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "cap n, sub 2 plus; 3 cap h, sub 2, is in equilibrium biased to the left with, 2, cap n, cap h, sub 3")?;
+  return Ok(());
+}
+
+/// Issue #1313: the intent rules recognize ⇋ ⥂ ⥄ as chemical arrows, but the speech rule had no words for them and
+/// fell through to the arrow's (nonexistent) children, so the whole equation failed to speak. ⇄ ⇆ ⥃, which
+/// src/chemistry.rs also treats as equilibrium arrows, are now recognized too. ⇋ ⇄ ⇆ read like ⇌, ⥂ like 🣒,
+/// ⥄ ⥃ like 🣓, and any other chemical arrow (here ↿) is spoken as the character instead of failing.
+#[test]
+fn equilibrium_arrows_without_words() -> Result<()> {
+  let reaction = |arrow: &str| format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>\
+      <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
+  for (arrow, words) in [
+    ("⇋", "is in equilibrium with"),
+    ("⇄", "is in equilibrium with"),
+    ("⇆", "is in equilibrium with"),
+    ("⥂", "is in equilibrium biased to the right with"),
+    ("⥄", "is in equilibrium biased to the left with"),
+    ("⥃", "is in equilibrium biased to the left with"),
+    ("↿", "up harpoon left"),
+  ] {
+    let expected = format!("2, cap h, cap c l; plus 2 cap n eigh; {words}; 2, cap n eigh, cap c l; plus cap h, sub 2");
+    test("en", "ClearSpeak", &reaction(arrow), &expected)?;
+  }
+  return Ok(());
+}

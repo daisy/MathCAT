@@ -353,7 +353,7 @@
  - "ℋℛℓ":                                          # 0x210b
     - T: "pisane"
     - spell: "translate('.', 'ℋℛℓ', 'HRl')"
- - "ℎ": [T: "stała Plancka"]                     # 0x210e
+ - "ℎ": [spell: "'h'"]                     # 0x210e
  - "ℜ":                                          # 0x211c
     - T: "fraktura"
     - spell: "'R'"
@@ -497,7 +497,12 @@
  - "∟": [T: "kąt prosty"]                         # 0x221f
  - "∠": [T: "kąt"]                               # 0x2220
  - "∡": [T: "kąt mierzony"]                      # 0x2221
- - "∣": [T: "dzieli"]                              # 0x2223
+ - "∣":                                          # 0x2223
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "pod warunkiem"]
+        else: [T: "dzieli"]
  - "∤": [T: "nie dzieli"]                      # 0x2224
  - "∥":                                           # 0x2225
      - test:
@@ -544,7 +549,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "jest"]
-     - T: "identyczne z"
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "przystające do"]                   # (en: 'congruent to')
+         else: [T: "identyczne z"]
  - "≤":                                          # 0x2264
      - test: 
          if: "$Verbosity!='Terse'"

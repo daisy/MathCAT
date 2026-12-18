@@ -656,3 +656,42 @@ fn principal_value_log() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn inverse_function() -> Result<()> {
+    // az f függvény nem trigonometrikus, ezért az ArcTrig nem vonatkozik rá
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("hu", "ClearSpeak", expr, "f inverz x")?;
+    test_ClearSpeak("hu", "ClearSpeak_Trig", "ArcTrig", expr, "f inverz x")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_log() -> Result<()> {
+    // a log szerepel a TrigFunctionNames-ben, de nem trigonometrikus: nincs "arkusz", és az "inverz" utána áll
+    let expr = "<math><msup><mi>log</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("hu", "ClearSpeak", expr, "a logaritmus inverz x")?;
+    test_ClearSpeak("hu", "ClearSpeak_Trig", "ArcTrig", expr, "a logaritmus inverz x")?;
+    return Ok(());
+}
+
+#[test]
+fn operations_with_functions() -> Result<()> {
+    // OpenStax Precalculus, 1.4: (fg)(x) és (g/f)(x) az x-re alkalmazott függvények
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("hu", "ClearSpeak", expr, "nyitott zárójel, f g zárt zárójel; x")?;
+    test("hu", "SimpleSpeak", expr, "f g x")?;
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("hu", "ClearSpeak", expr, "nyitott zárójel g per f zárt zárójel; x")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_hyperbolic_iso_names() -> Result<()> {
+    // The ISO 80000-2 names (arsinh, arcosh, ...) are spoken the same as arcsinh, arccosh, ...
+    let expr = "<math><mi>arsinh</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("en", "ClearSpeak", expr, "arcsinh of x")?;
+    let expr = "<math><mi>arcsch</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("hu", "ClearSpeak", expr, "arccsch x")?;
+    return Ok(());
+}

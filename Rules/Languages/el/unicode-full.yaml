@@ -453,7 +453,7 @@
     - t: "με διπλή γραφή"             	# 	(en: 'double struck', google translation)
     - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [t: "σταθερά του Πλάνκ"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
+ - "ℎ": [spell: "'h'"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
  - "ℏ": [t: "h με παύλα"]                             
  #- "ℏ":                                         	#  0x210f
  #    - test: 
@@ -785,7 +785,6 @@
  - "−": [t: "μείον"]                            	#  0x2212	(en: 'minus')
  - "∓": [t: "συν πλην"]                        	#  0x2213	(en: 'minus or plus', google: 'μείον ή συν')
  - "∔": [t: "συν με τελεία"]                	#  0x2214	(en: 'dot plus', google: 'dot plus')
- - "∕": [t: "διαρείται από"]                              	#  0x2215	(en: 'divided by', google: 'διαιρείται από')
  - "∖": [t: "μείον το σύνολο"]                  	#  0x2216	(en: 'set minus', google: 'ρυθμίστε μείον')
  - "∗": [t: "τελεστής αστερίσκος"]              	#  0x2217	(en: 'times', google: 'φορές')
  - "∘": [t: "τελεστής σύνθεση"]                	#  0x2218	(en: 'composed with', google: 'αποτελείται από')
@@ -974,10 +973,18 @@
          then: [t: "είναι"]                     	# 	(en: 'is', google translation)
      - t: "ταυτόσημο με"                        	# 	(en: 'identical to', google: 'ολόιδιος με')
  - "≢":                                         	#  0x2262
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [t: "δεν είναι ταυτόσημο με"]                     	# 	(en: 'is', google translation) 
-         else: [t: "όχι ταυτόσημο με"] # 	(en: 'not identical to', google: 'δεν είναι πανομοιότυπο με')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≢ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then:
+         - test:
+             if: "$Verbosity!='Terse'"
+             then: [t: "δεν είναι ισότιμο με"]                    # (en: 'is not congruent to')
+             else: [t: "όχι ισότιμο με"]                          # (en: 'not congruent to')
+         else:
+         - test: 
+             if: "$Verbosity!='Terse'"
+             then: [t: "δεν είναι ταυτόσημο με"]                     	# 	(en: 'is', google translation) 
+             else: [t: "όχι ταυτόσημο με"] # 	(en: 'not identical to', google: 'δεν είναι πανομοιότυπο με')
 # theodora. changed these lines slightly to match the greek syntax. the "medium" and "verbose" expression 
 # here cannot be properly expressed in greek as an enhancement of the "terse" version. 
 # this is also true for all negated symbols below.

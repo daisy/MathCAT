@@ -577,7 +577,6 @@
  - "∍": [t: "chứa thành viên"]                      #  0x220d   (en: 'contains the member')
  - "∎": [t: "kết thúc bằng chứng"]                  #  0x220e   (en: 'end of proof')
  - "∔": [t: "dot plus"]                             #  0x2214
- - "∕": [T: "chia"]                             #  0x2215
  - "∖": [t: "hiệu"]                         #  0x2216   (en: 'set minus')
  - "∙": [T: "nhân"]                                 #  0x2219
  - "∛":                                             #  0x221b
@@ -700,7 +699,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [t: "là"]                            #   (en: 'is')
-     - t: "không giống hệt nhau"                    #   (en: 'not identical to')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "không đồng dư với"]                   # (en: 'not congruent to')
+         else: [t: "không giống hệt nhau"]                 #   (en: 'not identical to')
  - "≣":                                             #  0x2263
      - test: 
          if: "$Verbosity!='Terse'"

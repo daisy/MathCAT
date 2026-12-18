@@ -103,6 +103,8 @@
     "least-common-multiple":"function=nww| najmniejsza wspólna wielokrotność| najmniejsza wspólna wielokrotność",
 
     "absolute-value": "function=; wartość bezwzględna| wartość bezwzględna| wartość bezwzględna; koniec wartości bezwzględnej",
+    "definite-integral": !t "function=całka oznaczona",
+    "repeating-decimal": !t "function=ułamek okresowy",
     "complex-conjugate":"function=sprzężenie zespolone",
     "complex-arg":"function=arg",
     "real-part": "function=część rzeczywista",
@@ -462,7 +464,7 @@
     "ZoomedToFirstCharacter": !t "przybliżono do pierwszego znaku",
     "ZoomedToCharacter": !t "przybliżono do znaku",
     "ZoomedToColumn": !t "przybliżono do rzędu {1:of}",      # {1} is a word from ColumnsPlace
-    "ZoomedToPowerColumn": !t "przybliżono do rzędu dziesięć do potęgi {1}", # {1} is a number
+    "ZoomedToPowerColumn": !t "przybliżono do rzędu odpowiadającego dziesięciu do potęgi {1}", # {1} is a number
 
     # ------ Undo of a command -------
     "UndoZoomIn": !T "cofnij przybliżenie",
@@ -543,7 +545,7 @@
     "NothingInColumn": !t "nic w rzędzie {1:of}",
     "NoCarryInColumn": !t "brak przeniesienia w rzędzie {1:of}",
     "CrossoutInColumn": !t "skreślenie w rzędzie {1:of}",    # the digit is crossed out, but there is no carry
-    "NoCrossoutOrCarryInColumn": !t "brak skreślenia i przeniesienia w rzędzie {1:of}",
+    "NoCrossoutOrCarryInColumn": !t "bez skreślenia ani przeniesienia w rzędzie {1:of}",
     # ... if there is no name for the column
     "DigitInColumnNumber": !t "{1} w kolumnie {2}",          # {1} is the digit (or digits), {2} is a number
     "CrossedOutDigitInColumnNumber": !t "skreślona cyfra {1} w kolumnie {2}",
@@ -555,14 +557,14 @@
     "Nothing": !t "nic",                                     # there is nothing in the current row
     "NoCarryInColumnNumber": !t "brak przeniesienia w kolumnie {1}",
     "CrossoutInColumnNumber": !t "skreślenie w kolumnie {1}",
-    "NoCrossoutOrCarryInColumnNumber": !t "brak skreślenia i przeniesienia w kolumnie {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "bez skreślenia ani przeniesienia w kolumnie {1}",
     "EqualsLine": !t "równa się",                            # the line above the answer
     # ... the parts of a long division are named instead of numbered
     "Divisor": !t "dzielnik",                                # phrase(zoomed in to the 'divisor' of a long division problem)
     "Result": !t "iloraz",                                   # the result of a long division
     "Dividend": !t "dzielna",
     # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
-    "LongDivDividedBy": !t "podzielić przez",                # the ':' between the dividend and the divisor
+    "LongDivDividedBy": !t "znak dzielenia",                # the ':' between the dividend and the divisor
     "LongDivEquals": !t "równa się",                         # the '=' before the result
 
     # ------ Elementary math (Languages/elem-math.yaml): what is said when an mstack or mlongdiv is read -------

@@ -497,7 +497,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-    test("es", "ClearSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a divide a mayúscula b; cerrar paréntesis; es igual a; la fracción con numerador; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; y denominador mayúscula p de mayúscula b")?;
+    test("es", "ClearSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a dado mayúscula b; cerrar paréntesis; es igual a; la fracción con numerador; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; y denominador mayúscula p de mayúscula b")?;
     return Ok(());
 
 }
@@ -841,6 +841,14 @@ fn cmu_2024_additions() -> Result<()> {
         ("<math><mi>Adj</mi><mo>&#x2061;</mo><mi>A</mi></math>", "la adjunta de mayúscula a"),
         ("<math><mi>antilog</mi><mo>&#x2061;</mo><mi>x</mi></math>", "el antilogaritmo de x"),
         ("<math><mi>colog</mi><mo>&#x2061;</mo><mi>x</mi></math>", "el cologaritmo de x"),
+        ("<math><mi>arg</mi><mo>&#x2061;</mo><mi>z</mi></math>", "el argumento de z"),
+        ("<math><mi>rot</mi><mo>&#x2061;</mo><mi>F</mi></math>", "el rotacional de mayúscula f"),
+        ("<math><mi>div</mi><mo>&#x2061;</mo><mi>F</mi></math>", "la divergencia de mayúscula f"),
+        ("<math><mi>grad</mi><mo>&#x2061;</mo><mi>f</mi></math>", "el gradiente de f"),
+        ("<math><mi>Img</mi><mo>&#x2061;</mo><mi>f</mi></math>", "la imagen de f"),
+        ("<math><mi>det</mi><mo>&#x2061;</mo><mi>A</mi></math>", "el determinante de mayúscula a"),
+        ("<math><mi>rank</mi><mo>&#x2061;</mo><mi>A</mi></math>", "el rango de mayúscula a"),
+        ("<math><mi mathvariant=\"normal\">det</mi><mspace width=\"0.167em\"></mspace><mi>𝐴</mi></math>", "el determinante de mayúscula a"),
         ("<math><mi mathvariant=\"normal\">Var</mi><mo>(</mo><mi>X</mi><mo>)</mo></math>", "la varianza de mayúscula x"),
         ("<math><mi>A</mi><mo>∆</mo><mi>B</mi></math>", "mayúscula a diferencia simétrica, mayúscula b"),
         ("<math><mo>∆</mo><mi>x</mi></math>", "el incremento x"),
@@ -967,4 +975,17 @@ fn angle_quotes_and_braces() -> Result<()> {
     let expr = "<math><mo>{</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>}</mo></math>";
     test("es", "SimpleSpeak", expr, "abrir llaves x más 1, cerrar llaves")?;
     return Ok(());
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("es", "ClearSpeak", expr, "5 x más 1, es congruente con 13, módulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("es", "ClearSpeak", not_congruent, "q no es congruente con 1, módulo p")?;
+  return Ok(());
 }

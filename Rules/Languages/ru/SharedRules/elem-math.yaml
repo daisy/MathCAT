@@ -1,0 +1,42 @@
+---
+# Russian rules for elementary math that come before the shared rules (Languages/elem-math.yaml).
+
+# A repeating decimal is said as Russian does: "0,58 и 45 в периоде" (the whole digit string of the row,
+# rather than each cell). Canonicalization puts how many digits repeat on the mstack (data-repeating-digits)
+# and the row's digits on the row (data-row-digits).
+- name: repeating-decimal-ru
+  tag: mstack
+  match: "@data-repeating-digits and m:msrow[@data-repeating-decimal]/@data-row-digits"
+  variables:
+  - Digits: "string(m:msrow[@data-repeating-decimal]/@data-row-digits)"
+  - NonRepeatEnd: "string-length($Digits) - @data-repeating-digits"
+  - Prefix: "substring($Digits, 1, $NonRepeatEnd)"
+  - Period: "substring($Digits, $NonRepeatEnd + 1)"
+  - TrailingSeparator: "string-length($Prefix)>0 and contains('.,', substring($Prefix, string-length($Prefix)))"
+  - WholePrefix: "translate($Prefix, '.,', '')"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "string($Prefix)!=''"
+      then:
+      - test:
+          if: "$TrailingSeparator"
+          then:
+          - x: "substring($Prefix, 1, string-length($Prefix)-1)"
+          else: [x: "$Prefix"]
+      - test:
+          if: "$TrailingSeparator or (not(contains($Prefix, '.')) and not(contains($Prefix, ',')))"
+          then:
+          - test:
+              if: "substring($WholePrefix, string-length($WholePrefix))='1' and substring($WholePrefix, string-length($WholePrefix)-1)!='11'"
+              then: [T: "целая"]
+              else: [T: "целых"]
+      - test:
+          if: "$SpeechStyle='SimpleSpeak'"
+          then: [pause: short]
+          else: [T: "и"]
+  - test:
+      if: "starts-with($Period, '0') and string-length($Period) > 1"
+      then: [spell: "$Period"]
+      else: [x: "$Period"]
+  - T: "в периоде"

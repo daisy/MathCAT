@@ -457,7 +457,7 @@
     - T: "dobbeltstreket"                   #     (en: 'double struck', google translation)
     - SPELL: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "plancks konstant"]                      #  0x210e
+ - "ℎ": [spell: "'h'"]                      #  0x210e
  - "ℏ": [T: "h strek"]                                            #  0x210f
     # SWEDISH: finns bara ett sätt att säga h strek
 
@@ -689,13 +689,6 @@
  - "−": [T: "minus"]                                #  0x2212
  - "∓": [T: "minus pluss"]                           #  0x2213    (en: 'minus or plus')
  - "∔": [T: "prikk pluss"]                           #  0x2214    (en: 'dot plus')
- - "∕":                                           # 0x2215
-    - test:
-        - if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
-          then: [T: "skråstrek"]
-        - else_if: "parent::*[contains(@data-intent-property, ':unit:')] or preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] or following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
-          then: [T: "per"]
-          else: [T: "delt på"]
  - "∖": [T: "minus"]                                #  0x2216    (en: 'set minus')
  - "∗": [T: "ganger"]                    #  0x2217    (en: 'times')
  - "∘": [T: "sammensatt med"]                                  #  0x2218    (en: 'composed with')
@@ -716,7 +709,12 @@
  - "∠": [T: "vinkel"]                               #  0x2220    (en: 'angle')
  - "∡": [T: "målt vinkel"]                          #  0x2221    (en: 'measured angle')
  - "∢": [T: "sfærisk vinkel"]                       #  0x2222    (en: 'spherical angle')
- - "∣": [T: "deler"]                                #  0x2223    (en: 'divides')
+ - "∣":                                          #  0x2223    (en: 'divides')
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [pause: short, T: "gitt"]
+        else: [T: "deler"]
  - "∤": [T: "deler ikke"]                           #  0x2224    (en: 'does not divide')
  - "∧": [T: "og"]                                  #  0x2227    (en: 'and')
  - "∨": [T: "eller"]                                #  0x2228    (en: 'or')
@@ -844,7 +842,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "er"]                            #     (en: 'is', google translation)
-     - T: "ikke identisk med"                       #     (en: 'not identical to')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "ikke kongruent med"]                   # (en: 'not congruent to')
+         else: [T: "ikke identisk med"]                 #     (en: 'not identical to')
  - "≣":                                             #  0x2263
      - test: 
          if: "$Verbosity!='Terse'"
@@ -3676,15 +3677,3 @@
  - "\uE411": [T: "delvis dobbeltbinding"]                          # 0xe411 
  - "\uE412": [T: "delvis trippelbinding"]                          # 0xe412 
  
-# MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
-# Hopefully these will be exported properly in future versions of MathJax
- - "\uE428": [SPELL: "'⟵'"]                      # 0xe428  defer to def of arrow
- - "\uE429": [SPELL: "'⟶'"]                      # 0xe429  defer to def of arrow 
- - "\uE42A": [SPELL: "'⟷'"]                      # 0xe42a  defer to def of arrow 
- - "\uE408": [SPELL: "'🣑'"]                       # 0xe408  defer to def of arrow 
- - "\uE409": [SPELL: "'🣒'"]                       # 0xe409  defer to def of arrow 
- - "\uE40A": [SPELL: "'🣓'"]                       # 0xe40a  defer to def of arrow 
- - "\uE42B": [SPELL: "'⇄'"]                       # 0xe42b  defer to def of arrow 
- - "\uE42C": [SPELL: "'←'"]                       # 0xe42c  defer to def of arrow 
- - "\uE42D": [SPELL: "'→'"]                       # 0xe42d  defer to def of arrow 
- - "\uE42E": [SPELL: "'⇄'"]                       # 0xe42e  defer to def of arrow 

@@ -128,7 +128,6 @@
  - "−": [T: "menos"]                          # 0x2212
  - "∓": [T: "menos ou mais"]                  # 0x2213
  - "∔": [T: "mais com ponto"]                 # 0x2214
- - "∕": [T: "dividido por"]                   # 0x2215
  - "∖": [T: "diferença de conjuntos"]         # 0x2216
  - "∗": [T: "vezes"]                          # 0x2217
  - "∙":                                            # 0x2219
@@ -274,7 +273,10 @@
  - "≟": [T: "tem relação desconhecida com"]   # 0x225f
  - "≢":                                          # 0x2262
      # audit-ignore: em português a negação já é frase completa; o "is" do inglês não tem par que valha suprimir no Terse
-     - T: "não é idêntico a"
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≢ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "não é congruente a"]      # (en: 'is not congruent to')
+         else: [T: "não é idêntico a"]
  - "≣":                                          # 0x2263
      - test: 
          if: "$Verbosity!='Terse'"

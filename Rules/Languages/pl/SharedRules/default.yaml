@@ -328,54 +328,86 @@
           process-order: [base, prescripts, postscripts]
           base:
           - x: "*[1]"
-          - test: # only bother announcing if there is more than one prescript pair
+          - test:
               if: "count($Prescripts) > 2"
-              then:
-              - T: "z"      # phrase(substitute x 'with' y)
-              - x: "count($Prescripts) div 2"
-              - T: "lewe indeksy"      # phrase(in this equation certain 'prescripts' apply)
-              - pause: short
+              then: [pause: medium, t: "pary indeksów po lewej:", x: "count($Prescripts) div 2", pause: medium]
           prescript-sub:
-          - x: "$PreSubscript"
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [t: "brak"]
-              else: [x: "$Subscript"]
+            - if: "count($Prescripts) > 2 and $Subscript[self::m:none]"
+              then: [t: "brak lewego indeksu dolnego"]
+            - else_if: "not($Subscript[self::m:none])"
+              then: [x: "$PreSubscript", x: "$Subscript"]
           prescript-super:
-          - T: "i"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PreSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [t: "brak"]
-              else: [x: "$Superscript"]
-          - test:
-              # Pause after each pair except the last when there are multiple pairs;
-              # always pause after a single pair (matches prior default rule).
-              if: "count($Prescripts) <= 2 or $ScriptIndex < count($Prescripts) div 2"
+            - if: "count($Prescripts) > 2"
               then: [pause: short]
+            - else_if: "not($Subscript[self::m:none] or $Superscript[self::m:none])"
+              then: [t: "i"]
+          - test:
+            - if: "count($Prescripts) > 2 and $Superscript[self::m:none]"
+              then: [t: "brak lewego indeksu górnego"]
+            - else_if: "not($Superscript[self::m:none])"
+              then: [x: "$PreSuperscript", x: "$Superscript"]
+          - test:
+              if: "count($Prescripts) > 2"
+              then: [pause: medium]
+              else: [pause: short]
           postscript-sub:
-          - test: # announce once before the first postscript pair when there is more than one pair
+          - test:
               if: "$ScriptIndex=1 and count($Postscripts) > 2"
-              then:
-              - test:
-                  if: "$Prescripts"
-                  then: [T: "i"]      # phrase(10 is greater than 8 'and' less than 15)
-              - T: "z"      # phrase(substitute x 'with' y)
-              - x: "count($Postscripts) div 2"
-              - T: "prawe indeksy"      # phrase(this material includes several 'postscripts')
-              - pause: short
-          - x: "$PostSubscript"
+              then: [pause: medium, t: "pary indeksów po prawej:", x: "count($Postscripts) div 2", pause: medium]
           - test:
-              if: "$Subscript[self::m:none]"
-              then: [t: "brak"]
-              else: [x: "$Subscript"]
+            - if: "count($Postscripts) > 2 and $Subscript[self::m:none]"
+              then: [t: "brak indeksu dolnego"]
+            - else_if: "not($Subscript[self::m:none])"
+              then: [x: "$PostSubscript", x: "$Subscript"]
           postscript-super:
-          - T: "i"      # phrase(10 is greater than 8 'and' less than 15)
-          - x: "$PostSuperscript"
           - test:
-              if: "$Superscript[self::m:none]"
-              then: [t: "brak"]
-              else: [x: "$Superscript"]
+            - if: "count($Postscripts) > 2"
+              then: [pause: short]
+            - else_if: "not($Subscript[self::m:none] or $Superscript[self::m:none])"
+              then: [t: "i"]
+          - test:
+            - if: "count($Postscripts) > 2 and $Superscript[self::m:none]"
+              then: [t: "brak indeksu górnego"]
+            - else_if: "not($Superscript[self::m:none])"
+              then: [x: "$PostSuperscript", x: "$Superscript"]
+          - test:
+              if: "count($Postscripts) > 2"
+              then: [pause: medium]
+
+# Explicit :array only; implicitly inferred arrays retain their existing speech.
+# CountTableColumns skips rows and cells renamed by intent. Keep the base speech
+# for those tables rather than announcing an incorrect number of columns.
+- name: explicit-array
+  tag: array
+  match:
+  - "@data-from-mathml = 'mtable' and contains(@data-intent-property, ':array:') and"
+  - "not(contains(@data-intent-property, ':silent:')) and"
+  - "not(*[not(self::m:mtr or self::m:mlabeledtr or self::m:mtd)] or"
+  - "    *[self::m:mtr or self::m:mlabeledtr]/*[not(self::m:mtd)])"
+  variables:
+  - NumRows: "count(*)"
+  - NumColumns: "CountTableColumns(.)"
+  replace:
+  - T: "tablica:"
+  - x: "$NumRows"
+  - test:
+    - if: "$NumRows = 1"
+      then: [T: "wiersz"]
+    - else_if: "$NumRows mod 10 >= 2 and $NumRows mod 10 <= 4 and not($NumRows mod 100 >= 12 and $NumRows mod 100 <= 14)"
+      then: [T: "wiersze"]
+      else: [T: "wierszy"]
+  - T: "i"
+  - x: "$NumColumns"
+  - test:
+    - if: "$NumColumns = 1"
+      then: [T: "kolumna"]
+    - else_if: "$NumColumns mod 10 >= 2 and $NumColumns mod 10 <= 4 and not($NumColumns mod 100 >= 12 and $NumColumns mod 100 <= 14)"
+      then: [T: "kolumny"]
+      else: [T: "kolumn"]
+  - pause: long
+  - x: "*"
 
 - name: default
   tag: mtable
@@ -423,6 +455,11 @@
 - name: default
   tag: mtd
   match: "."
+  variables:
+  # Count horizontal spans only for explicit arrays. A row label occupies no column.
+  - PreviousCells: "preceding-sibling::*[not(parent::m:mlabeledtr) or preceding-sibling::*]"
+  - ArrayCells: "$PreviousCells[../../self::m:array[contains(@data-intent-property, ':array:')]]"
+  - ColumnSpans: "($ArrayCells/@colspan | $ArrayCells[not(@colspan)]/@columnspan)[number(.) > 1 and number(.) = floor(number(.))]"
   replace:
   - test:
       #  ClearSpeak normally speaks "column 1" even though it says the row number, which is a waste...
@@ -431,7 +468,7 @@
       if: "not($IsColumnSilent)"
       then:
       - T: "kolumna"      # phrase(the first 'column' of the matrix)
-      - x: "count(preceding-sibling::*)+IfThenElse(parent::m:mlabeledtr, 0, 1)"
+      - x: "1 + count($PreviousCells) + sum($ColumnSpans) - count($ColumnSpans)"
       - pause: medium
   - x: "*"
   - test:

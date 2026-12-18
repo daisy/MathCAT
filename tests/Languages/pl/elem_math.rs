@@ -49,9 +49,9 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 /// A line over the last digit of a number marks a repeating decimal.
 #[test]
 fn repeating_decimal() -> Result<()> {
-    test("pl", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
+    test("pl", "ClearSpeak", r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
-         "ułamek dziesiętny okresowy, 0 kropka 3 3 3, z okresem, 3")?;
+         "ułamek dziesiętny okresowy, 0 przecinek 3 3 3, z okresem, 3")?;
     return Ok(());
 }
 
@@ -136,7 +136,7 @@ fn navigate_borrows() -> Result<()> {
             // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
             "przejdź w prawo; skreślenie i przeniesienie 12 w rzędzie dziesiątek",
             // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
-            "przejdź w prawo; brak skreślenia i przeniesienia w rzędzie jedności",
+            "przejdź w prawo; bez skreślenia ani przeniesienia w rzędzie jedności",
             // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
             "przejdź w dół; wiersz 2; rząd jedności; 7",
             // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
@@ -167,4 +167,38 @@ fn navigate_long_division() -> Result<()> {
             // NOT VERIFIED: the expected speech below has not been checked by a Polish speaker
             "przejdź w dół; wiersz 2; 1",
         ]);
+}
+
+#[test]
+fn decimal_column_navigation() -> Result<()> {
+    // Announce the decimal point in its own column, not as ordinary punctuation.
+    let expr = r#"<math><mstack decimalcharacter=","><mn>1,23</mn><mn>5</mn><msline/><mn>1,23</mn></mstack></math>"#;
+    return assert_nav_sequence("pl", expr, &["ZoomIn", "ZoomIn", "MoveCellNext"], &[
+        "przybliż; wiersz 1, 1,23",
+        "przybliż; 1 w rzędzie jedności",
+        "przejdź w prawo; przecinek dziesiętny",
+    ]);
+}
+
+#[test]
+fn decimal_point_navigation() -> Result<()> {
+    let expr = r#"<math><mstack decimalcharacter="."><msrow position="0"><mn>1.23</mn></msrow><mn>5</mn><msline/><mn>1.23</mn></mstack></math>"#;
+    return assert_nav_sequence("pl", expr, &["ZoomIn", "ZoomIn", "MoveCellNext"], &[
+        "przybliż; wiersz 1, 1,23",
+        "przybliż; 1 w rzędzie jedności",
+        "przejdź w prawo; kropka dziesiętna",
+    ]);
+}
+
+#[test]
+fn shifted_decimal_navigation() -> Result<()> {
+    for (sep, speech) in [(",", "przejdź w prawo; przecinek dziesiętny"), (".", "przejdź w prawo; kropka dziesiętna")] {
+        let expr = format!(r#"<math><mstack decimalcharacter="{sep}"><msrow position="1"><mn>1{sep}23</mn></msrow><mn>5</mn><msline/><mn>1{sep}23</mn></mstack></math>"#);
+        assert_nav_sequence("pl", &expr, &["ZoomIn", "ZoomIn", "MoveCellNext"], &[
+            "przybliż; wiersz 1, 1,23 w rzędzie części dziesiątych",
+            "przybliż; 1 w rzędzie dziesiątek",
+            speech,
+        ])?;
+    }
+    return Ok(());
 }

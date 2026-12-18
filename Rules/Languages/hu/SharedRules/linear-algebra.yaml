@@ -28,9 +28,9 @@
       then:
       - T: "a"      # phrase('the' square root of 25 equals 5)
   - x: "*[2]"
-  - T: "normalizálás"      # phrase(the 'norm' can be a measure of distance)
+  - T: "norma"      # phrase(the 'norm' can be a measure of distance)
   - test:
       if: "$Verbosity!='Terse'"
       then:
-      - T: "a"      # phrase(systems 'of' linear equations)
+      - T: ""      # phrase(systems 'of' linear equations)
   - x: "*[1]"

@@ -391,7 +391,7 @@
          then: [T: "kaksiviivainen"]      	# 	(en: 'double struck', google translation)
     - SPELL: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [T: "planckin vakio"]                   	#  0x210e	(en: 'planck constant', google: 'planck constant')
+ - "ℎ": [spell: "'h'"]                   	#  0x210e	(en: 'planck constant', google: 'planck constant')
  - "ℏ":                                         	#  0x210f
      - test: 
          if: "($Verbosity='Terse')"
@@ -626,7 +626,6 @@
  - "−": [T: "miinus"]                           	#  0x2212	(en: 'minus')
  - "∓": [T: "miinus-plus"]                  	    #  0x2213	(en: 'minus or plus') # FI: check how the hyphen behaves
  - "∔": [T: "piste-plus"]                       	#  0x2214	(en: 'dot plus', google: 'dot plus') # FI: check how the hyphen behaves
- - "∕": [T: "jakoviiva"]                        	#  0x2215	(en: 'divided by', google: 'jaettuna')
  - "∖": [T: "joukkomiinus"]                         #  0x2216	(en: 'set minus', google: 'aseta miinus')
  - "∗": [T: "kertaa"]             	                #  0x2217	(en: 'times', google: 'ajat')
  - "∙":                                         	#  0x2219
@@ -650,7 +649,12 @@
  - "∠": [T: "kulma"]                            	#  0x2220	(en: 'angle')
  - "∡": [T: "mitattu kulma"]                    	#  0x2221	(en: 'measured angle')
  - "∢": [T: "kaarellinen kulma"]                    #  0x2222	(en: 'spherical angle', google: 'pallomainen kulma')
- - "∣": [T: "jakaa"]                            	#  0x2223	(en: 'divides')
+ - "∣":                                          #  0x2223	(en: 'divides')
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "ehdolla"]
+        else: [T: "jakaa"]
  - "∤": [T: "ei jaa"]                           	#  0x2224	(en: 'does not divide')
  - "∩": [T: "leikkaus"]                         	#  0x2229	(en: 'intersection', google: 'risteys')
  - "∫": [T: "integraali"]                       	#  0x222b	(en: 'integral', google: 'olennainen')
@@ -779,7 +783,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "on"]                        	# 	(en: 'is', google translation)
-     - T: "identtisesti eri kuin"              # 	(en: 'not identical to', google: 'ei identtinen')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "epäkongruentti"]                   # (en: 'not congruent to')
+         else: [T: "identtisesti eri kuin"]                 # 	(en: 'not identical to', google: 'ei identtinen')
  - "≣":                                         	#  0x2263
      - test: 
          if: "$Verbosity!='Terse'"

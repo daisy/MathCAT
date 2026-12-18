@@ -149,6 +149,22 @@ fn vector_calculus_operators() -> Result<()> {
     return Ok(());
 }
 
+/// An operator used as a superscript (the + of 0⁺ in a one-sided limit) is
+/// announced with 上付き, the word the other superscript rules use, instead of
+/// the katakana スーパースクリプト. The volume intent says 体積 (the math word
+/// for volume); Terse keeps the letter ブイ.
+#[test]
+fn superscript_operator_and_volume() -> Result<()> {
+    let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><msup><mn>0</mn><mo>+</mo></msup></mrow></munder><mfrac><mn>1</mn><mi>x</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "極限 x 近づく, 0 上付き プラス; 1 オーバー x")?;
+    let expr = "<math><mrow intent='volume($x)'><mi arg='x'>x</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "体積 オブ x")?;
+    let expr = "<math><mi intent='volume'>V</mi></math>";
+    test("ja", "ClearSpeak", expr, "体積")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "ブイ")?;
+    return Ok(());
+}
+
 /// Verifies that multiplication and division symbols use Japanese operator names.
 #[test]
 fn multiplication_and_division() -> Result<()> {
@@ -681,6 +697,19 @@ fn cjk_compatibility_squares() -> Result<()> {
     return Ok(());
 }
 
+/// ㏍ is SQUARE KK, the K.K. of a Japanese company name (株式会社), not a kelvin unit, so it is read ケーケー
+/// (株式会社 is already ㍿). ㍺ is SQUARE IU, with the units ㍱-㍹ around it, so it is the international unit.
+#[test]
+fn square_kk_and_iu() -> Result<()> {
+    let expr = "<math><mi>&#x33cd;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ケーケー")?;
+    let expr = "<math><mn>100</mn><mi>&#x337a;</mi></math>";
+    test("ja", "SimpleSpeak", expr, "100 国際単位")?;
+    let expr = "<math><mn>400</mn><mi>&#x337a;</mi></math>";
+    test("ja", "ClearSpeak", expr, "400 国際単位")?;
+    return Ok(());
+}
+
 /// The Roman numeral characters (U+2160-217F) say their value. Read letter by letter (アイ ブイ for Ⅳ),
 /// they could not be told from the variables i, v and x, and Ⅼ was エル like the Cyrillic л.
 /// Capital and small numerals are read the same way, as in en.
@@ -696,6 +725,19 @@ fn roman_numeral_characters() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "エー プラス ローマ数字の 3")?;
     let expr = "<math><mi>&#x2161;</mi><mo>+</mo><mi>i</mi></math>";
     test("ja", "ClearSpeak", expr, "ローマ数字の 2, プラス i")?;
+    return Ok(());
+}
+
+/// ℎ (U+210E) is the italic h of the math alphabet, so it is read h (#1226). Planck's constant is said only
+/// when the author writes the planck-constant intent, which had no ja entry and was spoken in English.
+#[test]
+fn italic_h_and_planck_constant() -> Result<()> {
+    let expr = "<math><munder><mo>lim</mo><mrow><mi>ℎ</mi><mo>→</mo><mn>0</mn></mrow></munder><mi>g</mi><mo>(</mo><mi>ℎ</mi><mo>)</mo></math>";
+    test("ja", "SimpleSpeak", expr, "極限 h 近づく 0; g オブ h")?;
+    let expr = "<math><mi intent='planck-constant'>ℎ</mi></math>";
+    test("ja", "ClearSpeak", expr, "プランク定数")?;
+    let expr = "<math><mi>E</mi><mo>=</mo><mi intent='planck-constant'>h</mi><mi>ν</mi></math>";
+    test("ja", "SimpleSpeak", expr, "おおもじ e イコール, プランク定数 ニュー")?;
     return Ok(());
 }
 
@@ -992,6 +1034,100 @@ fn inverse_trigonometric_names() -> Result<()> {
     ] {
         let expr = format!("<math><mrow intent='{intent}($x)'><mi arg='x'>x</mi></mrow></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// MathJax writes \arcsin as <mi>arcsin</mi>. Without a ja rule the name was spoken as
+/// English text, which Open JTalk spells out letter by letter (エーアールシーエスアイエヌ).
+/// The words are the same as for the arcsine ... intents above; the ISO names (arsinh, ...)
+/// read the same as arcsinh, ...  The "," or ";" after the long hyperbolic names is the
+/// automatic pause, which grows with the length of the word before it (compute_auto_pause in tts.rs).
+#[test]
+fn inverse_function_names_as_text() -> Result<()> {
+    for (name, expected) in [
+        ("arcsin", "逆正弦 オブ x"),
+        ("arccos", "逆余弦 オブ x"),
+        ("arctan", "逆正接 オブ x"),
+        ("arcsec", "逆正割 オブ x"),
+        ("arccsc", "逆よかつ オブ x"),
+        ("arccot", "逆余接 オブ x"),
+        ("arcsinh", "アークハイパーボリックサイン, オブ x"),
+        ("arccosh", "アークハイパーボリックコサイン; オブ x"),
+        ("arctanh", "アークハイパーボリックタンジェント; オブ x"),
+        ("arcsech", "アークハイパーボリックセカント; オブ x"),
+        ("arccsch", "アークハイパーボリックコセカント; オブ x"),
+        ("arccoth", "アークハイパーボリックコタンジェント; オブ x"),
+        ("arsinh", "アークハイパーボリックサイン, オブ x"),
+        ("arcosh", "アークハイパーボリックコサイン; オブ x"),
+        ("artanh", "アークハイパーボリックタンジェント; オブ x"),
+        ("arsech", "アークハイパーボリックセカント; オブ x"),
+        ("arcsch", "アークハイパーボリックコセカント; オブ x"),
+        ("arcoth", "アークハイパーボリックコタンジェント; オブ x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    // Terse uses the katakana name, as the arcsine ... intents do; the "," is the automatic pause after a longer name
+    for (name, expected) in [
+        ("arcsin", "アークサイン x"),
+        ("arccos", "アークコサイン, x"),
+        ("arctan", "アークタンジェント, x"),
+        ("arcsec", "アークセカント, x"),
+        ("arccsc", "アークコセカント, x"),
+        ("arccot", "アークコタンジェント, x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// cosec, cotan, tang, ... are other spellings of csc, cot, tan, ... that MathCAT already treats as
+/// function names (TrigFunctionNames, AdditionalFunctionNames). Without a ja rule they were spoken as
+/// English text ("cosec オブ x"), which Open JTalk spells out. They now read the same as csc, cot, tan, ...
+/// ClearSpeak still says オブ after cosec and cotan (but not after csc and cot), because only tang of
+/// these is in ClearSpeakTrigFunctionNames.
+#[test]
+fn trig_name_spelling_variants() -> Result<()> {
+    for (name, clear_speak, simple_speak, terse) in [
+        ("tang", "タンジェント x", "タンジェント オブ x", "タンジェント x"),
+        ("cosec", "コセカント オブ x", "コセカント オブ x", "コセカント x"),
+        ("cotan", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("cosech", "双曲線よかつ オブ x", "双曲線よかつ オブ x", "ハイパーボリックコセカント, x"),
+        ("cotanh", "双曲線よせつ オブ x", "双曲線よせつ オブ x", "ハイパーボリックコタンジェント; x"),
+        ("arctang", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
+        ("arccosec", "逆よかつ オブ x", "逆よかつ オブ x", "アークコセカント, x"),
+        ("arccotan", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+        ("arccosech", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; x"),
+        ("arccotanh", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, clear_speak)?;
+        test("ja", "SimpleSpeak", &expr, simple_speak)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
+    }
+    return Ok(());
+}
+
+/// ctg, cotg, arctg, arcctg and arccotg are the cot, arctan and arccot spellings used in Russian and
+/// Spanish texts (tg already read as タンジェント). They were spoken as English text ("arctg オブ x"),
+/// which Open JTalk spells out letter by letter; they now read the same as cot, arctan and arccot.
+/// As with cotan, ClearSpeak says オブ after ctg and cotg, because they are not in ClearSpeakTrigFunctionNames.
+#[test]
+fn trig_names_with_tg() -> Result<()> {
+    for (name, clear_speak, simple_speak, terse) in [
+        ("ctg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("cotg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("arctg", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
+        ("arcctg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+        ("arccotg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, clear_speak)?;
+        test("ja", "SimpleSpeak", &expr, simple_speak)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
     }
     return Ok(());
 }
@@ -1875,6 +2011,36 @@ fn chemical_arrows() -> Result<()> {
         let expr = format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>
             <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
         test_prefs("ja", "SimpleSpeak", vec![("Verbosity", verbosity)], &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// src/chemistry.rs treats ⇋ ⇄ ⇆ ⥂ ⥃ ⥄ as equilibrium arrows, but the ja chemical-arrow-operator rule only
+/// had ⇌ and the 🣑 🣒 🣓 arrows, so for the others it fell through to its children and the whole expression
+/// failed to speak. ⇋ ⥂ ⥄ are recognized in a plain equation, so this happened without any intent;
+/// ⇄ ⇆ ⥃ only with the intent. ⇋ ⇄ ⇆ now read like ⇌, ⥂ (long arrow to the right) like 🣒,
+/// and ⥄ ⥃ (long arrow to the left) like 🣓.
+#[test]
+fn chemical_arrows_equilibrium() -> Result<()> {
+    for (arrow, expected) in [
+        ("&#x21CB;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x21C4;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x21C6;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x2942;", "おおもじ エー, と右に偏った平衡にある, おおもじ b"),
+        ("&#x2944;", "おおもじ エー, と左に偏った平衡にある, おおもじ b"),
+        ("&#x2943;", "おおもじ エー, と左に偏った平衡にある, おおもじ b"),
+    ] {
+        let expr = format!("<math><mrow><mi>A</mi><mo intent='chemical-arrow-operator'>{arrow}</mo><mi>B</mi></mrow></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], &expr, expected)?;
+    }
+    for (arrow, expected) in [
+        ("&#x21CB;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+        ("&#x2942;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と右に偏った平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+        ("&#x2944;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と左に偏った平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+    ] {
+        let expr = format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>
+            <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], &expr, expected)?;
     }
     return Ok(());
 }
@@ -3121,4 +3287,15 @@ fn partial_derivative_leaf_and_bold_order() -> Result<()> {
     let bold = "<math><mrow intent='partial-derivative($f,$x,$a,$y,$b)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn arg='a'>&#x1D7D0;</mn><mi arg='y'>y</mi><mn arg='b'>1</mn></mrow></math>";
     test("ja", "ClearSpeak", bold, "偏微分 の 太字 2 プラス 1 乗 f バイ 偏微分 x の 太字 2 乗 偏微分 y")?;
     return Ok(());
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // Standard Japanese phrasing (e.g. Wikibooks 初等整数論/合同式) is "n を法として a は b と合同"; read left to right, the phrase comes at the end. Open JTalk reads it correctly (ヲホートシテ).
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  test("ja", "ClearSpeak", expr, "5 x プラス 1, 合同 13, 26 を法として")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  test("ja", "ClearSpeak", not_congruent, "q ノット 合同 1, p を法として")?;
+  return Ok(());
 }

@@ -1,13 +1,15 @@
 name: Rust
 
-# PythonScripts-only changes must not run Rust (and must not trigger downstream rebuilds).
+# PythonScripts-only and docs-only changes must not run Rust (and must not trigger downstream rebuilds).
 on:
   push:
     paths-ignore:
       - 'PythonScripts/**'
+      - 'docs/**'
   pull_request:
     paths-ignore:
       - 'PythonScripts/**'
+      - 'docs/**'
 # note: pre-release job only runs on 'refs/heads/main' and on beta-* / rc-* branches
 
 env:
@@ -33,6 +35,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v5
+    - uses: Swatinem/rust-cache@v2
+      with:
+        # the cache key doesn't include cargo features; keep default and no-unsafe artifacts apart
+        key: ${{ matrix.name }}
     - name: Build (${{ matrix.name }})
       run: cargo build ${{ matrix.features }} --verbose
     - name: Run tests (${{ matrix.name }})
@@ -51,6 +57,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
+    - uses: Swatinem/rust-cache@v2
+      with:
+        # the cache key doesn't include cargo features; keep default and no-unsafe artifacts apart
+        key: ${{ matrix.name }}
     - name: run clippy (${{ matrix.name }})
       run: cargo clippy ${{ matrix.features }}
 
@@ -76,6 +86,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
     - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
     - name: Create Rules.zip
       run: cargo run --bin package-rules -- Rules Rules.zip
     - name: Create Rules-minimized.zip
@@ -120,6 +131,10 @@ jobs:
         unzip -q "${{ matrix.rules_zip }}"
         # Release zips omit the synthetic zz test language; restore it for unit tests only.
         git checkout HEAD -- Rules/Languages/zz
+    - uses: Swatinem/rust-cache@v2
+      with:
+        # the cache key doesn't include cargo features; keep default and no-unsafe artifacts apart
+        key: ${{ matrix.feature_name }}
     - name: Run tests (${{ matrix.feature_name }})
       run: cargo test ${{ matrix.features }} --verbose
 
