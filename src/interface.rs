@@ -326,7 +326,7 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String> {
 /// The list of known user preferences is in the MathCAT user documentation.
 /// Here are common preferences set by programs (not settable by the user):
 /// * TTS -- SSML, SAPI5, None
-/// * Pitch -- normalized at '1.0'
+/// * Pitch -- percentage change from the voice's pitch (default 0: no change)
 /// * Rate -- words per minute (should match current speech rate).
 ///   There is a separate "MathRate" that is user settable that causes a relative percentage change from this rate.
 /// * Volume -- default 100
