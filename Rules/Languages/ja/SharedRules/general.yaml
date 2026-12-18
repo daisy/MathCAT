@@ -122,7 +122,7 @@
   - x: "*[1]"
   - pause: short
   - x: "*[2]/*[2]"
-  - t: "を法として"         # (en: 'modulo')
+  - T: "を法として"         # (en: 'modulo')
 
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
