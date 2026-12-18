@@ -181,7 +181,8 @@
    replace:
    - test:
       if: "preceding-sibling::*"
-      then: [t: "W⣍"]     # github.com/daisy/MathCAT/issues/43#issuecomment-1297048039
+      # "⏎" becomes the row separator "⣍" after navigation highlighting (⣍ has dots 7 & 8, which mark the navigation node)
+      then: [t: "W⏎"]     # github.com/daisy/MathCAT/issues/43#issuecomment-1297048039
    - test:
       if: .[self::m:mlabeledtr]
       then: [x: "*[position()>1]"]
