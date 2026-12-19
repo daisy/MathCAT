@@ -47,6 +47,13 @@
       then: [spell: "text()", pause: "short"]
     - else_if: ".='1'"   # un/una before a following unit/currency (OneBeforeUnit); text, so "01" keeps its zero
       then: [x: "OneForUnit(.)"]
+    # the decimal separator is said as a word ("1 coma 5"): voices read "1,5" with their own region's rules
+    # (es-MX voices say "uno a cinco"), so the number would depend on the voice
+    - else_if: "contains(., $DecimalSeparators) and DefinitionValue($DecimalSeparators, 'Speech', 'DecimalSeparatorWords') != ''"
+      then:
+      - x: "translate(substring-before(., $DecimalSeparators), $BlockSeparators, '')"
+      - x: "DefinitionValue($DecimalSeparators, 'Speech', 'DecimalSeparatorWords')"
+      - x: "translate(substring-after(., $DecimalSeparators), $BlockSeparators, '')"
       else: [x: "translate(., $BlockSeparators, '')"]  # remove digit block separators
 
 - name: default

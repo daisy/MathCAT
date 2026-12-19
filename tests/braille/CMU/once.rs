@@ -3599,5 +3599,46 @@ fn mod_prefix_and_infix() -> Result<()> {
     // "mod" is an abbreviation like "div", so it ends with dot 3 (function theory table: "div.", "arg.", "rot.").
     test_braille("CMU", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", "⠁⠍⠕⠙⠄⠝")?;
     test_braille("CMU", "<math><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", "⠣⠍⠕⠙⠄⠝⠜")?;
+    // Spanish "mód" (babel's \bmod and \pmod) also ends with dot 3
+    test_braille("CMU", "<math><mi>a</mi><mi>mód</mi><mi>n</mi></math>", "⠁⠍⠬⠙⠄⠝")?;
+    test_braille("CMU", "<math><mo>(</mo><mi>mód</mi><mi>n</mi><mo>)</mo></math>", "⠣⠍⠬⠙⠄⠝⠜")?;
+    return Ok(());
+}
+
+#[test]
+fn negated_relations_6_2() -> Result<()> {
+    // CMU 6.2: a negated relation is dots 45 followed by the relation
+    test_braille("CMU", "<math><mi>a</mi><mo>≢</mo><mi>b</mi></math>", "⠁⠘⠶⠶⠃")?;   // ≡ is ⠶⠶ (6.1)
+    test_braille("CMU", "<math><mi>a</mi><mo>≉</mo><mi>b</mi></math>", "⠁⠘⠐⠶⠄⠃")?;  // ≈ is ⠐⠶⠄ (6.1)
+    test_braille("CMU", "<math><mi>a</mi><mo>≇</mo><mi>b</mi></math>", "⠁⠘⠐⠢⠶⠃")?;  // ≅ is ⠐⠢⠶ (11.3)
+    return Ok(());
+}
+
+#[test]
+fn dot_operator_5_1() -> Result<()> {
+    // CMU 5.1: 6·2 is #f_ #b and x·y is x_ y; LaTeX's \cdot is U+22C5
+    test_braille("CMU", "<math><mn>6</mn><mo>&#x22C5;</mo><mn>2</mn></math>", "⠼⠋⠠⠀⠼⠃")?;
+    test_braille("CMU", "<math><mi>x</mi><mo>&#x22C5;</mo><mi>y</mi></math>", "⠭⠠⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn aleph_7_4() -> Result<()> {
+    // CMU 7.4: aleph is 6-1256
+    test_braille("CMU", "<math><msub><mi>ℵ</mi><mn>0</mn></msub></math>", "⠠⠳⠌⠼⠚")?;
+    return Ok(());
+}
+
+#[test]
+fn universal_set_7_1() -> Result<()> {
+    // CMU 7.1: the universal set 𝕌 is 456-136, like the number sets in 2.6
+    test_braille("CMU", "<math><mi>A</mi><mo>⊂</mo><mi>𝕌</mi></math>", "⠨⠁⠣⠄⠸⠥")?;
+    return Ok(());
+}
+
+#[test]
+fn digamma_1_2() -> Result<()> {
+    // CMU 1.2: digamma is 456-1236
+    test_braille("CMU", "<math><mi>Ϝ</mi></math>", "⠸⠧")?;
     return Ok(());
 }

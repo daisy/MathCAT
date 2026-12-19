@@ -165,6 +165,29 @@ fn superscript_operator_and_volume() -> Result<()> {
     return Ok(());
 }
 
+/// US customary units had no Japanese names (EnglishUnits held only "in"), so they were
+/// read as letters ("1 gal", "3 lb", "60 mph"), and "ft" was split into the SI prefix f and
+/// the tonne t ("5 フェムトトン"). mph and mpg keep 毎 as its own word: Open JTalk reads
+/// マイル毎ガロン as マイルゴトガロン.
+#[test]
+fn english_units() -> Result<()> {
+    for (expr, expected) in [
+        (r#"<math><mn>5</mn><mi intent=":unit">ft</mi></math>"#, "5 フィート"),
+        (r#"<math><mn>5</mn><mi>ft</mi></math>"#, "5 フィート"),
+        (r#"<math><mn>1</mn><mi intent=":unit">gal</mi></math>"#, "1 ガロン"),
+        (r#"<math><mn>3</mn><mi intent=":unit">lb</mi></math>"#, "3 ポンド"),
+        (r#"<math><mn>8</mn><mi intent=":unit">fl oz</mi></math>"#, "8 液量オンス"),
+        (r#"<math><mn>150</mn><mi intent=":unit">hp</mi></math>"#, "150 馬力"),
+        (r#"<math><mn>60</mn><mi intent=":unit">mph</mi></math>"#, "60 マイル 毎時"),
+        (r#"<math><mn>30</mn><mi intent=":unit">mpg</mi></math>"#, "30 マイル 毎 ガロン"),
+    ] {
+        test("ja", "ClearSpeak", expr, expected)?;
+    }
+    let expr = r#"<math><mn>1</mn><mfrac><mi intent=":unit">gal</mi><mi intent=":unit">mi</mi></mfrac></math>"#;
+    test("ja", "SimpleSpeak", expr, "1 ガロン 毎 マイル")?;
+    return Ok(());
+}
+
 /// Verifies that multiplication and division symbols use Japanese operator names.
 #[test]
 fn multiplication_and_division() -> Result<()> {
@@ -517,6 +540,23 @@ fn subset_and_superset() -> Result<()> {
     ] {
         let expr = format!("<math><mi>x</mi><mo>{ch}</mo><mi>y</mi></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// The source gives 真部分集合オブ (or 部分集合オブ しかし ノット イコール) for ⊊; the seed's
+/// アンド ノット イコール ("and not equal") is a word-for-word English form. Open JTalk reads 真部分集合 as
+/// マブブンシューゴー, so it is written 真の部分集合 (シンノブブンシューゴー), which is also common;
+/// ⊋ follows it as 真の上位集合.
+#[test]
+fn proper_subset_and_superset() -> Result<()> {
+    for (ch, expected) in [
+        ("&#x228A;", "x 真の部分集合オブ y"),
+        ("&#x228B;", "x 真の上位集合オブ y"),
+    ] {
+        let expr = format!("<math><mi>x</mi><mo>{ch}</mo><mi>y</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
     }
     return Ok(());
 }
@@ -3000,6 +3040,24 @@ fn supplemental_operators() -> Result<()> {
     test("ja", "SimpleSpeak", expr, "ノット イコールの上に部分集合オブ")?;
     let expr = "<math><mi>&#x2a7b;</mi></math>";
     test("ja", "SimpleSpeak", expr, "上に疑問符付き小なり")?;
+    return Ok(());
+}
+
+/// The intersection and union intents say 交わり and ユニオン, the words ∩ and ∪ (and ⋂, ⋃, ⊓, ⊔ and the
+/// other verified names built on them) are already read with, so the operation sounds the same whether it
+/// is written as a symbol or as an intent. They used to say 共通部分 and 和集合.
+#[test]
+fn intersection_and_union_intents() -> Result<()> {
+    let expr = "<math><mrow intent='intersection($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "x 交わり y")?;
+    test("ja", "SimpleSpeak", expr, "x 交わり y")?;
+    let expr = "<math><mrow intent='union($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "x ユニオン y")?;
+    test("ja", "SimpleSpeak", expr, "x ユニオン y")?;
+    let expr = "<math><mi>A</mi><mo>∩</mo><mi>B</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ エー, 交わり おおもじ b")?;
+    let expr = "<math><mi>A</mi><mo>∪</mo><mi>B</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ エー, ユニオン おおもじ b")?;
     return Ok(());
 }
 

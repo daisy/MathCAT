@@ -3258,13 +3258,45 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
     }
 }
 
+/// The replacement of `str` when every char in it is in the short unicode table and its replacements are only text
+/// (most chars). Then the replacements can be joined without making a `SpeechRulesWithContext`, which takes much longer
+/// than the lookups (it sets up an XPath context with all the preferences and functions).
+/// Returns None if a char needs that (it has a test or isn't in the short table), and the caller does the full replacement.
+/// This gives the same result as `replace_chars` for those chars (see `finish_replacements`).
+fn replace_chars_with_text_only(rules: &SpeechRules, str: &str) -> Option<String> {
+    if rules.translate_single_chars_only || is_quoted_string(str) {
+        return None;
+    }
+    let unicode_short = rules.unicode_short.borrow();
+    let mut result = String::with_capacity(3 * str.len());
+    for ch in str.chars() {
+        let replacements = unicode_short.get(&(ch as u32))?;
+        for (i, replacement) in replacements.iter().enumerate() {
+            let Replacement::Text(text) = replacement else {
+                return None;
+            };
+            if i > 0 {
+                result.push(' ');
+            }
+            result.push_str(text);
+        }
+    }
+    return Some(result);
+}
+
 /// Hack to allow replacement of `str` with braille chars.
 pub fn braille_replace_chars(str: &str, mathml: Element) -> Result<String> {
     return BRAILLE_RULES.with(|rules| {
         let rules = rules.borrow();
-        let new_package = Package::new();
-        let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), "", 0);
-        return match rules_with_context.replace_chars(str, mathml) {
+        let result = match replace_chars_with_text_only(&rules, str) {
+            Some(braille) => Ok(braille),
+            None => {
+                let new_package = Package::new();
+                let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), "", 0);
+                rules_with_context.replace_chars(str, mathml)
+            },
+        };
+        return match result {
             Ok(s) => Ok(
                 s.replace(CONCAT_STRING, "")
                  .replace(CONCAT_INDICATOR, "") 

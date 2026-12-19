@@ -888,9 +888,9 @@ dependencies = [
 
 [[package]]
 name = "sxd-xpath-no-unsafe"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0ff5bfe9c78786014d5a76d9328ea6508b0b74b7dc4a7c4d9b881ace23ce50d"
+checksum = "70b4346669123a7e6920c4c155963f30d9a7793b2676a19b820486ebcd9a5d81"
 dependencies = [
  "peresil",
  "snafu",

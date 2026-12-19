@@ -463,14 +463,15 @@
          if: "$Verbosity!='Terse'"
          then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
      - T: "nem egyenlő"                         	# 	(en: 'not equal to', DeepL translation)
- - "≡":                                         	#  0x2261
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
+ - "≡":                                         	#  0x2261 # audit-ignore
      - test:
          if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
-         then: [t: "kongruens"]                   # (en: 'congruent to')
-         else: [T: "azonos"]                 # 	(en: 'identical to', DeepL translation)
+         then: [T: "kongruens"]                   # (en: 'is congruent to'; a magyarban nincs kopula: "a kongruens b, modulo n")
+         else:
+         - test: 
+             if: "$Verbosity!='Terse'"
+             then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
+         - T: "azonos"                 # 	(en: 'identical to', DeepL translation)
  - "≤":                                         	#  0x2264
      - test: 
          if: "$Verbosity!='Terse'"

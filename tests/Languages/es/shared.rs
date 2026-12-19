@@ -576,9 +576,25 @@ fn ignore_bold() -> Result<()> {
 #[test]
 fn mn_with_block_and_decimal_separators() -> Result<()> {
   let expr = "<math><mn>1,234.56</mn></math>";                                       // may want to change this for another language
-  test_prefs("es", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234.56")?;
+  test_prefs("es", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234 punto 56")?;
   return Ok(());
 
+}
+
+#[test]
+fn decimal_separator_as_word() -> Result<()> {
+  // the decimal separator is said as a word: es-MX voices read "1,5" as "uno a cinco"
+  let expr = "<math><mn>1,5</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1 coma 5")?;
+  test_prefs("es", "SimpleSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1 coma 5")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse"), ("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1 coma 5")?;
+  let expr = "<math><mn>1.234,56</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1234 coma 56")?;
+  let expr = "<math><mn>1.5</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", ", ")], expr, "1 punto 5")?;
+  let expr = "<math><mn>1234</mn></math>";
+  test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1234")?;
+  return Ok(());
 }
 
 #[test]
@@ -959,7 +975,7 @@ fn w3c_general_intents() -> Result<()> {
         ("<math><mi intent='blank'>_</mi><mo>+</mo><mn>2</mn></math>", "espacio en blanco más 2"),
         ("<math><mrow intent='invisible-times($a,$b)'><mi arg='a'>a</mi><mi arg='b'>b</mi></mrow></math>", "a b"),
         ("<math><mrow intent='repeating-decimal($p)'><mn arg='p'>142857</mn></mrow></math>", "decimal periódico 1 4 2 8 5 7"),
-        ("<math><mn>0,</mn><mover intent='repeating-decimal($p)'><mn arg='p'>3</mn><mo>¯</mo></mover></math>", "0, con período 3"),
+        ("<math><mn>0,</mn><mover intent='repeating-decimal($p)'><mn arg='p'>3</mn><mo>¯</mo></mover></math>", "0 coma con período 3"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
@@ -980,12 +996,34 @@ fn angle_quotes_and_braces() -> Result<()> {
 #[test]
 fn congruence_modulo() -> Result<()> {
   // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
-  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
   let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
-  // NEEDS VERIFICATION
   test("es", "ClearSpeak", expr, "5 x más 1, es congruente con 13, módulo 26")?;
   let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
-  // NEEDS VERIFICATION
   test("es", "ClearSpeak", not_congruent, "q no es congruente con 1, módulo p")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "5 x más 1, congruente con 13, mod 26")?;
+  return Ok(());
+}
+
+#[test]
+fn mod_operator() -> Result<()> {
+  // "a mod n" as an operation (not a congruence) is "a módulo n"; Terse keeps "mod"
+  let expr = "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>";
+  test("es", "ClearSpeak", expr, "a módulo n")?;
+  test("es", "SimpleSpeak", expr, "a módulo n")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "a mod n")?;
+  let expr = "<math><mn>10</mn><mo>mod</mo><mn>3</mn><mo>=</mo><mn>1</mn></math>";
+  test("es", "ClearSpeak", expr, "10 módulo 3, es igual a 1")?;
+  return Ok(());
+}
+
+#[test]
+fn mod_with_accent() -> Result<()> {
+  // babel's Spanish \bmod and \pmod write "mód"; it is read like "mod"
+  let expr = "<math><mn>10</mn><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mód</mi><mn>3</mn><mo>)</mo></math>";
+  test("es", "ClearSpeak", expr, "10 es congruente con 1, módulo 3")?;
+  let expr = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mi>mód</mi><mi>n</mi></math>";
+  test("es", "ClearSpeak", expr, "a es congruente con b, módulo n")?;
+  let expr = "<math><mi>a</mi><mi>mód</mi><mi>n</mi></math>";
+  test("es", "ClearSpeak", expr, "a módulo n")?;
   return Ok(());
 }
