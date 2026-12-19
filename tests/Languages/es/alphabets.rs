@@ -405,7 +405,7 @@ fn up_tack_330() -> Result<()> {
 
 #[test]
 fn unicode_typo_regressions() -> Result<()> {
-  test("es", "SimpleSpeak", "<math><mi>ⁱ</mi></math>", "superíndice i")?;
+  test("es", "SimpleSpeak", "<math><mi>xⁱ</mi></math>", "x superíndice i")?;
   test("es", "SimpleSpeak", "<math><mi>☌</mi></math>", "conjunción")?;
   Ok(())
 }
@@ -491,6 +491,25 @@ fn unicode_full_math_blocks_reviewed() -> Result<()> {
         let expr = format!("<math><mi>x</mi><mo>{op}</mo><mi>y</mi></math>");
         test("es", "ClearSpeak", &expr, speech)?;
         test("es", "SimpleSpeak", &expr, speech)?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn unicode_full_symbol_blocks_reviewed() -> Result<()> {
+    // superíndices, diacríticos de símbolos, técnicos y griego de unicode-full.yaml: sin «ornamentación» ni calcos
+    let cases = [
+        ("<math><mi>xⁿ</mi></math>", "x superíndice n"),
+        ("<math><mi>x⁴</mi></math>", "x superíndice cuatro"),
+        ("<math><mi>x</mi><mo>⁺</mo></math>", "x superíndice más"),
+        ("<math><mover><mi>a</mi><mo>⃝</mo></mover></math>", "a con círculo envolvente encima"),
+        ("<math><mover><mi>a</mi><mo>⃰</mo></mover></math>", "a con asterisco encima"),
+        ("<math><mi>ώ</mi></math>", "omega con acento"),
+        ("<math><mi>ϊ</mi></math>", "iota con diéresis"),
+        ("<math><mi>⌴</mi></math>", "avellanado cilíndrico"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "SimpleSpeak", expr, speech)?;
     }
     return Ok(());
 }
