@@ -1462,3 +1462,18 @@ fn matrix_raised_to_power_lualatex_spacing() -> Result<()> {
   </math>";
   test("hu", "ClearSpeak", expr, "a(z) 2 x 2 mátrix; 1 . sor; 1, 2; 2 . sor; 3, 4; a négyzeten")
 }
+
+#[test]
+fn issue_527_capital_letters_in_cell() -> Result<()> {
+    let expr = "<math><mtable>
+        <mtr><mtd><mo>=</mo><mi>r</mi><msub><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo></mrow><mrow><mi>i</mi><mi>j</mi></mrow></msub>
+            <mo>+</mo><mi>s</mi><msub><mrow><mo>(</mo><mi>A</mi><mi>C</mi><mo>)</mo></mrow><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr>
+        <mtr><mtd><mo>=</mo><msub><mrow><mo>(</mo><mi>r</mi><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo><mo>+</mo><mi>s</mi><mo>(</mo><mi>A</mi><mi>C</mi><mo>)</mo><mo>)</mo></mrow>
+            <mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr>
+    </mtable></math>";
+    test("hu", "ClearSpeak", expr, "2 sor; 1 . sor; egyenlő; r; alsó index kezdete nyitott zárójel, nagy a láthatatlan elválasztó, nagy b; zárt zárójel alsó index i j; plusz; s; alsó index kezdete nyitott zárójel, nagy a láthatatlan elválasztó, nagy c; zárt zárójel alsó index i j; 2 . sor; egyenlő; alsó index kezdete nyitott zárójel; r; nyitott zárójel, nagy a láthatatlan elválasztó, nagy b; zárt zárójel; plusz; s; nyitott zárójel, nagy a láthatatlan elválasztó, nagy c; zárt zárójel; zárt zárójel alsó index i j")?;
+    test("hu", "SimpleSpeak", expr, "2 egyenlet; egyenlet 1; egyenlő; r; alsó index kezdete nyitott zárójel, nagy a láthatatlan elválasztó, nagy b; zárt zárójel alsó index i j; plusz; s; alsó index kezdete nyitott zárójel, nagy a láthatatlan elválasztó, nagy c; zárt zárójel alsó index i j; egyenlet 2; egyenlő; alsó index kezdete nyitott zárójel; r; nyitott zárójel, nagy a láthatatlan elválasztó, nagy b; zárt zárójel; plusz; s; nyitott zárójel, nagy a láthatatlan elválasztó, nagy c; zárt zárójel; zárt zárójel alsó index i j")?;
+    let expr = "<math><mtable><mtr><mtd><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>x</mi></mtd></mtr></mtable></math>";
+    test("hu", "ClearSpeak", expr, "tömb 2 sorral és 1 oszloppal; sor 1; oszlop 1; nyitott zárójel, nagy a láthatatlan elválasztó, nagy b; zárt zárójel; sor 2; oszlop 1; x")?;
+    return Ok(());
+}
