@@ -718,6 +718,116 @@
       then: [T: "共分散"]      # phrase('Cov' is shorthand for the covariance function)
       else: [T: "共分散"]      # phrase('covariance' function)
 
+# arg max, arg min, ess sup and ess inf are often written as two names in one mrow (canonicalized as "arg" applied to "max").
+# Read each pair as one name; otherwise the rules below would say 偏角 オブ 最大値 (the argument of the maximum).
+- name: arg-max-min-ess-sup
+  tag: mrow
+  match:
+  - "count(*)=3 and *[1][self::m:mi] and *[2][self::m:mo and (.='\u2061' or .='\u2062')] and *[3][self::m:mi] and"
+  - "( (*[1]='arg' and (*[3]='max' or *[3]='min')) or (*[1]='ess' and (*[3]='sup' or *[3]='inf')) )"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "*[3]='max'"
+      then: [T: "アーグマックス"]      # phrase('arg max' is the argument where the maximum is reached)
+    - else_if: "*[3]='min'"
+      then: [T: "アーグミン"]      # phrase('arg min' is the argument where the minimum is reached)
+    - else_if: "*[3]='sup'"
+      then: [T: "本質的上限"]      # phrase('ess sup' is the essential supremum)
+      else: [T: "本質的下限"]      # phrase('ess inf' is the essential infimum)
+
+# Function names written as a plain <mi> (MathJax writes \max, \det, ... this way). Without these rules the
+# name is passed on in Latin letters and Open JTalk spells it out (max -> エムエーエックス, det -> ディーイーティー).
+# Where definitions.yaml has an IntentMappings entry for the same function, the word here is the same one,
+# so "max(a, b)" reads the same with or without intent.
+- name: maximum
+  tag: mi
+  match: ".='max'"
+  replace:
+  - bookmark: "@id"
+  - T: "最大値"      # phrase(the 'maximum' of a set of numbers)
+
+- name: minimum
+  tag: mi
+  match: ".='min'"
+  replace:
+  - bookmark: "@id"
+  - T: "最小値"      # phrase(the 'minimum' of a set of numbers)
+
+- name: supremum
+  tag: mi
+  match: ".='sup'"
+  replace:
+  - bookmark: "@id"
+  - T: "上限"      # phrase(the 'supremum' (least upper bound) of a set)
+
+- name: infimum
+  tag: mi
+  match: ".='inf'"
+  replace:
+  - bookmark: "@id"
+  - T: "下限"      # phrase(the 'infimum' (greatest lower bound) of a set)
+
+# The same names as one token: MathJax's \operatorname*{arg\,max} gives one <mi> (or <mo>) with a space inside.
+- name: argmax-argmin-esssup-essinf
+  tag: [mi, mo]
+  match: "translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='argmax' or translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='argmin' or translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='esssup' or translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='essinf'"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='argmax'"
+      then: [T: "アーグマックス"]      # phrase('argmax' is the argument where the maximum is reached)
+    - else_if: "translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='argmin'"
+      then: [T: "アーグミン"]      # phrase('argmin' is the argument where the minimum is reached)
+    - else_if: "translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='esssup'"
+      then: [T: "本質的上限"]      # phrase('ess sup' is the essential supremum)
+      else: [T: "本質的下限"]      # phrase('ess inf' is the essential infimum)
+
+- name: determinant
+  tag: mi
+  match: ".='det'"
+  replace:
+  - bookmark: "@id"
+  - T: "行列式"      # phrase(the 'determinant' of a matrix)
+
+- name: rank
+  tag: mi
+  match: ".='rank' or .='rg'"
+  replace:
+  - bookmark: "@id"
+  - T: "ランク"      # phrase(the 'rank' of a matrix)
+
+- name: complex-argument
+  tag: mi
+  match: ".='arg'"
+  replace:
+  - bookmark: "@id"
+  - T: "偏角"      # phrase(the 'argument' of a complex number)
+
+- name: sign-function
+  tag: mi
+  match: ".='sgn'"
+  replace:
+  - bookmark: "@id"
+  - T: "符号関数"      # phrase(the 'sign function' of x)
+
+- name: divergence
+  tag: mi
+  match: ".='div'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "ダイバージェンス"]      # phrase('div' is short for divergence)
+      else: [T: "発散"]      # phrase(the 'divergence' of a vector field)
+
+- name: rotation
+  tag: mi
+  match: ".='rot'"
+  replace:
+  - bookmark: "@id"
+  - T: "回転"      # phrase('rot' is the curl of a vector field)
+
 -
   name: log    # handle log, principal Log, and ln (if in an mrow, 'intents' are used)
   tag: mi
