@@ -886,7 +886,7 @@
          else: [T: "no"]
      - test:
          if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
-         then: [t: "congruente con"]                   # (en: 'not congruent to')
+         then: [T: "congruente con"]                   # (en: 'not congruent to')
          else: [T: "idéntico a"]                 # 	(en: 'not identical to')
  - "≣":                                         	#  0x2263
      - test: 

@@ -498,7 +498,7 @@
          then: [T: "es"]                        	# 	(en: 'is', google translation)
      - test:
          if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
-         then: [t: "congruente con"]                   # (en: 'congruent to')
+         then: [T: "congruente con"]                   # (en: 'congruent to')
          else: [T: "idéntico a"]                 # 	(en: 'identical to')
  - "⊂":                                           	#  0x2282
      - test:

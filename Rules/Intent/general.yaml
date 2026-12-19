@@ -107,12 +107,12 @@
   variables:
   - Last: "*[last()]"
   - ParenMod: "*[last()]/*[last()][IsBracketed(., '(', ')') and
-                                    *[2][self::m:mrow and count(*)=2 and *[1][self::m:mo and .='mod']]]"
+                                    *[2][self::m:mrow and count(*)=2 and *[1][self::m:mo and (.='mod' or .='mód')]]]"
   match:
   - "count(*) >= 3 and count(*) mod 2 = 1 and *[2][self::m:mo and IsInDefinition(., 'ComparisonOperators')] and"
   - "$Last[self::m:mrow and"
   - "  ( (count(*) >= 3 and *[last()-1][self::m:mo and .='⁢'] and $ParenMod) or"
-  - "    (count(*) = 3 and *[2][self::m:mo and .='mod'] and ../*[2][.='≡' or .='≢']) ) ]"
+  - "    (count(*) = 3 and *[2][self::m:mo and (.='mod' or .='mód')] and ../*[2][.='≡' or .='≢']) ) ]"
   replace:
   - intent:
       name: "modulo"

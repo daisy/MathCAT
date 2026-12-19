@@ -508,7 +508,7 @@
   # "mod" (canonicalization makes it an mo) is an abbreviation like "div": it ends with dot 3 (CMU function theory table: "div.", "arg.")
   name: mod
   tag: mo
-  match: ".='mod'"
+  match: ".='mod' or .='mód'"   # "mód": Spanish (babel's \bmod and \pmod)
   replace:
   - x: "BrailleChars(., 'CMU')"
   - t: "."
