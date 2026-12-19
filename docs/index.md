@@ -64,7 +64,7 @@ Future work includes:
 
   If you can bring together the required elements to help out, please create an issue in the [MathCAT GitHub repo](https://github.com/daisy/MathCAT/issues).
 * Conversion _from_ braille _to_ MathML, with support for partially typed braille. Experimental support for UEB and Nemeth has been developed, as has support for (partially typed) ASCIIMath and LaTeX input. For example, `a+1/` and `a+\frac{1}` both will display and speak the partial fraction.
-* Work on 2D versions of the braille codes for use on multiline refreshable braille displays such as the Monarch and Canute 360.
+* Work on 2D versions of the braille codes for use on multiline refreshable braille displays such as the Monarch, Dot Pad X and Cadence braille displays. Initial support has begun for Nemeth and UEB and prototypes built on some of the hardware that use it.
 
 
 ## Why MathCAT?
