@@ -25,6 +25,9 @@ There are four related projects that make use of MathCAT:
 - [A C/C++ interface for MathCAT](https://github.com/NSoiffer/MathCATForC)
 - [A Java interface for MathCAT](https://github.com/mwhapples/MathCAT4J) (thanks to Michael Whapples for working on that)
 
-MathCAT is used in many assistive technologies including NVDA and JAWS.
+Uses of MathCAT include:
+- assistive technologies including NVDA and JAWS
+- applications like Microsoft Windows and Word
+- devices like the Monarch Reader
 
 For more information, see the [full documentation](https://daisy.github.io/MathCAT/).
