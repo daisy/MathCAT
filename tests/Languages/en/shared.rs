@@ -779,6 +779,17 @@ fn multiscripts_one_pair_skips_none() -> Result<()> {
 }
 
 #[test]
+fn reversed_bracket_intervals() -> Result<()> {
+  // "]a,b[", "[a,b[" and "]a,b]" are intervals too (used in Spain, France, Chile...)
+  test("en", "ClearSpeak", "<math><mi>x</mi><mo>∈</mo><mo>]</mo><mn>1</mn><mo>,</mo><mn>5</mn><mo>[</mo></math>", "x is a member of, the interval from 1 to 5, not including 1 or 5")?;
+  test("en", "ClearSpeak", "<math><mi>x</mi><mo>∈</mo><mo>[</mo><mn>1</mn><mo>,</mo><mn>5</mn><mo>[</mo></math>", "x is a member of, the interval from 1 to 5, including 1 but not including 5")?;
+  test("en", "ClearSpeak", "<math><mi>x</mi><mo>∈</mo><mo>]</mo><mo>-</mo><mi>∞</mi><mo>,</mo><mn>3</mn><mo>]</mo></math>", "x is a member of, the interval from negative infinity to 3, including 3")?;
+  // "a[i]" is unchanged
+  test("en", "ClearSpeak", "<math><mi>a</mi><mo>[</mo><mi>i</mi><mo>]</mo></math>", "eigh of i")?;
+  return Ok(());
+}
+
+#[test]
 fn congruence_paren_mod() -> Result<()> {
   // "(mod n)" qualifies the whole relation: no "times" before it and no parens are spoken; "≡" is "congruent to"
   let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";

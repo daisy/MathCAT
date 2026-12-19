@@ -5985,6 +5985,16 @@ impl CanonicalizeContext {
 		}
 	
 		let found_op_info = found_op_info.unwrap();
+		// "]" and "[" can also open and close ("]a,b[", "[a,b[", "]a,b]" intervals).
+		// With no operand on the left, a bracket that can open does so, even if an operator follows ("]-∞, 3]").
+		let op_type = if form.is_none() && op_type == OperatorTypes::INFIX &&
+						 previous_operator.is_some_and(|op| !op.is_postfix()) &&
+						 !previous_node.is_some_and(is_modified_empty_base) &&
+						 find_operator_info(found_op_info, OperatorTypes::PREFIX, true).is_left_fence() {
+			OperatorTypes::PREFIX
+		} else {
+			op_type
+		};
 		let matching_op_info = find_operator_info(found_op_info, op_type, form.is_some());
 		if ptr_eq(matching_op_info, &ILLEGAL_OPERATOR_INFO) {
 			return op_not_in_operator_dictionary(op_type);
@@ -5993,6 +6003,12 @@ impl CanonicalizeContext {
 		}
 
 	
+		/// An empty base with a script or an accent is an operand even though the base is an 'mo', so a bracket after it closes.
+		fn is_modified_empty_base(node: Element) -> bool {
+			let base = get_possible_embellished_node(node);
+			return base != node && name(base) == "mo" && as_text(base) == "\u{00A0}";
+		}
+
 		fn compute_type_from_position<'a>(context: &CanonicalizeContext, previous_operator: Option<&'static OperatorInfo>, previous_node: Option<Element<'a>>, next_node: Option<Element<'a>>) -> OperatorTypes {
 			// based on choices, pick one that fits the context
 			// if there isn't an obvious one, we have parsed the left, but not the right, so discount that
