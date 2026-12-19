@@ -165,6 +165,29 @@ fn superscript_operator_and_volume() -> Result<()> {
     return Ok(());
 }
 
+/// US customary units had no Japanese names (EnglishUnits held only "in"), so they were
+/// read as letters ("1 gal", "3 lb", "60 mph"), and "ft" was split into the SI prefix f and
+/// the tonne t ("5 フェムトトン"). mph and mpg keep 毎 as its own word: Open JTalk reads
+/// マイル毎ガロン as マイルゴトガロン.
+#[test]
+fn english_units() -> Result<()> {
+    for (expr, expected) in [
+        (r#"<math><mn>5</mn><mi intent=":unit">ft</mi></math>"#, "5 フィート"),
+        (r#"<math><mn>5</mn><mi>ft</mi></math>"#, "5 フィート"),
+        (r#"<math><mn>1</mn><mi intent=":unit">gal</mi></math>"#, "1 ガロン"),
+        (r#"<math><mn>3</mn><mi intent=":unit">lb</mi></math>"#, "3 ポンド"),
+        (r#"<math><mn>8</mn><mi intent=":unit">fl oz</mi></math>"#, "8 液量オンス"),
+        (r#"<math><mn>150</mn><mi intent=":unit">hp</mi></math>"#, "150 馬力"),
+        (r#"<math><mn>60</mn><mi intent=":unit">mph</mi></math>"#, "60 マイル 毎時"),
+        (r#"<math><mn>30</mn><mi intent=":unit">mpg</mi></math>"#, "30 マイル 毎 ガロン"),
+    ] {
+        test("ja", "ClearSpeak", expr, expected)?;
+    }
+    let expr = r#"<math><mn>1</mn><mfrac><mi intent=":unit">gal</mi><mi intent=":unit">mi</mi></mfrac></math>"#;
+    test("ja", "SimpleSpeak", expr, "1 ガロン 毎 マイル")?;
+    return Ok(());
+}
+
 /// Verifies that multiplication and division symbols use Japanese operator names.
 #[test]
 fn multiplication_and_division() -> Result<()> {
