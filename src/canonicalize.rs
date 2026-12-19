@@ -183,6 +183,86 @@ fn add_unit_property(el: Element<'_>) {
 	}
 }
 
+/// A "squared" unit character of the CJK Compatibility block ("㎡", "㎏", "㎧", ...) marked as a unit is written as its parts
+/// ("m²", "kg", "m/s"), so the unit rules can say it (and its plural, "1 ㎡" vs "25 ㎡"). Returns true if `mathml` changed.
+fn expand_compatibility_unit(mathml: Element<'_>) -> bool {
+	let element_name = name(mathml);
+	if !(element_name == "mi" || element_name == "mtext") || !is_leaf(mathml) {
+		return false;
+	}
+	let intent = match mathml.attribute_value(INTENT_ATTR).as_deref() {
+		Some(intent) if intent_is_property_only(intent) && has_intent(mathml, ":unit") => intent.to_string(),
+		_ => return false,
+	};
+	let text = as_str!(as_text(mathml)).trim().to_string();
+	let mut chars = text.chars();
+	let (Some(ch), None) = (chars.next(), chars.next()) else {
+		return false;
+	};
+	let Some(parts) = compatibility_unit_parts(ch) else {
+		return false;
+	};
+	let doc = mathml.document();
+	let mut pieces: Vec<Element> = parts.split('/').map(|part| unit_piece(&doc, part, &intent)).collect();
+	mathml.clear_children();
+	mathml.remove_attribute(INTENT_ATTR);
+	if pieces.len() == 1 {
+		let piece = pieces.pop().unwrap();
+		set_mathml_name(mathml, as_str!(name(piece)));
+		if name(piece) == "mi" {
+			mathml.set_attribute_value(INTENT_ATTR, &intent);
+			mathml.set_text(as_str!(as_text(piece)));
+		} else {
+			mathml.append_children(piece.children());
+		}
+	} else {
+		set_mathml_name(mathml, "mrow");
+		let slash = create_mathml_element(&doc, "mo");
+		slash.set_text("/");
+		let denominator = pieces.pop().unwrap();
+		let numerator = pieces.pop().unwrap();
+		mathml.append_children(vec![numerator, slash, denominator]);
+	}
+	return true;
+
+	/// "m2" -> msup(m, 2); "kg" -> mi(kg) -- the mi gets the unit intent
+	fn unit_piece<'a>(doc: &Document<'a>, part: &str, intent: &str) -> Element<'a> {
+		let base_text = part.trim_end_matches(|c: char| c.is_ascii_digit());
+		let mi = create_mathml_element(doc, "mi");
+		mi.set_text(base_text);
+		mi.set_attribute_value(INTENT_ATTR, intent);
+		if base_text.len() == part.len() {
+			return mi;
+		}
+		let mn = create_mathml_element(doc, "mn");
+		mn.set_text(&part[base_text.len()..]);
+		let msup = create_mathml_element(doc, "msup");
+		msup.append_children(vec![mi, mn]);
+		return msup;
+	}
+
+	/// The NFKC decomposition of the unit characters in U+3371–U+33DF ("∕" written as "/")
+	fn compatibility_unit_parts(ch: char) -> Option<&'static str> {
+		return Some( match ch {
+			'㍱' => "hPa", '㍲' => "da", '㍳' => "AU", '㍴' => "bar", '㍵' => "oV", '㍶' => "pc", '㍷' => "dm", '㍸' => "dm2",
+			'㍹' => "dm3", '㍺' => "IU", '㎀' => "pA", '㎁' => "nA", '㎂' => "μA", '㎃' => "mA", '㎄' => "kA", '㎅' => "KB",
+			'㎆' => "MB", '㎇' => "GB", '㎈' => "cal", '㎉' => "kcal", '㎊' => "pF", '㎋' => "nF", '㎌' => "μF", '㎍' => "μg",
+			'㎎' => "mg", '㎏' => "kg", '㎐' => "Hz", '㎑' => "kHz", '㎒' => "MHz", '㎓' => "GHz", '㎔' => "THz",
+			'㎕' => "μl", '㎖' => "ml", '㎗' => "dl", '㎘' => "kl", '㎙' => "fm", '㎚' => "nm", '㎛' => "μm", '㎜' => "mm",
+			'㎝' => "cm", '㎞' => "km", '㎟' => "mm2", '㎠' => "cm2", '㎡' => "m2", '㎢' => "km2", '㎣' => "mm3",
+			'㎤' => "cm3", '㎥' => "m3", '㎦' => "km3", '㎧' => "m/s", '㎨' => "m/s2", '㎩' => "Pa", '㎪' => "kPa",
+			'㎫' => "MPa", '㎬' => "GPa", '㎭' => "rad", '㎮' => "rad/s", '㎯' => "rad/s2", '㎰' => "ps", '㎱' => "ns",
+			'㎲' => "μs", '㎳' => "ms", '㎴' => "pV", '㎵' => "nV", '㎶' => "μV", '㎷' => "mV", '㎸' => "kV", '㎹' => "MV",
+			'㎺' => "pW", '㎻' => "nW", '㎼' => "μW", '㎽' => "mW", '㎾' => "kW", '㎿' => "MW", '㏀' => "kΩ", '㏁' => "MΩ",
+			'㏃' => "Bq", '㏄' => "cc", '㏅' => "cd", '㏆' => "C/kg", '㏈' => "dB", '㏉' => "Gy", '㏊' => "ha", '㏋' => "HP",
+			'㏌' => "in", '㏍' => "KK", '㏎' => "KM", '㏏' => "kt", '㏐' => "lm", '㏓' => "lx", '㏔' => "mb", '㏕' => "mil",
+			'㏖' => "mol", '㏗' => "PH", '㏙' => "PPM", '㏚' => "PR", '㏛' => "sr", '㏜' => "Sv", '㏝' => "Wb", '㏞' => "V/m",
+			'㏟' => "A/m",
+			_ => return None,
+		});
+	}
+}
+
 const LIKELY_UNIT_ATTR: &str = "data-likely-unit";
 /// Set on `(` / `)` that only group a unit numerator or denominator. Speech skips these; the nodes stay for braille.
 const UNIT_GROUPING_ATTR: &str = "data-unit-grouping";
@@ -2288,6 +2368,11 @@ impl CanonicalizeContext {
 
 		if element_name == "menclose" && !keep_elem_math_wrapper && convert_menclose_lines(mathml) {
 			return self.clean_mathml(mathml);
+		}
+
+		// "㎡" marked as a unit is written "m²" ("㎧" is "m/s") so the unit rules can say it
+		if expand_compatibility_unit(mathml) {
+			return Some(mathml);
 		}
 
 		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
