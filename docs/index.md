@@ -28,13 +28,15 @@ MathCAT is written in Rust and can be built to interface with many languages. To
 
 MathCAT uses a number of heuristics that try to repair poor MathML and put it in a recommended format. For example, TeX converters and WYSIWYG editors will take "1,234+1" and break the number "1,234" apart at the comma. MathCAT recognizes that and folds the number into a single `mn`. Other repairs are structural such as creating `mrow`s based on information from MathML's operator dictionary and adding invisible function application, multiplication, addition (mixed fractions), and separators (e.g., between the $i$ and $j$ in $a\_{ij}$) when it seems appropriate. This simplifies speech and Nemeth generation and may be useful to other apps. Currently the cleanup is not exposed in an API, but potentially it could be another service of MathCAT. In general, MathCAT is somewhat conservative in its repair. However, it likely will do the wrong thing in some cases, but the hope is it does the right thing much, much more frequently. Finding common mistakes of translators to MathML and patching up the poor MathML is an ongoing project.
 
-## Current Status (updated 11/14/26)
+## Current Status (updated 12/19/26)
 
 MathCAT is under active development. DAISY is actively participating in the development effort, and contributions are welcome. MathCAT is open source, and the [GitHub repository is available here](https://github.com/daisy/MathCAT). [NVDA-specific problems with the MathCAT add-on can be reported here](https://github.com/daisy/MathCATForPython/issues).
 
 * MathCAT currently supports speech and navigation for
-English, German, Spanish, Finnish, French, Hungarian, Indonesian, Japanese, Norwegian, Polish, Portuguese, Russian, Swedish, Vietnamese, and Chinese (Traditional).
+Chinese (Simplified and Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Japanese, Norwegian, Persian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
+  * Speech languages in development include Arabic, Catalan, Italian, Tamil, Telugu, Turkish, Urdu, and Uzbek.
 * MathCAT's braille support includes Nemeth, UEB, CMU, French, Russian, Swedish, Vietnamese, German/Austrian LaTeX and ASCIIMath.
+  * Finnish braille is in development.
 * MathCAT is used in many screen readers and other AT. It is built into NVDA. An [NVDA add-on](https://addons.nvda-project.org/addons/MathCAT.en.html) is built more often than the version builtin into NVDA and can be used by those who need the latest bug fixes, languages, and braille codes.
 
 MathCAT's Nemeth braille is substantially better than that provided by MathPlayer and other MathML → Nemeth translators. It also includes integration with navigation (uses dots 7 and 8 to indicate the navigation node) along with braille cursor routing during navigation. Because of the high quality braille output, [BrailleBlaster](https://www.brailleblaster.org/) uses MathCAT for Nemeth and UEB braille generation from MathML.
