@@ -90,6 +90,21 @@
   - bookmark: "@id"
   - T: "imaginaariosa"      # phrase('the imaginary part' is part of a complex number)
 
+# "f: A → B" (see the "mapping" rule in Intent/general.yaml): mapping(f, A, B)
+- name: mapping
+  tag: mapping
+  match: "count(*)=3"
+  replace:
+  - x: "*[1]"
+  - pause: auto
+  - x: "':'"                        # until translated: speak the symbols, as before (en: 'from')
+  - pause: auto
+  - x: "*[2]"
+  - pause: auto
+  - x: "'→'"                        # (en: 'to')
+  - pause: auto
+  - x: "*[3]"
+
 # "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo

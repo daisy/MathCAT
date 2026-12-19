@@ -105,6 +105,26 @@
   - bookmark: "@id"
   - t: "the imaginary part"      # phrase('the imaginary part' is part of a complex number)
 
+# "f: A → B" (see the "mapping" rule in Intent/general.yaml): mapping(f, A, B)
+- name: mapping
+  tag: mapping
+  match: "count(*)=3"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "the function"]     # phrase('the function' f from A to B)
+  - x: "*[1]"
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [pause: short]
+  - t: "from"                       # phrase(f 'from' A to B)
+  - x: "*[2]"
+  - test:
+      if: "not(IsNode(*[2], 'leaf'))"
+      then: [pause: short]
+  - t: "to"                         # phrase(f from A 'to' B)
+  - x: "*[3]"
+
 # "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
