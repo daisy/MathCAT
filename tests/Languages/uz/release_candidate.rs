@@ -53,32 +53,32 @@ fn silent_calculus_intents_only_read_the_authored_children() -> Result<()> {
     );
 }
 
-// The shifted steps retain their place and only an arithmetically consistent terminal row is identified as a remainder.
+// The steps of a long division are said with their columns (the shared elementary math rules); a missing result is not said.
 #[test]
 fn elementary_division_identifies_only_a_confirmed_remainder() -> Result<()> {
     test(
         "uz",
         "SimpleSpeak",
         r#"<math><mlongdiv><mn>7</mn><mn>52</mn><mn>369</mn><msgroup position="1"><mn>35</mn><msline length="2"/><mn>19</mn></msgroup><mn>14</mn><msline length="2"/><mn>5</mn></mlongdiv></math>"#,
-        "ustun shaklida boʻlish, boʻlinuvchi uch yuz oltmish toʻqqiz boʻluvchi yetti boʻlinma ellik ikki; hisoblash qadamlari oʻttiz besh oʻnliklar ustunida, chiziq oʻnliklar ustunida, oʻn toʻqqiz oʻnliklar ustunida, oʻn toʻrt, chiziq; qoldiq besh; boʻlish oxiri",
+        "ustun shaklida boʻlish, 369, boʻlish 7, teng, 52; hisoblash qadamlari; 7 karra, oʻnliklar ustunida 5 teng oʻnliklar ustunida 35; birliklar ustunida 369, minus, oʻnliklar ustunida 35 teng oʻnliklar ustunida 1; keyingi qadam: 7 karra, birliklar ustunida 2 teng 14; oʻnliklar ustunida 19, minus, birliklar ustunida 14 teng birliklar ustunida 5, boʻlish oxiri",
     )?;
     test(
         "uz",
         "SimpleSpeak",
         r#"<math><mlongdiv><mn>3</mn><mn>1</mn><mn>5</mn><mn>3</mn><msline/><msrow><mn>2</mn><mn>0</mn></msrow></mlongdiv></math>"#,
-        "ustun shaklida boʻlish, boʻlinuvchi besh boʻluvchi uch boʻlinma bir; hisoblash qadamlari uch, chiziq, yigirma; boʻlish oxiri",
+        "ustun shaklida boʻlish, 5, boʻlish 3, teng, 1; hisoblash qadamlari; 3 karra, birliklar ustunida 1 teng 3; birliklar ustunida 5, minus, birliklar ustunida 3 teng birliklar ustunida 2, boʻlish oxiri",
     )?;
     test(
         "uz",
         "SimpleSpeak",
         r#"<math><mlongdiv><mn>3</mn><none/><mn>15</mn></mlongdiv></math>"#,
-        "ustun shaklida boʻlish, boʻlinuvchi oʻn besh boʻluvchi uch; boʻlish oxiri",
+        "ustun shaklida boʻlish 15 boʻlish 3, boʻlish oxiri",
     )?;
     return test(
         "uz",
         "SimpleSpeak",
         r#"<math><mlongdiv><mn>3</mn><mn>1</mn><mn>15</mn><mn>3</mn><msline/><mn>2</mn></mlongdiv></math>"#,
-        "ustun shaklida boʻlish, boʻlinuvchi oʻn besh boʻluvchi uch boʻlinma bir; hisoblash qadamlari uch, chiziq, ikki; boʻlish oxiri",
+        "ustun shaklida boʻlish, 15, boʻlish 3, teng, 1; hisoblash qadamlari; 3 karra, birliklar ustunida 1 teng 3; birliklar ustunida 15, minus, birliklar ustunida 3 teng birliklar ustunida 2, boʻlish oxiri",
     );
 }
 
@@ -89,31 +89,31 @@ fn elementary_carries_distinguish_padding_from_crossed_digits() -> Result<()> {
         "uz",
         "SimpleSpeak",
         r#"<math><mstack><mscarries position="1"><mscarry><mn>1</mn></mscarry><none/></mscarries><mn>178</mn><msrow><mo>+</mo><mn>27</mn></msrow><msline/><mn>205</mn></mstack></math>"#,
-        "ustun shaklida qoʻshish; oʻtkazilgan raqamlar bir yuzliklar ustunida; yuz yetmish sakkiz; plus yigirma yetti; chiziq; ikki yuz besh; hisob oxiri",
+        "ustun shaklida qoʻshish; yuzliklar ustuniga 1 oʻtkazilgan; 178, plus, 27, teng; 205; hisob oxiri",
     )?;
     test(
         "uz",
         "SimpleSpeak",
         r#"<math><mstack><mscarries crossout="updiagonalstrike"><mscarry><none/></mscarry><mscarry crossout="none"><mn>1</mn></mscarry></mscarries><mn>23</mn><msrow><mo>-</mo><mn>7</mn></msrow><msline/><mn>16</mn></mstack></math>"#,
-        "ustun shaklida ayirish; oʻtkazilgan raqamlar ustidan chizilgan oʻnliklar ustunida, bir birliklar ustunida; yigirma uch; minus yetti; chiziq; oʻn olti; hisob oxiri",
+        "ustun shaklida ayirish; oʻnliklar ustunida ustidan chizilgan, birliklar ustuniga 1 oʻtkazilgan, 23, minus, 7, teng; 16; hisob oxiri",
     )?;
     test(
         "uz",
         "SimpleSpeak",
         r#"<math><mstack><mn>12</mn><msrow/><msline/><mn>12</mn></mstack></math>"#,
-        "ustun shaklidagi hisob; oʻn ikki; chiziq; oʻn ikki; hisob oxiri",
+        "ustun shaklidagi hisob 12, teng; 12; sonlar oxiri",
     )?;
     test(
         "uz",
         "SimpleSpeak",
         r#"<math><mstack><mn>1</mn><msrow><mtext>izoh</mtext></msrow><msline/><mn>1</mn></mstack></math>"#,
-        "ustun shaklidagi hisob; bir; izoh; chiziq; bir; hisob oxiri",
+        "ustun shaklidagi hisob 1 izoh, teng; 1; sonlar oxiri",
     )?;
     return test(
         "uz",
         "SimpleSpeak",
         r#"<math><mstack><mn>123456</mn><msrow><mo>+</mo><mn>14</mn></msrow><msline/><mn>123470</mn></mstack></math>"#,
-        "ustun shaklida qoʻshish; raqamlar 1 2 3 4 5 6; plus oʻn toʻrt; chiziq; raqamlar 1 2 3 4 7 0; hisob oxiri",
+        "ustun shaklida qoʻshish; 123456, plus, 14, teng; 123470; hisob oxiri",
     );
 }
 

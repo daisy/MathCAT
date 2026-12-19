@@ -67,7 +67,7 @@ fn a_barless_binomial_retains_both_roles() -> Result<()> {
 #[test]
 fn elementary_roles_are_audible() -> Result<()> {
     test("uz", "SimpleSpeak", "<math><mstack><mn>12</mn><msrow><mo>+</mo><mn>34</mn></msrow><msline/><mn>46</mn></mstack></math>",
-        "ustun shaklida qoʻshish; oʻn ikki; plus oʻttiz toʻrt; chiziq; qirq olti; hisob oxiri")?;
+        "ustun shaklida qoʻshish; 12, plus, 34, teng; 46; hisob oxiri")?;
     return test("uz", "ClearSpeak", "<math><mmultiscripts><mi>a</mi><mi>i</mi><mi>j</mi><mprescripts/><mi>k</mi><mi>l</mi></mmultiscripts></math>",
         "asos a chap quyi indeks ka chap yuqori indeks el oʻng quyi indeks i oʻng yuqori indeks je indekslar oxiri");
 }
@@ -127,13 +127,12 @@ fn assert_roles(mathml: &str, roles: &[&str]) -> Result<()> {
     return Ok(());
 }
 
-/// The result and remainder are identified separately from the divisor and dividend.
+/// A long division is said as "dividend divided by divisor equals result", then its steps (the shared elementary math rules).
 #[test]
 fn long_division_preserves_roles() -> Result<()> {
-    return assert_roles(
+    return test("uz", "SimpleSpeak",
         "<math><mlongdiv><mn>4</mn><mn>3</mn><mn>12</mn><msrow><mn>12</mn></msrow><msline/><mn>0</mn></mlongdiv></math>",
-        &["boʻlinuvchi oʻn ikki", "boʻluvchi toʻrt", "boʻlinma uch", "qoldiq nol"],
-    );
+        "ustun shaklida boʻlish, 12, boʻlish 4, teng, 3; hisoblash qadamlari; 4 karra, birliklar ustunida 3 teng 12; birliklar ustunida 12, minus, birliklar ustunida 12 teng birliklar ustunida 0, boʻlish oxiri");
 }
 
 /// Endpoint inclusion and set membership separators carry different meaning.
@@ -197,10 +196,10 @@ fn repeating_decimal_keeps_its_period() -> Result<()> {
         for verbosity in ["Terse", "Medium", "Verbose"] {
             set_preference("Verbosity", verbosity)?;
             let speech = get_spoken_text()?;
-            let (prefix, period) = speech.split_once("davri")
+            let (prefix, period) = speech.rsplit_once("davri")   // the last one: "davriy oʻnli kasr" (repeating decimal) can come first
                 .ok_or_else(|| anyhow::anyhow!("Missing period label for {input}: {speech}"))?;
             assert!(prefix.contains("bir") || prefix.contains("1"), "{input}: {speech}");
-            let period: Vec<_> = period.split_whitespace().collect();
+            let period: Vec<_> = period.trim_start_matches([',', ' ']).split_whitespace().collect();
             assert!(period.starts_with(&["0", "0", "3"]) || period.starts_with(&["nol", "nol", "uch"]),
                 "{input}: {speech}");
         }

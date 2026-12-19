@@ -18,7 +18,7 @@
 - include: "SharedRules/calculus.yaml"
 - include: "SharedRules/measurements.yaml"
 - include: "SharedRules/notation.yaml"
-- include: "SharedRules/elem-math.yaml"
+- include: "../elem-math.yaml"        # shared by all languages (the words are in definitions.yaml)
 - include: "SharedRules/structure.yaml"
 - include: "SharedRules/relationships.yaml"
 - include: "SharedRules/default.yaml"

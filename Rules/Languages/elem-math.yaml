@@ -122,8 +122,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [phrase: "Equals"]
-  - x: "*[2]"
+      then: [phrase: "Equals", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - phrase: "EndLongDivision"
@@ -147,9 +146,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [phrase: "Equals"]
-  - pause: 100
-  - x: "*[2]"
+      then: [phrase: "Equals", pause: 100, x: "*[2]"]
   - pause: 600
   - phrase: "HeresWhy"
   - pause: 300
