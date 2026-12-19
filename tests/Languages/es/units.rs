@@ -358,11 +358,11 @@ fn si_other_numbers() -> Result<()> {
                             <mn>2,5</mn><mi intent=":unit">&#xB5;sec</mi><mo>,</mo>
                             <mn>32,34</mn><mi intent=":unit">mol</mi></math>"#;
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr,
-            "1,0 l coma, 2,0 m coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1 coma 0 l, coma, 2 coma 0 m, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2 coma 5 microsegundos, coma; 32 coma 34 moles")?;
     test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
-            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1 coma 0 litro, coma, 2 coma 0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2 coma 5 microsegundos, coma; 32 coma 34 moles")?;
     test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "1,0 litro, coma, 2,0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2,5 microsegundos, coma, 32,34 moles")?;
+            "1 coma 0 litro, coma, 2 coma 0 metros, coma; x milisegundos, coma; y microsegundos, coma, decagramo coma; 1235 decanewtons, coma; 2 coma 5 microsegundos, coma; 32 coma 34 moles")?;
                     return Ok(());
 
 }
@@ -377,7 +377,7 @@ fn test_mtext_inference() -> Result<()> {
                 <mn>4,5</mn><mtext>mT</mtext>
             <mo>]</mo></math>"#;
     test("es", "SimpleSpeak", expr, 
-        "abrir corchetes; una tonelada, coma; 2 petaamperios, coma, 3 pascales, coma; 4,5 militeslas; cerrar corchetes")?;
+        "abrir corchetes; una tonelada, coma; 2 petaamperios, coma, 3 pascales, coma; 4 coma 5 militeslas; cerrar corchetes")?;
                 return Ok(());
 
 }
@@ -580,7 +580,7 @@ fn currency_after_amount() -> Result<()> {
         ("<math><mn>1</mn><mo>€</mo></math>", "un euro"),
         ("<math><mn>1</mn><mo>£</mo></math>", "una libra"),
         ("<math><mn>2</mn><mo>£</mo></math>", "2 libras"),
-        ("<math><mn>1,5</mn><mo>€</mo></math>", "1,5 euros"),
+        ("<math><mn>1,5</mn><mo>€</mo></math>", "1 coma 5 euros"),
         ("<math><mn>1</mn><mi>₲</mi></math>", "un guaraní"),
         ("<math><mn>3</mn><mi>₲</mi></math>", "3 guaraníes"),
         ("<math><mn>1</mn><mi>R$</mi></math>", "un real"),
@@ -592,7 +592,7 @@ fn currency_after_amount() -> Result<()> {
         ("<math><mo>$</mo><mn>3 000 000</mn></math>", "3000000 de pesos"),
         ("<math><mn>1 000 000</mn><mo>€</mo></math>", "1000000 de euros"),
         ("<math><mo>$</mo><mn>1 500 000</mn></math>", "1500000 pesos"),
-        ("<math><mo>$</mo><mn>1 000 000,50</mn></math>", "1000000,50 pesos"),
+        ("<math><mo>$</mo><mn>1 000 000,50</mn></math>", "1000000 coma 50 pesos"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
@@ -609,7 +609,7 @@ fn units_with_exact_millions() -> Result<()> {
         ("<math><mn>1000000</mn><msup><mi intent=\":unit\">m</mi><mn>2</mn></msup></math>", "1000000 de metros cuadrados"),
         ("<math><mn>1000000</mn><mrow><mi mathvariant=\"normal\">m</mi><mo>/</mo><mi mathvariant=\"normal\">s</mi></mrow></math>", "1000000 de metros por segundo"),
         ("<math><mn>1500000</mn><mi intent=\":unit\">m</mi></math>", "1500000 metros"),
-        ("<math><mn>1000000,5</mn><mi intent=\":unit\">m</mi></math>", "1000000,5 metros"),
+        ("<math><mn>1000000,5</mn><mi intent=\":unit\">m</mi></math>", "1000000 coma 5 metros"),
     ];
     for (expr, speech) in cases {
         test("es", "ClearSpeak", expr, speech)?;
@@ -674,7 +674,7 @@ fn unit_negative_power() -> Result<()> {
         ("<math><mn>1</mn><mi mathvariant=\"normal\">m</mi><msup><mi mathvariant=\"normal\">s</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>",
             "un metro por segundo"),
         ("<math><mn>9,8</mn><mi mathvariant=\"normal\">m</mi><msup><mi mathvariant=\"normal\">s</mi><mrow><mo>-</mo><mn>2</mn></mrow></msup></math>",
-            "9,8 metros por segundo cuadrado"),
+            "9 coma 8 metros por segundo cuadrado"),
         ("<math><mn>3</mn><mi mathvariant=\"normal\">kg</mi><msup><mi mathvariant=\"normal\">m</mi><mrow><mo>-</mo><mn>3</mn></mrow></msup></math>",
             "3 kilogramos por metro cúbico"),
         ("<math><mn>5</mn><mi mathvariant=\"normal\">W</mi><msup><mi mathvariant=\"normal\">m</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><msup><mi mathvariant=\"normal\">K</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>",
