@@ -529,3 +529,41 @@ fn silent_bracket() -> Result<()> {
 
         }
 
+
+#[test]
+fn set_with_bar_and_comma_condition() -> Result<()> {
+    // "|" / "∣" is "such that" in a set builder even when the condition has a comma: {x ∣ x > 0, x < 5}
+    // (a comma makes the braces a list, so the bar is in the first comma-separated part)
+    let expr = "<math>
+            <mo>{</mo>
+            <mi>x</mi><mo>∣</mo><mi>x</mi><mo>&#x003E;</mo><mn>0</mn><mo>,</mo><mi>x</mi><mo>&#x003C;</mo><mn>5</mn>
+            <mo>}</mo>
+        </math>";
+    test("en", "ClearSpeak", expr, "the set of all x such that x is greater than 0 comma, x is less than 5")?;
+    return Ok(());
+
+}
+
+#[test]
+fn set_with_bar_membership_and_comma_condition() -> Result<()> {
+    // Issue #1345: the first comma-separated part is a membership, {x ∣ x ∈ A, x > 0}
+    let expr = "<math>
+            <mo>{</mo>
+            <mi>x</mi><mo>∣</mo><mi>x</mi><mo>∈</mo><mi>A</mi><mo>,</mo><mi>x</mi><mo>&#x003E;</mo><mn>0</mn>
+            <mo>}</mo>
+        </math>";
+    test("en", "ClearSpeak", expr, "the set of all x such that x is a member of cap eigh comma, x is greater than 0")?;
+    return Ok(());
+}
+
+#[test]
+fn set_with_tuple_and_comma_condition() -> Result<()> {
+    // Issue #1345: the set variable is a fenced tuple, {(a, b) ∣ a ∈ A, b ∈ B}
+    let expr = "<math>
+            <mo>{</mo>
+            <mo>(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>)</mo><mo>∣</mo><mi>a</mi><mo>∈</mo><mi>A</mi><mo>,</mo><mi>b</mi><mo>∈</mo><mi>B</mi>
+            <mo>}</mo>
+        </math>";
+    test("en", "ClearSpeak", expr, "the set of all open paren, eigh comma, b, close paren such that eigh is a member of cap eigh comma, b in cap b")?;
+    return Ok(());
+}

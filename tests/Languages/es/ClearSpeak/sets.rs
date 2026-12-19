@@ -569,3 +569,15 @@ fn number_sets_terse_without_article() -> Result<()> {
     test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "enteros negativos")?;
     return Ok(());
 }
+
+#[test]
+fn set_with_bar_and_comma_condition() -> Result<()> {
+    // Issue #1345 (Spanish): the bar is "tal que" when the condition has a comma, {x ∣ x > 0, x < 5}
+    let expr = "<math>
+            <mo>{</mo>
+            <mi>x</mi><mo>∣</mo><mi>x</mi><mo>&#x003E;</mo><mn>0</mn><mo>,</mo><mi>x</mi><mo>&#x003C;</mo><mn>5</mn>
+            <mo>}</mo>
+        </math>";
+    test("es", "ClearSpeak", expr, "el conjunto de todos los x tal que x es mayor que 0 coma, x es menor que 5")?;
+    return Ok(());
+}
