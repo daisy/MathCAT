@@ -258,6 +258,27 @@
   - bookmark: "@id"
   - T: "la parte imaginaria"      # phrase('la parte imaginaria' de un número complejo)
 
+# "f: A → B" (see the "mapping" rule in Intent/general.yaml): mapping(f, A, B)
+# CMU (cap. 9): "aplicación f de A en B"
+- name: mapping
+  tag: mapping
+  match: "count(*)=3"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [T: "la función"]       # (en: 'the function')
+  - x: "*[1]"
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [pause: short]
+  - T: "de"                         # (en: 'from')
+  - x: "*[2]"
+  - test:
+      if: "not(IsNode(*[2], 'leaf'))"
+      then: [pause: short]
+  - T: "en"                         # (en: 'to')
+  - x: "*[3]"
+
 # "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo

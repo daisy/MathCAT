@@ -967,3 +967,19 @@ fn not_partial_derivative_subscript() -> Result<()> {
     test("en", "SimpleSpeak", "<math><mrow intent=':literal'><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></mrow></math>", "partial derivative sub x f")?;
     return Ok(());
 }
+
+#[test]
+fn function_mapping() -> Result<()> {
+  // "f: A → B" is "f from A to B"; the left side can be any expression and A, B any sets
+  let expr = "<math><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>B</mi></math>";
+  test("en", "SimpleSpeak", expr, "f from cap eigh to cap b")?;
+  test("en", "ClearSpeak", expr, "f from cap eigh to cap b")?;
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "the function f from cap eigh to cap b")?;
+  let inverse = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>:</mo><mi>B</mi><mo>→</mo><mi>A</mi></math>";
+  test("en", "SimpleSpeak", inverse, "f inverse, from cap b to cap eigh")?;
+  let composition = "<math><mi>g</mi><mo>∘</mo><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>C</mi></math>";
+  test("en", "SimpleSpeak", composition, "g composed with f, from cap eigh to cap c")?;
+  let interval = "<math><mi>f</mi><mo>:</mo><mrow><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow><mo>→</mo><mi>ℝ</mi></math>";
+  test("en", "SimpleSpeak", interval, "f from the closed interval from 0 to 1, to the real numbers")?;
+  return Ok(());
+}

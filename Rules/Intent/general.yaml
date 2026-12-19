@@ -96,6 +96,24 @@
       - x: "*[3]"
 
 -
+  # Function notation "f: A → B": mapping(f, A, B), spoken "f from A to B".
+  # ":" means many things (ratio, division, "such that", labels...), so the whole structure must match:
+  #   canonicalization gives mrow[f, ":", mrow[A, →, B]]; f can be any expression (f⁻¹, g∘f, (f+g), ...)
+  # "A →ᶠ B" (f over the arrow) is not included: it is the same structure as a reaction condition (A →Δ B)
+  name: mapping
+  tag: mrow
+  match:
+  - "count(*)=3 and *[2][self::m:mo and .=':'] and"
+  - "*[3][self::m:mrow and count(*)=3 and *[2][self::m:mo and (.='→' or .='⟶')]]"
+  replace:
+  - intent:
+      name: "mapping"
+      children:
+      - x: "*[1]"
+      - x: "*[3]/*[1]"
+      - x: "*[3]/*[3]"
+
+-
   # Match congruence notation, either "a ≡ b (mod n)" (\pmod) or "a ≡ b mod n" (\mod, \bmod).
   # Canonicalization makes "mod" an mo. The modulus qualifies the whole relation, but canonicalization puts it in the last operand:
   #   "(mod n)":  a ≡ [b ⁢ [( [mod n] )]]  (b can be several factors: a ≡ [2 ⁢ x ⁢ (mod 3)])
@@ -693,7 +711,9 @@
   - "*[2]/*[1][self::m:mo][.='-'] and"                     #   '-'
   - "*[2]/*[2][self::m:mn][.=1] and"                       #  and '1'
   - "*[1][self::m:mi] and"                                  # base is a name (a trig function name such as sin, or a function such as f)
-  - "following-sibling::*[1][self::m:mo][.='\u2061']"      # and msup is followed by invisible function apply
+  - "(following-sibling::*[1][self::m:mo][.='\u2061'] or"   # and msup is followed by invisible function apply
+  - " (not(preceding-sibling::*) and following-sibling::*[1][self::m:mo][.=':'] and"   #   or is "f⁻¹" in "f⁻¹: B → A"
+  - "  following-sibling::*[2][self::m:mrow and count(*)=3 and *[2][self::m:mo and (.='→' or .='⟶')]]))"
   replace:
   - intent:
       name: "inverse-function"
