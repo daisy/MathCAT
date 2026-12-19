@@ -24,6 +24,7 @@ but add common mistakes of AI agents here instead.
 - don't demote from `T:` to `t:` unless instructed to.
 - In `definitions.yaml`, a value is marked the same way with a YAML tag: `"key": !t "value"` (unverified) or `!T` (verified).
 - tool for comparing rules across languages: `uv run --project PythonScripts audit-translations <language-code>`
+- To seed a new speech language (first AI-generated version with tests for review), follow the skill in `.agents/skills/seed-language/SKILL.md`.
 
 ## Python Tooling (`uv`)
 - `uv` is the Python dependency and project manager for repo tooling. Use `uv run <command-name>`
@@ -35,15 +36,16 @@ but add common mistakes of AI agents here instead.
 
 ## Agent Instructions
 - Do not mirror README content here; keep guidance agent-specific.
-- All files you produce or edit (Python, shell scripts, YAML, Rust, etc.) must use UTF-8. MathCAT uses many characters outside the ASCII range. See `.cursor/rules/utf8-encoding.mdc`.
+- All files you produce or edit (Python, shell scripts, YAML, Rust, etc.) must use UTF-8. MathCAT uses many characters outside the ASCII range.
 - On Windows, write MathCAT files with Python `Path.write_text(..., encoding="utf-8")` or `json.dump` with `encoding="utf-8"`, not `Out-File` or `>` (the PowerShell default is not UTF-8), and use `sys.stdout.reconfigure(encoding="utf-8")` in Python scripts that print braille.
 - Avoid broad formatting sweeps; do not run `cargo fmt` in this repo.
 - In Rust, put logical connectives (`&&`, `||`) at the end of the line, before any comment. Do not start a continuation line with `&&` or `||`. Include this in every plan that touches Rust.
 - Keep code/rule changes focused and validate with targeted tests first: `cargo test <relevant-tests>`
 - Do **not** change test goldens (expected braille/speech/nav strings) unless the user explicitly says to. Prefer fixing code/rules to match existing goldens; if a golden looks wrong vs the spec, ask before editing it.
-- do not do any git commands unless explicitly asked for
-- Rust: always use explicit `return` in functions (no trailing-expression returns). See `.cursor/rules/rust-explicit-returns.mdc`.
-- Rust: for even/odd or multiple-of-two checks, use `is_multiple_of(2)` instead of `% 2 == 0`. See `.cursor/rules/rust-is-multiple-of.mdc`.
+- Read-only git commands (`git log`, `git show`, `git diff`, `git blame`, `git status`) are fine without asking.
+  Do not run git commands that change state (commit, push, checkout, reset, stash, rebase, branch changes, etc.) unless explicitly asked.
+- Rust: always use explicit `return` in functions (no trailing-expression returns).
+- Rust: for even/odd or multiple-of-two checks, use `is_multiple_of(2)` instead of `% 2 == 0`.
 - Rust coverage is in `target/coverage/`.
 - When working with GitHub, e.g. looking at PRs and issues, check if the GitHub CLI is installed (`gh --version`).
 - When writing tests, add a brief description explaining the purpose and expected behaviour. Avoid complex setups like using heavily parameterized tests (eg `@pytest.mark.parametrize` for Python)

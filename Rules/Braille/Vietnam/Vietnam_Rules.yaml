@@ -163,7 +163,7 @@
   replace:
    - test:
       if: "preceding-sibling::*"
-      then: [t: "⣍"]
+      then: [t: "⏎"]     # becomes the row separator "⣍" after navigation highlighting (⣍ has dots 7 & 8)
    - t: ""
    - x: $RowStart
    - test:

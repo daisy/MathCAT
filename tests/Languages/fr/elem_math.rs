@@ -49,9 +49,9 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 /// A line over the last digit of a number marks a repeating decimal.
 #[test]
 fn repeating_decimal() -> Result<()> {
-    test("fr", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
+    test("fr", "ClearSpeak", r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#,
          // NOT VERIFIED: the expected speech below has not been checked by a French speaker
-         "le nombre décimal périodique, 0 point 3 3 3, suivi de la période, 3")?;
+         "le nombre décimal périodique, 0 virgule 3 3 3, suivi de la période, 3")?;
     return Ok(());
 }
 

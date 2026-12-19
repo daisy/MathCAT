@@ -505,6 +505,15 @@
             '\ue00a\ue00b\ue00c\ue00d\ue00e\ue00f\ue01a\ue01b\ue01c\ue01d\ue01e\ue01f')), 'CMU')"
 
 -
+  # "mod" (canonicalization makes it an mo) is an abbreviation like "div": it ends with dot 3 (CMU function theory table: "div.", "arg.")
+  name: mod
+  tag: mo
+  match: ".='mod'"
+  replace:
+  - x: "BrailleChars(., 'CMU')"
+  - t: "."
+
+-
   # An mo with linebreak='newline' is a forced break. 'duplicate' repeats the operator
   # at the start of the next line (CMU 14.2). 'after' breaks after it; otherwise the break is before it.
   name: operator-linebreak

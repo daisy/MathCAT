@@ -1,0 +1,590 @@
+---
+- "∝": [t: "proporsional"]
+- "≔": [t: "taʼrif boʻyicha teng"]
+- "∴": [t: "demak"]
+- "∵": [t: "chunki"]
+- "⊗": [t: "tenzor koʻpaytma"]
+- "⊙": [t: "doira ichidagi nuqta"]
+- "◦": [t: "kompozitsiya"]
+- "∘": [t: "kompozitsiya"]
+- "∇": [t: "nabla"]
+- "∆": [t: "delta"]
+- "⋃": [t: "umumiy birlashma"]
+- "⋂": [t: "umumiy kesishma"]
+- "⌈": [t: "yuqori butun qism ochildi"]
+- "⌉": [t: "yuqori butun qism yopildi"]
+- "⌊": [t: "quyi butun qism ochildi"]
+- "⌋": [t: "quyi butun qism yopildi"]
+- "↗": [t: "yuqoriga oʻngga strelka"]
+- "↘": [t: "pastga oʻngga strelka"]
+
+# Mathematical alphabet variants use the same letter names as the plain alphabet.
+- "𝐀-𝐙":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
+- "𝐚-𝐳":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳', 'abcdefghijklmnopqrstuvwxyz')"
+- "𝐴-𝑍":
+  - x: "translate('.', '𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
+- "𝑎-𝑧":
+  - x: "translate('.', '𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝑕𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧', 'abcdefghijklmnopqrstuvwxyz')"
+- "𝑨-𝒁":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
+- "𝒂-𝒛":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝒂𝒃𝒄𝒅𝒆𝒇𝒈𝒉𝒊𝒋𝒌𝒍𝒎𝒏𝒐𝒑𝒒𝒓𝒔𝒕𝒖𝒗𝒘𝒙𝒚𝒛', 'abcdefghijklmnopqrstuvwxyz')"
+- "ℎ": [t: "ash"]
+- "𝚨-𝛀":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝚨𝚩𝚪𝚫𝚬𝚭𝚮𝚯𝚰𝚱𝚲𝚳𝚴𝚵𝚶𝚷𝚸𝚹𝚺𝚻𝚼𝚽𝚾𝚿𝛀', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
+- "𝛂-𝛚":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝛂𝛃𝛄𝛅𝛆𝛇𝛈𝛉𝛊𝛋𝛌𝛍𝛎𝛏𝛐𝛑𝛒𝛓𝛔𝛕𝛖𝛗𝛘𝛙𝛚', 'αβγδεζηθικλμνξοπρςστυφχψω')"
+- "𝛢-𝛺":
+  - x: "translate('.', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹𝛺', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
+- "𝛼-𝜔":
+  - x: "translate('.', '𝛼𝛽𝛾𝛿𝜀𝜁𝜂𝜃𝜄𝜅𝜆𝜇𝜈𝜉𝜊𝜋𝜌𝜍𝜎𝜏𝜐𝜑𝜒𝜓𝜔', 'αβγδεζηθικλμνξοπρςστυφχψω')"
+- "𝜜-𝜴":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝜜𝜝𝜞𝜟𝜠𝜡𝜢𝜣𝜤𝜥𝜦𝜧𝜨𝜩𝜪𝜫𝜬𝜭𝜮𝜯𝜰𝜱𝜲𝜳𝜴', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
+- "𝜶-𝝎":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝜶𝜷𝜸𝜹𝜺𝜻𝜼𝜽𝜾𝜿𝝀𝝁𝝂𝝃𝝄𝝅𝝆𝝇𝝈𝝉𝝊𝝋𝝌𝝍𝝎', 'αβγδεζηθικλμνξοπρςστυφχψω')"
+- "𝝖-𝝮":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝝖𝝗𝝘𝝙𝝚𝝛𝝜𝝝𝝞𝝟𝝠𝝡𝝢𝝣𝝤𝝥𝝦𝝧𝝨𝝩𝝪𝝫𝝬𝝭𝝮', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
+- "𝝰-𝞈":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝝰𝝱𝝲𝝳𝝴𝝵𝝶𝝷𝝸𝝹𝝺𝝻𝝼𝝽𝝾𝝿𝞀𝞁𝞂𝞃𝞄𝞅𝞆𝞇𝞈', 'αβγδεζηθικλμνξοπρςστυφχψω')"
+- "𝞐-𝞨":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝞐𝞑𝞒𝞓𝞔𝞕𝞖𝞗𝞘𝞙𝞚𝞛𝞜𝞝𝞞𝞟𝞠𝞡𝞢𝞣𝞤𝞥𝞦𝞧𝞨', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
+- "𝞪-𝟂":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝞪𝞫𝞬𝞭𝞮𝞯𝞰𝞱𝞲𝞳𝞴𝞵𝞶𝞷𝞸𝞹𝞺𝞻𝞼𝞽𝞾𝞿𝟀𝟁𝟂', 'αβγδεζηθικλμνξοπρςστυφχψω')"
+- "ϴ": [t: "bosh teta"]
+- "𝟎-𝟗":
+  - x: "translate('.', '𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗', '0123456789')"
+- "𝟘-𝟡":
+  - x: "translate('.', '𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡', '0123456789')"
+- "𝟢-𝟫":
+  - x: "translate('.', '𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫', '0123456789')"
+- "𝟬-𝟵":
+  - x: "translate('.', '𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵', '0123456789')"
+- "𝟶-𝟿":
+  - x: "translate('.', '𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿', '0123456789')"
+- "¯": [t: "chiziq"]
+- "^": [t: "qalpoqcha belgisi"]
+- "ℏ": [t: "ustidan chizilgan ash"]
+- "ℵ": [t: "alef"]
+- "∯": [t: "yopiq sirt integrali"]
+- "⊖": [t: "doira ichidagi minus"]
+- "⟦": [t: "qoʻsh kvadrat qavs ochildi"]
+- "⟧": [t: "qoʻsh kvadrat qavs yopildi"]
+- "≃": [t: "asimptotik teng"]
+
+# Compatibility decompositions from Unicode. Style descriptions are spoken in Verbose.
+- "ℍℙ𝔸𝔹𝔻𝔼𝔽𝔾𝕀𝕁𝕂𝕃𝕄𝕆𝕊𝕋𝕌𝕍𝕎𝕏𝕐𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qoʻsh chiziqli"]
+  - x: "translate('.', 'ℍℙ𝔸𝔹𝔻𝔼𝔽𝔾𝕀𝕁𝕂𝕃𝕄𝕆𝕊𝕋𝕌𝕍𝕎𝕏𝕐𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫', 'HPABDEFGIJKLMOSTUVWXYabcdefghijklmnopqrstuvwxyz')"
+- "ℊℋℐℒℓℛℬℰℱℳℴ𝒜𝒞𝒟𝒢𝒥𝒦𝒩𝒪𝒫𝒬𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵𝒶𝒷𝒸𝒹𝒻𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "yozma uslubda"]
+  - x: "translate('.', 'ℊℋℐℒℓℛℬℰℱℳℴ𝒜𝒞𝒟𝒢𝒥𝒦𝒩𝒪𝒫𝒬𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵𝒶𝒷𝒸𝒹𝒻𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺', 'gHILlRBEFMoACDGJKNOPQSTUVWXYZabcdfhijklmnpqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq')"
+- "𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "yozma uslubda"]
+  - x: "translate('.', '𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃', 'rstuvwxyz')"
+- "𝔄𝔅𝔇𝔈𝔉𝔊𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔𝔖𝔗𝔘𝔙𝔚𝔛𝔜𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "gotik yozuvda"]
+  - x: "translate('.', '𝔄𝔅𝔇𝔈𝔉𝔊𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔𝔖𝔗𝔘𝔙𝔚𝔛𝔜𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜', 'ABDEFGJKLMNOPQSTUVWXYabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvw')"
+- "𝖝𝖞𝖟":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "gotik yozuvda"]
+  - x: "translate('.', '𝖝𝖞𝖟', 'xyz')"
+- "𝖠𝖡𝖢𝖣𝖤𝖥𝖦𝖧𝖨𝖩𝖪𝖫𝖬𝖭𝖮𝖯𝖰𝖱𝖲𝖳𝖴𝖵𝖶𝖷𝖸𝖹𝖺𝖻𝖼𝖽𝖾𝖿𝗀𝗁𝗂𝗃𝗄𝗅𝗆𝗇𝗈𝗉𝗊𝗋𝗌𝗍𝗎𝗏𝗐𝗑𝗒𝗓𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "bezaksiz yozuvda"]
+  - x: "translate('.', '𝖠𝖡𝖢𝖣𝖤𝖥𝖦𝖧𝖨𝖩𝖪𝖫𝖬𝖭𝖮𝖯𝖰𝖱𝖲𝖳𝖴𝖵𝖶𝖷𝖸𝖹𝖺𝖻𝖼𝖽𝖾𝖿𝗀𝗁𝗂𝗃𝗄𝗅𝗆𝗇𝗈𝗉𝗊𝗋𝗌𝗍𝗎𝗏𝗐𝗑𝗒𝗓𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqr')"
+- "𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻𝘼𝘽𝘾𝘿𝙀𝙁𝙂𝙃𝙄𝙅𝙆𝙇𝙈𝙉𝙊𝙋𝙌𝙍𝙎𝙏𝙐𝙑𝙒𝙓𝙔𝙕𝙖𝙗𝙘𝙙𝙚𝙛𝙜𝙝𝙞𝙟":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "bezaksiz yozuvda"]
+  - x: "translate('.', '𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻𝘼𝘽𝘾𝘿𝙀𝙁𝙂𝙃𝙄𝙅𝙆𝙇𝙈𝙉𝙊𝙋𝙌𝙍𝙎𝙏𝙐𝙑𝙒𝙓𝙔𝙕𝙖𝙗𝙘𝙙𝙚𝙛𝙜𝙝𝙞𝙟', 'stuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij')"
+- "𝙠𝙡𝙢𝙣𝙤𝙥𝙦𝙧𝙨𝙩𝙪𝙫𝙬𝙭𝙮𝙯𝞊𝞋𝞌𝞍𝞎𝞏𝟄𝟅𝟆𝟇𝟈𝟉":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "bezaksiz yozuvda"]
+  - x: "translate('.', '𝙠𝙡𝙢𝙣𝙤𝙥𝙦𝙧𝙨𝙩𝙪𝙫𝙬𝙭𝙮𝙯𝞊𝞋𝞌𝞍𝞎𝞏𝟄𝟅𝟆𝟇𝟈𝟉', 'klmnopqrstuvwxyzεθκφρπεθκφρπ')"
+- "𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "bir xil kenglikda"]
+  - x: "translate('.', '𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')"
+- "𝛜𝛝𝛞𝛟𝛠𝛡𝝐𝝑𝝒𝝓𝝔𝝕":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝛜𝛝𝛞𝛟𝛠𝛡𝝐𝝑𝝒𝝓𝝔𝝕', 'εθκφρπεθκφρπ')"
+
+# Mathematical italic variants and the nabla / partial symbols between the Greek ranges.
+- "𝜖𝜗𝜘𝜙𝜚𝜛":
+  - x: "translate('.', '𝜖𝜗𝜘𝜙𝜚𝜛', 'εθκφρπ')"
+- "𝛁𝛛𝜵𝝏𝝯𝞉𝞩𝟃":
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "qalin"]
+  - x: "translate('.', '𝛁𝛛𝜵𝝏𝝯𝞉𝞩𝟃', '∇∂∇∂∇∂∇∂')"
+- "𝛻𝜕":
+  - x: "translate('.', '𝛻𝜕', '∇∂')"
+
+# Required characters with established terms or descriptive glyph readings.
+- "℄": [t: "markaz chizigʻi belgisi"]
+- "℅": [t: "manzil orqali yetkazish belgisi"]
+- "℆": [t: "har biri belgisi"]
+- "ℇ": [t: "Eyler doimiysi"]
+- "℈": [t: "skripul belgisi"]
+- "℉": [t: "Farengeyt gradusi"]
+- "ℌ": [t: "gotik bosh ash"]
+- "ℑ": [t: "mavhum qism"]
+- "℔": [t: "funtning usti chizilgan el be belgisi"]
+- "№": [t: "raqam belgisi"]
+- "℥": [t: "unsiya belgisi"]
+- "Ω": [t: "om"]
+- "℧": [t: "aylantirilgan om belgisi"]
+- "ℨ": [t: "gotik bosh zet"]
+- "℩": [t: "aylantirilgan yota"]
+- "K": [t: "kelvin"]
+- "Å": [t: "angstrom"]
+- "ℭ": [t: "gotik bosh se"]
+- "Ⅎ": [t: "aylantirilgan bosh ef"]
+- "ℶ": [t: "bet"]
+- "ℷ": [t: "gimel"]
+- "ℸ": [t: "dalet"]
+- "℺": [t: "aylantirilgan bosh qu"]
+- "ℼ": [t: "qoʻsh chiziqli pi"]
+- "ℽ": [t: "qoʻsh chiziqli gamma"]
+- "ℾ": [t: "qoʻsh chiziqli bosh gamma"]
+- "ℿ": [t: "qoʻsh chiziqli bosh pi"]
+- "⅁": [t: "aylantirilgan bosh ge"]
+- "⅂": [t: "aylantirilgan bosh el"]
+- "⅃": [t: "teskari bosh el"]
+- "⅄": [t: "aylantirilgan bosh igrek"]
+- "ⅅ": [t: "differensial"]
+- "⅋": [t: "aylantirilgan ampersand"]
+- "⅌": [t: "har biriga"]
+- "ⅎ": [t: "aylantirilgan kichik ef"]
+- "¼": [x: "DefinitionValue('4', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "½": [x: "DefinitionValue('2', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "¾": [x: "DefinitionValue('4', 'Speech', 'FractionDenominators')", x: "ToCardinal(3)"]
+- "⅐": [x: "DefinitionValue('7', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "⅑": [x: "DefinitionValue('9', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "⅒": [x: "DefinitionValue('10', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "⅓": [x: "DefinitionValue('3', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "⅔": [x: "DefinitionValue('3', 'Speech', 'FractionDenominators')", x: "ToCardinal(2)"]
+- "⅕": [x: "DefinitionValue('5', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "⅖": [x: "DefinitionValue('5', 'Speech', 'FractionDenominators')", x: "ToCardinal(2)"]
+- "⅗": [x: "DefinitionValue('5', 'Speech', 'FractionDenominators')", x: "ToCardinal(3)"]
+- "⅘": [x: "DefinitionValue('5', 'Speech', 'FractionDenominators')", x: "ToCardinal(4)"]
+- "⅙": [x: "DefinitionValue('6', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "⅚": [x: "DefinitionValue('6', 'Speech', 'FractionDenominators')", x: "ToCardinal(5)"]
+- "⅛": [x: "DefinitionValue('8', 'Speech', 'FractionDenominators')", x: "ToCardinal(1)"]
+- "⅜": [x: "DefinitionValue('8', 'Speech', 'FractionDenominators')", x: "ToCardinal(3)"]
+- "⅝": [x: "DefinitionValue('8', 'Speech', 'FractionDenominators')", x: "ToCardinal(5)"]
+- "⅞": [x: "DefinitionValue('8', 'Speech', 'FractionDenominators')", x: "ToCardinal(7)"]
+- "⅟": [t: "maxraji koʻrsatilmagan kasr, surati bir"]
+- "Ⅰ": [t: "rim raqami", x: "ToCardinal(1)"]
+- "Ⅱ": [t: "rim raqami", x: "ToCardinal(2)"]
+- "Ⅲ": [t: "rim raqami", x: "ToCardinal(3)"]
+- "Ⅳ": [t: "rim raqami", x: "ToCardinal(4)"]
+- "Ⅴ": [t: "rim raqami", x: "ToCardinal(5)"]
+- "Ⅵ": [t: "rim raqami", x: "ToCardinal(6)"]
+- "Ⅶ": [t: "rim raqami", x: "ToCardinal(7)"]
+- "Ⅷ": [t: "rim raqami", x: "ToCardinal(8)"]
+- "Ⅸ": [t: "rim raqami", x: "ToCardinal(9)"]
+- "Ⅹ": [t: "rim raqami", x: "ToCardinal(10)"]
+- "Ⅺ": [t: "rim raqami", x: "ToCardinal(11)"]
+- "Ⅻ": [t: "rim raqami", x: "ToCardinal(12)"]
+- "Ⅼ": [t: "rim raqami", x: "ToCardinal(50)"]
+- "Ⅽ": [t: "rim raqami", x: "ToCardinal(100)"]
+- "Ⅾ": [t: "rim raqami", x: "ToCardinal(500)"]
+- "Ⅿ": [t: "rim raqami", x: "ToCardinal(1000)"]
+- "ⅰ": [t: "rim raqami", x: "ToCardinal(1)"]
+- "ⅱ": [t: "rim raqami", x: "ToCardinal(2)"]
+- "ⅲ": [t: "rim raqami", x: "ToCardinal(3)"]
+- "ⅳ": [t: "rim raqami", x: "ToCardinal(4)"]
+- "ⅴ": [t: "rim raqami", x: "ToCardinal(5)"]
+- "ⅵ": [t: "rim raqami", x: "ToCardinal(6)"]
+- "ⅶ": [t: "rim raqami", x: "ToCardinal(7)"]
+- "ⅷ": [t: "rim raqami", x: "ToCardinal(8)"]
+- "ⅸ": [t: "rim raqami", x: "ToCardinal(9)"]
+- "ⅹ": [t: "rim raqami", x: "ToCardinal(10)"]
+- "ⅺ": [t: "rim raqami", x: "ToCardinal(11)"]
+- "ⅻ": [t: "rim raqami", x: "ToCardinal(12)"]
+- "ⅼ": [t: "rim raqami", x: "ToCardinal(50)"]
+- "ⅽ": [t: "rim raqami", x: "ToCardinal(100)"]
+- "ⅾ": [t: "rim raqami", x: "ToCardinal(500)"]
+- "ⅿ": [t: "rim raqami", x: "ToCardinal(1000)"]
+- "↉": [x: "DefinitionValue('3', 'Speech', 'FractionDenominators')", x: "ToCardinal(0)"]
+- "↕": [t: "yuqoriga va pastga ikki uchli strelka"]
+- "↖": [t: "yuqoriga chapga strelka"]
+- "↙": [t: "pastga chapga strelka"]
+- "↚": [t: "chapga ustidan chizilgan strelka"]
+- "↛": [t: "oʻngga ustidan chizilgan strelka"]
+- "↜": [t: "chapga toʻlqinsimon strelka"]
+- "↝": [t: "oʻngga toʻlqinsimon strelka"]
+- "↞": [t: "chapga ikkita uchli strelka"]
+- "↟": [t: "yuqoriga ikkita uchli strelka"]
+- "↠": [t: "oʻngga ikkita uchli strelka"]
+- "↡": [t: "pastga ikkita uchli strelka"]
+- "↢": [t: "chapga dumli strelka"]
+- "↣": [t: "oʻngga dumli strelka"]
+- "↤": [t: "chapga chiziqdan strelka"]
+- "↥": [t: "yuqoriga chiziqdan strelka"]
+- "↧": [t: "pastga chiziqdan strelka"]
+- "↨": [t: "tagida chiziqli yuqoriga va pastga ikki uchli strelka"]
+- "↩": [t: "chapga ilgakli strelka"]
+- "↪": [t: "oʻngga ilgakli strelka"]
+- "↫": [t: "chapga halqali strelka"]
+- "↬": [t: "oʻngga halqali strelka"]
+- "↭": [t: "chapga va oʻngga toʻlqinsimon strelka"]
+- "↮": [t: "chapga va oʻngga ustidan chizilgan strelka"]
+- "↯": [t: "pastga siniq chiziqli strelka"]
+- "↰": [t: "yuqoriga, uchi chapga burilgan strelka"]
+- "↱": [t: "yuqoriga, uchi oʻngga burilgan strelka"]
+- "↲": [t: "pastga, uchi chapga burilgan strelka"]
+- "↳": [t: "pastga, uchi oʻngga burilgan strelka"]
+- "↴": [t: "oʻngga, uchi pastga burilgan strelka"]
+- "↵": [t: "pastga, uchi chapga qayrilgan strelka"]
+- "↶": [t: "soat miliga teskari yarim doira strelkasi"]
+- "↷": [t: "soat mili boʻyicha yarim doira strelkasi"]
+- "↸": [t: "yuqoriga chapga, uzun chiziqqa yoʻnalgan strelka"]
+- "↹": [t: "chiziqqacha chap strelka ustida, chiziqqacha oʻng strelka ostida"]
+- "↺": [t: "soat miliga teskari doira strelkasi"]
+- "↻": [t: "soat mili boʻyicha doira strelkasi"]
+- "↼": [t: "chapga strelka, uchining bir tomoni yuqoriga qayrilgan"]
+- "↽": [t: "chapga strelka, uchining bir tomoni pastga qayrilgan"]
+- "↾": [t: "yuqoriga strelka, uchining bir tomoni oʻngga qayrilgan"]
+- "↿": [t: "yuqoriga strelka, uchining bir tomoni chapga qayrilgan"]
+- "⇀": [t: "oʻngga strelka, uchining bir tomoni yuqoriga qayrilgan"]
+- "⇁": [t: "oʻngga strelka, uchining bir tomoni pastga qayrilgan"]
+- "⇂": [t: "pastga strelka, uchining bir tomoni oʻngga qayrilgan"]
+- "⇃": [t: "pastga strelka, uchining bir tomoni chapga qayrilgan"]
+- "⇄": [t: "oʻngga strelka ustida, chapga strelka ostida"]
+- "⇅": [t: "chapda yuqoriga strelka, oʻngda pastga strelka"]
+- "⇆": [t: "chapga strelka ustida, oʻngga strelka ostida"]
+- "⇇": [t: "chapga juft strelka"]
+- "⇈": [t: "yuqoriga juft strelka"]
+- "⇉": [t: "oʻngga juft strelka"]
+- "⇊": [t: "pastga juft strelka"]
+- "⇋": [t: "chapga yarim uchli strelka ustida, oʻngga yarim uchli strelka ostida"]
+- "⇌": [t: "oʻngga yarim uchli strelka ustida, chapga yarim uchli strelka ostida"]
+- "⇍": [t: "chapga ustidan chizilgan qoʻsh chiziqli strelka"]
+- "⇎": [t: "chapga va oʻngga ustidan chizilgan qoʻsh chiziqli strelka"]
+- "⇏": [t: "oʻngga ustidan chizilgan qoʻsh chiziqli strelka"]
+- "⇑": [t: "yuqoriga qoʻsh chiziqli strelka"]
+- "⇓": [t: "pastga qoʻsh chiziqli strelka"]
+- "⇕": [t: "yuqoriga va pastga qoʻsh chiziqli strelka"]
+- "⇖": [t: "yuqoriga chapga qoʻsh chiziqli strelka"]
+- "⇗": [t: "yuqoriga oʻngga qoʻsh chiziqli strelka"]
+- "⇘": [t: "pastga oʻngga qoʻsh chiziqli strelka"]
+- "⇙": [t: "pastga chapga qoʻsh chiziqli strelka"]
+- "⇚": [t: "chapga uch chiziqli strelka"]
+- "⇛": [t: "oʻngga uch chiziqli strelka"]
+- "⇜": [t: "chapga egri-bugri strelka"]
+- "⇝": [t: "oʻngga egri-bugri strelka"]
+- "⇞": [t: "yuqoriga ustidan ikki chiziq bilan chizilgan strelka"]
+- "⇟": [t: "pastga ustidan ikki chiziq bilan chizilgan strelka"]
+- "⇠": [t: "chapga uzuq chiziqli strelka"]
+- "⇡": [t: "yuqoriga uzuq chiziqli strelka"]
+- "⇢": [t: "oʻngga uzuq chiziqli strelka"]
+- "⇣": [t: "pastga uzuq chiziqli strelka"]
+- "⇤": [t: "chapga chiziqqacha strelka"]
+- "⇥": [t: "oʻngga chiziqqacha strelka"]
+- "⇦": [t: "chapga ichi boʻsh strelka"]
+- "⇧": [t: "yuqoriga ichi boʻsh strelka"]
+- "⇨": [t: "oʻngga ichi boʻsh strelka"]
+- "⇩": [t: "pastga ichi boʻsh strelka"]
+- "⇪": [t: "tagidan chiziq bilan ajratilgan yuqoriga ichi boʻsh strelka"]
+- "⇫": [t: "taglikli yuqoriga ichi boʻsh strelka"]
+- "⇬": [t: "taglikda gorizontal chiziqli yuqoriga ichi boʻsh strelka"]
+- "⇭": [t: "taglikda tik chiziqli yuqoriga ichi boʻsh strelka"]
+- "⇮": [t: "yuqoriga qoʻsh chiziqli ichi boʻsh strelka"]
+- "⇯": [t: "taglikli yuqoriga qoʻsh chiziqli ichi boʻsh strelka"]
+- "⇰": [t: "devordan oʻngga ichi boʻsh strelka"]
+- "⇱": [t: "yuqoriga chap burchakka strelka"]
+- "⇲": [t: "pastga oʻng burchakka strelka"]
+- "⇳": [t: "yuqoriga va pastga ichi boʻsh strelka"]
+- "⇴": [t: "kichik doirali oʻngga strelka"]
+- "⇵": [t: "chapda pastga strelka, oʻngda yuqoriga strelka"]
+- "⇶": [t: "oʻngga uchta strelka"]
+- "⇷": [t: "chapga tik chiziq bilan kesilgan strelka"]
+- "⇸": [t: "oʻngga tik chiziq bilan kesilgan strelka"]
+- "⇹": [t: "chapga va oʻngga tik chiziq bilan kesilgan strelka"]
+- "⇺": [t: "chapga ikkita tik chiziq bilan kesilgan strelka"]
+- "⇻": [t: "oʻngga ikkita tik chiziq bilan kesilgan strelka"]
+- "⇼": [t: "chapga va oʻngga ikkita tik chiziq bilan kesilgan strelka"]
+- "⇽": [t: "chapga ochiq uchli strelka"]
+- "⇾": [t: "oʻngga ochiq uchli strelka"]
+- "⇿": [t: "chapga va oʻngga ochiq uchli strelka"]
+- "∁": [t: "toʻldiruvchi toʻplam"]
+- "∍": [t: "oʻz ichiga oladi"]
+- "∎": [t: "isbot tugadi"]
+- "∔": [t: "ustida nuqtali plus"]
+- "∗": [t: "asterisk"]
+- "∙": [t: "koʻpaytirish nuqtasi"]
+- "∟": [t: "toʻgʻri burchak"]
+- "∢": [t: "sferik burchak"]
+- "∰": [t: "hajm boʻyicha integral"]
+- "∱": [t: "soat mili yoʻnalishidagi integral"]
+- "∲": [t: "soat mili yoʻnalishidagi kontur integrali"]
+- "∳": [t: "soat miliga teskari yoʻnalishdagi kontur integrali"]
+- "∸": [t: "ustida nuqtali minus"]
+- "∹": [t: "ortiqcha miqdor belgisi"]
+- "∺": [t: "geometrik proporsiya"]
+- "∻": [t: "gomotetik"]
+- "∽": [t: "teskari tilda"]
+- "∿": [t: "sinus toʻlqini"]
+- "≀": [t: "tik toʻlqinsimon operator"]
+- "≁": [t: "tilda ustidan chiziq"]
+- "≂": [t: "minus ustida tilda"]
+- "≄": [t: "asimptotik teng emas"]
+- "≆": [t: "taqriban teng, ammo aynan teng emas"]
+- "≇": [t: "na taqriban teng, na aynan teng"]
+- "≉": [t: "taqriban teng emas"]
+- "≊": [t: "taqriban yoki aynan teng"]
+- "≋": [t: "uchta tilda"]
+- "≌": [t: "hammasi teng"]
+- "≍": [t: "ekvivalent"]
+- "≎": [t: "geometrik ekvivalent"]
+- "≏": [t: "orasidagi ayirma"]
+- "≐": [t: "limitga intiladi"]
+- "≑": [t: "geometrik teng"]
+- "≒": [t: "taqriban teng yoki obrazi"]
+- "≓": [t: "obrazi yoki taqriban teng"]
+- "≕": [t: "teng belgisidan keyin ikki nuqta"]
+- "≖": [t: "teng belgisi ichida doiracha"]
+- "≗": [t: "teng belgisi ustida doiracha"]
+- "≘": [t: "mos keladi"]
+- "≙": [t: "baholaydi"]
+- "≚": [t: "burchaklari teng"]
+- "≛": [t: "yulduzchali teng belgisi"]
+- "≜": [t: "deltali teng belgisi"]
+- "≝": [t: "taʼrif boʻyicha teng"]
+- "≞": [t: "yordamida oʻlchanadi"]
+- "≟": [t: "soʻroq belgili tenglik"]
+- "≢": [t: "aynan teng emas"]
+- "≣": [t: "qatʼiy ekvivalent"]
+- "≦": [t: "kichik yoki teng, qoʻsh chiziqli"]
+- "≧": [t: "katta yoki teng, qoʻsh chiziqli"]
+- "≨": [t: "kichik, ammo teng emas"]
+- "≩": [t: "katta, ammo teng emas"]
+- "≬": [t: "orasida"]
+- "≭": [t: "ekvivalent emas"]
+- "≮": [t: "kichik emas"]
+- "≯": [t: "katta emas"]
+- "≰": [t: "na kichik, na teng"]
+- "≱": [t: "na katta, na teng"]
+- "≲": [t: "kichik yoki ekvivalent"]
+- "≳": [t: "katta yoki ekvivalent"]
+- "≴": [t: "na kichik, na ekvivalent"]
+- "≵": [t: "na katta, na ekvivalent"]
+- "≶": [t: "kichik yoki katta"]
+- "≷": [t: "katta yoki kichik"]
+- "≸": [t: "na kichik, na katta"]
+- "≹": [t: "na katta, na kichik"]
+- "≺": [t: "oldin keladi"]
+- "≻": [t: "keyin keladi"]
+- "≼": [t: "oldin keladi yoki teng"]
+- "≽": [t: "keyin keladi yoki teng"]
+- "≾": [t: "oldin keladi yoki ekvivalent"]
+- "≿": [t: "keyin keladi yoki ekvivalent"]
+- "⊀": [t: "oldin kelmaydi"]
+- "⊁": [t: "keyin kelmaydi"]
+- "⊌": [t: "multitoʻplam"]
+- "⊍": [t: "multitoʻplamlar koʻpaytmasi"]
+- "⊎": [t: "multitoʻplamlar birlashmasi"]
+- "⊏": [t: "kvadrat qism toʻplam belgisi"]
+- "⊐": [t: "kvadrat usttoʻplam belgisi"]
+- "⊑": [t: "kvadrat qism toʻplam yoki teng belgisi"]
+- "⊒": [t: "kvadrat usttoʻplam yoki teng belgisi"]
+- "⊓": [t: "kvadrat shaklli kesishma belgisi"]
+- "⊔": [t: "kvadrat shaklli birlashma belgisi"]
+- "⊘": [t: "doira ichidagi boʻlish chizigʻi"]
+- "⊚": [t: "doira ichidagi halqa"]
+- "⊛": [t: "doira ichidagi asterisk"]
+- "⊜": [t: "doira ichidagi teng belgisi"]
+- "⊝": [t: "doira ichidagi kalta chiziq"]
+- "⊞": [t: "kvadrat ichidagi plus"]
+- "⊟": [t: "kvadrat ichidagi minus"]
+- "⊠": [t: "kvadrat ichidagi koʻpaytirish belgisi"]
+- "⊡": [t: "kvadrat ichidagi nuqta"]
+- "⊣": [t: "chapga koʻndalang chiziqli tik belgi"]
+- "⊤": [t: "tepasi koʻndalang chiziqli tik belgi"]
+- "⊦": [t: "tasdiq belgisi"]
+- "⊧": [t: "model boʻladi"]
+- "⊩": [t: "ikki tik chiziqli oʻngga chiqarish belgisi"]
+- "⊪": [t: "uchta tik chiziqli oʻngga chiqarish belgisi"]
+- "⊫": [t: "ikkita tik va ikkita oʻngga chiziqli chiqarish belgisi"]
+- "⊬": [t: "keltirib chiqarilmaydi"]
+- "⊭": [t: "mantiqan kelib chiqmaydi"]
+- "⊮": [t: "ustidan chizilgan, ikki tik chiziqli oʻngga chiqarish belgisi"]
+- "⊯": [t: "ustidan chizilgan, ikkita tik va ikkita oʻngga chiziqli chiqarish belgisi"]
+- "⊰": [t: "munosabat boʻyicha oldin keladi"]
+- "⊱": [t: "munosabat boʻyicha keyin keladi"]
+- "⊲": [t: "normal qism guruh"]
+- "⊳": [t: "normal qism guruh sifatida oʻz ichiga oladi"]
+- "⊴": [t: "normal qism guruh yoki teng"]
+- "⊵": [t: "normal qism guruh sifatida oʻz ichiga oladi yoki teng"]
+- "⊶": [t: "proobraz"]
+- "⊷": [t: "obraz"]
+- "⊸": [t: "oʻng uchida halqali chiziq"]
+- "⊹": [t: "Ermit qoʻshma matritsasi"]
+- "⊺": [t: "interkalat belgisi"]
+- "⊻": [t: "istisnoli yoki"]
+- "⊼": [t: "va amalining inkori"]
+- "⊽": [t: "yoki amalining inkori"]
+- "⊾": [t: "yoyli toʻgʻri burchak"]
+- "⊿": [t: "toʻgʻri burchakli uchburchak"]
+- "⋀": [t: "umumiy mantiqiy va"]
+- "⋁": [t: "umumiy mantiqiy yoki"]
+- "⋄": [t: "romb operatori"]
+- "⋆": [t: "yulduz operatori"]
+- "⋇": [t: "boʻlish va koʻpaytirish belgisi"]
+- "⋈": [t: "bant shaklidagi operator"]
+# Unicode distinguishes the orientation and whether a factor is normal.
+- "⋉": [t: "chap omili normal yarim toʻgʻri koʻpaytma"]
+- "⋊": [t: "oʻng omili normal yarim toʻgʻri koʻpaytma"]
+- "⋋": [t: "chap yarim toʻgʻri koʻpaytma"]
+- "⋌": [t: "oʻng yarim toʻgʻri koʻpaytma"]
+- "⋍": [t: "teskari tilda ostida chiziq"]
+- "⋎": [t: "egri yoki belgisi"]
+- "⋏": [t: "egri va belgisi"]
+- "⋐": [t: "qoʻsh qism toʻplam belgisi"]
+- "⋑": [t: "qoʻsh usttoʻplam belgisi"]
+- "⋒": [t: "qoʻsh kesishma belgisi"]
+- "⋓": [t: "qoʻsh birlashma belgisi"]
+- "⋔": [t: "sanchqi shaklidagi operator"]
+- "⋕": [t: "teng va parallel"]
+- "⋖": [t: "nuqtali kichik belgisi"]
+- "⋗": [t: "nuqtali katta belgisi"]
+- "⋘": [t: "juda kichik"]
+- "⋙": [t: "juda katta"]
+- "⋚": [t: "kichik, teng yoki katta"]
+- "⋛": [t: "katta, teng yoki kichik"]
+- "⋜": [t: "teng yoki kichik"]
+- "⋝": [t: "teng yoki katta"]
+- "⋞": [t: "teng yoki oldin keladi"]
+- "⋟": [t: "teng yoki keyin keladi"]
+- "⋠": [t: "na oldin keladi, na teng"]
+- "⋡": [t: "na keyin keladi, na teng"]
+- "⋢": [t: "kvadrat qism toʻplam yoki teng belgisining inkori"]
+- "⋣": [t: "kvadrat usttoʻplam yoki teng belgisining inkori"]
+- "⋤": [t: "kvadrat qism toʻplam, ammo teng emas belgisi"]
+- "⋥": [t: "kvadrat usttoʻplam, ammo teng emas belgisi"]
+- "⋦": [t: "kichik, ammo ekvivalent emas"]
+- "⋧": [t: "katta, ammo ekvivalent emas"]
+- "⋨": [t: "oldin keladi, ammo ekvivalent emas"]
+- "⋩": [t: "keyin keladi, ammo ekvivalent emas"]
+- "⋪": [t: "normal qism guruh emas"]
+- "⋫": [t: "normal qism guruh sifatida oʻz ichiga olmaydi"]
+- "⋬": [t: "na normal qism guruh, na teng"]
+- "⋭": [t: "na normal qism guruh sifatida oʻz ichiga oladi, na teng"]
+- "⋮": [t: "tik uch nuqta"]
+- "⋰": [t: "yuqoriga oʻngga qiya uch nuqta"]
+- "⋱": [t: "pastga oʻngga qiya uch nuqta"]
+- "⋲": [t: "uzun oʻrta chiziqli tegishlilik belgisi"]
+- "⋳": [t: "oʻrta chiziq uchida tik chiziqli tegishlilik belgisi"]
+- "⋴": [t: "oʻrta chiziq uchida tik chiziqli kichik tegishlilik belgisi"]
+- "⋵": [t: "ustida nuqtali tegishlilik belgisi"]
+- "⋶": [t: "ustidan chiziqli tegishlilik belgisi"]
+- "⋷": [t: "ustidan chiziqli kichik tegishlilik belgisi"]
+- "⋸": [t: "ostidan chiziqli tegishlilik belgisi"]
+- "⋹": [t: "ikkita oʻrta chiziqli tegishlilik belgisi"]
+- "⋺": [t: "uzun oʻrta chiziqli oʻz ichiga olish belgisi"]
+- "⋻": [t: "oʻrta chiziq uchida tik chiziqli oʻz ichiga olish belgisi"]
+- "⋼": [t: "oʻrta chiziq uchida tik chiziqli kichik oʻz ichiga olish belgisi"]
+- "⋽": [t: "ustidan chiziqli oʻz ichiga olish belgisi"]
+- "⋾": [t: "ustidan chiziqli kichik oʻz ichiga olish belgisi"]
+- "⋿": [t: "zet yozuvida multitoʻplamga tegishlilik"]
+- "⟀": [t: "fazoviy burchak"]
+- "⟁": [t: "uchburchak ichidagi kichik uchburchak"]
+- "⟂": [t: "perpendikulyar"]
+- "⟃": [t: "ochiq qism toʻplam belgisi"]
+- "⟄": [t: "ochiq usttoʻplam belgisi"]
+- "⟅": [t: "es shaklidagi chap multitoʻplam qavsi"]
+- "⟆": [t: "es shaklidagi oʻng multitoʻplam qavsi"]
+- "⟇": [t: "ichida nuqtali yoki belgisi"]
+- "⟈": [t: "teskari qiya chiziqdan keyin qism toʻplam belgisi"]
+- "⟉": [t: "usttoʻplam belgisidan keyin qiya chiziq"]
+- "⟊": [t: "koʻndalang chiziqli tik chiziq"]
+- "⟋": [t: "yuqoriga oʻngga qiya chiziq"]
+- "⟌": [t: "ustun shaklida boʻlish belgisi"]
+- "⟍": [t: "pastga oʻngga qiya chiziq"]
+- "⟎": [t: "kvadrat ichidagi va belgisi"]
+- "⟏": [t: "kvadrat ichidagi yoki belgisi"]
+- "⟐": [t: "oʻrtasida nuqtali romb"]
+- "⟑": [t: "ichida nuqtali va belgisi"]
+- "⟒": [t: "yuqoriga ochilgan tegishlilik belgisi"]
+- "⟓": [t: "pastki oʻng nuqtali burchak"]
+- "⟔": [t: "yuqori chap nuqtali burchak"]
+- "⟕": [t: "chap tashqi birlashtirish operatori"]
+- "⟖": [t: "oʻng tashqi birlashtirish operatori"]
+- "⟗": [t: "toʻliq tashqi birlashtirish operatori"]
+- "⟘": [t: "asosi koʻndalang chiziqli katta tik belgi"]
+- "⟙": [t: "tepasi koʻndalang chiziqli katta tik belgi"]
+- "⟚": [t: "ikki tomonga qoʻsh chiziqli chiqarish belgisi"]
+- "⟛": [t: "ikki uchida tik chiziqli gorizontal belgi"]
+- "⟜": [t: "chap uchida halqali chiziq"]
+- "⟝": [t: "oʻngga uzun chiziqli chiqarish belgisi"]
+- "⟞": [t: "chapga uzun chiziqli chiqarish belgisi"]
+- "⟟": [t: "ustida doira, ostida koʻndalang chiziq bor tik belgi"]
+- "⟠": [t: "oʻrtasida gorizontal chiziqli romb"]
+- "⟡": [t: "tomonlari ichkariga egilgan romb"]
+- "⟢": [t: "chapida chiziqchali egik romb"]
+- "⟣": [t: "oʻngida chiziqchali egik romb"]
+- "⟤": [t: "chapida chiziqchali kvadrat"]
+- "⟥": [t: "oʻngida chiziqchali kvadrat"]
+- "⟪": [t: "qoʻsh burchakli qavs ochildi"]
+- "⟫": [t: "qoʻsh burchakli qavs yopildi"]
+- "⟬": [t: "ikki chiziqli egik qavs ochildi"]
+- "⟭": [t: "ikki chiziqli egik qavs yopildi"]
+- "⟮": [t: "yassi yumaloq qavs ochildi"]
+- "⟯": [t: "yassi yumaloq qavs yopildi"]
+
+# MathType uses this private-use character for the differential D.
+- "": [t: "differensial"]

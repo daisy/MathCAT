@@ -855,3 +855,26 @@ fn oxidation_state_then_subscript() -> Result<()> {
   test("en", "SimpleSpeak", expr, "cap f e, super 3; sub 2; cap o, sub 3")?;
   return Ok(());
 }
+
+/// Issue #1313: the intent rules recognize ⇋ ⥂ ⥄ as chemical arrows, but the speech rule had no words for them and
+/// fell through to the arrow's (nonexistent) children, so the whole equation failed to speak. ⇄ ⇆ ⥃, which
+/// src/chemistry.rs also treats as equilibrium arrows, are now recognized too. ⇋ ⇄ ⇆ read like ⇌, ⥂ like 🣒,
+/// ⥄ ⥃ like 🣓, and any other chemical arrow (here ↿) is spoken as the character instead of failing.
+#[test]
+fn equilibrium_arrows_without_words() -> Result<()> {
+  let reaction = |arrow: &str| format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>\
+      <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
+  for (arrow, words) in [
+    ("⇋", "is in equilibrium with"),
+    ("⇄", "is in equilibrium with"),
+    ("⇆", "is in equilibrium with"),
+    ("⥂", "is in equilibrium biased to the right with"),
+    ("⥄", "is in equilibrium biased to the left with"),
+    ("⥃", "is in equilibrium biased to the left with"),
+    ("↿", "up harpoon left"),
+  ] {
+    let expected = format!("2, cap h, cap c l; plus 2 cap n eigh; {words}; 2, cap n eigh, cap c l; plus cap h, sub 2");
+    test("en", "ClearSpeak", &reaction(arrow), &expected)?;
+  }
+  return Ok(());
+}

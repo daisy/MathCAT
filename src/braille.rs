@@ -30,6 +30,9 @@ fn braille_at(braille: &str, index: usize) -> char {
 
 }
 
+/// Rules write this for the row separator "⣍" (see `braille_mathml`). It is unchanged by adding dots 7 & 8 (0xC0).
+const ROW_SEPARATOR_MARKER: char = '⏎';
+
 /// braille the MathML
 /// If 'nav_node_id' is not an empty string, then the element with that id will have dots 7 & 8 turned on as per the pref
 /// Returns the braille string (highlighted) along with the *character* start/end of the highlight (whole string if no highlight)
@@ -53,14 +56,15 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
             None => braille_string.trim_matches('⠀').to_string(),
         };
 
-        return Ok(
-            if highlight_style != "Off" {
-                highlight_braille_chars(braille, &braille_code, highlight_style == "All")
-            } else {
-                let end = braille.len()/3;
-                (braille, 0, end)
-            }
-        );
+        let (braille, start, end) = if highlight_style != "Off" {
+            highlight_braille_chars(braille, &braille_code, highlight_style == "All")
+        } else {
+            let end = braille.len()/3;
+            (braille, 0, end)
+        };
+        // The row separator "⣍" has dots 7 & 8, so it would be taken as part of the navigation highlight.
+        // The rules write ROW_SEPARATOR_MARKER instead; it is 3 bytes like a braille char, so the positions don't change.
+        return Ok( (braille.replace(ROW_SEPARATOR_MARKER, "⣍"), start, end) );
     });
     
     /// highlight with dots 7 & 8 based on the highlight style
@@ -4452,6 +4456,51 @@ mod tests {
         });
     }
     
+    /// Nemeth separates table rows with "⣍", which has dots 7 & 8 like a highlighted char.
+    /// It must not be taken as part of the highlight: only the navigation node is highlighted.
+    #[test]
+    fn nemeth_highlight_table_row_separator() -> Result<()> {
+        return braille_test(|| {
+        let mathml_str = "<math id='m'><mtable id='t'>
+                <mtr id='r1'><mtd id='d1'><mi id='x'>x</mi></mtd><mtd id='d2'><mn id='three'>3</mn></mtd></mtr>
+                <mtr id='r2'><mtd id='d3'><mi id='y'>y</mi></mtd><mtd id='d4'><mn id='one'>1</mn></mtd></mtr>
+            </mtable></math>";
+        init_braille_mathml(mathml_str)?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        assert_eq!(get_braille("x")?, "⣰⣭⠀⠼⠒⠀⣍⠽⠀⠼⠂");
+        set_navigation_node("x", 0)?;
+        assert_eq!(get_braille_position()?, (0,2));
+        assert_eq!(get_braille("three")?, "⠰⠭⠀⣼⣒⠀⣍⠽⠀⠼⠂");
+        set_navigation_node("three", 0)?;
+        assert_eq!(get_braille_position()?, (3,5));
+        assert_eq!(get_braille("y")?, "⠰⠭⠀⠼⠒⠀⣍⣽⠀⠼⠂");
+        set_navigation_node("y", 0)?;
+        assert_eq!(get_braille_position()?, (7,8));
+        set_preference("BrailleNavHighlight", "Off")?;
+        assert_eq!(get_braille("x")?, "⠰⠭⠀⠼⠒⠀⣍⠽⠀⠼⠂");
+        return Ok( () );
+        });
+    }
+
+    /// msubsup becomes a power of a subscripted base in the intent tree: navigation can be on that base (v₀), which is not
+    /// in the MathML. Its braille is that of the nearest node that is in the MathML (the msubsup), not an error.
+    #[test]
+    fn highlight_intent_only_navigation_node() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><msubsup id='s'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        set_preference("NavMode", "Enhanced")?;
+        do_navigate_command("ZoomIn")?;
+        assert_eq!(get_navigation_mathml_id()?, ("s-indexed-by".to_string(), 0));
+        assert_eq!(get_navigation_braille()?, "⠧⠴⠘⠭");
+        assert_eq!(get_braille("s-indexed-by")?, "⣧⣴⣘⣭");
+        assert_eq!(get_braille_position()?, (0,4));
+        return Ok( () );
+        });
+    }
+
     #[test]
     fn ueb_lower_word_sign_contractions() -> Result<()> {
         return braille_test(|| {

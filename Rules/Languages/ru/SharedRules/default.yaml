@@ -47,7 +47,7 @@
 
 - name: probability-given
   tag: math
-  match: "count(*)=6 and *[1][.='P'] and *[2][.='('] and *[4][.='|'] and *[6][.=')']"
+  match: "count(*)=6 and *[1][.='P'] and *[2][.='('] and *[4][.='|' or .='∣'] and *[6][.=')']"
   replace:
   - x: "*[1]"
   - pause: short
@@ -61,7 +61,7 @@
 
 - name: probability-given-bracketed
   tag: [math, mrow]
-  match: "*[1][self::m:mi[.='P']] and *[last()][IsBracketed(., '(', ')') and .//m:mo[.='|']]"
+  match: "*[1][self::m:mi[.='P']] and *[last()][IsBracketed(., '(', ')') and .//m:mo[.='|' or .='∣']]"
   replace:
   - T: "пэ большое"
   - pause: short
@@ -70,12 +70,12 @@
   - test:
     - if: "*[last()]//*[self::m:mi[.='A']]"
       then: [T: "а большое"]
-    - else: [x: "*[last()]//*[self::m:mo[.='|']]/preceding-sibling::*[1]"]
-  - x: "*[last()]//*[self::m:mo[.='|']]"
+    - else: [x: "*[last()]//*[self::m:mo[.='|' or .='∣']]/preceding-sibling::*[1]"]
+  - x: "*[last()]//*[self::m:mo[.='|' or .='∣']]"
   - test:
     - if: "*[last()]//*[self::m:mi[.='B']]"
       then: [T: "бэ большое"]
-    - else: [x: "*[last()]//*[self::m:mo[.='|']]/following-sibling::*[1]"]
+    - else: [x: "*[last()]//*[self::m:mo[.='|' or .='∣']]/following-sibling::*[1]"]
   - pause: short
   - T: "скобка закрывается"
 

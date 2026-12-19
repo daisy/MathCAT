@@ -1,0 +1,314 @@
+---
+- name: definite-integral
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - t: "aniq integral"
+  - test:
+      if: "count(*)=1"
+      then: [t: "sohasi", x: "*[1]"]
+      else:
+      - t: "quyi chegara"
+      - x: "*[1]"
+      - t: "yuqori chegara"
+      - x: "*[2]"
+
+- name: named-derivative
+  tag: derivative
+  match: "count(*)=3 and *[1][self::m:mi and string-length(.)=1] and *[2][self::m:mi and string-length(.)=1] and
+          *[3][self::m:mn and string-length(.)<=15 and translate(., '0123456789', '')=''] and not(*[3]/@id=$NavNodeId) and
+          not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - x: "*[1]"
+  - ct: "ning"
+  - x: "*[2]"
+  - t: "boʻyicha"
+  - test:
+      if: "*[3]!='1'"
+      then: [x: "ToOrdinal(*[3])", t: "tartibli"]
+  - t: "hosilasi"
+
+- name: derivative
+  tag: derivative
+  match: "(count(*)=3) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - t: "hosila, funksiya"
+  - x: "*[1]"
+  - t: "oʻzgaruvchi"
+  - x: "*[2]"
+  - test:
+      if: "*[3]!='1'"
+      then: [t: "tartibi", x: "*[3]"]
+  - t: "hosila oxiri"
+
+# Matching orders and implicit multiplication distinguish Leibniz notation from a written product.
+- name: higher-order-leibniz-derivative
+  tag: fraction
+  variables:
+  - Top: "*[1]"
+  - Bottom: "*[2]"
+  - Order: "$Top/*[1]/*[2]"
+  match:
+  - "count(*)=2 and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:') or contains(@data-intent-property, ':silent:')]) and"
+  - "$Top[self::m:mrow and count(*)=3 and *[1][self::m:power and *[1][.='d' or .='ⅆ']] and *[2][.='⁢' and (@data-changed='added' or ../*[1]/*[1]='ⅆ')]] and"
+  - "$Bottom[self::m:mrow and count(*)=3 and *[1][.='d' or .='ⅆ'] and *[2][.='⁢' and (@data-changed='added' or ../*[1]='ⅆ')] and *[3][self::m:power and *[1][self::m:mi]]] and"
+  - "$Order[self::m:mn and number(.)>=2 and translate(., '0123456789', '')=''] and string($Order)=string($Bottom/*[3]/*[2])"
+  replace:
+  - t: "hosila, funksiya"
+  - x: "$Top/*[3]"
+  - t: "oʻzgaruvchi"
+  - x: "$Bottom/*[3]/*[1]"
+  - t: "tartibi"
+  - x: "$Order"
+  - t: "hosila oxiri"
+
+- name: higher-order-single-variable-partial
+  tag: fraction
+  variables:
+  - Top: "*[1]"
+  - Bottom: "*[2]"
+  - Order: "$Top/*[1]/*[2]"
+  match:
+  - "count(*)=2 and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:') or contains(@data-intent-property, ':silent:')]) and"
+  - "$Top[self::m:mrow and count(*)=2 and *[1][self::m:power and *[1]='∂']] and"
+  - "$Bottom[self::m:mrow and count(*)=2 and *[1]='∂' and *[2][self::m:power and *[1][self::m:mi]]] and"
+  - "$Order[self::m:mn and number(.)>=2 and translate(., '0123456789', '')=''] and string($Order)=string($Bottom/*[2]/*[2])"
+  replace:
+  - t: "xususiy hosila, funksiya"
+  - x: "$Top/*[2]"
+  - t: "oʻzgaruvchi"
+  - x: "$Bottom/*[2]/*[1]"
+  - t: "tartibi"
+  - x: "$Order"
+  - t: "xususiy hosila oxiri"
+
+- name: evaluated-at
+  tag: evaluate
+  match: "(count(*)=2 or count(*)=3) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - x: "*[1]"
+  - t: "ifodaning quyidagi nuqtadagi qiymati"
+  # The upper-bound evaluation comes first in the difference F(b) - F(a).
+  - x: "*[last()]"
+  - test:
+      if: "not(IsNode(*[last()], 'leaf'))"
+      then: [t: "nuqta oxiri"]
+  - test:
+      if: "count(*)=3"
+      then:
+      - t: "minus shu ifodaning quyidagi nuqtadagi qiymati"
+      - x: "*[2]"
+      - test:
+          if: "not(IsNode(*[2], 'leaf'))"
+          then: [t: "nuqta oxiri"]
+
+# A function-application mark binds the differential operator to its operand.
+- name: leibniz-applied-operator
+  tag: mrow
+  variables:
+  - Top: "*[1]/*[1]"
+  - Bottom: "*[1]/*[2]"
+  - Order: "$Top/*[2]"
+  match:
+  - "count(*)=3 and *[1][self::m:fraction or self::m:mfrac] and *[2][self::m:mo and .='⁡'] and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:') or contains(@data-intent-property, ':silent:')]) and"
+  - "$Bottom[self::m:mrow and count(*)=3 and *[1][.='d' or .='ⅆ'] and *[2][.='⁢' and (@data-changed='added' or ../*[1]='ⅆ')]] and"
+  - "(($Top[self::m:mi and (.='d' or .='ⅆ')] and $Bottom/*[3][self::m:mi]) or"
+  - " ($Top[(self::m:power or self::m:msup) and *[1][.='d' or .='ⅆ']] and $Bottom/*[3][(self::m:power or self::m:msup) and *[1][self::m:mi]] and $Order[self::m:mn and number(.)>=2 and translate(., '0123456789', '')=''] and string($Order)=string($Bottom/*[3]/*[2])))"
+  replace:
+  - bookmark: "@id"
+  - t: "hosila, funksiya"
+  - x: "*[3]"
+  - t: "oʻzgaruvchi"
+  - test:
+      if: "$Order"
+      then: [x: "$Bottom/*[3]/*[1]", t: "tartibi", x: "$Order"]
+      else: [x: "$Bottom/*[3]"]
+  - t: "hosila oxiri"
+
+- name: leibniz-derivative
+  tag: fraction
+  match: "count(*)=2 and
+          *[1][self::m:mrow and count(*)=3 and *[2][.='⁢' and (@data-changed='added' or ../*[1]='ⅆ')] and *[1][.='d' or .='ⅆ']] and
+          *[2][self::m:mrow and count(*)=3 and *[2][.='⁢' and (@data-changed='added' or ../*[1]='ⅆ')] and *[1][.='d' or .='ⅆ'] and *[3][self::m:mi]]"
+  replace:
+  - t: "hosila, funksiya"
+  - x: "*[1]/*[3]"
+  - t: "oʻzgaruvchi"
+  - x: "*[2]/*[3]"
+  - t: "hosila oxiri"
+
+- name: first-order-partial-derivative
+  tag: fraction
+  match: "count(*)=2 and
+          *[1][self::m:mrow and count(*)=2 and *[1][self::m:mo and .='∂']] and
+          *[2][self::m:mrow and count(*)=2 and *[1][self::m:mo and .='∂'] and *[2][self::m:mi]]"
+  replace:
+  - t: "xususiy hosila, funksiya"
+  - x: "*[1]/*[2]"
+  - t: "oʻzgaruvchi"
+  - x: "*[2]/*[2]"
+  - t: "xususiy hosila oxiri"
+
+- name: partial-derivative-symbol
+  tag: partial-derivative
+  match: "(count(*)=1) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - t: "xususiy hosila, oʻzgaruvchi"
+  - x: "*[1]"
+
+- name: partial-derivative
+  tag: partial-derivative
+  match: "(count(*)>=3 and count(*) mod 2=1) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - t: "xususiy hosila, funksiya"
+  - x: "*[1]"
+  - t: "oʻzgaruvchi"
+  - insert:
+      nodes: "*[position()>1 and position() mod 2=0]"
+      replace:
+      - t: "tartibi"
+      - x: "*[2 * $InsertIndex - 1]"
+      - t: "oʻzgaruvchi"
+  - t: "tartibi"
+  - x: "*[last()]"
+  - t: "xususiy hosila oxiri"
+
+- name: mixed-second-partial
+  tag: fraction
+  match: "count(*)=2 and *[1][count(*)=2 and *[1][self::m:power and *[1]='∂' and *[2]='2']] and
+          *[2][count(*)=3 and *[2][.='⁢' and @data-changed='added'] and
+            *[1][count(*)=2 and *[1]='∂' and *[2][self::m:mi]] and
+            *[3][count(*)=2 and *[1]='∂' and *[2][self::m:mi]]]"
+  replace:
+  - t: "ikkinchi tartibli aralash xususiy hosila"
+  - t: "funksiya"
+  - x: "*[1]/*[2]"
+  - t: "maxrajda avval"
+  - x: "*[2]/*[1]/*[2]"
+  - t: "keyin"
+  - x: "*[2]/*[3]/*[2]"
+  - t: "xususiy hosila oxiri"
+
+# An inferred integral node can be the first term of a flat sum. Only extend it
+# through to an authored differential or an unmarked juxtaposed d and variable.
+- name: integral-with-flat-additive-body
+  tag: mrow
+  variables:
+  - End: "*[position()>2 and position() mod 2=1][self::m:mrow and @data-changed='added' and
+            (count(*)>=5 and *[last()][self::m:mi] and *[last()-1][.='⁢' and @data-changed='added'] and
+             *[last()-2][self::m:mi and .='d'] and *[last()-3][.='⁢' and @data-changed='added'] or
+             count(*)>=3 and *[last()-1][.='⁢' and @data-changed='added'] and *[last()][count(*)=2 and *[1]='ⅆ'])][1]"
+  - EndPosition: "count($End/preceding-sibling::*)+1"
+  match: "$End and *[1][self::m:mrow and @data-changed='added' and count(*)=2 and
+            *[1][self::m:mo[.='∫' or .='∬' or .='∭' or .='∮'] or self::m:large-op[*[1][.='∫' or .='∬' or .='∭' or .='∮']]]] and
+          not(*[position()<$EndPosition and position() mod 2=0][not(self::m:mo and (.='+' or .='-' or .='−'))]) and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
+          not(*[1]/@id=$NavNodeId or $End/@id=$NavNodeId)"
+  replace:
+  - x: "*[1]/*[1]"
+  - t: "integral ostida"
+  - x: "*[1]/*[2]"
+  - x: "*[position()>1 and position()<$EndPosition]"
+  - test:
+    - if: "$End/*[last()][count(*)=2 and *[1]='ⅆ']"
+      then:
+      - x: "$End/*[position()<last()-1]"
+      - t: "differensial"
+      - x: "$End/*[last()]/*[2]"
+    - else:
+      - x: "$End/*[position()<last()-3]"
+      - t: "differensial"
+      - x: "$End/*[last()]"
+  - t: "integral oxiri"
+  - test:
+      if: "$End/following-sibling::*"
+      then: [x: "$End/following-sibling::*"]
+
+# The intent tree groups the integrand and a following differential as
+# an implicit product. Read a terminal d x or ⅆx in this context as a differential.
+- name: integral-with-integrand
+  tag: mrow
+  match: "count(*)=2 and *[1][self::m:mo[.='∫' or .='∬' or .='∭' or .='∮'] or self::m:large-op[*[1][.='∫' or .='∬' or .='∭' or .='∮']]] and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  variables:
+  - Body: "*[2]"
+  replace:
+  - x: "*[1]"
+  - t: "integral ostida"
+  - test:
+    - if: "$Body[self::m:mrow and count(*)>=3 and *[last()-1][self::m:mo and .='⁢'] and *[last()][self::m:mrow and count(*)=2 and *[1]='ⅆ']]"
+      then:
+      - x: "$Body/*[position()<last()-1]"
+      - t: "differensial"
+      - x: "$Body/*[last()]/*[2]"
+    - else_if: "$Body[self::m:mrow and count(*)=3 and *[1][self::m:mi and .='d'] and *[2][.='⁢' and @data-changed='added'] and *[3][self::m:mi]]"
+      then: [t: "differensial", x: "$Body/*[3]"]
+    - else_if: "$Body[self::m:mrow and count(*)>=5 and *[last()][self::m:mi] and *[last()-1][.='⁢' and @data-changed='added'] and *[last()-2][self::m:mi and .='d'] and *[last()-3][.='⁢' and @data-changed='added']]"
+      then:
+      - x: "$Body/*[position()<last()-3]"
+      - t: "differensial"
+      - x: "$Body/*[last()]"
+      else: [x: "$Body"]
+  - t: "integral oxiri"
+
+- name: sum-or-product-with-operand
+  tag: mrow
+  match: "count(*)=2 and *[1][self::m:mo[.='∑' or .='∏'] or self::m:large-op[*[1][.='∑' or .='∏']]]"
+  replace:
+  - x: "*[1]"
+  - t: "ifoda"
+  - x: "*[2]"
+  - test:
+      if: "*[1][.='∑' or *[1]='∑']"
+      then: [t: "yigʻindi oxiri"]
+      else: [t: "koʻpaytma oxiri"]
+
+- name: operator-with-bounds
+  tag: [large-op, munderover]
+  match: "count(*)=3 and (self::m:large-op or *[1][self::m:mo and (.='∫' or .='∑' or .='∏' or .='∬' or .='∭' or .='∮' or @largeop='true')]) and not(@accent='true' or @accentunder='true')"
+  replace:
+  - test:
+      if: "self::m:large-op and *[1]='∫'"
+      then: [t: "aniq integral"]
+      else: [x: "*[1]"]
+  - t: "quyi chegara"
+  - x: "*[2]"
+  - t: "yuqori chegara"
+  - x: "*[3]"
+  - t: "chegaralar oxiri"
+
+- name: limit-of-expression
+  tag: mrow
+  match: "count(*)=3 and *[1][self::m:limit] and *[2][self::m:mo and .='⁡']"
+  replace:
+  - x: "*[1]"
+  - t: "ifoda"
+  - x: "*[3]"
+  - t: "limit oxiri"
+
+- name: limit
+  tag: limit
+  match: "count(*)=1"
+  replace:
+  - t: "limit, sharti"
+  - x: "*[1]"
+  - t: "shart oxiri"
+
+- name: operator-with-one-bound
+  tag: [large-op, munder]
+  match: "count(*)=2 and (self::m:large-op or *[1][self::m:mo and (.='∫' or .='∑' or .='∏' or @largeop='true')]) and not(@accentunder='true')"
+  replace:
+  - x: "*[1]"
+  - t: "quyi chegara"
+  - x: "*[2]"
+  - t: "chegara oxiri"
+
+- name: operator-with-upper-bound
+  tag: mover
+  match: "count(*)=2 and *[1][self::m:mo and (.='∫' or .='∑' or .='∏' or @largeop='true')] and not(@accent='true')"
+  replace:
+  - x: "*[1]"
+  - t: "yuqorida"
+  - x: "*[2]"
+  - t: "yuqoridagi yozuv oxiri"

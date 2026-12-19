@@ -1,0 +1,395 @@
+---
+- include: "../../definitions.yaml"
+
+# Local sets replace rather than extend the shared ones. Keep all names from
+# Rules/definitions.yaml so the parser also recognizes standard spellings.
+- TrigFunctionNames: {
+    "ctg",
+    "cos", "cosec", "cosech", "cosh", "cot", "cotan", "cotanh", "coth", "csc", "csch", "sec",
+    "sech", "sin", "sinh", "tan", "tang", "tanh", "tg", "ln", "log", "lg"
+  }
+
+- AdditionalFunctionNames: {
+    "arctg", "arcctg",
+    "arccos", "arccosec", "arccosech", "arccosh", "arccot", "arccotan", "arccotanh", "arccoth",
+    "arccsc", "arccsch", "arcsec", "arcsech", "arcsin", "arcsinh", "arctan", "arctang", "arctanh",
+    "exp", "Exp", "expt", "arg", "im", "Im", "ℑ", "re", "Re", "ℜ", "Pr", "cis", "gcd", "lcm",
+    "min", "max", "deg", "det", "rank", "rg", "sgn", "dim", "hom", "ker", "tr", "rot", "div",
+    "Dim", "Hom", "Ker", "Tr", "inf", "lim", "liminf", "limsup", "sup", "injlim", "projlim",
+    "inj lim", "proj lim", "lim\u2006sup", "lim\u2006inf", "inj\u2006lim", "proj\u2006lim", "arc",
+    "amp", "amplitude", "antilog", "antilogarithm", "argument", "colog", "cologarithm", "cosine",
+    "hyperbolic cosine", "cotangent", "hyperbolic cotangent", "covers", "coversine", "cosecant",
+    "hyperbolic cosecant", "ctn", "ctnh", "determinant", "erf", "error function", "exponential",
+    "exsec", "exsecant", "grad", "gradient", "hav", "haversine", "limit", "upper limit",
+    "lower limit", "natural logarithm", "logarithm", "maximum", "minimum", "real part", "secant",
+    "hyperbolic secant", "sine", "hyperbolic sine", "supremum", "tangent", "hyperbolic tangent",
+    "vers", "versine"
+  }
+
+- IntentMappings: {
+    "absolute-value": !t "function=modul",
+    "addition": !t "infix=plus",
+    "angle": !t "function=burchak",
+    "arc": !t "function=yoy",
+    "binomial": !t "function=binomial koeffitsiyent",
+    "cardinality": !t "function=elementlar soni",
+    "closed-interval": !t "function=yopiq oraliq",
+    "closed-open-interval": !t "function=chapdan yopiq oraliq",
+    "complement": !t "postfix=toʻldiruvchi toʻplam",
+    "complex-numbers": !t "nofix=kompleks sonlar toʻplami",
+    "congruence": !t "infix=kongruent",
+    "coordinate": !t "function=koordinatalar",
+    "cosine": !t "function=kosinus",
+    "covariance": !t "function=kovariatsiya",
+    "definite-integral": !t "function=aniq integral",
+    "derivative": !t "function=hosila",
+    "determinant": !t "function=determinant",
+    "division": !t "infix=boʻlish",
+    "empty-set": !t "nofix=boʻsh toʻplam",
+    "equal": !t "infix=teng",
+    "equals": !t "infix=teng",
+    "exponential": !t "function=eksponenta",
+    "factorial": !t "postfix=faktorial",
+    "fraction": !t "function=kasr",
+    "greater-than": !t "infix=katta",
+    "imaginary-part": !t "function=mavhum qism",
+    "infinity": !t "nofix=cheksizlik",
+    "integers": !t "nofix=butun sonlar toʻplami",
+    "integral": !t "function=integral",
+    "intersection": !t "infix=kesishma",
+    "limit": !t "prefix=limit",
+    "limit-inf": !t "prefix=quyi limit",
+    "limit-sup": !t "prefix=yuqori limit",
+    "line": !t "function=toʻgʻri chiziq",
+    "line-segment": !t "function=kesma",
+    "logarithm": !t "function=logarifm",
+    "logarithm-with-base": !t "prefix=logarifm, asosi",
+    "measure-of-angle": !t "function=burchak kattaligi",
+    "minus": !t "infix=minus || prefix=minus",
+    "multiplication": !t "infix=koʻpaytirish",
+    "natural-numbers": !t "nofix=natural sonlar toʻplami",
+    "negative": !t "prefix=minus",
+    "not-equal": !t "infix=teng emas",
+    "open-closed-interval": !t "function=oʻngdan yopiq oraliq",
+    "open-interval": !t "function=ochiq oraliq",
+    "parallel": !t "infix=parallel",
+    "partial-derivative": !t "function=xususiy hosila",
+    "perpendicular": !t "infix=perpendikulyar",
+    "plus": !t "infix=plus",
+    "point": !t "function=nuqta",
+    "positive": !t "prefix=musbat",
+    "power": !t "infix=daraja koʻrsatkichi",
+    "product": !t "function=koʻpaytma",
+    "ratio": !t "function=nisbat",
+    "rational-numbers": !t "nofix=ratsional sonlar toʻplami",
+    "ray": !t "function=nur",
+    "real-numbers": !t "nofix=haqiqiy sonlar toʻplami",
+    "real-part": !t "function=haqiqiy qism",
+    "root": !t "function=ildiz",
+    "set": !t "function=toʻplam",
+    "sine": !t "function=sinus",
+    "square-root": !t "function=kvadrat ildiz",
+    "sum": !t "function=yigʻindi",
+    "chemistry-concentration": !t "function=konsentratsiya",
+    "say-super": !t "infix=yuqori indeks",
+    "exclusive-or": !t "infix=istisnoli yoki || function=istisnoli yoki",
+    "tangent": !t "function=tangens",
+    "times": !t "infix=koʻpaytirish",
+    "triangle": !t "function=uchburchak",
+    "union": !t "infix=birlashma",
+    "vector": !t "function=vektor",
+  }
+
+- FunctionApplicationWord: ["argumenti"]
+# Keep the connector in terse speech. No exceptions for alphabetically ordered
+# runs of identifiers are established for Uzbek yet.
+- TerseFunctionNames: {}
+- KnownWords: {}
+
+- FractionDenominators: {
+    "2": !t "ikkidan",
+    "3": !t "uchdan",
+    "4": !t "toʻrtdan",
+    "5": !t "beshdan",
+    "6": !t "oltidan",
+    "7": !t "yettidan",
+    "8": !t "sakkizdan",
+    "9": !t "toʻqqizdan",
+    "10": !t "oʻndan",
+  }
+
+- PartNames: {
+    "base": !t "asos",
+    "numerator": !t "surat",
+    "denominator": !t "maxraj",
+    "root": !t "ildiz ostidagi ifoda",
+    "root index": !t "ildiz darajasi",
+    "subscript": !t "quyi indeks",
+    "superscript": !t "yuqori indeks",
+    "pre-subscript": !t "chap quyi indeks",
+    "pre-superscript": !t "chap yuqori indeks",
+    "exponent": !t "daraja koʻrsatkichi",
+    "lower limit": !t "quyi chegara",
+    "upper limit": !t "yuqori chegara",
+    "under limit": !t "quyi chegara",
+    "divisor": !t "boʻluvchi",
+    "result": !t "natija",
+    "dividend": !t "boʻlinuvchi",
+  }
+
+- Phrases: {
+    "ZoomIn": !t "ichiga kirish",
+    "ZoomOut": !t "tashqariga chiqish",
+    "ZoomInAll": !t "eng ichki qismga oʻtildi",
+    "ZoomOutAll": !t "butun ifodaga qaytildi",
+    "MoveNext": !t "oʻngga oʻtish",
+    "MovePrevious": !t "chapga oʻtish",
+    "MoveStart": !t "ifoda boshiga oʻtish",
+    "MoveEnd": !t "ifoda oxiriga oʻtish",
+    "MoveLineStart": !t "satr boshiga oʻtish",
+    "MoveLineEnd": !t "satr oxiriga oʻtish",
+    "MoveCellNext": !t "oʻngdagi katakka oʻtish",
+    "MoveCellPrevious": !t "chapdagi katakka oʻtish",
+    "MoveCellUp": !t "yuqoridagi katakka oʻtish",
+    "MoveCellDown": !t "pastdagi katakka oʻtish",
+    "ReadNext": !t "oʻngdagi qismni oʻqish",
+    "ReadPrevious": !t "chapdagi qismni oʻqish",
+    "ReadCurrent": !t "joriy qismni oʻqish",
+    "ReadCellCurrent": !t "joriy katakni oʻqish",
+    "DescribeNext": !t "oʻngdagi qismni tavsiflash",
+    "DescribePrevious": !t "chapdagi qismni tavsiflash",
+    "DescribeCurrent": !t "joriy qismni tavsiflash",
+    "SetPlacemarker": !t "{1}-belgini qoʻyish",
+    "MoveToPlacemarker": !t "{1}-belgiga oʻtish",
+    "ReadPlacemarker": !t "{1}-belgidagi qismni oʻqish",
+    "DescribePlacemarker": !t "{1}-belgidagi qismni tavsiflash",
+    "ZoomedInAll": !t "eng ichki qismga yetildi",
+    "ZoomedOutAll": !t "butun ifodaga qaytildi",
+    "ZoomedToFirstCharacter": !t "birinchi belgiga oʻtildi",
+    "ZoomedToCharacter": !t "belgiga oʻtildi",
+    "ZoomedToColumn": !t "{1} ustuniga oʻtildi",
+    "ZoomedToPowerColumn": !t "10 ning {1}-darajasi ustuniga oʻtildi",
+    "UndoZoomIn": !t "kirishni bekor qilish",
+    "UndoZoomOut": !t "chiqishni bekor qilish",
+    "UndoZoomInAll": !t "eng ichki qismga oʻtishni bekor qilish",
+    "UndoZoomOutAll": !t "butun ifodaga qaytishni bekor qilish",
+    "UndoMovePrevious": !t "chapga oʻtishni bekor qilish",
+    "UndoMoveNext": !t "oʻngga oʻtishni bekor qilish",
+    "UndoNone": !t "oldingi buyruq yoʻq",
+    "in": !t "{1} ichida",
+    "out": !t "{1} qismidan chiqildi",
+    "start": !t "{1} boshi",
+    "end": !t "{1} oxiri",
+    "in:part": !t "{1}-qism ichida",
+    "out:part": !t "{1}-qismdan chiqildi",
+    "start:part": !t "{1}-qism boshi",
+    "end:part": !t "{1}-qism oxiri",
+    "in:row": !t "{1}-satr ichida",
+    "out:row": !t "{1}-satrdan chiqildi",
+    "start:row": !t "{1}-satr boshi",
+    "end:row": !t "{1}-satr oxiri",
+    "start:equation": !t "{1}-tenglama boshi",
+    "end:equation": !t "{1}-tenglama oxiri",
+    "start:line": !t "{1}-satr boshi",
+    "end:line": !t "{1}-satr oxiri",
+    "start:case": !t "{1}-holat boshi",
+    "end:case": !t "{1}-holat oxiri",
+    "in:intent": !t "{1} ichida",
+    "out:intent": !t "{1} dan chiqildi",
+    "start:intent": !t "{1} boshi",
+    "end:intent": !t "{1} oxiri",
+    "CannotMoveNext": !t "oʻngga oʻtib boʻlmaydi",
+    "CannotMovePrevious": !t "chapga oʻtib boʻlmaydi",
+    "CannotReadNext": !t "oʻngda oʻqiladigan qism yoʻq",
+    "CannotDescribeNext": !t "oʻngda tavsiflanadigan qism yoʻq",
+    "CannotReadPrevious": !t "chapda oʻqiladigan qism yoʻq",
+    "CannotDescribePrevious": !t "chapda tavsiflanadigan qism yoʻq",
+    "CannotMoveCellNext": !t "oʻngdagi katakka oʻtib boʻlmaydi",
+    "CannotMoveCellPrevious": !t "chapdagi katakka oʻtib boʻlmaydi",
+    "CannotMoveCellUp": !t "yuqoridagi katakka oʻtib boʻlmaydi",
+    "CannotMoveCellDown": !t "pastdagi katakka oʻtib boʻlmaydi",
+    "StartOfMath": !t "ifoda boshi",
+    "EndOfMath": !t "ifoda oxiri",
+    "Row": !t "{1}-satr",
+    "Row:equation": !t "{1}-tenglama",
+    "Row:line": !t "{1}-satr",
+    "Row:case": !t "{1}-holat",
+    "Column": !t "{1}-ustun",
+    "NotInTable": !t "jadval ichida emassiz",
+    "NoNextRow": !t "keyingi satr yoʻq",
+    "NoPreviousRow": !t "oldingi satr yoʻq",
+    "NoNextColumn": !t "keyingi ustun yoʻq",
+    "NoPreviousColumn": !t "oldingi ustun yoʻq",
+    "MoveToNextRow": !t "keyingi satrga oʻtish",
+    "MoveToPreviousRow": !t "oldingi satrga oʻtish",
+    "MoveToNextColumn": !t "keyingi ustunga oʻtish",
+    "MoveToPreviousColumn": !t "oldingi ustunga oʻtish",
+    "PlaceColumn": !t "{1} ustuni",
+    "InPlaceColumn": !t "{1} ustunida",
+    "InColumnNumber": !t "{1}-ustunda",
+    "DigitInColumn": !t "{2} ustunida {1}",
+    "CrossedOutDigitInColumn": !t "{2} ustunida ustidan chizilgan {1}",
+    "CrossedOutDigit": !t "ustidan chizilgan {1}",
+    "CarryInColumn": !t "{2} ustuniga {1} oʻtkazilgan",
+    "CrossoutCarryInColumn": !t "{2} ustunida ustidan chizilgan va {1} oʻtkazilgan",
+    "NothingInColumn": !t "{1} ustuni boʻsh",
+    "NoCarryInColumn": !t "{1} ustuniga hech narsa oʻtkazilmagan",
+    "CrossoutInColumn": !t "{1} ustunida ustidan chizilgan",
+    "NoCrossoutOrCarryInColumn": !t "{1} ustunida ustidan chizilmagan va hech narsa oʻtkazilmagan",
+    "DigitInColumnNumber": !t "{2}-ustunda {1}",
+    "CrossedOutDigitInColumnNumber": !t "{2}-ustunda ustidan chizilgan {1}",
+    "CarryInColumnNumber": !t "{2}-ustunga {1} oʻtkazilgan",
+    "CrossoutCarryInColumnNumber": !t "{2}-ustunda ustidan chizilgan va {1} oʻtkazilgan",
+    "Carry": !t "{1} oʻtkazilgan",
+    "CrossoutCarry": !t "ustidan chizilgan va {1} oʻtkazilgan",
+    "NothingInColumnNumber": !t "{1}-ustun boʻsh",
+    "Nothing": !t "boʻsh",
+    "NoCarryInColumnNumber": !t "{1}-ustunga hech narsa oʻtkazilmagan",
+    "CrossoutInColumnNumber": !t "{1}-ustunda ustidan chizilgan",
+    "NoCrossoutOrCarryInColumnNumber": !t "{1}-ustunda ustidan chizilmagan va hech narsa oʻtkazilmagan",
+    "EqualsLine": !t "teng",
+    "Divisor": !t "boʻluvchi",
+    "Result": !t "natija",
+    "Dividend": !t "boʻlinuvchi",
+    "LongDivDividedBy": !t "boʻlish",
+    "LongDivEquals": !t "teng",
+    "EnhancedMode": !t "kengaytirilgan rejim",
+    "SimpleMode": !t "oddiy rejim",
+    "CharacterMode": !t "belgilar rejimi",
+    "SpeakAfterMove": !t "oʻtgandan soʻng ifodani oʻqish",
+    "OverviewAfterMove": !t "oʻtgandan soʻng ifodani tavsiflash",
+    "Inside": !t "ichida",
+    "InsideNothingMore": !t "yuqori darajadagi boshqa ifoda yoʻq",
+  }
+
+- ColumnsPlace: {
+    "operator": !t "amal belgisi",
+    "separator": !t "ajratuvchi",
+    "0": !t "birliklar",
+    "1": !t "oʻnliklar",
+    "2": !t "yuzliklar",
+    "3": !t "mingliklar",
+    "4": !t "oʻn mingliklar",
+    "5": !t "yuz mingliklar",
+    "6": !t "millionlar",
+    "7": !t "oʻn millionlar",
+    "8": !t "yuz millionlar",
+    "9": !t "milliardlar",
+    "-1": !t "oʻnli vergul",
+    "-2": !t "oʻndan birlar",
+    "-3": !t "yuzdan birlar",
+    "-4": !t "mingdan birlar",
+    "-5": !t "oʻn mingdan birlar",
+    "-6": !t "yuz mingdan birlar",
+    "-7": !t "milliondan birlar",
+    "-8": !t "oʻn milliondan birlar",
+    "-9": !t "yuz milliondan birlar",
+    "-10": !t "milliarddan birlar",
+    "-11": !t "oʻn milliarddan birlar",
+  }
+
+- NumbersOnes: ["nol", "bir", "ikki", "uch", "toʻrt", "besh", "olti", "yetti", "sakkiz", "toʻqqiz"]
+- NumbersOrdinalOnes: ["nolinchi", "birinchi", "ikkinchi", "uchinchi", "toʻrtinchi", "beshinchi", "oltinchi", "yettinchi", "sakkizinchi", "toʻqqizinchi"]
+- NumbersTens: ["", "oʻn", "yigirma", "oʻttiz", "qirq", "ellik", "oltmish", "yetmish", "sakson", "toʻqson"]
+- NumbersOrdinalTens: ["", "oʻninchi", "yigirmanchi", "oʻttizinchi", "qirqinchi", "elliginchi", "oltmishinchi", "yetmishinchi", "saksoninchi", "toʻqsoninchi"]
+- NumbersHundreds: ["", "yuz", "ikki yuz", "uch yuz", "toʻrt yuz", "besh yuz", "olti yuz", "yetti yuz", "sakkiz yuz", "toʻqqiz yuz"]
+- NumbersOrdinalHundreds: ["", "yuzinchi", "ikki yuzinchi", "uch yuzinchi", "toʻrt yuzinchi", "besh yuzinchi", "olti yuzinchi", "yetti yuzinchi", "sakkiz yuzinchi", "toʻqqiz yuzinchi"]
+- NumbersLarge: ["", "ming", "million", "milliard", "trillion"]
+- NumbersOrdinalLarge: ["", "minginchi", "millioninchi", "milliardinchi", "trillioninchi"]
+
+# The ordinal is invariant after a numeral. SimpleSpeak reads common fractions
+# denominator first, using the -dan forms in FractionDenominators above.
+- NumbersOrdinalPluralOnes: ["nolinchi", "birinchi", "ikkinchi", "uchinchi", "toʻrtinchi", "beshinchi", "oltinchi", "yettinchi", "sakkizinchi", "toʻqqizinchi"]
+- NumbersOrdinalPluralTens: ["", "oʻninchi", "yigirmanchi", "oʻttizinchi", "qirqinchi", "elliginchi", "oltmishinchi", "yetmishinchi", "saksoninchi", "toʻqsoninchi"]
+- NumbersOrdinalPluralHundreds: ["", "yuzinchi", "ikki yuzinchi", "uch yuzinchi", "toʻrt yuzinchi", "besh yuzinchi", "olti yuzinchi", "yetti yuzinchi", "sakkiz yuzinchi", "toʻqqiz yuzinchi"]
+- NumbersOrdinalPluralLarge: ["", "minginchi", "millioninchi", "milliardinchi", "trillioninchi"]
+- NumbersOrdinalFractionalOnes: ["noldan", "birdan", "ikkidan", "uchdan", "toʻrtdan", "beshdan", "oltidan", "yettidan", "sakkizdan", "toʻqqizdan"]
+- NumbersOrdinalFractionalPluralOnes: ["noldan", "birdan", "ikkidan", "uchdan", "toʻrtdan", "beshdan", "oltidan", "yettidan", "sakkizdan", "toʻqqizdan"]
+
+- UzbekFunctionWords: {
+    "sin": !t "sinus", "cos": !t "kosinus",
+    "tan": !t "tangens", "tg": !t "tangens", "tang": !t "tangens",
+    "cot": !t "kotangens", "ctg": !t "kotangens", "cotan": !t "kotangens",
+    "sec": !t "sekans", "csc": !t "kosekans", "cosec": !t "kosekans",
+    "arcsin": !t "arksinus", "arccos": !t "arkkosinus",
+    "arctan": !t "arktangens", "arctg": !t "arktangens",
+    "arccot": !t "arkkotangens", "arcctg": !t "arkkotangens",
+    "sinh": !t "giperbolik sinus", "cosh": !t "giperbolik kosinus",
+    "tanh": !t "giperbolik tangens", "coth": !t "giperbolik kotangens",
+    "sech": !t "giperbolik sekans", "csch": !t "giperbolik kosekans", "cosech": !t "giperbolik kosekans",
+    "log": !t "logarifm", "ln": !t "natural logarifm", "lg": !t "oʻnli logarifm",
+    "exp": !t "eksponenta", "lim": !t "limit",
+    "Cov": !t "kovariatsiya",
+  }
+
+# Dative -ga becomes -ka after spoken igrek and cheksizlik.
+- UzbekDativeK: {
+    "y", "Y", "𝐘", "𝐲", "𝑌", "𝑦", "𝒀", "𝒚", "𝒴", "𝓎", "𝓨", "𝔂", "𝔜", "𝔶",
+    "𝕐", "𝕪", "𝖄", "𝖞", "𝖸", "𝗒", "𝗬", "𝘆", "𝘠", "𝘺", "𝙔", "𝙮", "𝚈", "𝚢", "∞"
+  }
+
+- UzbekRelations: {
+    "<": !t "kichik",
+    ">": !t "katta",
+    "≤": !t "kichik yoki unga teng",
+    "≥": !t "katta yoki unga teng",
+    "≪": !t "ancha kichik",
+    "≫": !t "ancha katta",
+    "=": !t "teng",
+    "≠": !t "teng emas",
+    "≈": !t "taqriban teng",
+    "≡": !t "aynan teng",
+    "∈": !t "tegishli",
+    "∊": !t "tegishli",
+    "∉": !t "tegishli emas",
+    "→": !t "intiladi",
+    "⊂": !t "xos qism toʻplami",
+    "⊆": !t "qism toʻplami",
+    "⊊": !t "qatʼiy qism toʻplami",
+    "⊄": !t "xos qism toʻplami emas",
+    "⊈": !t "qism toʻplami emas",
+    "⊃": !t "xos usttoʻplami",
+    "⊇": !t "usttoʻplami",
+    "⊋": !t "qatʼiy usttoʻplami",
+    "⊅": !t "xos usttoʻplami emas",
+    "⊉": !t "usttoʻplami emas",
+  }
+
+- SIPrefixes: {
+    "Y": !t "iota", "Z": !t "zetta", "E": !t "eksa", "P": !t "peta",
+    "T": !t "tera", "G": !t "giga", "M": !t "mega", "k": !t "kilo",
+    "h": !t "gekto", "da": !t "deka", "d": !t "detsi", "c": !t "santi",
+    "m": !t "milli", "µ": !t "mikro", "μ": !t "mikro", "n": !t "nano",
+    "p": !t "piko", "f": !t "femto", "a": !t "atto", "z": !t "zepto", "y": !t "iokto",
+  }
+- SIUnits: {
+    "m": !t "metr", "g": !t "gramm", "s": !t "sekund", "A": !t "amper",
+    "K": !t "kelvin", "mol": !t "mol", "cd": !t "kandela",
+    "l": !t "litr", "L": !t "litr", "Hz": !t "gers", "N": !t "nyuton",
+    "Pa": !t "paskal", "J": !t "joul", "W": !t "vatt", "V": !t "volt",
+    "F": !t "farad", "Ω": !t "om", "Wb": !t "veber", "T": !t "tesla",
+    "rad": !t "radian", "sr": !t "steradian", "lm": !t "lyumen", "lx": !t "lyuks",
+    "C": !t "kulon", "S": !t "simens", "H": !t "genri", "kat": !t "katal",
+    "Bq": !t "bekkerel", "Gy": !t "grey", "Sv": !t "zivert",
+  }
+- UnitsWithoutPrefixes: {
+    "°": !t "gradus", "°C": !t "Selsiy gradusi", "℃": !t "Selsiy gradusi",
+    "min": !t "minut", "h": !t "soat", "d": !t "sutka", "t": !t "tonna",
+  }
+- EnglishUnits: {
+    "in": !t "dyuym", "ft": !t "fut", "mi": !t "mil",
+  }
+# Counted units retain the base form (e.g., ikki metr).
+- PluralForms: {
+    "metr": !t "metr", "sekund": !t "sekund", "gramm": !t "gramm",
+    "dyuym": !t "dyuym", "fut": !t "fut", "mil": !t "mil",
+  }
+- CurrencySymbols: {
+    "$": !t "dollar", "€": !t "yevro", "£": !t "funt sterling",
+    "¥": !t "iyena yoki yuan belgisi", "₽": !t "rubl", "UZS": !t "soʻm",
+  }
+- UzbekElements: {
+    "H": !t "vodorod", "C": !t "uglerod", "N": !t "azot", "O": !t "kislorod",
+    "Na": !t "natriy", "Cl": !t "xlor", "K": !t "kaliy", "Ca": !t "kalsiy",
+    "Fe": !t "temir", "S": !t "oltingugurt", "U": !t "uran",
+  }

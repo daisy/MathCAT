@@ -105,6 +105,21 @@
   - bookmark: "@id"
   - t: "the imaginary part"      # phrase('the imaginary part' is part of a complex number)
 
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [x: "*[2]"]     # "mod n"
+      else:
+      - t: "modulo"         # phrase(17 is congruent to 2 'modulo' 5)
+      - x: "*[2]/*[2]"
+
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
   tag: evaluate
@@ -1106,13 +1121,15 @@
         if: "$Verbosity='Terse'"
         then: [t: "forms"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [t: "reacts to form"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='🣑'" # U+1F8D1
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
       then: [t: "is in equilibrium with"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='🣓'" # U+1F8D3
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
       then: [t: "is in equilibrium biased to the left with"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒'" # U+1F8D2
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
       then: [t: "is in equilibrium biased to the right with"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
-      else: [x: "*"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator

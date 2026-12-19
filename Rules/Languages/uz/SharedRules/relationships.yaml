@@ -1,0 +1,75 @@
+---
+# Reorder a complete binary relation. A compound right operand gets its own
+# spoken boundary, and the operator remains available when explored directly.
+- name: binary-relation
+  tag: mrow
+  match: "count(*)=3 and *[2][self::m:mo and IsInDefinition(., 'Speech', 'UzbekRelations')] and
+          not(*[2]/@id=$NavNodeId) and
+          (not(*[2]='→') or ancestor::m:limit or ancestor::m:limit-inf or ancestor::m:limit-sup) and
+          not((*[1] | *[3])[self::m:mrow and *[2][self::m:mo and IsInDefinition(., 'Speech', 'UzbekRelations')]]) and
+          not(parent::m:mrow[(count(*)=3 and *[2][self::m:mo and IsInDefinition(., 'Speech', 'UzbekRelations')])]) and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  variables:
+  - Symbol: "string(*[2])"
+  - Right: "*[3]"
+  - Genitive: "contains('|⊂|⊆|⊊|⊄|⊈|⊃|⊇|⊋|⊅|⊉|', concat('|', $Symbol, '|'))"
+  - Ablative: "contains('|<|>|≤|≥|≪|≫|', concat('|', $Symbol, '|'))"
+  replace:
+  - x: "*[1]"
+  - test:
+    - if: "($Right[self::m:mn and translate(., '0123456789', '')='' and string-length(.)<=15] or
+             $Right[self::m:mi and string-length(.)=1] or
+             $Right[self::m:number-sets and count(*)=0])"
+      then:
+      - x: "$Right"
+      - test:
+        - if: "$Genitive"
+          then: [ct: "ning"]
+        - else_if: "$Ablative"
+          then: [ct: "dan"]
+        - else_if: "$Right[self::m:mn and (number(.) mod 100=40)]"
+          then: [ct: "qa"]
+        - else_if: "$Right[self::m:mn and number(.) mod 100=50] or $Right[self::m:mi and IsInDefinition(., 'Speech', 'UzbekDativeK')]"
+          then: [ct: "ka"]
+        - else: [ct: "ga"]
+      else:
+      - test:
+        - if: "$Genitive"
+          then: [t: "quyidagi toʻplamning"]
+        - else_if: "$Ablative"
+          then: [t: "quyidagi ifodadan"]
+          else: [t: "quyidagi ifodaga"]
+      - x: "$Right"
+      - t: "ifoda oxiri"
+  - x: "DefinitionValue($Symbol, 'Speech', 'UzbekRelations')"
+
+- name: implication
+  tag: mrow
+  match: "count(*)=3 and *[2][self::m:mo and (.='⇒' or .='⇐' or .='⇔')] and
+          not(*[2]/@id=$NavNodeId) and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - test:
+    - if: "*[2]='⇔'"
+      then: [x: "*[1]", t: "faqat va faqat shunda", x: "*[3]"]
+    - else_if: "*[2]='⇐'"
+      then: [t: "agar", x: "*[3]", t: "boʻlsa, u holda", x: "*[1]"]
+    - else: [t: "agar", x: "*[1]", t: "boʻlsa, u holda", x: "*[3]"]
+
+- name: bounded-quantifier
+  tag: mrow
+  match: "count(*)=2 and *[1][self::m:mo and (.='∀' or .='∃' or .='∄')] and
+          *[2][self::m:mrow and count(*)=3 and *[2][self::m:mo and (.='∈' or .='∊')]] and
+          not(*[1]/@id=$NavNodeId or *[2]/*[2]/@id=$NavNodeId)"
+  replace:
+  - x: "*[2]/*[3]"
+  - test:
+      if: "*[2]/*[3][self::m:number-sets and not(*)]"
+      then: [ct: "dan"]
+      else: [t: "toʻplamidan"]
+  - test:
+    - if: "*[1]='∀'"
+      then: [t: "olingan har bir", x: "*[2]/*[1]", t: "uchun"]
+    - else_if: "*[1]='∃'"
+      then: [x: "*[2]/*[1]", t: "mavjud"]
+    - else: [x: "*[2]/*[1]", t: "mavjud emas"]

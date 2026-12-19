@@ -135,6 +135,12 @@ impl NavigationState {
         self.reset_start_time()
     }
 
+    /// Reset for a new expression: also forget the placemarkers, whose ids belong to the old expression (issue #1317).
+    pub fn reset_for_new_expression(&mut self) {
+        self.reset();
+        self.place_markers = Default::default();
+    }
+
 
     // defining reset_start_time because of the following message if done inline
     // attributes on expressions are experimental
@@ -173,6 +179,17 @@ impl NavigationState {
                 Some(found) => Ok( (found, position.current_node_offset) )
             };
         }
+    }
+
+    /// Like `get_navigation_mathml`, but if the navigation node is only in the intent tree, its nearest ancestor in the MathML
+    /// is returned (with offset 0).
+    pub fn get_navigation_mathml_or_ancestor<'a>(&self, mathml: Element<'a>) -> Result<(Element<'a>, usize)> {
+        if let Some(top) = self.top() &&
+           get_node_by_id(mathml, &top.position).is_none() &&
+           let Some(ancestor) = get_mathml_node_or_ancestor(mathml, &top.position)? {
+            return Ok( (ancestor, 0) );
+        }
+        return self.get_navigation_mathml(mathml);
     }
 
     /// The navigation node might only be in the intent tree (e.g., the left side of an equation in a system of equations,
@@ -269,6 +286,46 @@ fn get_node_by_id<'a>(mathml: Element<'a>, pos: &NavigationPosition) -> Option<E
             }
     }
     return None;
+}
+
+/// Return the MathML element at `pos`. A node that intent made is not in the MathML (e.g., the "v₀" made for msubsup,
+/// id "<msubsup id>-indexed-by"): then return the nearest of its ancestors in the intent tree that is in the MathML.
+/// Returns None if `pos` is in neither tree. `mathml` must be the math element that was set.
+fn get_mathml_node_or_ancestor<'m>(mathml: Element<'m>, pos: &NavigationPosition) -> Result<Option<Element<'m>>> {
+    if let Some(node) = get_node_by_id(mathml, pos) {
+        return Ok(Some(node));
+    }
+    let package = Package::new();
+    let intent = crate::speech::intent_from_mathml(mathml, package.as_document())?;
+    let Some(mut intent_node) = get_node_by_id(intent, pos) else {
+        return Ok(None);
+    };
+    while let Some(parent) = intent_node.parent().and_then(|parent| parent.element()) {
+        intent_node = parent;
+        if let Some(id) = intent_node.attribute_value("id") {
+            let position = NavigationPosition {
+                current_node: id.to_string(),
+                current_node_offset: intent_node.attribute_value(ID_OFFSET).as_deref().unwrap_or_default().parse::<usize>().unwrap_or_default(),
+            };
+            if let Some(node) = get_node_by_id(mathml, &position) {
+                return Ok(Some(node));
+            }
+        }
+    }
+    return Ok(None);
+}
+
+/// The id of the MathML element with `id`, or if intent made that node, of its nearest ancestor that is in the MathML
+/// (see `get_mathml_node_or_ancestor`). `id` is returned if it is in neither tree. Used to braille the navigation node.
+pub(crate) fn get_mathml_id_or_ancestor_id(mathml: Element, id: &str) -> Result<String> {
+    if id.is_empty() {
+        return Ok(String::new());
+    }
+    let position = NavigationPosition { current_node: id.to_string(), current_node_offset: 0 };
+    return Ok(match get_mathml_node_or_ancestor(mathml, &position)? {
+        Some(node) => node.attribute_value("id").as_deref().unwrap_or(id).to_string(),
+        None => id.to_string(),
+    });
 }
 
 /// Search the mathml for the id and set the navigation node to that id
@@ -387,6 +444,12 @@ fn do_navigate_command_and_param(mathml: Element, command: NavigationCommand, pa
 }
 
 pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) -> Result<String> {   
+    if nav_command == "Exit" {
+        // forget where navigation has been, but keep the placemarkers
+        NAVIGATION_STATE.with(|state| state.borrow_mut().reset());
+        return Ok(String::new());
+    }
+
     // first check to see if nav file has been changed -- don't bother checking in loop below
     NAVIGATION_RULES.with(|rules| {
         rules.borrow_mut().read_files()
@@ -422,8 +485,11 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // (the first entry is where navigation started -- there is nothing before that to go back to)
             if nav_command == "MoveLastLocation" && nav_state.history.len() > 1 {
                 nav_state.pop();
-                let column = nav_state.top().map_or("", |entry| entry.column.as_str());
-                rules_with_context.get_context().set_variable("NavColumn", column);
+                // Keep PreviousNavCommand from before the pop, but read the restored position.
+                let restored = nav_state.top().unwrap();
+                let context = rules_with_context.get_context();
+                context.set_variable("NavNodeOffset", restored.position.current_node_offset as f64);
+                context.set_variable("NavColumn", restored.column.as_str());
             }
 
             // If no speech happened for some calls, we try the call again (e.g, no speech for invisible times).
@@ -488,7 +554,18 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         };
     }
 
-
+    /// Character mode navigates the MathML, but after switching to Character mode, the current node might be one that
+    /// only the intent tree has. Return its nearest ancestor that is in the MathML (see `get_mathml_node_or_ancestor`),
+    /// or None if the current node is in the MathML.
+    fn get_character_mode_start_node<'m>(mathml: Element<'m>, nav_state: &RefMut<NavigationState>) -> Result<Option<Element<'m>>> {
+        let Some(entry) = nav_state.top() else {
+            return Ok(None);
+        };
+        if get_node_by_id(mathml, &entry.position).is_some() {
+            return Ok(None);
+        }
+        return get_mathml_node_or_ancestor(mathml, &entry.position);
+    }
 
     #[allow(clippy::too_many_arguments)]  // the state of one try of a navigation command; a struct just to pass it would be noise
     fn apply_navigation_rules<'c, 'm:'c>(mathml: Element<'m>, nav_document: Document<'m>, nav_command: &'static str,
@@ -513,6 +590,9 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             (intent, nav_intent)
         };
 
+        // this needs the intent tree, so it is found before ":literal:" is added
+        let character_mode_start_node = if add_literal {get_character_mode_start_node(mathml, nav_state)?} else {None};
+
         let mut properties = "";
         let raw_properties = mathml.attribute_value("data-intent-property");
         if add_literal {
@@ -525,13 +605,13 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         }
         // we should always find the start node.
         // however, if we were navigating by character, then switched the NavMode, the intent tree might not have that node in it
-        let start_node = match get_start_node(nav_intent, nav_state) {
+        let start_node = match character_mode_start_node.map_or_else(|| get_start_node(nav_intent, nav_state), Ok) {
             Ok(node) => node,
             Err(_) => {
-                // find the node in the other tree (probably mathml) and walk up to find a parent that has an id in both
-                debug!("Could not find start_node in nav_intent -- trying other_tree");
-                let other_tree = if nav_state.mode == "Character" {nav_intent} else {mathml};
-                let mut found_node = get_start_node(other_tree, nav_state)?;
+                // find the node in the MathML and walk up to find a parent that has an id in both
+                // (in Character mode, nav_intent is the MathML: get_character_mode_start_node() handles intent-only nodes)
+                debug!("Could not find start_node in nav_intent -- trying mathml");
+                let mut found_node = get_start_node(mathml, nav_state)?;
                 // A character offset on a leaf is that leaf. Walking up to a shared ancestor
                 // drops the offset, so zooming into "gcd" on an intent leaf could not move by character.
                 let inside_leaf = crate::xpath_functions::is_leaf(found_node) &&
@@ -817,7 +897,6 @@ enum NavigationCommand {
     MoveLastLocation,
     Read,
     Describe,
-    ReadTo,
     Locate,
     ChangeNavMode,
     ToggleSpeakMode,
@@ -914,12 +993,14 @@ fn key_press_to_command_and_param(
             param =   choose(shift_key, control_key, NavigationParam::Current, NavigationParam::Last,                NavigationParam::CellCurrent, NavigationParam::Current);
             },
     
+        // Ctrl+Shift+Home/End request an unimplemented range read. Do not move the cursor.
+        VK_HOME | VK_END if shift_key && control_key => bail!("ReadTo navigation is not implemented"),
         VK_HOME => {
-            command = choose(shift_key, control_key, NavigationCommand::Move, NavigationCommand::Move,	   NavigationCommand::Move,      NavigationCommand::ReadTo);
+            command = NavigationCommand::Move;
             param =   choose(shift_key, control_key, NavigationParam::Start,NavigationParam::ColStart, NavigationParam::LineStart, NavigationParam::Start);
             },
         VK_END => {
-            command = choose(shift_key, control_key, NavigationCommand::Move, NavigationCommand::Move,   NavigationCommand::Move,    NavigationCommand::ReadTo);
+            command = NavigationCommand::Move;
             param =   choose(shift_key, control_key, NavigationParam::End,  NavigationParam::ColEnd, NavigationParam::LineEnd, NavigationParam::End);
             },
         VK_BACK => {
@@ -1024,9 +1105,6 @@ fn navigation_command_string(command: NavigationCommand, param: NavigationParam)
                     return DESCRIBE_PLACE_MARKERS[(param as usize) - (NavigationParam::Placemarker0 as usize)];
                 }
             }
-        },
-        NavigationCommand::ReadTo => {
-            todo!("ReadTo navigation command")
         },
         NavigationCommand::Locate => {
             if param ==NavigationParam::Previous {
@@ -4810,6 +4888,30 @@ mod tests {
             test_command("MoveLastLocation", mathml, "math")?;
             return Ok( () );
         });
+    }
+
+    /// msubsup becomes a power of a subscripted base in the intent tree: that base is not in the MathML.
+    /// Switching to Character mode while on it must not fail (issue #444).
+    #[test]
+    fn switch_to_character_mode_on_inferred_node() -> Result<()> {
+        let mathml_str = "<math id='math'><msubsup id='msubsup'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomIn", mathml, "msubsup-indexed-by")?;
+            test_command("ToggleZoomLockUp", mathml, "msubsup-indexed-by")?;
+            test_command("ZoomIn", mathml, "v")?;
+            test_command("ZoomOutAll", mathml, "msubsup")?;
+
+            // other commands start at the nearest node that is in the MathML (msubsup) too
+            test_command("ToggleZoomLockDown", mathml, "msubsup")?;  // back to Enhanced
+            test_command("ZoomIn", mathml, "msubsup-indexed-by")?;
+            test_command("ToggleZoomLockUp", mathml, "msubsup-indexed-by")?;
+            test_command("ZoomOut", mathml, "msubsup")?;
+            return Ok::<(), Error>( () );
+        })?;
+        return Ok( () );
     }
 
     /// Zooming in goes past what says nothing to the next thing that says something; the silent parentheses around x

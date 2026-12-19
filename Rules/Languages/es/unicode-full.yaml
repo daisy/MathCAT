@@ -718,7 +718,12 @@
  - "∠": [T: "ángulo"]                           	#  0x2220	(en: 'angle')
  - "∡": [T: "medida del ángulo"]                	#  0x2221	(en: 'measured angle')
  - "∢": [T: "ángulo esférico"]                  	#  0x2222	(en: 'spherical angle')
- - "∣": [T: "divide a"]                         	#  0x2223	(en: 'divides')
+ - "∣":                                          #  0x2223	(en: 'divides')
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "dado"]
+        else: [T: "divide a"]
  - "∤":                                           	#  0x2224	(en: 'does not divide')
      - test:
          if: "$Verbosity!='Terse'"
@@ -879,7 +884,10 @@
          if: "$Verbosity!='Terse'"
          then: [T: "no es"]                        	# 	(en: 'is', google translation)
          else: [T: "no"]
-     - T: "idéntico a"                    	# 	(en: 'not identical to')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "congruente con"]                   # (en: 'not congruent to')
+         else: [T: "idéntico a"]                 # 	(en: 'not identical to')
  - "≣":                                         	#  0x2263
      - test: 
          if: "$Verbosity!='Terse'"

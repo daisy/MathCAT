@@ -55,7 +55,7 @@
 
 
   Braille:
-    BrailleCode: "Nemeth"                # Any supported braille code (currently Nemeth, UEB)
+    BrailleCode: "Nemeth"                # Any supported braille code: a directory name in Rules/Braille (e.g., Nemeth, UEB, CMU)
     BrailleNavHighlight: EndPoints   # Highlight with dots 7 & 8 the current nav node -- values are Off, FirstChar, EndPoints, All
     UseSpacesAroundAllOperators: false  # true/false (otherwise typically around comparison operators only)
 

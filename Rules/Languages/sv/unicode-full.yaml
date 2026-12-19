@@ -663,7 +663,12 @@
  - "∠": [T: "vinkel"]                               #  0x2220    (en: 'angle')
  - "∡": [T: "uppmätt vinkel"]                          #  0x2221    (en: 'measured angle')
  - "∢": [T: "sfärisk vinkel"]                       #  0x2222    (en: 'spherical angle')
- - "∣": [T: "delar"]                                #  0x2223    (en: 'divides')
+ - "∣":                                          #  0x2223    (en: 'divides')
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "givet"]
+        else: [T: "delar"]
  - "∤": [T: "delar inte"]                           #  0x2224    (en: 'does not divide')
  - "∧": [T: "och"]                                  #  0x2227    (en: 'and')
  - "∨": [T: "eller"]                                #  0x2228    (en: 'or')
@@ -745,7 +750,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "är"]                            #     (en: 'is', google translation)
-     - T: "inte identisk med"                       #     (en: 'not identical to')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "inte kongruent med"]                   # (en: 'not congruent to')
+         else: [T: "inte identisk med"]                 #     (en: 'not identical to')
  - "≣":                                             #  0x2263
      - test: 
          if: "$Verbosity!='Terse'"
