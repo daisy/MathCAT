@@ -577,7 +577,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             nav_state.mode = context_get_variable(context, "NavMode", mathml)?;
         }
 
-        let mut add_literal = nav_state.mode == "Character";
+        let add_literal = nav_state.mode == "Character";
         let (intent, nav_intent) = if add_literal {
             (mathml, mathml)
         } else {
@@ -593,16 +593,14 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         // this needs the intent tree, so it is found before ":literal:" is added
         let character_mode_start_node = if add_literal {get_character_mode_start_node(mathml, nav_state)?} else {None};
 
-        let mut properties = "";
-        let raw_properties = mathml.attribute_value("data-intent-property");
-        if add_literal {
-            properties  = raw_properties.as_deref().unwrap_or_default();
-            if properties.contains(":literal:") {
-                add_literal = false;
-            } else {
-                mathml.set_attribute_value("data-intent-property", (":literal:".to_string() + properties).as_str());
-            };
-        }
+        // In Character mode, the MathML is spoken literally, so ":literal:" is added to its properties for this try.
+        // The guard takes it off when the try ends, however it ends (an error included): otherwise it would stay on the
+        // MathML, which is kept until the next `set_mathml`.
+        let _literal_property = if add_literal {
+            LiteralProperty::add(mathml)
+        } else {
+            None
+        };
         // we should always find the start node.
         // however, if we were navigating by character, then switched the NavMode, the intent tree might not have that node in it
         let start_node = match character_mode_start_node.map_or_else(|| get_start_node(nav_intent, nav_state), Ok) {
@@ -721,7 +719,6 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
                 _ => "".to_string(),
             };
             if !blank_speech.is_empty() {
-                remove_literal_property(mathml, add_literal, properties);
                 pop_stack(nav_state, start_len, nav_command);
                 return Ok( (speech + " " + &blank_speech, true) );
             }
@@ -731,7 +728,6 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             let literal_speak = nav_state.mode == "Character";
             // (if the node isn't spoken as part of the whole, e.g., a cell of elementary math, speak() speaks just the node)
             let node_speech_result = speak(mathml, intent, &nav_position, literal_speak, use_read_rules);
-            remove_literal_property(mathml, add_literal, properties);
             let node_speech = match node_speech_result {
                 Ok(speech) => speech,
                 Err(e) => {
@@ -758,17 +754,34 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
                 return Ok( (speech + " " + node_speech, true) );
             }
         } else {
-            remove_literal_property(mathml, add_literal, properties);
             pop_stack(nav_state, start_len, nav_command);
             return Ok( (speech, true) );
         };
 
-        fn remove_literal_property(mathml: Element, add_literal: bool, properties: &str) {
-            if add_literal {
-                if properties.is_empty() {
-                    mathml.remove_attribute("data-intent-property");
+        /// ":literal:" added to the properties of `mathml` for a try in Character mode; dropping this restores them.
+        struct LiteralProperty<'m> {
+            mathml: Element<'m>,
+            properties: String,     // the properties before ":literal:" was added
+        }
+
+        impl<'m> LiteralProperty<'m> {
+            /// Add ":literal:" to the properties of `mathml`. Returns None if they already have it (nothing to undo).
+            fn add(mathml: Element<'m>) -> Option<LiteralProperty<'m>> {
+                let properties = mathml.attribute_value("data-intent-property").as_deref().unwrap_or_default().to_string();
+                if properties.contains(":literal:") {
+                    return None;
+                }
+                mathml.set_attribute_value("data-intent-property", (":literal:".to_string() + &properties).as_str());
+                return Some(LiteralProperty { mathml, properties });
+            }
+        }
+
+        impl Drop for LiteralProperty<'_> {
+            fn drop(&mut self) {
+                if self.properties.is_empty() {
+                    self.mathml.remove_attribute("data-intent-property");
                 } else {
-                    mathml.set_attribute_value("data-intent-property", properties);
+                    self.mathml.set_attribute_value("data-intent-property", &self.properties);
                 }
             }
         }
@@ -1206,6 +1219,22 @@ mod tests {
             test_command("ZoomIn", mathml, "msup")?;
             test_command("ZoomIn", mathml, "base")?;
             test_command("ZoomIn", mathml, "base")?;
+            return Ok( () );
+        });
+    }
+
+    /// Character mode adds ":literal:" to the properties of the MathML for each try of a command.
+    /// It must be taken off again, or the MathML (kept until the next set_mathml) would be spoken literally afterwards.
+    #[test]
+    fn character_mode_leaves_no_literal_property() -> Result<()> {
+        let mathml_str = "<math id='math'><mrow id='mrow'><mi id='x'>x</mi><mo id='plus'>+</mo><mn id='two'>2</mn></mrow></math>";
+        init_default_prefs(mathml_str, "Character")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("ZoomIn", mathml, "x")?;
+            test_command("MoveNext", mathml, "plus")?;
+            assert_eq!(mathml.attribute_value("data-intent-property"), None);
             return Ok( () );
         });
     }
