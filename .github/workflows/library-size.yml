@@ -1,6 +1,11 @@
 name: Library Size
 
-on: pull_request
+# PythonScripts-only and docs-only changes cannot affect the built library size.
+on:
+  pull_request:
+    paths-ignore:
+      - 'PythonScripts/**'
+      - 'docs/**'
 
 permissions:
   contents: read
