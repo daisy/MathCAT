@@ -868,3 +868,22 @@ fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
   test("hu", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "nagy n, alsó index 2, plusz; 3 nagy h, alsó index 2; balra eltolt egyensúlyban van a következővel:; 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
   return Ok(());
 }
+
+#[test]
+fn equilibrium_arrows_without_words() -> Result<()> {
+  let reaction = |arrow: &str| format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>\
+      <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
+  for (arrow, words) in [
+    ("⇋", "egyensúlyban van a következővel:"),
+    ("⇄", "egyensúlyban van a következővel:"),
+    ("⇆", "egyensúlyban van a következővel:"),
+    ("⥂", "jobbra eltolt egyensúlyban van a következővel:"),
+    ("⥄", "balra eltolt egyensúlyban van a következővel:"),
+    ("⥃", "balra eltolt egyensúlyban van a következővel:"),
+    ("↿", "fel szigony balra"),
+  ] {
+    let expected = format!("2, nagy h; láthatatlan elválasztó, nagy c l; plusz 2 nagy n a; {words}; 2, nagy n a; láthatatlan elválasztó, nagy c l; plusz nagy h, alsó index 2");
+    test("hu", "ClearSpeak", &reaction(arrow), &expected)?;
+  }
+  return Ok(());
+}

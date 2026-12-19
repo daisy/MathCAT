@@ -307,7 +307,7 @@
     "if-and-only-if": "infix=同値",
     "implies": "infix=ならば",
     "inner-product": "infix=内積",
-    "intersection": "infix=共通部分",
+    "intersection": "infix=交わり",
     "less-than": "infix=小なり",
     "less-than-or-equal-to": "infix=小なり オア イコール",
     "list-separator": "infix=コンマ",
@@ -340,7 +340,7 @@
     "superset-or-equal": "infix=上位集合オブ オア イコール",
     "tilde": "infix=チルダ",
     "times": "infix=掛ける",
-    "union": "infix=和集合",
+    "union": "infix=ユニオン",
     "upwards-diagonal-ellipsis": "infix=上向き対角の省略記号",
     "vertical-ellipsis": "infix=縦の省略記号",
     "xor": "infix=排他的または",
@@ -783,8 +783,63 @@
     "KiB": "キビバイト", "MiB": "メビバイト", "GiB": "ギビバイト", "TiB": "テビバイト", "PiB": "ペビバイト", "EiB": "エクスビバイト", "ZiB": "ゼビバイト", "YiB": "ヨビバイト",
   }
 
-# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
-- EnglishUnits: {"in": "インチ"}
+# Imperial / US customary (and similar) units, with their Japanese names (de and es also fill this map).
+- EnglishUnits: {
+    # length
+    "in": "インチ",
+    "ft": "フィート",
+    "yd": "ヤード",
+    "mi": "マイル",
+    "rd": "ロッド",
+    "li": "リンク",
+    "ch": "チェーン",
+
+    # area
+    "sq in": "平方インチ", "sq. in": "平方インチ", "sq. in.": "平方インチ",
+    "sq ft": "平方フィート", "sq. ft": "平方フィート", "sq. ft.": "平方フィート",
+    "sq yd": "平方ヤード", "sq. yd": "平方ヤード", "sq. yd.": "平方ヤード",
+    "sq mi": "平方マイル", "sq. mi": "平方マイル", "sq. mi.": "平方マイル",
+    "ac": "エーカー",
+    "FBM": "ボードフィート",
+
+    # volume
+    "cu in": "立方インチ", "cu. in": "立方インチ", "cu. in.": "立方インチ",
+    "cu ft": "立方フィート", "cu. ft": "立方フィート", "cu. ft.": "立方フィート",
+    "cu yd": "立方ヤード", "cu. yd": "立方ヤード", "cu. yd.": "立方ヤード",
+    "bbl": "バレル", "BBL": "バレル",
+    "pk": "ペック",
+    "bu": "ブッシェル",
+    "tsp": "ティースプーン",
+    "tbl": "テーブルスプーン",
+
+    # liquid
+    "fl dr": "液量ドラム",
+    "fl oz": "液量オンス",
+    "gi": "ギル",
+    "cp": "カップ", "cup": "カップ",
+    "pt": "パイント",
+    "qt": "クォート",
+    "gal": "ガロン",
+
+    # weight
+    "gr": "グレーン",
+    "dr": "ドラム",
+    "oz": "オンス", "℥": "オンス",
+    "lb": "ポンド",
+    "cwt": "ハンドレッドウェイト",
+    "dwt": "ペニーウェイト",
+    "oz t": "トロイオンス",
+    "lb t": "トロイポンド",
+
+    # energy
+    "hp": "馬力",
+    "BTU": "英国熱量単位",
+    "°F": "華氏度", "℉": "華氏度",
+
+    # other (毎 on its own: Open JTalk reads マイル毎ガロン as マイルゴトガロン)
+    "mph": "マイル 毎時",
+    "mpg": "マイル 毎 ガロン",
+  }
 
 # Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
 - CurrencySymbols: {

@@ -178,7 +178,7 @@
  - "ϕ": [t: "VL⠋"]              # 0x3d5
  - "ϱ": [t: "VL⠗"]              # 0x3f1
  - "ϖ": [t: "VL⠏"]              # 0x3d6
- - "Ϝ": [t: "VL⠧"]              # 0x3d7
+ - "Ϝ": [t: "⠸⠧"]               # 0x3DC (digamma; CMU 1.2: 456-1236)
 
  - "µ": [t: "GL⠍"]              # 0x00B5 (Micro (Greek mu))
  - "Ω": [t: "CGL⠺"]             # 0x2126 (Ohm sign (capital Greek omega))
@@ -238,7 +238,7 @@
 #  - "∗": [t: "⠐⠔"]               # 0x2217 (Asterisk operator)
  - "∘": [t: "⠠⠆"]               # 0x2218 (Ring operator)  value based on last row in 5.1 (probably what they should have used)
  - "◦": [t: "⠠⠆"]               # 0x25E6 (White bullet) (value based on 2218)
- - "⋅": [t: "⠰⠄"]               # 0x22C5 (Dot operator)(value based on 2218)
+ - "⋅": [t: "⠠𝘄"]               # 0x22C5 (Dot operator: LaTeX's \cdot is the multiplication dot, like 00B7; CMU 5.1: 6-0d)
 #  - "∖": [t: "⠸⠡"]               # 0x2216 (Set minus)
  - "(": [t: "⠣"]               # 0x0028 (Left parenthesis)
  - ")": [t: "⠜"]               # 0x0029 (Right parenthesis)
@@ -517,6 +517,7 @@
  - "◯": [t: "⠪⠕"]                # 0x25EF (círculo grande, como ○; CMU 11.6)
  - "⨀": [t: "⠪⠕"]                # 0x2A00 (circunferencia, como se escribe en la pizarra; CMU 11.6 círculo)
  - "∞": [t: "⠼⠳"]                # 0x221E (infinito)
+ - "ℵ": [t: "⠠⠳"]                # 0x2135 (álef; CMU 7.4: 6-1256)
  - "⎔": [t: "⠯⠕"]                # 0x2394 (polígono)
  - "‰": [t: "⠸⠴⠴"]                # 0x2030 (tanto por mil)
  - "¬": [t: "⠠⠄"]                # 0x00AC (negación lógica)
@@ -599,6 +600,7 @@
  - "⩾": [t: "⠕⠶"]                # 0x2A7E (greater-than-or-slanted-equals)
  # FIX: ≈" p99 has "⠐⠶"
  - "≈": [t: "⠐⠶⠄"]                # 0x2248 (casi igual a; asintóticamente igual a)
+ - "≉": [t: "⠘⠐⠶⠄"]               # 0x2249 (no casi igual a; CMU 6.2: 45 + the relation)
  - "≄": [t: "⠘⠐⠶⠄"]                # 0x2244 (no es asintóticamente igual a)
  - "≁": [t: "⠘⠐⠢⠄"]                # 0x2241 (tilde sube-baja tachada)
  - "∺": [t: "⠨⠒⠅"]                # 0x223A (progresión geométrica)
@@ -686,10 +688,12 @@
  - "≔": [t: "⠰⠶"]                # 0x2254 (igual por definición)
  - "≙": [t: "⠰⠒⠶"]                # 0x2259 (corresponde a)
  - "≡": [t: "⠶⠶"]                # 0x2261 (idéntico a; congruente con)
+ - "≢": [t: "⠘⠶⠶"]               # 0x2262 (no idéntico a; no congruente con; CMU 6.2: 45 + the relation)
 
  - "∥": [t: "⠸⠇"]                # 0x2225 (es paralela a)
  - "∦": [t: "⠘⠸⠇"]                # 0x2226 (no paralela)
  - "≅": [t: "⠐⠢⠶"]                # 0x2245 (congruente con)
+ - "≇": [t: "⠘⠐⠢⠶"]               # 0x2247 (no congruente con; CMU 6.2 and 11.3: 45 + the relation)
  - "⊥": [t: "⠼⠄"]                # 0x22A5 (perpendicular a/ortogonal a) [symbol used in spec]
  - "⟂": [t: "⠼⠤"]               # 0x27C2 (Perpendicular)
 

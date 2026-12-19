@@ -209,3 +209,36 @@ fn partial_derivative_non_verbose() -> Result<()> {
 }
 
 mod w3c;
+
+#[test]
+fn no_argument_intent_on_mrow_as_argument() -> Result<()> {
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "f g")?;
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="negatív($a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "negatív g")?;
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="inverse($a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "inverz g")?;
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="pár($a,$a)"><mrow arg="a" intent="g"><mi>x</mi></mrow></mrow></math>"#, "pár g vessző, g")?;
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mrow arg="a"><mrow intent="g"><mi>x</mi></mrow></mrow></mrow></math>"#, "f g")?;
+    test("hu", "SimpleSpeak",
+        r#"<math><mrow intent="f($b,$a)"><mrow arg="a" intent="g"><mi>x</mi></mrow><mo>+</mo><mrow arg="b"><mi>y</mi></mrow></mrow></math>"#,
+        "f y vessző, g")?;
+    return Ok(());
+}
+
+#[test]
+fn no_argument_intent_on_mrow_navigation() -> Result<()> {
+    let expr = r#"<math><mrow intent="f($a,$b)"><mrow arg="a" intent="g"><mi>x</mi></mrow><mo>+</mo><mrow arg="b" intent="h"><mi>y</mi></mrow></mrow></math>"#;
+    return assert_nav_sequence("hu", expr, &["MovePrevious", "ToggleZoomLockUp", "MoveNext"], &["nem tud balra mozogni; matematikai blokk kezdete", "karakter mód; rész 1; x plusz y", "nem tud jobbra mozogni; matematikai blokk vége"]);
+}
+
+#[test]
+fn nested_args_with_different_names() -> Result<()> {
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow arg="c"><mi>x</mi></mrow></mrow></mrow></math>"#, "f x")?;
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow arg="a"><mi>x</mi></mrow></mrow></mrow></math>"#, "f x")?;
+    test("hu", "SimpleSpeak", r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow><mrow arg="c"><mi>x</mi></mrow></mrow></mrow></mrow></math>"#, "f x")?;
+    test("hu", "SimpleSpeak",
+        r#"<math><mrow intent="f($a)"><mo>−</mo><mrow arg="a"><mrow arg="c" intent="g($d)"><mi arg="d">x</mi><mo>!</mo></mrow></mrow></mrow></math>"#,
+        "f g x")?;
+    test("hu", "SimpleSpeak",
+        r#"<math><mrow intent="plus($a,$b)"><mrow arg="a"><mi>x</mi></mrow><mo>+</mo><mrow arg="b"><mrow arg="c"><mi>y</mi></mrow></mrow></mrow></math>"#,
+        "x plusz y")?;
+    return Ok(());
+}

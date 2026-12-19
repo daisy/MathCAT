@@ -1331,4 +1331,5 @@ phf_map! {
 
 	// the following are not in the operator dictionary and are added "manually"
 	"mod" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 800, next: &None },
+	"mód" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 800, next: &None },	// Spanish (babel's \bmod and \pmod)
 }

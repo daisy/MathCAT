@@ -60,7 +60,7 @@ fn decimal_power() -> Result<()> {
     let expr = "<math>
                     <msup> <mi>x</mi> <mn>2,0</mn> </msup>
                 </math>";
-    test("es", "SimpleSpeak", expr, "x elevado a 2,0")?;
+    test("es", "SimpleSpeak", expr, "x elevado a 2 coma 0")?;
     return Ok(());
 
 }
