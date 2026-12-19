@@ -994,6 +994,16 @@ fn angle_quotes_and_braces() -> Result<()> {
 }
 
 #[test]
+fn reversed_bracket_intervals() -> Result<()> {
+  // "]a,b[", "[a,b[" y "]a,b]": la notación de intervalos de Chile y España
+  test("es", "ClearSpeak", "<math><mi>x</mi><mo>∈</mo><mo>]</mo><mn>1</mn><mo>,</mo><mn>5</mn><mo>[</mo></math>", "x pertenece a, el intervalo de 1 a 5, sin incluir 1 ni 5")?;
+  test("es", "ClearSpeak", "<math><mi>x</mi><mo>∈</mo><mo>[</mo><mn>1</mn><mo>,</mo><mn>5</mn><mo>[</mo></math>", "x pertenece a, el intervalo de 1 a 5, incluyendo 1 pero sin incluir 5")?;
+  test("es", "ClearSpeak", "<math><mi>x</mi><mo>∈</mo><mo>]</mo><mo>-</mo><mi>∞</mi><mo>,</mo><mn>3</mn><mo>]</mo></math>", "x pertenece a, el intervalo de menos infinito a 3, incluyendo 3")?;
+  test("es", "ClearSpeak", "<math><mi>A</mi><mo>=</mo><mo>]</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>[</mo><mo>∪</mo><mo>]</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo>]</mo></math>", "mayúscula a es igual a; el intervalo de 1 a 2, sin incluir 1 ni 2; unión, el intervalo de 3 a 4, sin incluir 3 pero incluyendo 4")?;
+  return Ok(());
+}
+
+#[test]
 fn congruence_modulo() -> Result<()> {
   // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
   let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
