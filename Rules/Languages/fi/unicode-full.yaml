@@ -2343,7 +2343,7 @@
  - "㏊": [T: "hehtaaria"]                        	#  0x33ca	(en: 'hectares', google translation)
  - "㏋": [T: "hevosvoimaa"]                       	#  0x33cb	(en: 'horsepower', google translation)
  - "㏌": [T: "tuumaa"]                           	#  0x33cc	(en: 'inches', google translation)
- - "㏍": [T: "kilokelviniä"]                      	        #  0x33cd	(google translation)
+ - "㏍": [T: "K K"]                                  # 0x33cd
  - "㏎": [T: "kilometriä"]                       	        #  0x33ce	(en: 'kilometers', google translation)
  - "㏏": [T: "solmua"]                           	    #  0x33cf	(en: 'knots', google translation)
  - "㏐": [T: "lumenia"]                           	    #  0x33d0	(google translation)

@@ -2365,7 +2365,7 @@
  - "㍷": [t: "decimeters"]                          # 0x3377
  - "㍸": [t: "decimeters squared"]                  # 0x3378
  - "㍹": [t: "decimeters cubed"]                    # 0x3379
- - "㍺": [t: "instrumental units"]                  # 0x337a
+ - "㍺": [t: "international units"]                 # 0x337a
  - "㎀": [t: "picoamps"]                            # 0x3380
  - "㎁": [t: "nanoamps"]                            # 0x3381
  - "㎂": [t: "microamps"]                           # 0x3382
@@ -2443,7 +2443,7 @@
  - "㏊": [t: "hectares"]                            # 0x33ca
  - "㏋": [t: "horsepower"]                          # 0x33cb
  - "㏌": [t: "inches"]                              # 0x33cc
- - "㏍": [t: "kilokelvins"]                         # 0x33cd
+ - "㏍": [t: "K K"]                                 # 0x33cd
  - "㏎": [t: "kilometers"]                          # 0x33ce
  - "㏏": [t: "knots"]                               # 0x33cf
  - "㏐": [t: "lumens"]                              # 0x33d0

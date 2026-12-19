@@ -2423,7 +2423,7 @@
  - "㍷": [T: "desimeter"]                           #  0x3377    (en: 'decimeters', google translation)
  - "㍸": [T: "kvadratdesimeter"]                   #  0x3378    (en: 'decimeters squared', google translation)
  - "㍹": [T: "kubikkdesimeter"]                  #  0x3379    (en: 'decimeters cubed', google translation)
- - "㍺": [T: "kvadratisk I U"]               #  0x337a    (en: 'instrumental units', google translation)
+ - "㍺": [T: "internasjonale enheter"]       # 0x337a
  - "㎀": [T: "piko-ampere"]                             #  0x3380    (google translation) #NORWEGIAN: More likely to be pronounced correctly with a hyphen
  - "㎁": [T: "nanoampere"]                             #  0x3381    (google translation)
  - "㎂": [T: "mikroampere"]                            #  0x3382    (google translation)
@@ -2501,7 +2501,7 @@
  - "㏊": [T: "hektar"]                               #  0x33ca    (en: 'hectares', google translation)
  - "㏋": [T: "hestekraft"]                            #  0x33cb    (en: 'horsepower', google translation)
  - "㏌": [T: "tomme"]                                  #  0x33cc    (en: 'inches', google translation)
- - "㏍": [T: "kilokelvin"]                          #  0x33cd    (google translation)
+ - "㏍": [T: "K K"]                                 # 0x33cd
  - "㏎": [T: "kilometer"]                            #  0x33ce    (en: 'kilometers', google translation)
  - "㏏": [T: "knop"]                               #  0x33cf    (en: 'knots', google translation)
  - "㏐": [T: "lumen"]                                #  0x33d0    (en: 'lumens', google translation)

@@ -2165,7 +2165,7 @@
  - "㍷": [t: "thập phân"]                            #  0x3377   (en: 'decimeters')
  - "㍸": [t: "decimeter bình phương"]                #  0x3378   (en: 'decimeters squared')
  - "㍹": [t: "decimeter khối"]                       #  0x3379   (en: 'decimeters cubed')
- - "㍺": [t: "đơn vị công cụ"]                       #  0x337a   (en: 'instrumental units')
+ - "㍺": [t: "đơn vị quốc tế"]                       # 0x337a
  - "㎀": [t: "picoamp"]                              #  0x3380   (en: 'picoamps')
  - "㎁": [t: "nanoamp"]                              #  0x3381   (en: 'nanoamps')
  - "㎂": [t: "microamp"]                             #  0x3382   (en: 'microamps')
@@ -2243,7 +2243,7 @@
  - "㏊": [t: "ha"]                                   #  0x33ca   (en: 'hectares')
  - "㏋": [t: "mã lực"]                               #  0x33cb   (en: 'horsepower')
  - "㏌": [t: "inch"]                                 #  0x33cc   (en: 'inches')
- - "㏍": [t: "kilokelvins"]                          #  0x33cd
+ - "㏍": [t: "K K"]                                  # 0x33cd
  - "㏎": [t: "km"]                                   #  0x33ce   (en: 'kilometers')
  - "㏏": [t: "nút thắt"]                             #  0x33cf   (en: 'knots')
  - "㏐": [t: "lumens"]                               #  0x33d0

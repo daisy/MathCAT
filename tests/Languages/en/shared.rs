@@ -807,3 +807,10 @@ fn sapi5_tags() -> Result<()> {
         r#"fraction <silence msec='200'/> cap <pitch middle="9"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
     return Ok(());
 }
+
+/// Read the Japanese company abbreviation as two letters and IU as international units.
+#[test]
+fn square_kk_and_iu() -> Result<()> {
+    test("en", "SimpleSpeak", "<math><mi>㏍</mi></math>", "K K")?;
+    return test("en", "SimpleSpeak", "<math><mi>㍺</mi></math>", "international units");
+}

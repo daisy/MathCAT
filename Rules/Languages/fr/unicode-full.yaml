@@ -2367,7 +2367,7 @@
  - "㍷": [t: "décimètres"]                       	#  0x3377	(en: 'decimeters', DeepL translation)
  - "㍸": [t: "décimètres au carré"]              	#  0x3378	(en: 'decimeters squared', DeepL translation)
  - "㍹": [t: "décimètres cubés"]                 	#  0x3379	(en: 'decimeters cubed', DeepL translation)
- - "㍺": [t: "unités instrumentales"]            	#  0x337a	(en: 'instrumental units', DeepL translation)
+ - "㍺": [t: "unités internationales"]            # 0x337a
  - "㎀": [t: "picoampères"]                      	#  0x3380	(en: 'picoamps', DeepL translation)
  - "㎁": [t: "nanoampères"]                      	#  0x3381	(en: 'nanoamps', DeepL translation)
  - "㎂": [t: "microampères"]                     	#  0x3382	(en: 'microamps', DeepL translation)
@@ -2445,7 +2445,7 @@
  - "㏊": [t: "hectares"]                         	#  0x33ca	(DeepL translation)
  - "㏋": [t: "cheval-vapeur"]                    	#  0x33cb	(en: 'horsepower', DeepL translation)
  - "㏌": [t: "pouces"]                           	#  0x33cc	(en: 'inches', DeepL translation)
- - "㏍": [t: "kilokelvins"]                      	#  0x33cd	(DeepL translation)
+ - "㏍": [t: "K K"]                               # 0x33cd
  - "㏎": [t: "kilomètres"]                       	#  0x33ce	(en: 'kilometers', DeepL translation)
  - "㏏": [t: "nœuds"]                            	#  0x33cf	(en: 'knots', DeepL translation)
  - "㏐": [t: "lumens"]                           	#  0x33d0	(DeepL translation)

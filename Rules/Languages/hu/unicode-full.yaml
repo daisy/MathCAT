@@ -2355,7 +2355,7 @@
  - "㍷": [T: "deciméter"]                        	#  0x3377	(en: 'decimeters', DeepL translation)
  - "㍸": [T: "négyzet deciméter"]                	#  0x3378	(en: 'decimeters squared', DeepL translation)
  - "㍹": [T: "köbdeciméter"]          	#  0x3379	(en: 'decimeters cubed', DeepL translation)
- - "㍺": [T: "instrumentális egység"]          	#  0x337a	(en: 'instrumental units', DeepL translation)
+ - "㍺": [T: "nemzetközi egység"]               # 0x337a
  - "㎀": [T: "picoamper"]                          	#  0x3380	(en: 'picoamps', DeepL translation)
  - "㎁": [T: "nanoamper"]                          	#  0x3381	(en: 'nanoamps', DeepL translation)
  - "㎂": [T: "mikroamper"]                       	#  0x3382	(en: 'microamps', DeepL translation)
@@ -2433,7 +2433,7 @@
  - "㏊": [T: "hektár"]                           	#  0x33ca	(en: 'hectares', DeepL translation)
  - "㏋": [T: "lóerő"]                            	#  0x33cb	(en: 'horsepower', DeepL translation)
  - "㏌": [T: "hüvelyk"]                          	#  0x33cc	(en: 'inches', DeepL translation)
- - "㏍": [T: "kilokelvin"]                       	#  0x33cd	(en: 'kilokelvins', DeepL translation)
+ - "㏍": [T: "K K"]                               # 0x33cd
  - "㏎": [T: "kilométer"]                        	#  0x33ce	(en: 'kilometers', DeepL translation)
  - "㏏": [T: "csomó"]                           	#  0x33cf	(en: 'knots', DeepL translation)
  - "㏐": [T: "lumen"]                            	#  0x33d0	(en: 'lumens', DeepL translation)

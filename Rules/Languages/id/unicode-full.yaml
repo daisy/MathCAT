@@ -3167,7 +3167,7 @@
  - "㍷": [T: decimeter] # 0x3377
  - "㍸": [T: decimeter kuadrat] # 0x3378
  - "㍹": [T: decimeter kubik] # 0x3379
- - "㍺": [T: satuan instrumen] # 0x337a
+ - "㍺": [T: "satuan internasional"] # 0x337a
  - "㎀": [T: picoamp] # 0x3380
  - "㎁": [T: nanoamp] # 0x3381
  - "㎂": [T: mikroamp] # 0x3382
@@ -3245,7 +3245,7 @@
  - "㏊": [T: hectares] # 0x33ca
  - "㏋": [T: horsepower] # 0x33cb
  - "㏌": [T: inches] # 0x33cc
- - "㏍": [T: kilokelvin] # 0x33cd
+ - "㏍": [T: "K K"]      # 0x33cd
  - "㏎": [T: kilometer] # 0x33ce
  - "㏏": [T: knots] # 0x33cf
  - "㏐": [T: lumens] # 0x33d0

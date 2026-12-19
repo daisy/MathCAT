@@ -2527,7 +2527,7 @@
  - "㍷": [T: "分米"]                              	#  0x3377	(en: 'decimeters', google translation)
  - "㍸": [T: "平方分米"]                            	#  0x3378	(en: 'decimeters squared', google translation)
  - "㍹": [T: "立方分米"]                              	#  0x3379	(en: 'decimeters cubed', google translation)
- - "㍺": [t: "樂器單元"]                             	#  0x337a	(en: 'instrumental units', google translation)
+ - "㍺": [t: "國際單位"]                                 # 0x337a
  - "㎀": [T: "皮安培"]                         	#  0x3380	(google translation)
  - "㎁": [T: "奈安培"]                              	#  0x3381	(en: 'nanoamps', google translation)
  - "㎂": [T: "微安培"]                               	#  0x3382	(en: 'microamps', google translation)
@@ -2605,7 +2605,7 @@
  - "㏊": [T: "公頃"]                               	#  0x33ca	(en: 'hectares', google translation)
  - "㏋": [T: "馬力"]                               	#  0x33cb	(en: 'horsepower', google translation)
  - "㏌": [T: "英寸"]                               	#  0x33cc	(en: 'inches', google translation)
- - "㏍": [t: "kilokelvins"]                      	#  0x33cd	(google translation)
+ - "㏍": [t: "K K"]                                  # 0x33cd
  - "㏎": [T: "公里"]                               	#  0x33ce	(en: 'kilometers', google translation)
  - "㏏": [T: "節"]                                	#  0x33cf	(en: 'knots', google translation)
  - "㏐": [T: "流明"]                               	#  0x33d0	(en: 'lumens', google translation)

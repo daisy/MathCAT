@@ -2368,7 +2368,7 @@
  - "㏊": [T: "hektar"]                               #  0x33ca    (en: 'hectares', google translation)
  - "㏋": [T: "hästkraft"]                            #  0x33cb    (en: 'horsepower', google translation)
  - "㏌": [T: "tum"]                                  #  0x33cc    (en: 'inches', google translation)
- - "㏍": [T: "kilokelvin"]                          #  0x33cd    (google translation)
+ - "㏍": [T: "K K"]                                  # 0x33cd
  - "㏎": [T: "kilometer"]                            #  0x33ce    (en: 'kilometers', google translation)
  - "㏏": [T: "knop"]                               #  0x33cf    (en: 'knots', google translation)
  - "㏐": [T: "lumen"]                                #  0x33d0    (en: 'lumens', google translation)
