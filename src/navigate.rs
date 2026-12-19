@@ -497,8 +497,10 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             const LOOP_LIMIT: usize = 3;
             let start_len = nav_state.history.len();
             let mut cumulative_speech = String::with_capacity(120);
+            // the intent tree (and the navigated copy of it) is built once, by the first try that needs it (see `apply_navigation_rules`)
+            let mut intent_trees = None;
             for loop_count in 0..LOOP_LIMIT {
-                let (speech, done) = apply_navigation_rules(mathml, nav_package.as_document(), nav_command, &rules, &mut rules_with_context, &mut nav_state, loop_count, start_len)?;
+                let (speech, done) = apply_navigation_rules(mathml, nav_package.as_document(), nav_command, &rules, &mut rules_with_context, &mut nav_state, &mut intent_trees, loop_count, start_len)?;
                 cumulative_speech = cumulative_speech + if loop_count==0 {""} else {" "} + speech.trim();
                 if done {
                     let (tts, rate) = {
@@ -567,10 +569,15 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         return get_mathml_node_or_ancestor(mathml, &entry.position);
     }
 
+    /// One try of a navigation command.
+    /// `intent_trees` is the intent tree and the version of it that is navigated (with `add_fixity_children`).
+    /// They are built the first time a try needs them and reused by the later tries of the command:
+    /// they only depend on the MathML and the preferences, and the navigation rules don't change them.
+    /// (They are not built in Character mode, which navigates the MathML; the rules can change the mode between tries.)
     #[allow(clippy::too_many_arguments)]  // the state of one try of a navigation command; a struct just to pass it would be noise
     fn apply_navigation_rules<'c, 'm:'c>(mathml: Element<'m>, nav_document: Document<'m>, nav_command: &'static str,
             rules: &Ref<SpeechRules>, rules_with_context: &mut SpeechRulesWithContext<'c, '_, 'm>, nav_state: &mut RefMut<NavigationState>,
-            loop_count: usize, start_len: usize) -> Result<(String, bool)> {
+            intent_trees: &mut Option<(Element<'m>, Element<'m>)>, loop_count: usize, start_len: usize) -> Result<(String, bool)> {
         {
             let context = rules_with_context.get_context();
             context.set_variable("MatchCounter", loop_count as f64);
@@ -580,6 +587,8 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         let mut add_literal = nav_state.mode == "Character";
         let (intent, nav_intent) = if add_literal {
             (mathml, mathml)
+        } else if let Some(trees) = *intent_trees {
+            trees
         } else {
             let intent = crate::speech::intent_from_mathml(mathml, rules_with_context.get_document())?;
             // The order of nodes is only known for nodes that can be reached from the root of the document.
@@ -587,6 +596,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // It needs its own document because a root can only have one element and 'intent' needs to be attached also.
             let nav_intent = add_fixity_children(copy_mathml(intent, nav_document));
             nav_document.root().append_child(nav_intent);
+            *intent_trees = Some((intent, nav_intent));
             (intent, nav_intent)
         };
 
