@@ -270,8 +270,19 @@
       if: "$Verbosity='Terse'"
       then: [x: "*[2]"]     # "mod n"
       else:
-      - t: "módulo"         # (en: 'modulo')
+      - T: "módulo"         # (en: 'modulo')
       - x: "*[2]/*[2]"
+
+# "a mod n" (the operation, not a congruence): Spanish says "a módulo n" ("mód" is babel's \bmod and \pmod)
+- name: mod-operator
+  tag: mo
+  match: ".='mod' or .='mód'"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [T: "mod"]      # (en: 'mod')
+      else: [T: "módulo"]   # (en: 'mod')
 
 - name: evaluated-at-2
   tag: evaluate

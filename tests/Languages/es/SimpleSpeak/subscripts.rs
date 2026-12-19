@@ -14,7 +14,7 @@ fn msub_simple() -> Result<()> {
 #[test]
 fn msub_not_simple() -> Result<()> {
     let expr = "<math> <msub> <mi>x</mi> <mn>1,2</mn> </msub> </math>";
-    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "x sub 1,2")?;
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "x sub 1 coma 2")?;
     return Ok(());
 
   }
@@ -22,7 +22,7 @@ fn msub_not_simple() -> Result<()> {
 #[test]
 fn msubsup_not_simple() -> Result<()> {
     let expr = "<math> <msubsup> <mi>x</mi> <mn>1,2</mn> <mn>3</mn></msubsup> </math>";
-    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "x sub 1,2, al cubo")?;
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "x sub 1 coma 2, al cubo")?;
     return Ok(());
 
   }

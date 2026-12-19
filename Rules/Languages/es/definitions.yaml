@@ -953,6 +953,9 @@
     "1": "enero", "2": "febrero", "3": "marzo", "4": "abril", "5": "mayo", "6": "junio",
     "7": "julio", "8": "agosto", "9": "septiembre", "10": "octubre", "11": "noviembre", "12": "diciembre",
   }
+# separador decimal dicho con palabras (regla de mn): «1,5» → «1 coma 5»
+- DecimalSeparatorWords: {",": "coma", ".": "punto"}
+
 # nombres de función que se leen enteros (regla max-min; CMU 2024, pp. 62 y 74-75): nombre → lectura
 - SpokenFunctionNames: {
     "max": "máximo", "máx": "máximo", "min": "mínimo", "mín": "mínimo",

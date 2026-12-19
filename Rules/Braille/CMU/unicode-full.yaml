@@ -88,9 +88,13 @@
    - tc: "𝔹"
    - spell: "translate('.', '𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫', 'abcdefghijklmnopqrstuvwxyz')"
 
- - "𝔸-𝕐": # 0x1d538 - 0x1d550 (blackboard bold capitals, excluding special number sets)
+ - "𝔸-𝕋": # 0x1d538 - 0x1d54b (blackboard bold capitals, excluding special number sets)
    - tc: "𝔹C"
-   - spell: "translate('.', '𝔸𝔹𝔻𝔼𝔽𝔾𝕀𝕁𝕂𝕃𝕄𝕆𝕊𝕋𝕌𝕍𝕎𝕏𝕐', 'abdefgijklmostuvwxy')"
+   - spell: "translate('.', '𝔸𝔹𝔻𝔼𝔽𝔾𝕀𝕁𝕂𝕃𝕄𝕆𝕊𝕋', 'abdefgijklmost')"
+ - "𝕌": [t: "⠸⠥"]                # 0x1d54c (conjunto o clase universal; CMU 7.1: 456-136)
+ - "𝕍-𝕐": # 0x1d54d - 0x1d550
+   - tc: "𝔹C"
+   - spell: "translate('.', '𝕍𝕎𝕏𝕐', 'vwxy')"
 
  - "ℂ": [t: "⠸⠉"]                # 0x2102 (números complejos)
  - "ℍ": [t: "⠸⠓"]                # 0x210D (cuaterniones)

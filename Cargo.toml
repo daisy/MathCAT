@@ -60,7 +60,7 @@ braille-vietnam = []
 
 [dependencies]
 sxd-document-no-unsafe = "0.4.2"
-sxd-xpath-no-unsafe = "0.5.1"
+sxd-xpath-no-unsafe = "0.5.2"
 yaml-rust = "0.4"
 # yaml-rust = { version = "0.11", package = "yaml-rust2" }
 strum = { version = "0.28", features = ["derive"] }

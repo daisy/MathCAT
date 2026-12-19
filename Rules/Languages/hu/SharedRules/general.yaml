@@ -117,7 +117,7 @@
       if: "$Verbosity='Terse'"
       then: [x: "*[2]"]     # "mod n"
       else:
-      - t: "modulo"         # (en: 'modulo')
+      - T: "modulo"         # (en: 'modulo')
       - x: "*[2]/*[2]"
 
 # rules on scripted vertical bars ('evaluated at')

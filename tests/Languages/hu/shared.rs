@@ -790,12 +790,46 @@ fn multiscripts_one_pair_skips_none() -> Result<()> {
 #[test]
 fn congruence_modulo() -> Result<()> {
   // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
-  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
   let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
-  // NEEDS VERIFICATION
-  test("hu", "ClearSpeak", expr, "5 x plusz 1, van kongruens 13, modulo 26")?;
+  test("hu", "ClearSpeak", expr, "5 x plusz 1, kongruens 13, modulo 26")?;
   let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
-  // NEEDS VERIFICATION
-  test("hu", "ClearSpeak", not_congruent, "q a(z) nem kongruens 1, modulo p")?;
+  test("hu", "ClearSpeak", not_congruent, "q nem kongruens 1, modulo p")?;
   return Ok(());
+}
+
+#[test]
+fn congruence_paren_mod() -> Result<()> {
+  // A "(mod n)" az egész relációra vonatkozik: nincs előtte "szorozva", és a zárójelek nem hangzanak el; a "≡" "kongruens"
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  test("hu", "ClearSpeak", expr, "5 x plusz 1, kongruens 13, modulo 26")?;
+  test("hu", "SimpleSpeak", expr, "5 x plusz 1, kongruens 13, modulo 26")?;
+  test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "5 x plusz 1, kongruens 13, mod 26")?;
+  // A MathJax \pmod (térközökkel), több tényező a "(mod p)" előtt, és a "≢"
+  let pmod = "<math><mi>r</mi><mo>≡</mo><mi>s</mi><mspace width='0.444em'></mspace><mo stretchy='false'>(</mo><mi>mod</mi><mspace width='0.333em'></mspace><mi>n</mi><mo stretchy='false'>)</mo></math>";
+  test("hu", "ClearSpeak", pmod, "r kongruens s, modulo n")?;
+  let factors = "<math><mi>a</mi><mo>≡</mo><mn>2</mn><mi>x</mi><mo>(</mo><mi>mod</mi><mn>3</mn><mo>)</mo></math>";
+  test("hu", "ClearSpeak", factors, "a kongruens 2 x, modulo 3")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  test("hu", "ClearSpeak", not_congruent, "q nem kongruens 1, modulo p")?;
+  return Ok(());
+}
+
+#[test]
+fn congruence_infix_mod() -> Result<()> {
+  // Az "a ≡ b mod n" (\mod, \bmod) ugyanaz a kongruencia; más relációkkal vagy önállóan a "mod" művelet
+  let congruence = "<math><mi>x</mi><mo>≡</mo><mn>3</mn><mspace width='1em'/><mi>mod</mi><mspace width='0.333em'/><mn>7</mn></math>";
+  test("hu", "ClearSpeak", congruence, "x kongruens 3, modulo 7")?;
+  let operation = "<math><mn>10</mn><mo>mod</mo><mn>3</mn><mo>=</mo><mn>1</mn></math>";
+  test("hu", "ClearSpeak", operation, "10 mod 3 egyenlő 1")?;
+  let equals = "<math><mi>a</mi><mo>=</mo><mi>b</mi><mo>mod</mo><mi>n</mi></math>";
+  test("hu", "ClearSpeak", equals, "a egyenlő b mod n")?;
+  return Ok(());
+}
+
+#[test]
+fn sapi5_tags() -> Result<()> {
+    let expr = "<math><mfrac><mi>A</mi><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>";
+    test_prefs("hu", "SimpleSpeak", vec![("TTS", "SAPI5"), ("CapitalLetters_Pitch", "30")], expr,
+        r#"tört <silence msec='200'/> nagy <pitch middle="9"><spell>a</spell></pitch> per <silence msec='200'/> <spell>x</spell> plusz 1 <silence msec='200'/> tört vége <silence msec='400'/>"#)?;
+    return Ok(());
 }
