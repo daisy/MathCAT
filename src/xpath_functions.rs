@@ -1915,25 +1915,36 @@ fn is_currency_leaf(element: Element) -> bool {
     });
 }
 
-/// Nearest `mn` sibling of `factor` under `parent`, skipping silent times ops.
-/// `forward`: look after `factor` (`$3`); otherwise look before (`3 m`, `3¢`).
-fn mn_beside<'a>(parent: Element<'a>, factor: Element<'a>, forward: bool) -> Option<Element<'a>> {
+/// The sibling next to `element` (after it if `forward`, otherwise before it), skipping times ops.
+/// `None` if there isn't one, or if a division op comes first.
+///
+/// Examples, all in `3 · kg · m / s`:
+/// * after `kg` → `m` (the `·` between them is skipped)
+/// * before `kg` → `3`
+/// * after `m` → `None`, because the `/` comes first (`s` is on the "per" side)
+/// * before `3` → `None`, because nothing comes before it
+fn neighbor_factor(element: Element, forward: bool) -> Option<Element> {
+    let parent = parent_element(element)?;
     let children = unit_children(parent);
-    let index = children.iter().position(|child| child == &factor)?;
-    let step: isize = if forward { 1 } else { -1 };
-    let mut cursor = index as isize + step;
-    while cursor >= 0 && (cursor as usize) < children.len() {
-        let child = children[cursor as usize];
-        if is_times_op(child) {
-            cursor += step;
-            continue;
-        }
-        if name(child) == "mn" {
-            return Some(child);
-        }
-        break;
-    }
-    return None;
+    let index = children.iter().position(|child| child == &element)?;
+    let is_not_times = |child: &&Element| !is_times_op(**child);
+    let neighbor = if forward {
+        children[index + 1..].iter().find(is_not_times)
+    } else {
+        children[..index].iter().rev().find(is_not_times)
+    };
+    return neighbor.copied().filter(|child| !is_div_op(*child));
+}
+
+/// The number (`mn`) next to `factor`, skipping times ops.
+/// `forward`: look after `factor` (`$3`); otherwise look before (`3 m`, `3¢`).
+///
+/// Examples:
+/// * `m` in `3 m`, looking before → `3`
+/// * `$` in `$3`, looking after → `3` (a currency symbol can come before its amount)
+/// * `m` in `x m`, looking before → `None` (`x` is a variable, not a number)
+fn mn_beside(factor: Element, forward: bool) -> Option<Element> {
+    return neighbor_factor(factor, forward).filter(|child| name(*child) == "mn");
 }
 
 /// Identifier coefficient next to a unit (`x m`, `x_i kg·m/s`) or currency.
@@ -1944,10 +1955,9 @@ fn variable_coefficient(element: Element) -> Option<Element> {
     loop {
         let parent = parent_element(factor)?;
         let ident = if currency {
-            identifier_beside(parent, factor, true)
-                .or_else(|| identifier_beside(parent, factor, false))
+            identifier_beside(factor, true).or_else(|| identifier_beside(factor, false))
         } else {
-            identifier_beside(parent, factor, false)
+            identifier_beside(factor, false)
         };
         if let Some(ident) = ident {
             return Some(ident);
@@ -1977,24 +1987,19 @@ fn variable_coefficient(element: Element) -> Option<Element> {
         }
     }
 
-    /// Nearest identifier sibling of `factor` under `parent`, skipping silent times ops.
-    fn identifier_beside<'a>(parent: Element<'a>, factor: Element<'a>, forward: bool) -> Option<Element<'a>> {
-        let children = unit_children(parent);
-        let index = children.iter().position(|child| child == &factor)?;
-        let step: isize = if forward { 1 } else { -1 };
-        let mut cursor = index as isize + step;
-        while cursor >= 0 && (cursor as usize) < children.len() {
-            let child = children[cursor as usize];
-            if is_times_op(child) {
-                cursor += step;
-                continue;
-            }
-            if is_identifier_coeff(child) {
-                return Some(child);
-            }
-            break;
-        }
-        return None;
+    /// The variable that counts the unit `factor`: the identifier right before it (or after it if `forward`), skipping
+    /// times ops. `None` if that neighbor is anything else, such as a number, another unit, or a `/`.
+    ///
+    /// A variable count has its own plural rule (`VariableBeforeUnitPlural`), so a language can say "x meter" even
+    /// though it says "3 meters".
+    ///
+    /// Examples, all looking before the unit `m`:
+    /// * `x m` → `x`
+    /// * `x · m` → `x` (the `·` is skipped)
+    /// * `x_i m` → `x_i` (a variable with a subscript counts too)
+    /// * `3 m` → `None` (`3` is a number, which `mn_beside` finds instead)
+    fn identifier_beside(factor: Element, forward: bool) -> Option<Element> {
+        return neighbor_factor(factor, forward).filter(|child| is_identifier_coeff(*child));
     }
 }
 
@@ -2012,9 +2017,9 @@ fn quantity_element(element: Element) -> Option<Element> {
         let parent = parent_element(factor)?;
         let amount = if currency {
             // Prefer prefix form (`$3` / `€20`), then postfix (`3¢` / `20€`).
-            mn_beside(parent, factor, true).or_else(|| mn_beside(parent, factor, false))
+            mn_beside(factor, true).or_else(|| mn_beside(factor, false))
         } else {
-            mn_beside(parent, factor, false)
+            mn_beside(factor, false)
         };
         if let Some(amount) = amount {
             return Some(amount);
@@ -2043,23 +2048,17 @@ fn is_leaf_tag(element: Element) -> bool {
     return matches!(as_str!(name(element)), "unit" | "mi" | "mtext" | "mn" | "mo");
 }
 
+/// The unit that comes right after the number `element`, skipping times ops (used by `GetUnit`).
+/// If the next factor is a power or fraction of units, the unit inside it is returned.
+/// `None` if the next factor isn't a unit, or a `/` comes first. Currencies aren't found (see `adjacent_unit_or_currency`).
+///
+/// Examples, all starting at the number `3`:
+/// * `3 m` → `m`
+/// * `3 m²` → the `m` inside the power `m²`
+/// * `3 / s` → `None` (`s` comes after the `/`, so it isn't what `3` counts)
+/// * `3 x` → `None` (`x` is a variable, not a unit)
 fn scan_after(element: Element) -> Option<Element> {
-    let parent = parent_element(element)?;
-    let children = unit_children(parent);
-    let index = children.iter().position(|child| child == &element)?;
-    for child in children.iter().skip(index + 1) {
-        if is_times_op(*child) {
-            continue;
-        }
-        if is_div_op(*child) {
-            break;
-        }
-        if let Some(unit) = unit_leaf_in(*child) {
-            return Some(unit);
-        }
-        break;
-    }
-    return None;
+    return neighbor_factor(element, true).and_then(unit_leaf_in);
 }
 
 fn following_unit(element: Element) -> Option<Element> {
@@ -2095,27 +2094,19 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
         return unit_leaf_in(element);
     }
     
+    /// The unit or currency symbol next to the number `element`: after it if `forward`, otherwise before it,
+    /// skipping times ops. `None` if that neighbor is something else, or a `/` comes first.
+    ///
+    /// This is like `scan_after`, but it also finds currencies, which can come before the number. `OneForUnit`
+    /// uses it to say "1" in the form that agrees with the unit (e.g., Norwegian "en meter" but "ett år").
+    ///
+    /// Examples, all starting at the number `1`:
+    /// * `1 m`, looking after → `m`
+    /// * `1 €`, looking after → `€`
+    /// * `$1`, looking before → `$` (`scan_after` wouldn't find this: it only looks after, and only for units)
+    /// * `1 / s`, looking after → `None` (`s` comes after the `/`)
     fn scan_beside_unit_or_currency(element: Element, forward: bool) -> Option<Element> {
-        let parent = parent_element(element)?;
-        let children = unit_children(parent);
-        let index = children.iter().position(|child| child == &element)?;
-        let step: isize = if forward { 1 } else { -1 };
-        let mut cursor = index as isize + step;
-        while cursor >= 0 && (cursor as usize) < children.len() {
-            let child = children[cursor as usize];
-            if is_times_op(child) {
-                cursor += step;
-                continue;
-            }
-            if is_div_op(child) {
-                break;
-            }
-            if let Some(unit) = unit_or_currency_in(child) {
-                return Some(unit);
-            }
-            break;
-        }
-        return None;
+        return neighbor_factor(element, forward).and_then(unit_or_currency_in);
     }
 }
 
@@ -2276,54 +2267,44 @@ impl UnitNumber {
         };
     }
 
+    /// True if another unit comes right after the unit `element` in the same product (a `/` ends the product).
+    ///
+    /// With the "last" plural policy (English), only the last unit of a compound unit is plural, so a unit
+    /// with another unit after it stays singular.
+    ///
+    /// Examples:
+    /// * `N` in `3 N · m` → true, so it stays singular: "3 *newton* meters"
+    /// * `m` in `3 N · m` → false, so it is plural: "3 newton *meters*"
+    /// * `m` in `3 m / s` → false, because `s` is after the `/`: "3 *meters* per second"
     fn has_following_unit_factor(element: Element) -> bool {
-        let factor = factor_element(element);
-        let Some(parent) = parent_element(factor) else { return false; };
-        if name(parent) == "fraction" {
-            return false;
-        }
-        let children = unit_children(parent);
-        let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
-        let mut next = index + 1;
-        while next < children.len() {
-            if is_div_op(children[next]) {
-                break;
-            }
-            if is_times_op(children[next]) {
-                next += 1;
-                continue;
-            }
-            if is_unit_expr(children[next]) {
-                return true;
-            }
-            break;
-        }
-        return false;
+        return Self::has_unit_factor_beside(element, true);
     }
 
+    /// True if another unit comes right before the unit `element` in the same product.
+    /// Used for the "first" plural policy, where only the first unit of a compound unit is plural.
+    ///
+    /// Examples:
+    /// * `m` in `3 N · m` → true (`N` comes before it), so with "first" it stays singular
+    /// * `N` in `3 N · m` → false (only the number `3` comes before it), so with "first" it is plural
     fn has_preceding_unit_factor(element: Element) -> bool {
+        return Self::has_unit_factor_beside(element, false);
+    }
+
+    /// True if the factor containing `element` has another unit factor next to it (after it if `forward`).
+    /// The two parts of a fraction are not factors of a product.
+    ///
+    /// Examples, all in `3 N · m`:
+    /// * `N`, looking after → true (`m`)
+    /// * `m`, looking before → true (`N`)
+    /// * `N`, looking before → false (`3` is a number, not a unit)
+    /// * `m` in the fraction `m/s` (written as a fraction, not with `/`) → false: the numerator and denominator
+    ///   aren't factors of one product
+    fn has_unit_factor_beside(element: Element, forward: bool) -> bool {
         let factor = factor_element(element);
-        let Some(parent) = parent_element(factor) else { return false; };
-        if name(parent) == "fraction" {
+        if parent_element(factor).is_none_or(|parent| name(parent) == "fraction") {
             return false;
         }
-        let children = unit_children(parent);
-        let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
-        let mut prev = index;
-        while prev > 0 {
-            prev -= 1;
-            if is_div_op(children[prev]) {
-                break;
-            }
-            if is_times_op(children[prev]) {
-                continue;
-            }
-            if is_unit_expr(children[prev]) {
-                return true;
-            }
-            break;
-        }
-        return false;
+        return neighbor_factor(factor, forward).is_some_and(is_unit_expr);
     }
 
     fn in_fraction_denominator(element: Element) -> bool {
@@ -2349,7 +2330,7 @@ impl UnitNumber {
             if name(parent) == "fraction" {
                 return None;
             }
-            if let Some(amount) = mn_beside(parent, factor, false) {
+            if let Some(amount) = mn_beside(factor, false) {
                 return Some(amount);
             }
             if !is_unit_expr(parent) {
