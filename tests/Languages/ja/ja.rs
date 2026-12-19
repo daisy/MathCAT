@@ -3003,6 +3003,24 @@ fn supplemental_operators() -> Result<()> {
     return Ok(());
 }
 
+/// The intersection and union intents say 交わり and ユニオン, the words ∩ and ∪ (and ⋂, ⋃, ⊓, ⊔ and the
+/// other verified names built on them) are already read with, so the operation sounds the same whether it
+/// is written as a symbol or as an intent. They used to say 共通部分 and 和集合.
+#[test]
+fn intersection_and_union_intents() -> Result<()> {
+    let expr = "<math><mrow intent='intersection($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "x 交わり y")?;
+    test("ja", "SimpleSpeak", expr, "x 交わり y")?;
+    let expr = "<math><mrow intent='union($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "x ユニオン y")?;
+    test("ja", "SimpleSpeak", expr, "x ユニオン y")?;
+    let expr = "<math><mi>A</mi><mo>∩</mo><mi>B</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ エー, 交わり おおもじ b")?;
+    let expr = "<math><mi>A</mi><mo>∪</mo><mi>B</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ エー, ユニオン おおもじ b")?;
+    return Ok(());
+}
+
 /// ⧓ uses the ボウタイ of ⋈, ⥈ the 小さい円 of SMALL CIRCLE, and ⦦ ⧖ ⥌ avoid words that Open JTalk
 /// misreads (斜角 as ハスカク, 白砂時計 as ハクシャトケー, 下端 as カタン).
 #[test]
