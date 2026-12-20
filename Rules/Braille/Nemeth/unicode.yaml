@@ -281,49 +281,33 @@
  - "×": [t: "⠈⠡"]               # 0x00D7 (Multiplication sign)
  - "÷": [t: "⠨⠌"]               # 0x00F7 (Division sign)
  - "—": [t: "P⠤⠤"]               # 0x2014 (Em dash)
-      # rule 43b about spaces (references rule 42)
-      # dashes are 'mo's so no inserted invisible times between it and currency symbols
- - "―":                          # 0x2015 (Horizontal bar)
-    - test:
-        if:
-          - "not("
-          - "  (not(preceding-sibling::*) and parent::*[1][name(.)='mrow' and preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')]]) or"
-          - "  (preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethCurrencyBeforeSymbols')])"
-          - ")"
-        then: [t: "W"]
-    - t: "⠤⠤⠤⠤"
-    - test:
-        if:
-          - "not("
-          - "  name(parent::*[1])='mrow' and ("
-          - "    (following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')]) or "
-          - "    (not(following-sibling::*) and parent::*[1][name(.)='mrow' and following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')]]) or "
-          - "    (following-sibling::*[1][.='\u2062'] and following-sibling::*[2][IsInDefinition(., 'Braille', 'NemethCurrencyAfterSymbols')])"
-          - "  )"
-          - ")"
-        then: [t: "W"]
-
- - "…⋯":                         # 0x2026 (Ellipsis), 0x22ef (Midline horizontal ellipsis)
-      # Nemeth doesn't distinguish a baseline from a centered ellipsis (rule 8.8): both are three dot 3s with the same spacing
+ - "―…⋯":                        # 0x2015 (Horizontal bar: long dash), 0x2026 (Ellipsis), 0x22ef (Midline horizontal ellipsis)
+      # Nemeth 2022 rule 8.8: the long dash and the ellipsis have the same spacing (a baseline and a centered ellipsis aren't distinguished)
       # A key with more than one char replaces "." with the char in every string, so the XPath uses "self::*" and "name()", not "."
-      # rule 43b about spaces (references rule 42); partly superseded by lesson 2.13
-      # tests are ugly because an invisible times might have been inserted and we need to skip that
+      # Monetary symbols (8.8.2e): an invisible times might have been inserted between an ellipsis and one, so skip it;
+      #   there is none next to a long dash (an mo)
     - test:
         if:
           - "not("
           - "  (not(preceding-sibling::*) and parent::*[1][name()='mrow' and preceding-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethPunctAndOpenBeforeSymbols')]]) or"
+          - "  (preceding-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethCurrencyBeforeSymbols')]) or"
           - "  (preceding-sibling::*[1][self::*='\u2062'] and preceding-sibling::*[2][IsInDefinition(self::*, 'Braille', 'NemethCurrencyBeforeSymbols')])"
           - ")"
         then: [t: "W"]
-    - t: "⠄⠄⠄"
+    - test:
+        if: "text()='―'"
+        then: [t: "⠤⠤⠤⠤"]
+        else: [t: "⠄⠄⠄"]
     - test:
         if:
           - "not("
-          - "  name(parent::*[1])='mrow' and ("
-          - "    (following-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethPunctAndOpenAfterSymbols')]) or "
-          - "    (not(following-sibling::*) and parent::*[1][name()='mrow' and following-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethPunctAndOpenAfterSymbols')]]) or "
-          - "    (following-sibling::*[1][self::*='\u2062'] and following-sibling::*[2][IsInDefinition(self::*, 'Braille', 'NemethCurrencyAfterSymbols')])"
-          - "  )"
+          - "  (name(parent::*[1])='mrow' and ("
+          - "      (following-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethPunctAndOpenAfterSymbols')]) or "
+          - "      (not(following-sibling::*) and parent::*[1][name()='mrow' and following-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethPunctAndOpenAfterSymbols')]]) or "
+          - "      (following-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethCurrencyAfterSymbols')]) or "
+          - "      (following-sibling::*[1][self::*='\u2062'] and following-sibling::*[2][IsInDefinition(self::*, 'Braille', 'NemethCurrencyAfterSymbols')])"
+          - "  )) or"
+          - "  (name(parent::*[1])='msup' and following-sibling::*[1][IsInDefinition(self::*, 'Braille', 'NemethCurrencyAfterSymbols')])"
           - ")"
         then: [t: "W"]
  - "⁡":                          # 0x2061⁡ (invisible function apply)
