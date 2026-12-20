@@ -3357,3 +3357,61 @@ fn congruence_modulo() -> Result<()> {
   test("ja", "ClearSpeak", not_congruent, "q ノット 合同 1, p を法として")?;
   return Ok(());
 }
+
+/// max, min, sup, inf, det, rank, arg, sgn, div, rot, ... are in AdditionalFunctionNames, but without a ja rule
+/// a plain <mi>max</mi> was passed on in Latin letters, which Open JTalk spells out (エムエーエックス).
+/// Where IntentMappings has the same function, the word is the same, so max(x) reads the same with intent.
+/// The "," after アーグマックス and ダイバージェンス is the automatic pause after a longer name.
+#[test]
+fn plain_function_names() -> Result<()> {
+    for (name, medium, terse) in [
+        ("max", "最大値 オブ x", "最大値 x"),
+        ("min", "最小値 オブ x", "最小値 x"),
+        ("sup", "上限 オブ x", "上限 x"),
+        ("inf", "下限 オブ x", "下限 x"),
+        ("argmax", "アーグマックス, オブ x", "アーグマックス, x"),
+        ("argmin", "アーグミン オブ x", "アーグミン x"),
+        ("det", "行列式 オブ x", "行列式 x"),
+        ("rank", "ランク オブ x", "ランク x"),
+        ("rg", "ランク オブ x", "ランク x"),
+        ("arg", "偏角 オブ x", "偏角 x"),
+        ("sgn", "符号関数 オブ x", "符号関数 x"),
+        ("div", "発散 オブ x", "ダイバージェンス, x"),
+        ("rot", "回転 オブ x", "回転 x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, medium)?;
+        test("ja", "SimpleSpeak", &expr, medium)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
+    }
+    // the intent forms say the same words
+    test("ja", "ClearSpeak", "<math><mrow intent='max($x)'><mi arg='x'>x</mi></mrow></math>", "最大値 オブ x")?;
+    test("ja", "ClearSpeak", "<math><mrow intent='min($x)'><mi arg='x'>x</mi></mrow></math>", "最小値 オブ x")?;
+    test("ja", "ClearSpeak", "<math><mrow intent='divergence($x)'><mi arg='x'>x</mi></mrow></math>", "発散 オブ x")?;
+    // arg max, arg min, ess sup and ess inf written as two names are read as one name, not as 偏角 オブ 最大値 (the argument of the maximum)
+    let arg_max = "<math><munder><mrow><mi>arg</mi><mi>max</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></munder><mi>f</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", arg_max, "式 アーグマックス 付き x げんオブ おおもじ x 下; f オブ x")?;
+    test("ja", "SimpleSpeak", arg_max, "式 アーグマックス 付き x 要素オブ おおもじ x 下; f オブ x")?;
+    let arg_min = "<math><munder><mrow><mi>arg</mi><mi>min</mi></mrow><mrow><mi>y</mi><mo>∈</mo><mi>Y</mi></mrow></munder><mi>g</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", arg_min, "式 アーグミン 付き y げんオブ おおもじ y 下; g オブ y")?;
+    let ess_sup = "<math><munder><mrow><mi>ess</mi><mi>sup</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>Ω</mi></mrow></munder><mrow><mo>|</mo><mi>f</mi><mo>|</mo></mrow></math>";
+    test("ja", "ClearSpeak", ess_sup, "式 本質的上限 付き x げんオブ おおもじ オメガ 下; 絶対値 f")?;
+    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 付き x 要素オブ おおもじ オメガ 下; 絶対値 オブ f")?;
+    let ess_inf = "<math><munder><mrow><mi>ess</mi><mi>inf</mi></mrow><mrow><mi>x</mi></mrow></munder><mi>f</mi></math>";
+    test("ja", "ClearSpeak", ess_inf, "式 本質的下限 付き x 下, f")?;
+    // the same names as one token, as MathJax writes \operatorname*{arg\,max} (a space inside the <mi> or <mo>)
+    for (token, expected) in [
+        ("<mi>arg&#x2006;max</mi>", "アーグマックス 付き x 下, f"),
+        ("<mo>arg max</mo>", "アーグマックス 付き x 下 f"),
+        ("<mi>arg&#x2006;min</mi>", "アーグミン 付き x 下, f"),
+        ("<mi>ess&#x2006;sup</mi>", "本質的上限 付き x 下, f"),
+    ] {
+        let expr = format!("<math><munder>{token}<mrow><mi>x</mi></mrow></munder><mi>f</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    // a subscript "min" is the minimum too; "5 min" is still the unit (5分)
+    test("ja", "ClearSpeak", "<math><msub><mi>m</mi><mi>min</mi></msub></math>", "m 下付き 最小値 下付き終了")?;
+    test("ja", "ClearSpeak", "<math><mn>5</mn><mi>min</mi></math>", "5分")?;
+    return Ok(());
+}
