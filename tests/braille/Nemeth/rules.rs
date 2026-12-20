@@ -2681,3 +2681,32 @@ fn limit_symbols() -> Result<()> {
     test_braille("Nemeth", expr, "⠐⠩⠇⠊⠍⠩⠝⠀⠫⠕⠀⠠⠿⠻⠀⠋⠰⠝⠐⠷⠭⠾")?;
     return Ok(());
 }
+
+#[test]
+fn centered_ellipsis_spacing_1258() -> Result<()> {
+    // Issue #1258: a centered ellipsis (U+22EF) gets the same spaces as the baseline ellipsis (U+2026) in Nemeth.
+    let expr = "<math><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mo>⋯</mo><mo>+</mo><mi>n</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠬⠆⠬⠀⠄⠄⠄⠀⠬⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn centered_ellipsis_spacing_exceptions_1258() -> Result<()> {
+    // Issue #1258: a centered ellipsis (U+22EF) follows the same spacing exceptions as the baseline ellipsis (U+2026).
+    // Minus sign on both sides gets spaces.
+    let expr = "<math><mi>a</mi><mo>−</mo><mo>⋯</mo><mo>−</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠤⠀⠄⠄⠄⠀⠤⠃")?;
+    // Subscripted product: spaces on both sides.
+    let expr = "<math><msub><mi>x</mi><mn>1</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>⋯</mo><msub><mi>x</mi><mi>n</mi></msub></math>";
+    test_braille("Nemeth", expr, "⠭⠂⠭⠆⠀⠄⠄⠄⠀⠭⠰⠝")?;
+    // Opening parenthesis before the ellipsis and closing parenthesis after it: no space on the parenthesis side.
+    let expr = "<math><mo>(</mo><mn>1</mn><mo>+</mo><mo>⋯</mo><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠂⠬⠀⠄⠄⠄⠾")?;
+    // Opening parenthesis directly before the ellipsis: no space before it.
+    let expr = "<math><mo>(</mo><mo>⋯</mo><mo>+</mo><mn>1</mn><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠄⠄⠄⠀⠬⠂⠾")?;
+    // Currency symbol directly before the ellipsis: no space before the ellipsis.
+    let expr = "<math><mi>$</mi><mo>⁢</mo><mo>⋯</mo><mo>+</mo><mn>1</mn></math>";
+    test_braille("Nemeth", expr, "⠈⠎⠄⠄⠄⠀⠬⠂")?;
+    return Ok(());
+}
