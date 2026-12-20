@@ -11,9 +11,9 @@
 <details>
 <summary>Supported speech languages</summary>
 
-**Supported:** Chinese (Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Norwegian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
+**Supported:** Chinese (Simplified and Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Japanese, Norwegian, Persian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
 
-**In progress:** Catalan, Icelandic, Italian, Japanese, and Urdu.
+**In progress:** Arabic, Catalan, Italian, Tamil, Telugu, Turkish, Urdu, and Uzbek.
 
 Source: [DAISY MathCAT Initiative](https://daisy.org/activities/projects/mathcat-initiative/).
 
