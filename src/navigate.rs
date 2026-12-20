@@ -565,12 +565,8 @@ fn context_get_int_variable<'c>(context: &sxd_xpath_no_unsafe::Context<'c>, var_
 /// The spoken text for the new current node is returned.
 pub fn do_mathml_navigate_key_press(mathml: Element,
             key: usize, shift_key: bool, control_key: bool, alt_key: bool, meta_key: bool) -> Result<String> {
-    let (command, param) = key_press_to_command_and_param(key, shift_key, control_key, alt_key, meta_key)?;
-    return do_navigate_command_and_param(mathml, command, param);
-}
-
-fn do_navigate_command_and_param(mathml: Element, command: NavigationCommand, param: NavigationParam) -> Result<String> {
-    return do_navigate_command_string(mathml, navigation_command_string(command, param));
+    let command = key_press_to_command(key, shift_key, control_key, alt_key, meta_key)?;
+    return do_navigate_command_string(mathml, command);
 }
 
 pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) -> Result<String> {   
@@ -1067,255 +1063,46 @@ const VK_END: usize = 0x23;
 const VK_BACK: usize = 0x08;
 const VK_ESCAPE: usize = 0x1B;
 
-// Utilities that returns one of four commands/params based on shift/control key combinations
-
-enum NavigationCommand {
-    Move,
-    Zoom,
-    MoveLastLocation,
-    Read,
-    Describe,
-    Locate,
-    ChangeNavMode,
-    ToggleSpeakMode,
-    SetPlacemarker,
-    Exit,
-    Last,
-}
-
-#[derive(PartialEq, PartialOrd, Clone, Copy)]
-enum NavigationParam {
-    Placemarker0,
-    Placemarker1,
-    Placemarker2,
-    Placemarker3,
-    Placemarker4,
-    Placemarker5,
-    Placemarker6,
-    Placemarker7,
-    Placemarker8,
-    Placemarker9,
-    Previous,
-    Current,
-    Next,
-    Start,
-    End,
-    LineStart,
-    LineEnd,
-    CellPrevious,
-    CellCurrent,
-    CellNext,
-    ColStart,
-    ColEnd,
-    CellUp,
-    CellDown,
-    Last 
-}
-
-
-/// Returns one of four values (a `NavigationCommand` or `NavigationParam`) depending on which of Shift/Ctrl are held.
-fn choose<T>(shift_key: bool, control_key: bool, none: T, shift: T, control: T, shift_control: T) -> T {
-    return match (shift_key, control_key) {
-        (true, true) => shift_control,
-        (false, true) => control,
-        (true, false) => shift,
-        (false, false) => none,
-    };
-}
-
-fn key_press_to_command_and_param(
-    key: usize,
-	shift_key: bool,
-	control_key: bool,
-	alt_key: bool,
-	meta_key: bool,
-) -> Result<(NavigationCommand, NavigationParam)> {
-	// key press mapping should probably be stored externally (registry) with an app that allows changes
-	// for now, we build in the defaults
-
-    // this is a hack to map alt+ctl+arrow to ctl+arrow to change table mappings (github.com/daisy/MathCAT/issues/105)
-    // if this change sticks, choose() needs to be changed and this hack should go away
-    let mut alt_key = alt_key;
-    if alt_key && control_key && [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN].contains(&key) {
-        alt_key = false;
-    }
-	if alt_key || meta_key {
+/// Map a keyboard shortcut directly to the command used by the navigation rules.
+fn key_press_to_command(
+    key: usize, shift: bool, ctrl: bool, alt: bool, meta: bool,
+) -> Result<&'static str> {
+    // Ctrl+Alt+arrow is an alias for Ctrl+arrow in tables (issue #105).
+    let ctrl_arrow = ctrl && matches!(key, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN);
+    if meta || (alt && !ctrl_arrow) {
         bail!("Invalid argument to key_press_to_command_and_param");
     }
 
-    let command;
-    let param;
-	match key {
-        VK_LEFT => {
-            command = choose(shift_key, control_key, NavigationCommand::Move,   NavigationCommand::Read,	NavigationCommand::Move,	   NavigationCommand::Describe);
-            param =   choose(shift_key, control_key, NavigationParam::Previous, NavigationParam::Previous, NavigationParam::CellPrevious, NavigationParam::Previous);
-            },
-        VK_RIGHT => {
-            command = choose(shift_key, control_key, NavigationCommand::Move,	NavigationCommand::Read, NavigationCommand::Move,	  NavigationCommand::Describe);
-            param =   choose(shift_key, control_key, NavigationParam::Next, NavigationParam::Next, NavigationParam::CellNext, NavigationParam::Next);
-            },
-        VK_UP => {
-            command = choose(shift_key, control_key, NavigationCommand::Zoom,      NavigationCommand::ChangeNavMode, NavigationCommand::Move,   NavigationCommand::Zoom);
-            param =   choose(shift_key, control_key, NavigationParam::Previous,  NavigationParam::Previous,      NavigationParam::CellUp, NavigationParam::Start);
-            },
-        VK_DOWN => {
-            command = choose(shift_key, control_key, NavigationCommand::Zoom, NavigationCommand::ChangeNavMode, NavigationCommand::Move,     NavigationCommand::Zoom);
-            param =   choose(shift_key, control_key, NavigationParam::Next, NavigationParam::Next,          NavigationParam::CellDown, NavigationParam::End);
-            },
-        VK_RETURN => {
-            command = choose(shift_key, control_key, NavigationCommand::Locate,  NavigationCommand::Last, NavigationCommand::Locate, NavigationCommand::Last);
-            param =   choose(shift_key, control_key, NavigationParam::Previous,NavigationParam::Last, NavigationParam::Last,    NavigationParam::Last);
-            },
-        VK_SPACE => {
-            command = choose(shift_key, control_key, NavigationCommand::Read,		NavigationCommand::ToggleSpeakMode,    NavigationCommand::Read,        NavigationCommand::Describe);
-            param =   choose(shift_key, control_key, NavigationParam::Current, NavigationParam::Last,                NavigationParam::CellCurrent, NavigationParam::Current);
-            },
-    
-        // Ctrl+Shift+Home/End request an unimplemented range read. Do not move the cursor.
-        VK_HOME | VK_END if shift_key && control_key => bail!("ReadTo navigation is not implemented"),
-        VK_HOME => {
-            command = NavigationCommand::Move;
-            param =   choose(shift_key, control_key, NavigationParam::Start,NavigationParam::ColStart, NavigationParam::LineStart, NavigationParam::Start);
-            },
-        VK_END => {
-            command = NavigationCommand::Move;
-            param =   choose(shift_key, control_key, NavigationParam::End,  NavigationParam::ColEnd, NavigationParam::LineEnd, NavigationParam::End);
-            },
-        VK_BACK => {
-            command = NavigationCommand::MoveLastLocation;
-            param = NavigationParam::Last;
-            },
-        VK_ESCAPE => {
-            command = NavigationCommand::Exit;
-            param = NavigationParam::Last;
-            },
-        0x30..=0x39 => {  // '0' ... '9'
-            command = choose(shift_key, control_key, NavigationCommand::Move, NavigationCommand::Read, NavigationCommand::SetPlacemarker, NavigationCommand::Describe);
-            static PLACE_MARKER: &[NavigationParam] = &[
-                NavigationParam::Placemarker0,
-                NavigationParam::Placemarker1,
-                NavigationParam::Placemarker2,
-                NavigationParam::Placemarker3,
-                NavigationParam::Placemarker4,
-                NavigationParam::Placemarker5,
-                NavigationParam::Placemarker6,
-                NavigationParam::Placemarker7,
-                NavigationParam::Placemarker8,
-                NavigationParam::Placemarker9,
-            ];
-            param = PLACE_MARKER[key-0x30];
+    let modifier = match (shift, ctrl) {
+        (false, false) => 0,
+        (true, false) => 1,
+        (false, true) => 2,
+        (true, true) => 3,
+    };
+    let commands: &[&str] = match key {
+        //             Plain           Shift                  Ctrl                Ctrl+Shift
+        VK_LEFT  => &["MovePrevious", "ReadPrevious",       "MoveCellPrevious", "DescribePrevious"],
+        VK_RIGHT => &["MoveNext",     "ReadNext",           "MoveCellNext",     "DescribeNext"],
+        VK_UP    => &["ZoomOut",      "ToggleZoomLockUp",   "MoveCellUp",       "ZoomOutAll"],
+        VK_DOWN  => &["ZoomIn",       "ToggleZoomLockDown", "MoveCellDown",     "ZoomInAll"],
+        VK_SPACE => &["ReadCurrent",  "ToggleSpeakMode",    "ReadCellCurrent",  "DescribeCurrent"],
+        VK_HOME  => &["MoveStart",    "MoveColumnStart",    "MoveLineStart"],
+        VK_END   => &["MoveEnd",      "MoveColumnEnd",      "MoveLineEnd"],
+        // Shift+Enter has historically sent "Error" to the navigation rules.
+        VK_RETURN => &["WhereAmI", "Error", "WhereAmIAll", "Error"],
+        VK_BACK => return Ok("MoveLastLocation"),
+        VK_ESCAPE => return Ok("Exit"),
+        0x30..=0x39 => {
+            let prefix = ["MoveTo", "Read", "SetPlacemarker", "Describe"][modifier];
+            let command = format!("{prefix}{}", key - 0x30);
+            return NAV_COMMANDS.get_key(command.as_str()).copied()
+                .ok_or_else(|| anyhow!("Unknown placemarker command: {command}"));
         },
         _ => bail!("Unknown key press/command"),
     };
-    
-	return Ok( (command, param) );
-}
-
-// translate the key presses into commands
-
-
-fn navigation_command_string(command: NavigationCommand, param: NavigationParam) -> &'static str {
-	match command {
-	    NavigationCommand::Move => {
-            return match param {
-                NavigationParam::Previous => "MovePrevious",
-                NavigationParam::Next => "MoveNext",
-                NavigationParam::Start => "MoveStart",
-                NavigationParam::End => "MoveEnd",
-                NavigationParam::LineStart => "MoveLineStart",
-                NavigationParam::LineEnd => "MoveLineEnd",
-                NavigationParam::CellPrevious => "MoveCellPrevious",
-                NavigationParam::CellNext => "MoveCellNext",
-                NavigationParam::CellUp => "MoveCellUp",
-                NavigationParam::CellDown => "MoveCellDown",
-                NavigationParam::ColStart => "MoveColumnStart",
-                NavigationParam::ColEnd => "MoveColumnEnd",
-                _ => {
-                    if param < NavigationParam::Placemarker0 || param > NavigationParam::Placemarker9 {
-                        panic!("Internal Error: Found illegal value for param of NavigationCommand::Move");
-                    }
-                    static MOVE_TO: &[&str] = &["MoveTo0","MoveTo1","MoveTo2","MoveTo3","MoveTo4","MoveTo5","MoveTo6","MoveTo7","MoveTo8","MoveTo9"];
-                    return MOVE_TO[(param as usize) - (NavigationParam::Placemarker0 as usize)];
-                }
-            }
-        },
-        NavigationCommand::Zoom => {
-            return match param {
-                NavigationParam::Next => "ZoomIn",
-                NavigationParam::Previous => "ZoomOut",
-                NavigationParam::Start => "ZoomOutAll",
-                NavigationParam::End => "ZoomInAll",
-                _  => panic!("Illegal param for NavigationCommand::Zoom"),
-            }
-        },
-        NavigationCommand::MoveLastLocation => {
-            return "MoveLastLocation";
-        },
-        NavigationCommand::Read => {
-            return match param {
-                NavigationParam::Previous => "ReadPrevious",
-                NavigationParam::Next => "ReadNext",
-                NavigationParam::Current => "ReadCurrent",
-                NavigationParam::CellCurrent => "ReadCellCurrent",
-                NavigationParam::Start => "ReadStart",
-                NavigationParam::End => "ReadEnd",
-                NavigationParam::LineStart => "ReadLineStart",
-                NavigationParam::LineEnd => "ReadLineEnd",
-                _ => {
-                    if param < NavigationParam::Placemarker0 || param > NavigationParam::Placemarker9 {
-                        panic!("Internal Error: Found illegal value for param of NavigationCommand::Move");
-                    }
-                    static READ_PLACE_MARKERS: &[&str] = &["Read0","Read1","Read2","Read3","Read4","Read5","Read6","Read7","Read8","Read9"];
-                    return READ_PLACE_MARKERS[(param as usize) - (NavigationParam::Placemarker0 as usize)];
-                },
-            }
-        },
-        NavigationCommand::Describe => {
-            return match param {
-                NavigationParam::Previous => "DescribePrevious",
-                NavigationParam::Next => "DescribeNext",
-                NavigationParam::Current => "DescribeCurrent",
-                _ => {
-                    if param < NavigationParam::Placemarker0 || param > NavigationParam::Placemarker9 {
-                        panic!("Internal Error: Found illegal value for param of NavigationCommand::Describe");
-                    }
-                    static DESCRIBE_PLACE_MARKERS: &[&str] = &["Describe0","Describe1","Describe2","Describe3","Describe4","Describe5","Describe6","Describe7","Describe8","Describe9"];
-                    return DESCRIBE_PLACE_MARKERS[(param as usize) - (NavigationParam::Placemarker0 as usize)];
-                }
-            }
-        },
-        NavigationCommand::Locate => {
-            if param ==NavigationParam::Previous {
-                return "WhereAmI";
-            } else if param ==NavigationParam::Last {
-                return "WhereAmIAll";
-            }
-        },
-        NavigationCommand::ChangeNavMode => {
-            if param ==NavigationParam::Previous {
-                return "ToggleZoomLockUp";
-            } else if param ==NavigationParam::Next {
-                return "ToggleZoomLockDown";
-            }
-        },
-        NavigationCommand::ToggleSpeakMode => {
-            return "ToggleSpeakMode";
-        },
-        NavigationCommand::SetPlacemarker => {
-            if param < NavigationParam::Placemarker0 || param > NavigationParam::Placemarker9 {
-                panic!("Internal Error: Found illegal value for param of NavigationCommand::SetPlacemarker");
-            }
-            static SET_PLACE_MARKER: &[&str] = &["SetPlacemarker0","SetPlacemarker1","SetPlacemarker2","SetPlacemarker3","SetPlacemarker4","SetPlacemarker5","SetPlacemarker6","SetPlacemarker7","SetPlacemarker8","SetPlacemarker9"];
-            return SET_PLACE_MARKER[(param as usize) - (NavigationParam::Placemarker0 as usize)];
-        },
-        NavigationCommand::Exit => {
-            return "Exit";
-        },
-        NavigationCommand::Last => {
-            return "Error";
-        }
-    };
-    return "Error";
+    // Ctrl+Shift+Home/End would read a range. Reject it without moving the cursor.
+    return commands.get(modifier).copied()
+        .ok_or_else(|| anyhow!("ReadTo navigation is not implemented"));
 }
 
 #[cfg(test)]
@@ -1324,6 +1111,41 @@ mod tests {
     #[allow(unused_imports)]
     use crate::init_logger;
     use crate::interface::*;
+
+    /// Each shortcut must resolve to a registered command, except the legacy Shift+Enter sentinel.
+    #[test]
+    fn keyboard_commands_are_registered() -> Result<()> {
+        let keys = [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_RETURN, VK_SPACE, VK_HOME, VK_END, VK_BACK, VK_ESCAPE];
+        for key in keys.into_iter().chain(0x30..=0x39) {
+            for (shift, ctrl) in [(false, false), (true, false), (false, true), (true, true)] {
+                let result = key_press_to_command(key, shift, ctrl, false, false);
+                if shift && ctrl && matches!(key, VK_HOME | VK_END) {
+                    assert!(result.is_err());
+                } else if key == VK_RETURN && shift {
+                    assert_eq!(result?, "Error");
+                } else {
+                    let command = result?;
+                    assert!(NAV_COMMANDS.contains(command), "Unregistered command: {command}");
+                }
+            }
+        }
+        return Ok(());
+    }
+
+    /// Ctrl+Alt preserves arrow commands, while other Alt and Meta shortcuts are rejected.
+    #[test]
+    fn keyboard_modifier_aliases() -> Result<()> {
+        for key in [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN] {
+            for shift in [false, true] {
+                assert_eq!(key_press_to_command(key, shift, true, true, false)?,
+                           key_press_to_command(key, shift, true, false, false)?);
+            }
+        }
+        assert!(key_press_to_command(VK_LEFT, false, false, true, false).is_err());
+        assert!(key_press_to_command(VK_SPACE, false, true, true, false).is_err());
+        assert!(key_press_to_command(VK_LEFT, false, true, true, true).is_err());
+        return Ok(());
+    }
 
     #[cfg(test)]
     /// Assert if result_id != '' and it doesn't match the id of the result of the move
