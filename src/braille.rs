@@ -436,13 +436,18 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
     // save the current highlight state, set the state to be the end points so we can find the braille, then restore the state
     // FIX: this can fail if there is 8-dot braille
     use crate::interface::{get_preference, set_preference};
-    let saved_highlight_style = get_preference("BrailleNavHighlight").unwrap();
-    set_preference("BrailleNavHighlight", "EndPoints").unwrap();
+    let saved_highlight_style = get_preference("BrailleNavHighlight")?;
+    set_preference("BrailleNavHighlight", "EndPoints")?;
 
     N_PROBES.with(|n| {*n.borrow_mut() = 0});
     // dive into the child of the <math> element (should only be one)
-    let search_state = find_navigation_node(mathml, as_element(mathml.children()[0]), position)?;
-    set_preference("BrailleNavHighlight", saved_highlight_style.as_str()).unwrap();
+    let Some(child) = mathml.children().first().copied() else {
+        set_preference("BrailleNavHighlight", saved_highlight_style.as_str())?;
+        bail!("No MathML has been set: call SetMathML() first (or it failed)");
+    };
+    let search_state = find_navigation_node(mathml, as_element(child), position);
+    set_preference("BrailleNavHighlight", saved_highlight_style.as_str())?;   // restore it, even if the search failed
+    let search_state = search_state?;
 
     // we know the attr value exists because it was found internally
     // FIX: what should be done if we never did the search?

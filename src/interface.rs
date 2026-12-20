@@ -15,7 +15,7 @@ use sxd_document_no_unsafe::Package;
 use sxd_document_no_unsafe::{as_str, as_qname};
 
 use crate::canonicalize::{as_element, name};
-use crate::shim_filesystem::{find_all_dirs_shim, find_files_in_dir_that_ends_with_shim};
+use crate::shim_filesystem::{find_all_dirs_shim, find_files_in_dir_that_ends_with_shim, is_dir_shim};
 use log::{debug, error};
 
 use crate::navigate::*;
@@ -85,12 +85,16 @@ fn enable_logs() {
 thread_local! {
     // Stores (Message, File, Line)
     static PANIC_INFO: RefCell<Option<(String, String, u32)>> = const { RefCell::new(None) };
+    /// The number of MathCAT calls on this thread that are catching panics (see [`catch_panics`]).
+    static CATCHING_PANICS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Initialize the panic handler to catch panics and store the message, file, and line number in `PANIC_INFO`.
 ///
-/// Installed once. Under `#[cfg(test)]` the previous hook (cargo's) is chained so assert failures
-/// still print normally; production stays silent and relies on [`report_any_panic`].
+/// Installed once. A panic inside a MathCAT call (see [`catch_panics`]) is returned to the caller as an error
+/// (see [`report_any_panic`]), so it isn't printed, except under `#[cfg(test)]`.
+/// Any other panic (e.g., a failed assert in a test, or a panic in the program that uses MathCAT)
+/// is passed on to the previous hook, which prints it.
 pub fn init_panic_handler() {
     use std::panic;
     use std::sync::Once;
@@ -99,9 +103,9 @@ pub fn init_panic_handler() {
     INSTALL.call_once(|| {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
-            let location = info.location()
-                .map(|l| format!("{}:{}", l.file(), l.line()))
-                .unwrap_or_else(|| "unknown".to_string());
+            let (file, line) = info.location()
+                .map(|l| (l.file().to_string(), l.line()))
+                .unwrap_or_else(|| ("unknown".to_string(), 0));
 
             let payload = info.payload();
             let msg = if let Some(s) = payload.downcast_ref::<&'static str>() {
@@ -115,12 +119,13 @@ pub fn init_panic_handler() {
             // Use try_with/try_borrow_mut to ensure the hook never panics itself
             let _ = PANIC_INFO.try_with(|cell| {
                 if let Ok(mut slot) = cell.try_borrow_mut() {
-                    *slot = Some((msg, location, 0));
+                    *slot = Some((msg, file, line));
                 }
             });
 
-            // cargo test (and other previous hooks) still print; production ATs do not want that spam.
-            if cfg!(test) {
+            // A panic in a MathCAT call becomes an error, so ATs don't want it printed too; other panics are not MathCAT's.
+            let caught_by_mathcat = CATCHING_PANICS.try_with(|n| n.get() > 0).unwrap_or(false);
+            if cfg!(test) || !caught_by_mathcat {
                 previous(info);
             }
         }));
@@ -154,6 +159,16 @@ pub fn report_any_panic<T>(result: Result<Result<T, Error>, Box<dyn std::any::An
     }
 } 
 
+/// Calls `f`, returning any panic in it as an error (see [`report_any_panic`]).
+/// MathCAT's panic hook doesn't print such a panic (see [`init_panic_handler`]).
+fn catch_panics<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
+    init_panic_handler();
+    CATCHING_PANICS.with(|n| n.set(n.get() + 1));
+    let result = catch_unwind(AssertUnwindSafe(f));
+    CATCHING_PANICS.with(|n| n.set(n.get() - 1));
+    return report_any_panic(result);
+}
+
 // wrap up some common functionality between the call from 'main' and AT
 fn cleanup_mathml(mathml: Element) -> Result<Element> {
     trim_element(mathml, false);
@@ -177,9 +192,8 @@ fn init_mathml_instance() -> RefCell<Package> {
 /// IMPORTANT: this should be the very first call to MathCAT. If 'dir' is an empty string, the environment var 'MathCATRulesDir' is tried.
 pub fn set_rules_dir(dir: impl AsRef<str>) -> Result<()> {
     enable_logs();
-    init_panic_handler();
     let dir = dir.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    return catch_panics(|| {
         use std::path::PathBuf;
         let dir_os = if dir.is_empty() {
             std::env::var_os("MathCATRulesDir").unwrap_or_default()
@@ -188,8 +202,7 @@ pub fn set_rules_dir(dir: impl AsRef<str>) -> Result<()> {
         };
         let pref_manager = crate::prefs::PreferenceManager::get();
         pref_manager.borrow_mut().initialize(PathBuf::from(dir_os))
-    }));
-    return report_any_panic(result);
+    });
 }
 
 /// Returns the version number (from Cargo.toml) of the build
@@ -214,7 +227,7 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
     // The longest name in src/entities.in is "CounterClockwiseContourIntegral" (31 letters),
     // so 32 is used as the upper bound to keep names of any length resolvable.
     static HTML_ENTITIES: Lazy<Regex> = lazy_regex!(r#"&([a-zA-Z]{2,32});"#);
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    return catch_panics(|| {
         NAVIGATION_STATE.with(|nav_stack| {
             nav_stack.borrow_mut().reset_for_new_expression();
         });
@@ -273,9 +286,7 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
 
             return Ok(mathml_string);
         });
-    }));
-
-    return report_any_panic(result);
+    });
 }
 
 /// Get the spoken text of the MathML that was set.
@@ -305,7 +316,7 @@ pub fn get_overview_text() -> Result<String> {
 pub fn get_preference(name: impl AsRef<str>) -> Result<String> {
     enable_logs();
     let name = name.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    return catch_panics(|| {
         use crate::prefs::NO_PREFERENCE;
         crate::speech::SPEECH_RULES.with(|rules| {
             let rules = rules.borrow();
@@ -317,8 +328,7 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String> {
                 return Ok(value);
             }
         })
-    }));
-    return report_any_panic(result);
+    });
 }
 
 /// Set a MathCAT preference. The preference name should be a known preference name.
@@ -345,10 +355,7 @@ pub fn set_preference(name: impl AsRef<str>, value: impl AsRef<str>) -> Result<(
     enable_logs();
     let name = name.as_ref().to_string();
     let value = value.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        set_preference_impl(&name, &value)
-    }));
-    return report_any_panic(result);
+    return catch_panics(|| set_preference_impl(&name, &value));
 }
 
 fn set_preference_impl(name: &str, value: &str) -> Result<()> {
@@ -587,6 +594,7 @@ pub fn get_navigation_mathml() -> Result<(String, usize)> {
 /// from, and the offset (1, 2, ...) tells it apart from that element.
 pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
     return with_mathml(|mathml| {
+        check_mathml_was_set(mathml)?;
         return Ok(NAVIGATION_STATE.with(|nav_stack| {
             return nav_stack.borrow().get_navigation_mathml_id(mathml);
         }));
@@ -621,29 +629,37 @@ pub fn get_braille_position() -> Result<(usize, usize)> {
 /// This node might be a leaf with an offset.
 pub fn get_navigation_node_from_braille_position(position: usize) -> Result<(String, usize)> {
     return with_mathml(|mathml| {
+        check_mathml_was_set(mathml)?;
         return crate::braille::get_navigation_node_from_braille_position(mathml, position);
     });
+}
+
+/// Returns an error if no MathML was set: [`set_mathml`] wasn't called or it failed.
+/// [`set_mathml`] gives the `math` element an id, but the MathML before (or after a failure) is `<math></math>`.
+fn check_mathml_was_set(mathml: Element) -> Result<()> {
+    if mathml.attribute_value("id").is_none() {
+        bail!("No MathML has been set: call SetMathML() first (or it failed)");
+    }
+    return Ok(());
 }
 
 /// Calls `f` with the MathML that was set by [`set_mathml`].
 /// Any panic inside `f` is caught and turned into an error (see [`report_any_panic`]).
 fn with_mathml<T>(f: impl FnOnce(Element) -> Result<T>) -> Result<T> {
     enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    return catch_panics(|| {
         MATHML_INSTANCE.with(|package_instance| {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
             return f(mathml);
         })
-    }));
-    return report_any_panic(result);
+    });
 }
 
 pub fn get_supported_braille_codes() -> Result<Vec<String>> {
     enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let braille_dir = rules_dir.join("Braille");
+    return catch_panics(|| {
+        let braille_dir = get_rules_subdir("Braille")?;
         let mut braille_code_paths = Vec::new();
 
         find_all_dirs_shim(&braille_dir, &mut braille_code_paths);
@@ -654,16 +670,14 @@ pub fn get_supported_braille_codes() -> Result<Vec<String>> {
         braille_code_paths.sort();
 
         Ok(braille_code_paths)
-    }));
-    return report_any_panic(result);
+    });
  }
 
 /// Returns a Vec of all supported languages ("en", "es", ...)
 pub fn get_supported_languages() -> Result<Vec<String>> {
     enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let lang_dir = rules_dir.join("Languages");
+    return catch_panics(|| {
+        let lang_dir = get_rules_subdir("Languages")?;
         let mut lang_paths = Vec::new();
 
         find_all_dirs_shim(&lang_dir, &mut lang_paths);
@@ -680,16 +694,14 @@ pub fn get_supported_languages() -> Result<Vec<String>> {
         language_paths.retain(|s| !s.starts_with("zz"));
         language_paths.sort();
         Ok(language_paths)
-    }));
-    return report_any_panic(result);
+    });
  }
 
  pub fn get_supported_speech_styles(lang: impl AsRef<str>) -> Result<Vec<String>> {
     enable_logs();
     let lang = lang.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let lang_dir = rules_dir.join("Languages").join(&lang);
+    return catch_panics(|| {
+        let lang_dir = get_rules_subdir("Languages")?.join(&lang);
         let mut speech_styles = find_files_in_dir_that_ends_with_shim(&lang_dir, "_Rules.yaml");
         for file_name in &mut speech_styles {
             file_name.truncate(file_name.len() - "_Rules.yaml".len())
@@ -697,9 +709,20 @@ pub fn get_supported_languages() -> Result<Vec<String>> {
         speech_styles.sort();
         speech_styles.dedup(); // remove duplicates -- shouldn't be any, but just in case
         Ok(speech_styles)
-    }));
-    return report_any_panic(result);
+    });
  }
+
+/// Returns the directory `name` (e.g., "Languages") in the Rules directory.
+/// An error is returned if it doesn't exist (e.g., [`set_rules_dir`] wasn't called or it failed).
+fn get_rules_subdir(name: &str) -> Result<std::path::PathBuf> {
+    let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
+    let dir = rules_dir.join(name);
+    if !is_dir_shim(&dir) {
+        bail!("Unable to find the '{}' directory in the Rules directory '{}' (did SetRulesDir() fail?)",
+              name, rules_dir.display());
+    }
+    return Ok(dir);
+}
 
 // utility functions
 
