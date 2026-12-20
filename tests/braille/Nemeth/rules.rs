@@ -2738,3 +2738,51 @@ fn centered_ellipsis_spacing() -> Result<()> {
     test_braille("Nemeth", expr, "⠈⠎⠄⠄⠄⠀⠬⠂")?;
     return Ok(());
 }
+
+#[test]
+fn long_dash_8_55() -> Result<()> {
+    // Nemeth 2022 Example 8-55 (Long Dash): a space after the long dash, before the minus sign.
+    let expr = "<math><mo>―</mo><mo>−</mo><mn>5</mn><mo>=</mo><mn>3</mn></math>";
+    test_braille("Nemeth", expr, "⠤⠤⠤⠤⠀⠤⠼⠢⠀⠨⠅⠀⠼⠒")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_56() -> Result<()> {
+    // Nemeth 2022 Example 8-56 (Grouping Symbol Applies to the Long Dash): no space between a long dash and the parenthesis next to it.
+    let expr = "<math><mo>(</mo><mo>―</mo><mo>,</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>,</mo><mn>8</mn><mo>,</mo><mo>―</mo><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠤⠤⠤⠤⠠⠀⠲⠠⠀⠖⠠⠀⠦⠠⠀⠤⠤⠤⠤⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_58() -> Result<()> {
+    // Nemeth 2022 Example 8-58 (Cent Symbol Applies to the Long Dash): no space between the long dash and the cent sign after it.
+    let expr = "<math><mn>2</mn><mi>¢</mi><mo>+</mo><mn>3</mn><mi>¢</mi><mo>=</mo><mo>―</mo><mi>¢</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠆⠈⠉⠬⠒⠈⠉⠀⠨⠅⠀⠤⠤⠤⠤⠈⠉")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_59() -> Result<()> {
+    // Nemeth 2022 Example 8-59 (Percent Symbol Applies to the Long Dash): no space between the long dash and the percent sign after it.
+    let expr = "<math><mn>2</mn><mo>%</mo><mo>+</mo><mn>3</mn><mo>%</mo><mo>=</mo><mo>―</mo><mo>%</mo></math>";
+    test_braille("Nemeth", expr, "⠼⠆⠈⠴⠬⠒⠈⠴⠀⠨⠅⠀⠤⠤⠤⠤⠈⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_60() -> Result<()> {
+    // Nemeth 2022 Example 8-60 (Pound Symbol Applies to the Long Dash): no space between the pound sign and the long dash after it.
+    let expr = "<math><mi>£</mi><mn>2</mn><mo>+</mo><mi>£</mi><mn>3</mn><mo>=</mo><mi>£</mi><mo>―</mo></math>";
+    test_braille("Nemeth", expr, "⠈⠇⠆⠬⠈⠇⠒⠀⠨⠅⠀⠈⠇⠤⠤⠤⠤")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_62() -> Result<()> {
+    // Nemeth 2022 Example 8-62 (Double Prime Symbol Applies to the Long Dash): no space between the long dash and the double prime.
+    let expr = "<math><msup><mn>12</mn><mo>′</mo></msup><mo>=</mo><msup><mo>―</mo><mo>″</mo></msup></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠆⠄⠀⠨⠅⠀⠤⠤⠤⠤⠄⠄")?;
+    return Ok(());
+}
