@@ -702,9 +702,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         
     // Trim braille spaces before and after braille indicators
     // In order: fraction, /, cancellation, letter, baseline
+    // Before also the termination indicator ⠻ (Nemeth 2022 Example 8-66: no space between an ellipsis and it)
     // Note: fraction over is not listed due to example 42(4) which shows a space before the "/"
     static REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: Lazy<Regex> = 
-        lazy_regex!(r"(⠄⠄⠄|⠤⠤⠤⠤)[Ww]+([⠼⠸⠪])");
+        lazy_regex!(r"(⠄⠄⠄|⠤⠤⠤⠤)[Ww]+([⠼⠸⠪⠻])");
     static REMOVE_SPACE_AFTER_BRAILLE_INDICATORS: Lazy<Regex> =
         lazy_regex!(r"([⠹⠻Llb])[Ww]+(⠄⠄⠄|⠤⠤⠤⠤)");
 
