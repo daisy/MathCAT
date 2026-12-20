@@ -402,8 +402,8 @@
     "base": !T "底",                                          # phrase(the 'base' of the power)
     "numerator": !T "分子",
     "denominator": !T "分母",
-    "root": !T "根",                                          # phrase(the cube 'root' of x)
-    "root index": !T "根指数",                                  # phrase(the 'root index' of the cube root of x is 3)
+    "root": !T "根号の中",                                          # phrase(the cube 'root' of x)
+    "root index": !T "こん指数",                                  # phrase(the 'root index' of the cube root of x is 3)
     "subscript": !T "下付き文字",                                 # phrase(x with 'subscript' 2)
     "superscript": !T "上付き文字",                               # phrase(x with 'superscript' 2)
     "pre-subscript": !T "前置きの下付き文字",                         # phrase(x with 'pre-subscript' 2)
