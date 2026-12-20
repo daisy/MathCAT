@@ -161,8 +161,10 @@ jobs:
       with:
         name: Rules-minimized.zip
     # Moving prerelease (replaces marvinpinto/action-automatic-releases).
-    # main publishes 'latest'. Each beta-* / rc-* branch publishes its own 'latest-<branch>' so that
-    # a beta or rc build never replaces the development build on main (and vice versa).
+    # main publishes 'latest'. Each beta-* branch publishes its own 'latest-<branch>', and each rc-*
+    # branch publishes under the branch name itself (e.g. 'rc-0.7.9'), the same tag that MathCATForPython
+    # and MathCATForC use, so every rc of a version (rc.1, rc.2, ...) replaces the previous one there.
+    # A beta or rc build never replaces the development build on main (and vice versa).
     - name: Pre-release build
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -177,7 +179,7 @@ jobs:
             NOTES="Beta build of $BRANCH from ${SHA}"
             ;;
           rc-*)
-            TAG="latest-$BRANCH"
+            TAG="$BRANCH"
             TITLE="Release Candidate Build ($BRANCH)"
             NOTES="Release candidate build of $BRANCH from ${SHA}"
             ;;
