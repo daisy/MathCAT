@@ -132,7 +132,7 @@ fn parts_silent_skip_super() -> Result<()> {
 
 #[test]
 fn no_parts_prefix_unary_minus() -> Result<()> {
-    // minus:prefix (Intent/general.yaml positive-or-negative) — silent "in"
+    // minus:prefix (Intent/general.yaml positive-or-negative) drops the "-": zoom in lands on it (issue #997)
     let expr = r#"
       <math>
         <mrow id="neg">
@@ -141,7 +141,7 @@ fn no_parts_prefix_unary_minus() -> Result<()> {
         </mrow>
       </math>
     "#;
-    assert_zoom_in("ZoomIn", expr, "nagyítás; b")
+    assert_zoom_in("ZoomIn", expr, "nagyítás; negatív")
 }
 
 #[test]

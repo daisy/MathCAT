@@ -4533,9 +4533,9 @@ mod tests {
         set_preference("BrailleNavHighlight", "All")?;
         set_preference("NavMode", "Enhanced")?;
         do_navigate_command("ZoomIn")?;
-        assert_eq!(get_navigation_mathml_id()?, ("s-indexed-by".to_string(), 0));
+        assert_eq!(get_navigation_mathml_id()?, ("s".to_string(), 1));
         assert_eq!(get_navigation_braille()?, "⠧⠴⠘⠭");
-        assert_eq!(get_braille("s-indexed-by")?, "⣧⣴⣘⣭");
+        assert_eq!(get_braille("s")?, "⣧⣴⣘⣭");
         assert_eq!(get_braille_position()?, (0,4));
         return Ok( () );
         });

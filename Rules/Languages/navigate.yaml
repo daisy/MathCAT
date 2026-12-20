@@ -125,7 +125,8 @@
         - else_if: "IsNode(., 'leaf') and starts-with($NavCommand, 'ZoomIn')"
           then:
           - test:
-            - if: "string-length(.) = 1"
+            # (navigation doesn't move by character in a leaf that intent made: it isn't in the MathML)
+            - if: "string-length(.) = 1 or @data-id-offset"
               then: [phrase: "ZoomedInAll"]
             - else_if: "@data-digit-col and not(ancestor::*[@data-not-place-value])"
               then:
@@ -312,7 +313,7 @@
 # At the start or end of an equation of a system of equations, say which equation (row) it is.
 - name: into-or-out-of-equation-row-edge
   tag: mrow
-  match: "($Move2D = 'start' or $Move2D = 'end') and @id = concat(../../@id, '-mrow')"
+  match: "($Move2D = 'start' or $Move2D = 'end') and parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id"
   # the rows of a system of equations are equations; of lines, lines; of a piecewise function, cases
   variables: [Kind: "IfThenElse(name(../../..)='piecewise', 'case', IfThenElse(name(../../..)='lines', 'line', 'equation'))"]
   replace:
@@ -325,7 +326,7 @@
   match: "$Move2D != '' and
           (((not(@data-from-mathml) or @data-from-mathml = name(.)) and
             (self::m:mrow or self::m:mtr or self::m:mlabeledtr or @data-from-mathml = 'mtable')) or
-           self::m:mrow[@id = concat(../../@id, '-mrow')])"
+           self::m:mrow[parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id])"
   replace: []
 
 # Prefix/silent intents with no NavigationParts entry (e.g. unary minus, x-hat)
@@ -340,7 +341,7 @@
 - name: into-or-out-of-mtr
   tag: [mtr, mlabeledtr]
   # an equation of a system of equations (see zoom-in-equation-row) has no columns to say when moving into it
-  match: "$Move2D = 'in' and not($Child2D/@id = concat(@id, '-mrow') or $Child2D/*[1]/@id = concat(@id, '-mrow'))"
+  match: "$Move2D = 'in' and not($Child2D[self::m:mrow]/@id = @id or $Child2D/*[1][self::m:mrow]/@id = @id)"
   replace:
   - phrase: {key: "Column", slots: [x: "count($Child2D/preceding-sibling::*)+1"]}
   - pause: "medium"
@@ -548,7 +549,7 @@
           else:
           - set_variables:
               - NavNode: "@id"
-              - NavNodeOffset: "IfThenElse(string-length(.) > 1 and $MatchCounter = 1 and $NavNodeOffset = 0, '1', '0')"
+              - NavNodeOffset: "IfThenElse(@data-id-offset, @data-id-offset, IfThenElse(string-length(.) > 1 and $MatchCounter = 1 and $NavNodeOffset = 0, '1', '0'))"
 
 # A carry (however it is marked up) and a blank cell are a single thing -- there is nothing to zoom into.
 # When zooming in from above (MatchCounter > 0), skip the blank cells, looking for something real.
@@ -585,7 +586,7 @@
 # That mrow is the same as the row, so zooming in goes into it (to its first part) and no column is said.
 - name: zoom-in-equation-row
   tag: mtr
-  match: "$NavCommand = 'ZoomIn' and $NavMode != 'Character' and @id = $NavNode and *[1]/*[1][self::m:mrow and @id = concat(../../@id, '-mrow')]"
+  match: "$NavCommand = 'ZoomIn' and $NavMode != 'Character' and @id = $NavNode and *[1]/*[1][self::m:mrow and @id = ../../@id]"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
@@ -596,7 +597,7 @@
 # math, or moving right into the next equation) continues into its first (or last) part, as it does for the cells of a table.
 - name: zoom-into-equation-row-mrow
   tag: mrow
-  match: "($NavCommand = 'MoveNextZoom' or $NavCommand = 'MovePreviousZoom') and $NavMode != 'Character' and @id = concat(../../@id, '-mrow') and *"
+  match: "($NavCommand = 'MoveNextZoom' or $NavCommand = 'MovePreviousZoom') and $NavMode != 'Character' and parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id and *"
   replace:
   - test:
       if: "$NavCommand = 'MovePreviousZoom'"
@@ -930,7 +931,7 @@
 # same as the row (see zoom-in-equation-row).
 - name: zoom-out-of-equation-row
   tag: "*"
-  match: "$NavCommand = 'ZoomOut' and $NavMode != 'Character' and parent::m:mrow[@id = concat(../../@id, '-mrow')]"
+  match: "$NavCommand = 'ZoomOut' and $NavMode != 'Character' and parent::m:mrow[parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id]"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
@@ -946,7 +947,7 @@
       variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
       replace: [x: "."]
   - test:
-    - if: "$NavNodeOffset > 0 and IsNode(., 'leaf')"  # Inside leaf -- just reset offset, intent offset doesn't change
+    - if: "$NavNodeOffset > 0 and IsNode(., 'leaf') and not(@data-id-offset)"  # Inside leaf -- just reset offset, intent offset doesn't change
       then:
       - set_variables: [NavNodeOffset: "0"]
       # NavNode remains the same
@@ -1086,7 +1087,7 @@
   tag: "*"
   match:
   # (the mrow that holds an equation of a system of equations comes from a row, but it is a line, not a 2D notation)
-  - "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd' or $NavCommand = 'ReadLineStart' or $NavCommand = 'ReadLineEnd') and IsNode(.., '2D') and not(..[@id = concat(../../@id, '-mrow')]) and"
+  - "($NavCommand = 'MoveLineStart' or $NavCommand = 'MoveLineEnd' or $NavCommand = 'ReadLineStart' or $NavCommand = 'ReadLineEnd') and IsNode(.., '2D') and not(..[self::m:mrow and parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id]) and"
   - "not( IsNode(., 'leaf') and"
   - "     parent::*[1][self::m:msub or self::m:msup or self::m:msubsup or self::m:mmultiscripts or"
   - "                 @data-from-mathml and"
@@ -1250,10 +1251,10 @@
   match:
   - "($NavCommand='MoveCellPrevious' or $NavCommand='MoveCellNext' or $NavCommand='MoveCellUp' or $NavCommand='MoveCellDown' or"
   - " $NavCommand='MoveColumnStart' or $NavCommand='MoveColumnEnd' or $NavCommand='ReadCellCurrent') and $NavMode != 'Character' and"
-  - "(ancestor-or-self::m:mrow[@id = concat(../../@id, '-mrow')] or self::m:mtr[*[1]/*[1]/@id = concat(@id, '-mrow')])"
+  - "(ancestor-or-self::m:mrow[parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id] or self::m:mtr[*[1]/*[1][self::m:mrow]/@id = @id])"
   variables:
   # the row (the whole equation might be selected)
-  - Row: "IfThenElse(self::m:mtr, (.), (ancestor-or-self::m:mrow[@id = concat(../../@id, '-mrow')][1]/../..))"
+  - Row: "IfThenElse(self::m:mtr, (.), (ancestor-or-self::m:mrow[parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id][1]/../..))"
   # the rows of a system of equations are equations; of lines, lines; of a piecewise function, cases
   - RowKey: "concat('Row:', IfThenElse(name($Row/..)='piecewise', 'case', IfThenElse(name($Row/..)='lines', 'line', 'equation')))"
   - IsForward: "$NavCommand='MoveCellNext' or $NavCommand='MoveCellDown' or $NavCommand='MoveColumnEnd'"
@@ -1807,7 +1808,7 @@
   tag: [mn, mi, mtext]
   match: 
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext' or $NavCommand = 'MoveNextZoom') and"
-  - "$NavNodeOffset > 0 and"
+  - "$NavNodeOffset > 0 and not(@data-id-offset) and"
   - "($NavNodeOffset < string-length(.) or name(EdgeNode(., 'right', 'math'))!='math')" # not at edge of math
   replace:
   - test:
@@ -1870,7 +1871,7 @@
   # at edge of 2D and in a mode where moving right isn't an option
   tag: "*"
   variables: [EdgeNode: "EdgeNode(., 'right', '2D')"]
-  match: "$NavCommand = 'MoveNext' and $NavMode!='Character' and not($AutoZoomOut) and $EdgeNode/@id!=@id and not($EdgeNode[self::m:math])"
+  match: "$NavCommand = 'MoveNext' and $NavMode!='Character' and not($AutoZoomOut) and count($EdgeNode | .) = 2 and not($EdgeNode[self::m:math])"
   replace:
   - test:
       if: "$MatchCounter = 0 and $NavVerbosity = 'Verbose'"
@@ -1895,7 +1896,7 @@
   - EdgeNode: "EdgeNode(., IfThenElse($IsNext, 'right', 'left'), '2D')"
   match:
   - "($NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious') and"
-  - "$NavMode != 'Character' and not($AutoZoomOut) and $EdgeNode/@id != @id and $EdgeNode[self::m:mrow and @id = concat(../../@id, '-mrow')]"
+  - "$NavMode != 'Character' and not($AutoZoomOut) and count($EdgeNode | .) = 2 and $EdgeNode[self::m:mrow and parent::m:mtd/parent::*[self::m:mtr or self::m:mlabeledtr]/@id = @id]"
   replace:
   - test:
       if: "$MatchCounter = 0 and $NavVerbosity = 'Verbose'"
@@ -2104,7 +2105,7 @@
   # at edge of 2D and in a mode where moving left isn't an option
   tag: "*"
   variables: [EdgeNode: "EdgeNode(., 'left', '2D')"]
-  match: "$NavCommand = 'MovePrevious' and $NavMode!='Character' and not($AutoZoomOut) and $EdgeNode/@id!=@id and not($EdgeNode[self::m:math])"
+  match: "$NavCommand = 'MovePrevious' and $NavMode!='Character' and not($AutoZoomOut) and count($EdgeNode | .) = 2 and not($EdgeNode[self::m:math])"
   replace:
   - test:
       if: "$MatchCounter = 0 and $NavVerbosity = 'Verbose'"
@@ -2136,7 +2137,7 @@
   tag: [mn, mi, mtext]
   match: 
   - "($NavCommand = 'MovePrevious' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious' or $NavCommand = 'MovePreviousZoom') and"
-  - "$NavNodeOffset > 0 and"
+  - "$NavNodeOffset > 0 and not(@data-id-offset) and"
   - "($NavNodeOffset > 1 or name(EdgeNode(., 'left', 'math'))!='math')" # not at edge of math
   replace:
   - test:
@@ -2391,7 +2392,7 @@
                       IfThenElse(starts-with($NavCommand, 'Describe'), 'DescribePlacemarker', 'MoveToPlacemarker'))"
           slots: [x: "$PlaceMarkerIndex"]
       - pause: long
-  - set_variables: [NavNode: "$PlaceMarker"]
+  - set_variables: [NavNode: "$PlaceMarker", NavNodeOffset: "$PlaceMarkerOffset"]
 
 - name: set-placemarker
   tag: "*"
