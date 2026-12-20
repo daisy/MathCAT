@@ -39,10 +39,6 @@ fn functions_that_crash() -> Vec<String> {
     check("get_navigation_highlight_ids", get_navigation_highlight_ids(), &mut crashed);
     check("get_braille_position", get_braille_position(), &mut crashed);
     check("get_navigation_node_from_braille_position", get_navigation_node_from_braille_position(0), &mut crashed);
-    // MathCAT's panic hook doesn't print a failed assert, so print the crashes here
-    for crash in &crashed {
-        eprintln!("{crash}");
-    }
     return crashed;
 }
 
