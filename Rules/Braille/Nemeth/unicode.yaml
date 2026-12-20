@@ -294,10 +294,7 @@
           - "  (preceding-sibling::*[1][self::*='\u2062'] and preceding-sibling::*[2][IsInDefinition(self::*, 'Braille', 'NemethCurrencyBeforeSymbols')])"
           - ")"
         then: [t: "W"]
-    - test:
-        if: "text()='―'"
-        then: [t: "⠤⠤⠤⠤"]
-        else: [t: "⠄⠄⠄"]
+    - x: "IfThenElse(text()='―', '⠤⠤⠤⠤', '⠄⠄⠄')"
     - test:
         if:
           - "not("
