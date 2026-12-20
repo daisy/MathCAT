@@ -2683,29 +2683,57 @@ fn limit_symbols() -> Result<()> {
 }
 
 #[test]
-fn centered_ellipsis_spacing_1258() -> Result<()> {
-    // Issue #1258: a centered ellipsis (U+22EF) gets the same spaces as the baseline ellipsis (U+2026) in Nemeth.
-    let expr = "<math><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mo>⋯</mo><mo>+</mo><mi>n</mi></math>";
-    test_braille("Nemeth", expr, "⠼⠂⠬⠆⠬⠀⠄⠄⠄⠀⠬⠝")?;
+fn centered_ellipsis_8_65() -> Result<()> {
+    // Nemeth 2022 Example 8-65 (Period Applies to the Ellipsis), with a centered ellipsis (U+22EF):
+    // Nemeth treats it like a baseline ellipsis, so it has a space after the plus sign (issue #1258).
+    let expr = "<math><mi>x</mi><mo>+</mo><mi>y</mi><mo>+</mo><mo>⋯</mo><mo>.</mo></math>";
+    test_braille("Nemeth", expr, "⠭⠬⠽⠬⠀⠄⠄⠄⠸⠲")?;
     return Ok(());
 }
 
 #[test]
-fn centered_ellipsis_spacing_exceptions_1258() -> Result<()> {
-    // Issue #1258: a centered ellipsis (U+22EF) follows the same spacing exceptions as the baseline ellipsis (U+2026).
-    // Minus sign on both sides gets spaces.
+fn centered_ellipsis_8_66() -> Result<()> {
+    // Nemeth 2022 Example 8-66 (Ellipsis Followed by a Termination Indicator), with a centered ellipsis (U+22EF):
+    // a space before the ellipsis but not before the termination indicator.
+    let expr = "<math><msqrt><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mo>⋯</mo></msqrt></math>";
+    test_braille("Nemeth", expr, "⠜⠁⠬⠃⠬⠉⠬⠀⠄⠄⠄⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn centered_ellipsis_8_67() -> Result<()> {
+    // Nemeth 2022 Example 8-67 (Ellipsis with Related Grouping Symbol), with centered ellipses (U+22EF):
+    // no space between an ellipsis and the parenthesis next to it.
+    let expr = "<math><mo>(</mo><mo>⋯</mo><mo>,</mo><mo>-</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mo>⋯</mo><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠄⠄⠄⠠⠀⠤⠂⠠⠀⠴⠠⠀⠂⠠⠀⠄⠄⠄⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn centered_ellipsis_8_68() -> Result<()> {
+    // Nemeth 2022 Example 8-68 (Ellipsis with Related Cent Symbol), with a centered ellipsis (U+22EF):
+    // no space between the ellipsis and the cent sign after it.
+    let expr = "<math><mn>12</mn><mi>¢</mi><mo>+</mo><mn>14</mn><mi>¢</mi><mo>=</mo><mo>⋯</mo><mi>¢</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠆⠈⠉⠬⠂⠲⠈⠉⠀⠨⠅⠀⠄⠄⠄⠈⠉")?;
+    return Ok(());
+}
+
+#[test]
+fn centered_ellipsis_spacing() -> Result<()> {
+    // Issue #1258: other cases (not book examples) where a centered ellipsis (U+22EF) is spaced like a baseline ellipsis (U+2026).
+    // A sum: spaces on both sides.
+    let expr = "<math><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mo>⋯</mo><mo>+</mo><mi>n</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠬⠆⠬⠀⠄⠄⠄⠀⠬⠝")?;
+    // Minus sign on both sides: spaces on both sides.
     let expr = "<math><mi>a</mi><mo>−</mo><mo>⋯</mo><mo>−</mo><mi>b</mi></math>";
     test_braille("Nemeth", expr, "⠁⠤⠀⠄⠄⠄⠀⠤⠃")?;
     // Subscripted product: spaces on both sides.
     let expr = "<math><msub><mi>x</mi><mn>1</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>⋯</mo><msub><mi>x</mi><mi>n</mi></msub></math>";
     test_braille("Nemeth", expr, "⠭⠂⠭⠆⠀⠄⠄⠄⠀⠭⠰⠝")?;
-    // Opening parenthesis before the ellipsis and closing parenthesis after it: no space on the parenthesis side.
+    // Closing parenthesis directly after the ellipsis: no space after it.
     let expr = "<math><mo>(</mo><mn>1</mn><mo>+</mo><mo>⋯</mo><mo>)</mo></math>";
     test_braille("Nemeth", expr, "⠷⠂⠬⠀⠄⠄⠄⠾")?;
-    // Opening parenthesis directly before the ellipsis: no space before it.
-    let expr = "<math><mo>(</mo><mo>⋯</mo><mo>+</mo><mn>1</mn><mo>)</mo></math>";
-    test_braille("Nemeth", expr, "⠷⠄⠄⠄⠀⠬⠂⠾")?;
-    // Currency symbol directly before the ellipsis: no space before the ellipsis.
+    // Currency symbol directly before the ellipsis (with an inferred invisible times): no space before the ellipsis.
     let expr = "<math><mi>$</mi><mo>⁢</mo><mo>⋯</mo><mo>+</mo><mn>1</mn></math>";
     test_braille("Nemeth", expr, "⠈⠎⠄⠄⠄⠀⠬⠂")?;
     return Ok(());
