@@ -160,8 +160,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [T: "es igual a"]
-  - x: "*[2]"
+      then: [T: "es igual a", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - T: "fin de la división"
@@ -185,9 +184,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [T: "es igual a"]
-  - pause: 100
-  - x: "*[2]"
+      then: [T: "es igual a", pause: 100, x: "*[2]"]
   - pause: 600
   - T: "procedimiento"
   - pause: 300

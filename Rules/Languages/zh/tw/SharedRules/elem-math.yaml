@@ -161,8 +161,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "等於"]
-  - x: "*[2]"
+      then: [t: "等於", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - t: "除法直式結束"
@@ -186,9 +185,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "等於"]
-  - pause: 100
-  - x: "*[2]"
+      then: [t: "等於", pause: 100, x: "*[2]"]
   - pause: 600
   - t: "計算步驟"
   - pause: 300
