@@ -15,7 +15,7 @@ use sxd_document_no_unsafe::Package;
 use sxd_document_no_unsafe::{as_str, as_qname};
 
 use crate::canonicalize::{as_element, name};
-use crate::shim_filesystem::{find_all_dirs_shim, find_files_in_dir_that_ends_with_shim};
+use crate::shim_filesystem::{find_all_dirs_shim, find_files_in_dir_that_ends_with_shim, is_dir_shim};
 use log::{debug, error};
 
 use crate::navigate::*;
@@ -99,9 +99,9 @@ pub fn init_panic_handler() {
     INSTALL.call_once(|| {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
-            let location = info.location()
-                .map(|l| format!("{}:{}", l.file(), l.line()))
-                .unwrap_or_else(|| "unknown".to_string());
+            let (file, line) = info.location()
+                .map(|l| (l.file().to_string(), l.line()))
+                .unwrap_or_else(|| ("unknown".to_string(), 0));
 
             let payload = info.payload();
             let msg = if let Some(s) = payload.downcast_ref::<&'static str>() {
@@ -115,7 +115,7 @@ pub fn init_panic_handler() {
             // Use try_with/try_borrow_mut to ensure the hook never panics itself
             let _ = PANIC_INFO.try_with(|cell| {
                 if let Ok(mut slot) = cell.try_borrow_mut() {
-                    *slot = Some((msg, location, 0));
+                    *slot = Some((msg, file, line));
                 }
             });
 
@@ -587,6 +587,7 @@ pub fn get_navigation_mathml() -> Result<(String, usize)> {
 /// from, and the offset (1, 2, ...) tells it apart from that element.
 pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
     return with_mathml(|mathml| {
+        check_mathml_was_set(mathml)?;
         return Ok(NAVIGATION_STATE.with(|nav_stack| {
             return nav_stack.borrow().get_navigation_mathml_id(mathml);
         }));
@@ -621,8 +622,18 @@ pub fn get_braille_position() -> Result<(usize, usize)> {
 /// This node might be a leaf with an offset.
 pub fn get_navigation_node_from_braille_position(position: usize) -> Result<(String, usize)> {
     return with_mathml(|mathml| {
+        check_mathml_was_set(mathml)?;
         return crate::braille::get_navigation_node_from_braille_position(mathml, position);
     });
+}
+
+/// Returns an error if no MathML was set: [`set_mathml`] wasn't called or it failed.
+/// [`set_mathml`] gives the `math` element an id, but the MathML before (or after a failure) is `<math></math>`.
+fn check_mathml_was_set(mathml: Element) -> Result<()> {
+    if mathml.attribute_value("id").is_none() {
+        bail!("No MathML has been set: call SetMathML() first (or it failed)");
+    }
+    return Ok(());
 }
 
 /// Calls `f` with the MathML that was set by [`set_mathml`].
@@ -642,8 +653,7 @@ fn with_mathml<T>(f: impl FnOnce(Element) -> Result<T>) -> Result<T> {
 pub fn get_supported_braille_codes() -> Result<Vec<String>> {
     enable_logs();
     let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let braille_dir = rules_dir.join("Braille");
+        let braille_dir = get_rules_subdir("Braille")?;
         let mut braille_code_paths = Vec::new();
 
         find_all_dirs_shim(&braille_dir, &mut braille_code_paths);
@@ -662,8 +672,7 @@ pub fn get_supported_braille_codes() -> Result<Vec<String>> {
 pub fn get_supported_languages() -> Result<Vec<String>> {
     enable_logs();
     let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let lang_dir = rules_dir.join("Languages");
+        let lang_dir = get_rules_subdir("Languages")?;
         let mut lang_paths = Vec::new();
 
         find_all_dirs_shim(&lang_dir, &mut lang_paths);
@@ -688,8 +697,7 @@ pub fn get_supported_languages() -> Result<Vec<String>> {
     enable_logs();
     let lang = lang.as_ref().to_string();
     let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let lang_dir = rules_dir.join("Languages").join(&lang);
+        let lang_dir = get_rules_subdir("Languages")?.join(&lang);
         let mut speech_styles = find_files_in_dir_that_ends_with_shim(&lang_dir, "_Rules.yaml");
         for file_name in &mut speech_styles {
             file_name.truncate(file_name.len() - "_Rules.yaml".len())
@@ -700,6 +708,18 @@ pub fn get_supported_languages() -> Result<Vec<String>> {
     }));
     return report_any_panic(result);
  }
+
+/// Returns the directory `name` (e.g., "Languages") in the Rules directory.
+/// An error is returned if it doesn't exist (e.g., [`set_rules_dir`] wasn't called or it failed).
+fn get_rules_subdir(name: &str) -> Result<std::path::PathBuf> {
+    let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
+    let dir = rules_dir.join(name);
+    if !is_dir_shim(&dir) {
+        bail!("Unable to find the '{}' directory in the Rules directory '{}' (did SetRulesDir() fail?)",
+              name, rules_dir.display());
+    }
+    return Ok(dir);
+}
 
 // utility functions
 
