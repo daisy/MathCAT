@@ -64,7 +64,7 @@ MathCAT is written in Rust, so all you need to do is build MathCAT and in your p
 
 ```toml
 [dependencies.MathCAT]
-mathcat = 0.7.9    # check for what the latest version is and use that
+mathcat = 0.8.0    # check for what the latest version is and use that
 ```
 
 The exact function signatures are (with comments):
