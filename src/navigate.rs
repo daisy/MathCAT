@@ -3,6 +3,7 @@
 #![allow(clippy::needless_return)]
 
 use std::cell::{Ref, RefCell, RefMut};
+use std::collections::{HashMap, HashSet};
 use sxd_xpath_no_unsafe::context::Evaluation;
 use sxd_xpath_no_unsafe::Value;
 use sxd_document_no_unsafe::dom::{Document, Element};
@@ -50,7 +51,7 @@ pub static NAV_COMMANDS: phf::Set<&str> = phf_set! {
 #[derive(Clone, PartialEq, Debug)]
 struct NavigationPosition {
     current_node: String,           // id of current node
-    current_node_offset: usize,     // for leaves, char offset in leaf (default = 0), otherwise id for artificial intent node
+    current_node_offset: usize,     // for a node that intent made, its data-id-offset; for other leaves, char offset in leaf (default = 0)
 }
 
 #[derive(Clone, Debug)]
@@ -60,6 +61,10 @@ struct NavigationHistoryEntry {
     // When on an elementary math line (msline), this is the column of the cell we came from so we can return to that column.
     // It is empty if we aren't on a line or didn't get there from a cell.
     column: String,
+    // True if `position` is a node that intent made (see `set_id_offsets`). It has the id of the MathML element it came from,
+    // so if that element is a leaf, its offset could otherwise be mistaken for a character in it.
+    // It is found when the position is pushed, so the intent tree doesn't need to be made again to tell (see `is_made_by_intent`).
+    made_by_intent: bool,
 }
 
 impl fmt::Display for NavigationPosition {
@@ -156,8 +161,14 @@ impl NavigationState {
     }
 
 
+    /// Push a position that is in the MathML (not a node that intent made).
     fn push(&mut self, position: NavigationPosition, command: &'static str) {
-        self.history.push(NavigationHistoryEntry { position, command, column: "".to_string() });
+        self.push_position(position, command, false);
+    }
+
+    /// Push a position; `made_by_intent` is true if it is a node that intent made (see `NavigationHistoryEntry`).
+    fn push_position(&mut self, position: NavigationPosition, command: &'static str, made_by_intent: bool) {
+        self.history.push(NavigationHistoryEntry { position, command, column: "".to_string(), made_by_intent });
     }
 
     fn pop(&mut self) -> Option<NavigationHistoryEntry> {
@@ -168,39 +179,140 @@ impl NavigationState {
         return self.history.last();
     }
 
+    /// The MathML element of the navigation node and the character offset in it.
+    /// It is an error if the navigation node is one that intent made (it is not in the MathML).
     pub fn get_navigation_mathml<'a>(&self, mathml: Element<'a>) -> Result<(Element<'a>, usize)> {
         if self.history.is_empty() {
             return Ok( (mathml, 0) );
         } else {
-            let position = &self.top().unwrap().position;
+            let top = self.top().unwrap();
+            let position = &top.position;
             return match get_node_by_id(mathml, position) {
-                None => bail!("internal error: id '{}' was not found in mathml:\n{}",
-                                position.current_node, mml_to_string(mathml)),
-                Some(found) => Ok( (found, position.current_node_offset) )
+                Some(found) if !top.made_by_intent => Ok( (found, position.current_node_offset) ),
+                _ => bail!("internal error: id '{}' (offset {}) was not found in mathml:\n{}",
+                                position.current_node, position.current_node_offset, mml_to_string(mathml)),
             };
         }
     }
 
-    /// Like `get_navigation_mathml`, but if the navigation node is only in the intent tree, its nearest ancestor in the MathML
-    /// is returned (with offset 0).
-    pub fn get_navigation_mathml_or_ancestor<'a>(&self, mathml: Element<'a>) -> Result<(Element<'a>, usize)> {
-        if let Some(top) = self.top() &&
-           get_node_by_id(mathml, &top.position).is_none() &&
-           let Some(ancestor) = get_mathml_node_or_ancestor(mathml, &top.position)? {
-            return Ok( (ancestor, 0) );
+    /// Like `get_navigation_mathml`, but if the navigation node is one that intent made, the MathML element it came from
+    /// (it has the same id) is returned (with offset 0).
+    pub fn get_navigation_mathml_or_source<'a>(&self, mathml: Element<'a>) -> Result<(Element<'a>, usize)> {
+        if let Some(top) = self.top() {
+            return match get_mathml_node(mathml, top) {
+                Some(found) => Ok(found),
+                None => bail!("internal error: id '{}' was not found in mathml:\n{}", top.position.current_node, mml_to_string(mathml)),
+            };
         }
         return self.get_navigation_mathml(mathml);
     }
 
     /// The navigation node might only be in the intent tree (e.g., the left side of an equation in a system of equations,
     /// which intent groups). Return that intent node (as a string) if there is one. Its descendants have the ids of the MathML.
-    pub fn get_navigation_intent_mathml(&self, mathml: Element) -> Result<Option<String>> {
+    /// In the intent tree, a node that intent made has the same id as the node it came from (see `set_id_offsets`).
+    /// An id is used only once in the returned string: the second and later uses of an id (in document order) are removed.
+    /// The node's offset (its `data-id-offset`) is returned with it.
+    pub fn get_navigation_intent_mathml(&self, mathml: Element) -> Result<Option<(String, usize)>> {
         let Some(top) = self.top() else {
             return Ok(None);
         };
+        let package = Package::new();      // the intent tree is made just for this, so it can be changed
+        let intent = crate::speech::intent_from_mathml(mathml, package.as_document())?;
+        return Ok(get_node_by_id(intent, &top.position).map(|node| {
+            remove_duplicate_ids(node, &mut HashSet::new());
+            (mml_to_string(node), top.position.current_node_offset)
+        }));
+
+        fn remove_duplicate_ids(element: Element, ids_seen: &mut HashSet<String>) {
+            if let Some(id) = element.attribute_value("id") &&
+               !ids_seen.insert(id.to_string()) {
+                element.remove_attribute("id");
+                element.remove_attribute(ID_OFFSET);    // it tells apart nodes with the same id
+            }
+            for child in element.children() {
+                if let Some(child) = child.element() {
+                    remove_duplicate_ids(child, ids_seen);
+                }
+            }
+        }
+    }
+
+    /// The ids of the MathML elements to highlight for the navigation node, and the character to highlight (starting at 1)
+    /// if there is one id and it is a leaf (0 means all of the elements).
+    /// A node that intent made (e.g., `v₀` in `v₀²`) is not displayed: the elements in it are highlighted (`v` and `0`),
+    /// in document order. If there are none (e.g., a literal in an intent), the element it came from is highlighted.
+    /// Navigation can't move by character in a node that intent made, so a character is only given for a MathML leaf.
+    pub fn get_navigation_highlight_ids(&self, mathml: Element) -> Result<(Vec<String>, usize)> {
+        let Some(top) = self.top() else {
+            return Ok( (vec![mathml.attribute_value("id").map(|id| id.to_string()).unwrap_or_default()], 0) );
+        };
+        let position = &top.position;
+        if !top.made_by_intent {
+            return Ok( (vec![position.current_node.clone()], position.current_node_offset) );
+        }
+
         let package = Package::new();
         let intent = crate::speech::intent_from_mathml(mathml, package.as_document())?;
-        return Ok(get_node_by_id(intent, &top.position).map(mml_to_string));
+        let mut mathml_names = HashMap::new();
+        add_names(mathml, &mut mathml_names);
+        let mut displayed_ids = HashSet::new();
+        if let Some(node) = get_node_by_id(intent, position) {
+            for child in node.children() {
+                if let Some(child) = child.element() {
+                    add_displayed_ids(child, &mathml_names, &mut displayed_ids);
+                }
+            }
+        }
+        if displayed_ids.is_empty() {
+            return Ok( (vec![position.current_node.clone()], 0) );
+        }
+        let mut ids = Vec::with_capacity(displayed_ids.len());
+        add_in_document_order(mathml, &displayed_ids, &mut ids);
+        return Ok( (ids, 0) );
+
+        /// Map the ids in `mathml` to the names of their elements.
+        fn add_names(mathml: Element, names: &mut HashMap<String, String>) {
+            if let Some(id) = mathml.attribute_value("id") {
+                names.insert(id.to_string(), name(mathml).to_string());
+            }
+            for child in mathml.children() {
+                if let Some(child) = child.element() {
+                    add_names(child, names);
+                }
+            }
+        }
+
+        /// Add the ids of the MathML elements that are displayed in the intent node `intent`.
+        /// A node that intent made has the id of the element it came from and a `data-id-offset` (see `set_id_offsets`).
+        /// An intent node for a MathML element has no offset, unless it is a second copy of an argument (e.g., `$a` in
+        /// `f($a, g($a))`), and then it has the element's name. Other nodes are not displayed, but their children might be.
+        fn add_displayed_ids(intent: Element, mathml_names: &HashMap<String, String>, ids: &mut HashSet<String>) {
+            if let Some(id) = intent.attribute_value("id") &&
+               let Some(mathml_name) = mathml_names.get(as_str!(id)) &&
+               (id_offset(intent).is_none() || mathml_name == as_str!(name(intent))) {
+                ids.insert(id.to_string());
+                return;
+            }
+            for child in intent.children() {
+                if let Some(child) = child.element() {
+                    add_displayed_ids(child, mathml_names, ids);
+                }
+            }
+        }
+
+        /// Add the ids in `displayed_ids` to `ids` in document order, leaving out those inside an element that is already added.
+        fn add_in_document_order(mathml: Element, displayed_ids: &HashSet<String>, ids: &mut Vec<String>) {
+            if let Some(id) = mathml.attribute_value("id") &&
+               displayed_ids.contains(as_str!(id)) {
+                ids.push(id.to_string());
+                return;
+            }
+            for child in mathml.children() {
+                if let Some(child) = child.element() {
+                    add_in_document_order(child, displayed_ids, ids);
+                }
+            }
+        }
     }
 
     pub fn get_navigation_mathml_id(&self, mathml: Element) -> (String, usize) {
@@ -265,83 +377,71 @@ fn convert_last_char_to_number(str: &str) -> usize {
 }
 
 /// Get the node associated with a `NavigationPosition`.
-/// This can be called on an intent tree 
+/// This can be called on an intent tree. A node that intent made has the id of the node it came from and a
+/// `data-id-offset` (see `set_id_offsets`), and it is only found with that offset.
+/// Otherwise, a leaf is found with any offset (a non-zero offset is a character in it), and other elements only with offset 0.
+/// (An intent that renames a leaf (gcd -> greatest-common-divisor) has the leaf's id: a non-zero offset is a character in the leaf.)
 fn get_node_by_id<'a>(mathml: Element<'a>, pos: &NavigationPosition) -> Option<Element<'a>> {
-    if let Some(mathml_id) = mathml.attribute_value("id") &&
-       mathml_id == pos.current_node.as_str() {
-        if crate::xpath_functions::is_leaf(mathml) {
-            return Some(mathml);
-        }
-        // Non-leaves must match the offset: an intent that renames a leaf (gcd -> greatest-common-divisor)
-        // shares the leaf's id, and a non-zero offset means a character in that leaf.
-        if mathml.attribute_value(ID_OFFSET).as_deref().unwrap_or("0") == pos.current_node_offset.to_string() {
-            return Some(mathml);
-        }
+    let offset = pos.current_node_offset.to_string();
+    let found = find_node(mathml, &pos.current_node, &|element| element.attribute_value(ID_OFFSET).as_deref().unwrap_or("0") == offset);
+    if found.is_some() || pos.current_node_offset == 0 {
+        return found;
     }
+    return find_node(mathml, &pos.current_node,
+                     &|element| element.attribute_value(ID_OFFSET).is_none() && crate::xpath_functions::is_leaf(element));
 
-    for child in mathml.children() {
-        if let Some(child) = child.element() &&
-           let Some(found) = get_node_by_id(child, pos) {
+    fn find_node<'a>(mathml: Element<'a>, id: &str, is_match: &dyn Fn(Element) -> bool) -> Option<Element<'a>> {
+        if mathml.attribute_value("id").is_some_and(|mathml_id| mathml_id == id) && is_match(mathml) {
+            return Some(mathml);
+        }
+        for child in mathml.children() {
+            if let Some(child) = child.element() &&
+               let Some(found) = find_node(child, id, is_match) {
                 return Some(found);
             }
+        }
+        return None;
     }
-    return None;
 }
 
-/// Return the MathML element at `pos`. A node that intent made is not in the MathML (e.g., the "v₀" made for msubsup,
-/// id "<msubsup id>-indexed-by"): then return the nearest of its ancestors in the intent tree that is in the MathML.
-/// Returns None if `pos` is in neither tree. `mathml` must be the math element that was set.
-fn get_mathml_node_or_ancestor<'m>(mathml: Element<'m>, pos: &NavigationPosition) -> Result<Option<Element<'m>>> {
-    if let Some(node) = get_node_by_id(mathml, pos) {
-        return Ok(Some(node));
+/// True if `pos` is a node that intent made (see `set_id_offsets`). Its id is the id of the MathML element it came from,
+/// so if that element is a leaf, `pos` could otherwise be mistaken for a character in it.
+/// `mathml` must be the math element that was set. This makes the intent tree, so it is only used when a position comes
+/// from outside of navigation: navigation remembers it for the positions it pushes (see `NavigationHistoryEntry`).
+fn is_made_by_intent(mathml: Element, pos: &NavigationPosition) -> Result<bool> {
+    if pos.current_node_offset == 0 {
+        return Ok(false);
     }
     let package = Package::new();
     let intent = crate::speech::intent_from_mathml(mathml, package.as_document())?;
-    let Some(mut intent_node) = get_node_by_id(intent, pos) else {
-        return Ok(None);
-    };
-    while let Some(parent) = intent_node.parent().and_then(|parent| parent.element()) {
-        intent_node = parent;
-        if let Some(id) = intent_node.attribute_value("id") {
-            let position = NavigationPosition {
-                current_node: id.to_string(),
-                current_node_offset: intent_node.attribute_value(ID_OFFSET).as_deref().unwrap_or_default().parse::<usize>().unwrap_or_default(),
-            };
-            if let Some(node) = get_node_by_id(mathml, &position) {
-                return Ok(Some(node));
-            }
-        }
-    }
-    return Ok(None);
+    return Ok(get_node_by_id(intent, pos).is_some_and(|node| node.attribute_value(ID_OFFSET).is_some()));
 }
 
-/// The id of the MathML element with `id`, or if intent made that node, of its nearest ancestor that is in the MathML
-/// (see `get_mathml_node_or_ancestor`). `id` is returned if it is in neither tree. Used to braille the navigation node.
-pub(crate) fn get_mathml_id_or_ancestor_id(mathml: Element, id: &str) -> Result<String> {
-    if id.is_empty() {
-        return Ok(String::new());
+/// Return the MathML element at `pos` and the character offset in it. A node that intent made is not in the MathML
+/// (e.g., `indexed-by` in `power(indexed-by(v, 0), 2)` for `v₀²`): it has the id of the element it came from, so that element
+/// is returned (with offset 0). Returns None if the id is not in the MathML.
+fn get_mathml_node<'m>(mathml: Element<'m>, entry: &NavigationHistoryEntry) -> Option<(Element<'m>, usize)> {
+    let pos = &entry.position;
+    if pos.current_node_offset > 0 &&
+       !entry.made_by_intent &&
+       let Some(node) = get_node_by_id(mathml, pos) {
+        return Some( (node, pos.current_node_offset) );
     }
-    let position = NavigationPosition { current_node: id.to_string(), current_node_offset: 0 };
-    return Ok(match get_mathml_node_or_ancestor(mathml, &position)? {
-        Some(node) => node.attribute_value("id").as_deref().unwrap_or(id).to_string(),
-        None => id.to_string(),
-    });
+    let start_of_node = NavigationPosition { current_node: pos.current_node.clone(), current_node_offset: 0 };
+    return get_node_by_id(mathml, &start_of_node).map(|node| (node, 0));
 }
 
 /// Search the mathml for the id and set the navigation node to that id
 /// Resets the navigation stack
 pub fn set_navigation_node_from_id(mathml: Element, id: &str, offset: usize) -> Result<()> {
-    let current_node = id.to_string();
-    let pos = NavigationPosition { current_node: current_node.clone(), current_node_offset: offset };
-    let node = get_node_by_id(mathml, &pos);
-    if node.is_some() {
+    let pos = NavigationPosition { current_node: id.to_string(), current_node_offset: offset };
+    // a node that intent made is not in the MathML unless the element it came from is a leaf (see `get_node_by_id`)
+    let made_by_intent = is_made_by_intent(mathml, &pos)?;
+    if made_by_intent || get_node_by_id(mathml, &pos).is_some() {
         return NAVIGATION_STATE.with(|nav_state| {
             let mut nav_state = nav_state.borrow_mut();
             nav_state.reset();
-            nav_state.push(NavigationPosition{
-                current_node,
-                current_node_offset: offset
-            }, "None");
+            nav_state.push_position(pos, "None", made_by_intent);
             return Ok( () );
         })
     } else {
@@ -355,12 +455,25 @@ fn get_nav_node<'c>(context: &sxd_xpath_no_unsafe::Context<'c>, var_name: &str, 
     let raw_start_id = start_node.attribute_value("id");
     let start_id = raw_start_id.as_deref().unwrap_or_default();
     if command.starts_with("Toggle") {
-        return Ok( NavigationPosition { current_node: start_id.to_string(), current_node_offset: 0 } );
+        return Ok( NavigationPosition { current_node: start_id.to_string(), current_node_offset: id_offset(start_node).unwrap_or_default() } );
     } else {
         let nav_node = context_get_variable(context, var_name, intent)
                 .with_context(|| format!("When trying to {} starting at id={} in {} mode",
                                                 command, start_node.attribute_value("id").as_deref().unwrap_or_default(), nav_mode))?;
         let offset = context_get_int_variable(context, "NavNodeOffset", intent)?;
+        // NavNode is usually set to the id of an element (e.g., "@id"). If intent made that element, other elements have the
+        // same id, and its offset tells it apart (NavNodeOffset is only a character in a leaf). An element with children has
+        // no characters, so its offset is 0.
+        let offset = match context_get_attribute_element(context, var_name, intent) {
+            Some(element) => match id_offset(element) {
+                Some(element_offset) => element_offset,
+                None if element.children().iter().any(|child| child.element().is_some()) => 0,
+                None => offset,
+            },
+            // NavNode is still where the command started (e.g., the command doesn't move)
+            None if nav_node == start_id && offset == 0 && let Some(start_offset) = id_offset(start_node) => start_offset,
+            None => offset,
+        };
         let position = NavigationPosition { current_node: nav_node, current_node_offset: offset };
         if offset > 0 {
             // if we moved, the offset might be left over from where we were (e.g., zooming all the way out from inside of a number)
@@ -420,6 +533,23 @@ pub fn context_get_variable<'c>(context: &sxd_xpath_no_unsafe::Context<'c>, var_
         },
         None => bail!("Could not find value for navigation variable '{}'", var_name),
     }
+}
+
+/// If the context variable is an attribute (e.g., NavNode is set to "@id"), return the element it is on.
+fn context_get_attribute_element<'c>(context: &sxd_xpath_no_unsafe::Context<'c>, var_name: &str, mathml: Element<'c>) -> Option<Element<'c>> {
+    use sxd_xpath_no_unsafe::nodeset::Node;
+    let evaluation = Evaluation::new(context, Node::Element(mathml));
+    if let Some(Value::Nodeset(nodes)) = evaluation.value_of(var_name.into()) &&
+       nodes.size() == 1 &&
+       let Some(attr) = nodes.document_order_first().unwrap().attribute() {
+        return attr.parent();
+    }
+    return None;
+}
+
+/// The `data-id-offset` of `element` (set on nodes that intent made -- see `set_id_offsets`)
+fn id_offset(element: Element) -> Option<usize> {
+    return element.attribute_value(ID_OFFSET).and_then(|offset| offset.parse::<usize>().ok());
 }
 
 /// Wrapper around context_get_variable to get an integer variable
@@ -557,16 +687,15 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
     }
 
     /// Character mode navigates the MathML, but after switching to Character mode, the current node might be one that
-    /// only the intent tree has. Return its nearest ancestor that is in the MathML (see `get_mathml_node_or_ancestor`),
-    /// or None if the current node is in the MathML.
+    /// intent made. Return the MathML element it came from (see `get_mathml_node`), or None if the current node is in the MathML.
     fn get_character_mode_start_node<'m>(mathml: Element<'m>, nav_state: &RefMut<NavigationState>) -> Result<Option<Element<'m>>> {
         let Some(entry) = nav_state.top() else {
             return Ok(None);
         };
-        if get_node_by_id(mathml, &entry.position).is_some() {
-            return Ok(None);
-        }
-        return get_mathml_node_or_ancestor(mathml, &entry.position);
+        return Ok(match get_mathml_node(mathml, entry) {
+            Some((node, offset)) if offset != entry.position.current_node_offset => Some(node),
+            _ => None,
+        });
     }
 
     /// One try of a navigation command.
@@ -594,7 +723,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // The order of nodes is only known for nodes that can be reached from the root of the document.
             // If this isn't attached to a root, xpaths such as "*" are in a random order when used for speech (e.g., "WhereAmI").
             // It needs its own document because a root can only have one element and 'intent' needs to be attached also.
-            let nav_intent = add_fixity_children(copy_mathml(intent, nav_document));
+            let nav_intent = add_fixity_children(copy_mathml(intent, nav_document), mathml);
             nav_document.root().append_child(nav_intent);
             *intent_trees = Some((intent, nav_intent));
             (intent, nav_intent)
@@ -602,6 +731,10 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
 
         // this needs the intent tree, so it is found before ":literal:" is added
         let character_mode_start_node = if add_literal {get_character_mode_start_node(mathml, nav_state)?} else {None};
+        if character_mode_start_node.is_some() {
+            // the offset was that of a node that intent made, not a character in the start node
+            rules_with_context.get_context().set_variable("NavNodeOffset", 0.0);
+        }
 
         // In Character mode, the MathML is spoken literally, so ":literal:" is added to its properties for this try.
         // The guard takes it off when the try ends, however it ends (an error included): otherwise it would stay on the
@@ -652,6 +785,11 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         //     }
         //     debug!("parent or grandparent of start_node:\n{}", mml_to_string(parent));
         // }
+        if id_offset(start_node).is_some() {
+            // NavNodeOffset is a character in a leaf for the rules: intent made the start node, so it has no characters
+            // (`get_nav_node` gets the offset of the node that the rules move to from that node)
+            rules_with_context.get_context().set_variable("NavNodeOffset", 0.0);
+        }
         let offset = context_get_int_variable(rules_with_context.get_context(), "NavNodeOffset", intent)?;
         rules_with_context.set_nav_node_offset(offset);
         let start_position = nav_state.top().unwrap().position.clone();
@@ -680,7 +818,12 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         rules.pref_manager.as_ref().borrow_mut().set_api_boolean_pref("Overview", nav_state.speak_overview);
 
         // debug!("context value of NavNodeOffset: {:?}", context_get_variable(context, "NavNodeOffset", intent)?);
-        let nav_position = get_nav_node(context, "NavNode", mathml, intent, start_node, nav_command, &nav_state.mode)?;
+        let mut nav_position = get_nav_node(context, "NavNode", mathml, intent, start_node, nav_command, &nav_state.mode)?;
+        if nav_state.mode == "Character" &&
+           get_node_by_id(nav_intent, &nav_position).is_some_and(|node| id_offset(node).is_some()) {
+            // switched to Character mode on a node that intent made: Character mode navigates the MathML element it came from
+            nav_position.current_node_offset = 0;
+        }
 
         // after a command, we either read or describe the new location (part of state)
         // also some commands are DescribeXXX/ReadXXX, so we need to look at the commands also
@@ -693,7 +836,8 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         };
 
         debug!("after match nav_position: {}", nav_position);
-        let nav_mathml = get_node_by_id(intent, &nav_position);
+        // (a node that navigation added for an operator is only in nav_intent -- see `add_fixity_children`)
+        let nav_mathml = get_node_by_id(intent, &nav_position).or_else(|| get_node_by_id(nav_intent, &nav_position));
         // the column only needs to be remembered while on a line -- cells know what column they are in
         let column = if nav_mathml.is_some_and(|element| name(element) == "msline") {
             context_get_variable(context, "NavColumn", intent)?
@@ -705,7 +849,10 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
         let top = nav_state.top().unwrap();
         let is_new_position = nav_position != top.position || (!column.is_empty() && column != top.column);
         if nav_position != NavigationPosition::default() && is_new_position {
-            nav_state.push(nav_position.clone(), nav_command);
+            // (in Character mode, nav_intent is the MathML, so nothing in it was made by intent)
+            let made_by_intent = nav_position.current_node_offset > 0 &&
+                get_node_by_id(nav_intent, &nav_position).is_some_and(|node| id_offset(node).is_some());
+            nav_state.push_position(nav_position.clone(), nav_command, made_by_intent);
         }
         if let Some(entry) = nav_state.history.last_mut() {
             entry.column = column;
@@ -737,7 +884,7 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             // Note: NavMode might have changed, so we need to recheck the mode to see if we use LiteralSpeak
             let literal_speak = nav_state.mode == "Character";
             // (if the node isn't spoken as part of the whole, e.g., a cell of elementary math, speak() speaks just the node)
-            let node_speech_result = speak(mathml, intent, &nav_position, literal_speak, use_read_rules);
+            let node_speech_result = speak(mathml, intent, nav_intent, &nav_position, literal_speak, use_read_rules);
             let node_speech = match node_speech_result {
                 Ok(speech) => speech,
                 Err(e) => {
@@ -795,7 +942,6 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
                 }
             }
         }
-
     }
 
 
@@ -857,13 +1003,22 @@ fn is_blank_in_elementary_math(element: Element) -> bool {
 /// If full_read is true, we speak the tree, otherwise we use the overview rules.
 /// If literal_speak is true, we use the literal speak rules (and use the mathml tree).
 /// Some nodes aren't spoken as part of the whole (e.g., the numerator when a fraction is described as "fraction").
-/// If that's the case, just the node is spoken.
-fn speak(mathml: Element, intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
+/// If that's the case, just the node is spoken. A node that navigation added for an operator is only in `nav_intent`
+/// (see `add_fixity_children`): it is also spoken by itself.
+fn speak(mathml: Element, intent: Element, nav_intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
+    if !literal_speak &&
+       get_node_by_id(intent, nav_position).is_none() &&
+       let Some(node) = get_node_by_id(nav_intent, nav_position) {
+        return speak_as_part_of_whole(node, node, nav_position, literal_speak, full_read);
+    }
     let speech = speak_as_part_of_whole(mathml, intent, nav_position, literal_speak, full_read);
     if let Err(e) = &speech &&
-       e.to_string() == crate::speech::NAV_NODE_SPEECH_NOT_FOUND &&
-       let Some(node) = get_node_by_id(mathml, nav_position).or_else(|| get_node_by_id(intent, nav_position)) {
-        return speak_as_part_of_whole(node, node, nav_position, literal_speak, full_read);
+       e.to_string() == crate::speech::NAV_NODE_SPEECH_NOT_FOUND {
+        // a node that intent made has the id of the MathML element it came from: speak the intent node
+        let made_by_intent = get_node_by_id(intent, nav_position).filter(|node| node.attribute_value(ID_OFFSET).is_some());
+        if let Some(node) = made_by_intent.or_else(|| get_node_by_id(mathml, nav_position)).or_else(|| get_node_by_id(intent, nav_position)) {
+            return speak_as_part_of_whole(node, node, nav_position, literal_speak, full_read);
+        }
     }
     return speech;
 }
@@ -1173,7 +1328,18 @@ mod tests {
     #[cfg(test)]
     /// Assert if result_id != '' and it doesn't match the id of the result of the move
     /// Returns the speech from the command
+    /// Do `command` and check that navigation ends on `result_id` (not checked if empty). Returns the speech, without trailing punctuation.
     fn test_command(command: &'static str, mathml: Element, result_id: &str) -> Result<String> {
+        return test_command_with_offset(command, mathml, result_id, None);
+    }
+
+    /// Like `test_command`, but also checks the offset of the position, when `result_offset` is given.
+    /// A node that intent made has the id of the node it came from, and a non-zero offset (data-id-offset) to tell them apart.
+    fn test_command_at(command: &'static str, mathml: Element, result_id: &str, result_offset: usize) -> Result<String> {
+        return test_command_with_offset(command, mathml, result_id, Some(result_offset));
+    }
+
+    fn test_command_with_offset(command: &'static str, mathml: Element, result_id: &str, result_offset: Option<usize>) -> Result<String> {
         use std::panic::{catch_unwind, AssertUnwindSafe};
         init_panic_handler();
         let result = catch_unwind(AssertUnwindSafe(|| {
@@ -1189,8 +1355,11 @@ mod tests {
                         let nav_speech = nav_speech.trim_end_matches([' ', ',', ';']);
                         // debug!("Full speech: {}", nav_speech);
                         if !result_id.is_empty() {
-                            let (id, _) = nav_stack.borrow().get_navigation_mathml_id(mathml);
+                            let (id, offset) = nav_stack.borrow().get_navigation_mathml_id(mathml);
                             assert_eq!(result_id, id, "\nStarting at '{}', '{} failed.", start_id, command);
+                            if let Some(result_offset) = result_offset {
+                                assert_eq!(result_offset, offset, "\nStarting at '{}', '{} failed (wrong offset).", start_id, command);
+                            }
                         }
                         return Ok(nav_speech.to_string());
                     }
@@ -1789,13 +1958,13 @@ mod tests {
         return MATHML_INSTANCE.with(|package_instance| {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
-            assert_eq!("zoom in; the log base 2, cubed", test_command("ZoomIn", mathml, "id-2")?);
-            assert_eq!("zoom in; in base; the log base 2", test_command("ZoomIn", mathml, "id-2-log-base")?);
+            assert_eq!("zoom in; the log base 2, cubed", test_command_at("ZoomIn", mathml, "id-2", 0)?);
+            assert_eq!("zoom in; in base; the log base 2", test_command_at("ZoomIn", mathml, "id-2", 1)?);
             assert_eq!("zoom in; in base; 2", test_command("ZoomIn", mathml, "id-4")?);
             assert_eq!("zoomed in all of the way; 2", test_command("ZoomIn", mathml, "id-4")?);
             debug!("Now zooming out");
-            assert_eq!("zoom out; out of base; the log base 2", test_command("ZoomOut", mathml, "id-2-log-base")?);
-            assert_eq!("zoom out; out of base; the log base 2, cubed", test_command("ZoomOut", mathml, "id-2")?);
+            assert_eq!("zoom out; out of base; the log base 2", test_command_at("ZoomOut", mathml, "id-2", 1)?);
+            assert_eq!("zoom out; out of base; the log base 2, cubed", test_command_at("ZoomOut", mathml, "id-2", 0)?);
             assert_eq!("zoom out; the log base 2, cubed of x", test_command("ZoomOut", mathml, "id-1")?);
             assert_eq!("zoomed out all of the way; the log base 2, cubed of x", test_command("ZoomOut", mathml, "id-1")?);
             return Ok( () );
@@ -1824,12 +1993,12 @@ mod tests {
 
         /// Enhanced and Simple mode should behave the same
         fn do_commands(mathml: Element) -> Result<()> {
-            assert_eq!("zoom in; in base; x sub 1", test_command("ZoomIn", mathml, "msubsup-indexed-by")?);
+            assert_eq!("zoom in; in base; x sub 1", test_command_at("ZoomIn", mathml, "msubsup", 1)?);
             assert_eq!("zoom in; in base; x", test_command("ZoomIn", mathml, "base")?);
             assert_eq!("zoomed in all of the way; x", test_command("ZoomIn", mathml, "base")?);
             debug!("Now zooming out");
-            assert_eq!("zoom out; out of base; x sub 1", test_command("ZoomOut", mathml, "msubsup-indexed-by")?);
-            assert_eq!("zoom out; out of base; x sub 1, squared", test_command("ZoomOut", mathml, "msubsup")?);
+            assert_eq!("zoom out; out of base; x sub 1", test_command_at("ZoomOut", mathml, "msubsup", 1)?);
+            assert_eq!("zoom out; out of base; x sub 1, squared", test_command_at("ZoomOut", mathml, "msubsup", 0)?);
             assert_eq!("zoomed out all of the way; x sub 1, squared", test_command("ZoomOut", mathml, "msubsup")?);
             return Ok( () );
         }
@@ -4509,7 +4678,7 @@ mod tests {
             assert_eq!(speech, "move right; in part 2; k");
             let speech = test_command("MoveNext", mathml, "id-5")?;
             assert_eq!(speech, "cannot move right; end of math");
-            let speech = test_command("ZoomOut", mathml, "id-1-literal-0")?;
+            let speech = test_command_at("ZoomOut", mathml, "id-1", 0)?;
             assert_eq!(speech, "zoom out; out of part 2; n choose k");
 
             set_preference("NavMode", "Enhanced")?;
@@ -4520,7 +4689,7 @@ mod tests {
             assert_eq!(speech, "move right; in part 2; k");
             let speech = test_command("MoveNext", mathml, "id-5")?;
             assert_eq!(speech, "cannot move right; end of math");
-            let speech = test_command("ZoomOut", mathml, "id-1-literal-0")?;
+            let speech = test_command_at("ZoomOut", mathml, "id-1", 0)?;
             assert_eq!(speech, "zoom out; out of part 2; n choose k");
 
             return Ok( () );
@@ -4556,15 +4725,15 @@ mod tests {
         return MATHML_INSTANCE.with(|package_instance| {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
-            let speech = test_command("ZoomIn", mathml, "id-3-literal-1")?;
+            let speech = test_command_at("ZoomIn", mathml, "id-3", 1)?;
             assert_eq!(speech, "zoom in; 1");
-            let speech = test_command("MoveNext", mathml, "id-3-literal-2")?;
+            let speech = test_command_at("MoveNext", mathml, "id-3", 2)?;
             assert_eq!(speech, "move right; 2");
-            let speech = test_command("MoveNext", mathml, "id-3-literal-3")?;
+            let speech = test_command_at("MoveNext", mathml, "id-3", 3)?;
             assert_eq!(speech, "move right; 3");
-            let speech = test_command("MoveNext", mathml, "id-3-literal-3")?;
+            let speech = test_command_at("MoveNext", mathml, "id-3", 3)?;
             assert_eq!(speech, "cannot move right; end of math");
-            let speech = test_command("ZoomOut", mathml, "id-3-literal-0")?;
+            let speech = test_command_at("ZoomOut", mathml, "id-3", 0)?;
             assert_eq!(speech, "zoom out; diagonal 1 2 3");
 
             return Ok( () );
@@ -4846,7 +5015,7 @@ mod tests {
             test_command("ZoomIn", mathml, "x")?;
             test_command("MoveNext", mathml, "y")?;
             test_command("MovePrevious", mathml, "x")?;
-            test_command("ZoomOut", mathml, "math-literal-0")?;
+            test_command_at("ZoomOut", mathml, "math", 1)?;
             return Ok(());
         });
     }
@@ -4894,7 +5063,7 @@ mod tests {
             let mathml = get_element(&package_instance);
             test_command("ZoomIn", mathml, "n")?;
             test_command("MoveNext", mathml, "n")?; // at edge -- cannot move right
-            test_command("ZoomOut", mathml, "math-literal-0")?;
+            test_command_at("ZoomOut", mathml, "math", 1)?;
             return Ok(());
         });
     }
@@ -4938,15 +5107,15 @@ mod tests {
         MATHML_INSTANCE.with(|package_instance| {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
-            test_command("ZoomIn", mathml, "msubsup-indexed-by")?;
-            test_command("ToggleZoomLockUp", mathml, "msubsup-indexed-by")?;
+            test_command_at("ZoomIn", mathml, "msubsup", 1)?;
+            test_command_at("ToggleZoomLockUp", mathml, "msubsup", 1)?;
             test_command("ZoomIn", mathml, "v")?;
             test_command("ZoomOutAll", mathml, "msubsup")?;
 
             // other commands start at the nearest node that is in the MathML (msubsup) too
             test_command("ToggleZoomLockDown", mathml, "msubsup")?;  // back to Enhanced
-            test_command("ZoomIn", mathml, "msubsup-indexed-by")?;
-            test_command("ToggleZoomLockUp", mathml, "msubsup-indexed-by")?;
+            test_command_at("ZoomIn", mathml, "msubsup", 1)?;
+            test_command_at("ToggleZoomLockUp", mathml, "msubsup", 1)?;
             test_command("ZoomOut", mathml, "msubsup")?;
             return Ok::<(), Error>( () );
         })?;

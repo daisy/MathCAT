@@ -419,9 +419,8 @@ fn to_float(name: &str, value: &str) -> Result<f64> {
 /// If 'nav_node_id' is given, it is highlighted based on the value of `BrailleNavHighlight` (default: `EndPoints`)
 pub fn get_braille(nav_node_id: impl AsRef<str>) -> Result<String> {
     return with_mathml(|mathml| {
-        // a node that intent made is not in the MathML: highlight its nearest ancestor that is
-        let nav_node_id = get_mathml_id_or_ancestor_id(mathml, nav_node_id.as_ref())?;
-        let braille = crate::braille::braille_mathml(mathml, &nav_node_id)?.0;
+        // (a node that intent made has the id of the MathML element it came from, so that element is highlighted)
+        let braille = crate::braille::braille_mathml(mathml, nav_node_id.as_ref())?.0;
         return Ok(braille);
     });
 }
@@ -434,8 +433,8 @@ pub fn get_navigation_braille() -> Result<String> {
         let new_package = Package::new(); // used if we need to create a new tree
         let new_doc = new_package.as_document();
         let nav_mathml = NAVIGATION_STATE.with(|nav_stack| {
-            // a node that intent made is not in the MathML: braille its nearest ancestor that is
-            return match nav_stack.borrow_mut().get_navigation_mathml_or_ancestor(mathml) {
+            // a node that intent made is not in the MathML: braille the MathML element it came from
+            return match nav_stack.borrow_mut().get_navigation_mathml_or_source(mathml) {
                 Err(e) => Err(e),
                 Ok((found, offset)) => {
                     // get the MathML node and wrap it inside of a <math> element
@@ -551,7 +550,10 @@ pub fn set_navigation_test_preferences(
     return Ok(());
 }
 
-/// Given an 'id' and an offset (for tokens), set the navigation node to that id.
+/// Given an 'id' and an offset, set the navigation node to that id.
+/// The offset is usually 0. For a leaf, it can be the character in the leaf (starting at 1).
+/// For a node that intent made, it is the offset that [`get_navigation_mathml_id`] returned for that node
+/// (the node has the id of the MathML element it came from, and the offset tells it apart from that element).
 /// An error is returned if the 'id' doesn't exist
 pub fn set_navigation_node(id: impl AsRef<str>, offset: usize) -> Result<()> {
     return with_mathml(|mathml| {
@@ -559,10 +561,11 @@ pub fn set_navigation_node(id: impl AsRef<str>, offset: usize) -> Result<()> {
     });
 }
 
-/// Return the MathML associated with the current (navigation) node and the offset (0-based) from that mathml (not yet implemented)
-/// The offset is needed for token elements that have multiple characters.
+/// Return the MathML associated with the current (navigation) node and the offset (see [`get_navigation_mathml_id`]).
 /// If the node is one that intent added (e.g., the left side of an equation in a system of equations), it isn't in the MathML:
-/// the intent node is returned. Its descendants have the ids of MathML elements (e.g., so they can be highlighted).
+/// the intent node is returned. It has the id of the MathML element it came from and a `data-id-offset` attribute.
+/// Its descendants have the ids of MathML elements (e.g., so they can be highlighted). An id is used only once in it:
+/// a descendant that intent also made, from the same element, has no id.
 pub fn get_navigation_mathml() -> Result<(String, usize)> {
     return with_mathml(|mathml| {
         return NAVIGATION_STATE.with(|nav_stack| {
@@ -570,7 +573,7 @@ pub fn get_navigation_mathml() -> Result<(String, usize)> {
             return match nav_stack.get_navigation_mathml(mathml) {
                 Ok((found, offset)) => Ok((mml_to_string(found), offset)),
                 Err(e) => match nav_stack.get_navigation_intent_mathml(mathml) {
-                    Ok(Some(intent)) => Ok((intent, 0)),
+                    Ok(Some(intent_and_offset)) => Ok(intent_and_offset),
                     _ => Err(e),
                 },
             };
@@ -578,9 +581,10 @@ pub fn get_navigation_mathml() -> Result<(String, usize)> {
     });
 }
 
-/// Return the `id` and `offset` (0-based) associated with the current (navigation) node.
-/// `offset` (not yet implemented)
-/// The offset is needed for token elements that have multiple characters.
+/// Return the `id` and `offset` associated with the current (navigation) node.
+/// The offset is usually 0. For a leaf, it can be the character in the leaf (starting at 1).
+/// A node that intent made (one that is not in the MathML, e.g., `v₀` in `v₀²`) has the `id` of the MathML element it came
+/// from, and the offset (1, 2, ...) tells it apart from that element.
 pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
     return with_mathml(|mathml| {
         return Ok(NAVIGATION_STATE.with(|nav_stack| {
@@ -589,12 +593,26 @@ pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
     });
 }
 
+/// Return the ids of the MathML elements to highlight for the current (navigation) node, and the character to highlight.
+/// The character (starting at 1) is only given when there is one id and it is a leaf: 0 means all of the elements.
+/// The navigation node is usually a MathML element, and then its id is returned.
+/// A node that intent made (e.g., `v₀` in `v₀²`) is not displayed: the MathML elements in it are returned (`v` and `0`),
+/// in document order. If there are none (e.g., a literal in an intent), the id of the element it came from is returned.
+/// Unless intent made the navigation node, this is the same as [`get_navigation_mathml_id`] with the id in a list
+/// (always when its offset is 0; for a non-zero offset, the node is a character in a leaf or a node that intent made).
+pub fn get_navigation_highlight_ids() -> Result<(Vec<String>, usize)> {
+    return with_mathml(|mathml| {
+        return NAVIGATION_STATE.with(|nav_stack| {
+            return nav_stack.borrow().get_navigation_highlight_ids(mathml);
+        });
+    });
+}
+
 /// Return the start and end braille character positions associated with the current (navigation) node.
 pub fn get_braille_position() -> Result<(usize, usize)> {
     return with_mathml(|mathml| {
         let nav_node = get_navigation_mathml_id()?;
-        let nav_node_id = get_mathml_id_or_ancestor_id(mathml, &nav_node.0)?;
-        let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node_id)?;
+        let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node.0)?;
         return Ok((start, end));
     });
 }
