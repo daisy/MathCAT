@@ -260,6 +260,19 @@ fn bold_greek() -> Result<()> {
 }
 
 #[test]
+fn styled_capital_theta_symbol_is_theta_not_sigma() -> Result<()> {
+    // The capital theta symbol (ϴ) sits between rho and sigma in each styled capital range.
+    // It must be spoken as "theta", not as "sigma" (issue #1016).
+    let expr = "<math> <mi>𝛳</mi></math>";
+    test("en", "SimpleSpeak", expr, "cap theta")?;
+    let expr = "<math> <mi>𝚹</mi></math>";
+    test("en", "SimpleSpeak", expr, "bold cap theta")?;
+    let expr = "<math> <mi>𝛴</mi></math>";
+    test("en", "SimpleSpeak", expr, "cap sigma")?;
+    return Ok(());
+}
+
+#[test]
 fn bold_greek_others() -> Result<()> {
     let expr = "<math> <mi>𝛛</mi><mo>,</mo><mi>𝛡</mi></math>";
     test("en", "SimpleSpeak", expr, "bold partial derivative, comma, bold pi")?;
