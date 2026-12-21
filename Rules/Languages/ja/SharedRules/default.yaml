@@ -136,21 +136,22 @@
       then: [T: "根号終了", pause: medium] # phrase("root of x 'end root symbol'")
 
 # not sure what really should be said for these since we should not assume they are square roots
-- name: literal-default
+- name: literal-default   # audit-ignore: Japanese says the index first (3 じょうこん オブ x), the order of the other root rules
   tag: mroot
   match: "."
   replace:
   - test:
       if: "$Verbosity!='Terse'"
       then: [ot: ""]   # phrase("'the' root of x")
-  - T: "根指数" # phrase("the 'root with index' 3 of 5")
-  - x: "*[1]"
+  # Japanese says the index first, as in the other mroot rules (n じょうこん オブ x).
+  - x: "*[2]"
+  - T: "じょうこん" # phrase("the 'root with index' 3 of 5")
   - pause: short
   - T: "オブ"              # phrase("the root 'of' x")
-  - x: "*[2]"
+  - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "根号終了"] # phrase("root of x 'end root symbol'")
 
 
@@ -434,7 +435,7 @@
   tag: menclose
   match: "@notation='box' and *[self::m:mtext and .=' ']"
   replace:
-  - T: "空の四角"      # phrase(the 'empty box' contains no values)
+  - T: "からの四角"      # phrase(the 'empty box' contains no values)
 
 - name: default
   # The ordering below is the order in which words come out when there is more than one value

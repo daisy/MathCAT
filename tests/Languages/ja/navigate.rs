@@ -115,6 +115,15 @@ fn moving_into_a_notation_is_japanese() -> Result<()> {
     assert_speech(EXPR, &["ZoomIn", "ZoomIn"], "ズーム イン; 底 に入る; x")
 }
 
+/// The parts of a root are named 根号の中 and こん指数: Open JTalk reads 根 alone
+/// as ネ and 根指数 as ネシスー.
+#[test]
+fn the_parts_of_a_root_are_read_correctly() -> Result<()> {
+    let expr = "<math><mroot><mi>x</mi><mn>3</mn></mroot></math>";
+    assert_speech(expr, &["ZoomIn"], "ズーム イン; 根号の中 に入る; x")?;
+    assert_speech(expr, &["ZoomIn", "MoveNext"], "右 に 移動; こん指数 に入る; 3")
+}
+
 /// Undo listed the verb first (元に戻す ズームイン = "undo zoom in"), which is the
 /// English order; Japanese names what is undone and then 元に戻す.
 #[test]
