@@ -431,6 +431,11 @@ fn get_mathml_node<'m>(mathml: Element<'m>, entry: &NavigationHistoryEntry) -> O
     return get_node_by_id(mathml, &start_of_node).map(|node| (node, 0));
 }
 
+/// Character offsets in a leaf start at one. Zero selects the whole leaf.
+pub(crate) fn character_at_offset(leaf: Element, offset: usize) -> Option<char> {
+    return crate::canonicalize::as_text(leaf).chars().nth(offset.checked_sub(1)?);
+}
+
 /// Search the mathml for the id and set the navigation node to that id
 /// Resets the navigation stack
 pub fn set_navigation_node_from_id(mathml: Element, id: &str, offset: usize) -> Result<()> {

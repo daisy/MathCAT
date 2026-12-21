@@ -455,7 +455,7 @@ pub fn get_navigation_braille() -> Result<String> {
                             new_doc.root().append_child(new_mathml);
                             Ok(new_mathml)
                         }
-                    } else if let Some(ch) = as_text(found).chars().nth(offset) {
+                    } else if let Some(ch) = character_at_offset(found, offset) {
                         let internal_mathml = create_mathml_element(&new_doc, as_str!(name(found)));
                         internal_mathml.set_text(&ch.to_string());
                         let new_mathml = create_mathml_element(&new_doc, "math");
