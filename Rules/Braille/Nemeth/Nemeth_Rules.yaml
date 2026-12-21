@@ -337,7 +337,9 @@
 #   (8-7 "24 = 6 + ___.").
 - name: long-dash-and-ellipsis
   tag: [mo, mi, mtext, munder, menclose]
-  match: "(IsNode(., 'leaf') and (.='―' or .='…' or .='⋯')) or
+  # dots above or below something are a modifier, not an ellipsis (15-80)
+  match: "(IsNode(., 'leaf') and (.='―' or ((.='…' or .='⋯') and
+                not(parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::*)))) or
           (self::m:munder and *[2][.='¯'] and translate(*[1], ' \u00A0', '')='') or
           (self::m:menclose and @notation='bottom' and translate(., ' \u00A0', '')='')"
   replace:

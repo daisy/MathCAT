@@ -1895,6 +1895,14 @@ impl CanonicalizeContext {
 			}
 		}
 
+		// KaTeX writes "∥" (U+2225, parallel to) for all the double bar delimiters ("\|", "\Vert", "\lVert", "\left\|") as an mi
+		//   or as an mo with a fence or stretchy attribute; only "\parallel" is a plain mo. Temml and MathJax write "‖" (U+2016).
+		if self.converter.get() == ConversionSoftware::KaTeX && is_leaf(mathml) && as_text(mathml) == "∥" &&
+		   (element_name == "mi" ||
+		    (element_name == "mo" && (mathml.attribute("fence").is_some() || mathml.attribute("stretchy").is_some()))) {
+			mathml.set_text("‖");
+		}
+
 		// handle empty leaves -- leaving it empty causes problems with the speech rules
 		if is_leaf(mathml) && !EMPTY_ELEMENTS.contains(element_name) && as_text(mathml).is_empty() {
 			return if parent_requires_child {Some( CanonicalizeContext::make_empty_element(mathml) )} else {None};
@@ -10911,6 +10919,29 @@ mod canonicalize_tests {
 			<mrow><mo>(</mo><mrow><mn>12</mn><mo>,</mo><mn>18</mn></mrow><mo>)</mo></mrow>
 			</mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn katex_double_bar_delimiters() -> Result<()> {
+        // KaTeX writes "∥" (parallel to) for "\|" (an mi) and "\left\|" (an mo with fence); they are double bars ("‖"),
+        //   as Temml and MathJax write them. A plain mo is "\parallel" and stays "∥".
+        let test_str = r#"<math><semantics><mrow>
+				<mi mathvariant="normal">∥</mi><mi>x</mi><mi mathvariant="normal">∥</mi><mo>+</mo>
+				<mo fence="true">∥</mo><mi>y</mi><mo fence="true">∥</mo><mo>+</mo>
+				<mi>a</mi><mo>∥</mo><mi>b</mi></mrow>
+				<annotation encoding="application/x-tex">\|x\|+\left\|y\right\|+a\parallel b</annotation></semantics></math>"#;
+        let target_str = "<math><mrow>
+			<mrow>
+				<mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow>
+				<mo>+</mo>
+				<mrow><mo>‖</mo><mi>y</mi><mo>‖</mo></mrow>
+				<mo>+</mo>
+				<mi>a</mi>
+			</mrow>
+			<mo>∥</mo>
+			<mi>b</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex", "mathvariant", "fence"])
 	}
 
 	#[test]

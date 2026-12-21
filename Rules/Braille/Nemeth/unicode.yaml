@@ -122,9 +122,13 @@
  - "⋱": [t: "⠰⠄⠄"]             # 0x22f1
  - "≡":                         # 0x2261
     - test:
-        if: "@data-chemical-bond"
+      - if: "@data-chemical-bond"
         then: [t: "⠸⠿⠻"]
-        else: [t: "⠸⠇"]
+        # 15.5: above or below something other than a comparison sign, it is a triple bar (15-42)
+      - else_if: "parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::* and
+                  not(../*[1][IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
+        then: [t: "⠱⠱⠱"]
+      - else: [t: "⠸⠇"]
 
   # --- Nemeth Default Characters rest chars. ---
  - " ":                        # 0x20 (space)
@@ -257,9 +261,13 @@
  - "<": [t: "⠐⠅"]             # 0x003C (Less-than sign)
  - "=":                        # 0x003D (Equals sign)
     - test:
-        if: "@data-chemical-bond"
+      - if: "@data-chemical-bond"
         then: [t: "⠸⠶⠻"]
-        else: [t: "⠨⠅"]
+        # 15.5: above or below something other than a comparison sign, it is a double bar (15-39 to 15-41)
+      - else_if: "parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::* and
+                  not(../*[1][IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
+        then: [t: "⠱⠱"]
+      - else: [t: "⠨⠅"]
 
  - ">": [t: "⠨⠂"]             # 0x003E (Greater-than sign)
  - "?": [t: "P⠦"]               # 0x003F (Question mark)
@@ -298,7 +306,12 @@
  - "÷": [t: "⠨⠌"]               # 0x00F7 (Division sign)
  - "—": [t: "P⠤⠤"]               # 0x2014 (Em dash)
  - "―": [t: "⠤⠤⠤⠤"]             # 0x2015 (Horizontal bar: long dash) -- the long-dash-and-ellipsis rule spaces it
- - "…⋯": [t: "⠄⠄⠄"]              # 0x2026 (Ellipsis), 0x22ef (Midline horizontal ellipsis) -- spaced like the long dash
+ - "…⋯":                         # 0x2026 (Ellipsis), 0x22ef (Midline horizontal ellipsis) -- spaced like the long dash
+    - test:
+        # 15.16.2: dots above or below are each the dot modifier (15-80)
+        if: "self::*[parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::*]"
+        then: [t: "⠡⠡⠡"]
+        else: [t: "⠄⠄⠄"]
  - "⁡":                          # 0x2061⁡ (invisible function apply)
     # add a space if name doesn't have brackets after it or is in FunctionNames list 
     # no space when it ends a script: there is no argument (8-9 "y(T sub max)").

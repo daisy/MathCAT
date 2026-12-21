@@ -3159,3 +3159,38 @@ fn low_asterisk_before_numeral() -> Result<()> {
     test_braille("Nemeth", expr, "⠁⠈⠼⠼⠆")?;
     return Ok(());
 }
+
+#[test]
+fn double_bar_modifier_15_40() -> Result<()> {
+    // 15.5: parallel bars above or below something other than a comparison sign are a double bar modifier, not the equals sign.
+    // Nemeth 2022 Example 15-40: Subscribed and Superscribed Double Bars
+    let expr = "<math><munderover><mi>x</mi><mo>=</mo><mo>=</mo></munderover></math>";
+    test_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠣⠱⠱⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn triple_bar_modifier_15_42() -> Result<()> {
+    // 15.5: three parallel bars under a letter are a triple bar modifier, not the identity sign.
+    // Nemeth 2022 Example 15-42: x with Subscribed Triple Bar
+    let expr = "<math><munder><mi>x</mi><mo>≡</mo></munder></math>";
+    test_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠱⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn equals_over_comparison_stays_equals() -> Result<()> {
+    // 15.5 only applies to bars over something other than a comparison sign: "=" over "<" is still the equals sign.
+    let expr = "<math><mi>a</mi><mover><mo>&lt;</mo><mo>=</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠐⠅⠣⠨⠅⠻⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn ellipsis_as_dots_modifier_15_80() -> Result<()> {
+    // 15.16.2: an ellipsis over a letter is three dots, each the dot modifier, and it isn't spaced like an ellipsis.
+    // Nemeth 2022 Example 15-80: x with Three Superscribed Dots
+    let expr = r#"<math><mover><mi>x</mi><mo stretchy="false">…</mo></mover></math>"#;
+    test_braille("Nemeth", expr, "⠐⠭⠣⠡⠡⠡⠻")?;
+    return Ok(());
+}
