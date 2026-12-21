@@ -258,6 +258,17 @@ fn fraktur_digits() -> Result<()> {
 }
 
 #[test]
+fn fraktur_mathvariant_letters() -> Result<()> {
+    // A letter with mathvariant='fraktur' (as MathJax and KaTeX write \mathfrak) is the same as the fraktur char:
+    // one German indicator (Nemeth 5-1 "𝔄"), not two. Bold fraktur adds the boldface indicator (Nemeth 7.1).
+    test_braille("Nemeth", "<math><mi mathvariant='fraktur'>A</mi></math>", "⠸⠠⠁")?;
+    test_braille("Nemeth", "<math><mi>𝔄</mi></math>", "⠸⠠⠁")?;
+    test_braille("Nemeth", "<math><mi mathvariant='fraktur'>v</mi></math>", "⠸⠧")?;
+    test_braille("Nemeth", "<math><mi mathvariant='bold-fraktur'>A</mi></math>", "⠸⠸⠠⠁")?;
+    return Ok(());
+}
+
+#[test]
 fn bold_script_and_sans_serif_digits() -> Result<()> {
     // Each typeform indicator is followed by the numeric indicator (Nemeth 7.2.2).
     // Bold script and sans-serif italic digits had lost their typeforms.

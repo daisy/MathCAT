@@ -983,3 +983,13 @@ fn unit_after_parens_is_not_times() -> Result<()> {
     test("en", "ClearSpeak", expr, "open paren, 1.2 plus or minus 0.1, close paren; metres")?;
     return Ok(());
 }
+
+#[test]
+fn abbreviated_units_with_periods() -> Result<()> {
+    // An abbreviation keeps its periods (canonicalize puts them in its mi), and a unit is still spoken
+    // by looking it up without them: "yd." is "yards", "m.p.h." is "miles per hour".
+    test("en", "SimpleSpeak", r#"<math><mn>2</mn><msup><mtext>&#xA0;yd.</mtext><mn>2</mn></msup></math>"#, "2 yards squared")?;
+    test("en", "SimpleSpeak", r#"<math><mn>10</mn><mtext>&#xA0;</mtext><mi>m</mi><mo>.</mo><mi>p</mi><mo>.</mo><mi>h</mi><mo>.</mo></math>"#, "10 miles per hour")?;
+    test("en", "ClearSpeak", r#"<math><mn>2</mn><mtext>&#xA0;</mtext><mrow><mi>mi</mi><mo>.</mo></mrow><mo>/</mo><mrow><mi>min</mi><mo>.</mo></mrow></math>"#, "2 miles per minute")?;
+    return Ok(());
+}
