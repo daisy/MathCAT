@@ -739,12 +739,12 @@ static IMPLIED_INVISIBLE_PLUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|
 // FIX: any other operators that should act the same (e.g, plus-minus and minus-plus)?
 static PLUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| OPERATORS.get("+").unwrap());
 static MINUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| OPERATORS.get("-").unwrap());
-static PREFIX_MINUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| MINUS.next.as_ref().unwrap());
+static PREFIX_MINUS: LazyLock<&'static OperatorInfo> = LazyLock::new(|| MINUS.form(OperatorTypes::PREFIX).unwrap());
 
 static TIMES_SIGN: LazyLock<&'static OperatorInfo> = LazyLock::new(|| OPERATORS.get("×").unwrap());
 // "/" used for "such that" (e.g., {x / x ∈ ℕ}) gets the same priority as the infix "|" (also used for "such that")
 static SUCH_THAT_SLASH: LazyLock<&'static OperatorInfo> =
-	LazyLock::new(|| OperatorVersions::new(OPERATORS.get("|").unwrap()).infix.unwrap());
+	LazyLock::new(|| OPERATORS.get("|").unwrap().form(OperatorTypes::INFIX).unwrap());
 /// attr set on an "/" that means "such that"
 const SUCH_THAT_ATTR: &str = "data-such-that";
 
@@ -843,42 +843,6 @@ impl<'op> OperatorPair<'op> {
 	}
 }
 
-// OperatorVersions is a convenient data structure when looking to see whether the operator should be prefix, infix, or postfix.
-// It is only used in one place in the code, so this could maybe be eliminated and the code localized to where it is used.
-#[derive(Debug)]
-struct OperatorVersions {
-	prefix: Option<&'static OperatorInfo>,
-	infix: Option<&'static OperatorInfo>,
-	postfix: Option<&'static OperatorInfo>,
-}
-
-impl OperatorVersions {
-	fn new(op: &'static OperatorInfo) -> OperatorVersions {
-		let mut op = op;
-		let mut prefix = None;
-		let mut infix = None;
-		let mut postfix = None;
-		loop {
-			if op.is_prefix() {
-				prefix = Some( op );
-			} else if op.is_infix() {
-				infix = Some( op )
-			} else if op.is_postfix() {
-				postfix = Some( op );
-			} else {
-				panic!("OperatorVersions::new: operator is not prefix, infix, or postfix")
-			}
-			//let another_op = op.next;
-			match &op.next {
-				None => break,
-				Some(alt_op) => op = alt_op,
-			}
-		}
-		return OperatorVersions{prefix, infix, postfix};
-	}
-}
-
-
 impl OperatorInfo {
 	fn is_prefix(&self) -> bool {
 		return (self.op_type & OperatorTypes::PREFIX) != OperatorTypes::NONE;
@@ -904,8 +868,22 @@ impl OperatorInfo {
 		return (self.op_type & (OperatorTypes::LEFT_FENCE | OperatorTypes::RIGHT_FENCE)) != OperatorTypes::NONE;
 	}
 
-	fn is_operator_type(&self, op_type: OperatorTypes) -> bool {
-		return self.op_type & op_type != OperatorTypes::NONE;
+	/// Return the first entry matching the requested prefix, infix, or postfix form,
+	/// or `None` if the operator has no such form.
+	///
+	/// The dictionary stores one entry per operator and links its other forms through
+	/// `next`. Each form can have a different priority. For example, the minus in
+	/// `x - y` is infix, while the minus in `-x` is prefix and binds more tightly.
+	///
+	/// `successors` starts with `self` and follows `next` in dictionary order.
+	/// `find` stops at the first match, so callers need no assumptions about the
+	/// number of alternatives or where a particular form appears in the list.
+	///
+	/// Forms are bit flags. `intersects` lets a prefix search match a left fence
+	/// and a postfix search match a right fence, as in the two bars of `|x|`.
+	fn form(&self, form: OperatorTypes) -> Option<&Self> {
+		return std::iter::successors(Some(self), |op| op.next.as_ref())
+			.find(|op| op.op_type.intersects(form));
 	}
 
 	fn is_plus_or_minus(&self) -> bool {
@@ -4559,20 +4537,18 @@ impl CanonicalizeContext {
 		} else {
 			OPERATORS.get(as_str!(as_text(mo_node)))
 		};
-		if found_op_info.is_none() {
-			// no known operator -- return the unknown operator with the correct "fix" type
+		let Some(op) = found_op_info else {
 			return op_not_in_operator_dictionary(op_type);
-		}
-	
-		let found_op_info = found_op_info.unwrap();
-		let matching_op_info = find_operator_info(found_op_info, op_type, form.is_some());
-		if ptr_eq(matching_op_info, &ILLEGAL_OPERATOR_INFO) {
-			return op_not_in_operator_dictionary(op_type);
-		} else {
-			return matching_op_info;
-		}
+		};
 
-	
+		// If the inferred form is unavailable, use the dictionary's first entry.
+		// An explicit form must be honored even when the dictionary lacks it.
+		return match op.form(op_type) {
+			Some(matching) => matching,
+			None if form.is_some() => op_not_in_operator_dictionary(op_type),
+			None => op,
+		};
+
 		fn compute_type_from_position<'a>(context: &CanonicalizeContext, previous_operator: Option<&'static OperatorInfo>, previous_node: Option<Element<'a>>, next_node: Option<Element<'a>>) -> OperatorTypes {
 			// based on choices, pick one that fits the context
 			// if there isn't an obvious one, we have parsed the left, but not the right, so discount that
@@ -4607,22 +4583,6 @@ impl CanonicalizeContext {
 			}
 		}
 
-		fn find_operator_info(op_info: &OperatorInfo, op_type: OperatorTypes, from_form_attr: bool) -> &OperatorInfo {
-			if op_info.is_operator_type(op_type) {
-				return op_info;
-			} else if let Some(next_op_info) = op_info.next {
-				if next_op_info.is_operator_type(op_type) {
-					return next_op_info;
-				} else if let Some(last_op_info) = next_op_info.next
-					&& last_op_info.is_operator_type(op_type) {
-						return last_op_info;
-					}
-			}
-
-			// didn't find op_info that matches -- if type is not forced, then return first value (any is probably ok) 
-			return if from_form_attr {&ILLEGAL_OPERATOR_INFO} else {op_info};
-		}
-	
 		fn op_not_in_operator_dictionary(op_type: OperatorTypes) -> &'static OperatorInfo {
 			return match op_type {
 				OperatorTypes::PREFIX => &DEFAULT_OPERATOR_INFO_PREFIX,
@@ -4827,18 +4787,17 @@ impl CanonicalizeContext {
 		// if in a prefix location, it is a left fence
 		// note:  if there is an operator on the top of the stack, it wants an operand (otherwise it would have been reduced)
 		let operator_str = as_text(mo_node);
-		let found_op_info = OPERATORS.get(as_str!(operator_str));
-		if found_op_info.is_none() {
-			return original_op;
-		}
-		let op = found_op_info.unwrap();
-		if !AMBIGUOUS_OPERATORS.contains(as_str!(operator_str)) {
-			// debug!("   op is not ambiguous");
+		let Some(op) = OPERATORS.get(as_str!(operator_str)) else {
 			return original_op;
 		};
-	
-		let operator_versions = OperatorVersions::new(op);
-		if let Some(prefix) = operator_versions.prefix &&
+		if !AMBIGUOUS_OPERATORS.contains(as_str!(operator_str)) {
+			return original_op;
+		}
+
+		let prefix = op.form(OperatorTypes::PREFIX);
+		let infix = op.form(OperatorTypes::INFIX);
+		let postfix = op.form(OperatorTypes::POSTFIX);
+		if let Some(prefix) = prefix &&
 		   (top(parse_stack).last_child_in_mrow().is_none() || !top(parse_stack).is_operand) {
 			// debug!("   is prefix");
 			return prefix;
@@ -4854,7 +4813,7 @@ impl CanonicalizeContext {
 	
 		// If there is a matching open vertical bar, it is either at the top of the stack or the entry just below the top
 
-		let has_left_match = if let Some(op_prefix) = operator_versions.prefix {
+		let has_left_match = if let Some(op_prefix) = prefix {
 			if ptr_eq(top(parse_stack).op_pair.op, op_prefix) { 	// match at top of stack? (empty matching bars)
 				true
 			} else if parse_stack.len() > 2 {
@@ -4869,17 +4828,17 @@ impl CanonicalizeContext {
 		} else {
 			false
 		};
-		if let Some(postfix) =operator_versions.postfix && (next_child.is_none() || has_left_match) {
+		if let Some(postfix) = postfix && (next_child.is_none() || has_left_match) {
 			// last child in row (must be a close) or we have a left match
 			// debug!("   is postfix");
 			return postfix;
 		} else if next_child.is_none() {
 			// operand on left, so prefer infix version
-			return if let Some(infix) = operator_versions.infix {infix} else {op};
+			return infix.unwrap_or(op);
 		}
 	
 		let next_child = next_child.unwrap();
-		if let Some(prefix) = operator_versions.prefix && (n_vertical_bars_on_right & 0x1 != 0) {
+		if let Some(prefix) = prefix && (n_vertical_bars_on_right & 0x1 != 0) {
 			// 	("   is prefix");
 			return prefix;		// odd number of vertical bars remain, so consider this the start of a pair
 		}
@@ -4890,17 +4849,17 @@ impl CanonicalizeContext {
 			} else {
 				let next_next_children = next_child.following_siblings();
 				let next_next_child = if next_next_children.is_empty() { None } else { Some( as_element(next_next_children[0]) )};
-				Some( CanonicalizeContext::find_operator(Some(self), next_child, operator_versions.infix,
+				Some( CanonicalizeContext::find_operator(Some(self), next_child, infix,
 									top(parse_stack).last_child_in_mrow(), next_next_child) )
 			};
 												  
 		// If the next child is a prefix op or a left fence, it will reduce to an operand, so don't consider it an operator
 		if next_child_op.is_some() && !next_child_op.unwrap().is_left_fence() && !next_child_op.unwrap().is_prefix() {
-			if let Some(postfix) =operator_versions.postfix {
+			if let Some(postfix) = postfix {
 				// debug!("   is postfix");
 				return postfix;	
 			}
-		} else if let Some(infix) = operator_versions.infix {
+		} else if let Some(infix) = infix {
 			// debug!("   is infix");
 			return infix;	
 		}
@@ -6052,16 +6011,7 @@ fn mo_has_infix_form(mo: Element) -> bool {
 	let Some(op_info) = OPERATORS.get(text) else {
 		return true;
 	};
-	let mut op_info = op_info;
-	loop {
-		if op_info.is_infix() {
-			return true;
-		}
-		let Some(next) = op_info.next.as_ref() else {
-			return false;
-		};
-		op_info = next;
-	}
+	return op_info.form(OperatorTypes::INFIX).is_some();
 }
 
 /// return 'node' or if it is adorned, return its base (recursive)
@@ -8554,6 +8504,16 @@ mod canonicalize_tests {
 			 <mfrac><mi>b</mi><mrow><mn>1</mn><mo data-changed='added'>&#x2062;</mo><mn>2</mn></mrow></mfrac>
 		</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// A vertical bar has all three forms, while a minus has no postfix form.
+    #[test]
+    fn operator_forms() {
+        let bar = OPERATORS.get("|").unwrap();
+        assert!(bar.form(OperatorTypes::PREFIX).unwrap().is_left_fence());
+        assert!(bar.form(OperatorTypes::INFIX).unwrap().is_infix());
+        assert!(bar.form(OperatorTypes::POSTFIX).unwrap().is_right_fence());
+        assert!(MINUS.form(OperatorTypes::POSTFIX).is_none());
     }
 
     #[test]
