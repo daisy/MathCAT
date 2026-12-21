@@ -3777,8 +3777,11 @@ impl CanonicalizeContext {
 					return mrow;		// already in a script position
 				}
 				if name(parent) == "mrow" {
+					// The parent's children are being cleaned, so returning the parent (after scripting into it) here makes
+					// the caller put the parent inside itself, which made a cycle and an infinite loop (f followed by <mrow>′′</mrow>).
+					// Just mark it; the parent's children are checked again after they are cleaned.
 					mrow.set_attribute_value("data-pseudo-script", "true");
-					return handle_pseudo_scripts(parent);
+					return mrow;
 				} else {
 					return mrow;	// FIX: what should happen?
 				}
