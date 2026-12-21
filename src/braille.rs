@@ -779,9 +779,12 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //  Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
     //  a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
     static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P(?:⠤⠤|⠠[⠦⠴]|.))(?P<minus>⠤?)N");
-    // 8.3.3: no punctuation indicator before a dash. A dash is punctuation, so it is marked 'P' until the numeric
-    //   indicator after it is added (3.3.2; 8-37 "6.5–7.5").
-    static REMOVE_PUNCT_IND_BEFORE_DASH: Lazy<Regex> = lazy_regex!(r"P(⠤⠤)");
+    // No punctuation indicator after a hyphen: what follows it doesn't follow a numeral or math (3-45 "\"3.5\"-\"4.5\"").
+    //   A hyphen is "P⠤" and a dash "P⠤⠤" (a minus is "⠤"), so this has to come before their 'P' is removed.
+    static REMOVE_PUNCT_IND_AFTER_HYPHEN: Lazy<Regex> = lazy_regex!(r"P⠤P");
+    // 8.3.3: no punctuation indicator before a hyphen or a dash. They are punctuation, so they are marked 'P' until the
+    //   numeric indicator after them is added (3.3.2, 3.3.8; 8-37 "6.5–7.5", 3-44 "4.5 mL-5.3 mL").
+    static REMOVE_PUNCT_IND_BEFORE_DASH: Lazy<Regex> = lazy_regex!(r"P(⠤⠤?)");
 
     // Rule 10.6.1: a space on each side of an abbreviation. One with a number before it already has the space before it ('W'),
     //   and 'A' marks its end. Add the space before +, −, or a multiplication dot after it. The abbreviation's period, scripts,
@@ -874,6 +877,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // common punctuation adds a space, so 9a handled it. Here we deal with other "punctuation" 
     // FIX other punctuation and reference symbols (9d)
     let result = NUM_IND_9B.replace_all(&result, "$punct${minus}n");
+    let result = REMOVE_PUNCT_IND_AFTER_HYPHEN.replace_all(&result, "P⠤");
     let result = REMOVE_PUNCT_IND_BEFORE_DASH.replace_all(&result, "$1");
 //   debug!("A PUNCT: \"{}\"", &result);
 
@@ -3646,6 +3650,14 @@ impl BrailleChars {
         } else {
             result.to_string()
         };
+        // 3.6: the letters in a numeral to a base other than 10 are digits (3-87 "13TE7", 3-93 "FA9,B7C.0A"): they are
+        //   lowercase (a capital in print gets a transcriber's note) and are transcribed by the rules for numerals (3.6.3),
+        //   so they have no English-letter indicator and a numeral that starts with one has the numeric indicator (3-91 "t2e4").
+        //   A Roman numeral is an mn too, but its letters are letters.
+        if node_name == "mn" && node.attribute("data-roman-numeral").is_none() && text.chars().any(|ch| ch.is_ascii_alphabetic()) {
+            static LETTER_DIGIT: Lazy<Regex> = lazy_regex!(r"C?L(.)");
+            return Ok( LETTER_DIGIT.replace_all(&result, "N$1").to_string() );
+        }
         let result = if node_name == "mo" && attr_typeface == "B" {
             place_bold_sign_indicator(result, &text)
         } else {

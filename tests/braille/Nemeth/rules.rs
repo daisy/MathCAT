@@ -2794,6 +2794,51 @@ fn one_letter_unit_10_18() -> Result<()> {
 }
 
 #[test]
+fn typeform_change_in_numeral_3_40() -> Result<()> {
+    // 3.3.5: the numeric indicator is used after a change back to regular type within a numeral.
+    // Nemeth 2022 Example 3-40: Number with Two Different Typeforms
+    let expr = r#"<math><mn mathvariant="italic">43</mn><mn>56</mn></math>"#;
+    test_braille("Nemeth", expr, "⠨⠼⠲⠒⠼⠢⠖")?;
+    return Ok(());
+}
+
+#[test]
+fn hyphen_after_abbreviation_3_44() -> Result<()> {
+    // 3.3.8: a hyphen in text is not a minus: no space after the abbreviation, and the numeric indicator after it.
+    // Nemeth 2022 Example 3-44: Hyphen Between Abbreviation and Number
+    let expr = r#"<math><mn>4.5</mn><mtext>&#xA0;mL</mtext><mtext>-</mtext><mn>5.3</mn><mtext>&#xA0;mL</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠼⠲⠨⠢⠀⠍⠠⠇⠤⠼⠢⠨⠒⠀⠍⠠⠇")?;
+    return Ok(());
+}
+
+#[test]
+fn hyphen_between_punctuation_3_45() -> Result<()> {
+    // 3.3.8: the numeric indicator after a hyphen that follows punctuation; no punctuation indicator after the hyphen.
+    // Nemeth 2022 Example 3-45: Hyphen Between Punctuation and Number
+    let expr = r#"<math><mtext>“</mtext><mn>3.5</mn><mtext>”-“</mtext><mn>4.5</mn><mtext>”</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠦⠼⠒⠨⠢⠸⠴⠤⠦⠼⠲⠨⠢⠸⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn nondecimal_numeral_3_93() -> Result<()> {
+    // 3.6: letters in a numeral to another base are lowercase digits, with no English-letter indicators.
+    // Nemeth 2022 Example 3-93: Letters are Numerals in Base-16
+    let expr = r#"<math><mn>FA9,B7C.0A</mn></math>"#;
+    test_braille("Nemeth", expr, "⠼⠋⠁⠔⠠⠃⠶⠉⠨⠴⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn nondecimal_numeral_starting_with_letter_3_91() -> Result<()> {
+    // 3.6.3: a numeral that starts with a letter digit has the numeric indicator.
+    // Nemeth 2022 Example 3-91: Numeric Indicator Used for Numeral "t"
+    let expr = r#"<math><mn>t2e4</mn></math>"#;
+    test_braille("Nemeth", expr, "⠼⠞⠆⠑⠲")?;
+    return Ok(());
+}
+
+#[test]
 fn period_after_abbreviation_8_28() -> Result<()> {
     // 8.3.2: no punctuation indicator before the period after an abbreviation.
     // Nemeth 2022 Example 8-28: Period After an Abbreviation
@@ -3041,5 +3086,76 @@ fn long_dash_8_62() -> Result<()> {
     // Nemeth 2022 Example 8-62 (Double Prime Symbol Applies to the Long Dash): no space between the long dash and the double prime.
     let expr = "<math><msup><mn>12</mn><mo>′</mo></msup><mo>=</mo><msup><mo>―</mo><mo>″</mo></msup></math>";
     test_braille("Nemeth", expr, "⠼⠂⠆⠄⠀⠨⠅⠀⠤⠤⠤⠤⠄⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn negated_comparison_overlay_21_2() -> Result<()> {
+    // 21.1: a comparison sign negated by a combining overlay (here U+20D2, a vertical line) has the negation sign before it,
+    // and is spaced like the comparison sign.
+    // Nemeth 2022 Example 21-2 (Vertical Negated Equals Sign), put between two letters.
+    let expr = "<math><mrow><mi>x</mi><mo>=⃒</mo><mi>y</mi></mrow></math>";
+    test_braille("Nemeth", expr, "⠭⠀⠌⠨⠅⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn negated_comparison_overlay_21_6() -> Result<()> {
+    // 21.1: the combining long solidus (U+0338) is dropped and the negation sign goes before the comparison sign.
+    // Nemeth 2022 Example 21-6: Vertical Negated Greater Than Equals To
+    let expr = "<math><mo>≧̸</mo></math>";
+    test_braille("Nemeth", expr, "⠌⠨⠂⠨⠅")?;
+    return Ok(());
+}
+
+#[test]
+fn does_not_divide_reversed_slash_4_21() -> Result<()> {
+    // U+2AEE (does not divide, with a reversed negation slash) is the same as ∤; it is not a comparison sign, so it is unspaced.
+    // Nemeth 2022 Example 4-21 (Transcriber's Note, part 2)
+    let expr = "<math><mn>13</mn><mo>⫮</mo><mn>24</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠒⠌⠳⠆⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn caron_modifier_15_72() -> Result<()> {
+    // The caron (U+02C7) is the inverted caret, used here as a modifier under a letter.
+    // Nemeth 2022 Example 15-72
+    let expr = "<math><munder><mi>x</mi><mo>ˇ</mo></munder></math>";
+    test_braille("Nemeth", expr, "⠐⠭⠩⠸⠩⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn variation_selector_ignored_17_59() -> Result<()> {
+    // A variation selector (U+FE0E, text style) after a character adds nothing to the braille.
+    // Nemeth 2022 Example 17-59: Circle with Plus Sign as Omitted Operation Sign
+    let expr = "<math><mrow><mi>x</mi><mo>⊕\u{FE0E}</mo><mi>y</mi></mrow></math>";
+    test_braille("Nemeth", expr, "⠭⠫⠉⠸⠫⠬⠻⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn solid_square_as_operation_17_60() -> Result<()> {
+    // ∎ between two operands is the solid square as an omitted operation sign, not the end of proof icon.
+    // Nemeth 2022 Example 17-60: Solid Square as Omitted Operation Sign
+    let expr = "<math><mrow><mi>x</mi><mo>∎</mo><mi>y</mi></mrow></math>";
+    test_braille("Nemeth", expr, "⠭⠫⠸⠲⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn end_of_proof_23_8() -> Result<()> {
+    // 23.8: ∎ at the end is the end of proof icon, with a space before it.
+    let expr = "<math><mrow><mi>x</mi><mo>=</mo><mi>y</mi><mo>∎</mo></mrow></math>";
+    test_braille("Nemeth", expr, "⠭⠀⠨⠅⠀⠽⠀⠈⠫⠟⠑⠙")?;
+    return Ok(());
+}
+
+#[test]
+fn low_asterisk_before_numeral() -> Result<()> {
+    // The low asterisk (U+204E) is the asterisk; a numeral after it has the numeric indicator.
+    let expr = "<math><mi>a</mi><mo>⁎</mo><mn>2</mn></math>";
+    test_braille("Nemeth", expr, "⠁⠈⠼⠼⠆")?;
     return Ok(());
 }

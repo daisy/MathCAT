@@ -397,6 +397,12 @@
                   (parent::m:mrow and count(preceding-sibling::*)=1 and preceding-sibling::*[1][self::m:mo and (.='-' or .='−')]))
            ])"
       then: [t: "n"]
+  - test:
+      # 3.3.5: the numeric indicator is used when the typeform changes within a numeral (3-40 "4356" with "43" in italic).
+      #   A typeform indicator before the digits already brings one, so only a change back to regular type needs this.
+      if: "(not(@mathvariant) or @mathvariant='normal') and
+           preceding-sibling::*[not(self::m:mo and .='⁢')][1][self::m:mn and @mathvariant and @mathvariant!='normal']"
+      then: [t: "n"]
   - x: "BrailleChars(., 'Nemeth')"
 
 - # add space after these ops when they are prefix operators
@@ -442,6 +448,34 @@
   replace:
   - t: "W"
   - x: "BrailleChars(., 'Nemeth')"
+
+- # 21.1: a comparison sign negated by a combining overlay (a stroke through it) has the negation sign "⠌" before it
+  # (21-2 "=⃒", 21-6 "≧̸"). The overlays are U+0338 (long solidus), U+20D2 (long vertical line), U+20D3 (short vertical line)
+  # and U+20E5 (reverse solidus). Spacing is the same as for the comparison sign without the overlay.
+  # This is only for what can't be normalized to a negated character: canonicalize's compose_negations already turns
+  # a sign + U+0338 into the negated character when Unicode has one ("=" + U+0338 -> "≠"), and the other overlays
+  # have no precomposed forms.
+  name: negated-comparison
+  tag: mo
+  match: "string-length(.)=2 and
+          contains('\u0338\u20D2\u20D3\u20E5', substring(., 2, 1)) and
+          IsInDefinition(substring(., 1, 1), 'Braille', 'NemethComparisonOperators')"
+  replace:
+  - test:
+      if: "parent::*[self::m:mrow] and not(@data-chemical-bond)"
+      then:
+      - test:
+          if: "not( preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')] )"
+          then: [t: "w"]
+      - test:
+          if: "$NewScriptContext!=''" # Rule 79g
+          then: [x: "$NewScriptContext"]
+  - t: "⠌"
+  - x: "BrailleChars(., 'Nemeth', 1, 2)"
+  - test:
+      if: "parent::*[self::m:mrow] and not(@data-chemical-bond) and
+           not( following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols') and .!='?'] )"
+      then: [t: "w"]
 
 - name: default
   tag: mo

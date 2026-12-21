@@ -1885,6 +1885,16 @@ impl CanonicalizeContext {
 			"msrow" | "mstack" | "msgroup" | "mlongdiv" | "mscarries" | "mscarry"
 		);
 
+		// Variation selectors (U+FE0E text style, U+FE0F emoji style) only pick how the previous char is drawn,
+		//   so they add nothing to speech or braille (Temml writes "⊕\u{FE0E}"). Remove them before the empty leaf test.
+		if is_leaf(mathml) {
+			let text = as_text(mathml);
+			if text.contains(['\u{FE0E}', '\u{FE0F}']) {
+				let stripped = text.replace(['\u{FE0E}', '\u{FE0F}'], "");
+				mathml.set_text(&stripped);
+			}
+		}
+
 		// handle empty leaves -- leaving it empty causes problems with the speech rules
 		if is_leaf(mathml) && !EMPTY_ELEMENTS.contains(element_name) && as_text(mathml).is_empty() {
 			return if parent_requires_child {Some( CanonicalizeContext::make_empty_element(mathml) )} else {None};
@@ -2079,6 +2089,11 @@ impl CanonicalizeContext {
 					// normalize to just a single non-breaking space
 					mathml.set_attribute_value("data-width", &format!("{:.3}", white_space_em_width(as_str!(text))));
 					mathml.set_text("\u{00A0}");
+					return Some(mathml);
+				} else if text == "-" {
+					// a "-" in text (\text{-}) is a hyphen, not a minus (Nemeth 3-44 "4.5 mL-5.3 mL")
+					set_mathml_name(mathml, "mo");
+					mathml.set_text("\u{2010}");
 					return Some(mathml);
 				} else if let Some(dash) = canonicalize_dash(as_str!(text)) {
 					mathml.set_text(dash);
@@ -3258,14 +3273,22 @@ impl CanonicalizeContext {
 			if crate::definitions::is_function_name(raw_text) {
 				return false;
 			}
-			if let Some(next) = mathml.following_siblings().first() &&
-			   let Some(next) = next.element() &&
-			   name(next) == "mo" {
-				let next_text = as_text(next);
-				let next_text = next_text.trim();
-				if next_text == "\u{2061}" ||
-				   (next_text == "(" && !raw_text.bytes().any(|b| b.is_ascii_uppercase())) {
-					return false;
+			// Generators wrap "\mathrm{I}" (Temml: <mrow><mi>I</mi><mspace/></mrow>; MathJax: an mrow; Temml: an mpadded),
+			//   so the context is around the wrapper
+			//   and the "(" might start an mrow (Temml: <mrow><mpadded><mi>mcd</mi></mpadded><mrow><mo>(</mo>...)
+			let context = roman_numeral_context(mathml);
+			if let Some(next) = context.following_siblings().first() &&
+			   let Some(mut next) = next.element() {
+				while name(next) == "mrow" && let Some(first) = next.children().first().and_then(|child| child.element()) {
+					next = first;
+				}
+				if name(next) == "mo" {
+					let next_text = as_text(next);
+					let next_text = next_text.trim();
+					if next_text == "\u{2061}" ||
+					   (next_text == "(" && !raw_text.bytes().any(|b| b.is_ascii_uppercase())) {
+						return false;
+					}
 				}
 			}
 			let mut parent = mathml;
@@ -3294,8 +3317,10 @@ impl CanonicalizeContext {
 					} else {
 						return false;
 					}
-				} else if current_name != "mrow" {
-					return false;
+				} else if current_name == "semantics" {
+					break;			// KaTeX's annotated output: semantics is replaced by its first child later
+				} else if !matches!(as_str!(current_name), "mrow" | "mpadded" | "mstyle") {
+					return false;	// mpadded and mstyle haven't been removed yet
 				}
 			}
 
@@ -3309,8 +3334,8 @@ impl CanonicalizeContext {
 				return true;
 			} else {
 				let is_upper_case = text[0].is_ascii_uppercase();	// safe since we know it is a roman numeral
-				let mut preceding = mathml.preceding_siblings();
-				let mut following = mathml.following_siblings();
+				let mut preceding = context.preceding_siblings();
+				let mut following = context.following_siblings();
 				if is_upper_case {
 					// parentheses right next to the numeral ("(I+II)") give no context, so ignore them for the "no context" test
 					while preceding.last().is_some_and(|c| is_paren(*c)) {
@@ -3338,6 +3363,45 @@ impl CanonicalizeContext {
 					return matches!(as_text(element).trim(), "(" | ")");
 				}
 				return false;
+			}
+
+			/// The outermost wrapper (mrow, mpadded, or mstyle) whose only child (spaces aside) is 'mathml' (or 'mathml' if none)
+			fn roman_numeral_context(mathml: Element) -> Element {
+				let mut context = mathml;
+				while let Some(parent) = context.parent().and_then(|parent| parent.element()) &&
+					  matches!(as_str!(name(parent)), "mrow" | "mpadded" | "mstyle") &&
+					  parent.children().iter().filter_map(|child| child.element())
+							.filter(|child| !is_space_element(*child))
+							.all(|child| child == context) {
+					context = parent;
+				}
+				return context;
+			}
+
+			/// An mspace, or an mtext that is only whitespace
+			fn is_space_element(el: Element) -> bool {
+				return name(el) == "mspace" || (name(el) == "mtext" && as_text(el).trim().is_empty());
+			}
+
+			/// The text of a sibling that might be a Roman numeral. Siblings after the numeral haven't been cleaned yet,
+			///   so look inside a wrapper (an mrow, mpadded, or mstyle; spaces aside) of one mi, or of one-letter mi's
+			///   (KaTeX's "\mathrm{II}"). Returns None if it isn't one of those.
+			fn roman_numeral_candidate_text(el: Element) -> Option<String> {
+				if matches!(as_str!(name(el)), "mi" | "mn" | "mtext") {
+					return Some(as_str!(as_text(el)).trim().to_string());
+				}
+				if !matches!(as_str!(name(el)), "mrow" | "mpadded" | "mstyle") {
+					return None;
+				}
+				let children: Vec<Element> = el.children().iter().filter_map(|child| child.element())
+										.filter(|child| !is_space_element(*child)).collect();
+				if children.len() == 1 {
+					return roman_numeral_candidate_text(children[0]);
+				}
+				if !children.is_empty() && children.iter().all(|child| name(*child) == "mi" && as_text(*child).len() == 1) {
+					return Some(children.iter().map(|child| as_str!(as_text(*child)).to_string()).collect());
+				}
+				return None;
 			}
 
 			/// make sure all the non-mo leaf siblings are roman numerals
@@ -3369,22 +3433,23 @@ impl CanonicalizeContext {
 							}
 							last_was_roman_numeral = false;
 						},
-						"mi" | "mn" | "mtext" => {
+						"mspace" | "mphantom" => {},
+						_ => {
+							let Some(text) = roman_numeral_candidate_text(maybe_roman_numeral) else {
+								return false;
+							};
+							if text.is_empty() {
+								continue;		// whitespace
+							}
 							if last_was_roman_numeral {
 								return false;		// no implicit multiplication (or whatever)
 							}
-							let raw = as_text(maybe_roman_numeral);
-							let text = raw.trim();
-							if !(( must_be_upper_case && UPPER_ROMAN_NUMERAL.is_match(as_str!(text))) ||
-								 (!must_be_upper_case && LOWER_ROMAN_NUMERAL.is_match(as_str!(text))) ) {
+							if !(( must_be_upper_case && UPPER_ROMAN_NUMERAL.is_match(&text)) ||
+								 (!must_be_upper_case && LOWER_ROMAN_NUMERAL.is_match(&text)) ) {
 								return false;
 							};
 							found_match = true;
 							last_was_roman_numeral = true;
-						},
-						"mspace" | "mphantom" => {},
-						_ => {
-							return false;
 						}
 					}
 				}
@@ -3570,9 +3635,17 @@ impl CanonicalizeContext {
 					let leaf_child_text = as_text(child);
 					// if Roman numeral, don't merge (move on)
 					// or if the 'mn' has ',', '.', or space, consider it correctly parsed and move on
-					if is_roman_number_match(as_str!(leaf_child_text)) ||
+					// A space and digits after it continue the number (3-61 "3.14159\:26535" is "3.14159" and "26535").
+					let is_continued_by_space = child_name == "mn" && i + 2 < children.len() && {
+						let space = as_element(children[i+1]);
+						let digits = as_element(children[i+2]);
+						name(space) == "mtext" && as_text(space) == "\u{00A0}" &&
+						name(digits) == "mn" && as_str!(as_text(digits)).chars().all(|ch| ch.is_ascii_digit())
+					};
+					if !is_continued_by_space && (
+						is_roman_number_match(as_str!(leaf_child_text)) ||
 						context.patterns.block_separator.is_match(as_str!(leaf_child_text)) ||
-						(leaf_child_text.len() > 1 && context.patterns.decimal_separator.is_match(as_str!(leaf_child_text))) {
+						(leaf_child_text.len() > 1 && context.patterns.decimal_separator.is_match(as_str!(leaf_child_text))) ) {
 						// a list of numbers in one mn (e.g., "[0,1]") becomes separate numbers
 						let previous = if i > 0 {Some(as_element(children[i-1]))} else {None};
 						let previous = match previous {
@@ -3619,9 +3692,11 @@ impl CanonicalizeContext {
 								break;
 							}
 						} else if sibling_name=="mo" || sibling_name=="mtext" {
+							// the whole text must be the separator (not "\u{00A0}m", 3-62 "149 600 000 000 m")
 							let leaf_text = as_text(sibling);
-							let is_block_separator = context.patterns.block_separator.is_match(as_str!(leaf_text));
-							let is_decimal_separator = context.patterns.decimal_separator.is_match(as_str!(leaf_text));
+							let is_one_char = as_str!(leaf_text).chars().count() == 1;
+							let is_block_separator = is_one_char && context.patterns.block_separator.is_match(as_str!(leaf_text));
+							let is_decimal_separator = is_one_char && context.patterns.decimal_separator.is_match(as_str!(leaf_text));
 							if (leaf_text == "," && do_not_merge_comma) ||
 							   !(is_block_separator || is_decimal_separator) || 
 							   (is_decimal_separator && has_decimal_separator) {
@@ -10767,6 +10842,95 @@ mod canonicalize_tests {
 			<mo>&#x2062;</mo>
 			<mrow data-previous-space-width='0.7'><mrow><mi>x</mi><mo>&#x2062;</mo><mi>y</mi></mrow><mo>.</mo></mrow>
 			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn decimal_number_grouped_by_space() -> Result<()> {
+        // "3.14159\:26535" (Nemeth 3-61): digits after a space continue a number that has a decimal point.
+        let test_str = r#"<math><mi>π</mi><mo>=</mo><mn>3.14159</mn><mspace width="0.2222em"></mspace><mn>26535</mn></math>"#;
+        let target_str = "<math><mrow><mi>π</mi><mo>=</mo><mn>3.14159&#xA0;26535</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn number_grouped_by_space_before_unit() -> Result<()> {
+        // "149\:600\text{ m}" (Nemeth 3-62): the text after the number starts with a space, but it isn't a separator,
+        // so the groups are still one number.
+        let test_str = r#"<math><mn>149</mn><mspace width="0.2222em"></mspace><mn>600</mn><mtext>&#xA0;m</mtext></math>"#;
+        let target_str = "<math><mrow>
+			<mn>149&#xA0;600</mn>
+			<mo>&#x2062;</mo>
+			<mtext intent=':unit' data-previous-space-width='0.7'>m</mtext>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn roman_numerals_in_temml_wrappers() -> Result<()> {
+        // "(\mathrm{I}+\mathrm{II})+\mathrm{V}" from Temml (Nemeth 3-97): the numerals are in mrows with an mspace and in an
+        // mpadded. They are still Roman numerals (not iodine and vanadium).
+        let test_str = r#"<math><mo>(</mo><mrow><mi mathvariant="normal">I</mi><mspace></mspace></mrow><mo>+</mo>
+				<mpadded lspace="0"><mi>II</mi></mpadded><mo>)</mo><mo>+</mo><mrow><mi mathvariant="normal">V</mi><mspace></mspace></mrow></math>"#;
+        let target_str = "<math><mrow>
+			<mrow><mo>(</mo>
+				<mrow>
+					<mn mathvariant='normal' data-roman-numeral='true' data-number='1'>I</mn>
+					<mo>+</mo>
+					<mn data-roman-numeral='true' data-number='2'>II</mn>
+				</mrow>
+				<mo>)</mo>
+			</mrow>
+			<mo>+</mo>
+			<mn mathvariant='normal' data-roman-numeral='true' data-number='5'>V</mn>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn roman_numerals_from_katex() -> Result<()> {
+        // "\mathrm{I}+\mathrm{II}" from KaTeX: the numerals are inside semantics, and "II" is split into upright letters.
+        let test_str = r#"<math><semantics><mrow><mi mathvariant="normal">I</mi><mo>+</mo>
+				<mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi></mrow></mrow>
+				<annotation encoding="application/x-tex">\mathrm{I}+\mathrm{II}</annotation></semantics></math>"#;
+        let target_str = "<math><mrow>
+			<mn mathvariant='normal' data-roman-numeral='true' data-number='1'>I</mn>
+			<mo>+</mo>
+			<mn data-roman-numeral='true' data-number='2'>II</mn>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"])
+	}
+
+	#[test]
+    fn function_name_in_temml_wrapper_is_not_roman_numeral() -> Result<()> {
+        // "\mathrm{mcd}(12,18)" from Temml: "mcd" is in an mpadded, so the "(" that rules out a Roman numeral
+        //   follows the wrapper, not the mi, and it starts an mrow.
+        let test_str = "<math><mrow><mpadded lspace='0'><mi>mcd</mi></mpadded>
+				<mrow><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></mrow></mrow></math>";
+        let target_str = "<math><mrow><mi>mcd</mi><mo data-function-guess='true'>&#x2062;</mo>
+			<mrow><mo>(</mo><mrow><mn>12</mn><mo>,</mo><mn>18</mn></mrow><mo>)</mo></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn hyphen_in_text() -> Result<()> {
+        // "4.5\text{ mL}\text{-}5.3\text{ mL}" (Nemeth 3-44): a "-" in text is a hyphen (U+2010), not a minus.
+        let test_str = "<math><mn>4.5</mn><mtext>&#xA0;mL</mtext><mtext>-</mtext><mn>5.3</mn><mtext>&#xA0;mL</mtext></math>";
+        let target_str = "<math><mrow>
+			<mrow><mn>4.5</mn><mo>&#x2062;</mo><mtext intent=':unit' data-previous-space-width='0.7'>mL</mtext></mrow>
+			<mo>&#x2010;</mo>
+			<mrow><mn>5.3</mn><mo>&#x2062;</mo><mtext intent=':unit' data-previous-space-width='0.7'>mL</mtext></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn variation_selectors_removed() -> Result<()> {
+        // Variation selectors (U+FE0E, U+FE0F) only choose text or emoji style, so they are removed from leaves
+        // (Temml writes "⊕&#xFE0E;"). A leaf that is only a variation selector goes away.
+        let test_str = "<math><mrow><mi>x</mi><mo>&#x2295;&#xFE0E;</mo><mi>y</mi><mtext>&#xFE0F;</mtext></mrow></math>";
+        let target_str = "<math><mrow><mi>x</mi><mo>&#x2295;</mo><mi>y</mi></mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
 	}
 
