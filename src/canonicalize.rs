@@ -3768,31 +3768,16 @@ impl CanonicalizeContext {
 			if children.iter().all(|&child| {
 				is_pseudo_script(as_element(child))
 			}) {
-				let parent = get_parent(mrow);  // must exist
-				let is_first_child = mrow.preceding_siblings().is_empty();
-				if  is_first_child {
-					return mrow;	// FIX: what should happen
-				}
-				if crate::xpath_functions::IsNode::is_scripted(parent) {
-					return mrow;		// already in a script position
-				}
-				if name(parent) == "mrow" {
-					// The parent's children are being cleaned, so returning the parent (after scripting into it) here makes
-					// the caller put the parent inside itself, which made a cycle and an infinite loop (f followed by <mrow>′′</mrow>).
-					// Just mark it; the parent's children are checked again after they are cleaned.
-					mrow.set_attribute_value("data-pseudo-script", "true");
-					return mrow;
-				} else {
-					return mrow;	// FIX: what should happen?
-				}
+				// Don't recurse on the parent mrow: the caller is cleaning its children, so returning
+				// the parent would insert it into itself (creating a cycle and an infinite loop).
+				return mrow;
 			}
 
 			let mut i = 1;
 			let mut found = false;
 			while i < children.len() {
 				let child = as_element(children[i]);
-				if is_pseudo_script(child) ||
-				   child.attribute("data-pseudo-script").is_some() {
+				if is_pseudo_script(child) {
 					let msup = create_mathml_element(&child.document(), "msup");
 					msup.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
 					msup.append_child(children[i-1]);
