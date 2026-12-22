@@ -27,7 +27,7 @@ use crate::pretty_print::{mml_to_string, yaml_to_string};
 use std::path::Path;
 use std::rc::Rc;
 use crate::shim_filesystem::{read_to_string_shim, canonicalize_shim};
-use crate::canonicalize::{as_element, create_mathml_element, set_mathml_name, name, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, element_children, create_mathml_element, set_mathml_name, name, MATHML_FROM_NAME_ATTR};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 #[allow(unused_imports)]
@@ -744,7 +744,7 @@ impl MmultiscriptsReplacement {
     /// Collect 1-based child indices for each (sub, super) pair of postscripts and of prescripts.
     #[allow(clippy::type_complexity)]  // adding extra typing is noise
     fn collect_script_pairs(mathml: Element) -> Result<(Vec<(usize, usize)>, Vec<(usize, usize)>)> {
-        let children: Vec<Element> = mathml.children().iter().filter_map(|c| c.element()).collect();
+        let children = element_children(mathml);
         if children.is_empty() {
             bail!("mmultiscripts has no children");
         }
