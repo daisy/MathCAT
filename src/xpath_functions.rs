@@ -31,7 +31,7 @@ use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
-use crate::canonicalize::{as_element, name, get_parent, MATHML_FROM_NAME_ATTR, LongDivLayout};
+use crate::canonicalize::{as_element, name, get_parent, parent_element, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
 // useful utility functions
 // note: child of an element is a ChildOfElement, so sometimes it is useful to have parallel functions,
@@ -1280,7 +1280,7 @@ impl LongDivNeighbor {
     }
 
     fn neighbor<'a>(node: Element<'a>, direction: &str) -> Option<Element<'a>> {
-        let parent = node.parent()?.element()?;
+        let parent = parent_element(node)?;
         if name(parent) != "mlongdiv" {
             return None;
         }
@@ -1853,10 +1853,6 @@ const UNIT_DIV: &[&str] = &["/", "∕"];
 
 fn unit_children(element: Element) -> Vec<Element> {
     return element.children().iter().filter_map(|child| child.element()).collect();
-}
-
-fn parent_element(element: Element) -> Option<Element> {
-    return element.parent()?.element();
 }
 
 fn child_index(parent: Element, child: Element) -> Option<usize> {

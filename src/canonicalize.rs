@@ -227,30 +227,26 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 
 	/// Parent, then grandparent. One more ancestor when a superscript is in that chain.
 	fn explicit_unit_in_paren_group(leaf: Element<'_>) -> bool {
-		let Some(parent) = parent_el(leaf) else {
+		let Some(parent) = parent_element(leaf) else {
 			return false;
 		};
 		if is_paren_group(parent) {
 			return true;
 		}
-		let Some(grand) = parent_el(parent) else {
+		let Some(grand) = parent_element(parent) else {
 			return false;
 		};
 		if is_paren_group(grand) {
 			return true;
 		}
 		if is_superscript(parent) || is_superscript(grand) {
-			let Some(great) = parent_el(grand) else {
+			let Some(great) = parent_element(grand) else {
 				return false;
 			};
 			return is_paren_group(great);
 		}
 		return false;
 
-		fn parent_el(el: Element<'_>) -> Option<Element<'_>> {
-			return el.parent().and_then(|node| node.element());
-		}
-	
 		fn is_superscript(el: Element<'_>) -> bool {
 			return matches!(as_str!(name(el)), "msup" | "msubsup");
 		}
@@ -3400,7 +3396,7 @@ impl CanonicalizeContext {
 			// Longer groups (e.g. 1,234) are thousands/decimals and should still merge.
 			// FIX: this could be extended to mmultiscripts, but that's a lot of work for little gain.
 			// parent_mrow may be <math> (no parent) when merge_number_blocks runs on the root.
-			if let Some(container) = mrow.parent().and_then(|n| n.element()) {
+			if let Some(container) = parent_element(mrow) {
 				let container_name = as_str!(name(container));
 				if matches!(container_name, "msub" | "msubsup")
 					&& mrow.preceding_siblings().len() == 1
@@ -5970,10 +5966,14 @@ pub fn as_text(leaf_child: Element<'_>) -> NameStr<'_> {
 	}
 }
 
-/// Returns the parent of the argument.
-/// Warning: this assumes the parent exists
+/// Return the parent element, if there is one.
+pub(crate) fn parent_element(element: Element) -> Option<Element> {
+	return element.parent()?.element();
+}
+
+/// Return the parent element, panicking if there is none.
 pub fn get_parent(mathml: Element) -> Element {
-	return mathml.parent().unwrap().element().unwrap();
+	return parent_element(mathml).unwrap();
 }
 
 #[allow(dead_code)] // for debugging
@@ -6109,7 +6109,7 @@ impl CanonicalizeContext {
 			if name(el) == "math" {
 				break;
 			}
-			element = el.parent().and_then(|parent| parent.element());
+			element = parent_element(el);
 		}
 		return ".".to_string();
 	}
@@ -6615,8 +6615,8 @@ impl CanonicalizeContext {
 			child.remove_attribute("id");
 		}
 
-		if let Some(parent) = child.parent() && let Some(parent_el) = parent.element() {
-			parent_el.remove_child(child);
+		if let Some(parent) = parent_element(child) {
+			parent.remove_child(child);
 		}
 		msrow.append_child(child);
 		return msrow;

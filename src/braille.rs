@@ -12,7 +12,7 @@ use lazy_regex::{lazy_regex, Lazy};
 use regex::{Captures, Regex, RegexSet};
 use phf::{phf_map, phf_set};
 use crate::speech::{BRAILLE_RULES, POSTFIX_CONCAT_INDICATOR, SpeechRulesWithContext, braille_replace_chars, make_quoted_string};
-use crate::canonicalize::get_parent;
+use crate::canonicalize::{get_parent, parent_element};
 use std::borrow::Cow;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -3803,7 +3803,7 @@ impl BrailleChars {
                 if element.attribute_value("intent").is_some_and(|intent| intent.contains(":column-arithmetic")) {
                     return text;
                 }
-                ancestor = element.parent().and_then(|parent| parent.element());
+                ancestor = parent_element(element);
             }
 
             let is_groupable_digit = |ch: char| ch.is_ascii_digit() || ('\u{e020}'..='\u{e029}').contains(&ch);
