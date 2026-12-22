@@ -508,6 +508,12 @@ fn unicode_full_symbol_blocks_reviewed() -> Result<()> {
         ("<math><mi>ϊ</mi></math>", "iota con diéresis"),
         ("<math><mi>⌴</mi></math>", "avellanado cilíndrico"),
         ("<math><mi>ϓ</mi></math>", "ípsilon con acento y gancho"),
+        // ϴ (theta símbolo) y sus versiones con estilo se leen como Θ (antes, "sigma final")
+        ("<math><mi>ϴ</mi></math>", "mayúscula theta"),
+        ("<math><mi>𝚹</mi></math>", "negrita mayúscula theta"),
+        ("<math><mi>𝛳</mi></math>", "mayúscula theta"),
+        ("<math><mi>𝞡</mi></math>", "negrita mayúscula theta"),
+        ("<math><mi>𝚺</mi></math>", "negrita mayúscula sigma"),
         ("<math><mi>①</mi></math>", "1 en círculo"),
         ("<math><mi>⑩</mi></math>", "diez en círculo"),
         ("<math><mi>⑴</mi></math>", "1 entre paréntesis"),
