@@ -12,6 +12,17 @@
       #   the spacing rules add back the spaces they require (18-16 "sin 30° cos 45° + cos 30° sin 45°", 14-82)
       - IgnorePrintSpace: "(self::m:mo and not(contains('()[]{}|‖⟨⟩,;:.', .))) or
                            (IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames') and not(contains(BaseNode(.)/@intent, ':unit')))"
+      # 14.9.3: in a script, the level indicator is restated after a space before a letter or a word (14-67 "… to m n's").
+      #   The space after an ellipsis or long dash keeps the level, so it isn't restated before a letter there (14-114),
+      #   but it is before a word (14-67). The space after a function name keeps its level too (14.8.4, 14-82 "e^{sin² x}").
+      - IsEllipsisOrDash: "IsNode(., 'leaf') and contains('…⋯―', .)"
+      - RestateBeforeSelf: "$NewScriptContext != '' and self::*[(descendant-or-self::*[IsNode(., 'leaf')])[1][(self::m:mi or self::m:mtext) and not(contains('…⋯―', substring(normalize-space(.), 1, 1)))]] and
+                            not(preceding-sibling::*[not(self::m:mo and (.='\u2062' or .='\u2061'))][1]
+                                    [IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames')]) and
+                            (self::m:mtext or
+                             not(preceding-sibling::*[not(self::m:mo and .='\u2062')][1][IsNode(., 'leaf') and contains('…⋯―', .)]))"
+      - RestateAfterSelf: "$NewScriptContext != '' and not($IsEllipsisOrDash) and
+                           following-sibling::*[not(self::m:mo and .='\u2062')][1][(descendant-or-self::*[IsNode(., 'leaf')])[1][(self::m:mi or self::m:mtext) and not(contains('…⋯―', substring(normalize-space(.), 1, 1)))]]"
       replace:
       - test:
           # ignore spaces at the beginning or end of math, even when the first or last element is inside an mrow (issue 468);
@@ -33,7 +44,11 @@
               # non-breaking space width; also avoid spaces added after commas in scripts (78_1)
             - else_if: "@data-previous-space-width >= 0.7 and not($IgnorePrintSpace) and
                         ($NewScriptContext='' or not(preceding-sibling::*[1][self::m:mo and .=',']))"
-              then: [t: "W"]
+              then:
+              - t: "W"
+              - test:
+                  if: "$RestateBeforeSelf"
+                  then: [x: "$NewScriptContext"]
       - x: "."
       - test:
           # ignore spaces at the beginning or end of math (see above)
@@ -50,7 +65,11 @@
               # non-breaking space width; also avoid spaces added after commas in scripts (78_1)
             - else_if: "@data-following-space-width >= 0.7 and not($IgnorePrintSpace) and
                         ($NewScriptContext='' or not(self::m:mo and .=','))"
-              then: [t: "W"]
+              then:
+              - t: "W"
+              - test:
+                  if: "$RestateAfterSelf"
+                  then: [x: "$NewScriptContext"]
 
 -
    name: omission-intent
@@ -238,6 +257,7 @@
      - NewOverContext: "''"      # empty string -- it needs to be set
      - NewRadicalContext: "''"   # empty string -- it needs to be set
      - MatchingWhitespace: "false()"
+     - PhraseStart: "1"          # where the rest of the text starts in phrase-in-script
      - RowMatrixStart: "false()" # true inside of the first entry of a row matrix (see the mtd and mn rules)
   replace: [x: "*"]
 
@@ -344,7 +364,10 @@
           (self::m:menclose and @notation='bottom' and translate(., ' \u00A0', '')='')"
   replace:
   - test:
+      # no space when the ellipsis or dash begins a script: the level indicator is enough (14-21 "n^{x^{y^{z^{…}}}}")
       if: "not(
+             (ancestor-or-self::*[preceding-sibling::*][1])[
+                 parent::m:msub or parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts] or
              (not(preceding-sibling::*) and (ancestor::*[preceding-sibling::*][1])[
                  parent::m:mrow and preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')]]) or
              preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethCurrencyBeforeSymbols')] or
@@ -540,21 +563,36 @@
            not( following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols') and .!='?'] )"
       then: [t: "w"]
 
-- # 14.8.3: a space between the parts of an abbreviation or phrase in a script is followed by the level indicator again
-  #   (14-75 "△ sub reg. polygon", 14-76). This handles the first space in the text.
+- # 14.9.3: in a script, the level indicator is restated after each space in text before what follows it: the next word
+  #   (14-75 "△ sub reg. polygon", 14-107) or, after the text, a letter or word (14-67 "… to m n's", 14-109 "∫ sub path C").
+  #   The text is brailled a word at a time: $PhraseStart is where the rest of it starts.
   name: phrase-in-script
   tag: mtext
   # the space might be a non-breaking space
-  match: "$NewScriptContext != '' and
-          contains(translate(., '\u00A0', ' '), ' ') and
-          not(starts-with(translate(., '\u00A0', ' '), ' ')) and
-          substring(translate(., '\u00A0', ' '), string-length(.)) != ' '"
-  variables: [SpacePosition: "string-length(substring-before(translate(., '\u00A0', ' '), ' ')) + 1"]
+  match: "$NewScriptContext != '' and contains(substring(translate(., '\u00A0', ' '), $PhraseStart), ' ')"
+  variables:
+  - Text: "translate(., '\u00A0', ' ')"
+  - SpacePosition: "$PhraseStart + string-length(substring-before(substring($Text, $PhraseStart), ' '))"
   replace:
-  - x: "BrailleChars(., 'Nemeth', 1, $SpacePosition)"
+  - test:
+      if: "$SpacePosition > $PhraseStart"
+      then: [x: "BrailleChars(., 'Nemeth', $PhraseStart, $SpacePosition)"]
   - t: "W"
-  - x: "$NewScriptContext"
-  - x: "BrailleChars(., 'Nemeth', $SpacePosition + 1, string-length(.) + 1)"
+  - test:
+    - if: "$SpacePosition < string-length(.)"
+      then_test:
+        if: "substring($Text, $SpacePosition + 1, 1) != ' '"
+        then: [x: "$NewScriptContext"]
+    - else_if: "following-sibling::*[not(self::m:mo and .='\u2062')][1][(descendant-or-self::*[IsNode(., 'leaf')])[1][(self::m:mi or self::m:mtext) and not(contains('…⋯―', substring(normalize-space(.), 1, 1)))]]"
+      then: [x: "$NewScriptContext"]
+  - test:
+    - if: "contains(substring($Text, $SpacePosition + 1), ' ')"
+      then:
+      - with:
+          variables: [PhraseStart: "$SpacePosition + 1"]
+          replace: [x: "."]
+    - else_if: "$SpacePosition < string-length(.)"
+      then: [x: "BrailleChars(., 'Nemeth', $SpacePosition + 1, string-length(.) + 1)"]
 
 - # 8.4: the letter s or apostrophe-s joined to a math expression makes its plural or possessive (8-39 to 8-45).
   # The apostrophe is punctuation (it has the punctuation indicator), and the s isn't a single letter (no English-letter indicator).
@@ -565,7 +603,12 @@
   replace:
   - test:
       if: "string-length(.)=2"
-      then: [t: "P⠄"]
+      then_test:
+        # 14.8.2: in a script, the level indicator before the punctuation indicator keeps the apostrophe-s at that level
+        #   (14-67 "a^{… n's}"); 𝐏 is a punctuation indicator that the cleanup code doesn't remove
+        if: "$NewScriptContext != ''"
+        then: [x: "$NewScriptContext", t: "𝐏⠄"]
+        else: [t: "P⠄"]
   - t: "⠎"
 
 - name: default
@@ -693,6 +736,7 @@
    # primes don't get a superscript indicator -- sometimes (e.g., WIRIS) prime is in an mrow (see 83_b_2)
    # here, we peel off the first prime -- the hack won't work if there are multiple primes, but that is HIGHLY unlikely
    - PrimeHack: "*[2][self::m:mrow]/*[1][self::m:mo and .='′' or .='″' or .='‴' or .='⁗']"
+   - StartsWithPrescript: "*[2][self::m:mmultiscripts[m:mprescripts] or self::m:mrow/*[1][self::m:mmultiscripts[m:mprescripts]]]"
    replace:
    - x: "*[1]"
    - with:
@@ -705,7 +749,10 @@
          - x: "$NewScriptContext"
          - x: "*[2]/*[position()>1]"
          else:
-         - x: "$NewScriptContext"
+         - test:
+             # a script that begins with a left script has its own level indicators (14-27 "10^{{}^{−}4}")
+             if: "not($StartsWithPrescript)"
+             then: [x: "$NewScriptContext"]
          - x: "*[2]"
    - test:
       # emit level indicator if something follows or the closest non-mrow is an element with a close tag [80(a)]
@@ -778,7 +825,10 @@
      - with:
           variables: [NewScriptContext: "concat($OldScriptContext, '↓')"]
           replace:
-             - x: "$NewScriptContext"
+             - test:
+                 # a script that begins with a left script has its own level indicators (see msup)
+                 if: "not(*[2][self::m:mmultiscripts[m:mprescripts] or self::m:mrow/*[1][self::m:mmultiscripts[m:mprescripts]]])"
+                 then: [x: "$NewScriptContext"]
              - x: "*[2]"
      - test:
           # emit level indicator if something follows or the closest non-mrow is an element with a close tag [80(a)]

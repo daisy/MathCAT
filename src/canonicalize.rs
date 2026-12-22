@@ -4846,6 +4846,9 @@ impl CanonicalizeContext {
 		}
 
 		let script = last_child;	// better name now that we know what it is
+		// the chemistry score was for the script on the close fence (e.g., MathJax's "(CO_3)_2") -- remove it so that
+		//   it is computed again for the new base
+		script.remove_attribute(MAYBE_CHEMISTRY);
 		let mut script_children = script.children();
 		let close_fence = script_children[0];
 		let mrow_children_len = mrow_children.len();		  // rust complains about a borrow after move if we don't store this first

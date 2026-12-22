@@ -3330,3 +3330,83 @@ fn integral_with_bar_above_23_18() -> Result<()> {
     test_braille("Nemeth", expr, "⠣⠮⠰⠁⠘⠃⠐⠋⠷⠭⠾⠙⠭⠀⠨⠅⠀⠼⠴")?;
     return Ok(());
 }
+
+#[test]
+fn ellipsis_as_whole_script_14_21() -> Result<()> {
+    // 14.4.4: an ellipsis that begins a script has no space before it: the level indicator is enough.
+    // Nemeth 2022 Example 14-21: Superscript with Four Components
+    let expr = "<math>
+        <msup><mi>n</mi><msup><mi>x</mi><msup><mi>y</mi><msup><mi>z</mi><mo>…</mo></msup></msup></msup></msup></math>";
+    test_braille("Nemeth", expr, "⠝⠘⠭⠘⠘⠽⠘⠘⠘⠵⠘⠘⠘⠘⠄⠄⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn script_starting_with_left_superscript_14_27() -> Result<()> {
+    // 14.5: a superscript that starts with a left superscript gets only the left superscript's level indicator.
+    // Nemeth 2022 Example 14-27: Right Superscript with Left Superscript (10 to the minus 4)
+    let expr = "<math><msup><mn>10</mn><mmultiscripts><mn>4</mn><mprescripts/><none/><mo>−</mo></mmultiscripts></msup>
+        </math>";
+    test_braille("Nemeth", expr, "⠼⠂⠴⠘⠘⠤⠘⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn prime_after_asterisk_in_superscript_14_136() -> Result<()> {
+    // 14.12.2: a prime that does not begin the superscript keeps its print position, after the asterisk.
+    // Nemeth 2022 Example 14-136: Superscript Asterisk with Prime Sign
+    let expr = "<math><msup><mi>x</mi><mrow><mo>∗</mo><mo>′</mo></mrow></msup></math>";
+    test_braille("Nemeth", expr, "⠭⠘⠈⠼⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn prime_after_asterisk_in_simultaneous_superscript_14_137() -> Result<()> {
+    // 14.12.2: a prime that does not begin the superscript of simultaneous scripts keeps its print position.
+    // Nemeth 2022 Example 14-137: Simultaneous Sub and Superscript with Prime
+    let expr = "<math><msubsup><mi>A</mi><mrow><mi>u</mi><mi>e</mi></mrow><mrow><mo>∗</mo><mo>′</mo></mrow></msubsup></math>";
+    test_braille("Nemeth", expr, "⠠⠁⠰⠥⠑⠘⠈⠼⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn level_restated_after_spaces_in_script_14_67() -> Result<()> {
+    // 14.9.3: in a script, the level indicator is restated after a space before a word or letter (but not before an
+    //   ellipsis), and it goes before the punctuation indicator of an apostrophe-s so that it stays in the script (14.8.2).
+    // Nemeth 2022 Example 14-67: Level Indicator and Punctuation Indicator
+    let expr = "<math><msup><mi>a</mi><mrow><mi>n</mi><mo>+</mo><mi>n</mi><mo>+</mo><mi>n</mi><mtext>&#xA0;</mtext>
+        <mi>…</mi><mtext>&#xA0;to&#xA0;</mtext><mi>m</mi><mtext>&#xA0;</mtext><mi>n</mi><mtext>’s</mtext></mrow></msup>
+        <mo>=</mo><msup><mi>a</mi><mrow><mi>m</mi><mi>n</mi></mrow></msup></math>";
+    test_braille("Nemeth", expr, "⠁⠘⠝⠬⠝⠬⠝⠀⠄⠄⠄⠀⠘⠞⠕⠀⠘⠍⠀⠘⠝⠘⠸⠄⠎⠀⠨⠅⠀⠁⠘⠍⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn level_restated_after_word_in_subscript_14_109() -> Result<()> {
+    // 14.9.3: the subscript indicator is restated before C after the word "path" (so C is not a "single letter").
+    // Nemeth 2022 Example 14-109 (first part): Subscript with a Letter
+    let expr = "<math><msub><mo>∫</mo><mrow><mtext>path&#xA0;</mtext><mi>C</mi></mrow></msub><mi>f</mi><mi>d</mi>
+        <mi>s</mi></math>";
+    test_braille("Nemeth", expr, "⠮⠰⠏⠁⠞⠓⠀⠰⠠⠉⠐⠋⠙⠎")?;
+    return Ok(());
+}
+
+#[test]
+fn chemistry_with_script_on_close_paren_14_43() -> Result<()> {
+    // MathJax and KaTeX put the subscript of "(CO_3)_2" on the close paren; it is still recognized as chemistry,
+    //   so C and O are separate elements and the 3 is a numeric subscript.
+    // Nemeth 2022 Example 14-43 (MathJax's structure)
+    let expr = "<math><mo stretchy='false'>(</mo><msub><mrow><mi>CO</mi></mrow><mn>3</mn></msub>
+        <msub><mo stretchy='false'>)</mo><mn>2</mn></msub></math>";
+    test_braille("Nemeth", expr, "⠷⠠⠉⠠⠕⠒⠾⠰⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn level_restated_before_each_word_in_script() -> Result<()> {
+    // 14.9.3: the level indicator is restated before each word of a phrase in a script, not just the second one
+    //   (like Nemeth 2022 Example 14-107 "△ sub regular polygon", but with three words).
+    let expr = "<math><msub><mi>x</mi><mtext>regular convex polygon</mtext></msub></math>";
+    test_braille("Nemeth", expr, "⠭⠰⠗⠑⠛⠥⠇⠁⠗⠀⠰⠉⠕⠝⠧⠑⠭⠀⠰⠏⠕⠇⠽⠛⠕⠝")?;
+    return Ok(());
+}
