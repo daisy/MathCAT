@@ -24,7 +24,8 @@ fn space_between_digits() -> Result<()> {
 #[test]
 fn space_hack_between_digits() -> Result<()> {
     // https://github.com/daisy/MathCAT/issues/144
-    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext><mn>5</mn></math>";
+    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext>
+        <mn>5</mn></math>";
     test_braille("Nemeth", expr, "⠼⠂⠀⠼⠒⠀⠼⠢")?;
     return Ok(());
 
@@ -114,8 +115,8 @@ fn no_omission_for_spaces_at_start() -> Result<()> {
 #[test]
 fn no_omission_for_spaces_at_end() -> Result<()> {
     // http://github.com/TalkingCatSW/MathCAT/issues/468
-    let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>9</mn>
-                        <mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext></math>"#;
+    let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>9</mn><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext>
+        <mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext></math>"#;
     test_braille("Nemeth", expr, "⠭⠘⠆⠐⠬⠔")?;
     return Ok(());
 
@@ -322,7 +323,8 @@ fn bold_minus_before_number() -> Result<()> {
 #[test]
 fn bold_plus_then_bold_minus() -> Result<()> {
     // Nemeth 20-2: boldface plus followed by boldface minus. The multipurpose indicator is before dots 456.
-    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mrow><mo mathvariant='bold'>-</mo><mi>b</mi></mrow></math>";
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mrow><mo mathvariant='bold'>-</mo>
+        <mi>b</mi></mrow></math>";
     test_braille("Nemeth", expr, "⠁⠸⠬⠐⠸⠤⠃")?;
     return Ok(());
 }

@@ -342,7 +342,8 @@ fn test_37() -> Result<()> {
 fn test_38() -> Result<()> {
     // improper markup changed to include spaces -- MathJax markup using \; for the extra space
     // let expr = "<math><mn>100</mn><mo>,</mo><mn>200</mn><mo>,</mo><mn>300</mn></math>";
-    let expr = "<math><mn>100</mn><mo>,</mo><mspace width=\"0.278em\"/><mn>200</mn><mo>,</mo><mspace width=\"0.278em\"/><mn>300</mn></math>";
+    let expr = "<math><mn>100</mn><mo>,</mo><mspace width=\"0.278em\"/><mn>200</mn><mo>,</mo><mspace width=\"0.278em\"/>
+        <mn>300</mn></math>";
     test_braille("Nemeth", expr, "⠼⠂⠴⠴⠠⠀⠼⠆⠴⠴⠠⠀⠼⠒⠴⠴")?;
     return Ok(());
 
@@ -377,7 +378,8 @@ fn test_40() -> Result<()> {
 #[test]
 fn test_41() -> Result<()> {
     // 8_c_3
-    let expr = "<math><mn>.2</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><msub><mi>a</mi><mn>3</mn></msub></math>";
+    let expr = "<math><mn>.2</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub>
+        <msub><mi>a</mi><mn>3</mn></msub></math>";
     test_braille("Nemeth", expr, "⠼⠨⠆⠁⠂⠁⠆⠁⠒")?;
     return Ok(());
 
@@ -386,7 +388,8 @@ fn test_41() -> Result<()> {
 #[test]
 fn test_42() -> Result<()> {
     // 8_c_4
-    let expr = "<math><mo>.</mo><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><msub><mi>a</mi><mn>3</mn></msub></math>";
+    let expr = "<math><mo>.</mo><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub>
+        <msub><mi>a</mi><mn>3</mn></msub></math>";
     test_braille("Nemeth", expr, "⠨⠐⠁⠂⠁⠆⠁⠒")?;
     return Ok(());
 
@@ -512,20 +515,14 @@ fn test_55() -> Result<()> {
 #[test]
 fn test_56() -> Result<()> {
     // 9_a_13
-    let expr = "<math>
-        <mfrac>
-        <mfrac>
-        <mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−<!-- − --></mo><mi>x</mi><mo stretchy=\"false\">)</mo>
-        <mfrac><mi>d</mi>
-        <mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo stretchy=\"false\">(</mo><mn>2</mn><mi>x</mi><mo stretchy=\"false\">)</mo><mo>−<!-- − --></mo><mn>2</mn><mi>x</mi>
-        <mfrac><mi>d</mi>
-        <mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−<!-- − --></mo><mi>x</mi><mo stretchy=\"false\">)</mo></mrow>
-        <mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−<!-- − --></mo><mi>x</mi>
-        <msup><mo stretchy=\"false\">)</mo><mn>2</mn></msup></mrow></mfrac>
+    let expr = "<math><mfrac><mfrac><mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−<!-- − --></mo><mi>x</mi>
+        <mo stretchy=\"false\">)</mo><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac>
+        <mo stretchy=\"false\">(</mo><mn>2</mn><mi>x</mi><mo stretchy=\"false\">)</mo><mo>−<!-- − --></mo><mn>2</mn>
+        <mi>x</mi><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo stretchy=\"false\">(</mo><mn>1</mn>
+        <mo>−<!-- − --></mo><mi>x</mi><mo stretchy=\"false\">)</mo></mrow><mrow><mo stretchy=\"false\">(</mo><mn>1</mn>
+        <mo>−<!-- − --></mo><mi>x</mi><msup><mo stretchy=\"false\">)</mo><mn>2</mn></msup></mrow></mfrac>
         <mrow><mn>1</mn><mo>+</mo><mo stretchy=\"false\">(</mo>
-        <mfrac>
-        <mrow><mn>2</mn><mi>x</mi></mrow>
-        <mrow><mn>1</mn><mo>−<!-- − --></mo><mi>x</mi></mrow></mfrac>
+        <mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mrow><mn>1</mn><mo>−<!-- − --></mo><mi>x</mi></mrow></mfrac>
         <msup><mo stretchy=\"false\">)</mo><mn>2</mn></msup></mrow></mfrac></math>";
     // this is the linear form, but the book does 2D
     test_braille("Nemeth", expr, "⠠⠠⠹⠠⠹⠷⠂⠤⠭⠾⠹⠙⠌⠙⠭⠼⠷⠆⠭⠾⠤⠆⠭⠹⠙⠌⠙⠭⠼⠷⠂⠤⠭⠾⠠⠌⠷⠂⠤⠭⠾⠘⠆⠐⠠⠼⠠⠠⠌⠂⠬⠷⠹⠆⠭⠌⠂⠤⠭⠼⠾⠘⠆⠐⠠⠠⠼")?;
@@ -555,7 +552,8 @@ fn test_58() -> Result<()> {
 fn test_59() -> Result<()> {
     // 9_b_1
     // correct input to use open/close quotes as in book
-    let expr = "<math><mo>“</mo><mn>3</mn><mstyle displaystyle=\"false\" scriptlevel=\"0\"><mtext> dogs</mtext></mstyle><mo>”</mo></math>";
+    let expr = "<math><mo>“</mo><mn>3</mn><mstyle displaystyle=\"false\" scriptlevel=\"0\"><mtext> dogs</mtext></mstyle>
+        <mo>”</mo></math>";
     // corrected
     test_braille("Nemeth", expr, "⠦⠼⠒⠀⠙⠕⠛⠎⠴")?;
     return Ok(());
@@ -599,8 +597,9 @@ fn test_62() -> Result<()> {
 #[ignore] // not clear what linear output should be
 fn test_63() -> Result<()> {
     // 9_c_1
-    let expr = "<math>
-        <mrow><mo>|</mo><mtable columnspacing=\"1em\" rowspacing=\"4pt\"><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mo>−<!-- − --></mo><mn>3</mn></mtd><mtd><mo>−<!-- − --></mo><mn>4</mn></mtd></mtr></mtable><mo>|</mo></mrow></math>";
+    let expr = "<math><mrow><mo>|</mo><mtable columnspacing=\"1em\" rowspacing=\"4pt\"><mtr><mtd><mn>1</mn></mtd>
+        <mtd><mn>2</mn></mtd></mtr><mtr><mtd><mo>−<!-- − --></mo><mn>3</mn></mtd>
+        <mtd><mo>−<!-- − --></mo><mn>4</mn></mtd></mtr></mtable><mo>|</mo></mrow></math>";
     // this is the linear form, but the book does 2D
     test_braille("Nemeth", expr, "⠠⠳⠼⠂⠀⠼⠆⠠⠳⠀⠠⠳⠤⠼⠒⠀⠤⠼⠲⠠⠳")?;
     return Ok(());
