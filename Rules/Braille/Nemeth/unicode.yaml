@@ -321,14 +321,15 @@
         else: [t: "⠄⠄⠄"]
  - "⁡":                          # 0x2061⁡ (invisible function apply)
     # add a space if name doesn't have brackets after it or is in FunctionNames list 
-    # no space when it ends a script: there is no argument (8-9 "y(T sub max)").
-    #   The script is the nearest ancestor that isn't in an mrow; something follows inside it when the nearest
-    #   ancestor-or-self with a following sibling is in that script (it then has the same script ancestor).
+    # When there is no argument, what matters is what comes after the mrows that it ends:
+    # * no space when they end a script (8-9 "y(T sub max)"), a fraction part (18-21 "1/cos"), etc.
+    # * no space before a comparison sign: it has its own (18-20 "−cos = tan")
+    # no space before the plural ending of a shape (6-26 "△s ABC")
     - test:
-        if: "not(ancestor-or-self::*[not(parent::m:mrow)][1]
-                    [parent::m:msub or parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts][preceding-sibling::*] and
-                 count(ancestor-or-self::*[following-sibling::*][1]/ancestor-or-self::*[not(parent::m:mrow)][1]/ancestor::*) !=
-                    count(ancestor-or-self::*[not(parent::m:mrow)][1]/ancestor::*)) and
+        if: "ancestor-or-self::*[following-sibling::* or not(parent::m:mrow)][1]
+                [parent::m:mrow or parent::m:math]
+                [not(following-sibling::*[1][self::m:mo and IsInDefinition(substring(., 1, 1), 'Braille', 'NemethComparisonOperators')])] and
+             not(following-sibling::*[1][self::m:mtext and (.='s' or .='’s' or .=\"'s\")]) and
              (not(following-sibling::*[1][IsBracketed(., '', '')]) or preceding-sibling::*[1][IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames')])" 
         then: [t: "w"]      # follows a function name, so lowercase
  - "⁢": [t: ""]                 # 0x2062

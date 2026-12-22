@@ -150,6 +150,20 @@ fn is_blank_operator(el: Element<'_>) -> bool {
 	return is_operand(el.preceding_siblings().last()) && is_operand(el.following_siblings().first());
 }
 
+/// True when a geometric shape in an `mo` is between two operands, so it is the sign that relates them (e.g., the □ in "x □ y").
+/// If an uppercase letter follows it, the shape probably names something (e.g., "m △ABC").
+fn is_infix_shape(el: Element<'_>) -> bool {
+	let (preceding, following) = (el.preceding_siblings(), el.following_siblings());
+	let is_operand = |sibling: Element| {
+		return name(sibling) != "mo" && name(sibling) != "mspace" && !(name(sibling) == "mtext" && as_text(sibling).trim().is_empty());
+	};
+	let (Some(before), Some(after)) = (preceding.last().and_then(|child| child.element()), following.first().and_then(|child| child.element())) else {
+		return false;
+	};
+	return is_operand(before) && is_operand(after) &&
+		   !(is_leaf(after) && as_text(after).starts_with(|ch: char| ch.is_uppercase()));
+}
+
 /// Add `:unit` to a property-only intent, or set `intent=":unit"` if absent.
 /// An element with a concept-name intent is left unchanged.
 fn add_unit_property(el: Element<'_>) {
@@ -2197,7 +2211,9 @@ impl CanonicalizeContext {
 				return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
 					if ["…", "⋯", "∞"].contains(&text) ||
 					   definitions.borrow().get_hashset("FunctionNames").unwrap().contains(text) ||
-					   (definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) && !is_blank_operator(mathml)) {
+					   (definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) &&
+					    !is_blank_operator(mathml) &&
+						!is_infix_shape(mathml)) {
 						set_mathml_name(mathml, "mi");
 						return Some(mathml);
 					}
@@ -2303,7 +2319,13 @@ impl CanonicalizeContext {
 						return if parent_requires_child {Some(mathml)} else {None};
 					} else if children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 						let is_from_mhchem = is_from_mhchem_hack(mathml);
-						if let Some(new_mathml) = self.clean_mathml(as_element(children[0])) {
+						let child = as_element(children[0]);
+						if mathml.attribute_value("data-mjx-texclass").is_some_and(|class| class == "REL") &&
+						   name(child) == "mi" && as_text(child).chars().count() == 1 {
+							// MathJax's "\mathrel{R}" -- the letter is used as a relation (Temml and KaTeX make it an mo)
+							set_mathml_name(child, "mo");
+						}
+						if let Some(new_mathml) = self.clean_mathml(child) {
 							if CanonicalizeContext::have_different_args(mathml, new_mathml) {
 								// cleaning the child can lift an 'arg' up from its descendants (issue #1257)
 								mathml.replace_children(vec![new_mathml]);
@@ -3151,6 +3173,9 @@ impl CanonicalizeContext {
 			let following_sibling_name = name(following_sibling);
 			if !(following_sibling_name == "mi" || following_sibling_name == "mo" || following_sibling_name == "mtext") {
 				return None;
+			}
+			if has_intent(following_sibling, ":unit") {
+				return None;		// "arc sec" is a unit, not the inverse of secant
 			}
 
 			return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
@@ -5686,7 +5711,7 @@ impl CanonicalizeContext {
 		fn is_function_leaf(node: Element) -> bool {
 			let text_ns = as_text(node);
 			let text = text_ns.trim();
-			if text.is_empty() {
+			if text.is_empty() || has_intent(node, ":unit") {
 				return false;
 			}
 			return crate::definitions::SPEECH_DEFINITIONS.with(|defs| {
@@ -5795,6 +5820,9 @@ impl CanonicalizeContext {
 		let base_of_name = get_possible_embellished_node(node);
 		if has_blank_intent(base_of_name) {
 			return FunctionNameCertainty::False;	// a blank stands for something left out (e.g., an operator)
+		}
+		if has_intent(base_of_name, ":unit") {
+			return FunctionNameCertainty::False;	// "min" and "sec" are also function names
 		}
 
 		// actually only 'mi' should be legal here, but some systems used 'mtext' for multi-char variables
@@ -11727,6 +11755,30 @@ mod canonicalize_tests {
 		let package = sxd_document_no_unsafe::Package::new();
 		assert!(!has_intent(create_mathml_element(&package.as_document(), "mi"), ":unit"));
 		return Ok(());
+	}
+
+	#[test]
+	fn unit_is_not_function_name() -> Result<()> {
+		// "min" and "sec" are function names, but not when they are marked as units: they are multiplied by the number
+		// before them, with or without a script, and don't take what follows as an argument.
+		let test_str = "<math>
+			<mn>5</mn><mi intent=':unit'>min</mi><mo>+</mo><mn>3</mn><msup><mi intent=':unit'>sec</mi><mn>2</mn></msup><mo>-</mo><mi>x</mi>
+		</math>";
+		let target_str = "<math>
+			<mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mn>5</mn><mo data-changed='added'>&#x2062;</mo><mi intent=':unit'>min</mi>
+				</mrow>
+				<mo>+</mo>
+				<mrow data-changed='added'>
+					<mn>3</mn><mo data-changed='added'>&#x2062;</mo>
+					<msup><mi intent=':unit'>sec</mi><mn>2</mn></msup>
+				</mrow>
+				<mo>-</mo>
+				<mi>x</mi>
+			</mrow>
+		</math>";
+		are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
 	#[test]

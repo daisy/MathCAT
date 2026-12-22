@@ -175,9 +175,9 @@
  - "㊾": [tc: "⠫⠉⠸⠫⠼⠲⠔⠻"]         # 0x32be
  - "㊿": [tc: "⠫⠉⠸⠫⠼⠢⠴⠻"]         # 0x32bf
 
-#NOTE: uncertainty here
+  # circled letters: Nemeth 2022 Example 17-17 (circled "A")
  - "Ⓐ-Ⓩ":    # 0x24b6 - 0x24cf
-     - tc: "⠫⠉⠸⠫⠠"
+     - tc: "⠫⠉⠸⠫"     # spelling the capital letter adds the capitalization indicator
      - spell: "translate('.', 'ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
      - tc: "⠻"
 
@@ -383,7 +383,7 @@
 
   # --- Nemeth Default Alphabet negative-squared chars. ---
  - "🅰-🆉":    # 0x1f170 - 0x1f189
-     - tc: "⠫⠸⠲⠸⠫⠠"
+     - tc: "⠫⠸⠲⠸⠫"
      - spell: "translate('.', '🅰🅱🅲🅳🅴🅵🅶🅷🅸🅹🅺🅻🅼🅽🅾🅿🆀🆁🆂🆃🆄🆅🆆🆇🆈🆉', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
      - tc: "⠻"
 
@@ -407,7 +407,7 @@
  - "⒇": [t: "⠷⠆⠴⠾"]             # 0x2487
 
  - "🄐-🄩":    # 0x1f110 - 0x1f129
-     - tc: "⠷⠠"
+     - tc: "⠷"
      - spell: "translate('.', '🄐🄑🄒🄓🄔🄕🄖🄗🄘🄙🄚🄛🄜🄝🄞🄟🄠🄡🄢🄣🄤🄥🄦🄧🄨🄩', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
      - tc: "⠾"
 
@@ -631,19 +631,33 @@
  - "│": [t: "⠳"]                # 0x2502
  - "▰": [t: "⠫⠸⠛"]              # 0x25b0
  - "▱": [t: "⠫⠛"]               # 0x25b1
- - "▽": [t: "⠨⠫"]               # 0x25bd
- - "◆": [t: "⠫⠸⠙"]              # 0x25c6
- - "◇": [t: "⠫⠙"]               # 0x25c7
+
+  # shapes (Nemeth 2022 17.1, 17.3) -- chars that differ only in size, or in being vertical, are the same shape
+ - "○◯⚪⚬⭘⭕": [t: "⠫⠉"]            # circles (◯ is 8-17)
+ - "●⬤⚫": [t: "⠫⠸⠉"]              # filled-in circles
+ - "△▵": [t: "⠫⠞"]                # triangles
+ - "▲▴": [t: "⠫⠸⠞"]               # filled-in triangles
+ - "▽▿": [t: "⠨⠫"]                # inverted triangles
+ - "▼▾": [t: "⠸⠨⠫"]               # filled-in inverted triangles
+ - "□▫◻◽⬜⬞": [t: "⠫⠲"]            # squares
+ - "■▪◼◾⬛⬝": [t: "⠫⠸⠲"]           # filled-in squares
+ - "▭▯": [t: "⠫⠗"]                # rectangles
+ - "▬▮": [t: "⠫⠸⠗"]               # filled-in rectangles
+ - "◇◊⬦⬨⬫": [t: "⠫⠙"]             # diamonds
+ - "◆⬥⬩⧫⬧⬪": [t: "⠫⠸⠙"]           # filled-in diamonds
+ - "⏢": [t: "⠫⠵"]                 # trapezoid
+ - "⬟": [t: "⠫⠸⠢"]                # filled-in pentagon
+ - "⬠": [t: "⠫⠢"]                 # pentagon
+ - "⬡": [t: "⠫⠖"]                 # hexagon
+ - "⬢⬣": [t: "⠫⠸⠖"]               # filled-in hexagons
+ - "⯃⯄": [t: "⠫⠸⠦"]               # filled-in octagons (17-13)
+ - "⬭⬯": [t: "⠫⠑"]                # ellipses
+ - "⬬⬮": [t: "⠫⠸⠑"]               # filled-in ellipses
+ - "☆✩⭐⭒": [t: "⠫⠎"]              # stars (✩ is 20-30)
+ - "★⭑": [t: "⠫⠸⠎"]               # filled-in stars
+
  - "◈": [t: "⠫⠸⠙"]              # 0x25c8
  - "◉": [t: "⠫⠸⠉"]              # 0x25c9
- - "◊": [t: "⠫⠙"]               # 0x25ca
- - "⬟": [t: "⠫⠸⠢"]              # 0x2b1f
- - "⬠": [t: "⠫⠢"]               # 0x2b20
- - "⬡": [t: "⠫⠖"]               # 0x2b21
- - "⬢": [t: "⠫⠸⠖"]              # 0x2b22
- - "⬣": [t: "⠫⠸⠖"]              # 0x2b23
- - "⬤": [t: "⠫⠸⠉"]              # 0x2b24
- - "⬥": [t: "⠫⠸⠙"]              # 0x2b25
 
   # --- Nemeth Default Characters math_symbols chars. ---
 
@@ -698,12 +712,7 @@
  - "∋": [t: "⠈⠢"]               # 0x220b
  - "∌": [t: "⠌⠈⠢"]              # 0x220c
  - "∍": [t: "⠈⠢"]               # 0x220d
- - "∎":                             # 0x220e
-    - test:
-        # between two operands it is the solid square as an omitted operation sign (Nemeth 2022 17-60 "x∎y")
-        if: "self::m:mo and preceding-sibling::* and following-sibling::*"
-        then: [t: "⠫⠸⠲"]
-        else: [t: "⠀⠈⠫⠟⠑⠙"]     # end of proof icon, preceded by a space: Nemeth 2022 23.8
+ - "∎": [t: "⠀⠈⠫⠟⠑⠙"]            # 0x220e (end of proof icon, preceded by a space: Nemeth 2022 23.8)
  - "−": [t: "⠤"]                # 0x2212
  - "∓": [t: "⠤⠬"]               # 0x2213
  - "∖": [t: "⠸⠡"]               # 0x2216
@@ -1055,8 +1064,6 @@
  - "₩": [t: "⠈⠺"]               # 0x20A9 (Won sign)
  - "€": [t: "⠈⠑"]               # 0x20AC (Euro sign)
  - "﻿": [t: "W"]                # 0xfeff
- - "☆": [t: "⠫⠎"]               # 0x2606
- - "✩": [t: "⠫⠎"]               # 0x2729 (Stress outlined white star: Nemeth 2022 20-30)
  - "✕": [t: "⠈⠡"]               # 0x2715
  - "¼": [t: "⠹⠂⠌⠲⠼"]            # 0xbc
  - "½": [t: "⠹⠂⠌⠆⠼"]            # 0xbd
@@ -1171,20 +1178,7 @@
  - "⌒": [t: "⠫⠁"]             # 0x2312 (Arc)
  - "⌢": [t: "⠫⠁"]             # 0x2322 (Frown)
  - "⌣": [t: "⠫⠄"]             # 0x2323 (Smile)
- - "■": [t: "⠫⠸⠲"]              # 0x25A0 (Filled square)
- - "▫": [t: "⠫⠲"]               # 0x25AB (Small white Square)
- - "□": [t: "⠫⠲"]               # 0x25A1 (Square)
- - "◻": [t: "⠫⠲"]               # 0x25FB (Square)
- - "◼": [t: "⠫⠸⠲"]              # 0x25FC (Filled square)
- - "▬": [t: "⠫⠸⠗"]              # 0x25AC (Filled rectangle)
- - "▭": [t: "⠫⠗"]               # 0x25AD (Rectangle)
- - "▲": [t: "⠫⠸⠞"]              # 0x25B2 (Black up-pointing triangle)
- - "△": [t: "⠫⠞"]               # 0x25B3 (White up-pointing triangle)
- - "▼": [t: "⠸⠨⠫"]              # 0x25BC (Black down-pointing triangle)
- - "○": [t: "⠫⠉"]               # 0x25CB (White circle)
- - "●": [t: "⠫⠸⠉"]              # 0x25CF (Black circle)
  - "◫": [t: "⠫⠲⠸⠫⠳⠻"]           # 0x25EB (White square w vertical bisecting line)
- - "◯": [t: "⠫⠉"]               # 0x25EF (Large circle; a circle, Example 8-17)
 #  - "⊥": [t: "⠫⠏"]             # 0x27C2 (Perpendicular)
  - "⟃": [t: "⠨⠡⠈⠸⠐⠅⠻"]        # 0x27C3 (Open subset)
  - "⟄": [t: "⠨⠡⠈⠸⠨⠂⠻"]        # 0x27C4 (Open superset)
@@ -1196,6 +1190,8 @@
  - "⟧": [t: "⠈⠸⠾"]              # 0x27E7 (Mathematical right white square bracket)
  - "⟨": [t: "⠨⠨⠷"]              # 0x27E8 (Mathematical left angle bracket)
  - "⟩": [t: "⠨⠨⠾"]              # 0x27E9 (Mathematical right angle bracket)
+ - "⟲": [t: "⠫⠢⠔⠕"]             # 0x27F2 (Anticlockwise gapped circle arrow)
+ - "⟳": [t: "⠫⠪⠢⠔"]             # 0x27F3 (Clockwise gapped circle arrow)
  - "⟵": [t: "⠀⠫⠪⠒⠒⠒⠀"]          # 0x27F5 (Long leftwards arrow )
  - "⟶": [t: "⠀⠫⠒⠒⠒⠕⠀"]          # 0x27F6 (Long rightwards arrow)
  - "⟷": [t: "⠀⠫⠪⠒⠒⠒⠕⠀"]         # 0x27F7 (Long left right arrow)
@@ -1255,12 +1251,21 @@
  - "⦄": [t: "⠨⠸⠾"]              # 0x2984 (Right white curly bracket)
  - "⦑": [t: "⠡⠈⠨⠨⠷⠻"]           # 0x2991 (Left angle bracket w dot)
  - "⦒": [t: "⠡⠈⠨⠨⠾⠻"]           # 0x2992 (Right angle bracket w dot)
+ - "⦞":                         # 0x299E (Angle w s inside)
+    - t: "⠫⠪⠎"
+    - test:   # 17.10.1: a space between a shape and its identification (as for ⧌, below)
+        if: "following-sibling::*[not(self::m:mo and .='⁢')][1][not(self::m:mo)]"
+        then: [t: "W"]
  - "⧄": [t: "⠫⠲⠸⠫⠔⠻"]           # 0x29C4 (Square rising diagonal slash)
  - "⧅": [t: "⠫⠲⠸⠫⠢⠻"]           # 0x29C5 (Square falling diagonal slash)
  - "⧆": [t: "⠫⠲⠸⠫⠈⠼⠻"]          # 0x29C6 (Squared asterisk)
  - "⧊": [t: "⠐⠫⠞⠣⠡⠻"]           # 0x29CA (Triangle w dot above)
  - "⧋": [t: "⠫⠞⠱"]              # 0x29CB (Triangle w underbar)
- - "⧌": [t: "⠫⠞⠎"]              # 0x29CC (s in triangle §114)
+ - "⧌":                         # 0x29CC (s in triangle §114)
+    - t: "⠫⠞⠎"
+    - test:   # 17.10.1: a space between a shape and its identification (17-40 "⧌ UVW")
+        if: "following-sibling::*[not(self::m:mo and .='⁢')][1][not(self::m:mo)]"
+        then: [t: "W"]
  - "⧦": [t: "⠫⠳⠶⠶⠳"]            # 0x29E6 (Gleich stark)
  - "⨌": [t: "⠮⠮⠮⠮"]             # 0x2A0C (Quadruple integral operator)
  - "⨍": [t: "⠮⠈⠱⠻"]             # 0x2A0D (Finite part integral)
@@ -1358,13 +1363,10 @@
  - "⫲": [t: "⠱⠈⠫⠇⠻"]          # 0x2AF2 (Parallel w horizontal stroke)
  - "⫳": [t: "⠈⠱⠈⠫⠇⠻"]         # 0x2AF3 (Parallel w tilde operator)
  - "⫴": [t: "⠳⠳⠳"]            # 0x2AF4 (Triple vertical bar binary relation)
- - "⬬": [t: "⠫⠸⠑"]              # 0x2B2C (Black ellipse)
- - "⬭": [t: "⠫⠑"]               # 0x2B2D (White ellipse)
  - "⬰": [t: "⠨⠡⠈⠫⠪⠒⠒⠻"]       # 0x2B30 (Left arrow w small circle)
  - "⬱": [t: "⠫⠪⠒⠒⠫⠪⠒⠒⠫⠪⠒⠒"]   # 0x2B31 (Three leftwards arrows)
  - "⬲": [t: "⠫⠪⠒⠒⠈⠫⠉⠸⠫⠬⠻"]    # 0x2B32 (Left arrow w circled plus)
  - "⮖": [t: "⠨⠡"]              # 0x2B96 (Standard State Symbol)
- - "⯃": [t: "⠫⠸⠦"]              # 0x2BC3 (Horizontal black octagon)
 
  # SRE lists this as a custom transcription
  - "⋊": [t: "⠈⠡⠳"]                 # 0x22ca (RIGHT NORMAL FACTOR SEMIDIRECT PRODUCT)
