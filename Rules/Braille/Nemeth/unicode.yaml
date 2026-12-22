@@ -276,7 +276,14 @@
  - "\\": [t: "⠸⠡"]              # 0x005C (Reverse solidus)
  - "]": [t: "⠈⠾"]               # 0x005D (Right square bracket)
  - "^": [t: "⠸⠣"]               # 0x005E (Circumflex accent)
- - "_": [t: ""]                 # 0x005F (Low line)
+ - "_":                          # 0x005F (Low line)
+    - test:
+        # the bar that is the base of a modified modifier (15-38: under x+y, a bar with "a=3" under it)
+        if: "not(preceding-sibling::*) and
+             parent::*[(self::m:munder or self::m:mover) and preceding-sibling::* and
+                       parent::*[self::m:munder or self::m:mover or self::m:munderover]]"
+        then: [t: "⠱"]
+        else: [t: ""]
  - "{": [t: "⠨⠷"]               # 0x007B (Left curly bracket)
  - "|∣":                          # 0x007C (Vertical line), 0x2223 (Divides: LaTeX's \mid)
       # 21.7: a vertical bar meaning "such that" is a sign of comparison, so it is spaced. It is usually in braces for set

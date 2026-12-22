@@ -748,7 +748,8 @@
    tag: msub
    variables:
      # we include ∑ and ∏ because Nemeth uses the look-alike Greek letters for them, and hence considers the large ops to be Greek letters
-   - BaseOkForNumericScript: "*[1][BaseNode(.)[
+   # a modified base (e.g., "x̄₁") has the subscript indicator (15-15, 15-30)
+   - BaseOkForNumericScript: "*[1][not(self::m:munder or self::m:mover or self::m:munderover) and BaseNode(.)[
             (self::m:mi and (string-length()=1 or @data-chem-element or IsInDefinition(., 'Braille', 'FunctionNames'))) or
             (self::m:mo and (.='∑' or .='∏'))]
           ]"
@@ -854,7 +855,8 @@
    variables:
    - OldScriptContext: "$NewScriptContext"
    # we include ∑ and ∏ because Nemeth uses the look-alike Greek letters for them, and hence considers the large ops to be Greek letters
-   - BaseOkForNumericScript: "*[1][BaseNode(.)[(self::m:mi and (string-length()=1 or IsInDefinition(., 'Braille', 'FunctionNames'))) or
+   - BaseOkForNumericScript: "*[1][not(self::m:munder or self::m:mover or self::m:munderover) and
+                                   BaseNode(.)[(self::m:mi and (string-length()=1 or IsInDefinition(., 'Braille', 'FunctionNames'))) or
                                                (self::m:mo and (.='∑' or .='∏'))]]"
    # computing the number of postscripts is messy because of <mprescripts> being optionally present -- we use "mod" to get the count right
    - Prescripts: "m:mprescripts/following-sibling::*"
@@ -1012,6 +1014,18 @@
    - x: "*[1]"
 
 -
+   # 23.12: a bar over or under an integral sign is written before it, not as a modifier (23-18, 23-19)
+   name: integral-with-bar
+   tag: [munder, mover]
+   match: "*[1][self::m:mo and translate(., '∫∬∭⨌∮∯∰', '')=''] and *[2][.='¯' or .='_']"
+   replace:
+   - test:
+      if: "self::m:munder"
+      then: [t: "⠩"]
+      else: [t: "⠣"]
+   - x: "*[1]"
+
+-
    name: subsequent-dots #rule 99.a -- only one dot used for series of dots over digits
    tag: mover
    match:
@@ -1061,7 +1075,17 @@
    tag: [munder, mover]
    match: "."
    variables:
-   - NotNested: "$NewUnderContext='' and $NewOverContext=''"
+   # 15.3: the base of a modified expression can be modified (e.g., "\overset{a=3}{\overline{x+y}}"): its modifier is
+   #   first order and the outer one is second order (third order for another level), with one multipurpose indicator
+   #   before and one termination indicator after all of them (15-34, 15-35). The outer one generates those.
+   - IsModifiedBase: "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:mover or self::m:munderover]"
+   # a bar over or under a function name is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}")
+   - BarredFunctionName: "*[1][*[1][IsInDefinition(., 'Braille', 'FunctionNames')] and *[2][.='¯']]"
+   - NotNested: "$NewUnderContext='' and $NewOverContext='' and not($IsModifiedBase)"
+   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($BarredFunctionName)]) +
+                  count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:munder or self::m:munderover])"
+   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($BarredFunctionName)]) +
+                 count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:mover or self::m:munderover])"
    - AddSpaces: "IsInDefinition(BaseNode(.), 'Braille', 'NemethComparisonOperators')"
    replace:
    - test:
@@ -1085,7 +1109,7 @@
       - with:
          variables:
          - OldUnderContext: "$NewUnderContext"
-         - NewUnderContext: "concat($NewUnderContext, '⠩')"
+         - NewUnderContext: "concat($NewUnderContext, '⠩', substring('⠩⠩', 1, $UnderOrder))"
          replace:
          - x: "$NewUnderContext"
          - x: "*[2]"
@@ -1093,7 +1117,7 @@
       - with:
          variables:
          - OldOverContext: "$NewOverContext"
-         - NewOverContext: "concat($NewOverContext, '⠣')"
+         - NewOverContext: "concat($NewOverContext, '⠣', substring('⠣⠣', 1, $OverOrder))"
          replace:
          - x: "$NewOverContext"
          - x: "*[2]"
@@ -1108,32 +1132,45 @@
    name: default
    tag: munderover
    match: "."
+   variables:
+   # see the default munder/mover rule (15.3)
+   - IsModifiedBase: "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:mover or self::m:munderover]"
+   # a bar over or under a function name is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}")
+   - BarredFunctionName: "*[1][*[1][IsInDefinition(., 'Braille', 'FunctionNames')] and *[2][.='¯']]"
+   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($BarredFunctionName)]) +
+                  count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:munder or self::m:munderover])"
+   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($BarredFunctionName)]) +
+                 count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:mover or self::m:munderover])"
    replace:
    - test:
-      # Rule 80b -- if in a script and not first item (could be nested mrows), restate the scriptlevel
-      if: "parent::*[self::m:mrow] and
-         ancestor-or-self::*[not(preceding-sibling::*)][1]
-         [self::m:msup or self::m:msub or self::m:msubsup or self::m:mmultiscripts]"
-      then: [x: "$NewScriptContext"]
-   - t: "m"
+      if: "not($IsModifiedBase)"
+      then:
+      - test:
+         # Rule 80b -- if in a script and not first item (could be nested mrows), restate the scriptlevel
+         if: "parent::*[self::m:mrow] and
+            ancestor-or-self::*[not(preceding-sibling::*)][1]
+            [self::m:msup or self::m:msub or self::m:msubsup or self::m:mmultiscripts]"
+         then: [x: "$NewScriptContext"]
+      - t: "m"
    - x: "*[1]"
    # create the new context only after the base is generated
    - with:
       variables:
       - OldUnderContext: "$NewUnderContext"
-      - NewUnderContext: "concat($NewUnderContext, '⠩')"
+      - NewUnderContext: "concat($NewUnderContext, '⠩', substring('⠩⠩', 1, $UnderOrder))"
       replace:
       - x: "$NewUnderContext"
       - x: "*[2]"
    - with:
       variables:
       - OldOverContext: "$NewOverContext"
-      - NewOverContext: "concat($NewOverContext, '⠣')"
+      - NewOverContext: "concat($NewOverContext, '⠣', substring('⠣⠣', 1, $OverOrder))"
       replace:
       - x: "$NewOverContext"
       - x: "*[3]"
    - test:
-      if: "$NewUnderContext='' and $NewOverContext=''"   # only generate a single terminator (when at baseline)
+      # only generate a single terminator (when at baseline)
+      if: "$NewUnderContext='' and $NewOverContext='' and not($IsModifiedBase)"
       then: [t: "⠻"]
 
 - # Note: @notation can contain more than one value

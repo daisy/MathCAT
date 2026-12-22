@@ -969,14 +969,19 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
         }
     }
 
+    /// A leaf whose element children are all MathML (other than 'mglyph' and 'malignmark', which can be in a leaf)
+    ///   becomes an mrow: runs of text become leaves with the leaf's name, a 'math' child is replaced by its children,
+    ///   and other elements are kept. Returns false (and changes nothing) for any other leaf.
+    /// Examples: <mtext>if <math>...</math> is real</mtext> (issue #382) and KaTeX's "\overset{a}{x}",
+    ///   <mi><mover><mo><mi>x</mi></mo><mi>a</mi></mover></mi> (invalid MathML, but the structure is what is meant).
     fn rewrite_and_flatten_embedded_mathml(mathml_leaf: Element) -> bool {
         // first see if it can or needs to be rewritten
         // this is likely rare, so we do a check and if true, to a second pass building the result
         let mut needs_rewrite = false;
         for child in mathml_leaf.children() {
             if let Some(element) = child.element() {
-                if name(element) != "math" {
-                    return false; // something other than MathML as a child -- can't rewrite
+                if !IsNode::is_mathml(element) || matches!(as_str!(name(element)), "mglyph" | "malignmark") {
+                    return false; // something other than MathML (e.g., HTML) as a child -- can't rewrite
                 }
                 needs_rewrite = true;
             }
@@ -990,11 +995,16 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
         let leaf_name = name(mathml_leaf);
         let doc = mathml_leaf.document();
         let mut new_children = Vec::new();
+        let mut text_leaves = Vec::new();   // the leaves made from text
         let mut is_last_mtext = false;
         for child in mathml_leaf.children() {
             if let Some(element) = child.element() {
                 trim_element(element, true);
-                new_children.append(&mut element.children());   // don't want 'math' wrapper
+                if name(element) == "math" {
+                    new_children.append(&mut element.children());   // don't want 'math' wrapper
+                } else {
+                    new_children.push(child);
+                }
                 is_last_mtext = false;
             } else if let Some(text) = child.text() {
                 // combine adjacent text nodes into single nodes
@@ -1006,6 +1016,7 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
                     let new_leaf_node = create_mathml_element(&doc, as_str!(leaf_name));
                     new_leaf_node.set_text(as_str!(text.text()));
                     new_children.push(ChildOfElement::Element(new_leaf_node));
+                    text_leaves.push(new_leaf_node);
                     is_last_mtext = true;
                 }
             }
@@ -1019,7 +1030,10 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
                 element.set_text(&cleaned_text);
             }
         }
-        
+        // text that was only whitespace (e.g., the indentation around an element) isn't kept
+        new_children.retain(|child| !child.element().is_some_and(|element|
+                                text_leaves.contains(&element) && as_text(element).is_empty()));
+
         crate::canonicalize::set_mathml_name(mathml_leaf, "mrow");
         mathml_leaf.clear_children();
         mathml_leaf.append_children(new_children);
@@ -1279,6 +1293,20 @@ mod tests {
             </mrow>
         </math>";
         assert!(are_parsed_strs_equal(mglyph_str, result_str));
+    }
+
+    #[test]
+    fn mathml_in_leaf_becomes_mrow() {
+        // KaTeX writes "\overset{a=3}{x}" as MathML inside leaves (<mi><mover><mo>x</mo>...</mover></mi>).
+        // The structure is kept: those leaves become mrows. Text in a leaf with an element (HTML) is still gathered up.
+        // Text next to MathML elements in a leaf becomes leaves of the same kind (as for <math> in a leaf).
+        let leaf_str = "<math><mi> <mover><mo><mi>x</mi></mo><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover> </mi>
+                <mtext>a <b>bold</b> word</mtext>
+                <mtext>if <msup><mi>n</mi><mn>2</mn></msup> is real</mtext></math>";
+        let result_str = "<math><mrow><mover><mrow><mi>x</mi></mrow><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover></mrow>
+                <mtext>a bold word</mtext>
+                <mrow><mtext>if</mtext><msup><mi>n</mi><mn>2</mn></msup><mtext>is real</mtext></mrow></math>";
+        assert!(are_parsed_strs_equal(leaf_str, result_str));
     }
 
     #[test]

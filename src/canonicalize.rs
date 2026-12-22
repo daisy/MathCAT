@@ -2443,6 +2443,14 @@ impl CanonicalizeContext {
 					}
 				}
 
+				// An empty (or space) script under or over something adds nothing: Temml's "\xrightarrow{f∘g}" puts an mspace
+				//   over the label to give it a minimum width (Nemeth 15-66)
+				if (element_name == "munder" || element_name == "mover") && children.len() == 2 &&
+				   CanonicalizeContext::is_empty_element(as_element(children[1])) &&
+				   !CanonicalizeContext::is_empty_element(as_element(children[0])) {
+					return Some(as_element(children[0]));
+				}
+
 				mathml.replace_children(children);
 				// debug!("clean_mathml: after loop\n{}", mml_to_string(mathml));
 				if element_name == "mrow" || ELEMENTS_WITH_ONE_CHILD.contains(element_name) {
@@ -10942,6 +10950,18 @@ mod canonicalize_tests {
 			<mi>b</mi>
 			</mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex", "mathvariant", "fence"])
+	}
+
+	#[test]
+    fn space_over_base_is_removed() -> Result<()> {
+        // Temml's "X\xrightarrow{f\circ g}Y" puts an mspace over the label to give it a minimum width.
+        // An empty or space script adds nothing, so only the base is kept.
+        let test_str = "<math><mi>X</mi><mover><mo stretchy='true'>→</mo>
+				<mover><mrow><mi>f</mi><mo>∘</mo><mi>g</mi></mrow><mspace width='3.5em'></mspace></mover></mover><mi>Y</mi></math>";
+        let target_str = "<math><mrow><mi>X</mi>
+			<mover><mo stretchy='true'>→</mo><mrow><mi>f</mi><mo>∘</mo><mi>g</mi></mrow></mover>
+			<mi>Y</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
 	}
 
 	#[test]

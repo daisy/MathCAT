@@ -3194,3 +3194,66 @@ fn ellipsis_as_dots_modifier_15_80() -> Result<()> {
     test_braille("Nemeth", expr, "⠐⠭⠣⠡⠡⠡⠻")?;
     return Ok(());
 }
+
+#[test]
+fn modified_base_has_subscript_indicator_15_15() -> Result<()> {
+    // A numeric subscript on a modified base (x with a bar over it) has the subscript indicator.
+    // Nemeth 2022 Example 15-15: x with Superscribed Bar and Subscript 1
+    let expr = "<math><msub><mover><mi>x</mi><mo>¯</mo></mover><mn>1</mn></msub></math>";
+    test_braille("Nemeth", expr, "⠭⠱⠰⠂")?;
+    return Ok(());
+}
+
+#[test]
+fn modifier_of_second_order_15_34() -> Result<()> {
+    // 15.3.1: a modifier over a modified expression is second order (⠣⠣), with one multipurpose indicator
+    // before and one termination indicator after both modifiers.
+    // Nemeth 2022 Example 15-34: Modifier of Second Order
+    let expr = "<math><mover><mover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>¯</mo></mover>
+                    <mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover></math>";
+    test_braille("Nemeth", expr, "⠐⠭⠬⠽⠣⠱⠣⠣⠁⠀⠨⠅⠀⠼⠒⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn modifier_of_third_order_15_35() -> Result<()> {
+    // 15.3.1: two more levels of modifiers under a modified expression are second and third order (⠩⠩, ⠩⠩⠩).
+    // Nemeth 2022 Example 15-35: Modifier of Third Order
+    let expr = "<math><munder><munder><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>_</mo></munder>
+                    <mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></munder>
+                    <mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></munder></math>";
+    test_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠩⠩⠁⠀⠨⠅⠀⠼⠒⠩⠩⠩⠃⠀⠨⠅⠀⠼⠆⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn modified_modifiers_15_38() -> Result<()> {
+    // 15.3: each bar is itself modified ("a=3" under the underbar, "b=2" over the overbar): those are second order.
+    // Nemeth 2022 Example 15-38: Subscribed and Superscribed Expressions
+    let expr = "<math><munderover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow>
+                    <munder><mo>_</mo><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></munder>
+                    <mover><mo>¯</mo><mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></mover></munderover></math>";
+    test_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠩⠩⠁⠀⠨⠅⠀⠼⠒⠣⠱⠣⠣⠃⠀⠨⠅⠀⠼⠆⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn barred_function_name_is_not_a_modifier_order_18_5() -> Result<()> {
+    // 18.3: the bar under "lim" is part of the symbol, so the limit under it is a first order modifier.
+    // Nemeth 2022 Example 18-5 (KaTeX's structure for \varliminf)
+    let expr = "<math><munder><munder><mi>lim</mi><mo>¯</mo></munder>
+                    <mrow><mi>n</mi><mo>→</mo><mi>∞</mi></mrow></munder>
+                    <msub><mi>f</mi><mi>n</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠐⠩⠇⠊⠍⠩⠝⠀⠫⠕⠀⠠⠿⠻⠀⠋⠰⠝⠐⠷⠭⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn integral_with_bar_above_23_18() -> Result<()> {
+    // 23.12: a bar over the integral sign is written before it (⠣⠮), not as a modifier.
+    // Nemeth 2022 Example 23-18: Integral with Modifier Bar Above
+    let expr = "<math><msubsup><mover><mo>∫</mo><mo>¯</mo></mover><mi>a</mi><mi>b</mi></msubsup>
+                    <mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mi>d</mi><mi>x</mi><mo>=</mo><mn>0</mn></math>";
+    test_braille("Nemeth", expr, "⠣⠮⠰⠁⠘⠃⠐⠋⠷⠭⠾⠙⠭⠀⠨⠅⠀⠼⠴")?;
+    return Ok(());
+}
