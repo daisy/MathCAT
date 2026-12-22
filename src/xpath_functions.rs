@@ -1033,13 +1033,22 @@ pub struct DefinitionValue;
 impl DefinitionValue {
     /// Returns the value associated with `key` in `set_name`. If `key` is not in `set_name`, an empty string is returned
     /// Returns an error if `set_name` is not defined
+    ///
+    /// An abbreviation keeps its periods in its text ("yd.", "m.p.h."; see canonicalize), so if `key` isn't found
+    /// and ends with a period, it is looked up again without its periods.
     pub fn definition_value(key: &str, defs: &'static LocalKey<RefCell<Definitions>>, set_name: &str) -> Result<String, Error> {
         return defs.with(|definitions| {
             if let Some(map) = definitions.borrow().get_hashmap(set_name) {
-                return Ok( match map.get(key) {
-                    None => "".to_string(),
-                    Some(str) => str.clone(),
-                });
+                if let Some(str) = map.get(key) {
+                    return Ok( str.clone() );
+                }
+                if key.len() > 1 && let Some(stripped) = key.strip_suffix('.') {
+                    let without_periods = stripped.replace('.', "");        // deal with "m.p.h."
+                    if !without_periods.is_empty() && let Some(str) = map.get(&without_periods) {
+                        return Ok( str.clone() );
+                    }
+                }
+                return Ok( "".to_string() );
             }
             // an empty dictionary in definitions.yaml is stored as an empty set: it has no values, so there is nothing to find
             if definitions.borrow().get_hashset(set_name).is_some_and(|set| set.is_empty()) {

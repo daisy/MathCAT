@@ -161,8 +161,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "bằng"]
-  - x: "*[2]"
+      then: [t: "bằng", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - t: "hết phép chia"
@@ -186,9 +185,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "bằng"]
-  - pause: 100
-  - x: "*[2]"
+      then: [t: "bằng", pause: 100, x: "*[2]"]
   - pause: 600
   - t: "các bước tính"
   - pause: 300

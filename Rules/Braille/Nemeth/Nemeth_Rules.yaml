@@ -12,6 +12,17 @@
       #   the spacing rules add back the spaces they require (18-16 "sin 30° cos 45° + cos 30° sin 45°", 14-82)
       - IgnorePrintSpace: "(self::m:mo and not(contains('()[]{}|‖⟨⟩,;:.', .))) or
                            (IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames') and not(contains(BaseNode(.)/@intent, ':unit')))"
+      # 14.9.3: in a script, the level indicator is restated after a space before a letter or a word (14-67 "… to m n's").
+      #   The space after an ellipsis or long dash keeps the level, so it isn't restated before a letter there (14-114),
+      #   but it is before a word (14-67). The space after a function name keeps its level too (14.8.4, 14-82 "e^{sin² x}").
+      - IsEllipsisOrDash: "IsNode(., 'leaf') and contains('…⋯―', .)"
+      - RestateBeforeSelf: "$NewScriptContext != '' and self::*[(descendant-or-self::*[IsNode(., 'leaf')])[1][(self::m:mi or self::m:mtext) and not(contains('…⋯―', substring(normalize-space(.), 1, 1)))]] and
+                            not(preceding-sibling::*[not(self::m:mo and (.='\u2062' or .='\u2061'))][1]
+                                    [IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames')]) and
+                            (self::m:mtext or
+                             not(preceding-sibling::*[not(self::m:mo and .='\u2062')][1][IsNode(., 'leaf') and contains('…⋯―', .)]))"
+      - RestateAfterSelf: "$NewScriptContext != '' and not($IsEllipsisOrDash) and
+                           following-sibling::*[not(self::m:mo and .='\u2062')][1][(descendant-or-self::*[IsNode(., 'leaf')])[1][(self::m:mi or self::m:mtext) and not(contains('…⋯―', substring(normalize-space(.), 1, 1)))]]"
       replace:
       - test:
           # ignore spaces at the beginning or end of math, even when the first or last element is inside an mrow (issue 468);
@@ -21,11 +32,23 @@
           - test:
               # people sometimes use mtext for spaces around text -- see no_omission_for_spaces_in_middle()
             - if: "@data-previous-space-width > 1.1 and not(self::m:mtext)"
-              then: [t: "⠿"]
+              then:
+              # 11.1.4: an omission is spaced like what it replaces. A blank between two operands might be an operation sign
+              #   (UEB GTM 3.6 "3   7 = 10") or a comparison sign (11-16 "16 ÷ 4      4"). As a guess, it is a comparison sign,
+              #   which is spaced, when there is no other comparison sign in the row (the closest ancestor that isn't an mrow).
+              - test:
+                  if: "not(self::m:mo) and preceding-sibling::*[not(IsNode(., 'silent'))][1][not(self::m:mo)] and
+                       not(ancestor::*[not(self::m:mrow)][1]//m:mo[IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
+                  then: [t: "W⠿W"]
+                  else: [t: "⠿"]
               # non-breaking space width; also avoid spaces added after commas in scripts (78_1)
             - else_if: "@data-previous-space-width >= 0.7 and not($IgnorePrintSpace) and
                         ($NewScriptContext='' or not(preceding-sibling::*[1][self::m:mo and .=',']))"
-              then: [t: "W"]
+              then:
+              - t: "W"
+              - test:
+                  if: "$RestateBeforeSelf"
+                  then: [x: "$NewScriptContext"]
       - x: "."
       - test:
           # ignore spaces at the beginning or end of math (see above)
@@ -33,11 +56,20 @@
           then:
           - test:
             - if: "@data-following-space-width > 1.1 and not(self::m:mtext)"
-              then: [t: "⠿"]
+              then:
+              - test:   # see above
+                  if: "not(self::m:mo) and following-sibling::*[not(IsNode(., 'silent'))][1][not(self::m:mo)] and
+                       not(ancestor::*[not(self::m:mrow)][1]//m:mo[IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
+                  then: [t: "W⠿W"]
+                  else: [t: "⠿"]
               # non-breaking space width; also avoid spaces added after commas in scripts (78_1)
             - else_if: "@data-following-space-width >= 0.7 and not($IgnorePrintSpace) and
                         ($NewScriptContext='' or not(self::m:mo and .=','))"
-              then: [t: "W"]
+              then:
+              - t: "W"
+              - test:
+                  if: "$RestateAfterSelf"
+                  then: [x: "$NewScriptContext"]
 
 -
    name: omission-intent
@@ -225,6 +257,7 @@
      - NewOverContext: "''"      # empty string -- it needs to be set
      - NewRadicalContext: "''"   # empty string -- it needs to be set
      - MatchingWhitespace: "false()"
+     - PhraseStart: "1"          # where the rest of the text starts in phrase-in-script
      - RowMatrixStart: "false()" # true inside of the first entry of a row matrix (see the mtd and mn rules)
   replace: [x: "*"]
 
@@ -283,22 +316,29 @@
   match: "."
   replace: [x: "*"]
 
-# rule 57 -- there is no way to get this rule completely right because some require knowing what the omitted symbol should to get spacing right (e.g., 57(3): "7×2?14") 
-#  Here we pick off cases that seem likely and doable
-#  Note: '?' is sometimes used with mover/munder and '=' or other chars, so we need to make sure the parent is mrow
-#  Also, "?" is sometimes used to end a sentence, so we exclude that case (last token in <math> and not preceded by an operator)
+# Rule 11 (omissions) -- there is no way to get this rule completely right because some require knowing what the omitted
+#  symbol is to get the spacing right (11.1.4; e.g., 11-3: "7×2?14"). Here we pick off cases that seem likely and doable.
+#  "?" (11.1.1), alone or between hyphens, is the general omission symbol, and so is an underlined or boxed "?" (11-5).
+#  Note: "?" is sometimes over or under "=" or other chars, so the parent of "?" must be an mrow.
+#  "?" can also end a sentence, so it is punctuation when it is last, unless it follows an operator (26-48 "... = ?").
 - name: omissions
-  tag: [mo, mtext]
+  tag: [mo, mi, mtext, munder, menclose]
   match:
-  - "(( (.='?' and name(EdgeNode(., 'right', 'math'))!='math') or 
-        .='-?-') and parent::*[1][self::m:mrow]) or
-     (.='\u00A0' and @data-width > 0)"
+  - "( (.='-?-' or (.='?' and (name(EdgeNode(., 'right', 'math'))!='math' or preceding-sibling::*[1][self::m:mo]))) and"
+  - "  parent::m:mrow ) or"
+  - "(self::m:munder and *[1][.='?'] and *[2][.='¯']) or"
+  - "(self::m:menclose and *[1][.='?'] and (@notation='bottom' or @notation='box')) or"
+  - "(.='\u00A0' and @data-width > 0)"
   variables:
-  # guess whether this needs spacing or not
-  - IsComparisonOp: "not(
+  # guess whether this needs spacing or not: a comparison sign has something on both sides (3-10 "2.?" ends the math),
+  #   neither of which is an operator, and there is no other comparison sign in the row (the closest ancestor that isn't an mrow).
+  #   E.g., 11-3 "7×2 ? 14" is spaced, but "3 ? 7 = 10" and 11-25 "2,??7+1??=2,956" are not.
+  - IsComparisonOp: "preceding-sibling::* and following-sibling::* and
+      not(
         preceding-sibling::*[1][self::m:mo] or
         following-sibling::*[1][self::m:mo]
-      )"
+      ) and
+      not(ancestor::*[not(self::m:mrow)][1]//m:mo[IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
   replace:
   # "?" is punctuation and so won't get spaced, but the omission symbols should get spacing if it is a comparison operators. Here we test and add it in.
   - test:
@@ -309,10 +349,46 @@
       if: "$IsComparisonOp"
       then: [t: "W"]
 
-- name: omissions
-  tag: menclose
-  match: "*[1][.='?'] and (@notation='bottom' or @notation='box')"
-  replace: [t: "⠿"]
+# 8.8: the long dash and the ellipsis have the same spacing (a baseline and a centered ellipsis aren't distinguished).
+#   A line under nothing but space (e.g., "\underline{\qquad}", where the space is an nbsp) is an omission shown by an underscore, so it is a long dash (11.1.2).
+#   Monetary symbols and a decimal point that apply to it are unspaced from it (8.8.2e); an invisible times might have been
+#   inserted between an ellipsis and one, so skip it (there is none next to a long dash, an mo).
+#   It is also unspaced from punctuation and grouping symbols next to it, which might be outside the mrows it ends or starts
+#   (8-7 "24 = 6 + ___.").
+- name: long-dash-and-ellipsis
+  tag: [mo, mi, mn, mtext, munder, menclose]
+  # dots above or below something are a modifier, not an ellipsis (15-80)
+  match: "(IsNode(., 'leaf') and (.='―' or ((.='…' or .='⋯') and
+                not(parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::*)))) or
+          (self::m:munder and *[2][.='¯'] and translate(*[1], ' \u00A0', '')='') or
+          (self::m:menclose and @notation='bottom' and translate(., ' \u00A0', '')='')"
+  replace:
+  - test:
+      # no space when the ellipsis or dash begins a script: the level indicator is enough (14-21 "n^{x^{y^{z^{…}}}}")
+      if: "not(
+             (ancestor-or-self::*[preceding-sibling::*][1])[
+                 parent::m:msub or parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts] or
+             (not(preceding-sibling::*) and (ancestor::*[preceding-sibling::*][1])[
+                 parent::m:mrow and preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')]]) or
+             preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethCurrencyBeforeSymbols')] or
+             (preceding-sibling::*[1][.='\u2062'] and preceding-sibling::*[2][IsInDefinition(., 'Braille', 'NemethCurrencyBeforeSymbols')])
+           )"
+      then: [t: "W"]
+  - test:
+      if: "IsNode(., 'leaf')"
+      then: [x: "BrailleChars(., 'Nemeth')"]
+      else: [t: "⠤⠤⠤⠤"]
+  - test:
+      if: "not(
+             (parent::m:mrow and (
+                (ancestor-or-self::*[following-sibling::*][1])[
+                    parent::m:mrow and following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')]] or
+                following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethCurrencyAfterSymbols')] or
+                (following-sibling::*[1][.='\u2062'] and following-sibling::*[2][IsInDefinition(., 'Braille', 'NemethCurrencyAfterSymbols')])
+             )) or
+             (parent::m:msup and following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethCurrencyAfterSymbols')])
+           )"
+      then: [t: "W"]
 
 
 - # Rule 138 a.2 -- space after a function name
@@ -346,6 +422,12 @@
                   (parent::m:mrow and count(preceding-sibling::*)=1 and preceding-sibling::*[1][self::m:mo and (.='-' or .='−')]))
            ])"
       then: [t: "n"]
+  - test:
+      # 3.3.5: the numeric indicator is used when the typeform changes within a numeral (3-40 "4356" with "43" in italic).
+      #   A typeform indicator before the digits already brings one, so only a change back to regular type needs this.
+      if: "(not(@mathvariant) or @mathvariant='normal') and
+           preceding-sibling::*[not(self::m:mo and .='⁢')][1][self::m:mn and @mathvariant and @mathvariant!='normal']"
+      then: [t: "n"]
   - x: "BrailleChars(., 'Nemeth')"
 
 - # add space after these ops when they are prefix operators
@@ -357,7 +439,10 @@
      - "IsInDefinition(., 'Braille', 'GeometryPrefixOperators')"
   replace:
      - x: "text()"
-     - t: "w"
+     - test:
+         # no space before a plural ending (8-41 "∠s 1")
+         if: "not(following-sibling::*[1][self::m:mtext and .='s'])"
+         then: [t: "w"]
 
 - # In Nemeth code "∼" can be a prefix *operator* or an infix comparison -- they have different spacing. We catch the prefix version here
   # Note: ASCII "~" has been canonicalized to occur only in a diacritical position
@@ -388,6 +473,34 @@
   replace:
   - t: "W"
   - x: "BrailleChars(., 'Nemeth')"
+
+- # 21.1: a comparison sign negated by a combining overlay (a stroke through it) has the negation sign "⠌" before it
+  # (21-2 "=⃒", 21-6 "≧̸"). The overlays are U+0338 (long solidus), U+20D2 (long vertical line), U+20D3 (short vertical line)
+  # and U+20E5 (reverse solidus). Spacing is the same as for the comparison sign without the overlay.
+  # This is only for what can't be normalized to a negated character: canonicalize's compose_negations already turns
+  # a sign + U+0338 into the negated character when Unicode has one ("=" + U+0338 -> "≠"), and the other overlays
+  # have no precomposed forms.
+  name: negated-comparison
+  tag: mo
+  match: "string-length(.)=2 and
+          contains('\u0338\u20D2\u20D3\u20E5', substring(., 2, 1)) and
+          IsInDefinition(substring(., 1, 1), 'Braille', 'NemethComparisonOperators')"
+  replace:
+  - test:
+      if: "parent::*[self::m:mrow] and not(@data-chemical-bond)"
+      then:
+      - test:
+          if: "not( preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')] )"
+          then: [t: "w"]
+      - test:
+          if: "$NewScriptContext!=''" # Rule 79g
+          then: [x: "$NewScriptContext"]
+  - t: "⠌"
+  - x: "BrailleChars(., 'Nemeth', 1, 2)"
+  - test:
+      if: "parent::*[self::m:mrow] and not(@data-chemical-bond) and
+           not( following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols') and .!='?'] )"
+      then: [t: "w"]
 
 - name: default
   tag: mo
@@ -442,12 +555,61 @@
                       then: [t: "m"]
                   - x: "BrailleChars(., 'Nemeth', 5, string-length(text())+1)"    # punt on the rest
   - test:  # NemethPunctAndOpenAfterSymbols test is Rule 151, NemethComparisonOperators test is Rule 149 
+           # a "?" right after a comparison sign is an omission, not punctuation (26-48 "... = ?")
            # tilde test is a guess as to what is right -- all tildes and in a prefix location, don't treat as comparison operator
       if: "parent::*[self::m:mrow] and not(@data-chemical-bond) and
            IsInDefinition(substring(., string-length(.), 1), 'Braille', 'NemethComparisonOperators') and
            not( translate(., '∼', '')='' and not(preceding-sibling::*) ) and
-           not( following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')] )"
+           not( following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols') and .!='?'] )"
       then: [t: "w"]
+
+- # 14.9.3: in a script, the level indicator is restated after each space in text before what follows it: the next word
+  #   (14-75 "△ sub reg. polygon", 14-107) or, after the text, a letter or word (14-67 "… to m n's", 14-109 "∫ sub path C").
+  #   The text is brailled a word at a time: $PhraseStart is where the rest of it starts.
+  name: phrase-in-script
+  tag: mtext
+  # the space might be a non-breaking space
+  match: "$NewScriptContext != '' and contains(substring(translate(., '\u00A0', ' '), $PhraseStart), ' ')"
+  variables:
+  - Text: "translate(., '\u00A0', ' ')"
+  - SpacePosition: "$PhraseStart + string-length(substring-before(substring($Text, $PhraseStart), ' '))"
+  replace:
+  - test:
+      if: "$SpacePosition > $PhraseStart"
+      then: [x: "BrailleChars(., 'Nemeth', $PhraseStart, $SpacePosition)"]
+  - t: "W"
+  - test:
+    - if: "$SpacePosition < string-length(.)"
+      then_test:
+        if: "substring($Text, $SpacePosition + 1, 1) != ' '"
+        then: [x: "$NewScriptContext"]
+    - else_if: "following-sibling::*[not(self::m:mo and .='\u2062')][1][(descendant-or-self::*[IsNode(., 'leaf')])[1][(self::m:mi or self::m:mtext) and not(contains('…⋯―', substring(normalize-space(.), 1, 1)))]]"
+      then: [x: "$NewScriptContext"]
+  - test:
+    - if: "contains(substring($Text, $SpacePosition + 1), ' ')"
+      then:
+      - with:
+          variables: [PhraseStart: "$SpacePosition + 1"]
+          replace: [x: "."]
+    - else_if: "$SpacePosition < string-length(.)"
+      then: [x: "BrailleChars(., 'Nemeth', $SpacePosition + 1, string-length(.) + 1)"]
+
+- # 8.4: the letter s or apostrophe-s joined to a math expression makes its plural or possessive (8-39 to 8-45).
+  # The apostrophe is punctuation (it has the punctuation indicator), and the s isn't a single letter (no English-letter indicator).
+  name: plural-ending
+  tag: mtext
+  match: "(.='s' or .='’s' or .=\"'s\") and
+          preceding-sibling::*[not(self::m:mo and .='\u2062')][1][not(self::m:mtext or self::m:mn)]"
+  replace:
+  - test:
+      if: "string-length(.)=2"
+      then_test:
+        # 14.8.2: in a script, the level indicator before the punctuation indicator keeps the apostrophe-s at that level
+        #   (14-67 "a^{… n's}"); 𝐏 is a punctuation indicator that the cleanup code doesn't remove
+        if: "$NewScriptContext != ''"
+        then: [x: "$NewScriptContext", t: "𝐏⠄"]
+        else: [t: "P⠄"]
+  - t: "⠎"
 
 - name: default
   tag: [mi, mtext]
@@ -456,36 +618,60 @@
   # 8.3.2: no punctuation indicator after a word or abbreviation -- 'A' marks the end of one for the cleanup code.
   # The words in mtext and ms are marked when their chars are brailled; here a multi-letter mi is treated as a word,
   #   but function names are not words (8.2.14: the punctuation indicator is used after an abbreviated function name).
-  # A letter or a function name followed by a period is an abbreviation (8-28 "1/4 c.", 8-29 "mi./min.", 10-32 "a. = a.")
-  #   when the period isn't at the end of the math, or when the letters follow a space (after a number) or a "/".
+  # An abbreviation that ends with a period has its periods in its mi: canonicalize makes "1\ c.", "\mathrm{c.}" and
+  #   "\text{ c.}" into <mi>c.</mi> (8-28 "1/4 c.", 10-9 "m.p.h.", 10-32 "a. = a.").
   # A letter marked as a unit (e.g., an upright "g" after a number) is also an abbreviation (10-18 "10 g + 10 g").
-  - IsAbbreviation: "self::m:mi and
-        contains('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', substring(., string-length(.), 1)) and
-        ( (string-length(.) > 1 and not(IsInDefinition(., 'Braille', 'FunctionNames'))) or
-          (string-length(.) = 1 and contains(@intent, ':unit')) or
-          (following::*[1][self::m:mo and .='.' and not(parent::*[self::m:mover or self::m:munder or self::m:munderover])] and
-           (following::*[2] or @data-previous-space-width >= 0.7 or preceding::*[1][self::m:mo and .='/']))
+  # Roman numerals are not abbreviations (8.2.3: they have a punctuation indicator after them); canonicalize marks only
+  #   some of them, so letters that can only be a Roman numeral ("II", "iv") aren't either (3-95 "(I, II, III, IV, V)").
+  # A one-letter unit can be an mtext (canonicalize takes the space in "10\text{ g}" out of it); the 'A' after a longer
+  #   mtext word comes from the code that brailles its chars.
+  - EndsWithPeriod: "self::m:mi and string-length(.) > 1 and substring(., string-length(.)) = '.'"
+  - IsAbbreviation: "(self::m:mi and string-length(.) > 1 and substring(., string-length(.)) = '.') or
+        ( (self::m:mi or (self::m:mtext and string-length(.)=1 and contains(@intent, ':unit'))) and
+          not(@data-roman-numeral) and
+          not(translate(., 'IVXLCDM', '')='' or translate(., 'ivx', '')='') and
+          contains('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', substring(., string-length(.), 1)) and
+          ( (string-length(.) > 1 and not(IsInDefinition(., 'Braille', 'FunctionNames'))) or
+            (string-length(.) = 1 and contains(@intent, ':unit')) )
         )"
+  - AbbrStart: "ancestor-or-self::*[preceding-sibling::*][1]"
   replace:
      - test:
          # 10.6.1: a space before an abbreviation that follows a number (or a blank for one), even when print has none
          #   (10-39 "26.4mpg"). Ordinal endings ("1st") aren't abbreviations.
-         #   The abbreviation can be the base of a script (10-22 "□ m²").
-         if: "$IsAbbreviation and not(.='st' or .='nd' or .='rd' or .='th') and
+         #   The abbreviation can be the base of a script (10-22 "□ m²"). A unit in an mtext is an abbreviation too.
+         #   A thin space in print isn't a space in braille, so the space is still needed (10-57 "1\,J").
+         #   The abbreviation can start a product of units (10-57 "1 N⋅m"): $AbbrStart is what follows the number,
+         #   and only mrows and scripts may come between it and the abbreviation (not a fraction, for example).
+         if: "($IsAbbreviation or (self::m:mtext and contains(@intent, ':unit'))) and not(.='st' or .='nd' or .='rd' or .='th') and
               not(ancestor-or-self::*[@data-chem-element or @data-chem-formula]) and
-              ancestor-or-self::*[not(parent::*[self::m:msup or self::m:msub or self::m:msubsup] and not(preceding-sibling::*))][1]
-                [not(@data-previous-space-width) and
+              not(ancestor::*[not(self::m:mrow or self::m:msup or self::m:msub or self::m:msubsup)][1]
+                    [count(. | $AbbrStart/ancestor::*) != count($AbbrStart/ancestor::*)]) and
+              $AbbrStart
+                [not(@data-previous-space-width >= 0.7) and
                  preceding-sibling::*[1][self::m:mo and .='\u2062'] and
                  preceding-sibling::*[2][self::m:mn or contains(concat(' ', normalize-space(@intent)), ' blank') or contains(@intent, ':blank')]]"
          then: [t: "W"]
      - test:
-         # 10.4: the English-letter indicator is used with a one-letter abbreviation wherever it is (3-110 "m/s", 10-23)
-         if: "$IsAbbreviation and string-length(.) = 1"
-         then: [t: "E"]
-     - x: "BrailleChars(., 'Nemeth')"
+         # 10.6.1: a space between a symbol of operation and an abbreviation with a period after it (10-45 "U₁ − p.e.")
+         if: "$EndsWithPeriod and preceding-sibling::*[1][self::m:mo and (.='+' or .='-' or .='−' or .='±' or .='∓')]"
+         then: [t: "W"]
      - test:
-         if: "$IsAbbreviation"
-         then: [t: "A"]
+         # 10.4: the English-letter indicator is used with a one-letter abbreviation wherever it is (3-110 "m/s", 10-23)
+         if: "$IsAbbreviation and (string-length(.) = 1 or ($EndsWithPeriod and string-length(.) = 2))"
+         then: [t: "E"]
+     - test:
+         # The periods inside an abbreviation have no punctuation indicator (10-9 "m.p.h."), and neither does the one
+         #   after it (8.3.2): 'A' marks the end of the abbreviation for the cleanup code.
+         if: "$EndsWithPeriod"
+         then:
+         - x: "BrailleChars(., 'Nemeth', 1, string-length(.))"
+         - t: "AP⠲"
+         else:
+         - x: "BrailleChars(., 'Nemeth')"
+         - test:
+             if: "$IsAbbreviation"
+             then: [t: "A"]
 
 # -
 #    name: default
@@ -550,6 +736,7 @@
    # primes don't get a superscript indicator -- sometimes (e.g., WIRIS) prime is in an mrow (see 83_b_2)
    # here, we peel off the first prime -- the hack won't work if there are multiple primes, but that is HIGHLY unlikely
    - PrimeHack: "*[2][self::m:mrow]/*[1][self::m:mo and .='′' or .='″' or .='‴' or .='⁗']"
+   - StartsWithPrescript: "*[2][self::m:mmultiscripts[m:mprescripts] or self::m:mrow/*[1][self::m:mmultiscripts[m:mprescripts]]]"
    replace:
    - x: "*[1]"
    - with:
@@ -562,7 +749,10 @@
          - x: "$NewScriptContext"
          - x: "*[2]/*[position()>1]"
          else:
-         - x: "$NewScriptContext"
+         - test:
+             # a script that begins with a left script has its own level indicators (14-27 "10^{{}^{−}4}")
+             if: "not($StartsWithPrescript)"
+             then: [x: "$NewScriptContext"]
          - x: "*[2]"
    - test:
       # emit level indicator if something follows or the closest non-mrow is an element with a close tag [80(a)]
@@ -605,7 +795,8 @@
    tag: msub
    variables:
      # we include ∑ and ∏ because Nemeth uses the look-alike Greek letters for them, and hence considers the large ops to be Greek letters
-   - BaseOkForNumericScript: "*[1][BaseNode(.)[
+   # a modified base (e.g., "x̄₁") has the subscript indicator (15-15, 15-30)
+   - BaseOkForNumericScript: "*[1][not(self::m:munder or self::m:mover or self::m:munderover) and BaseNode(.)[
             (self::m:mi and (string-length()=1 or @data-chem-element or IsInDefinition(., 'Braille', 'FunctionNames'))) or
             (self::m:mo and (.='∑' or .='∏'))]
           ]"
@@ -634,7 +825,10 @@
      - with:
           variables: [NewScriptContext: "concat($OldScriptContext, '↓')"]
           replace:
-             - x: "$NewScriptContext"
+             - test:
+                 # a script that begins with a left script has its own level indicators (see msup)
+                 if: "not(*[2][self::m:mmultiscripts[m:mprescripts] or self::m:mrow/*[1][self::m:mmultiscripts[m:mprescripts]]])"
+                 then: [x: "$NewScriptContext"]
              - x: "*[2]"
      - test:
           # emit level indicator if something follows or the closest non-mrow is an element with a close tag [80(a)]
@@ -711,7 +905,8 @@
    variables:
    - OldScriptContext: "$NewScriptContext"
    # we include ∑ and ∏ because Nemeth uses the look-alike Greek letters for them, and hence considers the large ops to be Greek letters
-   - BaseOkForNumericScript: "*[1][BaseNode(.)[(self::m:mi and (string-length()=1 or IsInDefinition(., 'Braille', 'FunctionNames'))) or
+   - BaseOkForNumericScript: "*[1][not(self::m:munder or self::m:mover or self::m:munderover) and
+                                   BaseNode(.)[(self::m:mi and (string-length()=1 or IsInDefinition(., 'Braille', 'FunctionNames'))) or
                                                (self::m:mo and (.='∑' or .='∏'))]]"
    # computing the number of postscripts is messy because of <mprescripts> being optionally present -- we use "mod" to get the count right
    - Prescripts: "m:mprescripts/following-sibling::*"
@@ -819,15 +1014,17 @@
                    - x: "$NewScriptContext"
                    - x: "$Superscript"
        - test:
-           # Final baseline after the last postscript pair [80(a)], unless numeric-sub shortcut or a following left script.
-           if: "$ScriptIndex = count($Postscripts) div 2 and
-                not( ($Postscripts[last()][self::m:none] and $Postscripts[last()-1][self::m:mn] and $BaseOkForNumericScript) or
-                     (parent::m:msubsup and count(following-sibling::*)=1) or
-                     following-sibling::*[2][self::m:mmultiscripts and *[self::m:mprescripts]] )"
+           # Final level indicator after the last postscript pair [80(a)].
+           # A left script that follows needs the multipurpose indicator, even after the numeric-sub shortcut (24.1d; Examples 14-103 to 14-105, 24-7, 24-8).
+           if: "$ScriptIndex = count($Postscripts) div 2 and not(parent::m:msubsup and count(following-sibling::*)=1)"
            then_test:
-               if: "$OldScriptContext != ''"
-               then: [x: "$OldScriptContext"]
-               else: [t: "b"]
+           - if: "$Postscripts[last()][self::m:none] and $Postscripts[last()-1][self::m:mn] and $BaseOkForNumericScript"
+             then_test:
+                 if: "following-sibling::*[2][self::m:mmultiscripts and *[self::m:mprescripts]]" # first child is likely invisible times
+                 then: [t: "m"]
+           - else_if: "$OldScriptContext != ''"
+             then: [x: "$OldScriptContext"]
+             else: [t: "b"]
 
 -
    name: contracted-form # NFB Lesson 12.5.1.b
@@ -864,6 +1061,18 @@
       if: "not(parent::*[self::m:munder or self::m:mover or self::m:munderover])"
       then: [t: "m"]
    - t: "⠣"
+   - x: "*[1]"
+
+-
+   # 23.12: a bar over or under an integral sign is written before it, not as a modifier (23-18, 23-19)
+   name: integral-with-bar
+   tag: [munder, mover]
+   match: "*[1][self::m:mo and translate(., '∫∬∭⨌∮∯∰', '')=''] and *[2][.='¯' or .='_']"
+   replace:
+   - test:
+      if: "self::m:munder"
+      then: [t: "⠩"]
+      else: [t: "⠣"]
    - x: "*[1]"
 
 -
@@ -916,7 +1125,17 @@
    tag: [munder, mover]
    match: "."
    variables:
-   - NotNested: "$NewUnderContext='' and $NewOverContext=''"
+   # 15.3: the base of a modified expression can be modified (e.g., "\overset{a=3}{\overline{x+y}}"): its modifier is
+   #   first order and the outer one is second order (third order for another level), with one multipurpose indicator
+   #   before and one termination indicator after all of them (15-34, 15-35). The outer one generates those.
+   - IsModifiedBase: "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:mover or self::m:munderover]"
+   # a bar over or under a function name is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}")
+   - BarredFunctionName: "*[1][*[1][IsInDefinition(., 'Braille', 'FunctionNames')] and *[2][.='¯']]"
+   - NotNested: "$NewUnderContext='' and $NewOverContext='' and not($IsModifiedBase)"
+   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($BarredFunctionName)]) +
+                  count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:munder or self::m:munderover])"
+   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($BarredFunctionName)]) +
+                 count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:mover or self::m:munderover])"
    - AddSpaces: "IsInDefinition(BaseNode(.), 'Braille', 'NemethComparisonOperators')"
    replace:
    - test:
@@ -940,7 +1159,7 @@
       - with:
          variables:
          - OldUnderContext: "$NewUnderContext"
-         - NewUnderContext: "concat($NewUnderContext, '⠩')"
+         - NewUnderContext: "concat($NewUnderContext, '⠩', substring('⠩⠩', 1, $UnderOrder))"
          replace:
          - x: "$NewUnderContext"
          - x: "*[2]"
@@ -948,7 +1167,7 @@
       - with:
          variables:
          - OldOverContext: "$NewOverContext"
-         - NewOverContext: "concat($NewOverContext, '⠣')"
+         - NewOverContext: "concat($NewOverContext, '⠣', substring('⠣⠣', 1, $OverOrder))"
          replace:
          - x: "$NewOverContext"
          - x: "*[2]"
@@ -963,32 +1182,45 @@
    name: default
    tag: munderover
    match: "."
+   variables:
+   # see the default munder/mover rule (15.3)
+   - IsModifiedBase: "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:mover or self::m:munderover]"
+   # a bar over or under a function name is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}")
+   - BarredFunctionName: "*[1][*[1][IsInDefinition(., 'Braille', 'FunctionNames')] and *[2][.='¯']]"
+   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($BarredFunctionName)]) +
+                  count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:munder or self::m:munderover])"
+   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($BarredFunctionName)]) +
+                 count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:mover or self::m:munderover])"
    replace:
    - test:
-      # Rule 80b -- if in a script and not first item (could be nested mrows), restate the scriptlevel
-      if: "parent::*[self::m:mrow] and
-         ancestor-or-self::*[not(preceding-sibling::*)][1]
-         [self::m:msup or self::m:msub or self::m:msubsup or self::m:mmultiscripts]"
-      then: [x: "$NewScriptContext"]
-   - t: "m"
+      if: "not($IsModifiedBase)"
+      then:
+      - test:
+         # Rule 80b -- if in a script and not first item (could be nested mrows), restate the scriptlevel
+         if: "parent::*[self::m:mrow] and
+            ancestor-or-self::*[not(preceding-sibling::*)][1]
+            [self::m:msup or self::m:msub or self::m:msubsup or self::m:mmultiscripts]"
+         then: [x: "$NewScriptContext"]
+      - t: "m"
    - x: "*[1]"
    # create the new context only after the base is generated
    - with:
       variables:
       - OldUnderContext: "$NewUnderContext"
-      - NewUnderContext: "concat($NewUnderContext, '⠩')"
+      - NewUnderContext: "concat($NewUnderContext, '⠩', substring('⠩⠩', 1, $UnderOrder))"
       replace:
       - x: "$NewUnderContext"
       - x: "*[2]"
    - with:
       variables:
       - OldOverContext: "$NewOverContext"
-      - NewOverContext: "concat($NewOverContext, '⠣')"
+      - NewOverContext: "concat($NewOverContext, '⠣', substring('⠣⠣', 1, $OverOrder))"
       replace:
       - x: "$NewOverContext"
       - x: "*[3]"
    - test:
-      if: "$NewUnderContext='' and $NewOverContext=''"   # only generate a single terminator (when at baseline)
+      # only generate a single terminator (when at baseline)
+      if: "$NewUnderContext='' and $NewOverContext='' and not($IsModifiedBase)"
       then: [t: "⠻"]
 
 - # Note: @notation can contain more than one value

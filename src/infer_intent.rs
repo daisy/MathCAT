@@ -12,6 +12,8 @@ use crate::speech::SpeechRulesWithContext;
 use crate::canonicalize::{as_element, as_text, name, create_mathml_element, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
 use crate::errors::*;
 use std::fmt;
+use std::collections::{HashMap, HashSet};
+use crate::navigate::ID_OFFSET;
 use crate::pretty_print::mml_to_string;
 use crate::xpath_functions::{is_leaf, is_leaf_name};
 use lazy_regex::{lazy_regex, Lazy};
@@ -57,8 +59,7 @@ fn infer_intent_from_original<'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut 
         if let Some(intent_str) = mathml.attribute_value(INTENT_ATTR) {
             // debug!("Before intent: {}", crate::pretty_print::mml_to_string(mathml));
             let mut lex_state = LexState::init(intent_str.trim())?;
-            let mut intent_offset = 0;
-            let result = build_intent(rules_with_context, &mut lex_state, mathml, &mut intent_offset)
+            let result = build_intent(rules_with_context, &mut lex_state, mathml)
                         .with_context(|| format!("occurs before '{}' in intent attribute value '{}'", lex_state.remaining_str, intent_str))?;
             if lex_state.token != Token::None {
                 bail!("Error in intent value: extra unparsed intent '{}' in intent attribute value '{}'", lex_state.remaining_str, intent_str);
@@ -246,7 +247,7 @@ pub fn mark_unit_containers(intent: Element) -> bool {
 /// The intent rules put the cells of each row of a system of equations (or of lines) into one mrow (see
 /// `consolidate-mtd-entries` in Intent/general.yaml), so the row is one equation. This parses that mrow as if the cells had
 /// been written in one mrow so that navigation moves through the structure of the equation (e.g., `x - 3y = 5` is
-/// `(x - 3y) = 5`). The mrows that the parsing adds get ids made from the row's mrow's id.
+/// `(x - 3y) = 5`). The mrows that the parsing adds get the id of the row's mrow (which is the row's id).
 /// (The cells of a row of a piecewise function are the value and the condition, which are each already parsed.)
 /// Systems of equations (and lines) are only found at the top level of the math or in an mrow, not in a fraction, script, etc.
 /// (`intent` is usually `math`, but intent can be found for part of the MathML, so it can be anything, including a table.)
@@ -266,7 +267,7 @@ pub fn parse_equation_rows(intent: Element) -> Result<()> {
                    let Some(mtd) = row.children().first().and_then(|mtd| mtd.element()) &&
                    let Some(mrow) = mtd.children().first().and_then(|mrow| mrow.element()) &&
                    name(row) == "mtr" && name(mtd) == "mtd" && name(mrow) == "mrow" &&
-                   mrow.attribute_value("id").is_some_and(|id| id == format!("{}-mrow", as_str!(row_id))) {
+                   mrow.attribute_value("id").is_some_and(|id| id == row_id) {
                     parse_equation_row(mrow, mtd)?;
                 }
             }
@@ -307,15 +308,14 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
             parsed.set_attribute_value(as_qname!(attr.name()), as_str!(attr.value()));
         }
     }
-    let mut count = 0;
-    add_missing_ids(parsed, &id, &cells, &mut count);
+    add_missing_ids(parsed, &id, &cells);
     return Ok(());
 
     fn element_children(element: Element) -> Vec<Element> {
         return element.children().iter().filter_map(|child| child.element()).collect();
     }
 
-    fn add_missing_ids(element: Element, id: &str, cells: &[(Vec<Element>, Element)], count: &mut usize) {
+    fn add_missing_ids(element: Element, id: &str, cells: &[(Vec<Element>, Element)]) {
         if element.attribute_value("id").is_none() {
             let children = element_children(element);
             if let Some((_, cell)) = cells.iter().find(|(cell_children, _)| *cell_children == children) {
@@ -324,13 +324,12 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
                 }
             }
             if element.attribute_value("id").is_none() {
-                *count += 1;
-                element.set_attribute_value("id", &format!("{id}-{count}"));
+                element.set_attribute_value("id", id);      // `set_id_offsets` tells them apart
             }
         }
         for child in element.children() {
             if let Some(child) = child.element() {
-                add_missing_ids(child, id, cells, count);
+                add_missing_ids(child, id, cells);
             }
         }
     }
@@ -387,9 +386,57 @@ fn add_fixity(intent: Element) {
 }
 
 
-/// Given some MathML, expand out any intents taking into account their fixity property
-/// This is recursive
-pub fn add_fixity_children(intent: Element) -> Element {
+/// Intent can make nodes that are not in the MathML (e.g., `indexed-by` in `power(indexed-by(v, 0), 2)` for `v₀²`).
+/// In the intent tree (not the caller's MathML, where ids stay unique), a node that intent makes has the same id as
+/// the node it came from, so every id in the intent tree is the id of an element in the MathML.
+/// All but the first such node (in document order) get `data-id-offset` (1, 2, ...) to tell them apart.
+/// (The intent tree is internal; `get_navigation_mathml` removes the duplicate ids from the part of it that it returns.)
+/// A node that already has an offset keeps it, so this can be called again after nodes are added
+/// (see `add_fixity_children`): the new nodes get offsets after the ones already used.
+pub fn set_id_offsets(root: Element) {
+    let mut elements = Vec::new();
+    collect_elements_with_ids(root, &mut elements);
+    let mut max_offsets: HashMap<String, usize> = HashMap::new();
+    for element in &elements {
+        let offset = element.attribute_value(ID_OFFSET).and_then(|offset| offset.parse::<usize>().ok()).unwrap_or_default();
+        let max_offset = max_offsets.entry(element.attribute_value("id").unwrap().to_string()).or_default();
+        *max_offset = (*max_offset).max(offset);
+    }
+    let mut ids_seen: HashSet<String> = HashSet::new();
+    for element in elements {
+        if element.attribute_value(ID_OFFSET).is_some() {
+            continue;
+        }
+        let id = element.attribute_value("id").unwrap().to_string();
+        if ids_seen.contains(&id) {
+            let max_offset = max_offsets.get_mut(&id).unwrap();
+            *max_offset += 1;
+            element.set_attribute_value(ID_OFFSET, &max_offset.to_string());
+        } else {
+            ids_seen.insert(id);
+        }
+    }
+
+    fn collect_elements_with_ids<'a>(element: Element<'a>, elements: &mut Vec<Element<'a>>) {
+        if element.attribute_value("id").is_some() {
+            elements.push(element);
+        }
+        for child in element.children() {
+            if let Some(child) = child.element() {
+                collect_elements_with_ids(child, elements);
+            }
+        }
+    }
+}
+
+/// Add nodes to `intent` (a copy of the intent tree used for navigation) that navigation can stop on for the operator of an intent:
+/// * a child of `intent` that has an `intent` attribute gets a node for its intent's name, placed according to its fixity.
+///   The node has the id of the node it is for (`set_id_offsets` gives it an offset).
+/// * a prefix intent that dropped the operator before its operand (e.g., minus:prefix(13) for `<mo>−</mo><mn>13</mn>`)
+///   gets a node for its name (e.g., "negative") with the operator's id, so the operator can be reached.
+///
+/// `mathml` is the MathML that the intent tree was made from.
+pub fn add_fixity_children<'a>(intent: Element<'a>, mathml: Element) -> Element<'a> {
     let children = intent.children();
     if children.is_empty() || (children.len() == 1 && children[0].element().is_none()) {
         return intent;
@@ -401,7 +448,73 @@ pub fn add_fixity_children(intent: Element) -> Element {
             add_fixity_child(child);
         }
     }
+    add_dropped_prefix_operators(intent, mathml, &mut None);
+    set_id_offsets(intent);
     return intent;
+
+    /// Add the operator nodes for the prefix intents in `intent` (and its descendants) that dropped their operator.
+    /// `leading_operators` is made from `mathml` when it is first needed (most math has no prefix intents):
+    /// see `find_leading_operators`.
+    fn add_dropped_prefix_operators(intent: Element, mathml: Element, leading_operators: &mut Option<HashMap<String, String>>) {
+        for child in intent.children() {
+            if let Some(child) = child.element() {
+                add_dropped_prefix_operators(child, mathml, leading_operators);
+            }
+        }
+        // a node that intent made (it has an offset) did not come from an mrow that has the operator
+        if intent.attribute_value(ID_OFFSET).is_some() ||
+           !intent.children().iter().any(|child| child.element().is_some()) {
+            return;
+        }
+        let raw_properties = intent.attribute_value(INTENT_PROPERTY);
+        let fixity = raw_properties.as_deref().unwrap_or_default()
+                        .rsplit(':').find(|&property| FIXITIES.contains(property)).unwrap_or_default();
+        if fixity != "prefix" {
+            return;
+        }
+        if let Some(id) = intent.attribute_value("id") &&
+           let Some(operator_id) = leading_operators.get_or_insert_with(|| find_leading_operators(mathml)).get(as_str!(id)) &&
+           // if the operator was kept, it is under `intent`: an intent's arguments come from inside the element it is for
+           find_element_by_id(intent, operator_id).is_none() {
+            let mut children = intent.children();
+            children.insert(0, create_operator_element(as_str!(name(intent)), fixity, operator_id, &intent.document()));
+            intent.replace_children(children);
+        }
+    }
+
+    /// A map from the id of each `mrow` in `mathml` that starts with an `mo` to the id of that `mo`
+    /// (for the first such `mrow` in document order if an id is used more than once).
+    /// Only these can be the source of a prefix intent that dropped its operator, so the map is small and is about as
+    /// quick to make as one search of the tree.
+    fn find_leading_operators(mathml: Element) -> HashMap<String, String> {
+        let mut leading_operators = HashMap::new();
+        add_leading_operators(mathml, &mut leading_operators);
+        return leading_operators;
+
+        fn add_leading_operators(element: Element, leading_operators: &mut HashMap<String, String>) {
+            if name(element) == "mrow" &&
+               let Some(id) = element.attribute_value("id") &&
+               let Some(operator) = element.children().first().and_then(|child| child.element()) &&
+               name(operator) == "mo" &&
+               let Some(operator_id) = operator.attribute_value("id") {
+                leading_operators.entry(id.to_string()).or_insert_with(|| operator_id.to_string());
+            }
+            for child in element.children() {
+                if let Some(child) = child.element() {
+                    add_leading_operators(child, leading_operators);
+                }
+            }
+        }
+    }
+
+    fn find_element_by_id<'e>(element: Element<'e>, id: &str) -> Option<Element<'e>> {
+        if element.attribute_value("id").is_some_and(|element_id| element_id == id) {
+            return Some(element);
+        }
+        return element.children().iter()
+                .filter_map(|child| child.element())
+                .find_map(|child| find_element_by_id(child, id));
+    }
 
     fn add_fixity_child(mathml: Element) -> Element {        
         let mut children = mathml.children();
@@ -425,25 +538,25 @@ pub fn add_fixity_children(intent: Element) -> Element {
             "infix" => {
                 let mut new_children = Vec::with_capacity(2*children.len()-1);
                 new_children.push(children[0]);
-                for (i, &child) in children.iter().enumerate().skip(1) {
-                    new_children.push(create_operator_element(intent_name, fixity, op_name_id, i, &doc));
+                for &child in children.iter().skip(1) {
+                    new_children.push(create_operator_element(intent_name, fixity, op_name_id, &doc));
                     new_children.push(child);
                 }
                 mathml.replace_children(new_children);
             },
             "prefix" => { 
-                children.insert(0, create_operator_element(intent_name, fixity, op_name_id, 1, &doc));                       
+                children.insert(0, create_operator_element(intent_name, fixity, op_name_id, &doc));                       
                 mathml.replace_children(children);
             },
             "postfix" => { 
-                children.push( create_operator_element(intent_name, fixity, op_name_id, 1, &doc));                       
+                children.push( create_operator_element(intent_name, fixity, op_name_id, &doc));                       
                 mathml.replace_children(children);
             },
             "nofix" => {
                 if children.len() == 1 {
                     // Fix type error: can't assign ChildOfElement to children[0] (which is an Element)
                     // Instead, replace the only child with the operator child using replace_children
-                    children[0] = create_operator_element(intent_name, fixity, op_name_id, 1, &doc);
+                    children[0] = create_operator_element(intent_name, fixity, op_name_id, &doc);
          
                 }
             },
@@ -456,13 +569,13 @@ pub fn add_fixity_children(intent: Element) -> Element {
             _ => {  // "function" is the default
                 // build a function like notation function-name U+2061 <mrow> children </mrow>
                 let mut new_children = Vec::with_capacity(3);
-                let function_name = create_operator_element(intent_name, "function", op_name_id, 1, &doc);
+                let function_name = create_operator_element(intent_name, "function", op_name_id, &doc);
                 new_children.push(function_name);
-                let invisible_apply_function = create_operator_element("mo", "infix", op_name_id, 2, &doc);
+                let invisible_apply_function = create_operator_element("mo", "infix", op_name_id, &doc);
                 invisible_apply_function.element().unwrap().set_text("\u{2061}");
                 new_children.push(invisible_apply_function);
                 let mrow_wrapper = create_mathml_element(&doc, "mrow");
-                mrow_wrapper.set_attribute_value("id", (op_name_id.to_string() + "3").as_str());
+                mrow_wrapper.set_attribute_value("id", op_name_id);
                 mrow_wrapper.append_children(children);
                 new_children.push(ChildOfElement::Element(mrow_wrapper));
                 mathml.replace_children(new_children);
@@ -472,14 +585,15 @@ pub fn add_fixity_children(intent: Element) -> Element {
             },
         }
         return mathml;
-    
-        fn create_operator_element<'a>(intent_name: &str, fixity: &str, id: &str, id_inc: usize, doc: &Document<'a>) -> ChildOfElement<'a> {
-            let intent_name = intent_speech_for_name(intent_name, &PreferenceManager::get().borrow().pref_to_string("NavMode"), fixity);
-            let element = create_mathml_element(doc, &intent_name);
-            element.set_attribute_value("id", &format!("{id}-fixity-{id_inc}"));
-            element.set_attribute_value(MATHML_FROM_NAME_ATTR, "mo");
-            return ChildOfElement::Element(element);
-        }
+    }
+
+    /// An element for navigation to stop on for the operator of `intent_name`. It has the id `id`.
+    fn create_operator_element<'a>(intent_name: &str, fixity: &str, id: &str, doc: &Document<'a>) -> ChildOfElement<'a> {
+        let intent_name = intent_speech_for_name(intent_name, &PreferenceManager::get().borrow().pref_to_string("NavMode"), fixity);
+        let element = create_mathml_element(doc, &intent_name);
+        element.set_attribute_value("id", id);
+        element.set_attribute_value(MATHML_FROM_NAME_ATTR, "mo");
+        return ChildOfElement::Element(element);
     }
 }
 
@@ -844,8 +958,7 @@ pub fn count_intent_node(rules_with_context: &mut SpeechRulesWithContext) -> Res
 
 fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRulesWithContext<'c,'s,'m>,
                                          lex_state: &mut LexState<'b>,
-                                         mathml: Element<'c>,
-                                         intent_offset: &mut u32) -> Result<Element<'m>> {
+                                         mathml: Element<'c>) -> Result<Element<'m>> {
     // intent             := self-property-list | expression
     // self-property-list := property+ S    
     // expression         := S ( term property* | application ) S 
@@ -862,7 +975,7 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
     count_intent_node(rules_with_context)?;
     let doc = rules_with_context.get_document();
     let mut intent;
-    // debug!("    build_intent: start mathml name={}, intent_offset={}", name(mathml), intent_offset);
+    // debug!("    build_intent: start mathml name={}", name(mathml));
     match lex_state.token {
         Token::Property(_) => {
             // We only have a property -- we want to keep this tag/element
@@ -889,15 +1002,11 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
             return Ok(intent);      // if we start with properties, then there can only be properties
         },
         Token::ConceptOrLiteral(word) | Token::Number(word) => {
-            // A concept that only renames a leaf (no arguments) keeps that leaf's id.
-            // Later literals minted from the same intent still need a distinct `-literal-N` id.
-            let mut is_leaf_concept = false;
             let (leaf_name, leaf_text) = if let Token::Number(_) = lex_state.token {
                 ("mn", word)
             } else if let Token::ConceptOrLiteral(word) = lex_state.token &&
                 is_concept_name(lex_state.remaining_str) {
-                is_leaf_concept = is_leaf(mathml);
-                (word, if is_leaf_concept { as_str!(as_text(mathml)) } else { "" })
+                (word, if is_leaf(mathml) { as_str!(as_text(mathml)) } else { "" })
             } else {
                 ("mi", word)
             };
@@ -906,8 +1015,6 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
             // debug!("    Token::ConceptOrLiteral, word={}, leaf_name={}", word, leaf_name);
             let mathml_name = name(mathml);
             let raw_intent_attr = mathml.attribute_value(INTENT_ATTR);
-            let keep_leaf_id = is_leaf_concept &&
-                intent_attr_head_is(raw_intent_attr.as_deref().unwrap_or(""), word);
             intent.set_attribute_value(MATHML_FROM_NAME_ATTR, 
                 if word == raw_intent_attr.as_deref().unwrap_or_default() {as_str!(mathml_name)} else {leaf_name});
             intent.set_text(leaf_text);       // '-' and '_' get removed by the rules.
@@ -916,15 +1023,10 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
                 let properties = get_properties(lex_state)?;
                 intent.set_attribute_value(INTENT_PROPERTY, &properties);
             }
+            // The node gets the id of the element the intent is on, even if the intent makes several nodes
+            // (e.g., "f" and "b" in "f($a, b)"). `set_id_offsets` tells them apart.
             if let Some(id) = mathml.attribute_value("id") {
-                // A following '(' adds argument nodes, so the head still needs its own id.
-                if keep_leaf_id &&
-                    !lex_state.is_terminal("(") {
-                    intent.set_attribute_value("id", as_str!(id));
-                } else {
-                    intent.set_attribute_value("id", &format!("{}-literal-{}", id, intent_offset));
-                    *intent_offset += 1;
-                }
+                intent.set_attribute_value("id", as_str!(id));
             }
             // With no arguments, the intent is a leaf even when it comes from an mrow (e.g., intent='g' on an mrow).
             // Saying it came from an mrow makes code that walks into mrows find its text child instead of an element (issue #1255).
@@ -934,7 +1036,7 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
             }
         },
         Token::ArgRef(word) => {
-            intent = match find_arg(rules_with_context, &word[1..], mathml, intent_offset, true, false)? {
+            intent = match find_arg(rules_with_context, &word[1..], mathml, true, false)? {
                 Some(e) => {
                     lex_state.get_next()?;
                     e
@@ -949,7 +1051,7 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
         _ => bail!("Illegal 'intent' syntax: found {}", lex_state.token),
     };
     if lex_state.is_terminal("(") {
-        intent = build_function(intent, rules_with_context, lex_state, mathml, intent_offset)?;
+        intent = build_function(intent, rules_with_context, lex_state, mathml)?;
         // Arg refs like `$op($arg)` resolve `op`'s intent as a leaf first (so `nofix=` may
         // already be set). Once arguments are attached, drop `:nofix:` so `add_fixity`
         // / the default function path can apply (e.g. `probability` → "probability of x").
@@ -978,14 +1080,6 @@ fn clear_nofix_property(intent: Element) {
     } else {
         intent.set_attribute_value(INTENT_PROPERTY, &cleaned);
     }
-}
-
-/// True when `word` is the head of this element's intent value, not a later literal argument.
-fn intent_attr_head_is(raw_intent: &str, word: &str) -> bool {
-    let Some(rest) = raw_intent.trim().strip_prefix(word) else {
-        return false;
-    };
-    return matches!(rest.chars().next(), None | Some(':') | Some('('));
 }
 
 fn is_concept_name(s: &str) -> bool {
@@ -1042,8 +1136,7 @@ fn build_function<'b, 'r, 'c, 's:'c, 'm:'c>(
             function_name: Element<'m>,
             rules_with_context: &'r mut SpeechRulesWithContext<'c,'s,'m>,
             lex_state: &mut LexState<'b>,
-            mathml: Element<'c>,
-            intent_offset: &mut u32) -> Result<Element<'m>> {
+            mathml: Element<'c>) -> Result<Element<'m>> {
     // debug!("  start build_function: name: {}, state: {}", name(function_name), lex_state);
     // application := intent '(' arguments? S ')'  where 'function_name' is 'intent'
     assert!(lex_state.is_terminal("("));
@@ -1055,7 +1148,7 @@ fn build_function<'b, 'r, 'c, 's:'c, 'm:'c>(
             // grammar requires at least one argument
             bail!("Illegal 'intent' syntax: missing argument for intent name '{}'", name(function_name));
         }
-        let children = build_arguments(rules_with_context, lex_state, mathml, intent_offset)?;
+        let children = build_arguments(rules_with_context, lex_state, mathml)?;
         function = lift_function_name(rules_with_context.get_document(), function, children);
 
         if !lex_state.is_terminal(")") {
@@ -1082,19 +1175,18 @@ fn build_function<'b, 'r, 'c, 's:'c, 'm:'c>(
 fn build_arguments<'b, 'r, 'c, 's:'c, 'm:'c>(
             rules_with_context: &'r mut SpeechRulesWithContext<'c,'s,'m>,
             lex_state: &mut LexState<'b>,
-            mathml: Element<'c>,
-            intent_offset: &mut u32) -> Result<Vec<Element<'m>>> {
+            mathml: Element<'c>) -> Result<Vec<Element<'m>>> {
     // arguments := intent ( ',' intent )*' 
     // debug!("    start build_args state: {}", lex_state);
 
     // there is at least one arg
     let mut children = Vec::with_capacity(lex_state.remaining_str.len()/3 + 1);   // conservative estimate ('3' - "$x,");
-    children.push( build_intent(rules_with_context, lex_state, mathml, intent_offset)? );   // arg before ','
+    children.push( build_intent(rules_with_context, lex_state, mathml)? );   // arg before ','
     // debug!("  build_args: # children {};  state: {}", children.len(), lex_state);
 
     while lex_state.is_terminal(",") {
         lex_state.get_next()?;
-        children.push( build_intent(rules_with_context, lex_state, mathml, intent_offset)? );   // arg before ','
+        children.push( build_intent(rules_with_context, lex_state, mathml)? );   // arg before ','
         // debug!("    build_args, # children {};  state: {}", children.len(), lex_state);
     }
 
@@ -1140,7 +1232,6 @@ fn find_arg<'r, 'c, 's:'c, 'm:'c>(
     rules_with_context: &'r mut SpeechRulesWithContext<'c,'s,'m>,
     name: &str,
     mathml: Element<'c>,
-    intent_offset: &mut u32,
     skip_self: bool,
     no_check_inside: bool) -> Result<Option<Element<'m>>> {
     // debug!("Looking for '{}' in\n{}", name, mml_to_string(mathml));
@@ -1152,7 +1243,7 @@ fn find_arg<'r, 'c, 's:'c, 'm:'c>(
                 if let Some(intent_str) = mathml.attribute_value(INTENT_ATTR) {
                     return with_original_element(mathml, || {
                         let mut lex_state = LexState::init(intent_str.trim())?;
-                        return Ok( Some( build_intent(rules_with_context, &mut lex_state, mathml, intent_offset)? ) );
+                        return Ok( Some( build_intent(rules_with_context, &mut lex_state, mathml)? ) );
                     });
                 } else {
                     return Ok( Some( rules_with_context.match_pattern::<Element<'m>>(mathml)? ) );
@@ -1172,7 +1263,7 @@ fn find_arg<'r, 'c, 's:'c, 'm:'c>(
 
     for child in mathml.children() {
         let child = as_element(child);
-        if let Some(element) = find_arg(rules_with_context, name, child, intent_offset, false, true)? {
+        if let Some(element) = find_arg(rules_with_context, name, child, false, true)? {
             return Ok( Some(element) );
         }
     }
@@ -1228,6 +1319,29 @@ mod tests {
                 false
             }
         }
+    }
+
+    /// `set_id_offsets`: the first element with an id has no offset; the later ones with the same id get 1, 2, ...
+    /// in document order. An element that already has an offset keeps it, and the new ones get offsets after the
+    /// largest one, so it can be run again after nodes are added (as navigation does).
+    #[test]
+    fn set_id_offsets_numbers_duplicate_ids() -> Result<()> {
+        let package = parser::parse("<math id='m'><a id='x'/><b id='y'/><c id='x'><d id='x' data-id-offset='2'/></c><e id='x'/></math>")
+                        .expect("Failed to parse test input");
+        let math = crate::interface::get_element(&package);
+        super::set_id_offsets(math);
+        let offsets = math.children().iter()
+                        .flat_map(|child| {
+                            let child = child.element().unwrap();
+                            let mut elements = vec![child];
+                            elements.extend(child.children().iter().filter_map(|grandchild| grandchild.element()));
+                            elements
+                        })
+                        .map(|element| format!("{}:{}", super::name(element), element.attribute_value(super::ID_OFFSET).as_deref().unwrap_or("-")))
+                        .collect::<Vec<String>>();
+        assert_eq!(offsets, ["a:-", "b:-", "c:3", "d:2", "e:4"]);
+        assert!(math.attribute_value(super::ID_OFFSET).is_none());
+        return Ok(());
     }
 
     #[test]

@@ -307,13 +307,14 @@ fn nested_left_scripts() -> Result<()> {
 
 #[test]
 fn modifiers_of_higher_order() -> Result<()> {
-    // input only: Nemeth 2022 Example 15-35. Each modifier is under the one before it: ⠩, then ⠩⠩, then ⠩⠩⠩.
+    // equivalent: the bar is `_`, and each munder is around the one before, in the output test. Braille does not show that.
+    // Nemeth 2022 Example 15-35. Each modifier is under the one before it: ⠩, then ⠩⠩, then ⠩⠩⠩.
     let expr = "<math><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><munder><mo>¯</mo><munder><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow><mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></munder></munder></munder></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠩⠩⠁⠀⠨⠅⠀⠼⠒⠩⠩⠩⠃⠀⠨⠅⠀⠼⠆⠻")?;
     // input only: Example 15-41. Two bars under and one over. The two bars are stacked, so each is under the one before it.
     let expr = r#"<math><munder accentunder="true"><munder accentunder="true"><mover accent="true"><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></munder><mo>¯</mo></munder></math>"#;
     test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠣⠱⠻")?;
-    // input only: Example 15-72. The inverted caret under x.
+    // Example 15-72. The inverted caret under x.
     let expr = "<math><munder><mi>x</mi><mo>ˇ</mo></munder></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠩⠸⠩⠻")?;
     return Ok(());
@@ -321,10 +322,10 @@ fn modifiers_of_higher_order() -> Result<()> {
 
 #[test]
 fn upper_limit_and_integral() -> Result<()> {
-    // input only: Nemeth 2022 Example 18-4. The bar over "lim" is part of its symbol, not a modifier (Rule 18.3).
+    // Nemeth 2022 Example 18-4. The bar over "lim" is part of its symbol, not a modifier (Rule 18.3).
     let expr = "<math><munder><mover><mi>lim</mi><mo>¯</mo></mover><mrow><mi>n</mi><mo>→</mo><mo>∞</mo></mrow></munder><mtext>&#xA0;</mtext><msub><mi>f</mi><mi>n</mi></msub><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠐⠣⠇⠊⠍⠩⠝⠀⠫⠕⠀⠠⠿⠻⠀⠋⠰⠝⠐⠷⠭⠾")?;
-    // input only: Example 23-18. ⠣⠮ is the upper integral (Rule 23.12).
+    // equivalent: the output test has an ∫ with a bar over it. Example 23-18. ⠣⠮ is the upper integral (Rule 23.12).
     let expr = "<math><msubsup><mo>⨛</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mi>d</mi><mi>x</mi><mo>=</mo><mn>0</mn></math>";
     test_from_braille("Nemeth", expr, "⠣⠮⠰⠁⠘⠃⠐⠋⠷⠭⠾⠙⠭⠀⠨⠅⠀⠼⠴")?;
     return Ok(());
@@ -384,12 +385,12 @@ fn parallel_bars_as_modifiers() -> Result<()> {
 
 #[test]
 fn stacked_bars_as_one_modifier() -> Result<()> {
-    // input only: Nemeth 2022 Example 15-40. A double bar under x and a double bar over it. The bars are stacked, so each one
+    // equivalent: the double bars are = in the output test. Nemeth 2022 Example 15-40. A double bar under x and a double bar over it. The bars are stacked, so each one
     // is another accent on the one before it (nesting munder and mover); an mrow of bars would put them side by side. A double
     // bar is one modifier (15.5), so the braille is ⠩⠱⠱, not the ⠩⠱⠩⠩⠱ of a bar with a bar under it.
     let expr = r#"<math><munder accentunder="true"><munder accentunder="true"><mover accent="true"><mover accent="true"><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></mover><mo>¯</mo></munder><mo>¯</mo></munder></math>"#;
     test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠣⠱⠱⠻")?;
-    // input only: Example 15-42. A triple bar under x.
+    // equivalent: the triple bar is ≡ in the output test. Example 15-42. A triple bar under x.
     let expr = r#"<math><munder accentunder="true"><munder accentunder="true"><munder accentunder="true"><mi>x</mi><mo>¯</mo></munder><mo>¯</mo></munder><mo>¯</mo></munder></math>"#;
     test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠱⠻")?;
     return Ok(());
@@ -403,5 +404,25 @@ fn limit_symbols() -> Result<()> {
     // Nemeth 2022 Example 18-5. The bar under "lim" is part of its symbol, not a modifier (Rule 18.3).
     let expr = "<math><munder><munder><mi>lim</mi><mo>¯</mo></munder><mrow><mi>n</mi><mo>→</mo><mo>∞</mo></mrow></munder><mtext>&#xA0;</mtext><msub><mi>f</mi><mi>n</mi></msub><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠐⠩⠇⠊⠍⠩⠝⠀⠫⠕⠀⠠⠿⠻⠀⠋⠰⠝⠐⠷⠭⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn fraktur_mathvariant_letters() -> Result<()> {
+    // A letter with mathvariant='fraktur' (as MathJax and KaTeX write \mathfrak) is the same as the fraktur char:
+    // one German indicator (Nemeth 5-1 "𝔄"), not two. Bold fraktur adds the boldface indicator (Nemeth 7.1).
+    test_from_braille("Nemeth", "<math><mi mathvariant='fraktur'>A</mi></math>", "⠸⠠⠁")?;
+    test_from_braille("Nemeth", "<math><mi>𝔄</mi></math>", "⠸⠠⠁")?;
+    test_from_braille("Nemeth", "<math><mi mathvariant='fraktur'>v</mi></math>", "⠸⠧")?;
+    test_from_braille("Nemeth", "<math><mi mathvariant='bold-fraktur'>A</mi></math>", "⠸⠸⠠⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn words_in_mi() -> Result<()> {
+    // Each word is one mi with several letters. The braille is the same as when the words are mtext
+    // (see SRE_Nemeth72 test_031 and UEB grade1_1_7_5_a).
+    let expr = "<math><mi>velocity</mi><mo>=</mo><mfrac><mi>distance</mi><mi>time</mi></mfrac></math>";
+    test_from_braille("Nemeth", expr, "⠧⠑⠇⠕⠉⠊⠞⠽⠀⠨⠅⠀⠹⠙⠊⠎⠞⠁⠝⠉⠑⠌⠞⠊⠍⠑⠼")?;
     return Ok(());
 }

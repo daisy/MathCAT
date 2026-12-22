@@ -144,8 +144,9 @@ fn preference_rank(s: &str) -> i32 {
     }
     // These have the same cells as a rarer character, such as ⋁ (the big operator), ⟂, the fullwidth ￠, or ϱ.
     // ∋, ⊊, ⊋, ⇽, and ⇾ also have the cells of ∍, ⫋, ⫌, ⟝, and ⟞. An arrow with a slash has the cells of the one with
-    // a vertical stroke (Rule 21.1), and ↛ those of the chemistry arrows 🣖 and 🣗 too. ■ has the cells of ◼.
-    if matches!(c, '∧' | '∨' | '∩' | '∪' | '⊥' | '¢' | '£' | '⇌' | 'ρ' | '∋' | '⊊' | '⊋' | '⇽' | '⇾' | '↚' | '↛' | '↮' | '⇍' | '⇎' | '⇏' | '■') {
+    // a vertical stroke (Rule 21.1), and ↛ those of the chemistry arrows 🣖 and 🣗 too. ■ has the cells of ◼, □ of ◻, ○ of ◯,
+    // ∤ of ⫮, and Å (U+00C5) of the angstrom sign U+212B, which Unicode says to write as U+00C5.
+    if matches!(c, '∧' | '∨' | '∩' | '∪' | '⊥' | '¢' | '£' | '⇌' | 'ρ' | '∋' | '⊊' | '⊋' | '⇽' | '⇾' | '↚' | '↛' | '↮' | '⇍' | '⇎' | '⇏' | '■' | '□' | '○' | '∤' | '\u{C5}') {
         return 6;
     }
     if (0x1D400..=0x1D7FF).contains(&o) {
@@ -199,7 +200,7 @@ fn should_skip_mapping(braille: &str) -> bool {
             c,
             '⠴' | '⠂' | '⠆' | '⠒' | '⠲' | '⠢' | '⠖' | '⠶' | '⠦' | '⠔'
                 | '⠠' | '⠰' | '⠘' | '⠐' | '⠼' | '⠹' | '⠌' | '⠜' | '⠻' | '⠣'
-                | '⠩' | '⠷' | '⠾'
+                | '⠩' | '⠷' | '⠾' | '⠳'       // ⠳ is a bar; the grammar reads it (it is also ℔ in the table)
         ) {
             return true;
         }

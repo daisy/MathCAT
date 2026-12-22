@@ -595,7 +595,7 @@
  - "↫": [T: "Pfeil nach links mit Schleife"]    	#  0x21ab	(en: 'leftwards arrow with loop', MathPlayer: 'leftwards arrow with loop', google: 'linkspfeil mit schleife')
  - "↬": [T: "Pfeil nach rechts mit Schleife"]   	#  0x21ac	(en: 'rightwards arrow with loop', MathPlayer: 'rightwards arrow with loop', google: 'richtiger pfeil mit schleife')
  - "↭": [T: "Linker rechter Wellenpfeil"]       	#  0x21ad	(en: 'left right wave arrow', MathPlayer: 'left right wave arrow', google: 'linke rechte wellenpfeil')
- - "↮": [T: "Pfeil nach links und rechts durchgesctrichen"]  	#  0x21ae	(en: 'left right arrow with stroke', MathPlayer: 'left right arrow with stroke', google: 'links rechts pfeil mit schlaganfall')
+ - "↮": [T: "Pfeil nach links und rechts durchgestrichen"]  	#  0x21ae	(en: 'left right arrow with stroke', MathPlayer: 'left right arrow with stroke', google: 'links rechts pfeil mit schlaganfall')
  - "↯": [T: "Zickzack-Pfeil nach unten"]        	#  0x21af	(en: 'downwards zigzag arrow', MathPlayer: 'downwards zigzag arrow', google: 'nach unten zickzack pfeil')
  - "↰": [T: "Aufwärtspfeil mit Spitze nach links"]	#  0x21b0	(en: 'upwards arrow with tip leftwards', MathPlayer: 'upwards arrow with tip leftwards', google: 'aufwärts mit tipp links nach oben')
  - "↱": [T: "Aufwärtspfeil mit Spitze nach rechts"]	#  0x21b1	(en: 'upwards arrow with tip rightwards', MathPlayer: 'upwards arrow with tip rightwards', google: 'aufwärts mit tipp nach oben nach oben')
@@ -1516,7 +1516,7 @@
  - "▥": [T: "Quadrat mit vertikaler Füllung"]   	#  0x25a5	(en: 'square with vertical fill', google: 'quadrat mit vertikaler füllung')
  - "▦": [T: "Quadrat mit orthogonaler Schraffurfüllung"]	#  0x25a6	(en: 'square with orthogonal crosshatch fill', google: 'quadrat mit orthogonaler kreuzungsfüllung')
  - "▧": [T: "Quadrat mit Füllung von oben links nach rechts unten"]	#  0x25a7	(en: 'square with upper left to lower right fill', google: 'quadratisch mit oberen links nach unten rechts füllung')
- - "▨": [T: "Quadrat mit Füllung von oben recht nach links unten"]	#  0x25a8	(en: 'square with upper right to lower left fill', google: 'quadrat mit der oberen rechten linken füllung')
+ - "▨": [T: "Quadrat mit Füllung von oben rechts nach links unten"]	#  0x25a8	(en: 'square with upper right to lower left fill', google: 'quadrat mit der oberen rechten linken füllung')
  - "▩": [T: "Quadrat mit diagonaler Schraffurfüllung"]	#  0x25a9	(en: 'square with diagonal crosshatch fill', google: 'quadrat mit diagonaler kreuzungsfüllung')
  - "▪": [T: "Schwarzes kleines Quadrat"]        	#  0x25aa	(en: 'black small square', MathPlayer: 'black square', google: 'schwarzes kleines quadrat')
  - "▫": [T: "Weißes kleines Quadrat"]           	#  0x25ab	(en: 'white small square', MathPlayer: 'white square', google: 'weißes kleines quadrat')
@@ -1659,7 +1659,7 @@
  - "❬": [T: "Mittlere nach links weisende Winkelhalterung"]	#  0x276c	(en: 'medium left-pointing angle bracket ornament', google: 'mittelgroße linkswinkel-klammerverzierung')
  - "❭": [T: "Mittlere, rechtwinklige Winkelhalterung"]	#  0x276d	(en: 'medium right-pointing angle bracket ornament', google: 'mittel mit dem rechten zeigungswinkelhalterung')
  - "❮": [T: "Dickes nach links weisendes Anführungszeichen"]	#  0x276e	(en: 'heavy left-pointing angle quotation mark ornament', google: 'schwerer zitat für den linken zeigungswinkel mark ornament')
- - "❯": [T: "Dickes nach links weisendes Anführungszeichen"]	#  0x276f	(en: 'heavy right-pointing angle quotation mark ornament', google: 'schwerer rechts zeigter winkel zitat mark ornament')
+ - "❯": [T: "Dickes nach rechts weisendes Anführungszeichen"]	#  0x276f	(en: 'heavy right-pointing angle quotation mark ornament', google: 'schwerer rechts zeigter winkel zitat mark ornament')
  - "❰": [T: "schweres, nach links zeigendes eckiges Klammerornament"]	#  0x2770	(en: 'heavy left-pointing angle bracket ornament', google: 'schwere linkswinkel-halterung')
  - "❱": [T: "schweres, nach rechts zeigendes eckiges Klammerornament"]	#  0x2771	(en: 'heavy right-pointing angle bracket ornament', google: 'schwere rechtshalterung mit rechts zeigter winkel')
  - "❲": [T: "Leichte Halterung aus Schildpatt, links"]	#  0x2772	(en: 'light left tortoise shell bracket ornament', google: 'leichte linke schildkröte -hülle -halterung')
@@ -2861,8 +2861,8 @@
  - "": [T: "pfeilverschmutzung extender"]      	#  0xeb00	(en: 'arrow embellishment extender', google translation)
  - "": [T: "pfeil nach rechts über pfeil nach links"]	#  0xeb01	(en: 'arrow rightwards over arrow leftwards', google translation)
  - "": [T: "pfeil nach rechts über pfeil nach links"]	#  0xeb02	(en: 'arrow rightwards over arrow leftwards', google translation)
- - "": [T: "harpoon direkt über harpoon links"]	#  0xeb03	(en: 'harpoon right over harpoon left', google translation)
- - "": [T: "harpoon direkt über harpoon links"]	#  0xeb04	(en: 'harpoon right over harpoon left', google translation)
+ - "": [T: "Harpune nach rechts über Harpune nach links"]	#  0xeb03	(en: 'harpoon right over harpoon left', google translation)
+ - "": [T: "Harpune nach rechts über Harpune nach links"]	#  0xeb04	(en: 'harpoon right over harpoon left', google translation)
  - "": [T: "doppelpfeil nordöstlich südwest"]  	#  0xeb05	(en: 'double arrow northeast southwest', google translation)
  - "": [T: "doppelpfeil nordwestlich südöstlich"]	#  0xeb06	(en: 'double arrow northwest southeast', google translation)
  - "": [T: "horizontaler harpoon -extender"]   	#  0xeb07	(en: 'horizontal harpoon extender', google translation)
@@ -3159,18 +3159,18 @@
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
     
  - "𝕬-𝖅":                                       	#  0x1D56C - 0x1D585
-    - T: "fraktur mutig"                        	# 	(en: 'fraktur bold', google translation)
+    - T: "Fraktur fett"                        	# 	(en: 'fraktur bold', google translation)
     - spell: "translate('.', '𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "-":                                       	#  0xf040 - 0xf059
-    - T: "fraktur mutig"                        	# 	(en: 'fraktur bold', google translation)
+    - T: "Fraktur fett"                        	# 	(en: 'fraktur bold', google translation)
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝖆-𝖟":                                       	#  0x1d586 - 0x1d59f
-    - T: "fraktur mutig"                        	# 	(en: 'fraktur bold', google translation)
+    - T: "Fraktur fett"                        	# 	(en: 'fraktur bold', google translation)
     - spell: "translate('.', '𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜𝖝𝖞𝖟', 'abcdefghijklmnopqrstuvwxyz')"
  - "-":                                       	#  0xf05a - 0xf073
-    - T: "fraktur mutig"                        	# 	(en: 'fraktur bold', google translation)
+    - T: "Fraktur fett"                        	# 	(en: 'fraktur bold', google translation)
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  # double struck (blackboard bold) chars in math alphabetic block and also MathType private use area
@@ -3229,18 +3229,18 @@
 
  # bold script chars in math alphabetic block and also MathType private use area
  - "𝓐-𝓩":                                       	#  0x1d4d0 - 0x1d4e9
-    - T: "skript mutig"                         	# 	(en: 'script bold', google translation)
+    - T: "Schreibschrift fett"                         	# 	(en: 'script bold', google translation)
     - spell: "translate('.', '𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "-":                                       	#  0xf140 - 0xf159
-    - T: "skript mutig"                         	# 	(en: 'script bold', google translation)
+    - T: "Schreibschrift fett"                         	# 	(en: 'script bold', google translation)
     - spell: "translate('.', '', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝓪-𝔃":                                       	#  0x1d4ea - 0x1d503
-    - T: "skript mutig"                         	# 	(en: 'script bold', google translation)
+    - T: "Schreibschrift fett"                         	# 	(en: 'script bold', google translation)
     - spell: "translate('.', '𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃', 'abcdefghijklmnopqrstuvwxyz')"
  - "-":                                       	#  0xf15a - 0xf173
-    - T: "skript mutig"                         	# 	(en: 'script bold', google translation)
+    - T: "Schreibschrift fett"                         	# 	(en: 'script bold', google translation)
     - spell: "translate('.', '', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "-":                                       	#  0xf180 - 0xf199
@@ -3459,8 +3459,8 @@
     - T: "punktloses j kursiv"                  	# 	(en: 'bold', google: 'deutlich')
     - spell: "translate('.', '', 'αβγδεζηθικλμνξοπρςστυφχψω')"
 
- - "": [T: "mutiger nabla"]                    	#  0xf421	(en: 'bold nabla', google translation)
- - "𝛁": [T: "mutiger nabla"]                    	#  0x1d6c1	(en: 'bold nabla', google translation)
+ - "": [T: "fettes Nabla"]                    	#  0xf421	(en: 'bold nabla', google translation)
+ - "𝛁": [T: "fettes Nabla"]                    	#  0x1d6c1	(en: 'bold nabla', google translation)
 
  - "𝛛𝛜𝛝𝛞𝛟𝛠𝛡":                                   	#  0x1D6DB - 0x1D6E1
     - T: "deutlich"                             	# 	(en: 'bold', google translation)
@@ -3527,8 +3527,8 @@
     - T: "deutlich"                             	# 	(en: 'bold', google translation)
     - spell: "translate('.', '', '∂εθκφρπ')"
 
- - "𝜵": [T: "mutiges kursives nabla"]           	#  0x1d735	(en: 'bold italic nabla', google translation)
- - "": [T: "mutiges kursives nabla"]           	#  0xf495	(en: 'bold italic nabla', google translation)
+ - "𝜵": [T: "fettes kursives Nabla"]           	#  0x1d735	(en: 'bold italic nabla', google translation)
+ - "": [T: "fettes kursives Nabla"]           	#  0xf495	(en: 'bold italic nabla', google translation)
 
  - "𝝖-𝝮":                                       	#  0x1d756 - 0x1d76e
     - T: "deutlich"                             	# 	(en: 'bold', google translation)
@@ -3553,8 +3553,8 @@
     - T: "deutlich"                             	# 	(en: 'bold', google translation)
     - spell: "translate('.', '', '∂εθκφρπ')"
 
- - "": [T: "mutiger nabla"]                    	#  0xf4cf	(en: 'bold nabla', google translation)
- - "𝝯": [T: "mutiger nabla"]                    	#  0x1d76f	(en: 'bold nabla', google translation)
+ - "": [T: "fettes Nabla"]                    	#  0xf4cf	(en: 'bold nabla', google translation)
+ - "𝝯": [T: "fettes Nabla"]                    	#  0x1d76f	(en: 'bold nabla', google translation)
 
  - "𝞐-𝞨":                                       	#  0x1d790 - 0x1d7a8
     # - T: "bold italic"
@@ -3586,8 +3586,8 @@
     - T: "deutlich"                             	# 	(en: 'bold', google translation)
     - spell: "translate('.', '', '∂εθκφρπ')"
 
- - "": [T: "mutiger nabla"]                    	#  0xf509	(en: 'bold nabla', google translation)
- - "𝞩": [T: "mutiger nabla"]                    	#  0x1d7a9	(en: 'bold nabla', google translation)
+ - "": [T: "fettes Nabla"]                    	#  0xf509	(en: 'bold nabla', google translation)
+ - "𝞩": [T: "fettes Nabla"]                    	#  0x1d7a9	(en: 'bold nabla', google translation)
 
  - "": [T: "fett null"]                        	#  0xf52e	(en: 'bold zero', google translation)
  - "𝟎": [T: "fett null"]                        	#  0x1d7ce	(en: 'bold zero', google translation)

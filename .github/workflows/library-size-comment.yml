@@ -82,13 +82,13 @@ jobs:
                 '<details>',
                 `<summary>Linux library size: ${mib(report.headBytes)} (${percent})</summary>`,
                 '',
-                '| Revision | Release `liblibmathcat.so` |',
+                '| Revision | Stripped release program using MathCAT |',
                 '| --- | ---: |',
                 `| Base (${report.baseSha.slice(0, 7)}) | ${size(report.baseBytes)} |`,
                 `| PR (${report.headSha.slice(0, 7)}) | ${size(report.headBytes)} |`,
                 `| Change | ${delta > 0 ? '+' : ''}${delta.toLocaleString('en-US')} bytes (${percent}) |`,
                 '',
-                `Built with default features, Rust 1.96.0, and Ubuntu 24.04. [Workflow run](${run.html_url}).`,
+                `Measured with \`examples/size_probe.rs\`, built with default features plus \`include-zip\` (rules embedded), Rust 1.96.0, and Ubuntu 24.04. [Workflow run](${run.html_url}).`,
                 '</details>',
               ].join('\n');
             }

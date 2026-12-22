@@ -169,7 +169,8 @@ fn inequality_4e_4_01() -> Result<()> {
 
 #[test]
 fn pythagoras_4e_9_3_01() -> Result<()> {
-    let expr= r#"<math><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup><mo>=</mo><msup><mi>c</mi><mn>2</mn></msup></mrow></math>"#;
+    let expr= r#"<math><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup><mo>=</mo>
+        <msup><mi>c</mi><mn>2</mn></msup></mrow></math>"#;
     test_braille("French", expr, "⠁⠈⠣⠖⠃⠈⠣⠶⠉⠈⠣")?;
     return Ok(());
 }
@@ -190,35 +191,42 @@ fn scientific_notation_4e_9_3_02() -> Result<()> {
 
 #[test]
 fn negative_exponent_4e_9_3_03() -> Result<()> {
-    let expr= r#"<math><mrow><msup><mn>10</mn><mrow><mo>−</mo><mn>2</mn></mrow></msup><mo>=</mo><mn>0,01</mn></mrow></math>"#;
+    let expr= r#"<math><mrow><msup><mn>10</mn><mrow><mo>−</mo><mn>2</mn></mrow></msup><mo>=</mo>
+        <mn>0,01</mn></mrow></math>"#;
     test_braille("French", expr, "⠡⠼⠈⠤⠣⠶⠼⠂⠼⠡")?;
     return Ok(());
 }
 
 #[test]
 fn sin_function_full_4e_14_6_01() -> Result<()> {
-    let expr= r#"<math><mrow><mi>sin</mi><mo>(</mo><mn>30</mn><mo>°</mo><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></mrow></math>"#;
+    let expr= r#"<math><mrow><mi>sin</mi><mo>(</mo><mn>30</mn><mo>°</mo><mo>)</mo><mo>=</mo>
+        <mfrac><mn>1</mn><mn>2</mn></mfrac></mrow></math>"#;
     test_braille("French", expr, "⠎⠊⠝⠦⠩⠼⠐⠕⠴⠶⠡⠌⠣")?;
     return Ok(());
 }
 
 #[test]
 fn binomial_square_4e_9_3_5_01() -> Result<()> {
-    let expr= r#"<math><mrow><msup><mrow><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><mn>2</mn><mi>a</mi><mi>b</mi><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></mrow></math>"#;
+    let expr= r#"<math><mrow><msup><mrow><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>)</mo></mrow><mn>2</mn></msup>
+        <mo>=</mo><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><mn>2</mn><mi>a</mi><mi>b</mi><mo>+</mo>
+        <msup><mi>b</mi><mn>2</mn></msup></mrow></math>"#;
     test_braille("French", expr, "⠦⠁⠖⠃⠴⠈⠣⠶⠁⠈⠣⠖⠣⠁⠃⠖⠃⠈⠣")?;
     return Ok(());
 }
 
 #[test]
 fn square_root_complex_4e_10_8_01() -> Result<()> {
-    let expr= r#"<math><msqrt><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></mrow></msqrt></math>"#;
+    let expr= r#"<math>
+        <msqrt><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></mrow></msqrt>
+        </math>"#;
     test_braille("French", expr, "⠜⠰⠁⠈⠣⠖⠃⠈⠣⠆")?;
     return Ok(());
 }
 
 #[test]
 fn probability_4e_5_7_01() -> Result<()> {
-    let expr= r#"<math><mrow><mi>P</mi><mo>(</mo><mi>A</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mn>4</mn></mfrac></mrow></math>"#;
+    let expr= r#"<math><mrow><mi>P</mi><mo>(</mo><mi>A</mi><mo>)</mo><mo>=</mo>
+        <mfrac><mn>1</mn><mn>4</mn></mfrac></mrow></math>"#;
     test_braille("French", expr, "⠨⠏⠦⠨⠁⠴⠶⠡⠌⠹")?;
     return Ok(());
 }
@@ -227,7 +235,8 @@ fn probability_4e_5_7_01() -> Result<()> {
 
 #[test]
 fn fraction_add_simple_5e_7_3_01() -> Result<()> {
-    let expr= r#"<math><mrow><mfrac><mn>1</mn><mn>3</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>4</mn></mfrac><mo>=</mo><mfrac><mn>7</mn><mn>12</mn></mfrac></mrow></math>"#;
+    let expr= r#"<math><mrow><mfrac><mn>1</mn><mn>3</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>4</mn></mfrac><mo>=</mo>
+        <mfrac><mn>7</mn><mn>12</mn></mfrac></mrow></math>"#;
     test_braille("French", expr, "⠡⠌⠩⠖⠡⠌⠹⠶⠻⠌⠡⠣")?;
     return Ok(());
 }
@@ -276,7 +285,8 @@ fn fraction_complex_numerator_5e_7_8_01() -> Result<()> {
 
 #[test]
 fn triangle_area_5e_7_8_02() -> Result<()> {
-    let expr= r#"<math><mrow><mi>A</mi><mo>=</mo><mfrac><mrow><mi>b</mi><mo>×</mo><mi>h</mi></mrow><mn>2</mn></mfrac></mrow></math>"#;
+    let expr= r#"<math><mrow><mi>A</mi><mo>=</mo>
+        <mfrac><mrow><mi>b</mi><mo>×</mo><mi>h</mi></mrow><mn>2</mn></mfrac></mrow></math>"#;
     test_braille("French", expr, "⠨⠁⠶⠰⠃⠔⠓⠆⠌⠣")?;
     return Ok(());
 }
@@ -290,7 +300,8 @@ fn angles_sum_greek_5e_2_3_16_01() -> Result<()> {
 
 #[test]
 fn proportionality_ratio_5e_7_4_01() -> Result<()> {
-    let expr= r#"<math><mrow><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>=</mo><mfrac><mi>c</mi><mi>d</mi></mfrac></mrow></math>"#;
+    let expr= r#"<math><mrow><mfrac><mi>a</mi><mi>b</mi></mfrac><mo>=</mo>
+        <mfrac><mi>c</mi><mi>d</mi></mfrac></mrow></math>"#;
     test_braille("French", expr, "⠁⠌⠃⠶⠉⠌⠙")?;
     return Ok(());
 }
@@ -327,7 +338,8 @@ fn priority_no_parens_6e_3_4_01() -> Result<()> {
 
 #[test]
 fn parentheses_priority_6e_5_01() -> Result<()> {
-    let expr= r#"<math><mrow><mrow><mo>(</mo><mn>3</mn><mo>+</mo><mn>4</mn><mo>)</mo></mrow><mo>×</mo><mn>2</mn><mo>=</mo><mn>14</mn></mrow></math>"#;
+    let expr= r#"<math><mrow><mrow><mo>(</mo><mn>3</mn><mo>+</mo><mn>4</mn><mo>)</mo></mrow><mo>×</mo><mn>2</mn>
+        <mo>=</mo><mn>14</mn></mrow></math>"#;
     test_braille("French", expr, "⠦⠩⠖⠹⠴⠔⠣⠶⠡⠹")?;
     return Ok(());
 }
@@ -341,7 +353,8 @@ fn fraction_simple_6e_7_01() -> Result<()> {
 
 #[test]
 fn fraction_equality_6e_7_4_01() -> Result<()> {
-    let expr= r#"<math><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>=</mo><mfrac><mn>2</mn><mn>4</mn></mfrac></mrow></math>"#;
+    let expr= r#"<math><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>=</mo>
+        <mfrac><mn>2</mn><mn>4</mn></mfrac></mrow></math>"#;
     test_braille("French", expr, "⠡⠌⠣⠶⠣⠌⠹")?;
     return Ok(());
 }
@@ -362,7 +375,8 @@ fn square_exponent_6e_9_3_01() -> Result<()> {
 
 #[test]
 fn perpendicular_lines_6e_12_3_01() -> Result<()> {
-    let expr= r#"<math><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo><mo>⊥</mo><mo>(</mo><mi>C</mi><mi>D</mi><mo>)</mo></mrow></math>"#;
+    let expr= r#"<math><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo><mo>⊥</mo><mo>(</mo><mi>C</mi><mi>D</mi>
+        <mo>)</mo></mrow></math>"#;
     test_braille("French", expr, "⠦⠨⠁⠨⠃⠴⠘⠳⠦⠨⠉⠨⠙⠴")?;
     return Ok(());
 }

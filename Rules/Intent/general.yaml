@@ -120,7 +120,7 @@
       children:
       - intent:
           name: "mrow"
-          attrs: "id='concat(@id, \"-relation\")'"
+          attrs: "id='@id'"
           children:
           - x: "*[position() < last()]"
           - test:
@@ -130,7 +130,7 @@
               # several factors before "(mod n)": a ≡ 2x (mod 3)
               - intent:
                   name: "mrow"
-                  attrs: "id='concat(@id, \"-operand\")'"
+                  attrs: "id='@id'"
                   children: [x: "$Last/*[position() < last()-1]"]
       # the second child is "mod n", so navigation zooms into "mod n", not just "n"
       - test:
@@ -139,7 +139,7 @@
           else:
           - intent:
               name: "mrow"
-              attrs: "id='concat(@id, \"-modulus\")'"
+              attrs: "id='@id'"
               children: [x: "$Last/*[position() > 1]"]
 
 -
@@ -377,7 +377,7 @@
           children:
           - intent:
               name: "logarithm-with-base"
-              attrs: "data-intent-property='concat(data-intent-property, \":prefix:\")', id='concat(@id, \"-log-base\")'"
+              attrs: "data-intent-property='concat(data-intent-property, \":prefix:\")', id='@id'"
               children: [x: "*[2]"]  # grab the base
           - x: "*[3]"       # grab the exponent
 
@@ -784,7 +784,7 @@
       children:
       - intent:
           name: "indexed-by"
-          attrs: "data-intent-property='concat(data-intent-property, \":infix:\")', id='concat(@id, \"-indexed-by\")'"
+          attrs: "data-intent-property='concat(data-intent-property, \":infix:\")', id='@id'"
           children:
             - x: "*[1]"
             - x: "*[2]"
@@ -951,7 +951,7 @@
           children: 
           - intent:
               name: "mrow"
-              attrs: "id='concat(@id, \"-mrow\")'"
+              attrs: "id='@id'"
               children: [x: "IfThenElse($Label, (*[not(contains(@intent, ':equation-label'))]), (*[position() > 1]))"]
 
 -
@@ -984,7 +984,7 @@
           children: 
           - intent:
               name: "mrow"
-              attrs: "id='concat(@id, \"-mrow\")'"
+              attrs: "id='@id'"
               children: [x: "*"]
 
 -

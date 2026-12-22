@@ -60,8 +60,7 @@ fn menclose_diagonal_arrows() -> Result<()> {
 fn menclose_double_arrows() -> Result<()> {
     // extra spaces are deliberate -- they shouldn't make a difference
     let expr = r#"<math><menclose notation='updownarrow leftrightarrow northeastsouthwestarrow  northwestsoutheastarrow '>
-        <mi>x</mi>
-    </menclose></math>"#;
+        <mi>x</mi></menclose></math>"#;
     // arrows aren't part of ASCIIMath
     test_braille("ASCIIMath", expr, r"x")?;
     return Ok(());
@@ -396,14 +395,17 @@ fn undefined_char_is_written_as_is() -> Result<()> {
 
 /// N₂ + 3H₂, the arrow, 2NH₃
 fn ammonia_with(arrow: &str) -> String {
-    return format!(r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>{arrow}<mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#);
+    return format!(r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>{arrow}<mn>2</mn><mi mathvariant="normal">N</mi>
+        <msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#);
 }
 
 /// MathJax 3's MathML for mhchem's arrows, which have no character of their own in MathJax 3: a long harpoon is an mrow
 /// of the harpoon and a "-". `<<=>`'s short upper harpoon has a `\vphantom{-}` before it, which canonicalization removes.
 const EQUILIBRIUM: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
 const BIASED_RIGHT: &str = r#"<mover><mo>↽</mo><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>"#;
-const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mpadded width="0"><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>"#;
+const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow>
+        <mrow><mpadded width="0"><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>"#;
 
 #[test]
 fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {

@@ -11,9 +11,9 @@
 <details>
 <summary>Supported speech languages</summary>
 
-**Supported:** Chinese (Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Norwegian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
+**Supported:** Chinese (Simplified and Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Japanese, Norwegian, Persian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
 
-**In progress:** Catalan, Icelandic, Italian, Japanese, and Urdu.
+**In progress:** Arabic, Catalan, Italian, Tamil, Telugu, Turkish, Urdu, and Uzbek.
 
 Source: [DAISY MathCAT Initiative](https://daisy.org/activities/projects/mathcat-initiative/).
 
@@ -25,6 +25,9 @@ There are four related projects that make use of MathCAT:
 - [A C/C++ interface for MathCAT](https://github.com/NSoiffer/MathCATForC)
 - [A Java interface for MathCAT](https://github.com/mwhapples/MathCAT4J) (thanks to Michael Whapples for working on that)
 
-MathCAT is used in many assistive technologies including NVDA and JAWS.
+Uses of MathCAT include:
+- assistive technologies including NVDA and JAWS
+- applications like Microsoft Windows and Word
+- devices like the Monarch Reader
 
 For more information, see the [full documentation](https://daisy.github.io/MathCAT/).

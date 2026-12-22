@@ -161,8 +161,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "等于"]
-  - x: "*[2]"
+      then: [t: "等于", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - t: "除法竖式结束"
@@ -186,9 +185,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "等于"]
-  - pause: 100
-  - x: "*[2]"
+      then: [t: "等于", pause: 100, x: "*[2]"]
   - pause: 600
   - t: "计算步骤"
   - pause: 300

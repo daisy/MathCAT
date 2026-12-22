@@ -21,7 +21,8 @@ fn augenbit0_1_1 () -> Result<()> {
 
 #[test]
 fn augenbit0_1_2 () -> Result<()> {
-    let expr = "<math><mo>|</mo><mi>x</mi><mo>-</mo><mn>1</mn><mo>|</mo><mo>=</mo><mo>|</mo><mn>1</mn><mo>-</mo><mi>x</mi><mo>|</mo></math>";
+    let expr = "<math><mo>|</mo><mi>x</mi><mo>-</mo><mn>1</mn><mo>|</mo><mo>=</mo><mo>|</mo><mn>1</mn><mo>-</mo>
+        <mi>x</mi><mo>|</mo></math>";
     test_braille("LaTeX", expr, r"| x -1| =| 1 -x|")?;
     return Ok(());
 
@@ -29,7 +30,8 @@ fn augenbit0_1_2 () -> Result<()> {
 
 #[test]
 fn augenbit0_1_3 () -> Result<()> {
-    let expr = "<math><mi>n</mi><mo>!</mo><mo>=</mo><mi>n</mi><mo>*</mo><mo>(</mo><mi>n</mi><mo>-</mo><mn>1</mn><mo>)</mo><mo>!</mo></math>";
+    let expr = "<math><mi>n</mi><mo>!</mo><mo>=</mo><mi>n</mi><mo>*</mo><mo>(</mo><mi>n</mi><mo>-</mo><mn>1</mn>
+        <mo>)</mo><mo>!</mo></math>";
     test_braille("LaTeX", expr, r"n! =n *(n -1)!")?;
     return Ok(());
 
@@ -85,7 +87,8 @@ fn augenbit0_3_2 () -> Result<()> {
 
 #[test]
 fn augenbit0_4_1 () -> Result<()> {
-    let expr = "<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>a</mi><mo>-</mo><mi>b</mi></mrow></mfrac></math>";
+    let expr = "<math>
+        <mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>a</mi><mo>-</mo><mi>b</mi></mrow></mfrac></math>";
     test_braille("LaTeX", expr, r"\frac{a +b}{a -b}")?;
     return Ok(());
 
@@ -101,10 +104,9 @@ fn augenbit0_4_2 () -> Result<()> {
 
 #[test]
 fn augenbit0_4_3 () -> Result<()> {
-    let expr = r#"<math>
-            <munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi mathvariant="normal">&#x221E;</mi></munderover>
-            <mfrac><mn>1</mn><msup><mn>2</mn><mi>n</mi></msup></mfrac><mo>=</mo><mn>1</mn>
-        </math>"#;
+    let expr = r#"<math><munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow>
+        <mi mathvariant="normal">&#x221E;</mi></munderover><mfrac><mn>1</mn><msup><mn>2</mn><mi>n</mi></msup></mfrac>
+        <mo>=</mo><mn>1</mn></math>"#;
     test_braille("LaTeX", expr, r"\sum_{n =1}^\infty \frac{1}{2^n} =1")?;
     return Ok(());
 
@@ -112,7 +114,8 @@ fn augenbit0_4_3 () -> Result<()> {
 
 #[test]
 fn augenbit0_5_1 () -> Result<()> {
-    let expr = r#"<math><mover><mrow><mi>A</mi><mo>&#x222A;</mo><mi>B</mi></mrow><mo accent="true">&#x2015;</mo></mover></math>"#;
+    let expr = r#"<math><mover><mrow><mi>A</mi><mo>&#x222A;</mo><mi>B</mi></mrow><mo accent="true">&#x2015;</mo></mover>
+        </math>"#;
     test_braille("LaTeX", expr, r"\overline{A \cup B}")?;
     return Ok(());
 
@@ -120,7 +123,8 @@ fn augenbit0_5_1 () -> Result<()> {
 
 #[test]
 fn augenbit1_1_1 () -> Result<()> {
-    let expr = r#"<math><mo>{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo>}</mo></math>"#;
+    let expr = r#"<math><mo>{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn>
+        <mo>}</mo></math>"#;
     test_braille("LaTeX", expr, r"\{1, 2, 3, 4\}")?;
     return Ok(());
 
@@ -273,7 +277,8 @@ fn augenbit1_8_2 () -> Result<()> {
 
 #[test]
 fn augenbit1_8_4 () -> Result<()> {
-    let expr = r#"<math><mi>&#x3B1;</mi><mo>,</mo><mi>&#x3B2;</mi><mo>,</mo><mi>&#x3B3;</mi><mo>,</mo><mi>&#x3B4;</mi><mo>,</mo><mi>&#x3F5;</mi></math>"#;
+    let expr = r#"<math><mi>&#x3B1;</mi><mo>,</mo><mi>&#x3B2;</mi><mo>,</mo><mi>&#x3B3;</mi><mo>,</mo><mi>&#x3B4;</mi>
+        <mo>,</mo><mi>&#x3F5;</mi></math>"#;
     test_braille("LaTeX", expr, r"\alpha, \beta, \gamma, \delta, \epsilon")?;
     return Ok(());
 

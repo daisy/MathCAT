@@ -80,6 +80,7 @@ pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Elem
     let intent_tree = intent_rules(&INTENT_RULES, doc, mathml, "")?;
     crate::infer_intent::mark_unit_containers(intent_tree);
     crate::infer_intent::parse_equation_rows(intent_tree)?;
+    crate::infer_intent::set_id_offsets(intent_tree);
     doc.root().append_child(intent_tree);
     return Ok(intent_tree);
 }
@@ -2864,8 +2865,10 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 if !pattern.match_uses_var_defs && pattern.var_defs.len() > 0 { // don't push them on twice
                     self.context_stack.push(pattern.var_defs.clone(), mathml)?;
                 }
+                // (a leaf that intent made has an offset that is not a character in it -- see `set_id_offsets`)
                 let result = if self.nav_node_offset > 0 &&
-                            self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() && is_leaf(mathml) {
+                            self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() && is_leaf(mathml) &&
+                            mathml.attribute_value(crate::navigate::ID_OFFSET).is_none() {
                     let ch = crate::canonicalize::as_text(mathml).chars().nth(self.nav_node_offset-1).unwrap_or_default();
                     let ch = self.replace_single_char(ch, mathml)?;
                     // debug!("find_match: ch={} from '{}'; matched pattern name/tag: {}/{} with nav_node_offset={}",
@@ -2939,12 +2942,13 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
       if let Some(id) = mathml.attribute_value("id") &&
          self.nav_node_id == id &&
          !self.is_speaking_elem_math_number(mathml) {
-        let raw_offset = mathml.attribute_value(crate::navigate::ID_OFFSET);
-        let offset = raw_offset.as_deref().unwrap_or("0");
-        // debug!("nav_node_adjust: id/name='{}/{}' offset?='{}'", id, name(mathml),
-        //        self.nav_node_offset.to_string().as_str() == offset
-        // );
-        if is_leaf(mathml) || self.nav_node_offset.to_string().as_str() == offset {
+        // A node that intent made has the id of the node it came from and an offset (see `set_id_offsets`).
+        // Otherwise, a non-zero offset is a character in a leaf.
+        let is_nav_node = match mathml.attribute_value(crate::navigate::ID_OFFSET) {
+            Some(offset) => offset == self.nav_node_offset.to_string().as_str(),
+            None => is_leaf(mathml) || self.nav_node_offset == 0,
+        };
+        if is_nav_node {
           if self.speech_rules.name == RulesFor::Braille {
             let highlight_style =  self.speech_rules.pref_manager.borrow().pref_to_string("BrailleNavHighlight");
             return T::highlight_braille(speech, highlight_style);

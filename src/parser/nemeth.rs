@@ -341,6 +341,10 @@ fn symbol(input: &str, pos: usize) -> RuleResult<Expr> {
     if cells.starts_with(['⠀', '⠪', '⠘', '⠰', '⠷']) || cells.starts_with('⠣') && cells != "⠣⠮" || cells == "⠨" || cells == "⠸⠳" || cells == "⠸⠒" || cells.contains('⠜') || (cells.starts_with('⠐') && cells.ends_with('⠻')) {
         return RuleResult::Failed;
     }
+    // A negated sign with no entry of its own can be longer than one that has an entry: ⠌⠨⠂⠨⠅ is a negated ≧ and not ≯ and κ.
+    if cells.starts_with('⠌') && let RuleResult::Matched(end, negated) = comparison_cells(input, pos) && end > pos + cells.len() {
+        return RuleResult::Matched(end, negated);
+    }
     let equals = first_equals_cell(cells);
     let cells = equals.as_deref().unwrap_or(cells);
     let print = match space_sensitive_relation(cells) {
@@ -641,6 +645,9 @@ fn literary_word(input: &str, pos: usize) -> RuleResult<Vec<Expr>> {
         // a unit is after a number and a blank, or after a slash (`joule⠸⠌sec⠲`)
         if letters.len() >= 2 && is_unit(&letters) && before.ends_with(['⠀', '⠌']) || letters.len() > 2 && is_likely_word(&letters) {
             (letters, end)
+        } else if letters.len() > 2 && !is_function_name(&letters) && input[end..].starts_with("⠲⠀⠼") && before.strip_suffix('⠀').is_none_or(|b| !has_blank_after(b)) {
+            // `lat. 30` (Example 10-19): variables, the last one with the subscript 4, wouldn't have a blank and a number after them
+            (letters, end)
         } else if letters.len() == 1 && before.ends_with('⠀') {
             // letters with periods: p.e.
             let mut word = String::new();
@@ -660,7 +667,12 @@ fn literary_word(input: &str, pos: usize) -> RuleResult<Vec<Expr>> {
         }
     };
     let mut at = letters_end;
-    let mut result = vec![ident(word)];
+    let mut result = vec![ident(&word)];
+    if let Some(after) = input[at..].strip_prefix("⠲⠴") && is_unit(&word) {
+        // The period belongs to the abbreviation. By itself before a quotation mark, it would look like the base of a script.
+        result = vec![ident(word + "."), text("”")];
+        at = input.len() - after.len();
+    }
     for (cell, print) in [('⠲', "."), ('⠂', ","), ('⠴', "”")] {
         if let Some(after) = input[at..].strip_prefix(cell) {
             result.push(op(print));
@@ -771,6 +783,53 @@ fn after_digit(input: &str, pos: usize) -> RuleResult<()> {
     return if is_digit { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
 }
 
+/// A numeral in a base over ten (Rule 3.6), such as `⠼⠞⠆⠑⠲` and `⠼⠋⠁⠔⠠⠃⠶⠉⠨⠴⠁`. Its letters have no capital indicators.
+/// When it starts with a digit it looks like a number and variables (`⠼⠆⠁` is 2a), so only one that starts with a letter is
+/// read. Nothing else has ⠼ before a letter. In hexadecimal the letters are capitals, as they usually are in print.
+fn nondecimal_numeral(input: &str, pos: usize) -> RuleResult<Expr> {
+    let Some(numeral) = input[pos..].strip_prefix('⠼').filter(|n| n.starts_with(|c| braille_cell_to_latin(c).is_some())) else {
+        return RuleResult::Failed;
+    };
+    if !matches!(after_blank(input, pos), RuleResult::Matched(..)) {
+        return RuleResult::Failed;      // ⠼ can close a fraction
+    }
+    let digit = |c: char| braille_cell_to_digit(c).or_else(|| braille_cell_to_latin(c));
+    let mut print = String::new();
+    let mut end = pos + '⠼'.len_utf8();
+    let mut cells = numeral.chars().peekable();
+    while let Some(cell) = cells.next() {
+        let ch = match cell {
+            '⠠' if cells.peek().is_some_and(|&next| digit(next).is_some()) => ',',
+            '⠨' if cells.peek().is_some_and(|&next| digit(next).is_some()) => '.',
+            _ => match digit(cell) { Some(ch) => ch, None => break },
+        };
+        print.push(ch);
+        end += cell.len_utf8();
+    }
+    if print.chars().all(|ch| !ch.is_ascii_alphabetic() || ch.is_ascii_hexdigit()) {
+        print = print.to_ascii_uppercase();
+    }
+    return RuleResult::Matched(end, Expr::Number(print));
+}
+
+/// A square or circle with an operand right before and after it, which stands for an omitted sign of operation (Rule 17.4,
+/// Examples 17-52, 17-60, 24-23, and 24-24). A shape that is part of a name, such as `□ABCD`, has a blank after it.
+fn omitted_operation(input: &str, pos: usize) -> RuleResult<Expr> {
+    if !input[pos..].starts_with('⠫') || matches!(after_operator(input, pos), RuleResult::Matched(..)) {
+        return RuleResult::Failed;
+    }
+    return match match_nemeth_symbol(&input[pos..]) {
+        Some((cells, print)) if matches!(&*print, "□" | "◻" | "■" | "◼" | "○" | "●") => {
+            let end = pos + cells.len();
+            let after = input[end..].strip_prefix('⠐').unwrap_or(&input[end..]);
+            let is_before_operand = after.starts_with(|c| matches!(c, '⠠' | '⠨' | '⠷' | '⠹' | '⠜') || braille_cell_to_latin(c).is_some() || braille_cell_to_digit(c).is_some()) &&
+                !after.starts_with("⠠⠀");
+            if is_before_operand { RuleResult::Matched(end, Expr::Intent { intent: "blank".into(), body: bx(op(&print)) }) } else { RuleResult::Failed }
+        }
+        _ => RuleResult::Failed,
+    };
+}
+
 /// After a letter. Tells electron dots from a fraction, and a bar between two letters from a left bar.
 fn after_letter(input: &str, pos: usize) -> RuleResult<()> {
     let is_letter = input[..pos].chars().next_back().is_some_and(|c| braille_cell_to_latin(c).is_some());
@@ -878,7 +937,7 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         / after_unit() blank() &("⠬" / "⠤") { vec![] }      // the blank between a unit and a plus or minus is only braille spacing (Rule 10.6.1, Examples 10-46 and 10-48)
         / blank() { vec![Expr::Space] } / stray(c)
     /// The contents of a script or a matrix entry, which a blank ends
-    rule script_line(c: Ctx) -> Seq = v:(!ends_script(c) v:piece(c) { v } / stays(c) / ({? check(c.has(MATRIX)) }) !blank() v:stray(c) { v })+ { v.concat() }
+    rule script_line(c: Ctx) -> Seq = v:(w:script_words(c) { w } / !ends_script(c) v:piece(c) { v } / stays(c) / ({? check(c.has(MATRIX)) }) !blank() v:stray(c) { v })+ { v.concat() }
     /// The punctuation indicator goes back to the baseline (14.8.2), unless a level indicator is right before it (Example 14-67).
     rule ends_script(c: Ctx) = ({? check(c.level.len > 0) }) !after_level_indicator() &"⠸" punctuation()
     /// Rules 14.8.4 to 14.8.7
@@ -888,8 +947,16 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         // the level restated before an ellipsis keeps it in the script, and so does the blank after it (14.8.6, Example 14-114)
         / blank() at(c.level) "⠄⠄⠄" (blank() !comparison_cells() &[_])? { vec![op("…")] }
         // the level restated after a blank between the parts of an abbreviation or phrase (14.8.3, Example 10-37)
-        / after_word() blank() at(c.level) &small() w:(w:small()*<2,> !digit() { ident(String::from_iter(w)) })? {
+        // or after an ellipsis (Example 14-67), and before a capital letter after a word (Example 14-109)
+        / (after_word() / after_ellipsis()) blank() at(c.level) &small() w:(w:small()*<2,> !digit() { ident(String::from_iter(w)) })? {
             [vec![Expr::Space], w.into_iter().collect()].concat() }
+        / after_long_word() blank() at(c.level) &capital() { vec![Expr::Space] }
+    /// Two or more words in a script are one text. The level is restated before each one after the first (14.9.3).
+    rule script_words(c: Ctx) -> Seq
+        = ({? check(c.level.len > 0) }) !after_letter() a:script_word() b:(blank() at(c.level) w:script_word() { w })+ !digit() { vec![text([vec![a], b].concat().join(" "))] }
+    /// A word that isn't a function name
+    rule script_word() -> String = w:small()*<2,> {?
+        let w = String::from_iter(w); if is_abbreviated_function_name(&w) || !w.contains(is_vowel) { Err("word") } else { Ok(w) } }
     /// Some items or operators that belong together with no blank between them, except for words and function names
     rule piece(c: Ctx) -> Seq
         = stack_room() p:piece_here(c) { p }
@@ -1011,7 +1078,9 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule operator(c: Ctx) -> Seq = !quoted() v:operator_here(c) { v }
     /// A sign that isn't an item: punctuation, a fence that has a modifier, or an operator and its scripts
     rule operator_here(c: Ctx) -> Seq
-        = p:punctuation() { vec![p] }
+        = "⠸⠄⠎" &(blank() / close_fence() {} / ![_]) { vec![text("’s")] }       // the 's of `n's` (Example 14-67)
+        / p:punctuation() { vec![p] }
+        / after_closing_quote() "⠤⠦" &"⠼" { vec![op("\u{2010}"), text("“")] }      // a hyphen and a quotation mark (Example 3-45)
         / "⠐" f:(open_fence() / close_fence()) m:modifiers(c) { vec![m(op(f))] }
         / after_unit() e:("⠡" { op("⋅") } / "⠸⠌" { op("/") }) &"⠰" { vec![e] }        // the ⠰ is for a unit with one letter (Example 10-57)
         / e:operator_sign(c) s:(!left_script_ahead(c) s:right_scripts(c, false) { s })? { vec![with_scripts(vec![], e, s.unwrap_or_default())] }
@@ -1023,6 +1092,8 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         / "⠤⠤⠤⠤" { op("―") }
         / "⠈⠫⠟⠑⠙" { op("∎") }        // the icon for the end of a proof, Rules 23.8 and 26.7.3
         / "⠤⠤" &"⠼" { op("—") }        // Example 8-37. A digit after a minus sign has no ⠼.
+        / after_unit() "⠤" &"⠼" { op("\u{2010}") }        // a hyphen, because a number after a minus sign there has no ⠼ (Example 3-44)
+        / omitted_operation()
         / "⠸⠬" { bold("+") } / "⠸⠤" { bold("-") } / ({? check(c.unfinished) }) e:("⠸⠈⠷" { bold("[") } / "⠸⠈⠾" { bold("]") }) { e } / "⠸⠳" &['⠘' | '⠰'] { bold("|") } / bold_arrow()
         / "⠸⠒⠻" { op("-") } / "⠸⠶⠻" { op("=") } / "⠸⠿⠻" { op("≡") }      // bonds
         / "⠄⠄⠄" { op("…") } / "⠨⠡" { op("∘") }
@@ -1043,7 +1114,9 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     /// Punctuation in math. Most of it has the punctuation indicator ⠸ (Rule 8).
     rule punctuation() -> Expr
         = "⠸⠲" { op(".") } / "⠸⠒" !"⠻" { op(":") } / !after_operator() "⠸⠴" { text("”") } / "⠸⠆" { op(";") } / "⠸⠖" { op("!") }
-        / ("⠠⠴" / "⠸⠄") { op("’") } / after_blank() "⠦" { text("“") } / "⠸⠦" { text("“") }
+        / ("⠠⠴" / "⠸⠄") { op("’") } / after_blank() "⠦" { text("“") }
+        / !after_operator() "⠸⠦" &(blank() / ![_]) { op("?") }        // nothing is after it that it could open a quotation of
+        / "⠸⠦" { text("“") }
 
     // ---------- Rule 9: numbers
     /// One digit
@@ -1064,8 +1137,10 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
         = p:$("⠠⠨⠸" / "⠠⠸" / "⠠⠨" / "⠸⠈" / "⠸" / "⠈" / "⠨") "⠼" n:number_text() more:("⠼" d:digits() { d })? {
             match (typeform_number(p, n), more) {
                 (Expr::Number(n), Some(d)) => Expr::Number(n + &d),
-                (e, _) => e,
+                (e, Some(d)) => Expr::row(vec![e, Expr::Number(d)]),       // Example 3-40: only the first digits have a mathvariant
+                (e, None) => e,
             } }
+        / nondecimal_numeral()
         / lone_point() { op(".") }
         / "⠼" n:number_text() { if n == "." { op(".") } else { Expr::Number(n) } }
         / !after_blank() n:number_text() { Expr::Number(n) }
@@ -1235,6 +1310,12 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule after_any_blank() = #{|input, pos| after_any_blank(input, pos)}
     /// Right after ⠘ or ⠰. Punctuation there belongs to the script.
     rule after_level_indicator() = #{|input, pos| if input[..pos].ends_with(['⠘', '⠰']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    rule nondecimal_numeral() -> Expr = e:#{|input, pos| nondecimal_numeral(input, pos)} { e }
+    rule omitted_operation() -> Expr = e:#{|input, pos| omitted_operation(input, pos)} { e }
+    rule after_closing_quote() = #{|input, pos| if input[..pos].ends_with("⠸⠴") { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    rule after_ellipsis() = #{|input, pos| if input[..pos].ends_with("⠄⠄⠄") { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
+    /// After two or more small letters
+    rule after_long_word() = #{|input, pos| if input[..pos].chars().rev().take_while(|&c| braille_cell_to_latin(c).is_some()).count() > 1 { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
     rule after_operator() = #{|input, pos| after_operator(input, pos)}
     /// Nothing that a bar could close or divide is before it.
     rule opening_bar() = #{|input, pos| if pos == 0 || input[..pos].ends_with(['⠬', '⠤', '⠷', '⠹', '⠜', '⠌']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}

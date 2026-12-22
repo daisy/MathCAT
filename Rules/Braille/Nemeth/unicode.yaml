@@ -119,14 +119,17 @@
             if: "following-sibling::*[1] = '⋮'"
             then: [t: "⠨⠹"]      # output only the first of the two chars
         else: [t: "⠩⠄⠄"]
- - "⋯": [t: "⠄⠄⠄"]              # 0x22ef
  - "⋰": [t: "⠘⠄⠄"]             # 0x22f0
  - "⋱": [t: "⠰⠄⠄"]             # 0x22f1
  - "≡":                         # 0x2261
     - test:
-        if: "@data-chemical-bond"
+      - if: "@data-chemical-bond"
         then: [t: "⠸⠿⠻"]
-        else: [t: "⠸⠇"]
+        # 15.5: above or below something other than a comparison sign, it is a triple bar (15-42)
+      - else_if: "parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::* and
+                  not(../*[1][IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
+        then: [t: "⠱⠱⠱"]
+      - else: [t: "⠸⠇"]
 
   # --- Nemeth Default Characters rest chars. ---
  - " ":                        # 0x20 (space)
@@ -185,13 +188,15 @@
         else: [t: ","]         # ',' used for matching purposes, converted to "⠠⠀"
  - "-":                        # 0x002D (Hyphen)  (0x2212 normalized to here) -- 38vi says don't use the punctuation indicator
     - test:
+        # in text, it is a hyphen, which is punctuation ('P' is removed later; 3.3.8, 3-44 "4.5 mL-5.3 mL" when KaTeX merges the text)
+        - if: "self::m:mtext"
+          then: [t: "P⠤"]
+        - else_if: "@data-chemical-bond"
+          then: [t: "⠸⠒⠻"]
         # Add multipurpose indicator before prefix '+' to avoid being the same as '±' or a dash
-        if: "@data-chemical-bond"
-        then: [t: "⠸⠒⠻"]
-        else_test:
-            if: "not(preceding-sibling::*) and parent::*[1][name(.)='mrow' and preceding-sibling::*[1][name(.)='mo' and (.='+' or .='-')]]"
-            then: [t: "m⠤"]
-            else: [t: "⠤"] 
+        - else_if: "not(preceding-sibling::*) and parent::*[1][name(.)='mrow' and preceding-sibling::*[1][name(.)='mo' and (.='+' or .='-')]]"
+          then: [t: "m⠤"]
+          else: [t: "⠤"]
 
  - ".":                          # 0x002E (Full stop or decimal pt)
       # '.' is particularly tricky because we need to know if it is really numeric or not.
@@ -214,7 +219,9 @@
           then: [t: "𝑁⠨"]      # example 8c(4) -- lone "." is not considered numeric, but not a period
           else: [t: "N⠨"]
         else_test:
-        - if: "parent::m:mover and preceding-sibling::*"
+        - if: "self::m:mi and string-length(.) > 1"
+          then: [t: "⠲"]      # a period inside an abbreviation (canonicalize puts them in its mi: "m.p.h.")
+        - else_if: "parent::m:mover and preceding-sibling::*"
           then: [t: "⠡"]
         - else_if: "preceding-sibling::*[1][@data-roman-numeral or
                   (name(.)='mrow' and *[last()][@data-roman-numeral])]"
@@ -255,9 +262,13 @@
  - "<": [t: "⠐⠅"]             # 0x003C (Less-than sign)
  - "=":                        # 0x003D (Equals sign)
     - test:
-        if: "@data-chemical-bond"
+      - if: "@data-chemical-bond"
         then: [t: "⠸⠶⠻"]
-        else: [t: "⠨⠅"]
+        # 15.5: above or below something other than a comparison sign, it is a double bar (15-39 to 15-41)
+      - else_if: "parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::* and
+                  not(../*[1][IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
+        then: [t: "⠱⠱"]
+      - else: [t: "⠨⠅"]
 
  - ">": [t: "⠨⠂"]             # 0x003E (Greater-than sign)
  - "?": [t: "P⠦"]               # 0x003F (Question mark)
@@ -266,13 +277,32 @@
  - "\\": [t: "⠸⠡"]              # 0x005C (Reverse solidus)
  - "]": [t: "⠈⠾"]               # 0x005D (Right square bracket)
  - "^": [t: "⠸⠣"]               # 0x005E (Circumflex accent)
- - "_": [t: ""]                 # 0x005F (Low line)
+ - "_":                          # 0x005F (Low line)
+    - test:
+        # the bar that is the base of a modified modifier (15-38: under x+y, a bar with "a=3" under it)
+        if: "not(preceding-sibling::*) and
+             parent::*[(self::m:munder or self::m:mover) and preceding-sibling::* and
+                       parent::*[self::m:munder or self::m:mover or self::m:munderover]]"
+        then: [t: "⠱"]
+        else: [t: ""]
  - "{": [t: "⠨⠷"]               # 0x007B (Left curly bracket)
- - "|":                # 0x007C (Vertical line)
-     - test:
-        if: "preceding-sibling::* and following-sibling::*"
-        then: [t: "w⠳w"]        # comparison (e.g., such that -- rule 145)
-        else: [t: "⠳"]          # absolute value, others???
+ - "|∣":                          # 0x007C (Vertical line), 0x2223 (Divides: LaTeX's \mid)
+      # 21.7: a vertical bar meaning "such that" is a sign of comparison, so it is spaced. It is usually in braces for set
+      #   notation (21-19 "{x | |x| < 10}"; canonicalization marks "∣" there with data-such-that), and what follows it
+      #   is a condition, usually a comparison with something on its left (21-18 "Choose x | x = y²").
+      # Otherwise it is an operation sign (20-19 "(2n+3) | 3", 23-56 "a | b") or "given" (23-57 "P(purple | yellow)"),
+      #   which are unspaced. As in speech, "{x | ...}" is a set when the bar is the only thing between its two parts.
+      # A key with more than one char replaces "." with the char in every string, so the XPath uses "self::*", not "."
+    - test:
+        if: "self::m:mo and preceding-sibling::* and following-sibling::* and
+             ( @data-such-that or
+               (count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and
+                parent::m:mrow[preceding-sibling::*[1][self::m:mo and self::*='{'] and
+                               following-sibling::*[1][self::m:mo and self::*='}']]) or
+               following-sibling::*[1]/self::m:mrow/m:mo[preceding-sibling::* and
+                                                         IsInDefinition(self::*, 'Braille', 'NemethComparisonOperators')] )"
+        then: [t: "w⠳w"]
+        else: [t: "⠳"]
  - "}": [t: "⠨⠾"]               # 0x007D (Right curly bracket)
  - "~": [t: "⠈⠱"]               # 0x007E (Tilde)
  - "¬": [t: ""]                 # 0x00AC (Not sign)
@@ -283,53 +313,24 @@
  - "×": [t: "⠈⠡"]               # 0x00D7 (Multiplication sign)
  - "÷": [t: "⠨⠌"]               # 0x00F7 (Division sign)
  - "—": [t: "P⠤⠤"]               # 0x2014 (Em dash)
-      # rule 43b about spaces (references rule 42)
-      # dashes are 'mo's so no inserted invisible times between it and currency symbols
- - "―":                          # 0x2015 (Horizontal bar)
+ - "―": [t: "⠤⠤⠤⠤"]             # 0x2015 (Horizontal bar: long dash) -- the long-dash-and-ellipsis rule spaces it
+ - "…⋯":                         # 0x2026 (Ellipsis), 0x22ef (Midline horizontal ellipsis) -- spaced like the long dash
     - test:
-        if:
-          - "not("
-          - "  (not(preceding-sibling::*) and parent::*[1][name(.)='mrow' and preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')]]) or"
-          - "  (preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethCurrencyBeforeSymbols')])"
-          - ")"
-        then: [t: "W"]
-    - t: "⠤⠤⠤⠤"
-    - test:
-        if:
-          - "not("
-          - "  name(parent::*[1])='mrow' and ("
-          - "    (following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')]) or "
-          - "    (not(following-sibling::*) and parent::*[1][name(.)='mrow' and following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')]]) or "
-          - "    (following-sibling::*[1][.='\u2062'] and following-sibling::*[2][IsInDefinition(., 'Braille', 'NemethCurrencyAfterSymbols')])"
-          - "  )"
-          - ")"
-        then: [t: "W"]
-
- - "…":                          # 0x2026 (Ellipsis)
-      # rule 43b about spaces (references rule 42); partly superseded by lesson 2.13
-      # tests are ugly because an invisible times might have been inserted and we need to skip that
-    - test:
-        if:
-          - "not("
-          - "  (not(preceding-sibling::*) and parent::*[1][name(.)='mrow' and preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')]]) or"
-          - "  (preceding-sibling::*[1][.='\u2062'] and preceding-sibling::*[2][IsInDefinition(., 'Braille', 'NemethCurrencyBeforeSymbols')])"
-          - ")"
-        then: [t: "W"]
-    - t: "⠄⠄⠄"
-    - test:
-        if:
-          - "not("
-          - "  name(parent::*[1])='mrow' and ("
-          - "    (following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')]) or "
-          - "    (not(following-sibling::*) and parent::*[1][name(.)='mrow' and following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols')]]) or "
-          - "    (following-sibling::*[1][.='\u2062'] and following-sibling::*[2][IsInDefinition(., 'Braille', 'NemethCurrencyAfterSymbols')])"
-          - "  )"
-          - ")"
-        then: [t: "W"]
+        # 15.16.2: dots above or below are each the dot modifier (15-80)
+        if: "self::*[parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::*]"
+        then: [t: "⠡⠡⠡"]
+        else: [t: "⠄⠄⠄"]
  - "⁡":                          # 0x2061⁡ (invisible function apply)
     # add a space if name doesn't have brackets after it or is in FunctionNames list 
+    # no space when it ends a script: there is no argument (8-9 "y(T sub max)").
+    #   The script is the nearest ancestor that isn't in an mrow; something follows inside it when the nearest
+    #   ancestor-or-self with a following sibling is in that script (it then has the same script ancestor).
     - test:
-        if: "not(following-sibling::*[1][IsBracketed(., '', '')]) or preceding-sibling::*[1][IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames')]" 
+        if: "not(ancestor-or-self::*[not(parent::m:mrow)][1]
+                    [parent::m:msub or parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts][preceding-sibling::*] and
+                 count(ancestor-or-self::*[following-sibling::*][1]/ancestor-or-self::*[not(parent::m:mrow)][1]/ancestor::*) !=
+                    count(ancestor-or-self::*[not(parent::m:mrow)][1]/ancestor::*)) and
+             (not(following-sibling::*[1][IsBracketed(., '', '')]) or preceding-sibling::*[1][IsInDefinition(BaseNode(.), 'Braille', 'FunctionNames')])" 
         then: [t: "w"]      # follows a function name, so lowercase
  - "⁢": [t: ""]                 # 0x2062
  - "⁣":                         # 0x2063 (Invisible Comma) -- in a script, a comma between numbers (issue #40); else ignore

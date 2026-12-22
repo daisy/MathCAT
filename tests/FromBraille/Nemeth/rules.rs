@@ -15,85 +15,85 @@ fn num_indicator_9_a_1() -> Result<()> {
 }
 
 #[test]
-fn num_indicator_9_a_4() -> Result<()> {
+fn num_indicator_3_15() -> Result<()> {
     let expr = "<math><mrow><mi>y</mi><mo>=</mo><mrow><mn>2</mn><mo>&#x2062;</mo><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></mrow></mrow></math>";
     test_from_braille("Nemeth", expr, "⠽⠀⠨⠅⠀⠼⠆⠎⠊⠝⠀⠭")?;
     Ok(())
 }
 
 #[test]
-fn num_indicator_9_a_5() -> Result<()> {
+fn num_indicator_3_19() -> Result<()> {
     let expr = "<math><mrow><mi>sin</mi><mo>&#x2061;</mo><mn>1</mn></mrow></math>";
     test_from_braille("Nemeth", expr, "⠎⠊⠝⠀⠼⠂")?;
     Ok(())
 }
 
 #[test]
-fn num_indicator_9_a_9() -> Result<()> {
+fn num_indicator_3_23() -> Result<()> {
     let expr = "<math><mrow><mo>∠</mo><mn>1</mn></mrow></math>";
     test_from_braille("Nemeth", expr, "⠫⠪⠀⠼⠂")?;
     Ok(())
 }
 
 #[test]
-fn num_indicator_9_a_14() -> Result<()> {
+fn num_indicator_3_11() -> Result<()> {
     let expr = "<math><mo>-</mo><mn>1</mn></math>";
     test_from_braille("Nemeth", expr, "⠤⠼⠂")?;
     Ok(())
 }
 
 #[test]
-fn num_indicator_9_a_15() -> Result<()> {
+fn num_indicator_3_12() -> Result<()> {
     let expr = "<math><mo>-</mo><mn>.3</mn></math>";
     test_from_braille("Nemeth", expr, "⠤⠼⠨⠒")?;
     Ok(())
 }
 
 #[test]
-fn test_9_b_1() -> Result<()> {
-    // equivalent: the quotation marks are separate in the output test. The braille is the same as for test_9_b_1_mtext, and quoted text is one mtext there and in eli_nemeth_UEB_rule_book_4_11_1.
+fn num_indicator_quote_9_b_1() -> Result<()> {
+    // equivalent: the quotation marks are separate in the output test. The braille is the same as for num_indicator_quote_9_b_1_mtext, and quoted text is one mtext there and in eli_nemeth_UEB_rule_book_4_11_1.
     let expr = "<math><mtext displaystyle='true'>&#x201C;3 dogs&#x201D;</mtext></math>";
     test_from_braille("Nemeth", expr, "⠦⠼⠒⠀⠙⠕⠛⠎⠴")?;
     return Ok(());
 }
 
 #[test]
-fn test_9_b_1_mtext() -> Result<()> {
+fn num_indicator_quote_9_b_1_mtext() -> Result<()> {
     let expr = "<math><mtext displaystyle='true'>&#x201C;3 dogs&#x201D;</mtext></math>";
     test_from_braille("Nemeth", expr, "⠦⠼⠒⠀⠙⠕⠛⠎⠴")?;
     return Ok(());
 }
 
 #[test]
-fn test_9_b_4() -> Result<()> {
+fn num_indicator_quote_9_b_4() -> Result<()> {
     let expr = "<math><mrow><mo>“</mo><mrow><mo>-</mo><mn>4</mn></mrow></mrow></math>";
     test_from_braille("Nemeth", expr, "⠦⠤⠼⠲")?;
     Ok(())
 }
 
 #[test]
-fn test_9_c_1_linear() -> Result<()> {
+fn num_indicator_matrix_9_c_1_linear() -> Result<()> {
     let expr = "<math><mo>|</mo><mtable> <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr> <mtr><mtd><mo>-</mo><mn>3</mn></mtd><mtd><mo>-</mo><mn>4</mn></mtd></mtr> </mtable><mo>|</mo></math>";
     test_from_braille("Nemeth", expr, "⠠⠳⠼⠂⠀⠼⠆⠀⣍⠤⠒⠀⠤⠼⠲⠠⠳")?;
     Ok(())
 }
 
 #[test]
-fn num_indicator_9_d_2() -> Result<()> {
+fn num_indicator_3_35() -> Result<()> {
     let expr = "<math><mn>3</mn><mo>#</mo><mn>4</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠒⠨⠼⠼⠲")?;
     return Ok(());
 }
 
 #[test]
-fn num_indicator_9_d_3() -> Result<()> {
+fn num_indicator_3_36() -> Result<()> {
     let expr = "<math><mn>3</mn><mo>∗<!-- ∗ --></mo><mn>4</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠒⠈⠼⠼⠲")?;
     return Ok(());
 }
 
 #[test]
-fn num_indicator_9_e_2() -> Result<()> {
+fn num_indicator_3_37() -> Result<()> {
     let expr = "<math><mn mathvariant='bold'>0</mn></math>";
     test_from_braille("Nemeth", expr, "⠸⠼⠴")?;
     return Ok(());
@@ -107,7 +107,7 @@ fn num_indicator_9_e_5() -> Result<()> {
 }
 
 #[test]
-fn num_indicator_9_e_6() -> Result<()> {
+fn num_indicator_3_41() -> Result<()> {
     let expr = "<math><mn>⑤</mn></math>";
     test_from_braille("Nemeth", expr, "⠫⠉⠸⠫⠼⠢⠻")?;
     return Ok(());
@@ -146,7 +146,7 @@ fn list_10_6_8() -> Result<()> {
 }
 
 #[test]
-fn list_10_6_11() -> Result<()> {
+fn list_3_83() -> Result<()> {
     let expr = "<math><mo>(</mo>
           <mrow><mi>x</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>…</mn><mo>,</mo><mn>10</mn></mrow>
         <mo>)</mo></math>";
@@ -162,35 +162,35 @@ fn list_10_6_14() -> Result<()> {
 }
 
 #[test]
-fn list_num_ind_11_a_1() -> Result<()> {
+fn list_num_ind_3_65() -> Result<()> {
     let expr = "<math><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo></math>";
     test_from_braille("Nemeth", expr, "⠈⠷⠴⠠⠀⠂⠈⠾")?;
     Ok(())
 }
 
 #[test]
-fn list_num_ind_11_a_2() -> Result<()> {
+fn list_num_ind_3_66() -> Result<()> {
     let expr = "<math><mo>(</mo><mo>-</mo><mn>1</mn><mo>,</mo><mo>-</mo><mn>2</mn><mo>,</mo><mo>-</mo><mn>3</mn><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠤⠂⠠⠀⠤⠆⠠⠀⠤⠒⠾")?;
     Ok(())
 }
 
 #[test]
-fn list_num_ind__11_a_3() -> Result<()> {
+fn list_num_ind_3_67() -> Result<()> {
     let expr = "<math><mo>(</mo><mn>1</mn><mo>+</mo><mi>h</mi><mo>,</mo><mn>2</mn><mo>+</mo><mi>k</mi><mo>,</mo><mn>0</mn><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠂⠬⠓⠠⠀⠆⠬⠅⠠⠀⠴⠾")?;
     Ok(())
 }
 
 #[test]
-fn list_num_ind__11_a_4() -> Result<()> {
+fn list_num_ind_3_68() -> Result<()> {
     let expr = "<math><mfenced><mrow><mn>0</mn><mo>,</mo><mrow><mo>−</mo><mn>1</mn></mrow><mo>,</mo><mrow><mo>±</mo><mn>2</mn></mrow></mrow></mfenced></math>";
     test_from_braille("Nemeth", expr, "⠷⠴⠠⠀⠤⠂⠠⠀⠬⠤⠆⠾")?;
     Ok(())
 }
 
 #[test]
-fn list_num_ind_11_a_5() -> Result<()> {
+fn list_num_ind_3_69() -> Result<()> {
     // equivalent: the degree sign is on the baseline in the output test. The braille has it as a superscript.
     let expr = "<math><mrow><mo>(</mo><mn>2</mn><mi>sin</mi><msup><mn>30</mn><mo>°</mo></msup><mo>,</mo><mn>3</mn><mi>cos</mi><msup><mn>60</mn><mo>°</mo></msup><mo>)</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠷⠆⠎⠊⠝⠀⠼⠒⠴⠘⠨⠡⠠⠀⠒⠉⠕⠎⠀⠼⠖⠴⠘⠨⠡⠐⠾")?;
@@ -205,14 +205,14 @@ fn lesson_11_35_1() -> Result<()> {
 }
 
 #[test]
-fn list_num_ind_11_a_7() -> Result<()> {
+fn list_num_ind_3_71() -> Result<()> {
     let expr = "<math><mo>(</mo><mi>x</mi><mo>,</mo><mn>7</mn><mo>,</mo><mn mathvariant='bold'>8</mn><mo>,</mo><mi>y</mi><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠭⠠⠀⠶⠠⠀⠸⠼⠦⠠⠀⠽⠾")?;
     return Ok(());
 }
 
 #[test]
-fn list_num_ind_11_c_1() -> Result<()> {
+fn list_num_ind_3_61() -> Result<()> {
     let expr = "<math><mi>&#x3C0;</mi><mo>=</mo><mn>3</mn><mo>.</mo><mn>14159</mn><mo>&#xA0;</mo><mn>26535</mn><mo>&#x2026;</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠏⠀⠨⠅⠀⠼⠒⠨⠂⠲⠂⠢⠔⠀⠆⠖⠢⠒⠢⠀⠄⠄⠄")?;
     return Ok(());
@@ -233,49 +233,49 @@ fn list_num_ind_11_d_2() -> Result<()> {
 }
 
 #[test]
-fn no_num_ind_11_e_3() -> Result<()> {
+fn no_num_ind_3_52() -> Result<()> {
     let expr = "<math><mrow><mi>r</mi><mn>5</mn></mrow></math>";
     test_from_braille("Nemeth", expr, "⠗⠐⠢")?;
     return Ok(());
 }
 
 #[test]
-fn cap_roman_numeral_18_a_3() -> Result<()> {
+fn cap_roman_numeral_3_96() -> Result<()> {
     let expr = "<math><mtext>VII</mtext><mo>+</mo><mtext>V</mtext><mo>=</mo><mtext>XII</mtext></math>";
     test_from_braille("Nemeth", expr, "⠠⠠⠧⠊⠊⠬⠠⠧⠀⠨⠅⠀⠠⠠⠭⠊⠊")?;
     Ok(())
 }
 
 #[test]
-fn lower_roman_numeral_18_b_4() -> Result<()> {
+fn lower_roman_numeral_3_104() -> Result<()> {
     let expr = "<math><mtext>vi</mtext><mo>+</mo><mtext>iv</mtext><mo>=</mo><mtext>x</mtext></math>";
     test_from_braille("Nemeth", expr, "⠧⠊⠬⠊⠧⠀⠨⠅⠀⠭")?;
     Ok(())
 }
 
 #[test]
-fn cap_22_a_1() -> Result<()> {
+fn cap_5_4() -> Result<()> {
     let expr = "<math><mo>&#x25B3;</mo><mo>&#xA0;</mo><mi>A</mi><mi>B</mi><mi>C</mi></math>";
     test_from_braille("Nemeth", expr, "⠫⠞⠀⠠⠁⠠⠃⠠⠉")?;
     Ok(())
 }
 
 #[test]
-fn greek_24_a_1() -> Result<()> {
+fn greek_6_1() -> Result<()> {
     let expr = "<math><mi>α</mi></math>";
     test_from_braille("Nemeth", expr, "⠨⠁")?;
     Ok(())
 }
 
 #[test]
-fn german_24_a_7() -> Result<()> {
+fn german_5_1() -> Result<()> {
     let expr = "<math><mi>𝔄</mi></math>";
     test_from_braille("Nemeth", expr, "⠸⠠⠁")?;
     Ok(())
 }
 
 #[test]
-fn hebrew_24_a_8() -> Result<()> {
+fn hebrew_6_3() -> Result<()> {
     let expr = "<math><msub><mi>ℵ</mi><mn>0</mn></msub></math>";
     test_from_braille("Nemeth", expr, "⠠⠠⠁⠴")?;
     Ok(())
@@ -289,14 +289,14 @@ fn russian_24_a_10() -> Result<()> {
 }
 
 #[test]
-fn greek_24_b_1_together() -> Result<()> {
+fn greek_6_6_together() -> Result<()> {
     let expr = "<math><mi>α</mi><mi>β</mi></math>";
     test_from_braille("Nemeth", expr, "⠨⠁⠨⠃")?;
     return Ok(());
 }
 
 #[test]
-fn greek_24_b_1() -> Result<()> {
+fn greek_6_6() -> Result<()> {
     let expr = "<math><mi>α</mi><mi>β</mi></math>";
     test_from_braille("Nemeth", expr, "⠨⠁⠨⠃")?;
     Ok(())
@@ -346,28 +346,28 @@ fn boldface_32_a_7() -> Result<()> {
 }
 
 #[test]
-fn boldface_32_a_14() -> Result<()> {
+fn boldface_7_5_2() -> Result<()> {
     let expr = r#"<math><mi mathvariant="sans-serif">H</mi></math>"#;
     test_from_braille("Nemeth", expr, "⠠⠨⠰⠠⠓")?;
     return Ok(());
 }
 
 #[test]
-fn boldface_32_b_2() -> Result<()> {
+fn boldface_7_8() -> Result<()> {
     let expr = "<math><mn mathvariant='script'>2</mn></math>";
     test_from_braille("Nemeth", expr, "⠈⠼⠆")?;
     return Ok(());
 }
 
 #[test]
-fn boldface_32_b_3() -> Result<()> {
+fn boldface_7_9() -> Result<()> {
     let expr = "<math><mn mathvariant='bold'>345</mn></math>";
     test_from_braille("Nemeth", expr, "⠸⠼⠒⠲⠢")?;
     return Ok(());
 }
 
 #[test]
-fn boldface_32_b_6() -> Result<()> {
+fn boldface_7_12() -> Result<()> {
     let expr = "<math><mn>𝟒35</mn></math>";
     test_from_braille("Nemeth", expr, "⠸⠼⠲⠼⠒⠢")?;
     return Ok(());
@@ -381,7 +381,7 @@ fn punct_37_1_1() -> Result<()> {
 }
 
 #[test]
-fn punct_37_1_2() -> Result<()> {
+fn punct_8_3() -> Result<()> {
     let expr = "<math> <mover> <mi>velocity</mi> <mo>_</mo> </mover> <mtext>.</mtext> </math>";
     test_from_braille("Nemeth", expr, "⠐⠧⠑⠇⠕⠉⠊⠞⠽⠣⠱⠻⠸⠲")?;
     Ok(())
@@ -409,7 +409,7 @@ fn punct_37_4_2() -> Result<()> {
 }
 
 #[test]
-fn punct_37_6_1() -> Result<()> {
+fn punct_8_10() -> Result<()> {
     let expr = "<math><mn>5</mn><mo>×</mo><mn>3</mn><mo>=</mo><mo>?</mo><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠢⠈⠡⠒⠀⠨⠅⠀⠿⠸⠲")?;
     Ok(())
@@ -423,21 +423,21 @@ fn punct_37_7_1() -> Result<()> {
 }
 
 #[test]
-fn punct_37_8_1() -> Result<()> {
+fn punct_8_13() -> Result<()> {
     let expr = "<math><mo>&#x25B3;</mo><mi>A</mi><mi>B</mi><mi>C</mi><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠫⠞⠀⠠⠁⠠⠃⠠⠉⠸⠲")?;
     Ok(())
 }
 
 #[test]
-fn punct_37_11_1() -> Result<()> {
+fn punct_8_15() -> Result<()> {
     let expr = "<math><mover><mi>x</mi><mo>&#xAF;</mo></mover><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠭⠱⠸⠲")?;
     Ok(())
 }
 
 #[test]
-fn punct_37_16_1() -> Result<()> {
+fn punct_8_23() -> Result<()> {
     let expr = "<math><mn>100</mn><mo>%</mo><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠴⠴⠈⠴⠸⠲")?;
     Ok(())
@@ -459,7 +459,7 @@ fn punct_38_1_2() -> Result<()> {
 }
 
 #[test]
-fn punct_38_4_12() -> Result<()> {
+fn punct_8_33() -> Result<()> {
     let expr = "<math><mi>rate</mi><mo>×</mo><mi>time</mi><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠗⠁⠞⠑⠈⠡⠞⠊⠍⠑⠲")?;
     return Ok(());
@@ -495,7 +495,7 @@ fn colon_40_1_mtext() -> Result<()> {
 }
 
 #[test]
-fn colon_40_2() -> Result<()> {
+fn colon_8_47() -> Result<()> {
     let expr = "<math><mi>f</mi><mo>:</mo><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠰⠋⠸⠒⠷⠭⠠⠀⠽⠾")?;
     Ok(())
@@ -509,7 +509,7 @@ fn dash_42_4() -> Result<()> {
 }
 
 #[test]
-fn dash_42_6() -> Result<()> {
+fn dash_8_57() -> Result<()> {
     let expr = "<math><mo>$</mo><mn>2</mn><mo>+</mo><mo>$</mo><mn>3</mn><mo>=</mo><mo>$</mo><mo>&#x2015;</mo></math>";
     test_from_braille("Nemeth", expr, "⠈⠎⠆⠬⠈⠎⠒⠀⠨⠅⠀⠈⠎⠤⠤⠤⠤")?;
     return Ok(());
@@ -523,53 +523,53 @@ fn ellipsis_43_a_1() -> Result<()> {
 }
 
 #[test]
-fn ellipsis_43_b_3() -> Result<()> {
+fn ellipsis_level_14_115() -> Result<()> {
     let expr = "<math>
         <msubsup><mi>p</mi><mn>1</mn><msub><mi>&#x3B1;</mi><mn>1</mn></msub></msubsup>
         <mo>&#x2026;</mo>
         <msubsup><mi>p</mi><mi>r</mi><msub><mi>&#x3B1;</mi><mi>r</mi></msub></msubsup>
         </math>";
-    test_from_braille("Nemeth", expr, "⠏⠂⠘⠨⠁⠘⠰⠂⠐⠄⠄⠄⠀⠏⠰⠗⠘⠨⠁⠘⠰⠗")?;
+    test_from_braille("Nemeth", expr, "⠏⠂⠘⠨⠁⠘⠰⠂⠀⠐⠄⠄⠄⠀⠏⠰⠗⠘⠨⠁⠘⠰⠗")?;
     return Ok(());
 }
 
 #[test]
-fn ellipsis_43_b_4() -> Result<()> {
+fn ellipsis_8_67() -> Result<()> {
     let expr = "<math><mo>(</mo><mo>…</mo><mo>,</mo><mo>-</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mo>…</mo><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠄⠄⠄⠠⠀⠤⠂⠠⠀⠴⠠⠀⠂⠠⠀⠄⠄⠄⠾")?;
     Ok(())
 }
 
 #[test]
-fn ellipsis_43_b_5() -> Result<()> {
+fn ellipsis_8_68() -> Result<()> {
     let expr = "<math><mn>12</mn><mi>¢</mi><mo>+</mo><mn>14</mn><mi>¢</mi><mo>=</mo><mo>…</mo><mi>¢</mi></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠆⠈⠉⠬⠂⠲⠈⠉⠀⠨⠅⠀⠄⠄⠄⠈⠉")?;
     return Ok(());
 }
 
 #[test]
-fn omission_57_1() -> Result<()> {
+fn omission_11_1() -> Result<()> {
     let expr = "<math><msup><mrow><mo>(</mo><mo>?</mo><mo>)</mo></mrow><mn>3</mn></msup><mo>=</mo><mn>27</mn></math>";
     test_from_braille("Nemeth", expr, "⠷⠿⠾⠘⠒⠀⠨⠅⠀⠼⠆⠶")?;
     return Ok(());
 }
 
 #[test]
-fn omission_57_3() -> Result<()> {
+fn omission_11_3() -> Result<()> {
     let expr = "<math><mn>7</mn><mo>&#xD7;</mo><mn>2</mn><mo>?</mo><mn>14</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠶⠈⠡⠆⠀⠿⠀⠼⠂⠲")?;
     Ok(())
 }
 
 #[test]
-fn omission_57_4() -> Result<()> {
+fn omission_11_4() -> Result<()> {
     let expr = "<math><mo>?</mo><mo>+</mo><mo>?</mo><mo>=</mo><mn>10</mn></math>";
     test_from_braille("Nemeth", expr, "⠿⠬⠿⠀⠨⠅⠀⠼⠂⠴")?;
     Ok(())
 }
 
 #[test]
-fn omission_57_5() -> Result<()> {
+fn omission_11_5() -> Result<()> {
     // equivalent: the question mark is underlined in the output test. All signs of omission have the same cells.
     let expr = "<math><mn>7</mn><mo>-</mo><mo>?</mo><mo>=</mo><mn>5</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠶⠤⠿⠀⠨⠅⠀⠼⠢")?;
@@ -577,7 +577,7 @@ fn omission_57_5() -> Result<()> {
 }
 
 #[test]
-fn omission_57_6() -> Result<()> {
+fn omission_11_6() -> Result<()> {
     // equivalent: the output test has -?- for the omission. All signs of omission have the same cells.
     let expr = "<math><mn>9</mn><mo>-</mo><mn>5</mn><mo>=</mo><mo>?</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠔⠤⠢⠀⠨⠅⠀⠿")?;
@@ -601,14 +601,14 @@ fn omission_57_8() -> Result<()> {
 }
 
 #[test]
-fn simple_frac_62_a_3() -> Result<()> {
+fn simple_frac_13_3() -> Result<()> {
     let expr = "<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac></math>";
     test_from_braille("Nemeth", expr, "⠹⠁⠬⠃⠌⠉⠼")?;
     Ok(())
 }
 
 #[test]
-fn beveled_frac_62_b_1() -> Result<()> {
+fn beveled_frac_13_6() -> Result<()> {
     let expr = "<math><mfrac bevelled='true'>
         <mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow>
         <mrow><mi>c</mi><mo>+</mo><mi>d</mi></mrow>
@@ -618,28 +618,28 @@ fn beveled_frac_62_b_1() -> Result<()> {
 }
 
 #[test]
-fn mixed_frac_63_a_1() -> Result<()> {
+fn mixed_frac_13_8() -> Result<()> {
     let expr = "<math><mn>4</mn><mfrac><mn>3</mn><mn>8</mn></mfrac></math>";
     test_from_braille("Nemeth", expr, "⠼⠲⠸⠹⠒⠌⠦⠸⠼")?;
     Ok(())
 }
 
 #[test]
-fn mixed_frac_64_2() -> Result<()> {
+fn mixed_frac_13_19() -> Result<()> {
     let expr = "<math><mn>4</mn><mn>3</mn><mo>/</mo><mn>8</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠲⠸⠹⠒⠸⠌⠦⠸⠼")?;
     Ok(())
 }
 
 #[test]
-fn complex_frac_66_1() -> Result<()> {
+fn complex_frac_13_23() -> Result<()> {
     let expr = "<math><mfrac><mfrac><mn>3</mn><mn>8</mn></mfrac><mn>5</mn></mfrac></math>";
     test_from_braille("Nemeth", expr, "⠠⠹⠹⠒⠌⠦⠼⠠⠌⠢⠠⠼")?;
     Ok(())
 }
 
 #[test]
-fn non_hyper_complex_frac_67_1() -> Result<()> {
+fn non_hyper_complex_frac_13_31() -> Result<()> {
     let expr = "<math><mfrac><mi>a</mi><msup><mi>b</mi> <mfrac> <mfrac><mn>3</mn><mn>4</mn></mfrac> <mfrac><mn>5</mn><mn>6</mn></mfrac> </mfrac> </msup></mfrac></math>";
     test_from_braille("Nemeth", expr, "⠹⠁⠌⠃⠘⠠⠹⠹⠒⠌⠲⠼⠠⠌⠹⠢⠌⠖⠼⠠⠼⠐⠼")?;
     Ok(())
@@ -653,56 +653,56 @@ fn hyper_complex_frac_68_a_1() -> Result<()> {
 }
 
 #[test]
-fn nested_sup_74_b_1() -> Result<()> {
+fn nested_sup_14_9() -> Result<()> {
     let expr = "<math><msup><mi>n</mi><msup><mi>x</mi><mi>y</mi></msup></msup></math>";
     test_from_braille("Nemeth", expr, "⠝⠘⠭⠘⠘⠽")?;
     Ok(())
 }
 
 #[test]
-fn nested_sup_mmultiscripts_74_b_1() -> Result<()> {
+fn nested_sup_mmultiscripts_14_9() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>n</mi><none/><msup><mi>x</mi><mi>y</mi></msup></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠝⠘⠭⠘⠘⠽")?;
     return Ok(());
 }
 
 #[test]
-fn nested_sup_74_b_4() -> Result<()> {
+fn nested_sup_14_12() -> Result<()> {
     let expr = "<math><msub><mi>n</mi><msub><mi>x</mi><mi>y</mi></msub></msub></math>";
     test_from_braille("Nemeth", expr, "⠝⠰⠭⠰⠰⠽")?;
     Ok(())
 }
 
 #[test]
-fn nested_sub_sup_74_c_5() -> Result<()> {
+fn nested_sub_sup_14_16() -> Result<()> {
     let expr = "<math><msup><mi>n</mi><msub><mi>x</mi><msub><mi>a</mi><mi>j</mi></msub></msub></msup></math>";
     test_from_braille("Nemeth", expr, "⠝⠘⠭⠘⠰⠁⠘⠰⠰⠚")?;
     Ok(())
 }
 
 #[test]
-fn as_multiscript_nested_sub_sup_74_c_5() -> Result<()> {
+fn as_multiscript_nested_sub_sup_14_16() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>n</mi><none/><msub><mi>x</mi><msub><mi>a</mi><mi>j</mi></msub></msub></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠝⠘⠭⠘⠰⠁⠘⠰⠰⠚")?;
     return Ok(());
 }
 
 #[test]
-fn left_sup_75_1() -> Result<()> {
+fn left_sup_14_23() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>n</mi><mprescripts/><none/><mi>x</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠘⠭⠐⠝")?;
     Ok(())
 }
 
 #[test]
-fn left_sup_75_4() -> Result<()> {
+fn left_sup_14_26() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>n</mi><mi>y</mi><none/><mprescripts/><mi>x</mi><none/></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠰⠭⠐⠝⠰⠽")?;
     return Ok(());
 }
 
 #[test]
-fn left_sup_75_7() -> Result<()> {
+fn left_sup_14_29() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mprescripts/><none/>
             <mmultiscripts><mi>n</mi><mprescripts/><mi>a</mi><none/></mmultiscripts>
         </mmultiscripts></math>";
@@ -711,14 +711,14 @@ fn left_sup_75_7() -> Result<()> {
 }
 
 #[test]
-fn left_sup_75_8() -> Result<()> {
+fn left_sup_14_30() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mprescripts/><msup><mi>n</mi><mi>a</mi></msup><none/></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠰⠝⠰⠘⠁⠐⠭")?;
     Ok(())
 }
 
 #[test]
-fn left_sup_75_12() -> Result<()> {
+fn left_sup_14_103() -> Result<()> {
     let expr = "<math><msup><mi>p</mi><mi>b</mi></msup><mmultiscripts><mi>q</mi><mprescripts/><none/><mi>c</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠏⠘⠃⠐⠘⠉⠐⠟")?;
     return Ok(());
@@ -732,14 +732,14 @@ fn left_sub_14_104() -> Result<()> {
 }
 
 #[test]
-fn german_base_77_4_3() -> Result<()> {
+fn german_base_14_38() -> Result<()> {
     let expr = "<math><msub> <mi>𝔄</mi> <mn>1</mn> </msub></math>";
     test_from_braille("Nemeth", expr, "⠸⠠⠁⠂")?;
     Ok(())
 }
 
 #[test]
-fn prime_77_4_4() -> Result<()> {
+fn prime_14_39() -> Result<()> {
     let expr = "<math><msub> <msup><mi>x</mi><mo>'</mo></msup> <mn>1</mn> </msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠂")?;
     return Ok(());
@@ -753,21 +753,21 @@ fn prescript_77_4_6() -> Result<()> {
 }
 
 #[test]
-fn prescript_77_4_7() -> Result<()> {
+fn prescript_14_40() -> Result<()> {
     let expr = "<math><msub><mi>x</mi><msub><mi>i</mi><mn>1</mn></msub></msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠊⠰⠰⠂")?;
     Ok(())
 }
 
 #[test]
-fn log_77_4_8() -> Result<()> {
+fn log_14_41() -> Result<()> {
     let expr = "<math><msub><mi>log</mi><mn>2</mn></msub> <mi>x</mi></math>";
     test_from_braille("Nemeth", expr, "⠇⠕⠛⠆⠀⠭")?;
     Ok(())
 }
 
 #[test]
-fn mmultiscripts_77_4_10() -> Result<()> {
+fn mmultiscripts_14_43() -> Result<()> {
     let expr = "<math>
     <mmultiscripts>
         <mrow>
@@ -786,35 +786,35 @@ fn mmultiscripts_77_4_10() -> Result<()> {
 }
 
 #[test]
-fn word_77_4_12() -> Result<()> {
+fn word_14_45() -> Result<()> {
     let expr = "<math><msub><mi>seven</mi><mn>3</mn></msub></math>";
     test_from_braille("Nemeth", expr, "⠎⠑⠧⠑⠝⠰⠒")?;
     Ok(())
 }
 
 #[test]
-fn prescript_77_4_18() -> Result<()> {
+fn prescript_14_50() -> Result<()> {
     let expr = "<math><msub><mrow/><mn>3</mn></msub><msub><mi>x</mi><mn>1</mn></msub></math>";
     test_from_braille("Nemeth", expr, "⠰⠒⠐⠭⠂")?;
     return Ok(());
 }
 
 #[test]
-fn mmultiscripts_77_4_18() -> Result<()> {
+fn mmultiscripts_14_50() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mn>1</mn><none/><mprescripts/><mn>3</mn><none/></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠰⠒⠐⠭⠂")?;
     return Ok(());
 }
 
 #[test]
-fn comma_number_77_4_20() -> Result<()> {
+fn comma_number_14_52() -> Result<()> {
     let expr = "<math><msub><mi>x</mi><mrow><mn>10</mn><mo>,</mo><mn>000</mn></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠂⠴⠠⠴⠴⠴")?;
     Ok(())
 }
 
 #[test]
-fn sum_77_4_23() -> Result<()> {
+fn sum_14_55() -> Result<()> {
     let expr = "<math><msubsup><mo>&#x2211;</mo><mn>0</mn><mi>n</mi></msubsup><msub><mi>a</mi><mi>k</mi></msub></math>";
     test_from_braille("Nemeth", expr, "⠨⠠⠎⠴⠘⠝⠐⠁⠰⠅")?;
     return Ok(());
@@ -828,7 +828,7 @@ fn product_77_4_24() -> Result<()> {
 }
 
 #[test]
-fn integral_77_4_26() -> Result<()> {
+fn integral_14_57() -> Result<()> {
     let expr = "<math>
             <msubsup>
                 <mo>&#x222B;</mo>
@@ -842,14 +842,14 @@ fn integral_77_4_26() -> Result<()> {
 }
 
 #[test]
-fn comma_space_78_1() -> Result<()> {
+fn comma_space_14_58() -> Result<()> {
     let expr = "<math><msub><mi>x</mi> <mrow><mi>i</mi><mo>,</mo><mo>&#xA0;</mo><mi>j</mi><mo>,</mo><mo>&#xA0;</mo><mi>k</mi></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠊⠪⠚⠪⠅")?;
     Ok(())
 }
 
 #[test]
-fn comma_78_2() -> Result<()> {
+fn comma_14_59() -> Result<()> {
     let expr = "<math><msub><mi>x</mi><mrow><mo>(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>)</mo></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠷⠁⠪⠃⠾")?;
     Ok(())
@@ -858,56 +858,56 @@ fn comma_78_2() -> Result<()> {
 #[test]
 fn comma_78_2_no_comma() -> Result<()> {
     // input only: the output test comma_78_2_invisible has an invisible comma, which braille shows as a comma, so its
-    // braille is the same as comma_78_2. Without the comma, the letters are read as next to each other.
+    // braille is the same as comma_14_59. Without the comma, the letters are read as next to each other.
     let expr = "<math><msub><mi>x</mi><mrow><mo>(</mo><mi>a</mi><mi>b</mi><mo>)</mo></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠷⠁⠃⠾")?;
     return Ok(());
 }
 
 #[test]
-fn comma_78_3() -> Result<()> {
+fn comma_14_60() -> Result<()> {
     let expr = "<math><msub><mi>x</mi><mrow><mn>1</mn><mo>,</mo><mn>2</mn></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠂⠪⠆")?;
     return Ok(());
 }
 
 #[test]
-fn comma_78_6() -> Result<()> {
+fn comma_14_63() -> Result<()> {
     let expr = "<math><mo>(</mo><mi>x</mi><mo>,</mo><mo>&#xA0;</mo><mi>y</mi><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠭⠠⠀⠽⠾")?;
     Ok(())
 }
 
 #[test]
-fn nested_super_79_a_2() -> Result<()> {
+fn nested_super_14_65() -> Result<()> {
     let expr = "<math><msub><mi>x</mi><mi>a</mi></msub><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠁⠐⠬⠽⠘⠆")?;
     Ok(())
 }
 
 #[test]
-fn nested_super_79_a_3() -> Result<()> {
+fn nested_super_14_66() -> Result<()> {
     let expr = "<math><mfrac><mrow><msup><mi>e</mi><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow></msup></mrow><mn>2</mn></mfrac></math>";
     test_from_braille("Nemeth", expr, "⠹⠑⠘⠭⠘⠘⠆⠐⠌⠆⠼")?;
     Ok(())
 }
 
 #[test]
-fn punctuation_after_sup_79_b_2() -> Result<()> {
+fn punctuation_after_sup_14_69() -> Result<()> {
     let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>,</mo><msup><mi>x</mi><mn>3</mn></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠘⠆⠠⠀⠭⠘⠒")?;
     Ok(())
 }
 
 #[test]
-fn comma_in_number_in_sup_79_b_3() -> Result<()> {
+fn comma_in_number_in_sup_14_70() -> Result<()> {
     let expr = "<math><msup><mi>x</mi><mrow><mn>10</mn><mo>,</mo><mn>000</mn></mrow></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠘⠂⠴⠠⠴⠴⠴")?;
     Ok(())
 }
 
 #[test]
-fn comma_in_sup_79_b_4() -> Result<()> {
+fn comma_in_sup_14_71() -> Result<()> {
     let expr = "<math><msub><mi>x</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠊⠪⠚")?;
     Ok(())
@@ -926,14 +926,14 @@ fn comma_ellipsis_in_sub_79_b_5() -> Result<()> {
 }
 
 #[test]
-fn text_after_sup_79_c_3() -> Result<()> {
+fn text_after_sup_14_73() -> Result<()> {
     let expr = "<math><mn>6</mn><mo>.</mo><mn>696</mn><mo>×</mo><msup><mn>10</mn><mn>8</mn></msup><mo>&#xA0;</mo><mtext>mph</mtext></math>";
     test_from_braille("Nemeth", expr, "⠼⠖⠨⠖⠔⠖⠈⠡⠂⠴⠘⠦⠀⠍⠏⠓")?;
     return Ok(());
 }
 
 #[test]
-fn table_entry_after_sup_79_c_4() -> Result<()> {
+fn table_entry_after_sup_14_74() -> Result<()> {
     // equivalent: the output test has a table with one row. Braille shows a blank between the entries and nothing else.
     let expr = "<math><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mtext>&#xA0;</mtext><msup><mi>y</mi><mn>2</mn></msup><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠭⠘⠆⠀⠽⠘⠆⠐⠾")?;
@@ -941,35 +941,35 @@ fn table_entry_after_sup_79_c_4() -> Result<()> {
 }
 
 #[test]
-fn nested_super_space_79_d_3() -> Result<()> {
+fn nested_super_space_14_79() -> Result<()> {
     let expr = "<math><msup><mi>cos</mi><mn>2</mn></msup><mi>x</mi></math>";
     test_from_braille("Nemeth", expr, "⠉⠕⠎⠘⠆⠀⠭")?;
     return Ok(());
 }
 
 #[test]
-fn nested_super_space_79_d_7() -> Result<()> {
+fn nested_super_space_14_80() -> Result<()> {
     let expr = "<math><mrow><msup><mi>e</mi><mrow><msup><mi>cos</mi><mn>2</mn></msup><mi>x</mi></mrow></msup></mrow></math>";
     test_from_braille("Nemeth", expr, "⠑⠘⠉⠕⠎⠘⠘⠆⠀⠭")?;
     return Ok(());
 }
 
 #[test]
-fn nested_sup_sup_space_79_d_9() -> Result<()> {
+fn nested_sup_sup_space_14_83() -> Result<()> {
     let expr = "<math><msup><mi>q</mi><mrow><msub><mi>log</mi><mi>q</mi></msub><mi>a</mi></mrow></msup></math>";
     test_from_braille("Nemeth", expr, "⠟⠘⠇⠕⠛⠘⠰⠟⠀⠁")?;
     return Ok(());
 }
 
 #[test]
-fn whitespace_in_sup_79_e_1() -> Result<()> {
+fn whitespace_in_sup_14_85() -> Result<()> {
     let expr = "<math><msup><mi>e</mi><mn>3.14159 26535</mn></msup></math>";
     test_from_braille("Nemeth", expr, "⠑⠘⠒⠨⠂⠲⠂⠢⠔⠀⠆⠖⠢⠒⠢")?;
     return Ok(());
 }
 
 #[test]
-fn ellipsis_level_79_f_1() -> Result<()> {
+fn ellipsis_level_14_86() -> Result<()> {
     let expr = "<math><msup><mi>x</mi>
         <mrow><mn>1</mn><mo>+</mo><mn>1</mn><mo>/</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo>/</mo><mn>3</mn><mo>+</mo>
         <mo>…</mo><mo>+</mo><mn>1</mn><mo>/</mo><mi>n</mi></mrow></msup></math>";
@@ -978,28 +978,28 @@ fn ellipsis_level_79_f_1() -> Result<()> {
 }
 
 #[test]
-fn comparison_79_g_2() -> Result<()> {
+fn comparison_14_92() -> Result<()> {
     let expr = "<math><msup><mn>2</mn><mi>x</mi></msup><mo>&lt;</mo><msup><mn>3</mn><mi>x</mi></msup></math>";
     test_from_braille("Nemeth", expr, "⠼⠆⠘⠭⠀⠐⠅⠀⠼⠒⠘⠭")?;
     return Ok(());
 }
 
 #[test]
-fn sub_ind_79_g_4() -> Result<()> {
+fn sub_ind_14_94() -> Result<()> {
     let expr = "<math><msub><mo>∫</mo><mrow><mi>u</mi><mo>=</mo><mi>a</mi></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠮⠰⠥⠀⠰⠨⠅⠀⠁")?;
     Ok(())
 }
 
 #[test]
-fn baseline_80_a_1() -> Result<()> {
+fn baseline_14_95() -> Result<()> {
     let expr = "<math><msqrt><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></msqrt></math>";
     test_from_braille("Nemeth", expr, "⠜⠭⠘⠆⠐⠬⠽⠘⠆⠐⠻")?;
     Ok(())
 }
 
 #[test]
-fn superscript_80_a_2() -> Result<()> {
+fn superscript_14_96() -> Result<()> {
     let expr = "<math><msup><mi>e</mi><msqrt><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></msqrt></msup></math>";
     test_from_braille("Nemeth", expr, "⠑⠘⠜⠭⠘⠘⠆⠘⠬⠽⠘⠘⠆⠘⠻")?;
     Ok(())
@@ -1020,183 +1020,183 @@ fn left_sub_14_105() -> Result<()> {
 }
 
 #[test]
-fn sub_ind_mmultiscripts_80_b_3() -> Result<()> {
+fn sub_ind_mmultiscripts_14_105() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>P</mi><mn>1</mn><none/></mmultiscripts>
                            <mmultiscripts><mi>Q</mi><mprescripts/><mn>2</mn><none/></mmultiscripts></math>";
-    test_from_braille("Nemeth", expr, "⠠⠏⠂⠰⠆⠐⠠⠟")?;
+    test_from_braille("Nemeth", expr, "⠠⠏⠂⠐⠰⠆⠐⠠⠟")?;
     return Ok(());
 }
 
 #[test]
-fn sub_ind_80_b_4() -> Result<()> {
+fn sub_ind_14_106() -> Result<()> {
     let expr = "<math><msub><mi>A</mi><mrow><mover><mi>x</mi><mo>~</mo></mover><mo>+</mo><mover><mi>y</mi><mo>~</mo></mover></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠠⠁⠰⠐⠭⠣⠈⠱⠻⠬⠰⠐⠽⠣⠈⠱⠻")?;
     return Ok(());
 }
 
 #[test]
-fn numeric_sub_81_a_1() -> Result<()> {
+fn numeric_sub_14_116() -> Result<()> {
     let expr = "<math><mo>(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠭⠂⠬⠂⠾")?;
     Ok(())
 }
 
 #[test]
-fn msubsup_82_a_1() -> Result<()> {
+fn msubsup_14_121() -> Result<()> {
     let expr = "<math><msubsup><mi>x</mi><mi>a</mi><mi>n</mi></msubsup></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠁⠘⠝")?;
     Ok(())
 }
 
 #[test]
-fn msubsup_82_a_3() -> Result<()> {
+fn msubsup_14_123() -> Result<()> {
     let expr = "<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>";
     test_from_braille("Nemeth", expr, "⠭⠂⠘⠆")?;
     Ok(())
 }
 
 #[test]
-fn mmultiscripts_82_a_1() -> Result<()> {
+fn mmultiscripts_14_121() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mi>a</mi><mi>n</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠰⠁⠘⠝")?;
     return Ok(());
 }
 
 #[test]
-fn mmultiscripts_82_a_2() -> Result<()> {
+fn mmultiscripts_14_122() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mprescripts/><mi>a</mi><mi>n</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠰⠁⠘⠝⠐⠭")?;
     Ok(())
 }
 
 #[test]
-fn mmultiscripts_82_a_3() -> Result<()> {
+fn mmultiscripts_14_123() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mn>1</mn><mn>2</mn></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠂⠘⠆")?;
     return Ok(());
 }
 
 #[test]
-fn sub_sup_82_b_1() -> Result<()> {
+fn sub_sup_14_124() -> Result<()> {
     let expr = "<math><msub><msup><mi>a</mi><mi>n</mi></msup><mi>m</mi></msub></math>";
     test_from_braille("Nemeth", expr, "⠁⠘⠝⠐⠰⠍")?;
     return Ok(());
 }
 
 #[test]
-fn mmultiscripts_82_b_1() -> Result<()> {
+fn mmultiscripts_14_124() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>a</mi><none/><mi>n</mi><mi>m</mi><none/></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠁⠘⠝⠐⠰⠍")?;
     return Ok(());
 }
 
 #[test]
-fn sub_sup_82_b_2() -> Result<()> {
+fn sub_sup_14_125() -> Result<()> {
     let expr = "<math><msup><msub><mi>a</mi><mi>m</mi></msub><mi>n</mi></msup></math>";
     test_from_braille("Nemeth", expr, "⠁⠰⠍⠐⠘⠝")?;
     Ok(())
 }
 
 #[test]
-fn mmultiscripts_82_b_2() -> Result<()> {
+fn mmultiscripts_14_125() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>a</mi><mi>m</mi><none/><none/><mi>n</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠁⠰⠍⠐⠘⠝")?;
     return Ok(());
 }
 
 #[test]
-fn mmultiscripts_82_b_3() -> Result<()> {
+fn mmultiscripts_14_126() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mprescripts/><none/><mi>a</mi><mi>b</mi><none/></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠘⠁⠐⠰⠃⠐⠭")?;
     return Ok(());
 }
 
 #[test]
-fn mmultiscripts_82_b_4() -> Result<()> {
+fn mmultiscripts_14_127() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mprescripts/><mi>b</mi><none/><none/><mi>a</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠰⠃⠐⠘⠁⠐⠭")?;
     return Ok(());
 }
 
 #[test]
-fn mmultiscripts_82_b_5() -> Result<()> {
+fn mmultiscripts_14_128() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mn>1</mn><none/><none/><mn>2</mn></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠂⠐⠘⠆")?;
     return Ok(());
 }
 
 #[test]
-fn mmultiscripts_82_b_6() -> Result<()> {
+fn mmultiscripts_14_129() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>x</mi><mi>a</mi><mo>'</mo><none/><mi>b</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠰⠁⠐⠘⠃")?;
     return Ok(());
 }
 
 #[test]
-fn prime_83_b_1() -> Result<()> {
+fn prime_14_131() -> Result<()> {
     let expr = "<math><msubsup><mi>x</mi><mi>a</mi><mo>'</mo></msubsup></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠰⠁")?;
     Ok(())
 }
 
 #[test]
-fn prime_mmultiscripts_83_b_2() -> Result<()> {
+fn prime_mmultiscripts_14_132() -> Result<()> {
     let expr = "<math><mmultiscripts> <mi>x</mi> <none/><mo>'</mo> <none/><mn>2</mn></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠘⠆")?;
     return Ok(());
 }
 
 #[test]
-fn prime_mathjax_83_b_2() -> Result<()> {
+fn prime_mathjax_14_132() -> Result<()> {
     let expr = "<math><msup> <mrow><mi>x</mi><mo>'</mo></mrow> <mn>2</mn></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠘⠆")?;
     return Ok(());
 }
 
 #[test]
-fn prime_wiris_83_b_2() -> Result<()> {
+fn prime_wiris_14_132() -> Result<()> {
     let expr = "<math><msup><mi>x</mi> <mrow><mi>&#x2032;</mi><mn>2</mn></mrow> </msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠘⠆")?;
     Ok(())
 }
 
 #[test]
-fn prime_83_b_3() -> Result<()> {
+fn prime_14_133() -> Result<()> {
     let expr = "<math><mmultiscripts> <mi>x</mi> <none/><mo>'</mo> <mi>a</mi><mi>b</mi></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠰⠁⠘⠃")?;
     return Ok(());
 }
 
 #[test]
-fn prime_83_b_4() -> Result<()> {
+fn prime_14_134() -> Result<()> {
     let expr = "<math><msubsup> <msup><mi>x</mi><mo>''</mo></msup> <mn>1</mn> <mn>3</mn></msubsup></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠄⠂⠘⠒")?;
     return Ok(());
 }
 
 #[test]
-fn prime_mmultiscripts_83_b_4() -> Result<()> {
+fn prime_mmultiscripts_14_134() -> Result<()> {
     let expr = "<math><mmultiscripts> <mi>x</mi> <none/><mo>''</mo> <mn>1</mn><mn>3</mn></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠄⠂⠘⠒")?;
     return Ok(());
 }
 
 #[test]
-fn prime_83_b_5() -> Result<()> {
+fn prime_14_135() -> Result<()> {
     let expr = "<math><mmultiscripts> <mi>x</mi> <none/><mo>'</mo> <none/><mo>*</mo></mmultiscripts></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠘⠈⠼")?;
     return Ok(());
 }
 
 #[test]
-fn prime_83_b_6() -> Result<()> {
+fn prime_14_136() -> Result<()> {
     let expr = "<math><msup> <mi>x</mi> <mrow><mo>*</mo> <mo>'</mo></mrow> </msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠘⠈⠼⠄")?;
     return Ok(());
 }
 
 #[test]
-fn prime_83_b_7() -> Result<()> {
+fn prime_14_137() -> Result<()> {
     let expr = "<math>
         <msubsup>
             <mi>A</mi>
@@ -1209,7 +1209,7 @@ fn prime_83_b_7() -> Result<()> {
 }
 
 #[test]
-fn prime_83_b_8() -> Result<()> {
+fn prime_14_138() -> Result<()> {
     let expr = "<math>
         <msubsup>
             <mi>A</mi>
@@ -1222,35 +1222,35 @@ fn prime_83_b_8() -> Result<()> {
 }
 
 #[test]
-fn underbar_86_a_1() -> Result<()> {
+fn underbar_15_24() -> Result<()> {
     let expr = "<math><munder><mi>x</mi><mo>&#xAF;</mo></munder></math>";
     test_from_braille("Nemeth", expr, "⠭⠩⠱")?;
     Ok(())
 }
 
 #[test]
-fn menclose_86_a_1() -> Result<()> {
+fn menclose_15_24() -> Result<()> {
     let expr = "<math><menclose notation='bottom'><mi>x</mi></menclose></math>";
     test_from_braille("Nemeth", expr, "⠭⠩⠱")?;
     return Ok(());
 }
 
 #[test]
-fn lim_86_a_3() -> Result<()> {
+fn lim_15_3() -> Result<()> {
     let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mn>0</mn></mrow></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠐⠇⠊⠍⠩⠭⠀⠫⠕⠀⠼⠴⠻⠀⠋⠷⠭⠾")?;
     Ok(())
 }
 
 #[test]
-fn overbar_86_a_4() -> Result<()> {
+fn overbar_15_4() -> Result<()> {
     let expr = "<math><mover><msup><mi>x</mi><mn>2</mn></msup><mo>&#xAF;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠘⠆⠐⠣⠱⠻")?;
     Ok(())
 }
 
 #[test]
-fn menclose_86_a_4() -> Result<()> {
+fn menclose_15_4() -> Result<()> {
     let expr = "<math><menclose notation='top'><msup><mi>x</mi><mn>2</mn></msup></menclose></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠘⠆⠐⠣⠱⠻")?;
     return Ok(());
@@ -1300,49 +1300,49 @@ fn munder_lesson_12_5_5_5() -> Result<()> {
 }
 
 #[test]
-fn overbar_86_b_1() -> Result<()> {
+fn overbar_15_9() -> Result<()> {
     let expr = "<math><mover><mi>x</mi><mo>&#xAF;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠭⠱")?;
     Ok(())
 }
 
 #[test]
-fn menclose_86_b_1() -> Result<()> {
+fn menclose_15_9() -> Result<()> {
     let expr = "<math><menclose notation='top'><mi>x</mi></menclose></math>";
     test_from_braille("Nemeth", expr, "⠭⠱")?;
     return Ok(());
 }
 
 #[test]
-fn overbar_86_b_2() -> Result<()> {
+fn overbar_15_2() -> Result<()> {
     let expr = "<math><mover> <mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow> <mo>&#xAF;</mo> </mover></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠣⠱⠻")?;
     Ok(())
 }
 
 #[test]
-fn primed_86_b_6() -> Result<()> {
+fn primed_15_14() -> Result<()> {
     let expr = "<math><msup><mrow><mover><mi>x</mi><mo>&#xAF;</mo></mover></mrow><mo>&#x2032;</mo></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠱⠄")?;
     Ok(())
 }
 
 #[test]
-fn menclose_primed_86_b_6() -> Result<()> {
+fn menclose_primed_15_14() -> Result<()> {
     let expr = "<math><msup><menclose notation='top'><mi>x</mi></menclose><mo>&#x2032;</mo></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠱⠄")?;
     return Ok(());
 }
 
 #[test]
-fn overbar_86_b_10() -> Result<()> {
+fn overbar_15_18() -> Result<()> {
     let expr = "<math><mn>3</mn><mo>.</mo><mn>5</mn><mover><mn>4</mn><mo>&#xAF;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠼⠒⠨⠢⠲⠱")?;
     return Ok(());
 }
 
 #[test]
-fn overbar_86_b_11() -> Result<()> {
+fn overbar_15_19() -> Result<()> {
     let expr = "<math><mover><mfenced>
             <mrow><mover><mi>a</mi><mo>&#xAF;</mo></mover><mi mathvariant='bold'>A</mi><mo>+</mo>
                 <mover><mi>b</mi><mo>&#xAF;</mo></mover><mi mathvariant='bold'>B</mi></mrow>
@@ -1352,7 +1352,7 @@ fn overbar_86_b_11() -> Result<()> {
 }
 
 #[test]
-fn menclose_86_b_11() -> Result<()> {
+fn menclose_15_19() -> Result<()> {
     let expr = "<math><menclose notation='top'><mfenced>
             <mrow><menclose notation='top'><mi>a</mi></menclose><mi mathvariant='bold'>A</mi><mo>+</mo>
             <menclose notation='top'><mi>b</mi></menclose><mi mathvariant='bold'>B</mi></mrow>
@@ -1362,21 +1362,21 @@ fn menclose_86_b_11() -> Result<()> {
 }
 
 #[test]
-fn order2_overbar_87_a_1() -> Result<()> {
+fn order2_overbar_15_34() -> Result<()> {
     let expr = "<math><mover> <mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow> <mover><mo>&#xAF;</mo><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover> </mover></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠣⠱⠣⠣⠁⠀⠨⠅⠀⠼⠒⠻")?;
     Ok(())
 }
 
 #[test]
-fn bar_above_and_below_88_1() -> Result<()> {
+fn bar_above_and_below_15_36() -> Result<()> {
     let expr = "<math><munderover> <mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow> <mo>&#xAF;</mo> <mo>&#xAF;</mo> </munderover></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠣⠱⠻")?;
     Ok(())
 }
 
 #[test]
-fn above_and_below_88_2() -> Result<()> {
+fn above_and_below_15_37() -> Result<()> {
     let expr = "<math><munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mo>&#x221E;</mo></munderover>
                             <mfrac><mn>1</mn><msup><mn>2</mn><mi>n</mi></msup></mfrac><mo>=</mo><mn>1</mn></math>";
     test_from_braille("Nemeth", expr, "⠐⠨⠠⠎⠩⠝⠀⠨⠅⠀⠼⠂⠣⠠⠿⠻⠹⠂⠌⠆⠘⠝⠐⠼⠀⠨⠅⠀⠼⠂")?;
@@ -1384,8 +1384,8 @@ fn above_and_below_88_2() -> Result<()> {
 }
 
 #[test]
-fn menclose_top_bottom_88_1() -> Result<()> {
-    // equivalent: the bars are made with menclose in the output test. The braille is the same as for bar_above_and_below_88_1.
+fn menclose_top_bottom_15_36() -> Result<()> {
+    // equivalent: the bars are made with menclose in the output test. The braille is the same as for bar_above_and_below_15_36.
     let expr = "<math><munderover>
             <mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow>
             <mo>&#xAF;</mo>
@@ -1396,36 +1396,36 @@ fn menclose_top_bottom_88_1() -> Result<()> {
 }
 
 #[test]
-fn binomial_90_1() -> Result<()> {
+fn binomial_15_43() -> Result<()> {
     let expr = "<math><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠝⠩⠅⠾")?;
     Ok(())
 }
 
 #[test]
-fn binomial_90_1_mtable() -> Result<()> {
-    // equivalent: the output test has a table with two rows. The braille is the same as for binomial_90_1.
+fn binomial_15_43_mtable() -> Result<()> {
+    // equivalent: the output test has a table with two rows. The braille is the same as for binomial_15_43.
     let expr = "<math><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠝⠩⠅⠾")?;
     return Ok(());
 }
 
 #[test]
-fn modifier_in_script_91_1() -> Result<()> {
+fn modifier_in_script_15_45() -> Result<()> {
     let expr = "<math><msub><mi>A</mi><mover><mi>x</mi><mo>~</mo></mover></msub></math>";
     test_from_braille("Nemeth", expr, "⠠⠁⠰⠐⠭⠣⠈⠱⠻")?;
     return Ok(());
 }
 
 #[test]
-fn arrow_96_1() -> Result<()> {
+fn arrow_15_57() -> Result<()> {
     let expr = "<math> <mover> <mrow><mi mathvariant='normal'>A</mi> <mi mathvariant='normal'>B</mi></mrow> <mo>→</mo> </mover> </math>";
     test_from_braille("Nemeth", expr, "⠐⠠⠁⠠⠃⠣⠫⠕⠻")?;
     Ok(())
 }
 
 #[test]
-fn arrow_96_10() -> Result<()> {
+fn arrow_15_66() -> Result<()> {
     let expr = "<math>
         <mi>X</mi>
         <mover>
@@ -1439,42 +1439,42 @@ fn arrow_96_10() -> Result<()> {
 }
 
 #[test]
-fn bar_97_b_1() -> Result<()> {
+fn bar_15_67() -> Result<()> {
     let expr = "<math><mo>.</mo><mover><mn>3</mn><mo>&#xAF;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠼⠨⠒⠱")?;
     return Ok(());
 }
 
 #[test]
-fn menclose_bar_97_b_1() -> Result<()> {
+fn menclose_bar_15_67() -> Result<()> {
     let expr = "<math><mo>.</mo><menclose notation='top'><mn>3</mn></menclose></math>";
     test_from_braille("Nemeth", expr, "⠼⠨⠒⠱")?;
     return Ok(());
 }
 
 #[test]
-fn menclose_bar_97_b_3() -> Result<()> {
+fn menclose_bar_15_69() -> Result<()> {
     let expr = "<math><mn>3.57</mn><mover><mn>29</mn><mo stretchy='true'>&#xAF;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠼⠒⠨⠢⠶⠐⠆⠔⠣⠱⠻")?;
     Ok(())
 }
 
 #[test]
-fn carrot_98_1() -> Result<()> {
+fn caret_15_70() -> Result<()> {
     let expr = "<math><mover><mi>x</mi><mo>^</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠣⠸⠣⠻")?;
     Ok(())
 }
 
 #[test]
-fn dots_99_a_1() -> Result<()> {
+fn dots_15_75() -> Result<()> {
     let expr = "<math><mo>.</mo><mover><mn>3</mn><mo>&#x2D9;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠼⠨⠐⠒⠣⠡⠻")?;
     return Ok(());
 }
 
 #[test]
-fn dots_99_a_2() -> Result<()> {
+fn dots_15_76() -> Result<()> {
     // equivalent: the output test has a dot over each digit. Braille has one dot for all of them (15.16.1 in the 2022 code).
     let expr = "<math><mo>.</mo><mover><mn>135</mn><mo>&#x2D9;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠼⠨⠐⠂⠒⠢⠣⠡⠻")?;
@@ -1482,126 +1482,126 @@ fn dots_99_a_2() -> Result<()> {
 }
 
 #[test]
-fn dots_99_a_3() -> Result<()> {
+fn dots_15_77() -> Result<()> {
     let expr = "<math><mn>.13</mn><mover><mn>5</mn><mo>&#x2D9;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠼⠨⠂⠒⠐⠢⠣⠡⠻")?;
     return Ok(());
 }
 
 #[test]
-fn ring_dot_100_1() -> Result<()> {
+fn ring_dot_15_82() -> Result<()> {
     let expr = "<math><mo>≗</mo></math>";
     test_from_braille("Nemeth", expr, "⠐⠨⠅⠣⠨⠡⠻")?;
     return Ok(());
 }
 
 #[test]
-fn question_mark_over_equals_101_1() -> Result<()> {
+fn question_mark_over_equals_15_83() -> Result<()> {
     let expr = "<math><mover><mo>=</mo><mo>?</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠐⠨⠅⠣⠸⠦⠻")?;
     return Ok(());
 }
 
 #[test]
-fn question_mark_under_equals_101_2() -> Result<()> {
+fn question_mark_under_equals_15_84() -> Result<()> {
     let expr = "<math><munder><mo>=</mo><mo>?</mo></munder></math>";
     test_from_braille("Nemeth", expr, "⠐⠨⠅⠩⠸⠦⠻")?;
     return Ok(());
 }
 
 #[test]
-fn sqrt_103_a_2() -> Result<()> {
+fn sqrt_16_2() -> Result<()> {
     let expr = "<math><msqrt><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow></msqrt></math>";
     test_from_braille("Nemeth", expr, "⠜⠭⠬⠽⠻")?;
     Ok(())
 }
 
 #[test]
-fn sqrt_103_a_4() -> Result<()> {
+fn sqrt_16_4() -> Result<()> {
     let expr = "<math><msqrt> <msup><mi>x</mi><mn>2</mn></msup> <mo>+</mo> <msup><mi>y</mi><mn>2</mn></msup> </msqrt></math>";
     test_from_braille("Nemeth", expr, "⠜⠭⠘⠆⠐⠬⠽⠘⠆⠐⠻")?;
     Ok(())
 }
 
 #[test]
-fn sqrt_103_b_2() -> Result<()> {
+fn sqrt_16_9() -> Result<()> {
     let expr = "<math><mo>√</mo><mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠜⠷⠭⠬⠽⠾")?;
     return Ok(());
 }
 
 #[test]
-fn root_104_iii_1() -> Result<()> {
+fn root_16_10() -> Result<()> {
     let expr = "<math><mroot><mn>2</mn><mn>3</mn></mroot></math>";
     test_from_braille("Nemeth", expr, "⠣⠒⠜⠆⠻")?;
     Ok(())
 }
 
 #[test]
-fn root_104_iii_4() -> Result<()> {
+fn root_16_13() -> Result<()> {
     let expr = "<math><mroot> <mrow><mi>p</mi><mo>+</mo><mi>q</mi></mrow> <mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow> </mroot></math>";
     test_from_braille("Nemeth", expr, "⠣⠍⠬⠝⠜⠏⠬⠟⠻")?;
     Ok(())
 }
 
 #[test]
-fn nested_sqrt_105_1() -> Result<()> {
+fn nested_sqrt_16_14() -> Result<()> {
     let expr = "<math><msqrt><mi>x</mi><mo>+</mo> <msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt> <mo>+</mo><mi>z</mi></msqrt></math>";
     test_from_braille("Nemeth", expr, "⠜⠭⠬⠨⠜⠭⠬⠽⠨⠻⠬⠵⠻")?;
     Ok(())
 }
 
 #[test]
-fn nested_root_105_2() -> Result<()> {
+fn nested_root_16_15() -> Result<()> {
     let expr = "<math><mroot> <mrow> <msup> <mi>x</mi><mn>2</mn> </msup> <mo>+</mo> <mroot> <mrow> <msup> <mi>x</mi> <mn>2</mn> </msup> <mo>+</mo> <msup> <mi>y</mi> <mn>2</mn> </msup> </mrow> <mn>3</mn> </mroot> <mo>+</mo> <msup> <mi>y</mi> <mn>2</mn> </msup> </mrow> <mn>3</mn> </mroot></math>";
     test_from_braille("Nemeth", expr, "⠣⠒⠜⠭⠘⠆⠐⠬⠨⠣⠒⠜⠭⠘⠆⠐⠬⠽⠘⠆⠐⠨⠻⠬⠽⠘⠆⠐⠻")?;
     Ok(())
 }
 
 #[test]
-fn nested_sqrt_105_3() -> Result<()> {
+fn nested_sqrt_16_16() -> Result<()> {
     let expr = "<math> <msqrt> <mroot> <mi>x</mi><mn>3</mn> </mroot> </msqrt> <mo>=</mo> <mroot> <msqrt><mi>x</mi></msqrt> <mn>3</mn></mroot> </math>";
     test_from_braille("Nemeth", expr, "⠜⠨⠣⠒⠜⠭⠨⠻⠻⠀⠨⠅⠀⠣⠒⠜⠨⠜⠭⠨⠻⠻")?;
     Ok(())
 }
 
 #[test]
-fn nested_sqrt_105_4() -> Result<()> {
+fn nested_sqrt_16_17() -> Result<()> {
     let expr = "<math> <msqrt><mi>x</mi><mo>+</mo><msqrt><mi>y</mi><mo>+</mo><msqrt><mi>z</mi></msqrt></msqrt></msqrt> </math>";
     test_from_braille("Nemeth", expr, "⠜⠭⠬⠨⠜⠽⠬⠨⠨⠜⠵⠨⠨⠻⠨⠻⠻")?;
     Ok(())
 }
 
 #[test]
-fn menclose_111_a_4() -> Result<()> {
+fn menclose_17_20() -> Result<()> {
     let expr = "<math><menclose notation='phasorangle'><mrow><mn>30</mn><mo>&#xB0;</mo></mrow></menclose></math>";
     test_from_braille("Nemeth", expr, "⠫⠪⠸⠫⠼⠒⠴⠘⠨⠡⠐⠻")?;
     return Ok(());
 }
 
 #[test]
-fn menclose_111_a_1() -> Result<()> {
+fn menclose_17_17() -> Result<()> {
     let expr = "<math><menclose notation='circle'><mi>A</mi></menclose></math>";
     test_from_braille("Nemeth", expr, "⠫⠉⠸⠫⠠⠁⠻")?;
     return Ok(());
 }
 
 #[test]
-fn shape_115_a_1() -> Result<()> {
+fn shape_17_36() -> Result<()> {
     let expr = "<math><mo>∠</mo><mn>1</mn></math>";
     test_from_braille("Nemeth", expr, "⠫⠪⠀⠼⠂")?;
     Ok(())
 }
 
 #[test]
-fn shape_115_a_3() -> Result<()> {
+fn shape_17_38() -> Result<()> {
     let expr = "<math><mo>&#x25CB;</mo><mi>R</mi></math>";
     test_from_braille("Nemeth", expr, "⠫⠉⠀⠠⠗")?;
     Ok(())
 }
 
 #[test]
-fn shape_115_a_6() -> Result<()> {
+fn shape_17_41() -> Result<()> {
     let expr = "<math><mo>∟</mo><mi>A</mi></math>";
     test_from_braille("Nemeth", expr, "⠫⠪⠨⠗⠻⠀⠠⠁")?;
     Ok(())
@@ -1615,7 +1615,7 @@ fn shape_115_a_11() -> Result<()> {
 }
 
 #[test]
-fn function_space_119_c_3() -> Result<()> {
+fn function_space_18_16() -> Result<()> {
     let expr = "<math><mi>sin</mi><mn>30</mn><mo>&#xB0;</mo><mi>cos</mi><mn>45</mn><mo>&#xB0;</mo>
            <mo>+</mo><mi>cos</mi><mn>30</mn><mo>&#xB0;</mo><mi>sin</mi><mn>45</mn><mo>&#xB0;</mo></math>";
     test_from_braille("Nemeth", expr, "⠎⠊⠝⠀⠼⠒⠴⠘⠨⠡⠐⠉⠕⠎⠀⠼⠲⠢⠘⠨⠡⠐⠬⠉⠕⠎⠀⠼⠒⠴⠘⠨⠡⠐⠎⠊⠝⠀⠼⠲⠢⠘⠨⠡")?;
@@ -1623,28 +1623,28 @@ fn function_space_119_c_3() -> Result<()> {
 }
 
 #[test]
-fn brace_above_121_1() -> Result<()> {
+fn brace_above_19_17() -> Result<()> {
     let expr = "<math><mover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>&#x23DE;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠣⠨⠷⠻")?;
     return Ok(());
 }
 
 #[test]
-fn brace_below_121_2() -> Result<()> {
+fn brace_below_19_18() -> Result<()> {
     let expr = "<math><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>&#x23DF;</mo></munder></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠨⠾⠻")?;
     return Ok(());
 }
 
 #[test]
-fn bracket_above_121_3() -> Result<()> {
+fn bracket_above_19_19() -> Result<()> {
     let expr = "<math><mover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>&#x23B4;</mo></mover></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠣⠈⠷⠻")?;
     return Ok(());
 }
 
 #[test]
-fn racket_below_121_4() -> Result<()> {
+fn bracket_below_19_20() -> Result<()> {
     let expr = "<math><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>&#x23B5;</mo></munder></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠈⠾⠻")?;
     return Ok(());
@@ -1658,14 +1658,14 @@ fn identity_matrix_126_linearize() -> Result<()> {
 }
 
 #[test]
-fn multipurpose_134_1() -> Result<()> {
+fn multipurpose_20_36() -> Result<()> {
     let expr = "<math><mo>+</mo><mn>2</mn><mo>-</mo><mo>+</mo><mn>3</mn></math>";
     test_from_braille("Nemeth", expr, "⠬⠆⠤⠐⠬⠒")?;
     Ok(())
 }
 
 #[test]
-fn plus_minus_134_4() -> Result<()> {
+fn plus_minus_20_40() -> Result<()> {
     let expr = "<math><mi>x</mi><mo>&#xB1;</mo><mi>y</mi></math>";
     test_from_braille("Nemeth", expr, "⠭⠬⠤⠽")?;
     Ok(())
@@ -1693,36 +1693,36 @@ fn multipurpose_lesson_5_2_5() -> Result<()> {
 }
 
 #[test]
-fn tilde_137_2() -> Result<()> {
+fn tilde_20_51() -> Result<()> {
     let expr = "<math><mo>∼</mo><mi>p</mi><mo>∨</mo><mo>∼</mo><mi>q</mi><mo>∨</mo><mo>∼</mo><mi>r</mi></math>";
     test_from_braille("Nemeth", expr, "⠈⠱⠏⠈⠬⠈⠱⠟⠈⠬⠈⠱⠗")?;
     return Ok(());
 }
 
 #[test]
-fn tilde_137_3() -> Result<()> {
+fn tilde_20_52() -> Result<()> {
     let expr = "<math><mo>~</mo><mo>~</mo><mi>T</mi><mo>&#x2228;</mo><mi>R</mi></math>";
     test_from_braille("Nemeth", expr, "⠈⠱⠐⠈⠱⠠⠞⠈⠬⠠⠗")?;
     return Ok(());
 }
 
 #[test]
-fn tilde_137_3_mathjax() -> Result<()> {
-    // equivalent: the two tildes are one mo in the output test. The braille is the same as for tilde_137_3.
+fn tilde_20_52_mathjax() -> Result<()> {
+    // equivalent: the two tildes are one mo in the output test. The braille is the same as for tilde_20_52.
     let expr = "<math><mo>~</mo><mo>~</mo><mi>T</mi><mo>&#x2228;</mo><mi>R</mi></math>";
     test_from_braille("Nemeth", expr, "⠈⠱⠐⠈⠱⠠⠞⠈⠬⠠⠗")?;
     return Ok(());
 }
 
 #[test]
-fn tilde_144_1() -> Result<()> {
+fn tilde_21_16() -> Result<()> {
     let expr = "<math><mi>x</mi><mo>∼</mo><mi>y</mi></math>";
     test_from_braille("Nemeth", expr, "⠭⠀⠈⠱⠀⠽")?;
     Ok(())
 }
 
 #[test]
-fn set_vertical_bar_145_1() -> Result<()> {
+fn set_vertical_bar_21_19() -> Result<()> {
     let expr = "<math><mo>{</mo><mi>x</mi><mo>|</mo><mo>|</mo><mi>x</mi><mo>|</mo><mo>&lt;</mo><mn>10</mn><mo>}</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠷⠭⠀⠳⠀⠳⠭⠳⠀⠐⠅⠀⠼⠂⠴⠨⠾")?;
     Ok(())
@@ -1730,20 +1730,21 @@ fn set_vertical_bar_145_1() -> Result<()> {
 
 #[test]
 fn vertical_bar_145_4() -> Result<()> {
-    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>|</mo><mi>B</mi><mo>)</mo></math>";
-    test_from_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠀⠳⠀⠠⠃⠾")?;
+    // equivalent: | and ∣ have the same cells. With no blanks it is read as the operation sign ∣.
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>∣</mo><mi>B</mi><mo>)</mo></math>";
+    test_from_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠳⠠⠃⠾")?;
     Ok(())
 }
 
 #[test]
-fn ratio_151_10() -> Result<()> {
+fn ratio_21_34() -> Result<()> {
     let expr = "<math><mn>1</mn><mo>:</mo><mn>2</mn><mo>∷</mo><mn>3</mn><mo>:</mo><mn>6</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠀⠐⠂⠀⠼⠆⠀⠰⠆⠀⠼⠒⠀⠐⠂⠀⠼⠖")?;
     return Ok(());
 }
 
 #[test]
-fn ratio_151_11() -> Result<()> {
+fn ratio_21_35() -> Result<()> {
     let expr = "<math><mi>a</mi><mo>+</mo><mi>b</mi><mo>:</mo><mi>b</mi><mo>∷</mo><mi>c</mi><mo>+</mo><mi>d</mi><mo>:</mo><mi>d</mi></math>";
     test_from_braille("Nemeth", expr, "⠁⠬⠃⠀⠐⠂⠀⠃⠀⠰⠆⠀⠉⠬⠙⠀⠐⠂⠀⠙")?;
     return Ok(());
@@ -1792,28 +1793,28 @@ fn extension_field_not_ratio() -> Result<()> {
 }
 
 #[test]
-fn proportional_151_12() -> Result<()> {
+fn proportional_21_36() -> Result<()> {
     let expr = "<math><mi>x</mi><mo>∝</mo><mi>y</mi></math>";
     test_from_braille("Nemeth", expr, "⠭⠀⠸⠿⠀⠽")?;
     Ok(())
 }
 
 #[test]
-fn comparison_ops_151_14() -> Result<()> {
+fn comparison_ops_21_38() -> Result<()> {
     let expr = "<math><mo>{</mo><mi>x</mi><mo>|</mo><mn>0</mn><mo>≤</mo><mi>x</mi><mo>≤</mo><mn>1</mn><mo>}</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠷⠭⠀⠳⠀⠼⠴⠀⠐⠅⠱⠀⠭⠀⠐⠅⠱⠀⠼⠂⠨⠾")?;
     Ok(())
 }
 
 #[test]
-fn no_space_comparison_151_16() -> Result<()> {
+fn no_space_comparison_21_40() -> Result<()> {
     let expr = "<math><mo>(</mo><mo>&lt;</mo><mo>,</mo><mo>=</mo><mo>,</mo><mo>&gt;</mo><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠐⠅⠠⠀⠨⠅⠠⠀⠨⠂⠾")?;
     return Ok(());
 }
 
 #[test]
-fn in_scripts_comparison_151_17() -> Result<()> {
+fn in_scripts_comparison_21_41() -> Result<()> {
     let expr = "<math>
             <msubsup>
             <mo>∫</mo>
@@ -1834,105 +1835,105 @@ fn in_scripts_comparison_151_17() -> Result<()> {
 }
 
 #[test]
-fn degrees_165_1() -> Result<()> {
+fn degrees_23_13() -> Result<()> {
     let expr = "<math><mn>90</mn><mo>&#xB0;</mo><mo>+</mo><mn>90</mn><mo>&#xB0;</mo><mo>=</mo><mn>180</mn><mo>&#xB0;</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠔⠴⠘⠨⠡⠐⠬⠔⠴⠘⠨⠡⠀⠨⠅⠀⠼⠂⠦⠴⠘⠨⠡")?;
     return Ok(());
 }
 
 #[test]
-fn prime_172_5() -> Result<()> {
+fn prime_23_38() -> Result<()> {
     let expr = "<math><msubsup><mi>x</mi><mi>i</mi><mo>'</mo></msubsup></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠰⠊")?;
     Ok(())
 }
 
 #[test]
-fn prime_172_6() -> Result<()> {
+fn prime_23_39() -> Result<()> {
     let expr = "<math><msubsup><mi>x</mi><mn>1</mn><mo>'</mo></msubsup></math>";
     test_from_braille("Nemeth", expr, "⠭⠄⠂")?;
     return Ok(());
 }
 
 #[test]
-fn prime_172_8() -> Result<()> {
+fn prime_23_41() -> Result<()> {
     let expr = "<math><msup><mover><mi>x</mi><mo>&#xAF;</mo></mover><mo>'</mo></msup></math>";
     test_from_braille("Nemeth", expr, "⠭⠱⠄")?;
     Ok(())
 }
 
 #[test]
-fn prime_172_9() -> Result<()> {
+fn prime_23_42() -> Result<()> {
     let expr = "<math><msup><mn>5</mn><mo>'</mo></msup><msup><mn>8</mn><mrow><mo>'</mo><mo>'</mo></mrow></msup></math>";
     test_from_braille("Nemeth", expr, "⠼⠢⠄⠦⠄⠄")?;
     return Ok(());
 }
 
 #[test]
-fn multipurpose_177_2_1() -> Result<()> {
+fn multipurpose_24_1() -> Result<()> {
     let expr = "<math><mi>x</mi><mn>5</mn></math>";
     test_from_braille("Nemeth", expr, "⠭⠐⠢")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_2_2() -> Result<()> {
+fn multipurpose_24_2() -> Result<()> {
     let expr = "<math> <mi>x</mi> <mn>.6</mn> </math>";
     test_from_braille("Nemeth", expr, "⠭⠐⠨⠖")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_3_1() -> Result<()> {
+fn multipurpose_24_5() -> Result<()> {
     let expr = "<math> <msub><mi>c</mi><mn>0</mn></msub> <msup><mn>10</mn><mn>2</mn></msup> <mo>+</mo> <msub><mi>c</mi><mn>1</mn></msub> <mn>10</mn><mo>+</mo> <msub><mi>c</mi><mn>2</mn></msub> </math>";
     test_from_braille("Nemeth", expr, "⠉⠴⠐⠂⠴⠘⠆⠐⠬⠉⠂⠐⠂⠴⠬⠉⠆")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_5_1() -> Result<()> {
+fn multipurpose_24_12() -> Result<()> {
     let expr = "<math><mn>0.</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><mo>…</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠴⠨⠐⠁⠂⠁⠆⠀⠄⠄⠄")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_5_4() -> Result<()> {
+fn multipurpose_24_15() -> Result<()> {
     let expr = "<math><mn>3.</mn><mo>+</mo><mn>.4</mn><mo>=</mo><mn>3.4</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠒⠨⠐⠬⠨⠲⠀⠨⠅⠀⠼⠒⠨⠲")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_5_5() -> Result<()> {
+fn multipurpose_24_16() -> Result<()> {
     let expr = "<math><mo>(</mo><mn>3.</mn><mo>)</mo></math>";
     test_from_braille("Nemeth", expr, "⠷⠒⠨⠐⠾")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_5_6() -> Result<()> {
+fn multipurpose_24_17() -> Result<()> {
     let expr = "<math><mfrac><mn>1.</mn><mn>2.</mn></mfrac></math>";
     test_from_braille("Nemeth", expr, "⠹⠂⠨⠐⠌⠆⠨⠐⠼")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_7_1() -> Result<()> {
+fn multipurpose_24_19() -> Result<()> {
     let expr = "<math><mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow><mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠳⠭⠳⠐⠳⠽⠳")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_7_2() -> Result<()> {
+fn multipurpose_24_20() -> Result<()> {
     let expr = "<math><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mrow><mo>‖</mo><mi>y</mi><mo>‖</mo></mrow></math>";
     test_from_braille("Nemeth", expr, "⠳⠳⠭⠳⠳⠐⠳⠳⠽⠳⠳")?;
     Ok(())
 }
 
 #[test]
-fn multipurpose_177_7_9() -> Result<()> {
+fn multipurpose_24_25() -> Result<()> {
     let expr = "<math><mo>∼</mo><mo>∼</mo><mi>T</mi></math>";
     test_from_braille("Nemeth", expr, "⠈⠱⠐⠈⠱⠠⠞")?;
     return Ok(());
@@ -2222,7 +2223,7 @@ fn punctuation_after_charge() -> Result<()> {
 #[test]
 fn punctuation_in_script_14_67() -> Result<()> {
     // input only: only the apostrophe of Example 14-67.
-    let expr = "<math><msup><mi>a</mi><mrow><mi>n</mi><mo>&#x2019;</mo><mi>s</mi></mrow></msup></math>";
+    let expr = "<math><msup><mi>a</mi><mrow><mi>n</mi><mtext>&#x2019;s</mtext></mrow></msup></math>";
     test_from_braille("Nemeth", expr, "⠁⠘⠝⠘⠸⠄⠎")?;
     return Ok(());
 }
@@ -2377,7 +2378,6 @@ fn unit_after_fence_or_fraction_10_49() -> Result<()> {
 /// Each letter of an abbreviation can have a period (Example 10-9).
 #[test]
 fn unit_with_periods_10_9() -> Result<()> {
-    // input only: no output test has abbreviations like those in Rule 10.
     let expr = "<math><mn>10.5</mn><mo>&#xA0;</mo><mi>m.p.h.</mi></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠴⠨⠢⠀⠍⠲⠏⠲⠓⠲")?;
     return Ok(());
@@ -2575,5 +2575,606 @@ fn canceled_units_10_51() -> Result<()> {
     // Example 10-51, linear form: the blank before a canceled unit is before the ⠪, and the exponent of "in." is ⠘⠒, not ⠘⠼⠒.
     let expr = "<math><mn>7888</mn><mo>&#xA0;</mo><menclose notation='updiagonalstrike'><msup><mrow><mi>in</mi><mo>.</mo></mrow><mn>3</mn></msup></menclose><mo>&#x22C5;</mo><mfrac><mrow><mn>1</mn><mo>&#xA0;</mo><msup><mi>ft</mi><mn>3</mn></msup></mrow><mrow><mn>1728</mn><mo>&#xA0;</mo><menclose notation='updiagonalstrike'><msup><mrow><mi>in</mi><mo>.</mo></mrow><mn>3</mn></msup></menclose></mrow></mfrac></math>";
     test_from_braille("Nemeth", expr, "⠼⠶⠦⠦⠦⠀⠪⠊⠝⠲⠘⠒⠐⠻⠀⠡⠹⠂⠀⠋⠞⠘⠒⠐⠌⠂⠶⠆⠦⠀⠪⠊⠝⠲⠘⠒⠐⠻⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn question_mark_ends_question() -> Result<()> {
+    // A "?" at the end, after a number, ends a question: it is punctuation (⠸⠦), not the omission symbol.
+    // Temml marks it as postfix, which shouldn't matter.
+    let expr = r#"<math><mi>x</mi><mo>=</mo><mn>5</mn><mo form="postfix">?</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠭⠀⠨⠅⠀⠼⠢⠸⠦")?;
+    return Ok(());
+}
+
+#[test]
+fn omitted_operation_is_unspaced() -> Result<()> {
+    // A "?" between two numbers is spaced like a comparison sign only when there is no other comparison sign;
+    // here there is an "=", so the "?" stands for an operation sign and is unspaced (11.1.4, UEB GTM 3.6 "3 □ 7 = 10").
+    let expr = r#"<math><mn>3</mn><mo>?</mo><mn>7</mn><mo>=</mo><mn>10</mn></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠒⠿⠶⠀⠨⠅⠀⠼⠂⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn blank_space_for_comparison_is_spaced() -> Result<()> {
+    // A wide space between two numbers, with no comparison sign anywhere, stands for one, so the omission is spaced (11-16).
+    // equivalent: all signs of omission have the same cells, so the space is read as a "?".
+    let expr = r#"<math><mn>12</mn><mo>?</mo><mn>4</mn></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠂⠆⠀⠿⠀⠼⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn left_sup_after_subsup() -> Result<()> {
+    // Not a book example: like 14-103, but the right scripts are an msubsup.
+    // A left script that follows a right script needs the multipurpose indicator (24.1d)
+    let expr = "<math><msubsup><mi>p</mi><mi>a</mi><mi>b</mi></msubsup>
+        <mmultiscripts><mi>q</mi><mprescripts/><none/><mi>c</mi></mmultiscripts></math>";
+    test_from_braille("Nemeth", expr, "⠏⠰⠁⠘⠃⠐⠘⠉⠐⠟")?;
+    return Ok(());
+}
+
+#[test]
+fn such_that_and_divides_bars() -> Result<()> {
+    // LaTeX's \mid (U+2223) is used for both meanings: in a set, the first one means "such that", a sign of comparison
+    // that is spaced (Nemeth 21.7); the second one means "divides", an operation sign that is unspaced (20-19).
+    // equivalent: ∣ and | have the same cells. With a blank on each side it is read as |.
+    let expr = "<math><mo>{</mo><mi>n</mi><mo>∈</mo><mi>ℕ</mi><mo>|</mo><mn>3</mn><mo>∣</mo><mi>n</mi>
+        <mo>}</mo></math>";
+    test_from_braille("Nemeth", expr, "⠨⠷⠝⠀⠈⠑⠀⠠⠸⠰⠠⠝⠀⠳⠀⠼⠒⠳⠝⠨⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn triple_prime_23_36() -> Result<()> {
+    // ‴ is three primes (it was in the table with ASCII periods).
+    // Nemeth 2022 Example 23-36: Triple Prime
+    let expr = r#"<math><msup><mi>x</mi><mo>‴</mo></msup></math>"#;
+    test_from_braille("Nemeth", expr, "⠭⠄⠄⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn per_mille_23_33() -> Result<()> {
+    // ‰ is ⠈⠴⠴ (it was in the table as ASCII braille).
+    // Nemeth 2022 Example 23-33: Per Mille Symbol
+    let expr = r#"<math><mn>10</mn><mo>‰</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠂⠴⠈⠴⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn angstrom_23_1() -> Result<()> {
+    // Å is ⠈⠠⠁: the ⠈ goes before the capital indicator.
+    // Nemeth 2022 Example 23-1: Angstrom
+    let expr = r#"<math>
+        <mn>1</mn><mo>/</mo><mn>10,000</mn><mtext>&#xA0;</mtext><mi>μ</mi>
+        <mo>=</mo><mn>1</mn><mtext>&#xA0;</mtext><mi>Å</mi>
+    </math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠂⠸⠌⠂⠴⠠⠴⠴⠴⠀⠨⠍⠀⠨⠅⠀⠼⠂⠀⠈⠠⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn two_and_three_dots_over_15_79() -> Result<()> {
+    // ¨ and ⃛ (two and three dots over a letter) are modifiers ⠡⠡ and ⠡⠡⠡.
+    // Nemeth 2022 Example 15-79: x with Two Superscribed Dots
+    let expr = r#"<math><mover><mi>x</mi><mo>¨</mo></mover></math>"#;
+    test_from_braille("Nemeth", expr, "⠐⠭⠣⠡⠡⠻")?;
+    // Nemeth 2022 Example 15-80: x with Three Superscribed Dots
+    let expr = r#"<math><mover><mi>x</mi><mo>⃛</mo></mover></math>"#;
+    test_from_braille("Nemeth", expr, "⠐⠭⠣⠡⠡⠡⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn arc_over_15_54() -> Result<()> {
+    // ⌢ over letters is the arc ⠫⠁.
+    // Nemeth 2022 Example 15-54: AB with Superscribed Arc Concave Downward
+    let expr = r#"<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⌢</mo></mover></math>"#;
+    test_from_braille("Nemeth", expr, "⠐⠠⠁⠠⠃⠣⠫⠁⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn circle_with_bar_17_33() -> Result<()> {
+    // ⌽ is a circle with a vertical bar over it.
+    // Nemeth 2022 Example 17-33: Circle with Superposed Vertical Bar
+    let expr = r#"<math><mo>⌽</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠳⠈⠫⠉⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn star_operation_20_30() -> Result<()> {
+    // ✩ is the star shape ⠫⠎.
+    // Nemeth 2022 Example 20-30: Star as Operation Sign
+    // equivalent: ✩ and ⋆ have the same cells.
+    let expr = r#"<math><mi>A</mi><mo>⋆</mo><mi>B</mi></math>"#;
+    test_from_braille("Nemeth", expr, "⠠⠁⠫⠎⠠⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn two_way_harpoons_22_44() -> Result<()> {
+    // ⥎ ⥐ ⥊ ⥋: two-way arrows with barbs.
+    // Nemeth 2022 Example 22-44: Two-Way Arrow with Upper Barbs Only
+    let expr = r#"<math><mo>⥎</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠫⠈⠪⠒⠒⠈⠕")?;
+    // Nemeth 2022 Example 22-45: Two-Way Arrow with Lower Barbs Only
+    let expr = r#"<math><mo>⥐</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠫⠠⠪⠒⠒⠠⠕")?;
+    // Nemeth 2022 Example 22-46: Arrow with Left Upper and Right Lower Barbs
+    let expr = r#"<math><mo>⥊</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠫⠈⠪⠒⠒⠠⠕")?;
+    // Nemeth 2022 Example 22-47: Arrow with Left Lower and Right Upper Barbs
+    let expr = r#"<math><mo>⥋</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠫⠠⠪⠒⠒⠈⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn crossed_r_23_4() -> Result<()> {
+    // ℞ is ⠈⠠⠗.
+    // Nemeth 2022 Example 23-4: Crossed R
+    let expr = r#"<math>
+        <mo>℞</mo><mo>(</mo><msub><mi>P</mi><mn>1</mn></msub><msub><mi>P</mi><mn>2</mn></msub><mo>,</mo>
+        <msub><mi>P</mi><mn>3</mn></msub><msub><mi>P</mi><mn>4</mn></msub><mo>)</mo>
+    </math>"#;
+    test_from_braille("Nemeth", expr, "⠈⠠⠗⠷⠠⠏⠂⠠⠏⠆⠠⠀⠠⠏⠒⠠⠏⠲⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn crossed_lambda_23_5() -> Result<()> {
+    // ƛ is ⠈⠨⠇.
+    // Nemeth 2022 Example 23-5: Crossed Lambda
+    let expr = r#"<math><mi>ƛ</mi><mo>=</mo><mfrac><mi>λ</mi><mrow><mn>2</mn><mi>π</mi></mrow></mfrac></math>"#;
+    test_from_braille("Nemeth", expr, "⠈⠨⠇⠀⠨⠅⠀⠹⠨⠇⠌⠆⠨⠏⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn caret_23_3() -> Result<()> {
+    // ‸ is ⠸⠣.
+    // Nemeth 2022 Example 23-3: Caret
+    // equivalent: the caret ‸ and ^ have the same cells.
+    let expr = r#"<math><mn>.35</mn><mo>^</mo><mn>73</mn></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠨⠒⠢⠸⠣⠶⠒")?;
+    return Ok(());
+}
+
+#[test]
+fn extended_tilde_21_17() -> Result<()> {
+    // 〰 is a comparison sign, so it is spaced.
+    // Nemeth 2022 Example 21-17: Extended Tilde
+    let expr = r#"<math><mi>x</mi><mo>〰</mo><mi>y</mi></math>"#;
+    test_from_braille("Nemeth", expr, "⠭⠀⠈⠠⠱⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn one_letter_abbreviations_3_110() -> Result<()> {
+    // 10.4: one-letter abbreviations get the English-letter indicator even when they aren't alone (m/s).
+    // Nemeth 2022 Example 3-110: Large Number Grouped by Spacing
+    let expr = r#"<math>
+        <mi>c</mi>
+        <mo>=</mo><mn>299 792 458</mn><mtext>&#xA0;</mtext><mi mathvariant="normal">m</mi><mo>/</mo>
+        <mi mathvariant="normal">s</mi>
+    </math>"#;
+    test_from_braille("Nemeth", expr, "⠉⠀⠨⠅⠀⠼⠆⠔⠔⠀⠶⠔⠆⠀⠲⠢⠦⠀⠰⠍⠸⠌⠰⠎")?;
+    return Ok(());
+}
+
+#[test]
+fn abbreviation_unspaced_in_print_10_39() -> Result<()> {
+    // 10.6.1: a space goes between a number and an abbreviation, even when print has none.
+    // Nemeth 2022 Example 10-39: Abbreviation Not Spaced in Print
+    let expr = r#"<math><mn>26.4</mn><mi>mpg</mi></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠆⠖⠨⠲⠀⠍⠏⠛")?;
+    return Ok(());
+}
+
+#[test]
+fn one_letter_unit_10_18() -> Result<()> {
+    // 10.4, 10.6.1: a one-letter unit after a number gets ⠰, and a space before the sign of operation after it.
+    // Nemeth 2022 Example 10-18: Single-Letter Abbreviation with No Period
+    let expr = r#"<math><mn>10</mn><mtext>&#xA0;</mtext><mi mathvariant="normal">g</mi><mo>+</mo><mn>10</mn>
+        <mtext>&#xA0;</mtext><mi mathvariant="normal">g</mi><mo>=</mo><mn>20</mn><mtext>&#xA0;</mtext>
+        <mi mathvariant="normal">g</mi></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠂⠴⠀⠰⠛⠀⠬⠂⠴⠀⠰⠛⠀⠨⠅⠀⠼⠆⠴⠀⠰⠛")?;
+    return Ok(());
+}
+
+#[test]
+fn typeform_change_in_numeral_3_40() -> Result<()> {
+    // 3.3.5: the numeric indicator is used after a change back to regular type within a numeral.
+    // Nemeth 2022 Example 3-40: Number with Two Different Typeforms
+    let expr = r#"<math><mn mathvariant="italic">43</mn><mn>56</mn></math>"#;
+    test_from_braille("Nemeth", expr, "⠨⠼⠲⠒⠼⠢⠖")?;
+    return Ok(());
+}
+
+#[test]
+fn hyphen_after_abbreviation_3_44() -> Result<()> {
+    // 3.3.8: a hyphen in text is not a minus: no space after the abbreviation, and the numeric indicator after it.
+    // Nemeth 2022 Example 3-44: Hyphen Between Abbreviation and Number
+    let expr = r#"<math><mn>4.5</mn><mtext>&#xA0;mL</mtext><mtext>-</mtext><mn>5.3</mn><mtext>&#xA0;mL</mtext></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠲⠨⠢⠀⠍⠠⠇⠤⠼⠢⠨⠒⠀⠍⠠⠇")?;
+    return Ok(());
+}
+
+#[test]
+fn hyphen_between_punctuation_3_45() -> Result<()> {
+    // 3.3.8: the numeric indicator after a hyphen that follows punctuation; no punctuation indicator after the hyphen.
+    // Nemeth 2022 Example 3-45: Hyphen Between Punctuation and Number
+    // equivalent: the quotation marks and the hyphen are one mtext in the output test. Braille does not show that.
+    let expr = r#"<math><mtext>“</mtext><mn>3.5</mn><mtext>”</mtext><mo>&#x2010;</mo><mtext>“</mtext><mn>4.5</mn><mtext>”</mtext></math>"#;
+    test_from_braille("Nemeth", expr, "⠦⠼⠒⠨⠢⠸⠴⠤⠦⠼⠲⠨⠢⠸⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn nondecimal_numeral_3_93() -> Result<()> {
+    // 3.6: letters in a numeral to another base are lowercase digits, with no English-letter indicators.
+    // Nemeth 2022 Example 3-93: Letters are Numerals in Base-16
+    let expr = r#"<math><mn>FA9,B7C.0A</mn></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠋⠁⠔⠠⠃⠶⠉⠨⠴⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn nondecimal_numeral_starting_with_letter_3_91() -> Result<()> {
+    // 3.6.3: a numeral that starts with a letter digit has the numeric indicator.
+    // Nemeth 2022 Example 3-91: Numeric Indicator Used for Numeral "t"
+    let expr = r#"<math><mn>t2e4</mn></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠞⠆⠑⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn period_after_abbreviation_8_28() -> Result<()> {
+    // 8.3.2: no punctuation indicator before the period after an abbreviation.
+    // Nemeth 2022 Example 8-28: Period After an Abbreviation
+    let expr = r#"<math><mn>1</mn><mo>/</mo><mn>4</mn><mtext>&#xA0;</mtext><mi>c</mi><mo>.</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠂⠸⠌⠲⠀⠰⠉⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn period_after_abbreviation_then_operator_10_25() -> Result<()> {
+    // The space after an abbreviation with a period is kept before + and =.
+    // Nemeth 2022 Example 10-25: Single-Letter Abbreviation with a Period
+    let expr = r#"<math><mn>1</mn><mtext>&#xA0;</mtext><mi>c</mi><mo>.</mo><mo>+</mo><mn>1</mn><mtext>&#xA0;</mtext>
+        <mi>c</mi><mo>.</mo><mo>=</mo><mn>2</mn><mtext>&#xA0;</mtext><mi>c</mi><mo>.</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠂⠀⠰⠉⠲⠀⠬⠂⠀⠰⠉⠲⠀⠨⠅⠀⠼⠆⠀⠰⠉⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn abbreviation_with_hyphen_10_11() -> Result<()> {
+    // A hyphen between abbreviations is not a minus, so there is no space before it.
+    // Nemeth 2022 Example 10-11: Measurement Abbreviation for "foot-pounds"
+    let expr = r#"<math><mn>6.3</mn><mtext>&#xA0;</mtext><mi>ft</mi><mo>.</mo><mo>-</mo><mi>lbs</mi><mo>.</mo></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠖⠨⠒⠀⠋⠞⠲⠤⠇⠃⠎⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn abbreviation_period_and_space_10_8() -> Result<()> {
+    // The period in "sq." followed by a space stays a period; it is not a decimal point.
+    // Nemeth 2022 Example 10-8: Measurement Abbreviation for "square inch"
+    let expr = r#"<math><mn>2.5</mn><mtext>&#xA0;</mtext><mi>sq</mi><mo>.</mo><mtext>&#xA0;</mtext>
+        <mi>inch</mi></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠆⠨⠢⠀⠎⠟⠲⠀⠊⠝⠉⠓")?;
+    return Ok(());
+}
+
+#[test]
+fn abbreviation_period_before_number_10_19() -> Result<()> {
+    // The period after "lat" followed by a space and a number is a period, not a decimal point.
+    // Nemeth 2022 Example 10-19: Single-Letter Abbreviation with No Period
+    let expr = r#"<math><mi>lat</mi><mo>.</mo><mtext>&#xA0;</mtext><msup><mn>30</mn><mo>°</mo></msup>
+        <msup><mn>20</mn><mo>′</mo></msup><mtext>&#xA0;</mtext><mi mathvariant="normal">N</mi></math>"#;
+    test_from_braille("Nemeth", expr, "⠇⠁⠞⠲⠀⠼⠒⠴⠘⠨⠡⠐⠆⠴⠄⠀⠰⠠⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn units_in_fraction_10_55() -> Result<()> {
+    // 60 min / h: both are units, so h is an abbreviation with ⠰.
+    // Nemeth 2022 Example 10-55: Abbreviations in a Fraction
+    let expr = r#"<math>
+        <mfrac><mrow><mn>60</mn><mtext>&#xA0;</mtext><mi>min</mi></mrow><mi mathvariant="normal">h</mi></mfrac>
+        </math>"#;
+    test_from_braille("Nemeth", expr, "⠹⠖⠴⠀⠍⠊⠝⠌⠰⠓⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn units_in_parentheses_10_57() -> Result<()> {
+    // 10.6.1: a space goes before parentheses holding units after a number, as before the units themselves.
+    // Nemeth 2022 Example 10-57: Abbreviations with Parentheses, Dots, Slashes
+    let expr = r#"<math><mn>1</mn><mtext>&#xA0;</mtext><mtext>joule</mtext><mo>=</mo><mn>1</mn><mtext>&#xA0;</mtext>
+        <mi mathvariant="normal">J</mi><mo>=</mo><mn>1</mn><mtext>&#xA0;</mtext><mi mathvariant="normal">N</mi>
+        <mo>⋅</mo><mi mathvariant="normal">m</mi><mo>=</mo><mn>1</mn><mo>(</mo><mi>kg</mi><mo>⋅</mo>
+        <mi mathvariant="normal">m</mi><mo>/</mo><msup><mi mathvariant="normal">s</mi><mn>2</mn></msup><mo>)</mo>
+        <mo>⋅</mo><mi mathvariant="normal">m</mi><mo>=</mo><mn>1</mn><mtext>&#xA0;</mtext><mi>kg</mi><mo>⋅</mo>
+        <msup><mi mathvariant="normal">m</mi><mn>2</mn></msup><mo>/</mo>
+        <msup><mi mathvariant="normal">s</mi><mn>2</mn></msup></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠂⠀⠚⠕⠥⠇⠑⠀⠨⠅⠀⠼⠂⠀⠰⠠⠚⠀⠨⠅⠀⠼⠂⠀⠰⠠⠝⠡⠰⠍⠀⠨⠅⠀⠼⠂⠀⠷⠅⠛⠡⠰⠍⠸⠌⠰⠎⠘⠆⠐⠾⠡⠰⠍⠀⠨⠅⠀⠼⠂⠀⠅⠛⠡⠰⠍⠘⠆⠐⠸⠌⠰⠎⠘⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn shape_as_omitted_operation_17_52() -> Result<()> {
+    // 17.4: a shape with intent="blank" stands for an omitted operation sign and is brailled as the shape, unspaced.
+    // Nemeth 2022 Example 17-52: Square Represents Omitted Operation Sign
+    let expr = r#"<math>
+        <mi>x</mi><mo intent="blank">□</mo><mi>y</mi><mo>=</mo><mi>y</mi><mo intent="blank">□</mo><mi>x</mi>
+    </math>"#;
+    test_from_braille("Nemeth", expr, "⠭⠫⠲⠽⠀⠨⠅⠀⠽⠫⠲⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn shape_then_number_24_23() -> Result<()> {
+    // 24.1: the multipurpose indicator goes between a shape and a digit that follows it.
+    // Nemeth 2022 Example 24-23: Square Shape Followed by a Number
+    // equivalent: ◻ and □ have the same cells.
+    let expr = r#"<math><mn>9</mn><mo intent="blank">□</mo><mn>14</mn><mo>=</mo><mn>23</mn></math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠔⠫⠲⠐⠂⠲⠀⠨⠅⠀⠼⠆⠒")?;
+    return Ok(());
+}
+
+#[test]
+fn solid_square_then_number_24_24() -> Result<()> {
+    // ◼ is ⠫⠸⠲; as in 24-23, the multipurpose indicator goes between it and a following digit.
+    // Nemeth 2022 Example 24-24: Solid Square Shape Followed by a Number
+    // equivalent: ◼ and ■ have the same cells.
+    let expr = r#"<math>
+        <msub><mn>9</mn><mn>7</mn></msub><mo intent="blank">■</mo><msub><mn>13</mn><mn>7</mn></msub>
+    </math>"#;
+    test_from_braille("Nemeth", expr, "⠼⠔⠰⠶⠐⠫⠸⠲⠐⠂⠒⠰⠶")?;
+    return Ok(());
+}
+
+#[test]
+fn centered_ellipsis_8_65() -> Result<()> {
+    // Nemeth 2022 Example 8-65 (Period Applies to the Ellipsis), with a centered ellipsis (U+22EF):
+    // Nemeth treats it like a baseline ellipsis, so it has a space after the plus sign (issue #1258).
+    // equivalent: the centered and the baseline ellipsis have the same cells.
+    let expr = "<math><mi>x</mi><mo>+</mo><mi>y</mi><mo>+</mo><mo>…</mo><mo>.</mo></math>";
+    test_from_braille("Nemeth", expr, "⠭⠬⠽⠬⠀⠄⠄⠄⠸⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn centered_ellipsis_8_66() -> Result<()> {
+    // Nemeth 2022 Example 8-66 (Ellipsis Followed by a Termination Indicator), with a centered ellipsis (U+22EF):
+    // a space before the ellipsis but not before the termination indicator.
+    // equivalent: the centered and the baseline ellipsis have the same cells.
+    let expr = "<math><msqrt><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mo>…</mo></msqrt></math>";
+    test_from_braille("Nemeth", expr, "⠜⠁⠬⠃⠬⠉⠬⠀⠄⠄⠄⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn centered_ellipsis_spacing() -> Result<()> {
+    // Issue #1258: other cases (not book examples) where a centered ellipsis (U+22EF) is spaced like a baseline ellipsis (U+2026).
+    // A sum: spaces on both sides.
+    // equivalent: the centered and the baseline ellipsis have the same cells.
+    let expr = "<math><mn>1</mn><mo>+</mo><mn>2</mn><mo>+</mo><mo>…</mo><mo>+</mo><mi>n</mi></math>";
+    test_from_braille("Nemeth", expr, "⠼⠂⠬⠆⠬⠀⠄⠄⠄⠀⠬⠝")?;
+    // Minus sign on both sides: spaces on both sides.
+    // equivalent: the centered and the baseline ellipsis have the same cells.
+    let expr = "<math><mi>a</mi><mo>−</mo><mo>…</mo><mo>−</mo><mi>b</mi></math>";
+    test_from_braille("Nemeth", expr, "⠁⠤⠀⠄⠄⠄⠀⠤⠃")?;
+    // Subscripted product: spaces on both sides.
+    // equivalent: the centered and the baseline ellipsis have the same cells.
+    let expr = "<math><msub><mi>x</mi><mn>1</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>…</mo>
+        <msub><mi>x</mi><mi>n</mi></msub></math>";
+    test_from_braille("Nemeth", expr, "⠭⠂⠭⠆⠀⠄⠄⠄⠀⠭⠰⠝")?;
+    // Closing parenthesis directly after the ellipsis: no space after it.
+    // equivalent: the centered and the baseline ellipsis have the same cells.
+    let expr = "<math><mo>(</mo><mn>1</mn><mo>+</mo><mo>…</mo><mo>)</mo></math>";
+    test_from_braille("Nemeth", expr, "⠷⠂⠬⠀⠄⠄⠄⠾")?;
+    // Currency symbol directly before the ellipsis (with an inferred invisible times): no space before the ellipsis.
+    // equivalent: the centered and the baseline ellipsis have the same cells, and a currency sign can be an mi or an mo.
+    let expr = "<math><mo>$</mo><mo>…</mo><mo>+</mo><mn>1</mn></math>";
+    test_from_braille("Nemeth", expr, "⠈⠎⠄⠄⠄⠀⠬⠂")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_55() -> Result<()> {
+    // Nemeth 2022 Example 8-55 (Long Dash): a space after the long dash, before the minus sign.
+    let expr = "<math><mo>―</mo><mo>−</mo><mn>5</mn><mo>=</mo><mn>3</mn></math>";
+    test_from_braille("Nemeth", expr, "⠤⠤⠤⠤⠀⠤⠼⠢⠀⠨⠅⠀⠼⠒")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_56() -> Result<()> {
+    // Nemeth 2022 Example 8-56 (Grouping Symbol Applies to the Long Dash): no space between a long dash and the parenthesis next to it.
+    let expr = "<math><mo>(</mo><mo>―</mo><mo>,</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>,</mo><mn>8</mn><mo>,</mo>
+        <mo>―</mo><mo>)</mo></math>";
+    test_from_braille("Nemeth", expr, "⠷⠤⠤⠤⠤⠠⠀⠲⠠⠀⠖⠠⠀⠦⠠⠀⠤⠤⠤⠤⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_58() -> Result<()> {
+    // Nemeth 2022 Example 8-58 (Cent Symbol Applies to the Long Dash): no space between the long dash and the cent sign after it.
+    let expr = "<math><mn>2</mn><mi>¢</mi><mo>+</mo><mn>3</mn><mi>¢</mi><mo>=</mo><mo>―</mo><mi>¢</mi></math>";
+    test_from_braille("Nemeth", expr, "⠼⠆⠈⠉⠬⠒⠈⠉⠀⠨⠅⠀⠤⠤⠤⠤⠈⠉")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_59() -> Result<()> {
+    // Nemeth 2022 Example 8-59 (Percent Symbol Applies to the Long Dash): no space between the long dash and the percent sign after it.
+    let expr = "<math><mn>2</mn><mo>%</mo><mo>+</mo><mn>3</mn><mo>%</mo><mo>=</mo><mo>―</mo><mo>%</mo></math>";
+    test_from_braille("Nemeth", expr, "⠼⠆⠈⠴⠬⠒⠈⠴⠀⠨⠅⠀⠤⠤⠤⠤⠈⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_60() -> Result<()> {
+    // Nemeth 2022 Example 8-60 (Pound Symbol Applies to the Long Dash): no space between the pound sign and the long dash after it.
+    let expr = "<math><mi>£</mi><mn>2</mn><mo>+</mo><mi>£</mi><mn>3</mn><mo>=</mo><mi>£</mi><mo>―</mo></math>";
+    test_from_braille("Nemeth", expr, "⠈⠇⠆⠬⠈⠇⠒⠀⠨⠅⠀⠈⠇⠤⠤⠤⠤")?;
+    return Ok(());
+}
+
+#[test]
+fn long_dash_8_62() -> Result<()> {
+    // Nemeth 2022 Example 8-62 (Double Prime Symbol Applies to the Long Dash): no space between the long dash and the double prime.
+    let expr = "<math><msup><mn>12</mn><mo>′</mo></msup><mo>=</mo><msup><mo>―</mo><mo>″</mo></msup></math>";
+    test_from_braille("Nemeth", expr, "⠼⠂⠆⠄⠀⠨⠅⠀⠤⠤⠤⠤⠄⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn negated_comparison_overlay_21_2() -> Result<()> {
+    // 21.1: a comparison sign negated by a combining overlay (here U+20D2, a vertical line) has the negation sign before it,
+    // and is spaced like the comparison sign.
+    // Nemeth 2022 Example 21-2 (Vertical Negated Equals Sign), put between two letters.
+    // equivalent: a negation has the same cells with a slash and with a vertical line.
+    let expr = "<math><mrow><mi>x</mi><mo>≠</mo><mi>y</mi></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠭⠀⠌⠨⠅⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn negated_comparison_overlay_21_6() -> Result<()> {
+    // 21.1: the combining long solidus (U+0338) is dropped and the negation sign goes before the comparison sign.
+    // Nemeth 2022 Example 21-6: Vertical Negated Greater Than Equals To
+    let expr = "<math><mo>≧̸</mo></math>";
+    test_from_braille("Nemeth", expr, "⠌⠨⠂⠨⠅")?;
+    return Ok(());
+}
+
+#[test]
+fn does_not_divide_reversed_slash_4_21() -> Result<()> {
+    // U+2AEE (does not divide, with a reversed negation slash) is the same as ∤; it is not a comparison sign, so it is unspaced.
+    // Nemeth 2022 Example 4-21 (Transcriber's Note, part 2)
+    // equivalent: ⫮ and ∤ have the same cells.
+    let expr = "<math><mn>13</mn><mo>∤</mo><mn>24</mn></math>";
+    test_from_braille("Nemeth", expr, "⠼⠂⠒⠌⠳⠆⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn variation_selector_ignored_17_59() -> Result<()> {
+    // A variation selector (U+FE0E, text style) after a character adds nothing to the braille.
+    // Nemeth 2022 Example 17-59: Circle with Plus Sign as Omitted Operation Sign
+    let expr = "<math><mrow><mi>x</mi><mo>⊕\u{FE0E}</mo><mi>y</mi></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠭⠫⠉⠸⠫⠬⠻⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn solid_square_as_operation_17_60() -> Result<()> {
+    // ∎ between two operands is the solid square as an omitted operation sign, not the end of proof icon.
+    // Nemeth 2022 Example 17-60: Solid Square as Omitted Operation Sign
+    // equivalent: ∎ and ■ have the same cells here. The square is where an operation sign is, so it stands for an omitted one.
+    let expr = "<math><mrow><mi>x</mi><mo intent='blank'>■</mo><mi>y</mi></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠭⠫⠸⠲⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn end_of_proof_23_8() -> Result<()> {
+    // 23.8: ∎ at the end is the end of proof icon, with a space before it.
+    let expr = "<math><mrow><mi>x</mi><mo>=</mo><mi>y</mi><mo>∎</mo></mrow></math>";
+    test_from_braille("Nemeth", expr, "⠭⠀⠨⠅⠀⠽⠀⠈⠫⠟⠑⠙")?;
+    return Ok(());
+}
+
+#[test]
+fn low_asterisk_before_numeral() -> Result<()> {
+    // The low asterisk (U+204E) is the asterisk; a numeral after it has the numeric indicator.
+    // equivalent: the low asterisk and * have the same cells.
+    let expr = "<math><mi>a</mi><mo>*</mo><mn>2</mn></math>";
+    test_from_braille("Nemeth", expr, "⠁⠈⠼⠼⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn equals_over_comparison_stays_equals() -> Result<()> {
+    // 15.5 only applies to bars over something other than a comparison sign: "=" over "<" is still the equals sign.
+    let expr = "<math><mi>a</mi><mover><mo>&lt;</mo><mo>=</mo></mover><mi>b</mi></math>";
+    test_from_braille("Nemeth", expr, "⠁⠀⠐⠐⠅⠣⠨⠅⠻⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn ellipsis_as_dots_modifier_15_80() -> Result<()> {
+    // 15.16.2: an ellipsis over a letter is three dots, each the dot modifier, and it isn't spaced like an ellipsis.
+    // Nemeth 2022 Example 15-80: x with Three Superscribed Dots
+    let expr = r#"<math><mover><mi>x</mi><mo stretchy="false">…</mo></mover></math>"#;
+    test_from_braille("Nemeth", expr, "⠐⠭⠣⠡⠡⠡⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn modified_base_has_subscript_indicator_15_15() -> Result<()> {
+    // A numeric subscript on a modified base (x with a bar over it) has the subscript indicator.
+    // Nemeth 2022 Example 15-15: x with Superscribed Bar and Subscript 1
+    let expr = "<math><msub><mover><mi>x</mi><mo>¯</mo></mover><mn>1</mn></msub></math>";
+    test_from_braille("Nemeth", expr, "⠭⠱⠰⠂")?;
+    return Ok(());
+}
+
+#[test]
+fn ellipsis_as_whole_script_14_21() -> Result<()> {
+    // 14.4.4: an ellipsis that begins a script has no space before it: the level indicator is enough.
+    // Nemeth 2022 Example 14-21: Superscript with Four Components
+    let expr = "<math>
+        <msup><mi>n</mi><msup><mi>x</mi><msup><mi>y</mi><msup><mi>z</mi><mo>…</mo></msup></msup></msup></msup></math>";
+    test_from_braille("Nemeth", expr, "⠝⠘⠭⠘⠘⠽⠘⠘⠘⠵⠘⠘⠘⠘⠄⠄⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn script_starting_with_left_superscript_14_27() -> Result<()> {
+    // 14.5: a superscript that starts with a left superscript gets only the left superscript's level indicator.
+    // Nemeth 2022 Example 14-27: Right Superscript with Left Superscript (10 to the minus 4)
+    let expr = "<math><msup><mn>10</mn><mmultiscripts><mn>4</mn><mprescripts/><none/><mo>−</mo></mmultiscripts></msup>
+        </math>";
+    test_from_braille("Nemeth", expr, "⠼⠂⠴⠘⠘⠤⠘⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn level_restated_after_spaces_in_script_14_67() -> Result<()> {
+    // 14.9.3: in a script, the level indicator is restated after a space before a word or letter (but not before an
+    //   ellipsis), and it goes before the punctuation indicator of an apostrophe-s so that it stays in the script (14.8.2).
+    // Nemeth 2022 Example 14-67: Level Indicator and Punctuation Indicator
+    let expr = "<math><msup><mi>a</mi><mrow><mi>n</mi><mo>+</mo><mi>n</mi><mo>+</mo><mi>n</mi><mtext>&#xA0;</mtext>
+        <mi>…</mi><mtext>&#xA0;to&#xA0;</mtext><mi>m</mi><mtext>&#xA0;</mtext><mi>n</mi><mtext>’s</mtext></mrow></msup>
+        <mo>=</mo><msup><mi>a</mi><mrow><mi>m</mi><mi>n</mi></mrow></msup></math>";
+    test_from_braille("Nemeth", expr, "⠁⠘⠝⠬⠝⠬⠝⠀⠄⠄⠄⠀⠘⠞⠕⠀⠘⠍⠀⠘⠝⠘⠸⠄⠎⠀⠨⠅⠀⠁⠘⠍⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn level_restated_after_word_in_subscript_14_109() -> Result<()> {
+    // 14.9.3: the subscript indicator is restated before C after the word "path" (so C is not a "single letter").
+    // Nemeth 2022 Example 14-109 (first part): Subscript with a Letter
+    let expr = "<math><msub><mo>∫</mo><mrow><mtext>path&#xA0;</mtext><mi>C</mi></mrow></msub><mi>f</mi><mi>d</mi>
+        <mi>s</mi></math>";
+    test_from_braille("Nemeth", expr, "⠮⠰⠏⠁⠞⠓⠀⠰⠠⠉⠐⠋⠙⠎")?;
+    return Ok(());
+}
+
+#[test]
+fn level_restated_before_each_word_in_script() -> Result<()> {
+    // 14.9.3: the level indicator is restated before each word of a phrase in a script, not just the second one
+    //   (like Nemeth 2022 Example 14-107 "△ sub regular polygon", but with three words).
+    let expr = "<math><msub><mi>x</mi><mtext>regular convex polygon</mtext></msub></math>";
+    test_from_braille("Nemeth", expr, "⠭⠰⠗⠑⠛⠥⠇⠁⠗⠀⠰⠉⠕⠝⠧⠑⠭⠀⠰⠏⠕⠇⠽⠛⠕⠝")?;
     return Ok(());
 }

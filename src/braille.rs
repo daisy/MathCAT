@@ -436,13 +436,18 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
     // save the current highlight state, set the state to be the end points so we can find the braille, then restore the state
     // FIX: this can fail if there is 8-dot braille
     use crate::interface::{get_preference, set_preference};
-    let saved_highlight_style = get_preference("BrailleNavHighlight").unwrap();
-    set_preference("BrailleNavHighlight", "EndPoints").unwrap();
+    let saved_highlight_style = get_preference("BrailleNavHighlight")?;
+    set_preference("BrailleNavHighlight", "EndPoints")?;
 
     N_PROBES.with(|n| {*n.borrow_mut() = 0});
     // dive into the child of the <math> element (should only be one)
-    let search_state = find_navigation_node(mathml, as_element(mathml.children()[0]), position)?;
-    set_preference("BrailleNavHighlight", saved_highlight_style.as_str()).unwrap();
+    let Some(child) = mathml.children().first().copied() else {
+        set_preference("BrailleNavHighlight", saved_highlight_style.as_str())?;
+        bail!("No MathML has been set: call SetMathML() first (or it failed)");
+    };
+    let search_state = find_navigation_node(mathml, as_element(child), position);
+    set_preference("BrailleNavHighlight", saved_highlight_style.as_str())?;   // restore it, even if the search failed
+    let search_state = search_state?;
 
     // we know the attr value exists because it was found internally
     // FIX: what should be done if we never did the search?
@@ -695,13 +700,20 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //   https://nfb.org/sites/www.nfb.org/files/files-pdf/braille-certification/lesson-4--provisional-5-9-20.pdf
     static ADD_ENGLISH_LETTER_INDICATOR: Lazy<Regex> = lazy_regex!(r"(?P<start>^|W|P.[\u2800-\u28FF]?|,)(?P<open>[\u2800-\u28FF]?⠷)?(?P<letter>C?L.)(?P<close>[\u2800-\u28FF]?⠾)?(?P<end>W|P|,|$)");
         
-    // Trim braille spaces before and after braille indicators
-    // In order: fraction, /, cancellation, letter, baseline
-    // Note: fraction over is not listed due to example 42(4) which shows a space before the "/"
-    static REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: Lazy<Regex> = 
-        lazy_regex!(r"(⠄⠄⠄|⠤⠤⠤⠤)[Ww]+([⠼⠸⠪])");
-    static REMOVE_SPACE_AFTER_BRAILLE_INDICATORS: Lazy<Regex> =
-        lazy_regex!(r"([⠹⠻Llb])[Ww]+(⠄⠄⠄|⠤⠤⠤⠤)");
+    // The ellipsis and the long dash are spaced (8.8), but not from a braille indicator next to them.
+    // After the ellipsis or long dash, no space before: a closing fraction indicator ⠼, the "/" ⠸⠌, an opening
+    //   cancellation indicator ⠪, or the termination indicator ⠻ (Nemeth 2022 Example 8-66).
+    //   Note: the fraction line ⠌ is not listed due to example 42(4), which shows a space before the "/".
+    // Before the ellipsis or long dash, no space after: an opening fraction indicator ⠹, the termination indicator ⠻, or a letter.
+    static REMOVE_SPACE_AFTER_ELLIPSIS_BEFORE_INDICATOR: Lazy<Regex> =
+        lazy_regex!(r"(⠄⠄⠄|⠤⠤⠤⠤)[Ww]+([⠼⠸⠪⠻])");
+    static REMOVE_SPACE_BEFORE_ELLIPSIS_AFTER_INDICATOR: Lazy<Regex> =
+        lazy_regex!(r"([⠹⠻Ll])[Ww]+(⠄⠄⠄|⠤⠤⠤⠤)");
+    // A level indicator (baseline or script) before an ellipsis or long dash goes after the space (8.8.1), next to the
+    //   ellipsis (8.8.2b): the indicator marks the level of the symbols that follow it (14.3, 14.9.5; Examples 14-114, 14-115).
+    //   Moving it after the space also keeps it from being removed as a level indicator before a space.
+    static MOVE_LEVEL_IND_AFTER_SPACE_BEFORE_ELLIPSIS: Lazy<Regex> =
+        lazy_regex!(r"((?:[↑↓]+[b𝑏]?|[b𝑏]))([Ww]+)(⠄⠄⠄|⠤⠤⠤⠤)");
 
     // Hack to convert non-numeric '.' to numeric '.'
     // The problem is that the numbers are hidden inside of mover -- this might be more general than rule 99_2.
@@ -730,26 +742,23 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static MULTI_177_5: Lazy<Regex> =
         lazy_regex!(r"([N𝑁]⠨)([^⠂⠆⠒⠲⠢⠖⠶⠦⠔N𝑁,Pm])");
 
-    // Pattern for rule II.9a (add numeric indicator at start of line or after a space)
-    // 1. start of line
-    // 2. optional minus sign (⠤), which might be bold
-    // 3. optional typeface indicator
-    // 4. number (N)
-    static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>(?:B?⠤)?)N");
-
-    // Needed after the left (enlarged) grouping symbol of a matrix/determinant, and after a minus that follows it (3.3.3)
-    static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠠⠷|⠠⠳|⠠⠈⠷)(⠤?)N");
-
-    // Needed after section mark(§), paragraph mark(¶), #, or *
-    static NUM_IND_9D: Lazy<Regex> = lazy_regex!(r"(⠈⠠⠎|⠈⠠⠏|⠨⠼|⠈⠼)N");
-
-    // Needed after a typeface change or interior shape modifier indicator
-    static NUM_IND_9E: Lazy<Regex> = lazy_regex!(r"(?P<face>[SB𝔹TIR]+?)N");
-    static NUM_IND_9E_SHAPE: Lazy<Regex> = lazy_regex!(r"(?P<mod>⠸⠫)N");
-
-    // Needed after hyphen that follows a word, abbreviation, or punctuation (caution about rule 11d)
-    // Note -- hyphen might encode as either "P⠤" or "⠤" depending on the tag used
-    static NUM_IND_9F: Lazy<Regex> = lazy_regex!(r"(A|P.)(P?⠤)N");
+    // Rule II.9: the numeric indicator is needed (N -> n) after any of these (the 'pre' that is kept).
+    //   Each branch is one case of the rule. They can be one regex because no 'pre' contains an 'N' or 'n':
+    //   changing one 'N' can't make or break another match, so one pass gives the same result as one pass per case.
+    // Punctuation (9b): only the punctuation chars that don't add a space after them get here (spaces are 9a).
+    //   Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
+    //   a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
+    // A hyphen (9f) might encode as either "P⠤" or "⠤" depending on the tag used (caution about rule 11d).
+    static NUM_IND_9: Lazy<Regex> = lazy_regex!(r"(?x)
+        (?P<pre>
+            (?:^|[,Ww])(?:B?⠤)?         # 9a: start of line or after a space, with an optional (maybe bold) minus
+          | (?:⠠⠷|⠠⠳|⠠⠈⠷)⠤?             # 9c: the left enlarged grouping symbol of a matrix/determinant, optional minus (3.3.3)
+          | ⠈⠠⠎ | ⠈⠠⠏ | ⠨⠼ | ⠈⠼         # 9d: section mark (§), paragraph mark (¶), number sign, asterisk
+          | [SB𝔹TIR]+?                  # 9e: a typeface change
+          | ⠸⠫                          # 9e: an interior shape modifier
+          | (?:A|P.)P?⠤                 # 9f: a hyphen after a word, abbreviation, or punctuation
+          | P(?:⠤⠤|⠠[⠦⠴]|.)⠤?           # 9b: punctuation, optional minus
+        )N");
 
     // Enclosed list exception
     // Normally we don't add numeric indicators in enclosed lists (done in get_braille_nemeth_chars).
@@ -762,12 +771,11 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //      "…": "⠀⠄⠄⠄"
     //      "-": "⠸⠤" (hyphen and dash)
     //      ",": "⠠⠀"     -- spacing already added
-    // Rule II.9b (add numeric indicator after punctuation [optional minus[optional .][digit]
-    //  because this is run after the above rule, some cases are already caught, so don't
-    //  match if there is already a numeric indicator
-    //  Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
-    //  a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
-    static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P(?:⠤⠤|⠠[⠦⠴]|.))(?P<minus>⠤?)N");
+    // 8.3.3: no punctuation indicator on a hyphen or a dash. They are punctuation, so they are marked 'P' until the
+    //   numeric indicator after them is added (3.3.2, 3.3.8; 8-37 "6.5–7.5", 3-44 "4.5 mL-5.3 mL").
+    // No punctuation indicator after a hyphen either: what follows it doesn't follow a numeral or math
+    //   (3-45 "\"3.5\"-\"4.5\""). A hyphen is "P⠤" and a dash "P⠤⠤" (a minus is "⠤"); the dash is tried first.
+    static REMOVE_PUNCT_IND_AROUND_DASH: Lazy<Regex> = lazy_regex!(r"P(⠤⠤|⠤P|⠤)");
 
     // Rule 10.6.1: a space on each side of an abbreviation. One with a number before it already has the space before it ('W'),
     //   and 'A' marks its end. Add the space before +, −, or a multiplication dot after it. The abbreviation's period, scripts,
@@ -790,6 +798,14 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //   After a word or abbreviation (38.4) -- 'A' marks the end of one (added by the rules)
     //   2nd or subsequent punctuation (includes, "-", etc) (38.7)
     static REMOVE_AFTER_PUNCT_IND: Lazy<Regex> = lazy_regex!(r"(^|[Ww]|A)P(.)");
+    // 8.3.2: only punctuation at the same level as a word or abbreviation goes without the punctuation indicator,
+    //   so a return to the baseline ends the word's 'A' (8-14 "13 sub seven.")
+    static WORD_END_BEFORE_LEVEL_CHANGE: Lazy<Regex> = lazy_regex!(r"A([b𝑏])");
+    // 8.3.4: only the first mark in a sequence of punctuation marks has the punctuation indicator (8-38 "100%".)
+    static REMOVE_PUNCT_IND_IN_SEQUENCE: Lazy<Regex> = lazy_regex!(r"(?P<first>P(?:⠠[⠦⠴]|⠤⠤|.))P");
+    // 10.4, 8.3.2: words and abbreviations are punctuated in the literary mode, so a comma after one is the literary
+    //   comma (8-30 "{Wed., Thurs., Fri.}", 8-35 "{pennies, nickels, half-dollars}")
+    static LITERARY_COMMA_AFTER_WORD: Lazy<Regex> = lazy_regex!(r"(?P<word>A⠲?),");
     static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏CLlAMmb𝑏↑↓Nn𝑁Ww,])");
     static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
@@ -816,8 +832,9 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     let result = ABBREVIATION_SPACE_10_6.replace_all(&result, "${1}W${2}");
 
     // Remove blanks before and after braille indicators
-    let result = REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
-    let result = REMOVE_SPACE_AFTER_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
+    let result = REMOVE_SPACE_AFTER_ELLIPSIS_BEFORE_INDICATOR.replace_all(&result, "$1$2");
+    let result = REMOVE_SPACE_BEFORE_ELLIPSIS_AFTER_INDICATOR.replace_all(&result, "$1$2");
+    let result = MOVE_LEVEL_IND_AFTER_SPACE_BEFORE_ELLIPSIS.replace_all(&result, "$2$1$3");
 
     let result = REMOVE_SPACE_BEFORE_PUNCTUATION_151.replace_all(&result, "$1");
     let result = REMOVE_SPACE_AFTER_PUNCTUATION_151.replace_all(&result, |cap: &Captures| {
@@ -837,24 +854,17 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     let result = MULTI_177_5.replace_all(&result, "${1}m$2");
 //   debug!("MULTI:   \"{}\"", result);
 
-    let result = NUM_IND_9A.replace_all(&result, "${start}${minus}n");
-    // debug!("IND_9A:  \"{}\"", result);
-    let result = NUM_IND_9C.replace_all(&result, "${1}${2}n");
-    let result = NUM_IND_9D.replace_all(&result, "${1}n");
-    let result = NUM_IND_9E.replace_all(&result, "${face}n");
-    let result = NUM_IND_9E_SHAPE.replace_all(&result, "${mod}n");
-    let result = NUM_IND_9F.replace_all(&result, "${1}${2}n");
+    let result = NUM_IND_9.replace_all(&result, "${pre}n");
+//   debug!("IND_9:   \"{}\"", result);
 
-//   debug!("IND_9F:  \"{}\"", result);
-
-    // 9b: insert after punctuation (optional minus sign)
-    // common punctuation adds a space, so 9a handled it. Here we deal with other "punctuation" 
-    // FIX other punctuation and reference symbols (9d)
-    let result = NUM_IND_9B.replace_all(&result, "$punct${minus}n");
+    let result = REMOVE_PUNCT_IND_AROUND_DASH.replace_all(&result, |cap: &Captures| {
+        return if &cap[1] == "⠤P" {"⠤".to_string()} else {cap[1].to_string()};
+    });
 //   debug!("A PUNCT: \"{}\"", &result);
 
     // strip level indicators
     // check first to remove level indicators before baseline, then potentially remove the baseline
+    let result = WORD_END_BEFORE_LEVEL_CHANGE.replace_all(&result, "$1");
     let mut result = REMOVE_LEVEL_IND_BEFORE_BASELINE.replace_all(&result, "$1");
 //   debug!("Punct  : \"{}\"", &result);
     // checks for punctuation char, so needs to before punctuation is stripped.
@@ -864,7 +874,9 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
     let result = NO_SPACE_AFTER_COMMA.replace_all(&result, "⠠P⠴");
 
+    let result = REMOVE_PUNCT_IND_IN_SEQUENCE.replace_all(&result, "$first");
     let result = REMOVE_AFTER_PUNCT_IND.replace_all(&result, "$1$2");
+    let result = LITERARY_COMMA_AFTER_WORD.replace_all(&result, "${word}⠂W");
 //   debug!("Punct38: \"{}\"", &result);
 
     let result = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
@@ -3504,6 +3516,9 @@ impl BrailleChars {
         let italic_ok = BrailleChars::uses_italic_typeform(node_name, &text);
         // Fraktur is the German alphabet in Nemeth, not a typeform (Rule 7.1 lists six typeforms),
         // so digits in fraktur are regular type and digits in bold fraktur are bold.
+        // Canonicalize changes letters to the fraktur chars, which unicode.yaml gives the German indicator ('D'), so only
+        // a letter that is still something else gets it here (adding it to both doubled the indicator: "⠸⠸⠠⠁").
+        let is_fraktur = matches!(math_variant, Some("fraktur" | "bold-fraktur"));
         let  attr_typeface = match math_variant {
             None => "R",
             Some(variant) => match variant {
@@ -3513,8 +3528,8 @@ impl BrailleChars {
                 "double-struck" => "𝔹",
                 "script" => "T",
                 "bold-script" => "BT",
-                "fraktur" => if italic_ok {"R"} else {"D"},
-                "bold-fraktur" => if italic_ok {"B"} else {"BD"},
+                "fraktur" => "R",
+                "bold-fraktur" => "B",
                 "sans-serif" | "sans-serif-italic" => "S",
                 "bold-sans-serif" | "sans-serif-bold-italic" => "SB",
                 _ => "R",       // normal, monospace, and unknown
@@ -3537,6 +3552,7 @@ impl BrailleChars {
             // debug!("  face: {:?}, lang: {:?}, num {:?}, letter: {:?}, cap: {:?}, char: {:?}",
             //        &caps["face"], &caps["lang"], &caps["num"], &caps["letter"], &caps["cap"], &caps["char"]);
             let mut nemeth_chars = "".to_string();
+            let lang = if is_fraktur && caps["lang"].is_empty() && !caps["letter"].is_empty() {"D"} else {&caps["lang"]};
             let face_stripped;
             let char_face = if caps["face"].is_empty() {
                 attr_typeface
@@ -3550,9 +3566,9 @@ impl BrailleChars {
             if typeface_changed {
                 typeface = char_face.to_string();   // needs to outlast this instance of the loop
                 nemeth_chars += &typeface;
-                nemeth_chars +=  &caps["lang"];
+                nemeth_chars += lang;
             } else {
-                nemeth_chars +=  &caps["lang"];
+                nemeth_chars += lang;
             }
             // debug!("  typeface changed: {}, is_in_list: {}; num: {}", typeface_changed, is_in_enclosed_list, !caps["num"].is_empty());
             if !caps["num"].is_empty() && (typeface_changed || !is_mn_in_enclosed_list) {
@@ -3571,10 +3587,18 @@ impl BrailleChars {
         });
         // debug!("  result: {}", &result);
         let result = if node_name == "mtext" || node_name == "ms" {
-            mark_word_ends(&result)
+            mark_abbreviations(mark_word_ends(&result), &text)
         } else {
             result.to_string()
         };
+        // 3.6: the letters in a numeral to a base other than 10 are digits (3-87 "13TE7", 3-93 "FA9,B7C.0A"): they are
+        //   lowercase (a capital in print gets a transcriber's note) and are transcribed by the rules for numerals (3.6.3),
+        //   so they have no English-letter indicator and a numeral that starts with one has the numeric indicator (3-91 "t2e4").
+        //   A Roman numeral is an mn too, but its letters are letters.
+        if node_name == "mn" && node.attribute("data-roman-numeral").is_none() && text.chars().any(|ch| ch.is_ascii_alphabetic()) {
+            static LETTER_DIGIT: Lazy<Regex> = lazy_regex!(r"C?L(.)");
+            return Ok( LETTER_DIGIT.replace_all(&result, "N$1").to_string() );
+        }
         let result = if node_name == "mo" && attr_typeface == "B" {
             place_bold_sign_indicator(result, &text)
         } else {
@@ -3616,6 +3640,20 @@ impl BrailleChars {
             return format!("{before}{bold_arrow}");
         }
 
+        /// Mark a one-letter abbreviation in the text of an mtext, which `mark_word_ends` can't tell from a single letter:
+        /// a known unit that is one letter and follows a space (" L", 10-20). It has the English-letter indicator 'E' (10.3),
+        /// and 'A' marks its end so that no punctuation indicator comes after it (8.3.2).
+        /// An abbreviation that ends with a period isn't an mtext: canonicalize makes it an mi ("c.", "m.p.h.").
+        fn mark_abbreviations(braille: String, text: &str) -> String {
+            static UNIT_LETTER: Lazy<Regex> = lazy_regex!(r"^(?P<space>W+)(?P<letter>C?L.)$");
+            let trimmed = text.trim_matches(|ch: char| ch.is_whitespace());
+            if trimmed.len() == 1 && trimmed.chars().all(|ch| ch.is_ascii_alphabetic()) &&
+               trimmed.len() < text.len() && crate::canonicalize::is_known_unit_token_text(trimmed) {
+                return UNIT_LETTER.replace(&braille, "${space}E${letter}A").to_string();
+            }
+            return braille;
+        }
+
         /// Add 'A' after the last letter of each word so that the cleanup code knows not to add a punctuation
         /// indicator after it (8.3.2). A word has at least two letters: a single letter might be an abbreviation
         /// (Example 8-28, "c."), but it is usually a letter, which does get a punctuation indicator.
@@ -3651,22 +3689,28 @@ impl BrailleChars {
         //   this routine merely deals with the mathvariant attr.
         // Canonicalize has already transformed all chars it can to math alphanumerics, but not all have bold/italic 
         // The typeform/caps transforms to (potentially) word mode are handled later.
+        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
+        return BrailleChars::braille_chars_with_typeforms(node, &text);
+    }
+
+    /// Translates `text` (the text of `node`) to braille chars and adds the bold, italic, and typeface markers
+    /// from `node`'s mathvariant. Used by UEB and CMU (which also use the same markers in their unicode.yaml).
+    fn braille_chars_with_typeforms(node: Element, text: &str) -> Result<String> {
         static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!(".*?(double-struck|script|fraktur|sans-serif).*");
         static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)");
     
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
-        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
-        let mut braille_chars = braille_replace_chars(&text, node)?;
+        let mut braille_chars = braille_replace_chars(text, node)?;
 
-        // debug!("get_braille_ueb_chars: before/after unicode.yaml: '{}'/'{}'", text, braille_chars);
+        // debug!("braille_chars_with_typeforms: before/after unicode.yaml: '{}'/'{}'", text, braille_chars);
         if math_variant.is_none() {         // nothing we need to do
             return Ok(braille_chars);
         }
         // mathvariant could be "sans-serif-bold-italic" -- get the parts
         // Italic typeform for digits (GTM 2.7); math letters do not get italic (GTM 1.5).
         let math_variant = math_variant.unwrap();
-        let italic_ok = BrailleChars::uses_italic_typeform(as_str!(name(node)), &text);
+        let italic_ok = BrailleChars::uses_italic_typeform(as_str!(name(node)), text);
         let italic = italic_ok && math_variant.contains("italic");
         if italic && !braille_chars.contains('I') {
             braille_chars = "I".to_string() + &braille_chars;
@@ -3675,7 +3719,7 @@ impl BrailleChars {
             braille_chars = braille_chars.replace('I', "");
         }
         let bold = math_variant.contains("bold");
-        if bold & !braille_chars.contains('B') {
+        if bold && !braille_chars.contains('B') {
             braille_chars = "B".to_string() + &braille_chars;
         }
         let typeface = match HAS_TYPEFACE.find(math_variant) {
@@ -3700,7 +3744,6 @@ impl BrailleChars {
                 + &caps["greek"]
                 + &caps["char"]
         });
-        // debug!("get_braille_ueb_chars: '{}'", &result);
         return Ok(result.to_string())
     }
 
@@ -3780,58 +3823,10 @@ impl BrailleChars {
         // In CMU, we need to replace spaces used for number blocks with "."
         // For other numbers, we need to add "." to create digit blocks
 
-        static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!(".*?(double-struck|script|fraktur|sans-serif).*");
-        static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)");
-    
-        let raw_math_variant = node.attribute_value("mathvariant");
-        let math_variant = raw_math_variant.as_deref();
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let text = add_separator(text);
-
-        let mut braille_chars = braille_replace_chars(&text, node)?;
-
-        // debug!("get_braille_ueb_chars: before/after unicode.yaml: '{}'/'{}'", text, braille_chars);
-        if math_variant.is_none() {         // nothing we need to do
-            return Ok(braille_chars);
-        }
-        // mathvariant could be "sans-serif-bold-italic" -- get the parts
-        // CMU: italic typeform for digits only (not math letters)
-        let math_variant = math_variant.unwrap();
-        let italic_ok = BrailleChars::uses_italic_typeform(as_str!(name(node)), &text);
-        let italic = italic_ok && math_variant.contains("italic");
-        if italic && !braille_chars.contains('I') {
-            braille_chars = "I".to_string() + &braille_chars;
-        }
-        if !italic_ok {
-            braille_chars = braille_chars.replace('I', "");
-        }
-        let bold = math_variant.contains("bold");
-        if bold && !braille_chars.contains('B') {
-            braille_chars = "B".to_string() + &braille_chars;
-        }
-        let typeface = match HAS_TYPEFACE.find(math_variant) {
-            None => "",
-            Some(m) => match m.as_str() {
-                "double-struck" => "𝔹",
-                "script" => "T",
-                "fraktur" => "D",
-                "sans-serif" => "S",
-                //  don't consider monospace as a typeform
-                _ => "",
-            },
-        };
-        let result = PICK_APART_CHAR.replace_all(&braille_chars, |caps: &Captures| {
-            // debug!("captures: {:?}", caps);
-            // debug!("  bold: {:?}, italic: {:?}, face: {:?}, cap: {:?}, char: {:?}",
-            //        &caps["bold"], &caps["italic"], &caps["face"], &caps["cap"], &caps["char"]);
-            if bold || !caps["bold"].is_empty() {"B"} else {""}.to_string()
-                + if italic || !caps["italic"].is_empty() {"I"} else {""}
-                + if !&caps["face"].is_empty() {&caps["face"]} else {typeface}
-                + &caps["cap"]
-                + &caps["greek"]
-                + &caps["char"]
-        });
-        return Ok(result.to_string());
+        // CMU: italic typeform for digits only (not math letters) -- same as UEB
+        return BrailleChars::braille_chars_with_typeforms(node, &text);
 
         fn add_separator(text: String) -> String {
             use crate::definitions::BRAILLE_DEFINITIONS;
@@ -4493,9 +4488,9 @@ mod tests {
         set_preference("BrailleNavHighlight", "All")?;
         set_preference("NavMode", "Enhanced")?;
         do_navigate_command("ZoomIn")?;
-        assert_eq!(get_navigation_mathml_id()?, ("s-indexed-by".to_string(), 0));
+        assert_eq!(get_navigation_mathml_id()?, ("s".to_string(), 1));
         assert_eq!(get_navigation_braille()?, "⠧⠴⠘⠭");
-        assert_eq!(get_braille("s-indexed-by")?, "⣧⣴⣘⣭");
+        assert_eq!(get_braille("s")?, "⣧⣴⣘⣭");
         assert_eq!(get_braille_position()?, (0,4));
         return Ok( () );
         });

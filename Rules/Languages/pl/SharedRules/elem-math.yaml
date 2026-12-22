@@ -161,8 +161,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "równa się"]
-  - x: "*[2]"
+      then: [t: "równa się", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - t: "koniec dzielenia pisemnego"
@@ -186,9 +185,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "równa się"]
-  - pause: 100
-  - x: "*[2]"
+      then: [t: "równa się", pause: 100, x: "*[2]"]
   - pause: 600
   - t: "oto kolejne kroki"
   - pause: 300

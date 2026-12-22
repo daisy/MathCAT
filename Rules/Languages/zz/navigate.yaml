@@ -1713,7 +1713,7 @@
       - t: "placeholder"                                     # phrase('placeholder' for the value)
       - x: "$PlaceMarkerIndex"
       - pause: long
-  - set_variables: [NavNode: "$PlaceMarker"]
+  - set_variables: [NavNode: "$PlaceMarker", NavNodeOffset: "$PlaceMarkerOffset"]
 
 - name: set-placemarker
   tag: "*"
