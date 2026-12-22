@@ -7,6 +7,12 @@
 * Braille (Nemeth, UEB Technical, CMU, and many others)
 * Navigation of math (in multiple ways including overviews)
 
+## Start here
+
+- [Try MathCAT in your browser](https://daisy.github.io/MathCATDemo/) to explore speech, braille, and navigation.
+- [Use MathCAT with a screen reader](https://daisy.github.io/MathCAT/users.html) or get the [MathCAT add-on for NVDA](https://addonstore.nvaccess.org/?addonId=MathCAT).
+- [Integrate MathCAT into your application](https://daisy.github.io/MathCAT/callers.html) with the [Python](https://github.com/daisy/MathCATForPython), [C/C++](https://github.com/daisy/MathCATForC), or [Java](https://github.com/mwhapples/MathCAT4J) interface.
+- [Contribute to MathCAT](CONTRIBUTING.md) by reporting issues, improving translations, or submitting fixes.
 
 <details>
 <summary>Supported speech languages</summary>
@@ -18,12 +24,6 @@
 Source: [DAISY MathCAT Initiative](https://daisy.org/activities/projects/mathcat-initiative/).
 
 </details>
-
-There are four related projects that make use of MathCAT:
-- [MathCATDemo](https://daisy.github.io/MathCATDemo/) -- an online demonstration of some of what can be done with MathCAT
-- [A python interface for MathCAT](https://github.com/NSoiffer/MathCATForPython) -- used by a [MathCAT NVDA add-on](https://addons.nvda-project.org/addons/MathCAT.en.html).
-- [A C/C++ interface for MathCAT](https://github.com/NSoiffer/MathCATForC)
-- [A Java interface for MathCAT](https://github.com/mwhapples/MathCAT4J) (thanks to Michael Whapples for working on that)
 
 Uses of MathCAT include:
 - assistive technologies including NVDA and JAWS
