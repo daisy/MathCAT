@@ -700,13 +700,14 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //   https://nfb.org/sites/www.nfb.org/files/files-pdf/braille-certification/lesson-4--provisional-5-9-20.pdf
     static ADD_ENGLISH_LETTER_INDICATOR: Lazy<Regex> = lazy_regex!(r"(?P<start>^|W|P.[\u2800-\u28FF]?|,)(?P<open>[\u2800-\u28FF]?⠷)?(?P<letter>C?L.)(?P<close>[\u2800-\u28FF]?⠾)?(?P<end>W|P|,|$)");
         
-    // Trim braille spaces before and after braille indicators
-    // In order: fraction, /, cancellation, letter
-    // Before also the termination indicator ⠻ (Nemeth 2022 Example 8-66: no space between an ellipsis and it)
-    // Note: fraction over is not listed due to example 42(4) which shows a space before the "/"
-    static REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: Lazy<Regex> = 
+    // The ellipsis and the long dash are spaced (8.8), but not from a braille indicator next to them.
+    // After the ellipsis or long dash, no space before: a closing fraction indicator ⠼, the "/" ⠸⠌, an opening
+    //   cancellation indicator ⠪, or the termination indicator ⠻ (Nemeth 2022 Example 8-66).
+    //   Note: the fraction line ⠌ is not listed due to example 42(4), which shows a space before the "/".
+    // Before the ellipsis or long dash, no space after: an opening fraction indicator ⠹, the termination indicator ⠻, or a letter.
+    static REMOVE_SPACE_AFTER_ELLIPSIS_BEFORE_INDICATOR: Lazy<Regex> =
         lazy_regex!(r"(⠄⠄⠄|⠤⠤⠤⠤)[Ww]+([⠼⠸⠪⠻])");
-    static REMOVE_SPACE_AFTER_BRAILLE_INDICATORS: Lazy<Regex> =
+    static REMOVE_SPACE_BEFORE_ELLIPSIS_AFTER_INDICATOR: Lazy<Regex> =
         lazy_regex!(r"([⠹⠻Ll])[Ww]+(⠄⠄⠄|⠤⠤⠤⠤)");
     // A level indicator (baseline or script) before an ellipsis or long dash goes after the space (8.8.1), next to the
     //   ellipsis (8.8.2b): the indicator marks the level of the symbols that follow it (14.3, 14.9.5; Examples 14-114, 14-115).
@@ -741,26 +742,23 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static MULTI_177_5: Lazy<Regex> =
         lazy_regex!(r"([N𝑁]⠨)([^⠂⠆⠒⠲⠢⠖⠶⠦⠔N𝑁,Pm])");
 
-    // Pattern for rule II.9a (add numeric indicator at start of line or after a space)
-    // 1. start of line
-    // 2. optional minus sign (⠤), which might be bold
-    // 3. optional typeface indicator
-    // 4. number (N)
-    static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>(?:B?⠤)?)N");
-
-    // Needed after the left (enlarged) grouping symbol of a matrix/determinant, and after a minus that follows it (3.3.3)
-    static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠠⠷|⠠⠳|⠠⠈⠷)(⠤?)N");
-
-    // Needed after section mark(§), paragraph mark(¶), #, or *
-    static NUM_IND_9D: Lazy<Regex> = lazy_regex!(r"(⠈⠠⠎|⠈⠠⠏|⠨⠼|⠈⠼)N");
-
-    // Needed after a typeface change or interior shape modifier indicator
-    static NUM_IND_9E: Lazy<Regex> = lazy_regex!(r"(?P<face>[SB𝔹TIR]+?)N");
-    static NUM_IND_9E_SHAPE: Lazy<Regex> = lazy_regex!(r"(?P<mod>⠸⠫)N");
-
-    // Needed after hyphen that follows a word, abbreviation, or punctuation (caution about rule 11d)
-    // Note -- hyphen might encode as either "P⠤" or "⠤" depending on the tag used
-    static NUM_IND_9F: Lazy<Regex> = lazy_regex!(r"(A|P.)(P?⠤)N");
+    // Rule II.9: the numeric indicator is needed (N -> n) after any of these (the 'pre' that is kept).
+    //   Each branch is one case of the rule. They can be one regex because no 'pre' contains an 'N' or 'n':
+    //   changing one 'N' can't make or break another match, so one pass gives the same result as one pass per case.
+    // Punctuation (9b): only the punctuation chars that don't add a space after them get here (spaces are 9a).
+    //   Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
+    //   a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
+    // A hyphen (9f) might encode as either "P⠤" or "⠤" depending on the tag used (caution about rule 11d).
+    static NUM_IND_9: Lazy<Regex> = lazy_regex!(r"(?x)
+        (?P<pre>
+            (?:^|[,Ww])(?:B?⠤)?         # 9a: start of line or after a space, with an optional (maybe bold) minus
+          | (?:⠠⠷|⠠⠳|⠠⠈⠷)⠤?             # 9c: the left enlarged grouping symbol of a matrix/determinant, optional minus (3.3.3)
+          | ⠈⠠⠎ | ⠈⠠⠏ | ⠨⠼ | ⠈⠼         # 9d: section mark (§), paragraph mark (¶), number sign, asterisk
+          | [SB𝔹TIR]+?                  # 9e: a typeface change
+          | ⠸⠫                          # 9e: an interior shape modifier
+          | (?:A|P.)P?⠤                 # 9f: a hyphen after a word, abbreviation, or punctuation
+          | P(?:⠤⠤|⠠[⠦⠴]|.)⠤?           # 9b: punctuation, optional minus
+        )N");
 
     // Enclosed list exception
     // Normally we don't add numeric indicators in enclosed lists (done in get_braille_nemeth_chars).
@@ -773,18 +771,11 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //      "…": "⠀⠄⠄⠄"
     //      "-": "⠸⠤" (hyphen and dash)
     //      ",": "⠠⠀"     -- spacing already added
-    // Rule II.9b (add numeric indicator after punctuation [optional minus[optional .][digit]
-    //  because this is run after the above rule, some cases are already caught, so don't
-    //  match if there is already a numeric indicator
-    //  Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
-    //  a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
-    static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P(?:⠤⠤|⠠[⠦⠴]|.))(?P<minus>⠤?)N");
-    // No punctuation indicator after a hyphen: what follows it doesn't follow a numeral or math (3-45 "\"3.5\"-\"4.5\"").
-    //   A hyphen is "P⠤" and a dash "P⠤⠤" (a minus is "⠤"), so this has to come before their 'P' is removed.
-    static REMOVE_PUNCT_IND_AFTER_HYPHEN: Lazy<Regex> = lazy_regex!(r"P⠤P");
-    // 8.3.3: no punctuation indicator before a hyphen or a dash. They are punctuation, so they are marked 'P' until the
+    // 8.3.3: no punctuation indicator on a hyphen or a dash. They are punctuation, so they are marked 'P' until the
     //   numeric indicator after them is added (3.3.2, 3.3.8; 8-37 "6.5–7.5", 3-44 "4.5 mL-5.3 mL").
-    static REMOVE_PUNCT_IND_BEFORE_DASH: Lazy<Regex> = lazy_regex!(r"P(⠤⠤?)");
+    // No punctuation indicator after a hyphen either: what follows it doesn't follow a numeral or math
+    //   (3-45 "\"3.5\"-\"4.5\""). A hyphen is "P⠤" and a dash "P⠤⠤" (a minus is "⠤"); the dash is tried first.
+    static REMOVE_PUNCT_IND_AROUND_DASH: Lazy<Regex> = lazy_regex!(r"P(⠤⠤|⠤P|⠤)");
 
     // Rule 10.6.1: a space on each side of an abbreviation. One with a number before it already has the space before it ('W'),
     //   and 'A' marks its end. Add the space before +, −, or a multiplication dot after it. The abbreviation's period, scripts,
@@ -841,8 +832,8 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     let result = ABBREVIATION_SPACE_10_6.replace_all(&result, "${1}W${2}");
 
     // Remove blanks before and after braille indicators
-    let result = REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
-    let result = REMOVE_SPACE_AFTER_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
+    let result = REMOVE_SPACE_AFTER_ELLIPSIS_BEFORE_INDICATOR.replace_all(&result, "$1$2");
+    let result = REMOVE_SPACE_BEFORE_ELLIPSIS_AFTER_INDICATOR.replace_all(&result, "$1$2");
     let result = MOVE_LEVEL_IND_AFTER_SPACE_BEFORE_ELLIPSIS.replace_all(&result, "$2$1$3");
 
     let result = REMOVE_SPACE_BEFORE_PUNCTUATION_151.replace_all(&result, "$1");
@@ -863,22 +854,12 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     let result = MULTI_177_5.replace_all(&result, "${1}m$2");
 //   debug!("MULTI:   \"{}\"", result);
 
-    let result = NUM_IND_9A.replace_all(&result, "${start}${minus}n");
-    // debug!("IND_9A:  \"{}\"", result);
-    let result = NUM_IND_9C.replace_all(&result, "${1}${2}n");
-    let result = NUM_IND_9D.replace_all(&result, "${1}n");
-    let result = NUM_IND_9E.replace_all(&result, "${face}n");
-    let result = NUM_IND_9E_SHAPE.replace_all(&result, "${mod}n");
-    let result = NUM_IND_9F.replace_all(&result, "${1}${2}n");
+    let result = NUM_IND_9.replace_all(&result, "${pre}n");
+//   debug!("IND_9:   \"{}\"", result);
 
-//   debug!("IND_9F:  \"{}\"", result);
-
-    // 9b: insert after punctuation (optional minus sign)
-    // common punctuation adds a space, so 9a handled it. Here we deal with other "punctuation" 
-    // FIX other punctuation and reference symbols (9d)
-    let result = NUM_IND_9B.replace_all(&result, "$punct${minus}n");
-    let result = REMOVE_PUNCT_IND_AFTER_HYPHEN.replace_all(&result, "P⠤");
-    let result = REMOVE_PUNCT_IND_BEFORE_DASH.replace_all(&result, "$1");
+    let result = REMOVE_PUNCT_IND_AROUND_DASH.replace_all(&result, |cap: &Captures| {
+        return if &cap[1] == "⠤P" {"⠤".to_string()} else {cap[1].to_string()};
+    });
 //   debug!("A PUNCT: \"{}\"", &result);
 
     // strip level indicators
