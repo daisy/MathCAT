@@ -16,183 +16,71 @@ use log::{debug};
 // I'm not thrilled with this solution as it seems hacky, but I don't know another way for crates to allow for each access to data.
 cfg_if! {
     if #[cfg(any(target_family = "wasm", feature = "include-zip"))] {
-        // For the include-zip builds, we build a fake file system based on ZIPPED_RULE_FILES.
-        // That stream encodes other zip files that must be unzipped.
-        // Only one level of embedded zip files is supported.
-        use zip::ZipArchive;
-        pub static ZIPPED_RULE_FILES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"),"/rules.zip"));
-
-        /// Struct to indicate where a file is located in the zip archive(s)
-        #[derive(Debug, Copy, Clone)]
-        struct ArchivePath {
-            main: usize,                // index into ZIPPED_RULE_FILES
-            zipped: Option<usize>,      // if Some, index into embedded zip file, None if top-level zip file
-        }
-
         use std::cell::RefCell;
-        use std::io::Cursor;
-        use std::io::Read;
-        use std::collections::{HashMap, HashSet};
-        thread_local! {
-            // mapping the file names to whether they are a directory or a file
-            // Note: these are always stored with "/" as the path separator
-            static DIRECTORIES: RefCell<HashSet<String>> = RefCell::new(HashSet::with_capacity(127));
-            // if a file, we note whether it is in ZIPPED_RULE_FILES or the index of a zipped file within ZIPPED_RULE_FILES
-            static FILES: RefCell<HashMap<String, ArchivePath>> = RefCell::new(HashMap::with_capacity(1023));
-        }
+        use std::collections::HashSet;
+        use std::io::{Cursor, Read};
+        use std::sync::LazyLock;
+        use zip::ZipArchive;
 
-        /// Canonicalize path separators to "/"
-        fn canonicalize_path_separators(path: &Path) -> String {
-            return path.to_str().unwrap_or_default().replace("\\", "/");
-        }
-        
-        /// Return a zip archive given the zip bytes
-        fn get_zip_archive(zip_bytes: &[u8]) -> Result<ZipArchive<Cursor<&[u8]>>> {
-            let buf_reader = Cursor::new(zip_bytes);
-            let archive = match zip::ZipArchive::new(buf_reader) {
-                Err(e) => bail!("get_zip_archive: failed to create ZipArchive: {}", e),
-                Ok(archive) => archive,
-            };
-            return Ok(archive);
-        }
+        /// Embedded ZIP with one entry per YAML file, e.g. Rules/Languages/en/definitions.yaml.
+        /// Downloadable Rules archives use a different layout with nested language ZIPs.
+        pub static ZIPPED_RULE_FILES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/rules.zip"));
 
-        /// Read ZIPPED_RULE_FILES and build up the FILES and DIRECTORIES static variables.
-        /// This is called lazily when the first file or directory check is done.
-        fn initialize_static_vars() -> Result<()> {
-            let mut archive = get_zip_archive(ZIPPED_RULE_FILES)?;
-            read_zip_file("", &mut archive, None)?;
+        // The build script generates this archive. Clones share its index but have independent cursors.
+        static RULES: LazyLock<ZipArchive<Cursor<&[u8]>>> = LazyLock::new(|| {
+            return ZipArchive::new(Cursor::new(ZIPPED_RULE_FILES)).expect("invalid embedded rules.zip");
+        });
 
-            // Because of Rust's borrow checker, we can't recursively unzip contained zip files (FILES, etc., are borrowed mut)
-            // Here we gather up the zip files that were found and iterate over them non-recursively.
-            // Note: there shouldn't be embedded zip files in these files (if there are, they won't be unzipped)
-            let zip_files = FILES.with(|files| files.borrow().iter()
-                .filter_map(|(name, archive_path)| if name.ends_with(".zip") { Some((name.clone(), *archive_path)) } else { None } )
-                .collect::<Vec<_>>()
-            );
-            // debug!("Found {:?} embedded zip files", zip_files);
-            for (zip_file_name, archive_path) in zip_files.iter() {
-                let bytes = get_bytes_from_index(&mut archive, archive_path.main)?;
-                let mut inner_archive = get_zip_archive(bytes.as_slice())?;
-                // debug!("  internal zip file {} has {} files", zip_file_name, inner_archive.len());
-                let new_containing_dir = zip_file_name.rsplit_once("/").map(|(before, _)| before).unwrap_or("");
-                read_zip_file(new_containing_dir, &mut inner_archive, Some(archive_path.main))?;
+        // ZIP entries contain files only. Infer the directories once for preference lookups.
+        static DIRECTORIES: LazyLock<HashSet<PathBuf>> = LazyLock::new(|| {
+            let mut dirs = HashSet::new();
+            for name in RULES.file_names() {
+                let name = name.expect("invalid embedded rule path");
+                for parent in Path::new(name.as_ref()).ancestors().skip(1) {
+                    if parent.as_os_str().is_empty() || !dirs.insert(parent.to_path_buf()) {
+                        break;
+                    }
+                }
             }
-            // FILES.with(|files| {
-            //     let files = files.borrow();
-            //     debug!("{} files={:?}", files.len(), files);
-            // });
-            return Ok(());
-        }
+            return dirs;
+        });
 
-        /// Get the bytes for a file in the zip archive (intended for embedded zip files)
-        fn get_bytes_from_index(archive: &mut ZipArchive<Cursor<&[u8]>>, index: usize) -> Result<Vec<u8>> {
-            let mut file = archive.by_index(index)
-                .map_err(|e| anyhow!(format!("Error getting index={} from zip archive: {}", index, e)) )?;
-            let mut contents = Vec::new();
-            file.read_to_end(&mut contents)
-                .map_err(|e| anyhow!(format!("Error reading index={} from zip archive: {}", index, e)) )?;
-            return Ok(contents);
-        }
-        /// Unzip the zip file (given by zip_archive) and record the file and dir names
-        /// 'containing_dir' is the rule dir (RulesDir or a subdir) and establishes a full path for unzipped file(s)
-        /// embedded_zip_file is index into ZIPPED_RULE_FILES if this is an embedded zip file, None if it is the top-level zip file
-        fn read_zip_file(containing_dir: &str, zip_archive: &mut ZipArchive<Cursor<&[u8]>>, embedded_zip_file: Option<usize>) -> Result<()> {
-            // debug!("read_zip_file: containing_dir='{}', zip_archive.len()={}", containing_dir, zip_archive.len());
-            return FILES.with(|files| {
-                let mut files = files.borrow_mut();
-                return DIRECTORIES.with(|dirs| {
-                    let mut dirs = dirs.borrow_mut();
-                    for i in 0..zip_archive.len() {
-                        let file = zip_archive.by_index(i).unwrap();
-                        // A little bit of safety/sanity checking
-                        let path = match file.enclosed_name() {
-                            Some(path) => PathBuf::from(containing_dir).join(path),
-                            None => {
-                                bail!("Entry {} has a suspicious path (outside of archive)", String::from_utf8_lossy(file.name_raw()));
-                            }
-                        };
-                        // debug!("read_zip_file: file path='{}'", path.display());
-                        // add all the dirs up to the containing dir -- skip the first one as that is a file
-                        // for files like unicode.yaml, this loop is a no-op, but for files in the Shared folder, it will go one time.
-                        for parent in path.ancestors().skip(1) {
-                            if parent.to_str().unwrap_or_default() == containing_dir {
-                                break;
-                            }
-                            dirs.insert(canonicalize_path_separators(parent));
-                        }
-                        let file_name = canonicalize_path_separators(&path);
-                        if file.is_file() {
-                            let archive_path = match embedded_zip_file {
-                                None => ArchivePath{ main: i, zipped: None },
-                                Some(main) => ArchivePath{ main, zipped: Some(i) },
-                            };
-                            files.insert(file_name, archive_path);
-                        } else if file.is_dir() {
-                            dirs.insert(file_name);
-                        } else {
-                            bail!("read_zip_file: {} is neither a file nor a directory", path.display());
-                        }
-                    };
-                    // debug!("{} files={:?}", files.len(), files);
-                    // debug!("{} dirs={:?}", dirs.len(), dirs);
-                    return Ok::<(), Error>( () );
-                });
-            });
+        fn canonicalize_path_separators(path: &Path) -> String {
+            return path.to_str().unwrap_or_default().replace('\\', "/");
         }
 
         pub fn is_file_shim(path: &Path) -> bool {
-            if FILES.with(|files| files.borrow().is_empty()) {
-                let _ignore_result = initialize_static_vars();
-            }
-            return FILES.with(|files| files.borrow().contains_key(&canonicalize_path_separators(path)) );
+            return RULES.index_for_name(&canonicalize_path_separators(path)).is_some();
         }
-        
+
         pub fn is_dir_shim(path: &Path) -> bool {
-            if FILES.with(|files| files.borrow().is_empty()) {
-                let _ignore_result = initialize_static_vars();
-            }
-            return DIRECTORIES.with(|dirs| dirs.borrow().contains(&canonicalize_path_separators(path)) );
+            return DIRECTORIES.contains(Path::new(&canonicalize_path_separators(path)));
         }
 
-        /// Find files in 'dir' that end with 'ending' (e.g., "_Rules.yaml")
+        /// List matching files directly in this directory, excluding regional subdirectories.
         pub fn find_files_in_dir_that_ends_with_shim(dir: &Path, ending: &str) -> Vec<String> {
-            // FIX: this is very inefficient because it looks through all the files -- maybe dirs should list the files in them?
-            // look for files that have 'path' as a prefix
-            return FILES.with(|files| {
-                let files = files.borrow();
-                let mut answer = Vec::new();
-
-                // a trailing separator on 'dir' must not make the prefix "dir//"
-                let dir_name = canonicalize_path_separators(dir);
-                let direct_file_prefix = format!("{}/", dir_name.trim_end_matches('/'));
-                for file_name in files.keys() {
-                    // only direct children: a file in a subdirectory (e.g., subdir/xxx_Rules.yaml) is listed from that subdirectory
-                    if let Some(dir_relative_name) = file_name.strip_prefix(&direct_file_prefix) &&
-                       file_name.ends_with(ending) &&
-                       !dir_relative_name.contains('/') {
-                        answer.push(dir_relative_name.to_string());
-                    }
+            let dir = canonicalize_path_separators(dir);
+            let prefix = format!("{}/", dir.trim_end_matches('/'));
+            let mut files = Vec::new();
+            for name in RULES.file_names() {
+                let name = name.expect("invalid embedded rule path");
+                if let Some(file) = name.strip_prefix(&prefix)
+                    && file.ends_with(ending) && !file.contains('/') {
+                    files.push(file.to_string());
                 }
-                // debug!("find_files_in_dir_that_ends_with_shim: in dir '{}' found {:?}", dir.display(), answer);
-                return answer;
-            });
-        }
-        
-
-        pub fn find_all_dirs_shim(dir: &Path, found_dirs: &mut Vec<PathBuf> ) {
-            return DIRECTORIES.with(|dirs| {
-                let dirs = dirs.borrow();
-
-                let common_dir_name = canonicalize_path_separators(dir);
-                for dir_name in dirs.iter() {
-                    if dir_name.starts_with(&common_dir_name) && !dir_name.contains("SharedRules") {
-                        found_dirs.push(PathBuf::from(&dir_name));
-                    };
-                }
-            });
+            }
+            return files;
         }
 
-        
+        pub fn find_all_dirs_shim(dir: &Path, found_dirs: &mut Vec<PathBuf>) {
+            let dir = canonicalize_path_separators(dir);
+            for path in DIRECTORIES.iter() {
+                if path.starts_with(&dir) && !path.ends_with("SharedRules") {
+                    found_dirs.push(path.clone());
+                }
+            }
+        }
+
         pub fn canonicalize_shim(path: &Path) -> std::io::Result<PathBuf> {
             use std::ffi::OsStr;
             let dot_dot = OsStr::new("..");
@@ -223,51 +111,17 @@ cfg_if! {
                 return Ok(contents);
             };
 
-            let file_name = file_name.replace('\\', "/"); // zip files always use forward slash
-            // top-level zip file or embedded zip file
-            return FILES.with(|files| {
-                let files = files.borrow();
-                let inner_bytes;
-                let (bytes, index) = match files.get(&file_name) {
-                    Some(archive_path) => {
-                        match &archive_path.zipped {
-                            None => (ZIPPED_RULE_FILES, archive_path.main),
-                            Some(i) => {
-                                // debug!("read_to_string_shim: reading embedded zip file {} at index {}", file_name, *i);
-                                let mut archive = get_zip_archive(ZIPPED_RULE_FILES)?;
-                                inner_bytes = get_bytes_from_index(&mut archive, archive_path.main)?;  // need to hold temp value
-                                (inner_bytes.as_slice(), *i)
-                            }
-                        }
-                    },
-                    None => bail!("read_to_string_shim: didn't find {} in zip archive", file_name),
-                };
-                let mut archive = get_zip_archive(bytes)?;
-                let mut file = match archive.by_index(index) {
-                    Ok(file) => {
-                        // debug!("read_to_string_shim: want {}; name of zipped file={:?}", file_name, file.enclosed_name().unwrap());
-                        file
-                    },
-                    Err(..) => {
-                        bail!("Didn't find {} in zip archive", file_name);
-                    }
-                };
-
-                let mut contents = String::new();
-                if let Err(e) = file.read_to_string(&mut contents) {
-                    bail!("read_to_string: {}", e);
-                }
-                return Ok(contents);
-            });
+            let mut archive = RULES.clone();
+            let mut file = archive.by_name(&file_name)
+                .with_context(|| format!("could not open {file_name} in embedded rules.zip"))?;
+            let mut contents = String::new();
+            file.read_to_string(&mut contents)?;
+            return Ok(contents);
         }
 
-        pub fn zip_extract_shim(dir: &Path, zip_file_name: &str) -> Result<bool> {
-            let zip_file_path = dir.join(zip_file_name);
-            let full_zip_file_name = canonicalize_path_separators(&zip_file_path);
-            match FILES.with(|files| files.borrow().contains_key(full_zip_file_name.as_str()) ) {
-                true => Ok(true),
-                false => bail!("zip_extract_shim: didn't find {} in zip archive", full_zip_file_name),
-            }
+        // PreferenceManager already resolved this directory. The files are ready to read.
+        pub fn zip_extract_shim(_dir: &Path, _zip_file_name: &str) -> Result<bool> {
+            return Ok(false);
         }
 
         thread_local! {
@@ -277,7 +131,7 @@ cfg_if! {
         }
         pub fn override_file_for_debugging_rules(file_name: &str, file_contents: &str) {
             // file_name should be path name starting at Rules dir: e.g, "Rules/en/navigate.yaml"
-            OVERRIDE_FILE_NAME.with(|name| *name.borrow_mut() = file_name.to_string().replace("/", "\\"));
+            OVERRIDE_FILE_NAME.with(|name| *name.borrow_mut() = canonicalize_path_separators(Path::new(file_name)));
             OVERRIDE_FILE_CONTENTS.with(|contents| *contents.borrow_mut() = file_contents.to_string());
             crate::interface::set_rules_dir("Rules").unwrap();       // force reinitialization after the change
         }
@@ -476,6 +330,36 @@ cfg_if! {
 }
 
 /// compare with config at the top of the file
+#[cfg(all(test, feature = "include-zip"))]
+mod embedded_tests {
+    use super::*;
+
+    /// Even a minimal build embeds English fallback rules as directly readable YAML.
+    #[test]
+    fn embedded_rules_are_flat() {
+        let en = Path::new("Rules/Languages/en");
+        let file = en.join("ClearSpeak_Rules.yaml");
+        assert!(!read_to_string_shim(&file).unwrap().is_empty());              // Read English fallback rules without prior setup.
+        assert!(is_file_shim(&file));                                          // Recognize the YAML path as a file.
+        assert!(is_dir_shim(en));                                              // Infer the English directory from its files.
+        assert!(!is_file_shim(&en.join("en.zip")));                            // Ensure the old nested archive is gone.
+        assert!(!is_dir_shim(Path::new("Rules/Languages/zz")));                // Exclude the test-only language.
+        assert!(find_files_in_dir_that_ends_with_shim(en, "_Rules.yaml")
+            .iter().any(|name| name == "ClearSpeak_Rules.yaml"));              // Include ClearSpeak in the English style listing.
+    }
+
+    /// Regional styles should be listed only in their own directory.
+    #[cfg(feature = "lang-zh")]
+    #[test]
+    fn embedded_regional_styles_are_scoped() {
+        let zh = Path::new("Rules/Languages/zh");
+        assert!(is_dir_shim(&zh.join("cn")));                                  // Recognize the regional directory.
+        assert!(find_files_in_dir_that_ends_with_shim(zh, "_Rules.yaml")
+            .iter().all(|name| !name.contains('/')));                          // Keep regional files out of the parent listing.
+        assert!(!find_files_in_dir_that_ends_with_shim(&zh.join("cn"), "_Rules.yaml").is_empty()); // List regional styles in cn.
+    }
+}
+
 #[cfg(all(test, not(any(target_family = "wasm", feature = "include-zip"))))]
 mod tests {
     use super::*;
