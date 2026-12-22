@@ -256,7 +256,7 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 		}
 	
 		fn is_paren_group(el: Element<'_>) -> bool {
-			let children: Vec<Element<'_>> = el.children().iter().filter_map(|child| child.element()).collect();
+			let children = element_children(el);
 			if children.len() < 2 {
 				return false;
 			}
@@ -335,10 +335,6 @@ fn confirm_likely_units(mathml: Element<'_>) {
 	mark_unit_grouping_parens(mathml);
 	strip_likely_unit_attrs(mathml);
 
-	fn mathml_element_children(el: Element<'_>) -> Vec<Element<'_>> {
-		return el.children().iter().filter_map(|c| c.element()).collect();
-	}
-
 	fn is_likely_unit_leaf(el: Element<'_>) -> bool {
 		return el.attribute(LIKELY_UNIT_ATTR).is_some();
 	}
@@ -368,17 +364,17 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		match tag {
 			"mi" | "mtext" => return is_confirmed_or_likely_unit_leaf(el),
 			"msup" | "msubsup" => {
-				let children = mathml_element_children(el);
+				let children = element_children(el);
 				return children.first().is_some_and(|base| is_unit_candidate_factor(*base));
 			},
 			"mfrac" => {
-				let children = mathml_element_children(el);
+				let children = element_children(el);
 				return children.len() >= 2 &&
 					is_unit_quotient_operand(children[0]) &&
 					is_unit_quotient_operand(children[1]);
 			},
 			"mrow" => {
-				let children = mathml_element_children(el);
+				let children = element_children(el);
 				if let Some(interior) = grouping_paren_interior(&children) {
 					return is_unit_grouping_children(interior);
 				}
@@ -440,7 +436,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 			return true;
 		}
 		if children.len() == 1 && name(children[0]) == "mrow" {
-			return is_quantity_times_units(&mathml_element_children(children[0]));
+			return is_quantity_times_units(&element_children(children[0]));
 		}
 		return false;
 	}
@@ -451,7 +447,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 			return true;
 		}
 		if name(el) == "mrow" &&
-		   is_quantity_times_units(&mathml_element_children(el)) {
+		   is_quantity_times_units(&element_children(el)) {
 			return true;
 		}
 		return false;
@@ -459,7 +455,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 
 	/// Silence parentheses that only group a unit factor inside this numerator or denominator.
 	fn mark_parens_in_unit_side(el: Element<'_>) {
-		let children = mathml_element_children(el);
+		let children = element_children(el);
 		if let Some(interior) = grouping_paren_interior(&children) &&
 		   is_unit_grouping_children(interior) {
 			mark_fence(children[0]);
@@ -477,7 +473,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 
 		fn mark_unit_factor_parens(el: Element<'_>) {
 			let tag = as_str!(name(el));
-			let children = mathml_element_children(el);
+			let children = element_children(el);
 			if tag == "msup" || tag == "msubsup" {
 				if let Some(base) = children.first() {
 					mark_parens_in_unit_side(*base);
@@ -512,7 +508,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 	/// Mark `(` / `)` on the two sides of a unit quotient. The nodes stay in the tree.
 	fn mark_unit_grouping_parens(mathml: Element<'_>) {
 		let tag = as_str!(name(mathml));
-		let children = mathml_element_children(mathml);
+		let children = element_children(mathml);
 		if tag == "mfrac" &&
 		   children.len() >= 2 &&
 		   is_unit_quotient_operand(children[0]) &&
@@ -550,12 +546,12 @@ fn confirm_likely_units(mathml: Element<'_>) {
 				}
 			},
 			"msup" | "msubsup" => {
-				if let Some(base) = mathml_element_children(el).first() {
+				if let Some(base) = element_children(el).first() {
 					promote_likely_leaves_in(*base);
 				}
 			},
 			"mfrac" | "mrow" => {
-				for child in mathml_element_children(el) {
+				for child in element_children(el) {
 					promote_likely_leaves_in(child);
 				}
 			},
@@ -569,14 +565,14 @@ fn confirm_likely_units(mathml: Element<'_>) {
 			return true;		// a blank before a unit stands for the number (e.g., "□ L = 1000 cc")
 		}
 		if tag == "mfrac" {
-			let children = mathml_element_children(el);
+			let children = element_children(el);
 			return children.len() >= 2 &&
 				name(children[0]) == "mn" &&
 				name(children[1]) == "mn";
 		}
 		if tag == "msup" {
 			// a power of ten, as in scientific notation (`3.23·10⁶ kg`): the unit comes right after it
-			let children = mathml_element_children(el);
+			let children = element_children(el);
 			return children.len() == 2 &&
 				name(children[0]) == "mn" && as_str!(as_text(children[0])) == "10" &&
 				is_integer_exponent(children[1]);
@@ -587,7 +583,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 			if name(el) == "mn" {
 				return true;
 			}
-			let children = mathml_element_children(el);
+			let children = element_children(el);
 			return name(el) == "mrow" && children.len() == 2 &&
 				name(children[0]) == "mo" && matches!(as_str!(as_text(children[0])), "-" | "\u{2212}") &&
 				name(children[1]) == "mn";
@@ -599,7 +595,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		if name(el) != "mrow" {
 			return false;
 		}
-		let children = mathml_element_children(el);
+		let children = element_children(el);
 		if children.len() != 3 ||
 		   name(children[1]) != "mo" ||
 		   as_str!(as_text(children[1])) != "\u{2062}" {
@@ -618,7 +614,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 	fn is_currency_amount_expr(el: Element<'_>) -> bool {
 		let mut el = el;
 		while name(el) == "mrow" {
-			let children = mathml_element_children(el);
+			let children = element_children(el);
 			if children.len() == 1 {
 				el = children[0];
 				continue;
@@ -632,7 +628,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		if mathml.attribute(LIKELY_UNIT_ATTR).is_some() {
 			mathml.remove_attribute(LIKELY_UNIT_ATTR);
 		}
-		for child in mathml_element_children(mathml) {
+		for child in element_children(mathml) {
 			strip_likely_unit_attrs(child);
 		}
 	}
@@ -690,7 +686,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 	fn confirm_likely_units_in(mathml: Element<'_>) {
 		let tag = as_str!(name(mathml));
 		if tag == "mfrac" {
-			let children = mathml_element_children(mathml);
+			let children = element_children(mathml);
 			if children.len() >= 2 {
 				// the numerator can have a number in it ("60 min" over "h")
 				if is_unit_quotient_operand(children[0]) &&
@@ -704,11 +700,11 @@ fn confirm_likely_units(mathml: Element<'_>) {
 				}
 			}
 		} else if tag == "mrow" || tag == "math" {
-			let children = mathml_element_children(mathml);
+			let children = element_children(mathml);
 			confirm_flat_unit_sequence(&children);
 		}
 
-		for child in mathml_element_children(mathml) {
+		for child in element_children(mathml) {
 			confirm_likely_units_in(child);
 		}
 	}
@@ -5938,6 +5934,13 @@ pub fn name(node: Element<'_>) -> NameStr<'_> {
 	return node.local_name();
 }
 
+/// Return the direct child elements in document order, skipping non-element nodes.
+pub(crate) fn element_children(element: Element) -> Vec<Element> {
+	return element.children().iter()
+		.filter_map(|child| child.element())  // element() returns None for text, comments and processing instructions.
+		.collect();
+}
+
 /// The child of a non-leaf element must be an element
 // Note: can't use references as that results in 'returning use of local variable'
 pub fn as_element(child: ChildOfElement) -> Element {
@@ -6209,16 +6212,11 @@ impl CanonicalizeContext {
 		return None
 	}
 
-	/// The element children of `container` (e.g., the cells of a row).
-	fn elem_math_direct_row_children(container: Element) -> Vec<Element> {
-		return container.children().iter().filter_map(|child| child.element()).collect();
-	}
-
 	fn is_repeating_decimal_dots_row(row: Element) -> bool {
 		if name(row) != "msrow" {
 			return false;
 		}
-		let cells: Vec<Element> = Self::elem_math_direct_row_children(row);
+		let cells: Vec<Element> = element_children(row);
 		if cells.is_empty() {
 			return false;
 		}
@@ -6229,7 +6227,7 @@ impl CanonicalizeContext {
 	/// Annotates children of an <mscarries> element with their carry column position and marks the carry terminator type.
 	/// Sets `data-digit-col` for each child. Final child sets "data-elem-carry-terminator" on <mscarries> if applicable.
 	fn annotate_mscarries_columns(mscarries: Element, row_position: i32) {
-		let children = Self::elem_math_direct_row_children(mscarries);
+		let children = element_children(mscarries);
 		let n = children.len() as i32;
 		for (i, child) in children.iter().enumerate() {
 			child.set_attribute_value(DATA_DIGIT_COL_ATTR, &(n - 1 + row_position - (i as i32)).to_string());
@@ -6366,7 +6364,7 @@ impl CanonicalizeContext {
 				continue;
 			}
 			let row_crossout = carries.attribute_value("crossout").map(|crossout| crossout.trim().to_string()).unwrap_or_default();
-			for carry in Self::elem_math_direct_row_children(*carries) {
+			for carry in element_children(*carries) {
 				if carry.attribute_value(CHANGED_ATTR).is_some_and(|changed| changed == ADDED_ATTR_VALUE) {
 					continue;		// padding
 				}
@@ -6380,7 +6378,7 @@ impl CanonicalizeContext {
 				let Some(col) = carry.attribute_value(DATA_DIGIT_COL_ATTR).map(|col| col.to_string()) else {
 					continue;
 				};
-				if let Some(digit) = Self::elem_math_direct_row_children(*row).into_iter()
+				if let Some(digit) = element_children(*row).into_iter()
 						.find(|cell| cell.attribute_value(DATA_DIGIT_COL_ATTR).is_some_and(|cell_col| cell_col == col)) {
 					carry.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
 					digit.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
@@ -6397,7 +6395,7 @@ impl CanonicalizeContext {
 	/// - `data-number` on the last digit of each number (digits that aren't separated by another cell): the digits of that
 	///   number, or the row's digits if the number is all of the row's digits.
 	fn annotate_elem_math_numbers(row: Element) {
-		let cells: Vec<Element> = row.children().iter().filter_map(|child| child.element()).collect();
+		let cells = element_children(row);
 		let n_digits = cells.iter().filter(|&&cell| name(cell) == "mn").count();
 		if n_digits == 0 {
 			return;
@@ -6575,7 +6573,7 @@ impl CanonicalizeContext {
 		if name(row) == "msgroup" {
 			let shift = row.attribute_value("shift").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
 			let group_position = Self::elem_math_row_position(row, start_position);
-			let children = Self::elem_math_direct_row_children(row);
+			let children = element_children(row);
 			for (i, child) in children.into_iter().enumerate() {
 				row.remove_child(child);
 				let child_pos = group_position + (i as i32) * shift;
@@ -6646,7 +6644,7 @@ impl CanonicalizeContext {
 		let row_id = msrow.attribute_value("id").map(|s| s.to_string());
 		let doc = msrow.document();
 
-		let original_children = Self::elem_math_direct_row_children(msrow);
+		let original_children = element_children(msrow);
 
 		// Determine row-level speech form for source <mn>s: block-separated parts get spaces
 		// (e.g. "24,68" → "24 68"), plain numbers concatenate (e.g. "1,234" → "1234").
@@ -6818,7 +6816,7 @@ impl CanonicalizeContext {
 				},
 				"mscarries" => Vec::new(),		// done below because they can depend on the following row
 				_ => {
-					let cells: Vec<DrawnCell> = Self::elem_math_direct_row_children(row).into_iter().map(DrawnCell::of).collect();
+					let cells: Vec<DrawnCell> = element_children(row).into_iter().map(DrawnCell::of).collect();
 					let decimal_anchor = Self::grid_decimal_anchor(&cells, dec_ch, blanks_after_number_are_digits);
 					Self::grid_cols(cells.len(), align.anchor(cells.len(), decimal_anchor), position)
 				},
@@ -6828,7 +6826,7 @@ impl CanonicalizeContext {
 			if name(row) != "mscarries" {
 				continue;
 			}
-			let n = Self::elem_math_direct_row_children(row).len();
+			let n = element_children(row).len();
 			// for "left" and "center", the last carry is over the last cell of the following row (without its position)
 			let mut following_row_end = 0;
 			if matches!(align, StackAlign::Left | StackAlign::Center) &&
@@ -6897,7 +6895,7 @@ impl CanonicalizeContext {
 	fn grid_assign_columns_and_pad(row: Element, cols: &[i32], left_col: i32, right_col: i32) {
 		let row_id = row.attribute_value("id").map(|s| s.to_string());
 		let doc = row.document();
-		let original_children = Self::elem_math_direct_row_children(row);
+		let original_children = element_children(row);
 		let mut col_to_cell: std::collections::HashMap<i32, Element> =
 			cols.iter().copied().zip(original_children.iter().copied()).collect();
 		let mut new_cells: Vec<Element> = Vec::new();
@@ -7518,7 +7516,7 @@ mod canonicalize_tests {
         let mathml = canonicalize(mathml).expect("canonicalize");
         let mlongdiv = as_element(mathml.children()[0]);
         assert_eq!(name(mlongdiv), "mlongdiv");
-        let children: Vec<Element> = mlongdiv.children().iter().filter_map(|c| c.element()).collect();
+        let children = element_children(mlongdiv);
         let names: Vec<String> = children.iter().map(|c| name(*c).to_string()).collect();
         assert_eq!(names, vec!["mn", "msrow", "msrow", "msrow", "msline", "msrow"]);
         assert_eq!(as_text(children[0]), "3");
