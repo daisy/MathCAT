@@ -27,7 +27,7 @@ use crate::pretty_print::{mml_to_string, yaml_to_string};
 use std::path::Path;
 use std::rc::Rc;
 use crate::shim_filesystem::{read_to_string_shim, canonicalize_shim};
-use crate::canonicalize::{as_element, create_mathml_element, set_mathml_name, name, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, create_mathml_element, set_mathml_name, name, parent_element, MATHML_FROM_NAME_ATTR};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 #[allow(unused_imports)]
@@ -916,8 +916,8 @@ impl Intent {
         }
 
         // can't test against name == "math" because intent might a new element
-        if mathml.parent().is_some() && mathml.parent().unwrap().element().is_some() &&
-           result.attribute_value("id") == crate::canonicalize::get_parent(mathml).attribute_value("id") {
+        if let Some(parent) = parent_element(mathml) &&
+           result.attribute_value("id") == parent.attribute_value("id") {
             // avoid duplicate ids -- it's a bug if it does, but this helps in that case
             result.remove_attribute("id");
         }
@@ -1103,7 +1103,7 @@ impl TranslateExpression {
                 Some(id) => {
                     // Start at the top because the context can matter. E.g., a row of a matrix is spoken differently if the matrix isn't known.
                     let mut top = mathml;
-                    while let Some(parent) = top.parent().and_then(|parent| parent.element()) {
+                    while let Some(parent) = parent_element(top) {
                         top = parent;
                     }
                     let speech = match speak_mathml(top, &id, 0) {

@@ -10,7 +10,7 @@ use sxd_document_no_unsafe::dom::{Document, Element};
 use sxd_document_no_unsafe::Package;
 use std::fmt;
 use sxd_document_no_unsafe::as_str;
-use crate::canonicalize::{name, get_parent};
+use crate::canonicalize::{name, get_parent, parent_element};
 use crate::pretty_print::mml_to_string;
 use crate::speech::{NAVIGATION_RULES, CONCAT_INDICATOR, CONCAT_STRING, SpeechRules, SpeechRulesWithContext};
 use crate::infer_intent::add_fixity_children;
@@ -973,12 +973,12 @@ fn is_blank_in_elementary_math(element: Element) -> bool {
     if matches!(as_str!(name(element)), "msline" | "mstack" | "mlongdiv") || !is_blank(element) {
         return false;
     }
-    let mut ancestor = element.parent().and_then(|parent| parent.element());
+    let mut ancestor = parent_element(element);
     while let Some(parent) = ancestor {
         if matches!(as_str!(name(parent)), "mstack" | "mlongdiv") {
             return true;
         }
-        ancestor = parent.parent().and_then(|parent| parent.element());
+        ancestor = parent_element(parent);
     }
     return false;
 
