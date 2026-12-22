@@ -45,7 +45,7 @@
   - test:
     - if: "@data-roman-numeral" 
       then: [spell: "text()", pause: "short"]
-    - else_if: ".='1'"   # un/una before a following unit/currency (OneBeforeUnit); text, so "01" keeps its zero
+    - else_if: "normalize-space(.)='1'"   # un/una before a following unit/currency (OneBeforeUnit); text, so "01" keeps its zero; "<mn>1 €</mn>" leaves "1 "
       then: [x: "OneForUnit(.)"]
     # the decimal separator is said as a word ("1 coma 5"): voices read "1,5" with their own region's rules
     # (es-MX voices say "uno a cinco"), so the number would depend on the voice
