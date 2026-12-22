@@ -31,7 +31,7 @@ use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
-use crate::canonicalize::{as_element, name, get_parent, MATHML_FROM_NAME_ATTR, LongDivLayout};
+use crate::canonicalize::{as_element, name, get_parent, get_possible_embellished_node, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
 // useful utility functions
 // note: child of an element is a ChildOfElement, so sometimes it is useful to have parallel functions,
@@ -762,16 +762,6 @@ struct BaseNode;
  * Returns the base of a scripted element (msub, msup, munder, ...), looking through nested scripts
  * @param(node)     -- the node whose base is wanted
  */
- impl BaseNode {
-    /// Find the base node by following the first child of scripted elements
-    /// The base node of a non scripted element is the element itself
-    fn base_node(mut node: Element) -> Element {
-        while IsNode::is_modified(node) {
-            node = as_element(node.children()[0]);
-        }
-        return node;
-    }
- }
  impl Function for BaseNode {
 
     fn evaluate<'d>(&self,
@@ -784,7 +774,7 @@ struct BaseNode;
         let node = validate_one_node(args.pop_nodeset()?, "BaseNode")?;
         if let Node::Element(e) = node {
             let mut node_set = Nodeset::new();
-            node_set.add(BaseNode::base_node(e));
+            node_set.add(get_possible_embellished_node(e));
             return Ok( Value::Nodeset(node_set) );
         } else {
             // xpath is something besides an element, so no match
