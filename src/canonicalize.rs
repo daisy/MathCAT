@@ -83,9 +83,18 @@ fn intent_is_property_only(intent: &str) -> bool {
 	return intent.trim_start().starts_with(':');
 }
 
-/// True when the intent string includes the `:unit` property.
-fn intent_has_unit(intent: &str) -> bool {
-	return intent.contains(":unit");
+/// True when the intent of `el` has `value`: a property if `value` starts with ":" (e.g., ":unit"), otherwise the concept name
+/// (e.g., "blank"). Only the head of the intent is checked, not its arguments: "power:unit($x:time, 2)" has "power" and ":unit".
+pub(crate) fn has_intent(el: Element, value: &str) -> bool {
+	return el.attribute_value(INTENT_ATTR).as_deref().is_some_and(|intent| {
+		let head = intent.split('(').next().unwrap_or_default();
+		let mut parts = head.split(':').map(str::trim);		// the concept name (might be empty) and then the properties
+		let concept_name = parts.next().unwrap_or_default();
+		return match value.strip_prefix(':') {
+			Some(property) => parts.any(|part| part == property),
+			None => concept_name == value,
+		};
+	});
 }
 
 /// Unicode normalization (NFC) for negated signs: a sign followed by U+0338 (combining long solidus overlay) becomes
@@ -128,10 +137,7 @@ pub(crate) fn compose_negations(text: &str) -> Option<String> {
 /// True when `el`'s intent says it is a blank (an omission): the concept `blank` or the `:blank` property.
 /// A shape marked this way stands for something left out (e.g., the □ in "x □ y = y □ x"), so it isn't a function name.
 fn has_blank_intent(el: Element<'_>) -> bool {
-	return el.attribute_value(INTENT_ATTR).is_some_and(|intent| {
-		let intent = intent.trim();
-		return intent == "blank" || intent.starts_with("blank:") || intent.contains(":blank");
-	});
+	return has_intent(el, "blank") || has_intent(el, ":blank");
 }
 
 /// True when `el` is a blank (see [`has_blank_intent`]) between two operands, so it stands for an operator
@@ -152,7 +158,7 @@ fn add_unit_property(el: Element<'_>) {
 		None => {
 			el.set_attribute_value(INTENT_ATTR, ":unit");
 		},
-		Some(intent) if intent_is_property_only(intent) && !intent_has_unit(intent) => {
+		Some(intent) if intent_is_property_only(intent) && !has_intent(el, ":unit") => {
 			let mut new_intent = intent.to_string();
 			if !new_intent.ends_with(':') {
 				new_intent.push(':');
@@ -233,7 +239,7 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 			mathml.set_attribute_value(LIKELY_UNIT_ATTR, "true");
 			return true;
 		}
-		if mathml.attribute_value(INTENT_ATTR).as_deref().is_some_and(intent_has_unit) &&
+		if has_intent(mathml, ":unit") &&
 		   explicit_unit_in_paren_group(mathml) {
 			return true;
 		}
@@ -374,7 +380,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		if is_likely_unit_leaf(el) {
 			return true;
 		}
-		return el.attribute_value(INTENT_ATTR).as_deref().is_some_and(intent_has_unit);
+		return has_intent(el, ":unit");
 	}
 
 	fn is_unit_join_op(el: Element<'_>) -> bool {
@@ -1386,7 +1392,7 @@ impl CanonicalizeContext {
 		let Some(intent) = intent_attr.as_deref() else {
 			return;
 		};
-		if is_leaf(mathml) || !intent_is_property_only(intent) || !intent_has_unit(intent) {
+		if is_leaf(mathml) || !intent_is_property_only(intent) || !has_intent(mathml, ":unit") {
 			return;
 		}
 		propagate_unit_intent_into(mathml);
@@ -2017,11 +2023,9 @@ impl CanonicalizeContext {
 					}
 					return Some(mathml);
 				} else if OPERATORS.get(as_str!(text)).is_some() {
-					if  let Some(intent_value) = mathml.attribute_value(INTENT_ATTR).as_deref() {
-						// if it is a unit, it might be seconds, minutes, feet, ... not an operator
-						if intent_value.contains(":unit") {
-							return Some(mathml);
-						}
+					// if it is a unit, it might be seconds, minutes, feet, ... not an operator
+					if has_intent(mathml, ":unit") {
+						return Some(mathml);
 					}
 					set_mathml_name(mathml, "mo");
 
@@ -2524,7 +2528,7 @@ impl CanonicalizeContext {
 				}
 
 			// the author says this is a time (e.g., intent=':time' on "9:30"), so ":" is not a ratio
-			if parent.attribute_value(INTENT_ATTR).is_some_and(|intent| intent.contains(":time")) {
+			if has_intent(parent, ":time") {
 				return false;
 			}
 
@@ -4406,7 +4410,7 @@ impl CanonicalizeContext {
 					}
 				// same conditions as the conversion of an mi to an mo in clean_mathml, also used for an mn
 				} else if matches!(as_str!(name(child)), "mi" | "mn") && as_text(child).chars().all(is_pseudo_script_char) && OPERATORS.get(as_str!(as_text(child))).is_some() &&
-						  !child.attribute_value(INTENT_ATTR).is_some_and(|intent| intent.contains(":unit")) {
+						  !has_intent(child, ":unit") {
 					set_mathml_name(child, "mo");
 				}
 			}
@@ -11698,6 +11702,31 @@ mod canonicalize_tests {
 			</mrow>
 		</math>";
 		are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+	fn has_intent_concept_name_and_property() -> Result<()> {
+		// A value with a leading ":" is a property; without one it is the concept name. The match is exact, and the
+		// arguments of the intent don't count.
+		let has = |intent: &str, value: &str| {
+			let package = sxd_document_no_unsafe::Package::new();
+			let el = create_mathml_element(&package.as_document(), "mi");
+			el.set_attribute_value(INTENT_ATTR, intent);
+			return has_intent(el, value);
+		};
+		assert!(has(":unit", ":unit"));
+		assert!(has(" :other : unit ", ":unit"));
+		assert!(has("minute:unit", ":unit"));
+		assert!(has("minute:unit", "minute"));
+		assert!(has("power:unit($x, 2)", ":unit"));
+		assert!(has("blank", "blank"));
+		assert!(!has("blank", ":blank"));
+		assert!(!has(":blank", "blank"));
+		assert!(!has(":units", ":unit"));
+		assert!(!has("power($x:unit, 2)", ":unit"));
+		let package = sxd_document_no_unsafe::Package::new();
+		assert!(!has_intent(create_mathml_element(&package.as_document(), "mi"), ":unit"));
+		return Ok(());
 	}
 
 	#[test]

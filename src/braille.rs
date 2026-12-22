@@ -3832,7 +3832,7 @@ impl BrailleChars {
             // longer than four digits.
             let mut ancestor = Some(node);
             while let Some(element) = ancestor {
-                if element.attribute_value("intent").is_some_and(|intent| intent.contains(":column-arithmetic")) {
+                if crate::canonicalize::has_intent(element, ":column-arithmetic") {
                     return text;
                 }
                 ancestor = element.parent().and_then(|parent| parent.element());
