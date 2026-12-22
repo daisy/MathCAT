@@ -972,6 +972,18 @@ fn calculus_derivatives() -> Result<()> {
         ("<math><mfrac><mrow><mi>d</mi><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>", "la derivada de seno x respecto de x", "la derivada de seno de x respecto de x"),
         ("<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>", "la derivada de seno x respecto de x", "la derivada de seno de x respecto de x"),
         ("<math><mfrac><msup><mi>d</mi><mn>3</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac><mi>y</mi></math>", "la derivada tercera de y respecto de x", "la derivada tercera de y respecto de x"),
+        // solo con el producto invisible es una derivada: "d/dx + y" es una fracción más y
+        ("<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>", "d partido por d x, más y", "fracción, d partido por, d x, fin de fracción; más y"),
+        ("<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mn>0</mn></math>", "la fracción con numerador; d al cuadrado; y denominador d x al cuadrado; es igual a 0", "fracción, d al cuadrado, partido por, d x al cuadrado, fin de fracción; es igual a 0"),
+        // forma de operador con ∂ y con ⅆ, y ∂ con subíndice
+        ("<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>f</mi></math>", "la derivada parcial de f respecto de x", "la derivada parcial de f respecto de x"),
+        ("<math><mfrac><msup><mo>∂</mo><mn>2</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>f</mi></math>", "la derivada parcial segunda de f respecto de x", "la derivada parcial segunda de f respecto de x"),
+        ("<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>f</mi></math>", "la fracción con numerador; derivada parcial; y denominador derivada parcial x; más f", "fracción, derivada parcial partido por, derivada parcial x, fin de fracción; más f"),
+        ("<math><mfrac><mi>ⅆ</mi><mrow><mi>ⅆ</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>", "la derivada de y respecto de x", "la derivada de y respecto de x"),
+        ("<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>", "la derivada parcial de f respecto de x", "la derivada parcial de f respecto de x"),
+        ("<math><msub><mo>∂</mo><mi>x</mi></msub><mo>+</mo><mi>f</mi></math>", "derivada parcial sub x; más f", "derivada parcial sub x; más f"),
+        // el producto invisible no se dice ("la derivada de por abrir paréntesis")
+        ("<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo>)</mo></math>", "la derivada de abrir paréntesis, x al cuadrado más 1, cerrar paréntesis respecto de x", "la derivada de abrir paréntesis, x al cuadrado más 1, cerrar paréntesis respecto de x"),
         ("<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>", "la derivada segunda de y respecto de x", "la derivada segunda de y respecto de x"),
         ("<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>", "la derivada enésima de y respecto de x", "la derivada enésima de y respecto de x"),
         ("<math><mfrac><mrow><msup><mi>d</mi><mn>3</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>", "la derivada tercera de y respecto de x", "la derivada tercera de y respecto de x"),
