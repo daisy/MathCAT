@@ -2950,54 +2950,48 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
       return speech;
     }
     
+    /// Marks the braille for the navigation node so a braille display user can feel where they are.
+    ///
+    /// `braille` is the braille for just the node being navigated to (see [`Self::nav_node_adjust`]);
+    /// the result replaces it in the braille for the whole expression.
+    /// A cell is marked by adding dots 7 and 8 (the bottom row of an 8-dot braille cell).
+    /// In Unicode braille (U+2800..U+28FF) that is setting the two bits 0xC0, so `⠁` becomes `⣁`.
+    ///
+    /// `highlight_style` (the `BrailleNavHighlight` preference) says which cells get the dots:
+    /// ```text
+    ///   style        "⠁⠃⠉" becomes
+    ///   Off          ⠁⠃⠉     nothing is marked
+    ///   FirstChar    ⣁⠃⠉     only the first cell
+    ///   EndPoints    ⣁⠃⣉     the first and the last cell (also used for any unknown style)
+    ///   All          ⣁⣃⣉     every cell from the first to the last
+    /// ```
+    /// "first" and "last" mean the first and last cells that can be marked: a cell that already has both dots 7 and 8 is skipped.
+    /// Characters that aren't braille cells are skipped and left alone, except for Nemeth's baseline indicator 'b',
+    /// which is marked by turning it into '𝑏'.
     fn highlight_braille_string(braille: String, highlight_style: String) -> String {
-        // add dots 7 & 8 to the Unicode braille (28xx)
         if &highlight_style == "Off" || braille.is_empty() {
             return braille;
         }
         
-        // FIX: this seems needlessly complex. It is much simpler if the char can be changed in place...
-        // find first char that can get the dots and add them
-        let mut chars = braille.chars().collect::<Vec<char>>();
-
         // the 'b' for baseline indicator is really part of the previous token, so it needs to be highlighted but isn't because it is not Unicode braille
         let baseline_indicator_hack = PreferenceManager::get().borrow().pref_to_string("BrailleCode") == "Nemeth";
-        // debug!("highlight_braille_string: highlight_style={}\n braille={}", highlight_style, braille);
-        let mut i_first_modified = 0;
-        for (i, ch) in chars.iter_mut().enumerate() {
-            let modified_ch = add_dots_to_braille_char(*ch, baseline_indicator_hack);
-            if *ch != modified_ch {
-                *ch = modified_ch; 
-                i_first_modified = i;
-                break;
-            };
+        // a char can be highlighted if adding the dots changes it (it is braille without both dots 7 & 8, or the Nemeth 'b')
+        let can_highlight = |ch: &char| add_dots_to_braille_char(*ch, baseline_indicator_hack) != *ch;
+        let chars = braille.chars().collect::<Vec<char>>();
+        let Some(i_first) = chars.iter().position(can_highlight) else {
+            return braille;
         };
-
-        let mut i_last_modified = i_first_modified;
-        if &highlight_style != "FirstChar" {
-            // find last char so that we know when to modify the char
-            for i in (i_first_modified..chars.len()).rev(){
-                let ch = chars[i];
-                let modified_ch = add_dots_to_braille_char(ch, baseline_indicator_hack);
-                chars[i] = modified_ch;
-                if ch !=  modified_ch {
-                    i_last_modified = i;
-                    break;
-                }
-            }
-        }
-
-        if &highlight_style == "All" {
-            // finish going through the string
-			#[allow(clippy::needless_range_loop)]  // I don't like enumerate/take/skip here
-            for i in i_first_modified+1..i_last_modified {
-                chars[i] = add_dots_to_braille_char(chars[i], baseline_indicator_hack);
-            };
-        }
-
-        let result = chars.into_iter().collect::<String>(); 
-        // debug!("    result={}", result);
-        return result;
+        let i_last = chars.iter().rposition(can_highlight).unwrap();   // exists because i_first does
+        // which positions in 'chars' get the dots (see the table above)
+        let should_highlight = |i: usize| match highlight_style.as_str() {
+            "FirstChar" => i == i_first,
+            "All" => (i_first..=i_last).contains(&i),
+            _ => i == i_first || i == i_last,       // "EndPoints"
+        };
+        return chars.into_iter()
+            .enumerate()
+            .map(|(i, ch)| if should_highlight(i) {add_dots_to_braille_char(ch, baseline_indicator_hack)} else {ch})
+            .collect();
 
         fn add_dots_to_braille_char(ch: char, baseline_indicator_hack: bool) -> char {
             let as_u32 = ch as u32;
