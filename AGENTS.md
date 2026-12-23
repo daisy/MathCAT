@@ -45,7 +45,7 @@ but add common mistakes of AI agents here instead.
 - Rust: always use explicit `return` in functions (no trailing-expression returns).
 - Rust: use nested functions when appropriate, and put them after the main body of the enclosing function.
 - Rust: after any change, run `cargo clippy --all-targets` and fix the warnings.
-- Rust: also run clippy and the tests with `--features no-unsafe`; CI builds with it. Text and names have a different type there (not `&str`), so use `as_str!(…)` or `as_text` instead of assuming `&str`.
+- Rust: also check that the code compiles with `--features no-unsafe` (`cargo check --all-targets --features no-unsafe`); CI builds with it. There is no need to run the tests with it. Text and names have a different type there (not `&str`), so use `as_str!(…)` or `as_text` instead of assuming `&str`.
 - Rust coverage is in `target/coverage/`.
 - When working with GitHub, e.g. looking at PRs and issues, check if the GitHub CLI is installed (`gh --version`).
 - When writing tests, add a brief description explaining the purpose and expected behaviour. Avoid complex setups like using heavily parameterized tests (eg `@pytest.mark.parametrize` for Python)
