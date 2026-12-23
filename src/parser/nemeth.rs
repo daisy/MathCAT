@@ -62,6 +62,7 @@ use super::expr::{bx, check, fenced, ident, op, text};
 use super::symbols::{braille_cell_to_latin, hex_character};
 use crate::definitions::{are_variables, is_abbreviated_function_name, is_arrow, is_function_name, is_large_operator, is_likely_word, is_trig_function_name, is_unit, is_unit_with_period, is_vowel};
 use crate::errors::Result;
+use crate::prefs::PreferenceManager;
 use peg::RuleResult;
 
 /// Parse `braille`. Each reading accepts more than the one before, and the last one accepts anything.
@@ -70,12 +71,33 @@ pub(super) fn parse(braille: &str) -> Result<Expr> {
     super::symbols::ensure_definitions_loaded()?;
     let input = Limited::new(braille.chars().map(|c| if c.is_whitespace() { '⠀' } else { c }).collect());
     let c = Ctx { level: Level::default(), in_bars: false, in_fraction: false, unfinished: false, index_order: None, recover: false, open: 0 };
-    let memo = Memo::new();
+    let shared = Shared { memo: Memo::new(), marks: NumberMarks::from_prefs() };
     return read_three_ways(&input, &input,
         // With `unfinished`, someone may still be typing: the end of the input can be in place of anything that is missing.
-        |unfinished| nemeth::math(&input, &memo, Ctx { unfinished, ..c }).ok().flatten(),
+        |unfinished| nemeth::math(&input, &shared, Ctx { unfinished, ..c }).ok().flatten(),
         // Something is wrong before the end. Keep the cells that can't be read, and go on in the same construct.
-        || nemeth::unfinished_math(&input, &memo, Ctx { unfinished: true, recover: true, ..c }));
+        || nemeth::unfinished_math(&input, &shared, Ctx { unfinished: true, recover: true, ..c }));
+}
+
+/// The print characters for the decimal point ⠨ and the comma ⠠ in a number. The braille is the same for a decimal comma
+/// (3,14 is `⠼⠒⠨⠂⠲`, NFB lessons 1.13 and 1.14), so the `DecimalSeparators` preference decides.
+#[derive(Clone, Copy)]
+struct NumberMarks { decimal: char, group: char }
+impl NumberMarks {
+    fn from_prefs() -> NumberMarks {
+        let is_decimal_comma = PreferenceManager::get().borrow().is_decimal_comma();
+        return if is_decimal_comma { NumberMarks { decimal: ',', group: '.' } } else { NumberMarks { decimal: '.', group: ',' } };
+    }
+    /// The text of a number as an expression. A decimal point with no digits is an operator, except that a comma would be
+    /// the one that separates the items of a list.
+    fn number(self, n: String) -> Expr { return if n == "." && self.decimal == '.' { op(".") } else { Expr::Number(n) }; }
+}
+
+/// What the rules use besides the braille and [`Ctx`]
+struct Shared {
+    /// The items that were already read (`base`)
+    memo: Memo<Ctx>,
+    marks: NumberMarks,
 }
 
 /// The script level as it is written in braille: `⠘⠰` is the subscript of a superscript. Bit 1 = superscript.
@@ -216,12 +238,11 @@ fn typeform_number(prefix: &str, n: String) -> Expr {
 }
 
 /// A bar right after a number is only over its last digit (`⠼⠒⠨⠢⠲⠱`, 3.54 with a bar over the 4).
-fn bar_over_last(e: Expr) -> Seq {
+fn bar_over_last(e: Expr, marks: NumberMarks) -> Seq {
     if let Expr::Number(n) = &e && n.chars().count() > 1 {
         let last = n.chars().next_back().unwrap();
         let first = &n[..n.len() - last.len_utf8()];
-        let first = if first == "." { op(".") } else { Expr::Number(first.into()) };
-        return vec![first, Expr::Over(bx(Expr::Number(last.into())), bx(op("¯")))];
+        return vec![marks.number(first.into()), Expr::Over(bx(Expr::Number(last.into())), bx(op("¯")))];
     }
     return vec![Expr::Over(bx(e), bx(op("¯")))];
 }
@@ -786,7 +807,7 @@ fn after_digit(input: &str, pos: usize) -> RuleResult<()> {
 /// A numeral in a base over ten (Rule 3.6), such as `⠼⠞⠆⠑⠲` and `⠼⠋⠁⠔⠠⠃⠶⠉⠨⠴⠁`. Its letters have no capital indicators.
 /// When it starts with a digit it looks like a number and variables (`⠼⠆⠁` is 2a), so only one that starts with a letter is
 /// read. Nothing else has ⠼ before a letter. In hexadecimal the letters are capitals, as they usually are in print.
-fn nondecimal_numeral(input: &str, pos: usize) -> RuleResult<Expr> {
+fn nondecimal_numeral(input: &str, pos: usize, marks: NumberMarks) -> RuleResult<Expr> {
     let Some(numeral) = input[pos..].strip_prefix('⠼').filter(|n| n.starts_with(|c| braille_cell_to_latin(c).is_some())) else {
         return RuleResult::Failed;
     };
@@ -799,8 +820,8 @@ fn nondecimal_numeral(input: &str, pos: usize) -> RuleResult<Expr> {
     let mut cells = numeral.chars().peekable();
     while let Some(cell) = cells.next() {
         let ch = match cell {
-            '⠠' if cells.peek().is_some_and(|&next| digit(next).is_some()) => ',',
-            '⠨' if cells.peek().is_some_and(|&next| digit(next).is_some()) => '.',
+            '⠠' if cells.peek().is_some_and(|&next| digit(next).is_some()) => marks.group,
+            '⠨' if cells.peek().is_some_and(|&next| digit(next).is_some()) => marks.decimal,
             _ => match digit(cell) { Some(ch) => ch, None => break },
         };
         print.push(ch);
@@ -836,7 +857,7 @@ fn after_letter(input: &str, pos: usize) -> RuleResult<()> {
     return if is_letter { RuleResult::Matched(pos, ()) } else { RuleResult::Failed };
 }
 
-peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
+peg::parser! { grammar nemeth(shared: &Shared) for Limited {
     /// The whole input, when nothing is wrong with it. At the end a return to the baseline is allowed. `None` when it can't
     /// be read this way: the rule doesn't fail then, as peg would parse the input again only to make an error message.
     pub rule math(c: Ctx) -> Option<Seq> = v:line(c)? back(c)? ![_] { Some(v.unwrap_or_default()) } / to_end() { None }
@@ -1015,7 +1036,7 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule left_scripts(c: Ctx) -> Vec<Pair> = v:(s:script(c)+ back(c) { pair(s) })+ { v.concat() }
     /// An item with its bars, primes, and scripts. `pre` are the left scripts that were before it.
     rule scripted(c: Ctx, pre: &[Pair]) -> Seq
-        = n:number() "⠱" { bar_over_last(n) }
+        = n:number() "⠱" { bar_over_last(n, shared.marks) }
         / a:abbreviation() s:right_scripts(c, false)? { match s { Some(s) => vec![with_scripts(pre.to_vec(), Expr::row(a), s)], None => a } }
         / n:number() &nuclide(c) { vec![with_scripts(pre.to_vec(), n, vec![])] }
         / e:base(c) m:bar()? p:primes()? n:low_digits(&e)? q:primes()? s:right_scripts(c, n.is_some())? {
@@ -1052,13 +1073,13 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     /// One to four primes as one sign
     rule primes() -> Expr = p:$("⠄"+) { op(["′", "″", "‴", "⁗"].get(p.chars().count() - 1).unwrap_or(&"′")) }
     /// A numeric subscript with no level indicator (Rule 77). It can start with a decimal point (Example 14-54).
-    rule low_digits(e: &Expr) -> Expr = ({? check(takes_low_digits(e)) }) n:(digits() / "⠨" d:digits() { format!(".{d}") }) { Expr::Number(n) }
+    rule low_digits(e: &Expr) -> Expr = ({? check(takes_low_digits(e)) }) n:(digits() / "⠨" d:digits() { format!("{}{d}", shared.marks.decimal) }) { Expr::Number(n) }
 
     /// Each item is read once for each context. Otherwise every ⠐ that could start a modified expression doubles the work.
     rule base(c: Ctx) -> Expr
-        = e:#{|_, pos| memo.recall(pos, c)} { e }
-        / !#{|_, pos| memo.known_failure(pos, c)} start:position!() e:new_base(c) end:position!() { memo.remember(start, c, Some((end, e.clone()))); e }
-        / e:#{|_, pos| { memo.remember(pos, c, None); RuleResult::Failed }} { e }
+        = e:#{|_, pos| shared.memo.recall(pos, c)} { e }
+        / !#{|_, pos| shared.memo.known_failure(pos, c)} start:position!() e:new_base(c) end:position!() { shared.memo.remember(start, c, Some((end, e.clone()))); e }
+        / e:#{|_, pos| { shared.memo.remember(pos, c, None); RuleResult::Failed }} { e }
     /// An item with no scripts, when `base` doesn't know it yet. Longer constructs are first, because some start with the cells of a sign.
     rule new_base(c: Ctx) -> Expr
         = hex_letter() / whole_modified() / modified_sign(c) / modified(c) / fraction(c) / radical(c) / enclosed(c) / canceled(c) / matrix(c) / fence(c) / bars(c) / unclosed(c)
@@ -1123,15 +1144,15 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule digit() -> char = x:[_] {? braille_cell_to_digit(x).ok_or("digit") }
     /// Digits with commas and a decimal point inside them
     rule digits() -> String
-        = a:digit()+ b:("⠠" d:digit()+ { format!(",{}", String::from_iter(d)) } / "⠨" d:digit()+ { format!(".{}", String::from_iter(d)) })* {
+        = a:digit()+ b:("⠠" d:digit()+ { format!("{}{}", shared.marks.group, String::from_iter(d)) } / "⠨" d:digit()+ { format!("{}{}", shared.marks.decimal, String::from_iter(d)) })* {
             String::from_iter(a) + &b.concat() }
     /// The text of a number: may start with a decimal point, and may have blanks between groups of digits
     rule number_text() -> String
-        = a:digits() b:(blank() d:digits() { format!("\u{A0}{d}") })* p:$("⠨" &"⠐")? { a + &b.concat() + if p.is_some() { "." } else { "" } }
-        / "⠨" d:digits() { format!(".{d}") }
+        = a:digits() b:(blank() d:digits() { format!("\u{A0}{d}") })* p:$("⠨" &"⠐")? { a + &b.concat() + &p.map_or(String::new(), |_| shared.marks.decimal.to_string()) }
+        / "⠨" d:digits() { format!("{}{d}", shared.marks.decimal) }
         / lone_point()
     /// A decimal point that isn't followed by a digit (Example 8-61)
-    rule lone_point() -> String = "⠨" &"⠐" { ".".into() }
+    rule lone_point() -> String = "⠨" &"⠐" { shared.marks.decimal.into() }
     /// A number, with its typeform. The ⠼ is needed only at the start and after a blank.
     rule number() -> Expr
         = p:$("⠠⠨⠸" / "⠠⠸" / "⠠⠨" / "⠸⠈" / "⠸" / "⠈" / "⠨") "⠼" n:number_text() more:("⠼" d:digits() { d })? {
@@ -1141,8 +1162,8 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
                 (e, None) => e,
             } }
         / nondecimal_numeral()
-        / lone_point() { op(".") }
-        / "⠼" n:number_text() { if n == "." { op(".") } else { Expr::Number(n) } }
+        / p:lone_point() { shared.marks.number(p) }
+        / "⠼" n:number_text() { shared.marks.number(n) }
         / !after_blank() n:number_text() { Expr::Number(n) }
 
     // ---------- Letters and words (Rules 23 to 29)
@@ -1310,7 +1331,7 @@ peg::parser! { grammar nemeth(memo: &Memo<Ctx>) for Limited {
     rule after_any_blank() = #{|input, pos| after_any_blank(input, pos)}
     /// Right after ⠘ or ⠰. Punctuation there belongs to the script.
     rule after_level_indicator() = #{|input, pos| if input[..pos].ends_with(['⠘', '⠰']) { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
-    rule nondecimal_numeral() -> Expr = e:#{|input, pos| nondecimal_numeral(input, pos)} { e }
+    rule nondecimal_numeral() -> Expr = e:#{|input, pos| nondecimal_numeral(input, pos, shared.marks)} { e }
     rule omitted_operation() -> Expr = e:#{|input, pos| omitted_operation(input, pos)} { e }
     rule after_closing_quote() = #{|input, pos| if input[..pos].ends_with("⠸⠴") { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}
     rule after_ellipsis() = #{|input, pos| if input[..pos].ends_with("⠄⠄⠄") { RuleResult::Matched(pos, ()) } else { RuleResult::Failed }}

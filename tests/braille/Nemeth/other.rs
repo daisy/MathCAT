@@ -393,3 +393,92 @@ fn words_in_mi() -> Result<()> {
     test_braille("Nemeth", expr, "⠧⠑⠇⠕⠉⠊⠞⠽⠀⠨⠅⠀⠹⠙⠊⠎⠞⠁⠝⠉⠑⠌⠞⠊⠍⠑⠼")?;
     return Ok(());
 }
+
+#[test]
+fn decimal_comma() -> Result<()> {
+    // NFB lesson 1.14: a decimal comma has the same braille as a decimal point
+    let expr = "<math><mn>3,14</mn></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠒⠨⠂⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_with_digit_groups() -> Result<()> {
+    // NFB lesson 1.13: the mark between groups of digits is dot 6, even if it is a period in print
+    let expr = "<math><mn>1.234.567,5</mn></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠂⠠⠆⠒⠲⠠⠢⠖⠶⠨⠢")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_before_punctuation() -> Result<()> {
+    // Only the comma inside of the number is a decimal comma, and the period at the end is still a period
+    let expr = "<math><mi>x</mi><mo>=</mo><mn>3,5</mn><mo>,</mo><mi>y</mi><mo>=</mo><mn>2</mn><mo>.</mo></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠭⠀⠨⠅⠀⠼⠒⠨⠢⠠⠀⠽⠀⠨⠅⠀⠼⠆⠸⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_in_numeric_subscript() -> Result<()> {
+    // A numeric subscript with a decimal comma has no level indicator (Rule 77)
+    let expr = "<math><msub><mi>x</mi><mn>3,5</mn></msub></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠭⠒⠨⠢")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_bold() -> Result<()> {
+    // A decimal comma in a bold number
+    let expr = "<math><mn mathvariant='bold'>3,5</mn></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠸⠼⠒⠨⠢")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_before_repeating_digits() -> Result<()> {
+    // The decimal comma is at the end of the mn because the digit after it has a dot over it
+    let expr = "<math><mn>0,</mn><mover><mn>3</mn><mo>˙</mo></mover></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠴⠨⠐⠒⠣⠡⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_with_no_digits() -> Result<()> {
+    // A decimal comma that is by itself because the only digit has a bar over it
+    let expr = "<math><mn>,</mn><mover><mn>4</mn><mo>¯</mo></mover></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠨⠲⠱")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_in_hexadecimal() -> Result<()> {
+    // Like Nemeth 2022 Example 3-93, but with a decimal comma
+    let expr = "<math><mn>FA9.B7C,0A</mn></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠋⠁⠔⠠⠃⠶⠉⠨⠴⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_comma_in_fraction_after_number() -> Result<()> {
+    // A fraction with a decimal in it isn't part of a mixed number
+    let expr = "<math><mn>2</mn><mfrac><mn>1,5</mn><mn>2</mn></mfrac></math>";
+    test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠆⠹⠂⠨⠢⠌⠆⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn english_number_when_decimal_mark_is_comma() -> Result<()> {
+    // Numbers in English style have the same braille whatever the preference is, because they show what their decimal mark is
+    for (number, braille) in [("3.14", "⠼⠒⠨⠂⠲"), (".5", "⠼⠨⠢"), ("0.125", "⠼⠴⠨⠂⠆⠢"), ("1,234.5", "⠼⠂⠠⠆⠒⠲⠨⠢"), ("1,234,567", "⠼⠂⠠⠆⠒⠲⠠⠢⠖⠶")] {
+        test_braille_prefs("Nemeth", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], &format!("<math><mn>{number}</mn></math>"), braille)?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn decimal_point_in_mn_with_no_digits() -> Result<()> {
+    // The decimal point is by itself because the only digit has a bar over it. The braille is the same as when it is in an mo.
+    let expr = "<math><mn>.</mn><mover><mn>4</mn><mo>¯</mo></mover></math>";
+    test_braille("Nemeth", expr, "⠼⠨⠲⠱")?;
+    return Ok(());
+}

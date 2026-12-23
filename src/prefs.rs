@@ -494,6 +494,12 @@ impl PreferenceManager {
         return Ok(result);
     }
 
+    /// True if "," is the decimal mark: `DecimalSeparators` has it and not "."
+    pub fn is_decimal_comma(&self) -> bool {
+        let separators = self.pref_to_string("DecimalSeparators");
+        return separators.contains(',') && !separators.contains('.');
+    }
+
     /// Set BlockSeparators and DecimalSeparators
     /// FIX: changing these values could change the parse, so we really should reparse the original expr, but that doesn't exist anymore (store the original string???)
     ///

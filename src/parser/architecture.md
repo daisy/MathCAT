@@ -160,6 +160,7 @@ A grammar that tries choices in order can take exponential time, because it can 
 - **Units.** Rule 10 has a blank before a unit, so `can_be_unit` looks for that blank with something in front of it that can have a unit, or for another unit that it is multiplied or divided by. The blank is before a cancellation indicator (Rule 12.1.2). `⠲` after a unit, or after a letter with `⠰`, is a period and not a 4 (`abbreviation`). `⠡` with a blank before it after a unit is the multiplication dot, not a bullet (Example 10-51).
 - **Hyphens.** A number after a minus sign has no `⠼` unless the minus sign is first, so `⠤⠼` after a unit is a hyphen (Example 3-44).
 - **Nondecimal numerals.** `⠼` with a letter right after it is a numeral in a base over ten (Rule 3.6). Its letters are capitals if all of them can be hexadecimal digits. One that starts with a digit can't be told from a number and variables, so `⠼⠆⠁` is 2a.
+- **Decimal commas.** `⠨` in a number is the decimal mark and `⠠` is between groups of digits, whichever characters print uses (NFB lessons 1.13 and 1.14). `DecimalSeparators` decides if they are `.` and `,` or `,` and `.` (`NumberMarks`). A decimal comma with no digits next to it is an `<mn>`, because a comma in an `<mo>` separates the items of a list.
 - **Omitted operations.** A square or circle with an operand right before and after it has `intent="blank"` (Rule 17.4). A shape that is part of a name has a blank after it.
 - **Words in scripts.** The level is restated before each word of a script after the first (Rule 14.9.3). `script_words` makes them one `<mtext>`.
 - **Question marks.** `⠸⠦` with nothing after it is a question mark, and otherwise it is an opening quotation mark.
@@ -194,7 +195,7 @@ The rules follow the published grammar: `expression` (E, with `fraction` for I/I
 
 Special cases:
 
-- **Decimals.** The separator comes from `DecimalSeparators`. A comma is the decimal mark only when the preference contains `,` and not `.`. A comma followed by a space is a list separator even then.
+- **Decimals.** The separator comes from `DecimalSeparators`. A comma is the decimal mark only when the preference contains `,` and not `.` (`is_decimal_comma` in `src/prefs.rs`). A comma followed by a space is a list separator even then.
 - **Matrices.** Comma-separated fenced rows that all use `()` or all use `[]`, with more than one row or more than one cell, become `Expr::Table`. One parenthesized group is not a matrix.
 - **Fonts.** `bb`, `bbb`, and the other font commands map letters into the Mathematical Alphanumeric block, with the same BMP holes as `shift_char` in `canonicalize.rs`.
 - **Prescripts.** A leading `_` or `^` with no base is `Expr::Prescripts`.

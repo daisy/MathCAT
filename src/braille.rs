@@ -3511,8 +3511,16 @@ impl BrailleChars {
         static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<face>[SB𝔹TIR]*)(?P<lang>[EDGVHU]?)(?P<cap>C?)(?P<letter>L?)(?P<num>[N]?)(?P<char>.)");
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
-        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let node_name = as_str!(name(node));
+        let text = as_text(node);
+        // The decimal mark is "⠨" and the mark between groups of digits is "⠠", whichever chars print uses for them
+        //   (NFB lessons 1.13 and 1.14). unicode.yaml has the English chars, so change a number with a decimal comma to them.
+        let text = if node_name == "mn" && PreferenceManager::get().borrow().is_decimal_comma() {
+            BrailleChars::switch_dot_and_comma(&BrailleChars::with_decimal_comma(as_str!(text)))
+        } else {
+            text.to_string()
+        };
+        let text = BrailleChars::substring(&text, &text_range);
         let italic_ok = BrailleChars::uses_italic_typeform(node_name, &text);
         // Fraktur is the German alphabet in Nemeth, not a typeform (Rule 7.1 lists six typeforms),
         // so digits in fraktur are regular type and digits in bold fraktur are bold.
@@ -3853,7 +3861,8 @@ impl BrailleChars {
         if name(node) == "mn" {
             // text of element is modified by these if needed
             lower_case_roman_numerals(node);
-            switch_if_english_style_number(node);
+            let text = BrailleChars::with_decimal_comma(as_str!(as_text(node)));
+            node.set_text(&text);
         }
         let result = BrailleChars::get_braille_ueb_chars(node, text_range)?;
         return Ok(result);
@@ -3867,36 +3876,25 @@ impl BrailleChars {
                 mn_node.set_text(&new_text);
             }
         }
-        fn switch_if_english_style_number(mn_node: Element) {
-            let text = as_text(mn_node);
-            let dot = text.find('.');
-            let comma = text.find(',');
-            match (dot, comma) {
-                (None, None) => (),
-                (Some(dot), Some(comma)) => {
-                    if comma < dot {
-                        // switch dot/comma -- using "\x01" as a temp when switching the two chars
-                        let switched = text.replace('.', "\x01").replace(',', ".").replace('\x01', ",");
-                        mn_node.set_text(&switched);
-                    }
-                },
-                (Some(dot), None) => {
-                    // If it starts with a '.', a leading 0, or if there is only one '.' and not three chars after it
-                    if dot==0 ||
-                       (dot==1 && text.starts_with('0')) ||
-                       (text[dot+1..].find('.').is_none() && text[dot+1..].len()!=3) {
-                        mn_node.set_text(&text.replace('.', ","));
-                    }
-                },
-                (None, Some(comma)) => {
-                    // if there is more than one ",", than it can't be a decimal separator
-                    if text[comma+1..].find(',').is_some() {
-                        mn_node.set_text(&text.replace(',', "."));
-                    }
-                },
-            }
-        }
+    }
 
+    /// Change the text of a number to use "," as the decimal mark and "." between groups of digits, if it is in English style.
+    /// The number itself shows which style it is in (e.g., "3.14" and "1,234.5" are in English style).
+    fn with_decimal_comma(text: &str) -> String {
+        return match (text.find('.'), text.find(',')) {
+            (Some(dot), Some(comma)) if comma < dot => BrailleChars::switch_dot_and_comma(text),
+            // If it starts with a '.', a leading 0, or if there is only one '.' and not three chars after it
+            (Some(dot), None) if dot==0 ||
+                                 (dot==1 && text.starts_with('0')) ||
+                                 (text[dot+1..].find('.').is_none() && text[dot+1..].len()!=3) => text.replace('.', ","),
+            // if there is more than one ",", than it can't be a decimal separator
+            (None, Some(comma)) if text[comma+1..].find(',').is_some() => text.replace(',', "."),
+            _ => text.to_string(),
+        };
+    }
+
+    fn switch_dot_and_comma(text: &str) -> String {
+        return text.chars().map(|ch| match ch { '.' => ',', ',' => '.', _ => ch }).collect();
     }
 
 

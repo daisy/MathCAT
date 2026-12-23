@@ -551,10 +551,7 @@ fn detect_matrix(items: &[Expr]) -> Option<Vec<Vec<Expr>>> {
 
 /// The decimal mark: `,` if the preference has it and not `.`
 fn decimal_sep() -> char {
-    let pm = PreferenceManager::get();
-    let pm = pm.borrow();
-    let s = pm.pref_to_string("DecimalSeparators");
-    return if s.contains(',') && !s.contains('.') { ',' } else { '.' };
+    return if PreferenceManager::get().borrow().is_decimal_comma() { ',' } else { '.' };
 }
 
 /// `expr` in a font such as `bb`, with its letters and digits in the Mathematical Alphanumeric Symbols block. Greek

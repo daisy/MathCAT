@@ -33,8 +33,6 @@ use std::sync::LazyLock;
 use log::{debug};
 use bitflags::bitflags;
 
-// FIX: DECIMAL_SEPARATOR should be set by env, or maybe language
-const DECIMAL_SEPARATOR: &str = ".";
 pub const CHANGED_ATTR: &str = "data-changed";
 pub const ADDED_ATTR_VALUE: &str = "added";
 /// Place-value column index for elementary-math grid cells (0 = ones, positive = left, -1 = decimal, negative = fractional).
@@ -6051,22 +6049,23 @@ impl CanonicalizeContext {
 			return Ok( false );
 		};
 
-		if !is_integer_part_ok(integer_part) {
+		let patterns = &self.patterns;
+		if !is_integer_part_ok(integer_part, patterns) {
 			return Ok( false );
 		}
 		
 		if right_child_name == "mfrac" {
-			return Ok( is_mfrac_ok(right_child) );
+			return Ok( is_mfrac_ok(right_child, patterns) );
 		}
 
 		return is_linear_fraction(self, fraction_children);
 
 
-		fn is_int(integer_part: Element) -> bool {
-			return name(integer_part) == "mn"  && !as_text(integer_part).contains(DECIMAL_SEPARATOR);
+		fn is_int(integer_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
+			return name(integer_part) == "mn"  && !patterns.decimal_separator.is_match(as_str!(as_text(integer_part)));
 		}
 
-		fn is_integer_part_ok(integer_part: Element) -> bool {
+		fn is_integer_part_ok(integer_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
 			// integer part must be either 'n' or '-n' (in an mrow)
 			let integer_part_name = name(integer_part);
 			if integer_part_name == "mrow" {
@@ -6075,26 +6074,26 @@ impl CanonicalizeContext {
 				   name(as_element(children[0])) == "mo" &&
 				   as_text(as_element(children[0])) == "-" {
 					let integer_part = as_element(children[1]);
-					return is_int(integer_part);
+					return is_int(integer_part, patterns);
 				}
 				return false;
 			};
 		
-			return is_int(integer_part);
+			return is_int(integer_part, patterns);
 		}
 
-		fn is_mfrac_ok(fraction_part: Element) -> bool {
+		fn is_mfrac_ok(fraction_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
 			// fraction_part needs to have integer numerator and denominator (already tested it is a frac)
 			let fraction_children = fraction_part.children();
 			if fraction_children.len() != 2 {
 				return false;
 			}
 			let numerator = as_element(fraction_children[0]);
-			if name(numerator) != "mn" || as_text(numerator).contains(DECIMAL_SEPARATOR) {
+			if !is_int(numerator, patterns) {
 				return false;
 			}
 			let denominator = as_element(fraction_children[1]);
-			return is_int(denominator);
+			return is_int(denominator, patterns);
 		}
 
 		fn is_linear_fraction(canonicalize: &CanonicalizeContext, fraction_children: &[ChildOfElement]) -> Result<bool> {
@@ -6113,7 +6112,8 @@ impl CanonicalizeContext {
 			// the length has been checked
 			assert!(fraction_children.len() >= 3);
 			
-			if !is_int(first_child) {
+			let patterns = &canonicalize.patterns;
+			if !is_int(first_child, patterns) {
 				return Ok( false );
 			}
 			let slash_part = as_element(fraction_children[1]);
@@ -6127,7 +6127,7 @@ impl CanonicalizeContext {
 					return Ok( false );
 				}
 				let denom = canonicalize.canonicalize_mrows(denom)?;
-				return Ok( is_int(denom) );
+				return Ok( is_int(denom, patterns) );
 			}
 			return Ok( false );
 		}
@@ -9209,6 +9209,29 @@ mod canonicalize_tests {
 			</mrow>
 		</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// A decimal comma keeps a number and fraction from being a mixed number, the same as a decimal point does.
+    #[test]
+    fn no_implied_plus_with_decimal_comma() -> Result<()> {
+        for (number, numerator, denominator) in [("2", "1,5", "2"), ("2", "1", "2,5"), ("2,5", "3", "4")] {
+            let test_str = format!("<math><mn>{number}</mn><mfrac><mn>{numerator}</mn><mn>{denominator}</mn></mfrac></math>");
+            let target_str = format!("<math><mrow data-changed='added'>
+                    <mn>{number}</mn><mo data-changed='added'>&#x2062;</mo><mfrac><mn>{numerator}</mn><mn>{denominator}</mn></mfrac>
+                </mrow></math>");
+            are_strs_canonically_equal_with_locale(&test_str, &target_str, &[], ". ", ",")?;
+        }
+        return Ok(());
+    }
+
+    /// When "," is the decimal mark, "." is between groups of digits, so "1.234" is an integer that can start a mixed number.
+    #[test]
+    fn implied_plus_with_digit_groups_and_decimal_comma() -> Result<()> {
+        let test_str = "<math><mn>1.234</mn><mfrac><mn>1</mn><mn>2</mn></mfrac></math>";
+        let target_str = "<math><mrow data-changed='added'>
+                <mn>1.234</mn><mo data-changed='added'>&#x2064;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>
+            </mrow></math>";
+        return are_strs_canonically_equal_with_locale(test_str, target_str, &[], ". ", ",");
     }
 
     #[test]
