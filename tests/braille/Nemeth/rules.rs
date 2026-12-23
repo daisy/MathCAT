@@ -3523,8 +3523,9 @@ fn triple_bar_modifier_15_42() -> Result<()> {
 #[test]
 fn equals_over_comparison_stays_equals() -> Result<()> {
     // 15.5 only applies to bars over something other than a comparison sign: "=" over "<" is still the equals sign.
+    // Rule 21 list, NFB lesson 5.8.4: "equals sign over less than" is a comparison sign compounded vertically (21.9).
     let expr = "<math><mi>a</mi><mover><mo>&lt;</mo><mo>=</mo></mover><mi>b</mi></math>";
-    test_braille("Nemeth", expr, "⠁⠀⠐⠐⠅⠣⠨⠅⠻⠀⠃")?;
+    test_braille("Nemeth", expr, "⠁⠀⠨⠅⠐⠅⠀⠃")?;
     return Ok(());
 }
 
@@ -3981,10 +3982,25 @@ fn bar_and_equals_with_logical_sign_21_9() -> Result<()> {
 }
 
 #[test]
-fn bar_with_inclusion_21_9() -> Result<()> {
-    // NFB lesson 5.8.2: a bar over an inclusion sign is part of one comparison sign, not a modifier.
+fn bar_or_equals_with_inclusion_21_9() -> Result<()> {
+    // NFB lesson 5.8.2: a bar or an equals sign over an inclusion sign is part of one comparison sign, not a modifier.
     let expr = "<math><mi>C</mi><mover><mo>⊂</mo><mo>¯</mo></mover><msup><mi>B</mi><mo>′</mo></msup></math>";
     test_braille("Nemeth", expr, "⠠⠉⠀⠱⠸⠐⠅⠀⠠⠃⠄")?;
+    let expr = "<math><mi>C</mi><mover><mo>⊂</mo><mo>=</mo></mover><msup><mi>B</mi><mo>′</mo></msup></math>";
+    test_braille("Nemeth", expr, "⠠⠉⠀⠨⠅⠸⠐⠅⠀⠠⠃⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn characters_with_bar_or_equals_21_10() -> Result<()> {
+    // NFB lessons 5.8.5 and 5.8.6: a single character for "∧" or "∨" with a bar or an equals sign over or under it is a spaced
+    // comparison sign, the same as when it is written with a munder or mover.
+    let expr = "<math><mo>{</mo><mi>A</mi><mo>}</mo><mo>⩠</mo><mi>K</mi></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠠⠁⠨⠾⠀⠈⠩⠨⠅⠀⠠⠅")?;
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mo>⊽</mo><mi>D</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠁⠠⠃⠠⠉⠀⠱⠈⠬⠀⠠⠙")?;
+    let expr = "<math><mi>p</mi><mo>⩟</mo><mi>q</mi></math>";
+    test_braille("Nemeth", expr, "⠏⠀⠈⠩⠱⠀⠟")?;
     return Ok(());
 }
 

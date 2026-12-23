@@ -1215,6 +1215,9 @@
  - "⊶": [t: "⠫⠨⠡⠒⠡"]          # 0x22B6 (Original of)
  - "⊷": [t: "⠫⠡⠒⠨⠡"]          # 0x22B7 (Image of)
  - "⊸": [t: "⠫⠒⠨⠡"]           # 0x22B8 (Multimap)
+ - "⊻⩡": [t: "⠈⠬⠱"]            # 0x22BB (Xor), 0x2A61 (Small vee w underbar) -- logical sum w bar under
+ - "⊼": [t: "⠱⠈⠩"]             # 0x22BC (Nand) -- logical product w bar over
+ - "⊽": [t: "⠱⠈⠬"]             # 0x22BD (Nor) -- logical sum w bar over
 #  - "⊾": [t: ""]                 # 0x22BE (Right angle w arc)
  - "⊿": [t: "⠫⠞⠨⠗⠻"]            # 0x22BF (Right triangle)
  - "⋅": [t: "⠡"]                # 0x22C5 (Dot operator)
@@ -1356,11 +1359,11 @@
  - "⩒": [t: "⠐⠈⠬⠣⠡⠻"]           # 0x2A52 (Logical OR w dot above)
  - "⩜": [t: "⠱⠈⠈⠩⠻"]            # 0x2A5C (Logical AND with horizontal dash)
  - "⩝": [t: "⠱⠈⠈⠬⠻"]            # 0x2A5D (Logical OR with horizontal dash)
- - "⩞": [t: "⠱⠱⠈⠩"]             # 0x2A5E (Logical AND w double overbar)
+ - "⩞": [t: "⠨⠅⠈⠩"]             # 0x2A5E (Logical AND w double overbar)
  - "⩟": [t: "⠈⠩⠱"]              # 0x2A5F (Logical AND w underbar)
- - "⩠": [t: "⠈⠩⠱⠱"]             # 0x2A60 (Logical AND w double underbar)
- - "⩢": [t: "⠱⠱⠈⠬"]             # 0x2A62 (Logical OR w double overbar)
- - "⩣": [t: "⠈⠬⠱⠱"]             # 0x2A63 (Logical OR w double underbar)
+ - "⩠": [t: "⠈⠩⠨⠅"]             # 0x2A60 (Logical AND w double underbar)
+ - "⩢": [t: "⠨⠅⠈⠬"]             # 0x2A62 (Logical OR w double overbar)
+ - "⩣": [t: "⠈⠬⠨⠅"]             # 0x2A63 (Logical OR w double underbar)
  - "⩦": [t: "⠐⠨⠅⠩⠡⠻"]         # 0x2A66 (Equals sign w dot below)
  - "⩧": [t: "⠐⠸⠇⠣⠡⠻"]         # 0x2A67 (Identical w dot above)
  - "⩪": [t: "⠐⠈⠱⠣⠡⠻"]         # 0x2A6A (Tilde operator w dot above)
