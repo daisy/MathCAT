@@ -22,6 +22,7 @@ use phf::{phf_map, phf_set};
 use crate::xpath_functions::{IsBracketed, is_leaf, IsNode};
 use std::ptr::eq as ptr_eq;
 use crate::pretty_print::*;
+use crate::prefs::DigitGrouping;
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use std::fmt;
@@ -33,8 +34,6 @@ use std::sync::LazyLock;
 use log::{debug};
 use bitflags::bitflags;
 
-// FIX: DECIMAL_SEPARATOR should be set by env, or maybe language
-const DECIMAL_SEPARATOR: &str = ".";
 pub const CHANGED_ATTR: &str = "data-changed";
 pub const ADDED_ATTR_VALUE: &str = "added";
 /// Place-value column index for elementary-math grid cells (0 = ones, positive = left, -1 = decimal, negative = fractional).
@@ -1232,7 +1231,101 @@ static UPPER_ROMAN_NUMERAL: Lazy<Regex> = lazy_regex!(r"^M{0,3}(CM|CD|D?C{0,3})(
 static LOWER_ROMAN_NUMERAL: Lazy<Regex> = lazy_regex!(r"^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$");
 
 
+/// U+066B and U+066C are only used as marks in numbers, so they are recognized in every language
+const ARABIC_DECIMAL_SEPARATOR: char = '\u{066B}';
+const ARABIC_BLOCK_SEPARATOR: char = '\u{066C}';
+
+/// How numbers are written, based on the preferences "DecimalSeparators", "BlockSeparators", and "DigitGrouping"
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NumberStyle {
+	decimal_separators: String,
+	block_separators: String,
+	grouping: DigitGrouping,
+}
+
+impl NumberStyle {
+	pub fn from_prefs() -> NumberStyle {
+		let pref_manager = crate::prefs::PreferenceManager::get();
+		let pref_manager = pref_manager.borrow();
+		return NumberStyle {
+			decimal_separators: pref_manager.pref_to_string("DecimalSeparators"),
+			block_separators: pref_manager.pref_to_string("BlockSeparators"),
+			grouping: pref_manager.digit_grouping(),
+		};
+	}
+
+	/// Returns the number `text` with the marks that the speech rules expect ("DecimalSeparators" and "BlockSeparators").
+	/// The marks are only changed if `text` can't be a number in this style but is one in the style that swaps '.' and ','.
+	/// For example, if ',' is the decimal mark, "2.5" and "1,234.5" are changed to "2,5" and "1.234,5", but "1.234" isn't changed.
+	/// The number of characters doesn't change.
+	pub fn normalize(&self, text: &str) -> String {
+		if text.contains([ARABIC_DECIMAL_SEPARATOR, ARABIC_BLOCK_SEPARATOR]) {
+			// A voice that can say Arabic or Persian digits knows their decimal mark, so it is only changed for other digits.
+			let has_ascii_digits = text.contains(|ch: char| ch.is_ascii_digit());
+			return text.chars().map(|ch| match ch {
+				ARABIC_DECIMAL_SEPARATOR if has_ascii_digits => self.decimal_separators.chars().next().unwrap_or(ch),
+				ARABIC_BLOCK_SEPARATOR => self.block_separators.chars().next().unwrap_or(ch),
+				_ => ch,
+			}).collect();
+		}
+
+		let (decimal, block) = match (self.decimal_separators.contains('.'), self.decimal_separators.contains(',')) {
+			(true, false) => ('.', ','),
+			(false, true) => (',', '.'),
+			_ => return text.to_string(),		// both are decimal marks, so there is nothing to change
+		};
+		let n_decimal = text.matches(decimal).count();
+		let n_block = text.matches(block).count();
+		let is_other_style = match (n_decimal, n_block) {
+			(0, 1) => !text.ends_with(block) && !self.is_digit_groups(text, block),	// "2.5"
+			(0, _) => false,
+			(1, 0) => false,
+			(_, 0) => self.is_digit_groups(text, decimal),							// "1,234,567"
+			(_, _) => n_block == 1 && text.rfind(block) > text.rfind(decimal),		// "1,234.5"
+		};
+		if !is_other_style {
+			return text.to_string();
+		}
+		return text.chars().map(|ch| if ch == decimal {block} else if ch == block {decimal} else {ch}).collect();
+	}
+
+	/// True if the number `text` has a decimal mark, even if it is one from another style (see `normalize`)
+	fn has_decimal_mark(&self, text: &str) -> bool {
+		return self.normalize(text).contains(|ch| ch == ARABIC_DECIMAL_SEPARATOR || self.decimal_separators.contains(ch));
+	}
+
+	/// True if `mark` separates `text` into groups of digits: threes, or the groups that `grouping` allows.
+	/// The first group can be shorter, but it doesn't start with 0.
+	fn is_digit_groups(&self, text: &str, mark: char) -> bool {
+		let groups = text.trim_start_matches(['+', '-', '−']).split(mark).collect::<Vec<&str>>();
+		if groups.len() < 2 || groups[0].starts_with('0') || !groups.iter().all(|group| group.chars().all(char::is_alphanumeric)) {
+			return false;
+		}
+		let lengths = groups.iter().map(|group| group.chars().count()).collect::<Vec<usize>>();
+		let (first, last) = (lengths[0], lengths[lengths.len()-1]);
+		let is_groups_of = |size: usize| (1..=size).contains(&first) && lengths[1..].iter().all(|&length| length == size);
+		return is_groups_of(3) || match self.grouping {
+			DigitGrouping::Threes => false,
+			DigitGrouping::Indian => (1..=2).contains(&first) && last == 3 && lengths[1..lengths.len()-1].iter().all(|&length| length == 2),
+			// '.' before four digits is almost certainly a decimal mark (e.g., "3.1416") even if '.' should separate groups
+			DigitGrouping::Fours => is_groups_of(4) && !(mark == '.' && lengths.len() == 2),
+		};
+	}
+
+	/// True if `text` is a number whose digits are in groups (see `is_digit_groups`) before an optional decimal mark
+	fn is_grouped_number(&self, text: &str) -> bool {
+		let is_decimal_mark = |ch| ch == ARABIC_DECIMAL_SEPARATOR || self.decimal_separators.contains(ch);
+		let (integer, fraction) = text.split_once(is_decimal_mark).unwrap_or((text, ""));
+		let Some(mark) = integer.chars().find(|&ch| ch == ARABIC_BLOCK_SEPARATOR || self.block_separators.contains(ch)) else {
+			return false;
+		};
+		return integer.chars().all(|ch| ch == mark || ch.is_numeric()) && self.is_digit_groups(integer, mark) &&
+			   fraction.chars().all(char::is_numeric);
+	}
+}
+
 struct CanonicalizeContextPatterns {
+	style: NumberStyle,
 	decimal_separator: Regex,
 	block_separator: Regex,
 	digit_only_decimal_number: Regex,
@@ -1243,18 +1336,21 @@ struct CanonicalizeContextPatterns {
 }
 
 impl CanonicalizeContextPatterns {
-	fn new(block_separator_pref: &str, decimal_separator_pref: &str) -> CanonicalizeContextPatterns {
+	fn new(style: NumberStyle) -> CanonicalizeContextPatterns {
+		let block_separator_pref = &format!("{}{}", style.block_separators, ARABIC_BLOCK_SEPARATOR);
+		let decimal_separator_pref = &format!("{}{}", style.decimal_separators, ARABIC_DECIMAL_SEPARATOR);
 		let block_separator = Regex::new(&format!("[{}]", regex::escape(block_separator_pref))).unwrap();
 		let decimal_separator = Regex::new(&format!("[{}]", regex::escape(decimal_separator_pref))).unwrap();
 		// allows just "." and also matches an empty string, but those are ruled out elsewhere
-		let digit_only_decimal_number = Regex::new(&format!(r"^\d*{}?\d*$", regex::escape(decimal_separator_pref))).unwrap();
+		let digit_only_decimal_number = Regex::new(&format!(r"^\d*[{}]?\d*$", regex::escape(decimal_separator_pref))).unwrap();
 		let block_3digit_pattern = get_number_pattern_regex(block_separator_pref, decimal_separator_pref, 3, 3);
 		let block_3_5digit_pattern = get_number_pattern_regex(block_separator_pref, decimal_separator_pref, 3, 5);
 		// Note: on en.wikipedia.org/wiki/Decimal_separator, show '3.14159 26535 89793 23846'
 		let block_4digit_hex_pattern =  Regex::new(r"^[0-9a-fA-F]{4}([ \u00A0\u202F][0-9a-fA-F]{4})*$").unwrap();
-		let block_1digit_pattern =  Regex::new(r"^((\d(\uFFFF\d)?)(\d([, \u00A0\u202F]\d){2})*)?([\.](\d(\uFFFF\d)*)?)?$").unwrap();
+		let block_1digit_pattern =  Regex::new(r"^((\d(\uFFFF\d)?)(\d([, \u00A0\u202F\u066C]\d){2})*)?([\.\u066B](\d(\uFFFF\d)*)?)?$").unwrap();
 
 		return CanonicalizeContextPatterns {
+			style,
 			block_separator,
 			decimal_separator,
 			digit_only_decimal_number,
@@ -1273,13 +1369,22 @@ impl CanonicalizeContextPatterns {
 							n_sep_after, regex::escape(block_separator), n_sep_after) ).unwrap();
 		}
 	}
+
+	/// True if `text` looks like a number ("\u{FFFF}" is between digits that came from adjacent 'mn's)
+	fn is_number_text(&self, text: &str) -> bool {
+		return self.digit_only_decimal_number.is_match(text) ||
+			   self.block_3digit_pattern.is_match(text) ||
+			   self.block_3_5digit_pattern.is_match(text) ||
+			   self.block_4digit_hex_pattern.is_match(text) ||
+			   self.style.is_grouped_number(text) ||
+			   ( (text.chars().count() > 5 || self.decimal_separator.is_match(text)) &&
+				 self.block_1digit_pattern.is_match(text) );
+	}
 }
 
 /// Profiling showed that creating new contexts was very time consuming because creating the RegExs is very expensive
 /// Profiling set_mathml (which does the canonicalization) spends 65% of the time in Regex::new, of which half of it is spent in this initialization.
 struct CanonicalizeContextPatternsCache {
-	block_separator_pref: String,
-	decimal_separator_pref: String,
 	patterns: Rc<CanonicalizeContextPatterns>,
 }
 
@@ -1289,30 +1394,18 @@ thread_local!{
 
 impl CanonicalizeContextPatternsCache {
 	fn new() -> CanonicalizeContextPatternsCache {
-		let pref_manager = crate::prefs::PreferenceManager::get();
-		let pref_manager = pref_manager.borrow();
-		let block_separator_pref = pref_manager.pref_to_string("BlockSeparators");
-		let decimal_separator_pref = pref_manager.pref_to_string("DecimalSeparators");
 		return CanonicalizeContextPatternsCache {
-			patterns: Rc::new( CanonicalizeContextPatterns::new(&block_separator_pref, &decimal_separator_pref) ),
-			block_separator_pref,
-			decimal_separator_pref
+			patterns: Rc::new( CanonicalizeContextPatterns::new(NumberStyle::from_prefs()) ),
 		}
 	}
 
 	fn get() -> Rc<CanonicalizeContextPatterns> {
 		return PATTERN_CACHE.with( |cache| {
-			let pref_manager_rc = crate::prefs::PreferenceManager::get();
-			let pref_manager = pref_manager_rc.borrow();
-			let block_separator_pref = pref_manager.pref_to_string("BlockSeparators");
-			let decimal_separator_pref = pref_manager.pref_to_string("DecimalSeparators");
-
 			let mut cache = cache.borrow_mut();
-			if block_separator_pref != cache.block_separator_pref || decimal_separator_pref != cache.decimal_separator_pref {
+			let style = NumberStyle::from_prefs();
+			if style != cache.patterns.style {
 				// update the cache
-				cache.patterns = Rc::new( CanonicalizeContextPatterns::new(&block_separator_pref, &decimal_separator_pref) );
-				cache.block_separator_pref = block_separator_pref;
-				cache.decimal_separator_pref = decimal_separator_pref;
+				cache.patterns = Rc::new( CanonicalizeContextPatterns::new(style) );
 			}
 			return cache.patterns.clone();
 		})
@@ -1665,18 +1758,6 @@ impl CanonicalizeContext {
 			   (name(el) == "mrow" && el.children().is_empty() && el.attribute(INTENT_ATTR).is_none());
 	}
 
-	/// True if `text` is written like a number, with the decimal and digit-group separators that are in use
-	/// (e.g., "1,234.5" or "3.14159 26535").
-	fn is_number_text(&self, text: &str) -> bool {
-		let patterns = &self.patterns;
-		return patterns.digit_only_decimal_number.is_match(text) ||
-			   patterns.block_3digit_pattern.is_match(text) ||
-			   patterns.block_3_5digit_pattern.is_match(text) ||
-			   patterns.block_4digit_hex_pattern.is_match(text) ||
-			   ( (text.chars().count() > 5 || patterns.decimal_separator.is_match(text)) &&
-				 patterns.block_1digit_pattern.is_match(text) );
-	}
-
 	/// Temml puts numbers separated by commas without spaces into one `mn` (e.g., "[0,1]" or "x_{1,2}"); MathJax and KaTeX
 	/// write separate `mn`s with `<mo>,</mo>` between them. This isn't gated on the converter: Temml usually leaves no
 	/// marker (see [`Self::detect_converter`]), and hand-written MathML or other converters might do the same.
@@ -1685,7 +1766,7 @@ impl CanonicalizeContext {
 	/// Two numbers (e.g., "0,1") might be a number with a decimal comma (from another locale), so they are only split
 	/// when `is_list_context` (see [`Self::is_number_list_context`]).
 	fn split_number_list<'t>(&self, mn: Element, text: &'t str, is_list_context: bool) -> Option<Vec<&'t str>> {
-		if !text.contains(',') || self.patterns.decimal_separator.is_match(",") || self.is_number_text(text) {
+		if !text.contains(',') || self.patterns.decimal_separator.is_match(",") || self.patterns.is_number_text(text) {
 			return None;
 		}
 		let numbers = text.split(',').collect::<Vec<&str>>();
@@ -2012,6 +2093,52 @@ impl CanonicalizeContext {
 			return s.chars().any(|ch| is_currency_symbol(ch.encode_utf8(&mut buf)));
 		}
 
+		/// If the only notations of `menclose` are 'top' and/or 'bottom', change it to a `mover`, `munder`, or `munderover` with a bar
+		/// so that there is only one representation of a line over/under something. Returns true if it was changed.
+		/// In elementary math, 'bottom' draws a line in a column, so the caller should not call this there.
+		fn convert_menclose_lines(menclose: Element) -> bool {
+			let Some(notation) = menclose.attribute_value("notation") else {
+				return false;
+			};
+			let mut has_top = false;
+			let mut has_bottom = false;
+			for value in as_str!(notation).split_ascii_whitespace() {
+				match value {
+					"top" => has_top = true,
+					"bottom" => has_bottom = true,
+					_ => return false,
+				}
+			}
+			let new_name = match (has_top, has_bottom) {
+				(true, true) => "munderover",
+				(true, false) => "mover",
+				(false, true) => "munder",
+				(false, false) => return false,
+			};
+
+			let doc = menclose.document();
+			let children = menclose.children();
+			let base = if children.len() == 1 {
+				as_element(children[0])
+			} else {
+				let mrow = create_mathml_element(&doc, "mrow");
+				mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+				mrow.append_children(children);
+				mrow
+			};
+			let mut new_children = vec![base];
+			for _ in 0..(has_top as usize + has_bottom as usize) {
+				// not marked as added: an added mo is removed if the mrows are canonicalized again
+				let bar = create_mathml_element(&doc, "mo");
+				bar.set_text("\u{00AF}");
+				new_children.push(bar);
+			}
+			menclose.replace_children(new_children);
+			menclose.remove_attribute("notation");
+			set_mathml_name(menclose, new_name);
+			return true;
+		}
+
 		/// Geometry arc names like AB / ABC: a leaf whose text is 2–3 ASCII capitals.
 		fn is_two_or_three_ascii_capitals(base: Element) -> bool {
 			if !is_leaf(base) {
@@ -2141,6 +2268,10 @@ impl CanonicalizeContext {
 		// Push `:unit` from property-only containers onto mi/mtext leaves before cleaning children
 		// (so mi→mo conversion and mi merging see the leaf intent).
 		CanonicalizeContext::propagate_unit_intent(mathml);
+
+		if element_name == "menclose" && !keep_elem_math_wrapper && convert_menclose_lines(mathml) {
+			return self.clean_mathml(mathml);
+		}
 
 		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
 		if let Some(latex) = mathml.attribute_value("data-latex").as_deref() &&
@@ -2538,6 +2669,7 @@ impl CanonicalizeContext {
 					let merged = merge_dots(mathml);	// FIX -- switch to passing in children
 					let merged = merge_primes(merged);
 					let merged = merge_degrees_C_F(merged);
+					let merged = merge_exists_unique(merged);
 					let merged = merge_chars(merged, &IS_UNDERSCORE);
 					handle_pseudo_scripts(merged)
 				} else {
@@ -3886,7 +4018,7 @@ impl CanonicalizeContext {
 				let Some(number) = as_str!(text).strip_suffix('.') else {
 					continue;
 				};
-				if !number.contains('.') || !number.chars().any(|ch| ch.is_ascii_digit()) || !context.is_number_text(number) {
+				if !number.contains('.') || !number.chars().any(|ch| ch.is_ascii_digit()) || !context.patterns.is_number_text(number) {
 					continue;
 				}
 				let number = number.to_string();
@@ -4302,7 +4434,7 @@ impl CanonicalizeContext {
 			// 		context.patterns.block_3digit_pattern.is_match(text),
 			// 		context.patterns.block_3_5digit_pattern.is_match(text),
 			// 		context.patterns.block_1digit_pattern.is_match(text));
-			if !context.is_number_text(text) {
+			if !context.patterns.is_number_text(text) {
 				return false;
 			}
 
@@ -4470,6 +4602,35 @@ impl CanonicalizeContext {
 						},
 					}
 				}
+			}
+			return mrow;
+		}
+
+
+		/// Merge "∃" and "!" into the prefix operator "∃!" (there exists a unique). Otherwise, the "!" would be a factorial.
+		/// The "!" can be the base of a script ("∃!ₓ"), in which case the merged operator is the base.
+		fn merge_exists_unique<'a>(mrow: Element<'a>) -> Element<'a> {
+			let is_mergeable = |leaf: Element, text: &str| {
+				return matches!(as_str!(name(leaf)), "mi" | "mo") && as_text(leaf) == text && !has_arg_or_intent(leaf);
+			};
+
+			let children = mrow.children();
+			for pair in children.windows(2) {
+				let (exists, next) = (as_element(pair[0]), as_element(pair[1]));
+				if !is_mergeable(exists, "∃") {
+					continue;
+				}
+				let is_scripted = matches!(as_str!(name(next)), "msub" | "msup" | "msubsup") && !next.children().is_empty() &&
+								  !has_arg_or_intent(next);		// an intent on the script doesn't include the "∃"
+				let factorial = if is_scripted {as_element(next.children()[0])} else {next};
+				if !is_mergeable(factorial, "!") {
+					continue;
+				}
+				let (merged, removed) = if is_scripted {(factorial, exists)} else {(exists, factorial)};
+				set_mathml_name(merged, "mo");
+				merged.set_text("∃!");
+				merged.remove_attribute("form");		// Temml says every "!" is postfix
+				removed.remove_from_parent();
 			}
 			return mrow;
 		}
@@ -6297,19 +6458,20 @@ impl CanonicalizeContext {
 			return Ok( false );
 		};
 
-		if !is_integer_part_ok(integer_part) {
+		let patterns = &self.patterns;
+		if !is_integer_part_ok(integer_part, patterns) {
 			return Ok( false );
 		}
 		
 		if right_child_name == "mfrac" {
-			return Ok( is_mfrac_ok(right_child) );
+			return Ok( is_mfrac_ok(right_child, patterns) );
 		}
 
 		return is_linear_fraction(self, fraction_children);
 
 
-		fn is_int(integer_part: Element) -> bool {
-			return name(integer_part) == "mn"  && !as_text(integer_part).contains(DECIMAL_SEPARATOR);
+		fn is_int(integer_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
+			return name(integer_part) == "mn"  && !patterns.style.has_decimal_mark(as_str!(as_text(integer_part)));
 		}
 
 		fn is_shape(element: Element) -> bool {
@@ -6318,7 +6480,7 @@ impl CanonicalizeContext {
 			});
 		}
 
-		fn is_integer_part_ok(integer_part: Element) -> bool {
+		fn is_integer_part_ok(integer_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
 			// integer part must be either 'n' or '-n' (in an mrow)
 			let integer_part_name = name(integer_part);
 			if integer_part_name == "mrow" {
@@ -6327,15 +6489,15 @@ impl CanonicalizeContext {
 				   name(as_element(children[0])) == "mo" &&
 				   as_text(as_element(children[0])) == "-" {
 					let integer_part = as_element(children[1]);
-					return is_int(integer_part);
+					return is_int(integer_part, patterns);
 				}
 				return false;
 			};
 		
-			return is_int(integer_part);
+			return is_int(integer_part, patterns);
 		}
 
-		fn is_mfrac_ok(fraction_part: Element) -> bool {
+		fn is_mfrac_ok(fraction_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
 			// fraction_part needs to have integer numerator and denominator (already tested it is a frac)
 			// One of them can be a shape that stands for an omitted number ("6 △/3")
 			let fraction_children = fraction_part.children();
@@ -6344,8 +6506,8 @@ impl CanonicalizeContext {
 			}
 			let numerator = as_element(fraction_children[0]);
 			let denominator = as_element(fraction_children[1]);
-			return (is_int(numerator) && (is_int(denominator) || is_shape(denominator))) ||
-				   (is_shape(numerator) && is_int(denominator));
+			return (is_int(numerator, patterns) && (is_int(denominator, patterns) || is_shape(denominator))) ||
+				   (is_shape(numerator) && is_int(denominator, patterns));
 		}
 
 		fn is_linear_fraction(canonicalize: &CanonicalizeContext, fraction_children: &[ChildOfElement]) -> Result<bool> {
@@ -6364,7 +6526,8 @@ impl CanonicalizeContext {
 			// the length has been checked
 			assert!(fraction_children.len() >= 3);
 			
-			if !is_int(first_child) {
+			let patterns = &canonicalize.patterns;
+			if !is_int(first_child, patterns) {
 				return Ok( false );
 			}
 			let slash_part = as_element(fraction_children[1]);
@@ -6378,7 +6541,7 @@ impl CanonicalizeContext {
 					return Ok( false );
 				}
 				let denom = canonicalize.canonicalize_mrows(denom)?;
-				return Ok( is_int(denom) );
+				return Ok( is_int(denom, patterns) );
 			}
 			return Ok( false );
 		}
@@ -9462,6 +9625,101 @@ mod canonicalize_tests {
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 
+    /// A decimal comma keeps a number and fraction from being a mixed number, the same as a decimal point does.
+    #[test]
+    fn no_implied_plus_with_decimal_comma() -> Result<()> {
+        for (number, numerator, denominator) in [("2", "1,5", "2"), ("2", "1", "2,5"), ("2,5", "3", "4")] {
+            let test_str = format!("<math><mn>{number}</mn><mfrac><mn>{numerator}</mn><mn>{denominator}</mn></mfrac></math>");
+            let target_str = format!("<math><mrow data-changed='added'>
+                    <mn>{number}</mn><mo data-changed='added'>&#x2062;</mo><mfrac><mn>{numerator}</mn><mn>{denominator}</mn></mfrac>
+                </mrow></math>");
+            are_strs_canonically_equal_with_locale(&test_str, &target_str, &[], ". ", ",")?;
+        }
+        return Ok(());
+    }
+
+    /// When "," is the decimal mark, "." is between groups of digits, so "1.234" is an integer that can start a mixed number.
+    #[test]
+    fn implied_plus_with_digit_groups_and_decimal_comma() -> Result<()> {
+        let test_str = "<math><mn>1.234</mn><mfrac><mn>1</mn><mn>2</mn></mfrac></math>";
+        let target_str = "<math><mrow data-changed='added'>
+                <mn>1.234</mn><mo data-changed='added'>&#x2064;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>
+            </mrow></math>";
+        return are_strs_canonically_equal_with_locale(test_str, target_str, &[], ". ", ",");
+    }
+
+    /// Numbers are changed to the marks in the preferences only if they can't be numbers in that style.
+    #[test]
+    fn normalize_number_marks() {
+        let style = |decimal: &str, block: &str, grouping| NumberStyle {
+            decimal_separators: decimal.to_string(), block_separators: block.to_string(), grouping
+        };
+        let point = style(".", ", ", DigitGrouping::Threes);
+        let comma = style(",", ". ", DigitGrouping::Threes);
+        let indian = style(".", ", ", DigitGrouping::Indian);
+        let fours = style(".", ", ", DigitGrouping::Fours);
+        let fours_comma = style(",", ". ", DigitGrouping::Fours);
+        let both = style(".,", " ", DigitGrouping::Threes);
+        for (style, text, expected) in [
+            (&point, "2.5", "2.5"), (&point, "2,5", "2.5"), (&point, "1,234", "1,234"), (&point, "0,123", "0.123"),
+            (&point, "1.234,5", "1,234.5"), (&point, "1.234.567", "1,234,567"), (&point, "1,2345", "1.2345"), (&point, "2,", "2,"),
+            (&comma, "2.5", "2,5"), (&comma, "1.234", "1.234"), (&comma, "1,234.5", "1.234,5"), (&comma, "1,234", "1,234"),
+            (&comma, "12,34,567", "12,34,567"),
+            (&indian, "12,34,567.8", "12,34,567.8"), (&indian, "12.34.567", "12,34,567"), (&indian, "1,2345", "1.2345"),
+            (&fours, "1,2345", "1,2345"), (&fours, "12,3456", "12,3456"), (&fours, "2,5", "2.5"), (&fours, "3.1416", "3.1416"),
+            (&fours_comma, "3.1416", "3,1416"), (&fours_comma, "1.2345.6789", "1.2345.6789"),
+            (&both, "2,5", "2,5"), (&both, "1,234.5", "1,234.5"),
+            // Arabic marks: the decimal mark is left for a voice that can say the digits
+            (&point, "1٬234٫5", "1,234.5"), (&comma, "1٬234٫5", "1.234,5"), (&point, "۱٬۲۳۴٫۵", "۱,۲۳۴٫۵"),
+        ] {
+            assert_eq!(style.normalize(text), expected, "'{text}' in {style:?}");
+        }
+    }
+
+    /// Digit groups split into several elements are put back together if the language uses that size of group.
+    #[test]
+    fn merge_digit_groups_for_language() -> Result<()> {
+        let indian = "<math><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn><mo>.</mo><mn>8</mn></math>";
+        let fours = "<math><mn>1</mn><mo>,</mo><mn>2345</mn><mo>,</mo><mn>6789</mn></math>";
+        for language in ["hi", "ta", "en-in"] {
+            are_strs_canonically_equal_in_language(indian, "<math><mn>12,34,567.8</mn></math>", &[], language)?;
+        }
+        for language in ["zh", "ja", "ko"] {
+            are_strs_canonically_equal_in_language(fours, "<math><mn>1,2345,6789</mn></math>", &[], language)?;
+        }
+        // these are still lists in English and in the languages of the other style
+        let indian_list = "<math><mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn></mrow></math>";
+        let fours_list = "<math><mrow data-changed='added'><mn>1</mn><mo>,</mo><mn>2345</mn><mo>,</mo><mn>6789</mn></mrow></math>";
+        for language in ["en", "zh"] {
+            are_strs_canonically_equal_in_language("<math><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn></math>", indian_list, &[], language)?;
+        }
+        for language in ["en", "hi"] {
+            are_strs_canonically_equal_in_language(fours, fours_list, &[], language)?;
+        }
+        return Ok(());
+    }
+
+    /// The Arabic decimal and group marks are part of a number in every language.
+    #[test]
+    fn merge_arabic_marks() -> Result<()> {
+        for language in ["fa", "en"] {
+            are_strs_canonically_equal_in_language(
+                "<math><mn>۱</mn><mo>٬</mo><mn>۲۳۴</mn><mo>٫</mo><mn>۵</mn></math>", "<math><mn>۱٬۲۳۴٫۵</mn></math>", &[], language)?;
+        }
+        return are_strs_canonically_equal_with_locale(
+            "<math><mn>3</mn><mo>٫</mo><mn>14</mn></math>", "<math><mn>3٫14</mn></math>", &[], ". ", ",");
+    }
+
+    /// A number with an Arabic decimal mark is not part of a mixed number.
+    #[test]
+    fn no_implied_plus_with_arabic_decimal() -> Result<()> {
+        let test_str = "<math><mn>۲</mn><mfrac><mn>۱٫۵</mn><mn>۲</mn></mfrac></math>";
+        let target_str = "<math><mrow data-changed='added'>
+                <mn>۲</mn><mo data-changed='added'>&#x2062;</mo><mfrac><mn>۱٫۵</mn><mn>۲</mn></mfrac>
+            </mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
     #[test]
     fn no_implied_plus_before_parens() -> Result<()> {
         let test_str = "<math><mn>2</mn><mn>3</mn><mo>(</mo><mi>y</mi><mo>)</mo><mo>+</mo><mi>x</mi></math>";
@@ -12050,6 +12308,38 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+	fn exists_unique() -> Result<()> {
+		// "∃!" (there exists a unique) is written as two elements. They are merged into one prefix operator, so the "!"
+		//   isn't a factorial, even if it is marked as postfix (Temml). A "!" after the variable is still a factorial.
+		let test_str = "<math><mi>∃</mi><mo form='postfix'>!</mo><mi>n</mi><mo>∈</mo><mi>A</mi></math>";
+		let target_str = "<math><mrow><mo>∃!</mo><mrow><mi>n</mi><mo>∈</mo><mi>A</mi></mrow></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+		let test_str = "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><mi>n</mi><mo>!</mo></mrow></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
+	fn exists_unique_with_script() -> Result<()> {
+		// The "!" is the base of the script. The merged operator replaces it.
+		let test_str = "<math><mo>∃</mo><msub><mo>!</mo><mi>x</mi></msub><mi>P</mi></math>";
+		let target_str = "<math><mrow><msub><mo>∃!</mo><mi>x</mi></msub><mi>P</mi></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
+	fn exists_unique_skips_intent() -> Result<()> {
+		// An intent on either part must stay on its own element, so they aren't merged.
+		let test_str = "<math><mo>∃</mo><mo intent='bang'>!</mo><mi>x</mi></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><mo intent='bang'>!</mo><mi>x</mi></mrow></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+		// The same is true for an intent on a script whose base is "!": it doesn't include the "∃".
+		let test_str = "<math><mo>∃</mo><msub intent='bang'><mo>!</mo><mi>x</mi></msub><mi>P</mi></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><msub intent='bang'><mo>!</mo><mi>x</mi></msub><mi>P</mi></mrow></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
 	fn merge_mi_skips_arg_and_intent() -> Result<()> {
 		// An mi with arg/intent must stay its own node, so "c o s" is not merged into "cos".
 		let test_str = "<math>
@@ -12914,5 +13204,51 @@ mod canonicalize_tests {
 			}
 			return false;
 		}
+	}
+
+	#[test]
+    fn menclose_top_and_bottom_lines() -> Result<()> {
+		// A menclose with only a line on the top and/or bottom is the same as a mover/munder/munderover with a bar.
+        let test_str = "<math><menclose notation='top'><mi>x</mi></menclose></math>";
+        let target_str = "<math><mover><mi>x</mi><mo>¯</mo></mover></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><menclose notation=' bottom '><mi>x</mi><mo>+</mo><mi>y</mi></menclose></math>";
+        let target_str = "<math><munder><mrow data-changed='added'><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>¯</mo></munder></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><menclose notation='bottom top'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>";
+        let target_str = "<math><munderover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo><mo>¯</mo></munderover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_nested_top_lines() -> Result<()> {
+		// A line inside of a line (a double bar) becomes nested movers.
+        let test_str = "<math><menclose notation='top'><menclose notation='top'><mi>x</mi></menclose></menclose></math>";
+        let target_str = "<math><mover><mover><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></mover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_lines_with_other_notations_not_changed() -> Result<()> {
+		// With any other notation (e.g., the actuarial symbol "top right"), it is still a menclose.
+        let test_str = "<math><menclose notation='top right'><mi>n</mi></menclose><menclose notation='topline'><mi>x</mi></menclose></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<menclose notation='top right'><mi>n</mi></menclose>
+			<mo data-changed='added'>&#x2062;</mo>
+			<menclose notation='topline'><mi>x</mi></menclose>
+		</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_bottom_line_in_elementary_math_not_changed() -> Result<()> {
+		// In elementary math, the line is part of a column's content, so it is still a menclose.
+        let test_str = "<math><mstack><mscarries><menclose notation='bottom'><mn>1</mn></menclose><none/></mscarries><mn>52</mn></mstack></math>";
+        let package = parser::parse(test_str).expect("parse");
+        let mathml = crate::interface::get_element(&package);
+        crate::interface::trim_element(mathml, false);
+        let result = mml_to_string(canonicalize(mathml)?);
+        assert!(result.contains("<menclose") && !result.contains("<munder"), "{}", result);
+        return Ok(());
 	}
 }

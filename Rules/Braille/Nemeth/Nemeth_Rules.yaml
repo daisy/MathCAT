@@ -336,7 +336,7 @@
   - "( (.='-?-' or (.='?' and (name(EdgeNode(., 'right', 'math'))!='math' or preceding-sibling::*[1][self::m:mo]))) and"
   - "  parent::m:mrow ) or"
   - "(self::m:munder and *[1][.='?'] and *[2][.='¯']) or"
-  - "(self::m:menclose and *[1][.='?'] and (@notation='bottom' or @notation='box')) or"
+  - "(self::m:menclose and *[1][.='?'] and @notation='box') or"
   - "(.='\u00A0' and @data-width > 0) or"
   # 17.10.2: a shape between two operands (canonicalize leaves it as an mo) is the sign that relates them (21-25 "x □ y")
   #   or stands for it (intent="blank", 6-19)
@@ -381,12 +381,11 @@
 #   It is also unspaced from punctuation and grouping symbols next to it, which might be outside the mrows it ends or starts
 #   (8-7 "24 = 6 + ___.").
 - name: long-dash-and-ellipsis
-  tag: [mo, mi, mtext, munder, menclose]
+  tag: [mo, mi, mtext, munder]
   # dots above or below something are a modifier, not an ellipsis (15-80)
   match: "(IsNode(., 'leaf') and (.='―' or ((.='…' or .='⋯') and
                 not(parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::*)))) or
-          (self::m:munder and *[2][.='¯'] and translate(*[1], ' \u00A0', '')='') or
-          (self::m:menclose and @notation='bottom' and translate(., ' \u00A0', '')='')"
+          (self::m:munder and *[2][.='¯'] and translate(*[1], ' \u00A0', '')='')"
   replace:
   - test:
       # no space when the ellipsis or dash begins a script: the level indicator is enough (14-21 "n^{x^{y^{z^{…}}}}")
@@ -1430,10 +1429,7 @@
 
      - test:
           if: "contains(@notation,'bottom')" # bar underneath
-          then_test:
-             if: "*[1][not(self::m:mrow) and string-length(text())=1]" # bar over
-             then: [t: "⠩⠱"]
-             else: [t: "⠩⠱"]
+          then: [t: "⠩⠱"]
      - test:
           if: "contains(@notation,'top')"
           then_test:

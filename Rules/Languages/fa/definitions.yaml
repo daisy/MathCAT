@@ -282,6 +282,7 @@
     "square-root-of": "prefix=جذر",
     "there-does-not-exist": "prefix=وجود ندارد",
     "there-exists": "prefix=وجود دارد",
+    "there-exists-unique": !t "prefix=وجود دارد دقیقاً یک", # "∃!"
 
 
     ## Default fixity infix

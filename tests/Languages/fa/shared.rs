@@ -223,6 +223,17 @@ fn decimal_separators() -> Result<()> {
     return Ok(());
 }
 
+/// The Persian decimal mark (٫) and group mark (٬) are part of a number, also when they are separate elements.
+#[test]
+fn persian_number_marks() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("fa", style, "<math><mn>۳</mn><mo>٫</mo><mn>۱۴</mn></math>", "۳٫۱۴")?;
+        test("fa", style, "<math><mn>۱٬۲۳۴٫۵</mn></math>", "۱۲۳۴٫۵")?;
+        test("fa", style, "<math><mn>۱</mn><mo>٬</mo><mn>۲۳۴</mn></math>", "۱۲۳۴")?;
+    }
+    return Ok(());
+}
+
 #[test]
 fn compound_unicode_subscripts() -> Result<()> {
     for (expr, expected) in [
@@ -292,4 +303,19 @@ fn radical_notation_and_square_root() -> Result<()> {
     let enclosure = r#"<math><menclose notation="radical"><mi>x</mi></menclose></math>"#;
     test("fa", "SimpleSpeak", enclosure, "رادیکال, دربرگرفته با ایکس")?;
     return test("fa", "SimpleSpeak", "<math><msqrt><mi>x</mi></msqrt></math>", "جذر ایکس");
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Persian speaker
+    test("fa", "SimpleSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "ایکس خط")?;
+    // NEEDS VERIFICATION by a Persian speaker
+    test("fa", "SimpleSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "عبارت 3 دوم با خط پایین")?;
+    // NEEDS VERIFICATION by a Persian speaker
+    test("fa", "SimpleSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "عبارت 3 دوم با خط پایین و خط بالا")?;
+    return Ok(());
 }

@@ -51,7 +51,8 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("hu", "ClearSpeak", expr, "vonal felső, alsó, kezdet: 3 ketted végpont vége")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("hu", "ClearSpeak", expr, "mennyiség 3 ketted, vonal alatta és vonal felett")?;
     return Ok(());
 
 }
@@ -260,7 +261,8 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "vonal felső, alsó, kezdet: 3 ketted végpont vége")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("hu", "SimpleSpeak", expr, "mennyiség 3 ketted, vonal alatta és vonal felett")?;
     return Ok(());
 
 }

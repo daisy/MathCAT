@@ -46,7 +46,8 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("fr", "ClearSpeak", expr, "ligne au dessus, ligne en dessous, contenant 3 demis fin d'encadrement")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("fr", "ClearSpeak", expr, "quantité 3 demis avec macron en dessous et macron au-dessus")?;
     return Ok(());
 
 }
@@ -236,7 +237,20 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("fr", "SimpleSpeak", expr, "ligne au dessus, ligne en dessous, contenant 3 demis fin d'encadrement")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("fr", "SimpleSpeak", expr, "quantité 3 demis avec macron en dessous et macron au-dessus")?;
     return Ok(());
 
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    // NEEDS VERIFICATION by a French speaker
+    test("fr", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x barre")?;
+    // NEEDS VERIFICATION by a French speaker
+    test("fr", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "quantité 3 demis avec macron en dessous")?;
+    return Ok(());
 }

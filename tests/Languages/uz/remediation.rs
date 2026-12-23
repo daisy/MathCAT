@@ -395,9 +395,12 @@ fn literal_exclamation_is_distinct_from_factorial() -> Result<()> {
     return test("uz", "SimpleSpeak", "<math><mi>a</mi><mo>!</mo></math>", "a faktorial");
 }
 
-/// The decimal comma keeps all three digits, while an incomplete group is spelled out.
+/// The decimal comma keeps all three digits, and a point that can't be separating groups of digits is a decimal mark.
 #[test]
 fn decimal_precision_and_invalid_grouping() -> Result<()> {
     test("uz", "SimpleSpeak", "<math><mn>7,050</mn></math>", "yetti vergul 0 5 0")?;
-    return test("uz", "SimpleSpeak", "<math><mn>3.14</mn></math>", "3 nuqta 1 4");
+    // Changed: NEEDS Verification
+    // Reason: "," is the decimal mark in Uzbek and "." can't be separating groups of digits in "3.14", so it is a decimal point
+    //   from another locale. It is now spoken the same as "3,14". Before, it was treated as an invalid number and spelled out.
+    return test("uz", "SimpleSpeak", "<math><mn>3.14</mn></math>", "uch butun yuzdan oʻn toʻrt");
 }

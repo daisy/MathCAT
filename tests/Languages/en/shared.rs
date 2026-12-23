@@ -807,3 +807,54 @@ fn sapi5_tags() -> Result<()> {
         r#"fraction <silence msec='200'/> cap <pitch middle="9"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
     return Ok(());
 }
+
+/// "∃!" is read as "there exists a unique", whether it is written as two elements or one. The "!" isn't a factorial.
+/// The first expression is what Temml generates; it marks the "!" as postfix.
+#[test]
+fn exists_unique() -> Result<()> {
+    let expr = "<math><mi>∃</mi><mo form='postfix' stretchy='false'>!</mo><mi>n</mi><mo>∈</mo><mi>A</mi></math>";
+    test("en", "SimpleSpeak", expr, "there exists a unique, n is an element of cap eigh")?;
+    test("en", "ClearSpeak", expr, "there exists a unique, n is a member of cap eigh")?;
+    test("en", "SimpleSpeak", "<math><mo>∃!</mo><mi>x</mi></math>", "there exists a unique x")?;
+    test("en", "SimpleSpeak", "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>", "there exists n factorial")?;
+    return Ok(());
+}
+
+/// Literal speech and character navigation speak each character of "∃!" even though they are merged into one operator.
+#[test]
+fn exists_unique_literal() -> Result<()> {
+    let expr = "<math><mo>∃</mo><mo>!</mo><mi>x</mi></math>";
+    test("en", "LiteralSpeak", expr, "there exists exclamation point x")?;
+    let literal = "<math><mrow intent=':literal'><mo>∃</mo><mo>!</mo><mi>x</mi></mrow></math>";
+    test("en", "SimpleSpeak", literal, "there exists exclamation point x")?;
+    init_nav("en", expr)?;
+    libmathcat::interface::set_preference("NavMode", "Character")?;
+    assert_eq!(libmathcat::interface::do_navigate_command("ZoomIn")?, "zoom in; there exists exclamation point");
+    return Ok(());
+}
+
+/// Groups of digits other than threes are read as one number when the language or the preference says they are used.
+#[test]
+fn digit_grouping() -> Result<()> {
+    let indian = "<math><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn></math>";
+    test("en", "SimpleSpeak", indian, "12 comma, 34 comma, 567")?;
+    test("en-in", "SimpleSpeak", indian, "1234567")?;
+    test_prefs("en", "SimpleSpeak", vec![("DigitGrouping", "Indian")], indian, "1234567")?;
+    test_prefs("en-in", "SimpleSpeak", vec![("DigitGrouping", "3")], indian, "12 comma, 34 comma, 567")?;
+    let fours = "<math><mn>1</mn><mo>,</mo><mn>2345</mn></math>";
+    test("en", "SimpleSpeak", fours, "1 comma, 2345")?;
+    test_prefs("en", "SimpleSpeak", vec![("DigitGrouping", "4")], fours, "12345")?;
+    return Ok(());
+}
+
+/// A number written with another locale's decimal mark keeps its value.
+#[test]
+fn decimal_mark_from_another_locale() -> Result<()> {
+    test("en", "SimpleSpeak", "<math><mn>2,5</mn></math>", "2.5")?;
+    test("en", "SimpleSpeak", "<math><mn>1.234,5</mn></math>", "1234.5")?;
+    test("en", "SimpleSpeak", "<math><mn>1,234</mn></math>", "1234")?;
+    test("en", "SimpleSpeak", "<math><mn>3٫14</mn></math>", "3.14")?;
+    test("de", "SimpleSpeak", "<math><mn>2.5</mn></math>", "2,5")?;
+    test("de", "SimpleSpeak", "<math><mn>1.234</mn></math>", "1234")?;
+    return Ok(());
+}

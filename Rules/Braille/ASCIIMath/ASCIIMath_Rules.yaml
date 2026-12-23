@@ -320,6 +320,15 @@
       - x: "*[1]"
       - t: ")"
 
+-
+  name: "bars-over-and-under"
+  tag: munderover
+  match: "*[2][.='¯'] and *[3][.='¯']"
+  replace:
+  - t: "overline(underline("
+  - x: "*[1]"
+  - t: "))"
+
   # ASCIIMath has special cases for "^" and "_" for under/overbraces where they act like over/underscript limits
 -
   name: "underbrace"
@@ -451,11 +460,14 @@
   replace:
   - test:
       if: "self::m:munderover"
-      then: [t: "overset("]
-  - test:
-      if: "self::m:munder or self::m:undermover"
-      then: [t: "underset("]
-      else: [t: "overset("]
+      then:
+      - t: "overset("
+      - x: "*[3]"
+      - t: ")(underset("
+      else_test:
+        if: "self::m:munder"
+        then: [t: "underset("]
+        else: [t: "overset("]
   - x: "*[2]"
   - t: ")("
   - x: "*[1]"

@@ -272,6 +272,7 @@
     "square-root-of": "prefix=pierwiastek kwadratowy z",
     "there-does-not-exist": "prefix=nie istnieje",
     "there-exists": "prefix=istnieje",
+    "there-exists-unique": !t "prefix=istnieje dokładnie jeden", # "∃!"
 
 
     ## Default fixity infix
