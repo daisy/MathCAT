@@ -139,8 +139,9 @@
   tag: mfrac
   match:
      - "preceding-sibling::*[1][self::m:mo][.='\u2064'] and" # preceding element is invisible plus
-     - "*[1][self::m:mn][not(contains(., '.'))]   and"
-     - "*[2][self::m:mn][not(contains(., '.'))]"
+     # a shape stands for an omitted number (17-50)
+     - "*[1][(self::m:mn and not(contains(., '.'))) or IsInDefinition(., 'Braille', 'GeometryShapes')] and"
+     - "*[2][(self::m:mn and not(contains(., '.'))) or IsInDefinition(., 'Braille', 'GeometryShapes')]"
   replace:
      - t: "⠸⠹"
      - x: "*[1]"

@@ -3426,6 +3426,7 @@ const NEMETH_FRAC_LEVEL: &str = "data-nemeth-frac-level";    // name of attr whe
 const FIRST_CHILD_ONLY: &[&str] = &["mroot", "msub", "msup", "msubsup", "munder", "mover", "munderover", "mmultiscripts"];
 impl NemethNestingChars {
     // returns a 'repeat_char' corresponding to the Nemeth rules for nesting
+    // a linear fraction ("2/3") has no indicators, but a fraction that contains one is a complex fraction (13.5, Example 13-25)
     // note: this value is likely one char too long because the starting fraction is counted
     fn nemeth_frac_value(node: Element, repeat_char: &str) -> String {
         let children = node.children();
@@ -3448,7 +3449,8 @@ impl NemethNestingChars {
             // only look at the base -- ignore scripts/index
             return NemethNestingChars::nemeth_frac_value(as_element(children[0]), repeat_char);
         } else {
-            let mut result = "".to_string();
+            let is_linear_fraction = children.iter().any(|&child| is_slash(as_element(child)));  // the "/" in "2/3"
+            let mut result = if is_linear_fraction {repeat_char.to_string()} else {"".to_string()};
             for child in children {
                 let value = NemethNestingChars::nemeth_frac_value(as_element(child), repeat_char);
                 if value.len() > result.len() {
@@ -3456,6 +3458,10 @@ impl NemethNestingChars {
                 }
             }
             return result;
+        }
+
+        fn is_slash(node: Element) -> bool {
+            return crate::canonicalize::name(node) == "mo" && as_text(node) == "/";
         }
     }
 

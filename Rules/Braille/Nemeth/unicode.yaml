@@ -207,8 +207,13 @@
       #  by something (e.g., a bar over the digit to signify that it repeats), then it is really part of the number
       # If it is the last part of the expr, then it is punctuation (for typographic reasons, punctuation is often included in the math)
     - test:
+        # a period that ends a number and the math ends the sentence (23-10 "a(b-c) = 0."), unless the number is all there is
+      - if: "self::m:mn and substring-after(., '.') = '' and string-length(.) > 1 and
+             not(ancestor::*[not(self::m:mrow or self::m:math)]) and
+             not(ancestor-or-self::*[following-sibling::*]) and ancestor-or-self::*[preceding-sibling::*]"
+        then: [t: "P⠲"]
         # a period after letters with a space next to it ends an abbreviation (10-8 "2.5 sq. inch", 10-19 "lat. 30°")
-        if: "self::m:mn or
+      - else_if: "self::m:mn or
              (self::m:mo and following-sibling::* and
               not(preceding-sibling::*[1][self::m:mi] and
                   (following-sibling::*[1][@data-previous-space-width >= 0.7 or *[1][@data-previous-space-width >= 0.7]] or

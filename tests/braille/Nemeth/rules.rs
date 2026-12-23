@@ -1959,6 +1959,51 @@ fn exists_uniquely_one() -> Result<()> {
 }
 
 #[test]
+fn ratios_in_list_4_53() -> Result<()> {
+    // A ":" between two numbers is a ratio, also when it is an item of a list (Nemeth 2022 Example 4-53).
+    let expr = "<math><mn>15</mn><mo>:</mo><mn>9</mn><mo>,</mo><mn>10</mn><mo>:</mo><mn>6</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠢⠀⠐⠂⠀⠼⠔⠠⠀⠼⠂⠴⠀⠐⠂⠀⠼⠖")?;
+    return Ok(());
+}
+
+#[test]
+fn complex_fraction_with_linear_fractions_13_25() -> Result<()> {
+    // A fraction that contains a linear fraction is a complex fraction (Nemeth 2022 Example 13-25).
+    let expr = "<math><mfrac><mrow><mn>2</mn><mo>/</mo><mn>3</mn></mrow><mrow><mn>3</mn><mo>/</mo><mn>2</mn></mrow></mfrac></math>";
+    test_braille("Nemeth", expr, "⠠⠹⠆⠸⠌⠒⠠⠌⠒⠸⠌⠆⠠⠼")?;
+    // 13.5: it isn't one if the only linear fraction is in a script.
+    let expr = "<math><mfrac><msup><mi>x</mi><mrow><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msup><mi>y</mi></mfrac></math>";
+    test_braille("Nemeth", expr, "⠹⠭⠘⠂⠸⠌⠆⠐⠌⠽⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn mixed_number_with_shape_17_50() -> Result<()> {
+    // A shape that stands for an omitted number can be part of a mixed number (Nemeth 2022 Example 17-50).
+    let expr = "<math><mn>6</mn><mfrac><mi>△</mi><mn>3</mn></mfrac></math>";
+    test_braille("Nemeth", expr, "⠼⠖⠸⠹⠫⠞⠌⠒⠸⠼")?;
+    let expr = "<math><mn>6</mn><mfrac><mn>2</mn><mi>△</mi></mfrac></math>";
+    test_braille("Nemeth", expr, "⠼⠖⠸⠹⠆⠌⠫⠞⠸⠼")?;
+    // A letter doesn't stand for a number, so this isn't a mixed number (13-22).
+    let expr = "<math><mn>3</mn><mfrac><mn>1</mn><mi>y</mi></mfrac></math>";
+    test_braille("Nemeth", expr, "⠼⠒⠹⠂⠌⠽⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn period_after_last_number_23_10() -> Result<()> {
+    // A period after a number that ends the math is punctuation (Nemeth 2022 Example 23-10).
+    let expr = "<math><mi>b</mi><mo>=</mo><mn>0.</mn></math>";
+    test_braille("Nemeth", expr, "⠃⠀⠨⠅⠀⠼⠴⠸⠲")?;
+    // It is a decimal point if something follows the number, or if the number is all there is.
+    let expr = "<math><mn>3.</mn><mo>+</mo><mn>.4</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠒⠨⠐⠬⠨⠲")?;
+    let expr = "<math><mn>3.</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠒⠨")?;
+    return Ok(());
+}
+
+#[test]
 fn enclosed_letter_chars_17_17() -> Result<()> {
     // A circled letter character has the same braille as the letter in a circle (Nemeth 2022 Example 17-17).
     // The other enclosed capital letters also have just one capitalization indicator.
@@ -3772,5 +3817,25 @@ fn spaced_at_since_and_therefore_23_2() -> Result<()> {
     test_braille("Nemeth", expr, "⠠⠡⠀⠠⠁⠠⠃⠀⠨⠅⠀⠠⠁⠠⠉")?;
     let expr = "<math><mo>(</mo><mo>∴</mo><mi>x</mi><mo>)</mo></math>";
     test_braille("Nemeth", expr, "⠷⠠⠡⠀⠭⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn accented_letters_in_words() -> Result<()> {
+    // Any accent is ⠈ before the letter, and the capital indicator is before that: "č" and "š" are like "é", and "Č" is like "É".
+    let expr = r#"<math><mtext>Čebyšev</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠠⠈⠉⠑⠃⠽⠈⠎⠑⠧")?;
+    let expr = r#"<math><mtext>é</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠈⠑")?;
+    return Ok(());
+}
+
+#[test]
+fn letters_with_two_accents_or_a_stroke() -> Result<()> {
+    // There is only one ⠈ for a letter with two accents (Vietnamese "ấ"). A stroke ("ł") is the same as an accent, as it is for "ø".
+    let expr = r#"<math><mtext>ất</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠈⠁⠞")?;
+    let expr = r#"<math><mtext>Łódź</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠠⠈⠇⠈⠕⠙⠈⠵")?;
     return Ok(());
 }

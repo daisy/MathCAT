@@ -1319,6 +1319,67 @@ impl CanonicalizeContextPatternsCache {
 	}
 }
 
+/// The accents and the letters KaTeX splits (they include the ones Temml splits), each written as the letter without the accent followed by the letter with it
+const ACCENTED_LETTERS: &[(char, &str)] = &[
+	('ˋ', "AÀ EÈ IÌ OÒ UÙ aà eè iì oò uù ÜǛ üǜ NǸ nǹ ĒḔ ēḕ ŌṐ ōṑ WẀ wẁ ÂẦ âầ ĂẰ ăằ ÊỀ êề ÔỒ ôồ YỲ yỳ αὰ εὲ \
+		  ηὴ ιὶ οὸ υὺ ωὼ ϊῒ ϋῢ ΥῪ ΩῺ"),
+	('ˊ', "AÁ EÉ IÍ OÓ UÚ YÝ aá eé ií oó uú yý CĆ cć LĹ lĺ NŃ nń RŔ rŕ SŚ sś ZŹ zź ÜǗ üǘ GǴ gǵ ÅǺ åǻ ΥΎ ΩΏ \
+		  ϊΐ αά εέ ηή ιί ϋΰ οό υύ ωώ ÇḈ çḉ ĒḖ ēḗ ÏḮ ïḯ KḰ kḱ MḾ mḿ ÕṌ õṍ ŌṒ ōṓ PṔ pṕ ŨṸ ũṹ WẂ wẃ ÂẤ âấ ĂẮ \
+		  ăắ ÊẾ êế ÔỐ ôố"),
+	('ˆ', "AÂ EÊ IÎ OÔ UÛ aâ eê iî oô uû CĈ cĉ GĜ gĝ HĤ hĥ JĴ jĵ SŜ sŝ WŴ wŵ YŶ yŷ ZẐ zẑ"),
+	('˜', "AÃ NÑ OÕ aã nñ oõ IĨ iĩ UŨ uũ VṼ vṽ ÂẪ âẫ ĂẴ ăẵ EẼ eẽ ÊỄ êễ ÔỖ ôỗ YỸ yỹ"),
+	('¨', "AÄ EË IÏ OÖ UÜ aä eë iï oö uü yÿ YŸ ΥΫ ιϊ υϋ HḦ hḧ ÕṎ õṏ ŪṺ ūṻ WẄ wẅ XẌ xẍ tẗ"),
+	('˚', "AÅ aå UŮ uů wẘ yẙ"),
+	('¸', "CÇ cç GĢ gģ KĶ kķ LĻ lļ NŅ nņ RŖ rŗ SŞ sş TŢ tţ EȨ eȩ DḐ dḑ HḨ hḩ"),
+	('ˉ', "AĀ aā EĒ eē IĪ iī OŌ oō UŪ uū ÜǕ üǖ ÄǞ äǟ ȦǠ ȧǡ ÖȪ öȫ ÕȬ õȭ ȮȰ ȯȱ YȲ yȳ GḠ gḡ αᾱ ιῑ υῡ ΥῩ"),
+	('˘', "AĂ aă EĔ eĕ GĞ gğ IĬ iĭ OŎ oŏ UŬ uŭ ȨḜ ȩḝ αᾰ ιῐ υῠ ΥῨ"),
+	('˙', "CĊ cċ EĖ eė GĠ gġ Iİ ZŻ zż AȦ aȧ OȮ oȯ BḂ bḃ DḊ dḋ FḞ fḟ HḢ hḣ MṀ mṁ NṄ nṅ PṖ pṗ RṘ rṙ SṠ sṡ ŚṤ \
+		  śṥ ŠṦ šṧ TṪ tṫ WẆ wẇ XẊ xẋ YẎ yẏ"),
+	('ˇ', "CČ cč DĎ dď EĚ eě LĽ lľ NŇ nň RŘ rř SŠ sš TŤ tť ZŽ zž AǍ aǎ IǏ iǐ OǑ oǒ UǓ uǔ ÜǙ üǚ GǦ gǧ KǨ kǩ \
+		  jǰ HȞ hȟ"),
+	('˝', "OŐ oő UŰ uű"),
+];
+
+/// Put `letter` and `accent` together (e.g., 'e' and 'ˊ' become 'é'). `accent` can be a spacing or a combining character.
+/// Returns `None` if there is no such letter in `ACCENTED_LETTERS`.
+fn add_accent(letter: char, accent: char) -> Option<char> {
+	let accent = match accent {
+		'\u{0300}' => 'ˋ',
+		'\u{0301}' => 'ˊ',
+		'\u{0302}' => 'ˆ',
+		'\u{0303}' | '~' => '˜',
+		'\u{0304}' => 'ˉ',
+		'\u{0306}' => '˘',
+		'\u{0307}' => '˙',
+		'\u{0308}' => '¨',
+		'\u{030A}' => '˚',
+		'\u{030B}' => '˝',
+		'\u{030C}' => 'ˇ',
+		'\u{0327}' => '¸',
+		_ => accent,
+	};
+	let (_, letters) = ACCENTED_LETTERS.iter().find(|(ch, _)| *ch == accent)?;
+	return letters.split_ascii_whitespace()
+			.find_map(|pair| pair.strip_prefix(letter))
+			.and_then(|accented| accented.chars().next());
+}
+
+/// Replace the letters in `text` that are followed by combining accents with the single characters for them
+/// (Temml writes the "é" of `\text{caf\'e}` as "e" and U+0301). Those that don't have one (e.g., "x̄") are left alone.
+fn compose_accented_letters(text: &str) -> String {
+	let mut composed = String::with_capacity(text.len());
+	for ch in text.chars() {
+		if ('\u{0300}'..='\u{0327}').contains(&ch) &&
+		   let Some(letter) = composed.chars().next_back().and_then(|letter| add_accent(letter, ch)) {
+			composed.pop();
+			composed.push(letter);
+		} else {
+			composed.push(ch);
+		}
+	}
+	return composed;
+}
+
 /// The program that generated the MathML, as far as its markers tell (see [`CanonicalizeContext::detect_converter`]).
 /// Some cleanups are only safe when the MathML comes from the converter that writes that pattern.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1379,6 +1440,9 @@ impl CanonicalizeContext {
 		}
 		CanonicalizeContext::assure_mathml(mathml, 0)?;
 		self.converter.set(CanonicalizeContext::detect_converter(mathml));
+		if matches!(self.converter.get(), ConversionSoftware::KaTeX | ConversionSoftware::Temml) {
+			CanonicalizeContext::repair_accented_letters(mathml);
+		}
 		let mathml = self.clean_mathml(mathml).unwrap();	// 'math' is never removed
 		self.assure_nary_tag_has_one_child(mathml);
 		// debug!("Not chemistry -- retry:\n{}", mml_to_string(mathml));
@@ -1664,7 +1728,7 @@ impl CanonicalizeContext {
 
 	/// Guess which program generated `mathml` from the markers it leaves:
 	/// * MathJax puts `data-mjx-...` attributes on elements (e.g., `data-mjx-texclass`)
-	/// * Temml puts `class="tml-..."` on some elements (not on every expression)
+	/// * Temml puts `class="tml-..."` on some elements (not on every expression) and `class="wbk-..."` on accents
 	/// * KaTeX writes no attributes of its own, but it puts the TeX source in `<annotation encoding="application/x-tex">`.
 	///   Temml (when asked to) and LaTeXML do that too, so this is a guess: it is KaTeX if no other converter's marker is found.
 	fn detect_converter(mathml: Element) -> ConversionSoftware {
@@ -1675,7 +1739,7 @@ impl CanonicalizeContext {
 				if attr_name.starts_with("data-mjx-") {
 					return Some(ConversionSoftware::MathJax);
 				}
-				if attr_name == "class" && as_str!(attr.value()).split_whitespace().any(|class| class.starts_with("tml-")) {
+				if attr_name == "class" && as_str!(attr.value()).split_whitespace().any(|class| class.starts_with("tml-") || class.starts_with("wbk-")) {
 					return Some(ConversionSoftware::Temml);
 				}
 			}
@@ -1694,6 +1758,82 @@ impl CanonicalizeContext {
 			None if has_tex_annotation => ConversionSoftware::KaTeX,
 			None => ConversionSoftware::Unknown,
 		};
+	}
+
+	/// KaTeX splits the accented letters in text into a letter and an accent: `\text{café}` is `<mtext>caf</mtext>` followed by
+	/// `<mover accent="true"><mtext>e</mtext><mo>ˊ</mo></mover>`. Letters with two accents ("ấ") are nested `mover`s.
+	/// Temml only does this for some accent commands in text (e.g., `\'{\i}` and `\r{A}`).
+	/// Put the letter back together and join it with the text next to it so that the word is one `mtext`.
+	///
+	/// This only looks at an `mtext` base: in math, "é" and `\acute{e}` are the same MathML, and the accent is likely part of the notation.
+	/// (`\AA` in math is the same as `\mathring{A}`; see `mark_angstrom_after_number` in `clean_mathml` for its use as a unit.)
+	fn repair_accented_letters(mathml: Element) {
+		if is_leaf(mathml) {
+			return;
+		}
+		let can_join_children = !ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(mathml))) && name(mathml) != "mmultiscripts";
+		let mut new_children: Vec<Element> = Vec::with_capacity(mathml.children().len());
+		let mut is_repaired = false;
+		let mut is_previous_repaired = false;	// true if the last new child has an accented letter that was put back together
+		for child in mathml.children() {
+			let mut child = as_element(child);
+			let accented = if name(child) == "mover" {accented_letter(child)} else {None};
+			if let Some(letter) = accented {
+				child = innermost_base(child);
+				child.set_text(&letter.to_string());
+				is_repaired = true;
+			} else {
+				CanonicalizeContext::repair_accented_letters(child);
+			}
+			if can_join_children && (accented.is_some() || is_previous_repaired) && name(child) == "mtext" &&
+			   let Some(&previous) = new_children.last() && name(previous) == "mtext" &&
+			   previous.attribute_value("mathvariant") == child.attribute_value("mathvariant") {
+				let text = format!("{}{}", as_text(previous), as_text(child));
+				previous.set_text(&text);
+				is_previous_repaired = true;
+			} else {
+				new_children.push(child);
+				is_previous_repaired = accented.is_some();
+			}
+		}
+		if is_repaired {
+			mathml.replace_children(new_children);
+		}
+
+		/// The single letter in an `mtext`, or the letter and accent of an `mover` put together
+		fn accented_letter(element: Element) -> Option<char> {
+			if name(element) == "mtext" {
+				let text = compose_accented_letters(as_str!(as_text(element)));
+				let mut chars = text.chars();
+				return match (chars.next(), chars.next()) {
+					(Some('ı'), None) => Some('i'),		// there can be a dotless letter under an accent
+					(Some('ȷ'), None) => Some('j'),
+					(letter, None) => letter,
+					_ => None,
+				};
+			}
+			if name(element) != "mover" || element.attribute(INTENT_ATTR).is_some() {
+				return None;
+			}
+			let [base, accent] = element.children()[..] else {
+				return None;
+			};
+			let accent = as_element(accent);
+			if name(accent) != "mo" {
+				return None;
+			}
+			let accent = as_text(accent);
+			let mut accent_chars = accent.chars();
+			let (Some(accent), None) = (accent_chars.next(), accent_chars.next()) else {
+				return None;
+			};
+			return add_accent(accented_letter(as_element(base))?, accent);
+		}
+
+		/// The `mtext` at the bottom of nested `mover`s
+		fn innermost_base(element: Element) -> Element {
+			return if name(element) == "mover" {innermost_base(as_element(element.children()[0]))} else {element};
+		}
 	}
 
 	/// KaTeX writes `\mathrm{SD}` as an mrow of single letters, each `<mi mathvariant="normal">`. If `children` are such
@@ -1912,6 +2052,15 @@ impl CanonicalizeContext {
 			if text.contains(['\u{FE0E}', '\u{FE0F}']) {
 				let stripped = text.replace(['\u{FE0E}', '\u{FE0F}'], "");
 				mathml.set_text(&stripped);
+			}
+		}
+
+		// Letters and combining accents: use the single character for the accented letter so that the rules recognize it
+		if element_name == "mtext" {
+			let text = as_text(mathml);
+			if text.contains(|ch| ('\u{0300}'..='\u{0327}').contains(&ch)) {
+				let composed = compose_accented_letters(as_str!(text));
+				mathml.set_text(&composed);
 			}
 		}
 
@@ -2437,6 +2586,7 @@ impl CanonicalizeContext {
 					merge_abbreviations(&mut children);
 					merge_cross_or_dot_product_elements(&mut children);
 					handle_convert_to_mmultiscripts(&mut children);
+					mark_angstrom_after_number(&children);
 				} else if element_name == "msub" || element_name == "msup" || 
 						  element_name == "msubsup" || element_name == "mmultiscripts"{
 					if element_name != "mmultiscripts" {
@@ -2530,7 +2680,7 @@ impl CanonicalizeContext {
 		/// These conditions are really not well thought out and are just a first cut -- they do cause the braille tests to pass
 		/// If 'intent' is given, it must be intent='ratio'
 		/// 2. It must be infix and there is a proportion (∷) mo as a sibling, or
-		/// 3. It is the only mo and has numbers on each side
+		/// 3. It has a number on each side, and they are all there is, or all there is in an item of a list ("15:9, 10:6")
 		/// 
 		/// Need to rule out field extensions "[K:F]" and trilinear coordinates "a:b:c" (Nemeth doesn't consider these to be ratios)
 		fn is_ratio(mathml: Element) -> bool {
@@ -2563,8 +2713,12 @@ impl CanonicalizeContext {
 			}
 			let preceding_child = as_element( preceding[preceding.len()-1] );
 			let following_child = as_element(following[0]);
-			if preceding.len() == 1 && name(preceding_child) == "mn" &&
-			   following.len() == 1 && name(following_child) == "mn" {
+			let is_item_end = |child: Option<&ChildOfElement>| child.is_none_or(|child| {
+				let child = as_element(*child);
+				return name(child) == "mo" && as_text(child).trim() == ",";
+			});
+			if name(preceding_child) == "mn" && is_item_end(preceding.iter().rev().nth(1)) &&
+			   name(following_child) == "mn" && is_item_end(following.get(1)) {
 				return true;
 			}
 			// only want one "∷"
@@ -3475,7 +3629,8 @@ impl CanonicalizeContext {
 								return false;
 							}
 							// ",", "." omitted — [c,d] triggers this if "," is present
-							if !matches!(as_str!(text), "+" | "-" | "=" | "<" | "≤" | ">" | "≥") {
+							// "−" (U+2212): siblings after the numeral haven't been cleaned yet
+							if !matches!(as_str!(text), "+" | "-" | "−" | "=" | "<" | "≤" | ">" | "≥") {
 								return false;
 							}
 							last_was_roman_numeral = false;
@@ -3626,6 +3781,53 @@ impl CanonicalizeContext {
 					children.remove(i);
 				}
 				previous.set_text(&number);
+			}
+		}
+
+		/// `\AA` in math is an "A" with a ring accent in Temml and KaTeX, the same as `\mathring{A}` in all the converters.
+		/// MathJax writes an mi with the angstrom sign (U+212B). Right after a number (e.g., "5 Å", "3×10⁻⁸ Å", or "5 Å²"),
+		/// these are the unit, so make them an mtext with the angstrom sign and mark it as a unit.
+		fn mark_angstrom_after_number(children: &[ChildOfElement]) {
+			for pair in children.windows(2) {
+				let mut unit = as_element(pair[1]);
+				if name(unit) == "msup" {
+					unit = as_element(unit.children()[0]);
+				}
+				if is_number(as_element(pair[0])) && is_angstrom(unit) {
+					set_mathml_name(unit, "mtext");
+					unit.remove_attribute("accent");
+					unit.set_text("\u{212B}");			// this replaces the base and the accent of an mover
+					unit.set_attribute_value(INTENT_ATTR, ":unit");
+				}
+			}
+
+			/// A number that isn't a Roman numeral, or a power of one
+			fn is_number(element: Element) -> bool {
+				return match as_str!(name(element)) {
+					"mn" => element.attribute("data-roman-numeral").is_none(),
+					"msup" => is_number(as_element(element.children()[0])),
+					_ => false,
+				};
+			}
+
+			fn is_angstrom(element: Element) -> bool {
+				if element.attribute(INTENT_ATTR).is_some() {
+					return false;
+				}
+				if name(element) == "mi" {
+					return as_text(element) == "\u{212B}";
+				}
+				if name(element) != "mover" {
+					return false;
+				}
+				let [base, accent] = element.children()[..] else {
+					return false;
+				};
+				let (mut base, accent) = (as_element(base), as_element(accent));
+				if name(base) == "mrow" && base.children().len() == 1 {
+					base = as_element(base.children()[0]);
+				}
+				return is_leaf(base) && as_text(base) == "A" && is_leaf(accent) && as_text(accent) == "˚";
 			}
 		}
 
@@ -6073,6 +6275,12 @@ impl CanonicalizeContext {
 			return name(integer_part) == "mn"  && !as_text(integer_part).contains(DECIMAL_SEPARATOR);
 		}
 
+		fn is_shape(element: Element) -> bool {
+			return is_leaf(element) && crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+				return definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(as_text(element).trim());
+			});
+		}
+
 		fn is_integer_part_ok(integer_part: Element) -> bool {
 			// integer part must be either 'n' or '-n' (in an mrow)
 			let integer_part_name = name(integer_part);
@@ -6092,16 +6300,15 @@ impl CanonicalizeContext {
 
 		fn is_mfrac_ok(fraction_part: Element) -> bool {
 			// fraction_part needs to have integer numerator and denominator (already tested it is a frac)
+			// One of them can be a shape that stands for an omitted number ("6 △/3")
 			let fraction_children = fraction_part.children();
 			if fraction_children.len() != 2 {
 				return false;
 			}
 			let numerator = as_element(fraction_children[0]);
-			if name(numerator) != "mn" || as_text(numerator).contains(DECIMAL_SEPARATOR) {
-				return false;
-			}
 			let denominator = as_element(fraction_children[1]);
-			return is_int(denominator);
+			return (is_int(numerator) && (is_int(denominator) || is_shape(denominator))) ||
+				   (is_shape(numerator) && is_int(denominator));
 		}
 
 		fn is_linear_fraction(canonicalize: &CanonicalizeContext, fraction_children: &[ChildOfElement]) -> Result<bool> {
@@ -10420,6 +10627,18 @@ mod canonicalize_tests {
     }
 
 	#[test]
+    fn colon_ratio_in_list() -> Result<()> {
+        // Each item of the list is a ratio. In trilinear coordinates ("1:2:3"), a colon has more than one number next to it.
+        let test_str = "<math><mn>15</mn><mo>:</mo><mn>9</mn><mo>,</mo><mn>10</mn><mo>:</mo><mn>6</mn></math>";
+        let target_str = "<math><mrow><mrow><mn>15</mn><mo>∶</mo><mn>9</mn></mrow><mo>,</mo>
+			<mrow><mn>10</mn><mo>∶</mo><mn>6</mn></mrow></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+        let test_str = "<math><mn>1</mn><mo>:</mo><mn>2</mn><mo>:</mo><mn>3</mn></math>";
+        let target_str = "<math><mrow><mn>1</mn><mo>:</mo><mn>2</mn><mo>:</mo><mn>3</mn></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
     fn clean_up_arc_nospace() -> Result<()> {
         let test_str = "<math><mtext>arc</mtext><mi>cos</mi><mi>x</mi></math>";
         let target_str = "<math>
@@ -10927,6 +11146,110 @@ mod canonicalize_tests {
 			</mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
 	}
+
+	#[test]
+    fn roman_numerals_with_minus_sign() -> Result<()> {
+        // The minus sign (U+2212) is evidence for Roman numerals, like "-". Otherwise, "IX" and "VI" are chemical elements.
+        let test_str = "<math><mi>IX</mi><mo>−</mo><mi>VI</mi></math>";
+        let target_str = "<math><mrow><mn data-number='9' data-roman-numeral='true'>IX</mn><mo>-</mo>
+			<mn data-number='6' data-roman-numeral='true'>VI</mn></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn katex_angstrom() -> Result<()> {
+        // KaTeX writes "\text{Å}" as an "A" with a ring accent. That is only repaired if it is from KaTeX.
+        let test_str = r#"<math><semantics><mrow><mn>1</mn><mover accent="true"><mtext>A</mtext><mo>˚</mo></mover></mrow>
+				<annotation encoding="application/x-tex">1\text{Å}</annotation></semantics></math>"#;
+        let target_str = "<math><mrow><mn>1</mn><mo>&#x2062;</mo><mtext intent=':unit'>Å</mtext></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"])?;
+        let test_str = "<math><mover accent='true'><mtext>A</mtext><mo>˚</mo></mover></math>";
+        let target_str = "<math><mover accent='true'><mi>A</mi><mo>˚</mo></mover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+	#[test]
+    fn katex_accented_letters_in_words() -> Result<()> {
+        // "\text{naïve café}": KaTeX splits off each accented letter (a dotless i is under the accent). It should be one mtext again.
+        let test_str = r#"<math><semantics><mrow><mtext>na</mtext><mover accent="true"><mtext>ı</mtext><mo>¨</mo></mover>
+				<mtext>ve&#xA0;caf</mtext><mover accent="true"><mtext>e</mtext><mo>ˊ</mo></mover></mrow>
+				<annotation encoding="application/x-tex">\text{naïve café}</annotation></semantics></math>"#;
+        let target_str = "<math><mtext>naïve&#xA0;café</mtext></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"]);
+    }
+
+	#[test]
+    fn katex_letter_with_two_accents() -> Result<()> {
+        // "x_{\text{ấ}}": a letter with two accents is nested movers in KaTeX. It is a script, so there is nothing to join it with.
+        let test_str = r#"<math><semantics><mrow><msub><mi>x</mi><mover accent="true">
+				<mover accent="true"><mtext>a</mtext><mo>ˆ</mo></mover><mo>ˊ</mo></mover></msub></mrow>
+				<annotation encoding="application/x-tex">x_{\text{ấ}}</annotation></semantics></math>"#;
+        let target_str = "<math><msub><mi>x</mi><mtext>ấ</mtext></msub></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"]);
+    }
+
+	#[test]
+    fn temml_accented_letters_in_words() -> Result<()> {
+        // "\text{na\"{\i}ve \r{A}}" from Temml: it only marks the accent with a class. The words should be one mtext.
+        let test_str = r#"<math><mrow><mtext>na</mtext><mover><mtext>ı</mtext>
+				<mo stretchy="false" class="wbk-acc" style="math-depth:0;">¨</mo></mover><mtext>ve&#xA0;</mtext>
+				<mover><mtext>A</mtext><mo stretchy="false" class="wbk-acc" style="math-depth:0;">˚</mo></mover></mrow></math>"#;
+        let target_str = "<math><mtext>naïve&#xA0;Å</mtext></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn ring_accent_after_number_is_angstrom() -> Result<()> {
+        // "5\,\AA" from Temml and KaTeX is the same as "5\,\mathring{A}": after a number, it is the unit
+        let test_str = "<math><mrow><mn>5</mn><mspace width='0.1667em'/><mover accent='true'><mi>A</mi><mo>˚</mo></mover></mrow></math>";
+        let target_str = "<math><mrow><mn>5</mn><mo>&#x2062;</mo><mtext data-previous-space-width='0.1667' intent=':unit'>&#x212B;</mtext></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn angstrom_sign_after_number_is_unit() -> Result<()> {
+        // "5\AA" from MathJax uses the angstrom sign. It should be the same as "\AA" from the other converters.
+        let test_str = "<math><mrow><mn>5</mn><mi>&#x212B;</mi></mrow></math>";
+        let target_str = "<math><mrow><mn>5</mn><mo>&#x2062;</mo><mtext intent=':unit'>&#x212B;</mtext></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn combining_accents_in_text() -> Result<()> {
+        // "\text{caf\'e}" from Temml is an "e" followed by a combining accent. There is no single character for "x̄", so it is unchanged.
+        let test_str = "<math><mrow><mtext>cafe&#x301;</mtext><mo>=</mo><mtext>ax&#x304;</mtext></mrow></math>";
+        let target_str = "<math><mrow><mtext>café</mtext><mo>=</mo><mtext>ax&#x304;</mtext></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn ring_accent_after_power_of_ten_is_angstrom() -> Result<()> {
+        // "10^3 \AA^2": the number can be a power, and the unit can have an exponent
+        let test_str = "<math><mrow><msup><mn>10</mn><mn>3</mn></msup>
+				<msup><mover accent='true'><mi>A</mi><mo>˚</mo></mover><mn>2</mn></msup></mrow></math>";
+        let target_str = "<math><mrow><msup><mn>10</mn><mn>3</mn></msup><mo>&#x2062;</mo>
+				<msup><mtext intent=':unit'>&#x212B;</mtext><mn>2</mn></msup></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn ring_accent_not_after_number_is_kept() -> Result<()> {
+        // "x\mathring{A}": without a number before it, the ring is an accent (e.g., the interior of the set A)
+        let test_str = "<math><mrow><mi>x</mi><mover accent='true'><mi>A</mi><mo>˚</mo></mover></mrow></math>";
+        let target_str = "<math><mrow><mi>x</mi><mo>&#x2062;</mo><mover accent='true'><mi>A</mi><mo>˚</mo></mover></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn katex_accents_in_math_are_kept() -> Result<()> {
+        // "\acute{e}\text{\'{ab}}": an accent on a math letter or on more than one letter isn't an accented letter in a word
+        let test_str = r#"<math><semantics><mrow><mover accent="true"><mi>e</mi><mo>ˊ</mo></mover>
+				<mover accent="true"><mtext>ab</mtext><mo>ˊ</mo></mover></mrow>
+				<annotation encoding="application/x-tex">\acute{e}\text{\'{ab}}</annotation></semantics></math>"#;
+        let target_str = "<math><mrow><mover accent='true'><mi>e</mi><mo>ˊ</mo></mover><mo>&#x2062;</mo>
+				<mover accent='true'><mtext>ab</mtext><mo>ˊ</mo></mover></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"]);
+    }
 
 	#[test]
     fn roman_numerals_from_katex() -> Result<()> {
