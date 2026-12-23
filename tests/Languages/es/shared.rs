@@ -621,6 +621,25 @@ fn relation_chain() -> Result<()> {
 }
 
 #[test]
+fn two_relations_are_not_a_chain() -> Result<()> {
+  // sin "que": son dos relaciones unidas por un signo o una palabra
+  let cases = [
+    ("<math><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>∧</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn></math>",
+     "x es mayor que 0 y x es menor que 1"),
+    ("<math><mi>x</mi><mo>&lt;</mo><mn>0</mn><mo>∨</mo><mi>x</mi><mo>&gt;</mo><mn>1</mn></math>",
+     "x es menor que 0 o x es mayor que 1"),
+    ("<math><mi>x</mi><mo>=</mo><mn>1</mn><mo>→</mo><mi>y</mi><mo>=</mo><mn>2</mn></math>",
+     "x es igual a, 1 flecha derecha y, es igual a 2"),
+    ("<math><mi>x</mi><mo>&gt;</mo><mn>0</mn><mtext> y </mtext><mi>x</mi><mo>≠</mo><mn>1</mn></math>",
+     "x es mayor que, 0 y x, es distinto de 1"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
 fn divergence() -> Result<()> {
   let expr = "<math><mo>&#x2207;</mo><mo>&#xB7;</mo><mi mathvariant='normal'>F</mi></math>";                                       // may want to change this for another language
   test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "div mayúscula f")?;
