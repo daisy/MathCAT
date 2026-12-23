@@ -2455,7 +2455,7 @@
  - "㍷": [T: "decímetros"]                       	#  0x3377	(en: 'decimeters', google translation)
  - "㍸": [T: "decímetros al cuadrado"]           	#  0x3378	(en: 'decimeters squared', google translation)
  - "㍹": [T: "decímetros al cubo"]              	#  0x3379	(en: 'decimeters cubed', google translation)
- - "㍺": [T: "unidades instrumentales"]          	#  0x337a	(en: 'instrumental units', google translation)
+ - "㍺": [T: "unidades internacionales"]          # 0x337a
  - "㎀": [T: "picoamperios"]                         	#  0x3380	(google translation)
  - "㎁": [T: "nanoamperios"]                         	#  0x3381	(google translation)
  - "㎂": [T: "microamperios"]                        	#  0x3382	(google translation)
@@ -2533,7 +2533,7 @@
  - "㏊": [T: "hectáreas"]                        	#  0x33ca	(en: 'hectares', google translation)
  - "㏋": [T: "caballo de fuerza"]                	#  0x33cb	(en: 'horsepower', google translation)
  - "㏌": [T: "pulgadas"]                         	#  0x33cc	(en: 'inches', google translation)
- - "㏍": [T: "kilokelvins"]                      	#  0x33cd	(google translation)
+ - "㏍": [T: "K K"]                               # 0x33cd
  - "㏎": [T: "kilómetros"]                       	#  0x33ce	(en: 'kilometers', google translation)
  - "㏏": [T: "nudos"]                            	#  0x33cf	(en: 'knots', google translation)
  - "㏐": [T: "lúmenes"]                          	#  0x33d0	(en: 'lumens', google translation)

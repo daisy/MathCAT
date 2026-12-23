@@ -2363,7 +2363,7 @@
  - "㍷": [t: "دسی‌متر"]                          # 0x3377	(en: 'decimeters')
  - "㍸": [t: "دسی‌متر مربع"]                  # 0x3378	(en: 'decimeters squared')
  - "㍹": [t: "دسی‌متر مکعب"]                    # 0x3379	(en: 'decimeters cubed')
- - "㍺": [t: "واحد ابزاری"]                  # 0x337a	(en: 'instrumental units')
+ - "㍺": [t: "واحد بین‌المللی"]              # 0x337a
  - "㎀": [t: "پیکوآمپر"]                            # 0x3380	(en: 'picoamps')
  - "㎁": [t: "نانوآمپر"]                            # 0x3381	(en: 'nanoamps')
  - "㎂": [t: "میکروآمپر"]                           # 0x3382	(en: 'microamps')
@@ -2469,7 +2469,7 @@
  - "㏊": [t: "هکتار"]                            # 0x33ca	(en: 'hectares')
  - "㏋": [t: "اسب بخار"]                          # 0x33cb	(en: 'horsepower')
  - "㏌": [t: "اینچ"]                              # 0x33cc	(en: 'inches')
- - "㏍": [t: "کیلوکلوین"]                         # 0x33cd	(en: 'kilokelvins')
+ - "㏍": [t: "کا کا"]                             # 0x33cd
  - "㏎": [t: "کیلومتر"]                          # 0x33ce	(en: 'kilometers')
  - "㏏": [t: "گره دریایی"]                               # 0x33cf	(en: 'knots')
  - "㏐": [t: "لومن"]                              # 0x33d0	(en: 'lumens')

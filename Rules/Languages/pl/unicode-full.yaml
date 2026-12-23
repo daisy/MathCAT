@@ -2550,7 +2550,7 @@
  - "㏊": [T: "hektary"]                            # 0x33ca
  - "㏋": [T: "konie mechaniczne"]                          # 0x33cb
  - "㏌": [T: "cale"]                                # 0x33cc
- - "㏍": [T: "kilokelwiny"]                         # 0x33cd
+ - "㏍": [T: "K K"]                                  # 0x33cd
  - "㏎": [T: "kilometry"]                          # 0x33ce
  - "㏏": [T: "węzły"]                               # 0x33cf
  - "㏐": [T: "lumeny"]                              # 0x33d0
