@@ -260,6 +260,26 @@
   - x: "*[2]"
   - T: "pod"      # phrase(x with z 'below' it)
 
+- name: expression-with-bars
+  tag: [munder, mover, munderover]
+  match:
+  - "*[2][self::m:mo and text()='¯'] and not(self::m:mover and *[1][self::m:mi]) and"
+  - "(not(self::m:munderover) or *[3][self::m:mo and text()='¯']) and"
+  - "not(*[position()>1 and @id=$NavNodeId])"
+  replace:
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [T: "wyrażenie"]
+  - x: "*[1]"
+  - bookmark: "*[2]/@id"
+  - test:
+      if: "self::m:mover"
+      then: [T: "z kreską u góry"]
+      else: [T: "z kreską u dołu"]
+  - test:
+      if: "self::m:munderover"
+      then: [bookmark: "*[3]/@id", T: "i u góry"]
+
 - name: default
   tag: munder
   match: "."
