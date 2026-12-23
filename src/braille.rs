@@ -796,7 +796,6 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     //   After a word or abbreviation (38.4) -- 'A' marks the end of one (added by the rules)
     //   2nd or subsequent punctuation (includes, "-", etc) (38.7)
     static REMOVE_AFTER_PUNCT_IND: Lazy<Regex> = lazy_regex!(r"(^|[Ww]|A)P(.)");
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏CLlAMmb𝑏↑↓Nn𝑁Ww,])");
     static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
 //   debug!("Before:  \"{}\"", raw_braille);
@@ -873,12 +872,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     let result = REMOVE_AFTER_PUNCT_IND.replace_all(&result, "$1$2");
 //   debug!("Punct38: \"{}\"", &result);
 
-    let result = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
-        match NEMETH_INDICATOR_REPLACEMENTS.get(&cap[0]) {
-            None => {error!("REPLACE_INDICATORS and NEMETH_INDICATOR_REPLACEMENTS are not in sync"); ""},
-            Some(&ch) => ch,
-        }
-    });
+    let result = apply_indicator_replacements(&result, &NEMETH_INDICATOR_REPLACEMENTS, &[]);
 
     // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
     let result = result.trim_start_matches('⠀').trim_end_matches('⠀');
@@ -924,22 +918,15 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 //      𝑁 -- hack for special case of a lone decimal pt -- not considered a number but follows rules mostly 
 // Note: some "positive" patterns find cases to keep the char and transform them to the lower case version
 static UEB_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
-    "S" => "XXX",    // sans-serif -- from prefs
     "B" => "⠘",     // bold
-    "𝔹" => "XXX",     // blackboard -- from prefs
     "T" => "⠈",     // script
     "I" => "⠨",     // italic -- used for digits (not math letters)
     "R" => "",      // roman
-    // "E" => "⠰",     // English
     "1" => "⠰",      // Grade 1 symbol
     "𝟙" => "⠰⠰",     // Grade 1 word
     "L" => "",       // Letter left in to assist in locating letters
     "A" => "",       // Letter accent indicator -- should be followed by accent cells and then "L" for char
-    "D" => "XXX",    // German (Deutsche) -- from prefs
     "G" => "⠨",      // Greek
-    "V" => "⠨⠈",     // Greek Variants
-    // "H" => "⠠⠠",  // Hebrew
-    // "U" => "⠈⠈",  // Russian
     "C" => "⠠",      // capital
     "𝐶" => "⠠",      // capital that never should get word indicator (from chemical element)
     "N" => "⠼",     // number indicator
@@ -961,8 +948,13 @@ static UEB_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     "#" => "",      // signals end of script
     // '(', '{', '[', '"', '\'', '“', '‘', '«',    // opening chars
     // ')', '}', ']', '\"', '\'', '”', '’', '»',           // closing chars
-    // ',', ';', ':', '.', '…', '!', '?'                    // punctuation           
-
+    // ',', ';', ':', '.', '…', '!', '?'                    // punctuation
+    // These markers have no output in this code.
+    "E" => "",
+    "H" => "",
+    "P" => "",
+    "M" => "",
+    "𝑐" => "",
 };
 
 // static LETTERS: phf::Set<char> = phf_set! {
@@ -1017,53 +1009,42 @@ fn is_letter_prefix(ch: char) -> bool {
 // Note: fraction over is not listed due to example 42(4) which shows a space before the "/"
 // static ref REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: Regex =
 //     Regex::new(r"(⠄⠄⠄|⠤⠤⠤)W+([⠼⠸⠪])").unwrap();
-static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLAMNW𝐖swe,.-—―#ocbk])");
 static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
-/// Transcriber-defined typeforms pulled from prefs (their braille is configurable), used by the
-/// UEB-family indicator replacement for blackboard `𝔹`, sans-serif `S`, fraktur `D`, Greek variant `V`.
-struct UserTypeforms {
-    double_struck: String,
-    sans_serif: String,
-    fraktur: String,
-    greek_variant: String,
+/// UEB-family typeforms are configurable. Keep them alongside the fixed indicator table.
+fn user_typeforms(prefs: &PreferenceManager, prefix: &str) -> [(char, String); 4] {
+    return [
+        ('𝔹', prefs.pref_to_string(&format!("{prefix}_DoubleStruck"))),
+        ('S', prefs.pref_to_string(&format!("{prefix}_SansSerif"))),
+        ('D', prefs.pref_to_string(&format!("{prefix}_Fraktur"))),
+        ('V', prefs.pref_to_string(&format!("{prefix}_GreekVariant"))),
+    ];
 }
 
-impl UserTypeforms {
-    /// Read the four typeforms from prefs named `<prefix>_DoubleStruck`, `<prefix>_SansSerif`, etc.
-    fn from_prefs(pref_manager: &Ref<PreferenceManager>, prefix: &str) -> UserTypeforms {
-        return UserTypeforms {
-            double_struck: pref_manager.pref_to_string(&format!("{prefix}_DoubleStruck")),
-            sans_serif: pref_manager.pref_to_string(&format!("{prefix}_SansSerif")),
-            fraktur: pref_manager.pref_to_string(&format!("{prefix}_Fraktur")),
-            greek_variant: pref_manager.pref_to_string(&format!("{prefix}_GreekVariant")),
-        };
-    }
-}
-
-/// Replace the symbolic indicator chars (matched by `regex`) with their braille cells using `map`,
-/// pulling the transcriber-defined typeforms from `typeforms`. Shared by the UEB-family codes
-/// (UEB, Vietnam, Finnish, Swedish). `map_name` is only used in the "out of sync" error message.
+/// Translate each indicator once. An empty replacement removes a marker, while
+/// characters absent from both tables pass through unchanged.
 fn apply_indicator_replacements(
     raw_braille: &str,
-    regex: &Regex,
-    map: &phf::Map<&'static str, &'static str>,
-    map_name: &str,
-    typeforms: &UserTypeforms,
+    indicators: &phf::Map<&str, &str>,
+    typeforms: &[(char, String)],
 ) -> String {
-    return regex.replace_all(raw_braille, |cap: &Captures| {
-        let matched_char = &cap[0];
-        match matched_char {
-            "𝔹" => typeforms.double_struck.as_str(),
-            "S" => typeforms.sans_serif.as_str(),
-            "D" => typeforms.fraktur.as_str(),
-            "V" => typeforms.greek_variant.as_str(),
-            _ => match map.get(matched_char) {
-                None => {error!("REPLACE_INDICATORS and {map_name} are not in sync: missing '{matched_char}'"); ""},
-                Some(&ch) => ch,
-            },
+    let mut result = String::with_capacity(raw_braille.len());
+    for ch in raw_braille.chars() {
+        if is_braille_char(ch) {
+            result.push(ch);
+            continue;
         }
-    }).to_string();
+        let mut buffer = [0; 4];
+        let key: &str = ch.encode_utf8(&mut buffer);
+        if let Some(replacement) = indicators.get(key) {
+            result.push_str(replacement);
+        } else if let Some((_, replacement)) = typeforms.iter().find(|(marker, _)| *marker == ch) {
+            result.push_str(replacement);
+        } else {
+            result.push(ch);
+        }
+    }
+    return result;
 }
 
 fn is_short_form(chars: &[char]) -> bool {
@@ -1085,9 +1066,8 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
     let result = result.replace("tW", "W");
 
     // these typeforms need to get pulled from user-prefs as they are transcriber-defined
-    let typeforms = UserTypeforms::from_prefs(&pref_manager, "UEB");
-    let result = apply_indicator_replacements(&result, &REPLACE_INDICATORS, &UEB_INDICATOR_REPLACEMENTS,
-        "UEB_INDICATOR_REPLACEMENTS", &typeforms);
+    let typeforms = user_typeforms(&pref_manager, "UEB");
+    let result = apply_indicator_replacements(&result, &UEB_INDICATOR_REPLACEMENTS, &typeforms);
 
     // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
     // let result = result.trim_start_matches('⠀').trim_end_matches('⠀');
@@ -2567,18 +2547,11 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
 
 
 static VIETNAM_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
-    "S" => "XXX",    // sans-serif -- from prefs
     "B" => "⠘",     // bold
-    "𝔹" => "XXX",     // blackboard -- from prefs
     "T" => "⠈",     // script
-    // "E" => "⠰",     // English
     "1" => "⠠",     // Grade 1 symbol
     "L" => "",     // Letter left in to assist in locating letters
-    "D" => "XXX",     // German (Deutsche) -- from prefs
     "G" => "⠰",     // Greek
-    "V" => "XXX",    // Greek Variants
-    // "H" => "⠠⠠",    // Hebrew
-    // "U" => "⠈⠈",    // Russian
     "C" => "⠨",      // capital
     "𝑐" => "",       // second or latter braille cell of a capital letter
     "𝐶" => "⠨",      // capital that never should get word indicator (from chemical element)
@@ -2599,6 +2572,14 @@ static VIETNAM_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     "―" => "⠐⠠⠤",  // long dash (2015) -- assume all long dashes are unified here [RUEB appendix 3]
     "#" => "",      // signals end of script
     "!" => "",      // Hack used to prevent some regular expression matches
+    // These markers have no output in this code.
+    "E" => "",
+    "H" => "",
+    "P" => "",
+    "M" => "",
+    "𝟙" => "",
+    "R" => "",
+    "I" => "",
 };
 
 fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
@@ -2612,7 +2593,6 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static UU_O_RULE: Lazy<Regex> = lazy_regex!(r"L(⠥|⠳)(L[⠔⠰⠢⠤⠠])L(⠪|⠹)"); // uo, ưo rule
     static UYE_RULE: Lazy<Regex> = lazy_regex!(r"L⠥L([⠔⠰⠢⠤⠠])L⠽L⠣"); // uo, ưo rule
     static UY_RULE: Lazy<Regex> = lazy_regex!(r"L⠥L([⠔⠰⠢⠤⠠])L⠽"); // uo, ưo rule
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLMNW𝐖swe,.-—―#ocb!])");
     // debug!("vietnam_cleanup: start={}", raw_braille);
     let result = typeface_to_word_mode(&raw_braille);
     let result = capitals_to_word_mode(&result);
@@ -2637,14 +2617,13 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // debug!("          after     UY={}", &result);
 
     // these typeforms need to get pulled from user-prefs as they are transcriber-defined
-    let typeforms = UserTypeforms::from_prefs(&pref_manager, "Vietnam");
+    let typeforms = user_typeforms(&pref_manager, "Vietnam");
 
     // This reuses the code just for getting rid of unnecessary "L"s and "N"s
     let result = remove_unneeded_mode_changes(&result, UEB_Mode::Grade1, UEB_Duration::Passage);
 
 
-    let result = apply_indicator_replacements(&result, &REPLACE_INDICATORS, &VIETNAM_INDICATOR_REPLACEMENTS,
-        "VIETNAM_INDICATOR_REPLACEMENTS", &typeforms);
+    let result = apply_indicator_replacements(&result, &VIETNAM_INDICATOR_REPLACEMENTS, &typeforms);
 
     // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
     // let result = result.trim_start_matches('⠀').trim_end_matches('⠀');
@@ -2657,39 +2636,39 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // Only Fraktur, double-struck, script, and bold are marked (from prefs, handled in cmu_cleanup); other typefaces are not marked
     "S" => "",      // sans-serif
-    // "B" => "",      // bold -- from prefs (handled in cmu_cleanup)
-    // "𝔹" => "⠬",     // blackboard -- from prefs (handled in cmu_cleanup)
-    // "T" => "⠈",     // script -- from prefs (handled in cmu_cleanup)
     "I" => "",      // italic -- used for digits (not math letters)
-    // "R" => "",      // roman
-    // "E" => "⠰",     // English
     "1" => "⠐",     // Grade 1 symbol -- used here for a-j after number
     "L" => "",     // Letter left in to assist in locating letters
-    // "D" => "⠠",     // German (Gothic) -- from prefs (handled in cmu_cleanup)
     "G" => "⠈",     // Greek
     "V" => "⠈⠬",    // Greek Variants
-    // "H" => "⠠⠠",    // Hebrew
-    // "U" => "⠈⠈",    // Russian
     "C" => "⠨",      // capital
     "𝐶" => "⠨",      // capital that never should get word indicator (from chemical element)
     "N" => "⠼",     // number indicator
     "𝑁" => "",      // continue number
-    // "t" => "⠱",     // shape terminator
     "W" => "⠀",     // whitespace"
     "𝐖"=> "⠀",     // whitespace
-    // "𝘄" => "⠀",    // add whitespace if char to the left has dots 1, 2, or 3 -- special rule handled separately, so commented out
+    "w" => "",     // typeface word indicator
+    "e" => "",     // typeface and capital terminator
+    "o" => "",     // opening delimiter
+    "c" => "",     // closing delimiter
+    "b" => "",     // opening or closing delimiter
     "s" => "",     // typeface single char indicator
-    // "w" => "⠂",     // typeface word indicator
-    // "e" => "⠄",     // typeface & capital terminator 
-    // "o" => "",       // flag that what follows is an open indicator (used for standing alone rule)
-    // "c" => "",       // flag that what follows is an close indicator (used for standing alone rule)
-    // "b" => "",       // flag that what follows is an open or close indicator (used for standing alone rule)
     "," => "⠂",     // comma
     "." => "⠄",     // period
     "-" => "⠤",     // hyphen
     "—" => "⠤⠤",   // normal dash (2014) -- assume all normal dashes are unified here [RUEB appendix 3]
-    // "―" => "⠐⠤⠤",  // long dash (2015) -- assume all long dashes are unified here [RUEB appendix 3]
     "#" => "⠼",      // signals to end/restart of numeric mode (mixed fractions)
+    // These markers have no output in this code.
+    "E" => "",
+    "H" => "",
+    "P" => "",
+    "M" => "",
+    "𝟙" => "",
+    "A" => "",
+    "R" => "",
+    "𝑐" => "",
+    "k" => "",
+    "―" => "",
 };
 
 
@@ -2727,18 +2706,8 @@ fn cmu_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
     let result = result.replace("𝑁N", "");
     // debug!(" After remove mode changes: '{}'", &result);
 
-    let result = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
-        match &cap[0] {
-            "D" => fraktur_lower.as_str(),
-            "𝔹" => double_struck_lower.as_str(),
-            "T" => script_lower.as_str(),
-            "B" => bold_lower.as_str(),
-            indicator => match CMU_INDICATOR_REPLACEMENTS.get(indicator) {
-                None => {error!("REPLACE_INDICATORS and CMU_INDICATOR_REPLACEMENTS are not in sync"); ""},
-                Some(&ch) => ch,
-            },
-        }
-    });
+    let typeforms = [('D', fraktur_lower), ('𝔹', double_struck_lower), ('T', script_lower), ('B', bold_lower)];
+    let result = apply_indicator_replacements(&result, &CMU_INDICATOR_REPLACEMENTS, &typeforms);
     let result = ADD_WHITE_SPACE.replace_all(&result, |cap: &Captures| {
         if cap.get(1).is_none() {
             return "⠀".to_string();
@@ -2777,19 +2746,13 @@ fn cmu_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
 static SWEDISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // FIX: this needs cleaning up -- not all of these are used
-    "S" => "XXX",    // sans-serif -- from prefs
     "B" => "⠨",     // bold
-    "𝔹" => "XXX",     // blackboard -- from prefs
     "T" => "⠈",     // script
     "I" => "⠨",     // italic -- used for digits (not math letters)
     "R" => "",      // roman
     "1" => "⠱",     // Grade 1 symbol (used for number followed by a letter)
     "L" => "",     // Letter left in to assist in locating letters
-    "D" => "XXX",     // German (Deutsche) -- from prefs
     "G" => "⠰",     // Greek
-    "V" => "XXX",    // Greek Variants
-    // "H" => "⠠⠠",    // Hebrew
-    // "U" => "⠈⠈",    // Russian
     "C" => "⠠",      // capital
     "𝑐" => "",       // second or latter braille cell of a capital letter
     "𝐶" => "⠠",      // capital that never should get word indicator (from chemical element)
@@ -2810,26 +2773,26 @@ static SWEDISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     "—" => "⠠⠤",   // normal dash (2014) -- assume all normal dashes are unified here [RUEB appendix 3]
     "―" => "⠐⠠⠤",  // long dash (2015) -- assume all long dashes are unified here [RUEB appendix 3]
     "#" => "",      // signals end of script
-
+    // These markers have no output in this code.
+    "H" => "",
+    "P" => "",
+    "M" => "",
+    "𝟙" => "",
+    "A" => "",
+    "k" => "",
 };
 
 
 static FINNISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // FIX: this needs cleaning up -- not all of these are used
-    "S" => "XXX",    // sans-serif -- from prefs
     "B" => "⠨",     // bold
-    "𝔹" => "XXX",     // blackboard -- from prefs
     "T" => "⠈",     // script
     "I" => "⠨",     // italic -- used for digits (not math letters)
     "R" => "",      // roman
     "E" => "⠰",     // English
     "1" => "⠀",     // Grade 1 symbol (used for number followed by a letter)
     "L" => "",     // Letter left in to assist in locating letters
-    "D" => "XXX",     // German (Deutsche) -- from prefs
     "G" => "⠨",     // Greek
-    "V" => "XXX",    // Greek Variants
-    // "H" => "⠠⠠",    // Hebrew
-    // "U" => "⠈⠈",    // Russian
     "C" => "⠠",      // capital
     "𝑐" => "",       // second or latter braille cell of a capital letter
     "𝐶" => "⠠",      // capital that never should get whitespace in front (from chemical element)
@@ -2852,11 +2815,19 @@ static FINNISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     "↓" => "⠡",     // subscript
     "#" => "",      // signals end of script
     "Z" => "⠐",     // signals end of index of root, integrand/lim from function ("zone change")
-
+    // These markers have no output in this code.
+    "H" => "",
+    "P" => "",
+    "b" => "",
+    "U" => "",
+    "𝐏" => "",
+    "l" => "",
+    "𝑁" => "",
+    "m" => "",
+    "M" => "",
 };
 
 fn finnish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏C𝐶LlMmb↑↓Nn𝑁WwZ,()])");
     // Numbers need to end with a space, but sometimes there is one there for other reasons
     static DROP_NUMBER_SEPARATOR: Lazy<Regex> = lazy_regex!(r"(n.)\)");
     static NUMBER_MATCH: Lazy<Regex> = lazy_regex!(r"((N.)+[^WN𝐶#↑↓Z])");
@@ -2884,16 +2855,14 @@ fn finnish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // debug!("   after typeface/caps={}", &result);
 
     // these typeforms need to get pulled from user-prefs as they are transcriber-defined (Finnish reuses the Vietnam prefs)
-    let typeforms = UserTypeforms::from_prefs(&pref_manager, "Vietnam");
+    let typeforms = user_typeforms(&pref_manager, "Vietnam");
 
     // This reuses the code just for getting rid of unnecessary "L"s and "N"s
     let result = remove_unneeded_mode_changes(&result, UEB_Mode::Grade1, UEB_Duration::Passage);
     // debug!("   remove_unneeded_mode_changes={}", &result);
 
 
-    // Note: the "out of sync" message intentionally references SWEDISH (pre-existing quirk)
-    let result = apply_indicator_replacements(&result, &REPLACE_INDICATORS, &FINNISH_INDICATOR_REPLACEMENTS,
-        "SWEDISH_INDICATOR_REPLACEMENTS", &typeforms);
+    let result = apply_indicator_replacements(&result, &FINNISH_INDICATOR_REPLACEMENTS, &typeforms);
 
     // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
     // let result = result.trim_start_matches('⠀').trim_end_matches('⠀');
@@ -2915,7 +2884,7 @@ fn swedish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // debug!("   after typeface/caps={}", &result);
 
     // these typeforms need to get pulled from user-prefs as they are transcriber-defined (Swedish reuses the Vietnam prefs)
-    let typeforms = UserTypeforms::from_prefs(&pref_manager, "Vietnam");
+    let typeforms = user_typeforms(&pref_manager, "Vietnam");
 
     // This reuses the code just for getting rid of unnecessary "L"s and "N"s
     let result = remove_unneeded_mode_changes(&result, UEB_Mode::Grade1, UEB_Duration::Passage);
@@ -2923,8 +2892,7 @@ fn swedish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
 
     let result = EMPTY_BASE.replace_all(&result, "$1");
-    let result = apply_indicator_replacements(&result, &REPLACE_INDICATORS, &SWEDISH_INDICATOR_REPLACEMENTS,
-        "SWEDISH_INDICATOR_REPLACEMENTS", &typeforms);
+    let result = apply_indicator_replacements(&result, &SWEDISH_INDICATOR_REPLACEMENTS, &typeforms);
 
     // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
     // let result = result.trim_start_matches('⠀').trim_end_matches('⠀');
@@ -3103,7 +3071,6 @@ fn letter_or_number_after_b(
 
 fn french_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     // FIX: need to implement this -- this is just a copy of the Vietnam code
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1SB𝔹TILDGHC𝐶NWscocbe;])");
     debug!("french_cleanup: start={}", raw_braille);
     // let result = typeface_to_word_mode(&raw_braille);
     // let result = capitals_to_word_mode(&result);
@@ -3132,12 +3099,7 @@ fn french_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         &result
     };
 
-    let result: Cow<'_, str> = REPLACE_INDICATORS.replace_all(result, |cap: &Captures| {
-        match FRENCH_INDICATOR_REPLACEMENTS.get(&cap[0]) {
-                None => {error!("REPLACE_INDICATORS and FRENCH_INDICATOR_REPLACEMENTS are not in sync: missing '{}'", &cap[0]); ""},
-                Some(&ch) => ch,
-        }
-    });
+    let result = apply_indicator_replacements(result, &FRENCH_INDICATOR_REPLACEMENTS, &[]);
 
     // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
     // let result = result.trim_start_matches('⠀').trim_end_matches('⠀');
@@ -3147,8 +3109,13 @@ fn french_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 }
 
 fn russian_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([LNW#])");
     static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀+");
+    static RUSSIAN_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
+        "L" => "",
+        "N" => "⠼",
+        "W" => "⠀",
+        "#" => "",
+    };
     static PERIODIC_DECIMAL_NUM_INDICATOR: Lazy<Regex> = lazy_regex!(r"(N[⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]+⠂[⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]*⠣)N([⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]+⠜)");
 
     let mut raw_braille_without_repeated_number_indicators = String::with_capacity(raw_braille.len());
@@ -3168,16 +3135,7 @@ fn russian_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -
         .replace_all(&raw_braille_without_repeated_number_indicators, "$1$2");
     let result = add_russian_typeform_indicators(&raw_braille_without_periodic_number_indicator);
     let result = add_russian_alphabet_indicators(&result);
-    let result = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
-        match &cap[0] {
-            "C" => "⠨",
-            "L" => "",
-            "N" => "⠼",
-            "W" => "⠀",
-            "#" => "",
-            _ => "",
-        }
-    });
+    let result = apply_indicator_replacements(&result, &RUSSIAN_INDICATOR_REPLACEMENTS, &[]);
     let result = result.replace("⠠⠙⠊⠧", "⠫⠙⠊⠧")
                        .replace('𝒢', "⠄");
     return COLLAPSE_SPACES.replace_all(&result, "⠀")
@@ -4429,6 +4387,20 @@ mod tests {
             return Ok( () );
         }));
         return report_any_panic(result);
+    }
+
+    /// UEB dash rules prefix their braille with a punctuation marker that must disappear.
+    #[test]
+    fn ueb_dash_drops_punctuation_marker() {
+        assert_eq!(apply_indicator_replacements("P⠠⠤", &UEB_INDICATOR_REPLACEMENTS, &[]), "⠠⠤");
+    }
+
+    /// CMU maps a hyphen and drops continuation markers. Unmapped text and braille cells survive.
+    #[test]
+    fn indicator_replacements_use_only_declared_markers() {
+        let typeforms = [('𝔹', "⠬".to_string())];
+        let result = apply_indicator_replacements("𝔹L⠁-𝑁⠃α", &CMU_INDICATOR_REPLACEMENTS, &typeforms);
+        assert_eq!(result, "⠬⠁⠤⠃α");
     }
 
     #[test]
