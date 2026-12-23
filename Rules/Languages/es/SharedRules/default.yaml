@@ -152,13 +152,13 @@
       if: "$Verbosity!='Terse'"
       then: [OT: "la"]   # phrase("'the' root of x")
   - T: "raíz con índice" # phrase("the 'root with index' 3 of 5")
-  - x: "*[1]"
+  - x: "*[2]"            # the index is the second child of mroot
   - pause: short
   - T: "de"              # phrase("the root 'of' x")
-  - x: "*[2]"
+  - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "fin de raíz"] # phrase("root of x 'end root symbol'")
 
 
