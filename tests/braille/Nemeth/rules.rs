@@ -3530,6 +3530,49 @@ fn equals_over_comparison_stays_equals() -> Result<()> {
 }
 
 #[test]
+fn comparison_signs_compounded_vertically_21_9() -> Result<()> {
+    // 21.9: comparison signs over one another are brailled from top to bottom, unspaced, the same as the single character (≲).
+    let expr = "<math><mi>a</mi><munder><mo>&lt;</mo><mo>∼</mo></munder><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠅⠈⠱⠀⠃")?;
+    test_braille("Nemeth", "<math><mi>a</mi><mo>≲</mo><mi>b</mi></math>", "⠁⠀⠐⠅⠈⠱⠀⠃")?;
+    let expr = "<math><mi>a</mi><mover><mo>∼</mo><mo>&lt;</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠅⠈⠱⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_over_comparison_sign_15_12() -> Result<()> {
+    // 15.12: an arrow over a comparison sign isn't a modifier; it is part of a sign compounded vertically, so it isn't contracted.
+    // Nemeth 2022 Example 21-22 (Arrows Compounded Vertically), put between two letters.
+    let expr = "<math><mi>a</mi><mover><mo>←</mo><mo>→</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠒⠒⠕⠫⠪⠒⠒⠀⠃")?;
+    let expr = "<math><mi>a</mi><mover><mo>=</mo><mo>→</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠒⠒⠕⠨⠅⠀⠃")?;
+    // 15.12: over a letter, it is still a (contracted) modifier
+    test_braille("Nemeth", "<math><mover><mi>x</mi><mo>→</mo></mover></math>", "⠐⠭⠣⠫⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn modified_comparison_sign_spacing() -> Result<()> {
+    // 21.13: a comparison sign with modifiers both under and over it is spaced like one with a single modifier,
+    // and there are no spaces inside of it, even if the MathML has nested elements.
+    let expr = "<math><mi>a</mi><munderover><mo>=</mo><mi>k</mi><mi>n</mi></munderover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠨⠅⠩⠅⠣⠝⠻⠀⠃")?;
+    let expr = "<math><mi>a</mi><munder><mover><mo>=</mo><mi>n</mi></mover><mi>k</mi></munder><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠨⠅⠣⠝⠩⠅⠻⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn tilde_over_union_is_modifier() -> Result<()> {
+    // 15.19, 20.4: only a bar turns ∪ into a comparison sign; a tilde over it is still a modifier.
+    let expr = "<math><mi>a</mi><mover><mo>∪</mo><mo>∼</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠐⠨⠬⠣⠈⠱⠻⠃")?;
+    return Ok(());
+}
+
+#[test]
 fn ellipsis_as_dots_modifier_15_80() -> Result<()> {
     // 15.16.2: an ellipsis over a letter is three dots, each the dot modifier, and it isn't spaced like an ellipsis.
     // Nemeth 2022 Example 15-80: x with Three Superscribed Dots

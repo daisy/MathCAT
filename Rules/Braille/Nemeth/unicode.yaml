@@ -389,7 +389,9 @@
 
  - "→":                           # 0x2192 (Rightwards arrow)
      - test:                      # Rule 96 -- uncontracted form if base of under/over
-        if: "not(preceding-sibling::*) and parent::*[self::m:mover or self::m:munder or self::m:munderover]"
+        # 15.12: it is also uncontracted over or under a comparison sign because it is part of the sign, not a modifier
+        if: "parent::*[self::m:mover or self::m:munder or self::m:munderover] and
+             (not(preceding-sibling::*) or IsInDefinition(BaseNode(..), 'Braille', 'NemethComparisonOperators'))"
         then: [t: "⠫⠒⠒⠕"]        # uncontracted version
         else: [t: "⠫⠕"]        # contracted version
  - "∂": [t: "⠈⠙"]               # 0x2202 (Partial differential)
