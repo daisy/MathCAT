@@ -26,7 +26,7 @@ fn menclose_left() -> Result<()> {
     let expr = "<math>
                     <menclose notation='left'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("pl", "ClearSpeak", expr, "linia na lewo, obejmujący 3 drugie koniec obramowania")?;
+    test("pl", "ClearSpeak", expr, "obramowanie z lewej strony, 3 drugie, koniec obramowania")?;
     return Ok(());
 
 }
@@ -36,7 +36,7 @@ fn menclose_right() -> Result<()> {
     let expr = "<math>
                     <menclose notation='right'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("pl", "ClearSpeak", expr, "linia na prawo, obejmujący 3 drugie koniec obramowania")?;
+    test("pl", "ClearSpeak", expr, "obramowanie z prawej strony, 3 drugie, koniec obramowania")?;
     return Ok(());
 
 }
@@ -267,6 +267,20 @@ fn direct_bars_match_menclose() -> Result<()> {
             "wyrażenie 3 drugie z kreską u dołu")?;
         test("pl", style, "<math><munderover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo><mo>¯</mo></munderover></math>",
             "wyrażenie 3 drugie z kreską u dołu i u góry")?;
+    }
+    return Ok(());
+}
+
+// A vertical edge makes this a frame, not an accent. Token order is immaterial.
+#[test]
+fn menclose_sides() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><menclose notation='top right'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "obramowanie u góry i z prawej strony, 3 drugie, koniec obramowania")?;
+        test("pl", style, "<math><menclose notation='right top'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "obramowanie u góry i z prawej strony, 3 drugie, koniec obramowania")?;
+        test("pl", style, "<math><menclose notation='left bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "obramowanie u dołu i z lewej strony, 3 drugie, koniec obramowania")?;
     }
     return Ok(());
 }

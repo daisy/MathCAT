@@ -23,6 +23,58 @@
               value: "$MathRate"
               replace: [x: "*"]
 
+# Match whole names, not substrings or the concatenated text of a formula.
+- name: op-arg-max-min-ess-sup
+  tag: [mo, mi]
+  variables:
+  - OperatorName: "normalize-space(translate(., '\u00A0\u2006\u2009\u202F', '    '))"
+  match:
+  - "not(*) and ($OperatorName='arg max' or $OperatorName='arg min' or $OperatorName='ess sup' or"
+  - " $OperatorName='argmax' or $OperatorName='argmin' or $OperatorName='esssup') and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "$OperatorName='arg max' or $OperatorName='argmax'"
+      then: [T: "arg maksimum"]
+    - else_if: "$OperatorName='arg min' or $OperatorName='argmin'"
+      then: [T: "arg minimum"]
+      else: [T: "supremum istotne"]
+
+# Pandoc can split the operator into two tokens. When navigating inside it,
+# leave the individual words and the invisible operator to their normal rules.
+- name: compound-operator-row
+  tag: mrow
+  match:
+  - "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:munderover or self::m:msub or self::m:indexed-by] and"
+  - "(count(*)=2 or (count(*)=3 and *[2][self::m:mo and (.='\u2061' or .='\u2062')])) and"
+  - "*[1][self::m:mi or self::m:mo] and *[last()][self::m:mi or self::m:mo] and"
+  - "((*[1]='arg' and (*[last()]='max' or *[last()]='min')) or (*[1]='ess' and *[last()]='sup')) and"
+  - "not(*[@id=$NavNodeId]) and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "not(*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - test:
+      if: "*[1]='ess'"
+      then:
+      - bookmark: "*[last()]/@id"
+      - T: "supremum"
+      - test:
+          if: "count(*)=3"
+          then: [bookmark: "*[2]/@id"]
+      - bookmark: "*[1]/@id"
+      - T: "istotne"
+      else:
+      - bookmark: "*[1]/@id"
+      - T: "arg"
+      - test:
+          if: "count(*)=3"
+          then: [bookmark: "*[2]/@id"]
+      - bookmark: "*[last()]/@id"
+      - test:
+          if: "*[last()]='max'"
+          then: [T: "maksimum"]
+          else: [T: "minimum"]
+
 - name: empty-mrow
   tag: mrow
   match: "not(*)"
@@ -37,6 +89,28 @@
   - "*[2][self::m:large-op or self::m:munder or descendant::m:large-op or descendant::m:munder]"
   replace:
   - x: "*"
+
+# Name the pair as a unit, keeping both operator bookmarks and both children.
+- name: two-bar-row
+  tag: mrow
+  match:
+  - "count(*)=2 and count(*[self::m:mo and not(*) and .='¯'])=2 and"
+  - "(parent::m:square-root or parent::m:msqrt or (preceding-sibling::* and"
+  - " parent::*[self::m:munder or self::m:mover or self::m:munderover or self::m:modified-variable]))"
+  replace:
+  - bookmark: "*[1]/@id"
+  - bookmark: "*[2]/@id"
+  - test:
+    - if: "@id=$NavNodeId"
+      then: [T: "dwie kreski"]
+    - else_if: "parent::m:square-root or parent::m:msqrt"
+      then_test:
+          if: "$Verbosity='Terse'"
+          then: [T: "dwie kreski"]
+          else: [T: "dwóch kresek"]
+    - else_if: "count(preceding-sibling::*)=2 and $FirstMark"
+      then: [T: "i dwiema kreskami"]
+      else: [T: "z dwiema kreskami"]
 
 - name: default
   tag: mrow
@@ -76,6 +150,64 @@
   replace:
   - bookmark: "@id"
   - T: "wymiar jądra"
+
+# Genitive only after the root's preposition, not inside a longer radicand
+# or when navigating to the operator itself.
+- name: square-root-mark
+  tag: mo
+  match:
+  - "(parent::m:square-root or parent::m:msqrt) and not(*) and"
+  - "(.='¯¯' or (not(@id=$NavNodeId) and $Verbosity!='Terse' and (.='→' or .='⇀' or .='¯' or .='^')))"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: ".='→'"
+      then: [T: "strzałki w prawo"]
+    - else_if: ".='⇀'"
+      then: [T: "prawego harpuna górnego"]
+    - else_if: ".='¯'"
+      then: [T: "kreski"]
+    - else_if: ".='^'"
+      then: [T: "daszka"]
+    - else_if: "@id=$NavNodeId or $Verbosity='Terse'"
+      then: [T: "dwie kreski"]
+      else: [T: "dwóch kresek"]
+
+# A double bar is one token, not two scripts. Name it when read in isolation.
+- name: double-script-bar
+  tag: mo
+  match: "@id=$NavNodeId and .='¯¯' and preceding-sibling::* and
+          parent::*[self::m:munder or self::m:munderover or self::m:mover or self::m:modified-variable]"
+  replace: [bookmark: "@id", T: "dwie kreski"]
+
+# Only inflect a mark selected by the script rule, never its individual reading.
+- name: script-mark
+  tag: mo
+  match:
+  - "preceding-sibling::* and not(@id=$NavNodeId) and"
+  - "parent::*[self::m:munder or self::m:munderover or"
+  - " (self::m:mover and not(*[1][self::m:mi])) or ((self::m:mover or self::m:modified-variable) and *[2][.='¯¯' and not(*)])] and"
+  - "@id=$ScriptMarks/@id"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "count(preceding-sibling::*)=2 and $FirstMark"
+      then: [T: "i"]
+    - else_if: ".='→'"
+      then: [T: "ze"]
+      else: [T: "z"]
+  - test:
+    - if: ".='¯'"
+      then: [T: "kreską"]
+    - else_if: ".='¯¯'"
+      then: [T: "dwiema kreskami"]
+    - else_if: ".='^'"
+      then: [T: "daszkiem"]
+    - else_if: ".='→'"
+      then: [T: "strzałką w prawo"]
+    - else_if: ".='~'"
+      then: [T: "tyldą"]
+      else: [T: "kropką"]
 
 - name: default
   tag: [mo, mtext]
@@ -153,7 +285,9 @@
   replace:
   - T: "pierwiastek"
   - test:
-      if: "$Verbosity!='Terse'"
+    - if: "$Verbosity!='Terse' and *[1][self::m:mo and not(*) and .='→']"
+      then: [T: "ze"]
+    - else_if: "$Verbosity!='Terse'"
       then: [T: "z"]    # phrase("the root 'of' x")
   - x: "*[1]"
   - pause: short
@@ -249,81 +383,70 @@
               then: [T: "koniec indeksu górnego"]
               else: [T: "koniec indeksu górnego"]
 
-# Polska wymowa operatorow arg max / arg min / ess sup: realizowana regula 'mo' w
-# ClearSpeak_Rules.yaml (wyzszy priorytet). Operator jest emitowany przez x: ponizej (nawigowalny).
-- name: named-under-operator
-  tag: munder
-  match: "*[1][contains(., 'arg') and (contains(., 'max') or contains(., 'min'))] or *[1][contains(., 'ess') and contains(., 'sup')]"
-  replace:
-  - x: "*[1]"      # operator (arg max / arg min / ess sup) - emisja czyni go nawigowalnym
-  - T: "z"      # phrase(x 'with' z below it)
-  - x: "*[2]"
-  - T: "pod"      # phrase(x with z 'below' it)
-
-- name: expression-with-bars
-  tag: [munder, mover, munderover]
-  match:
-  - "*[2][self::m:mo and text()='¯'] and not(self::m:mover and *[1][self::m:mi]) and"
-  - "(not(self::m:munderover) or *[3][self::m:mo and text()='¯']) and"
-  - "not(*[position()>1 and @id=$NavNodeId])"
-  replace:
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "wyrażenie"]
-  - x: "*[1]"
-  - bookmark: "*[2]/@id"
-  - test:
-      if: "self::m:mover"
-      then: [T: "z kreską u góry"]
-      else: [T: "z kreską u dołu"]
-  - test:
-      if: "self::m:munderover"
-      then: [bookmark: "*[3]/@id", T: "i u góry"]
-
-- name: default
-  tag: munder
-  match: "."
-  replace:
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "wyrażenie"]      # phrase(phrase(x 'quantity' with y above it)
-  - x: "*[1]"
-  - T: "z"      # phrase(x 'with' z below it)
-  - x: "*[2]"
-  - T: "pod"      # phrase(x with z 'below' it)
-
 - name: diacriticals
   tag: mover
-  match: "*[1][self::m:mi] and *[2][translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^ˇ~→¯_', '')='']"
+  match: "*[1][self::m:mi] and *[2][not(*) and .!='¯¯' and translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^ˇ~→¯_', '')='']"
   replace:
   - x: "*[1]"
   - x: "*[2]"
 
-- name: default
-  tag: mover
-  match: "."
+# Keep the short reading of diacritics above letters. A non-leaf script can
+# also arrive as a modified-variable if all its descendants look like accents.
+- name: expression-with-scripts
+  tag: [munder, mover, munderover, modified-variable]
+  match: "not(self::m:modified-variable) or (@data-from-mathml='mover' and *[2][* or (self::m:mo and .='¯¯')])"
+  variables:
+  - ScriptMarks: "*[position()>1 and ((self::m:mo and not(*) and
+                   (.='¯' or .='¯¯' or .='^' or .='→' or .='~' or .='˙')) or
+                   (self::m:mrow and count(*)=2 and count(*[self::m:mo and not(*) and .='¯'])=2))]"
+  - FirstMark: "*[2][@id=$ScriptMarks/@id]"
+  - UpperMark: "*[3][@id=$ScriptMarks/@id]"
+  - Above: "self::m:mover or self::m:modified-variable"
+  - NestedBase: "*[1][self::m:mover or self::m:munder or self::m:munderover]"
+  - OperatorRow: "*[1][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2][self::m:mo and (.='\u2061' or .='\u2062')])) and
+                  *[1][self::m:mi or self::m:mo] and *[last()][self::m:mi or self::m:mo] and
+                  ((*[1]='arg' and (*[last()]='max' or *[last()]='min')) or (*[1]='ess' and *[last()]='sup'))]"
   replace:
   - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "wyrażenie"]      # phrase(phrase(the 'quantity' x plus 1 with y above it)
+      if: "not(IsNode(*[1], 'leaf')) and not($OperatorRow) and not($NestedBase)"
+      then: [T: "wyrażenie"]
   - x: "*[1]"
-  - T: "z"         # phrase(x modified 'with' y above it)
-  - x: "*[2]"
-  - T: "nad"        # phrase(x modified 'with' y above it)
-
-- name: default
-  tag: munderover
-  match: "."
-  replace:
   - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "wyrażenie"]      # phrase(the 'quantity' x plus 1 with y above it)
-  - x: "*[1]"
-  - T: "z"         # phrase(x modified 'with' y above it)
-  - x: "*[2]"
-  - T: "pod oraz"    # phrase(x modified with y 'below and' y above it)
-  - x: "*[3]"
-  - T: "nad"        # phrase(x modified with y 'above' it)
+      if: "$FirstMark"
+      then:
+      - test:
+          if: "$NestedBase"
+          then: [pause: short]
+      - x: "*[2]"
+      - test:
+          if: "$Above"
+          then: [T: "u góry"]
+          else: [T: "u dołu"]
+      else:
+      - pause: short
+      - test:
+          if: "$Above"
+          then: [T: "u góry"]
+          else: [T: "u dołu"]
+      - pause: short
+      - x: "*[2]"
+  - test:
+    - if: "$UpperMark and $FirstMark=$UpperMark and not(*[3]/@id=$NavNodeId)"
+      then:
+      - test:
+          if: "*[3][self::m:mrow]"
+          then: [bookmark: "*[3]/*[1]/@id", bookmark: "*[3]/*[2]/@id"]
+          else: [bookmark: "*[3]/@id"]
+      - T: "i u góry"
+    - else_if: "$UpperMark"
+      then:
+      - test:
+          if: "not($FirstMark)"
+          then: [pause: medium]
+      - x: "*[3]"
+      - T: "u góry"
+    - else_if: "self::m:munderover"
+      then: [pause: medium, T: "u góry", pause: short, x: "*[3]"]
 
 - name: default
   # Arbitrary numbers of pre-/post-scripts via the special `mmultiscripts:` replacement (issue #234).
@@ -525,6 +648,13 @@
   # Note: @notation can contain more than one value
   tag: menclose
   match: "."
+  variables:
+  - Notation: "concat(' ', normalize-space(@notation), ' ')"
+  - Top: "contains($Notation, ' top ')"
+  - Bottom: "contains($Notation, ' bottom ')"
+  - Left: "contains($Notation, ' left ')"
+  - Right: "contains($Notation, ' right ')"
+  - HasSides: "$Top or $Bottom or $Left or $Right"
   replace:
   - test:
       if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' box ')]"
@@ -536,21 +666,38 @@
       if: ".[contains(@notation,'circle')]"
       then: [T: "okrąg", pause: short]      # phrase(the 'circle' around the expression)
   - test:
-      if: ".[ contains(concat(' ', normalize-space(@notation), ' '), ' left ') or contains(concat(' ', normalize-space(@notation), ' '), ' right ') or contains(@notation,'top') or contains(@notation,'bottom') ]"
+      if: "$HasSides"
       then:
-      - T: "linia na"      # phrase(draw a straight 'line' on the page)
+      - T: "obramowanie"
       - test:
-          if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' left ')]"
-          then: [T: "lewo", pause: short]      # phrase(line on 'left' of the expression)
+          if: "$Top"
+          then: [T: "u góry"]
       - test:
-          if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' right ')]"
-          then: [T: "prawo", pause: short]      # phrase(line on 'right' of the expression)
+          if: "$Bottom"
+          then:
+          - test:
+            - if: "$Top and ($Left or $Right)"
+              then: [pause: short]
+            - else_if: "$Top"
+              then: [T: "i"]
+          - T: "u dołu"
       - test:
-          if: ".[contains(@notation,'top')]"
-          then: [T: "góra", pause: short]      # phrase(line on 'top' of the expression)
+          if: "($Top or $Bottom) and ($Left or $Right)"
+          then_test:
+            if: "$Left and $Right"
+            then: [pause: short]
+            else: [T: "i"]
       - test:
-          if: ".[contains(@notation,'bottom')]"
-          then: [T: "dół", pause: short]      # phrase(line on the 'bottom' of the expression)
+          if: "$Left"
+          then: [T: "z lewej strony"]
+      - test:
+          if: "$Right"
+          then:
+          - test:
+              if: "$Left"
+              then: [T: "i"]
+          - T: "z prawej strony"
+      - pause: short
   - test:
       if: ".[ contains(@notation,'updiagonalstrike') or contains(@notation,'downdiagonalstrike') or contains(@notation,'verticalstrike') or contains(@notation,'horizontalstrike') ]"
       then:
@@ -623,14 +770,20 @@
   - test:
       if: ".[contains(@notation,'radical')]"
       then: [T: "pierwiastek kwadratowy", pause: short]      # phrase(5 is the 'square root' of 25)
-  - T: "obejmujący"      # phrase(parentheses are 'enclosing' part of the equation)
+  - test:
+      if: "not($HasSides)"
+      then: [T: "obejmujący"]
   - test:
       if: "*[self::m:mtext and .=' ']"
       then: [T: "spacja"]     # otherwise there is complete silence      # phrase(there is a 'space' between the words)
       else: [x: "*"]
   - test:
       if: "$Impairment = 'Blindness' and ( $SpeechStyle != 'SimpleSpeak' or not(IsNode(*[1], 'leaf')) )"
-      then: [T: "koniec obramowania"]      # phrase(reached the 'end enclosure' point)
+      then:
+      - test:
+          if: "$HasSides"
+          then: [pause: short]
+      - T: "koniec obramowania"
   - pause: short
 
 - name: semantics
