@@ -572,3 +572,11 @@ fn congruence_modulo() -> Result<()> {
   test("zh-tw", "SimpleSpeak", not_congruent, "q 不同餘 1, 模 p")?;
   return Ok(());
 }
+
+/// A comma before exactly four digits separates groups of ten thousands, not a decimal.
+#[test]
+fn groups_of_four_digits() -> Result<()> {
+    test("zh-tw", "SimpleSpeak", "<math><mn>1,2345</mn></math>", "12345")?;
+    test("zh-tw", "SimpleSpeak", "<math><mn>1</mn><mo>,</mo><mn>2345</mn><mo>,</mo><mn>6789</mn></math>", "123456789")?;
+    return Ok(());
+}
