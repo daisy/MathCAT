@@ -1970,8 +1970,15 @@ fn is_short_formula(mrow: Element) -> bool {
     assert_eq!(name(mrow), "mrow");
     let children = mrow.children();
     let n_children = children.len();
-    if n_children == 0 || n_children > 3 || (n_children == 3 && name(as_element(children[1])) != "mo") {
+    if n_children == 0 || n_children > 3 {
         return false;
+    }
+    if n_children == 3 {
+        // the middle child must be an operator between the elements; a bracket isn't one ("P(Y = 1)" isn't "PY")
+        let operator = as_element(children[1]);
+        if name(operator) != "mo" || matches!(as_str!(as_text(operator)), "(" | ")" | "[" | "]") {
+            return false;
+        }
     }
 
     let first_element = convert_to_short_form( as_element(children[0]) );
@@ -3790,6 +3797,27 @@ mod chem_tests {
             assert!(elapsed < std::time::Duration::from_secs(2), "{script} tower took {elapsed:?}");
         }
         return Ok( () );
+    }
+
+    #[test]
+    fn probability_is_not_chemistry() -> Result<()> {
+        // "P(Y" was taken for the short formula "PY" because the "(" between the elements was ignored.
+        // The "(" was then parsed as a chemical bond, so it wasn't grouped with its ")".
+        let test = "<math><mi>P</mi><mo>(</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo>)</mo></math>";
+        let target = "<math><mrow><mi>P</mi><mo data-function-guess='true'>&#x2062;</mo>
+            <mrow><mo>(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo>)</mo></mrow></mrow></math>";
+        return are_strs_canonically_equal_result(test, target, &["data-changed"]);
+    }
+
+    #[test]
+    fn conditional_probability_is_not_chemistry() -> Result<()> {
+        // Same as "P(Y = 1)" (all the letters are chemical elements or "X"), but with a bar that means "given"
+        let test = "<math><mi>P</mi><mo>(</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo>|</mo><mi>X</mi><mo>=</mo><mn>2</mn><mo>)</mo></math>";
+        let target = "<math><mrow><mi>P</mi><mo data-function-guess='true'>&#x2062;</mo>
+            <mrow><mo>(</mo>
+                <mrow><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo>|</mo><mrow><mi>X</mi><mo>=</mo><mn>2</mn></mrow></mrow>
+            <mo>)</mo></mrow></mrow></math>";
+        return are_strs_canonically_equal_result(test, target, &["data-changed"]);
     }
 
     #[test]
