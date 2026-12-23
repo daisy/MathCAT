@@ -14,3 +14,18 @@ fn congruence_modulo() -> Result<()> {
   test("id", "ClearSpeak", not_congruent, "q tidak kongruen dengan 1, modulo p")?;
   return Ok(());
 }
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by an Indonesian speaker
+    test("id", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x bar")?;
+    // NEEDS VERIFICATION by an Indonesian speaker
+    test("id", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "diubah 3 perdua dengan garis di bawah")?;
+    // NEEDS VERIFICATION by an Indonesian speaker
+    test("id", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "diubah dengan 3 perdua; di bawah garis dan di atas garis")?;
+    return Ok(());
+}

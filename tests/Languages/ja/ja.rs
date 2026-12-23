@@ -3456,3 +3456,18 @@ fn plain_function_names() -> Result<()> {
     test("ja", "ClearSpeak", "<math><mn>5</mn><mi>min</mi></math>", "5分")?;
     return Ok(());
 }
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Japanese speaker
+    test("ja", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x バー")?;
+    // NEEDS VERIFICATION by a Japanese speaker
+    test("ja", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 付き 横線 下")?;
+    // NEEDS VERIFICATION by a Japanese speaker
+    test("ja", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 付き 横線 下および 横線 上")?;
+    return Ok(());
+}

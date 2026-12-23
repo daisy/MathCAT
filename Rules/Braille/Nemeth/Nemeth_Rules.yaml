@@ -310,8 +310,10 @@
       then: [t: "W"]
 
 - name: omissions
-  tag: menclose
-  match: "*[1][.='?'] and (@notation='bottom' or @notation='box')"
+  tag: [menclose, munder]
+  match:
+  - "*[1][.='?'] and"
+  - "((self::m:menclose and @notation='box') or (self::m:munder and *[2][.='¯']))"
   replace: [t: "⠿"]
 
 
@@ -1109,10 +1111,7 @@
 
      - test:
           if: "contains(@notation,'bottom')" # bar underneath
-          then_test:
-             if: "*[1][not(self::m:mrow) and string-length(text())=1]" # bar over
-             then: [t: "⠩⠱"]
-             else: [t: "⠩⠱"]
+          then: [t: "⠩⠱"]
      - test:
           if: "contains(@notation,'top')"
           then_test:

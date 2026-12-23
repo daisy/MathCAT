@@ -324,6 +324,19 @@
   - t: "}𝐖"
 
 -
+  name: "bars-over-and-under"
+  tag: munderover
+  match: "*[2][.='¯'] and *[3][.='¯']"
+  replace:
+  - test:
+      if: "$LaTeX_UseShortName"
+      then: [t: "\\ol{"]
+      else: [t: "\\overline{"]
+  - t: "\\underline{"
+  - x: "*[1]"
+  - t: "}}"
+
+-
   name: "bar"
   tag: "mover"
   match: "*[2][.='_' or .='¯']"
@@ -420,11 +433,14 @@
   replace:
   - test:
       if: "self::m:munderover"
-      then: [t: "𝐖\\overset{"]
-  - test:
-      if: "self::m:munder or self::m:undermover"
-      then: [t: "𝐖\\underset{"]
-      else: [t: "𝐖\\overset{"]
+      then:
+      - t: "𝐖\\overset{"
+      - x: "*[3]"
+      - t: "}{\\underset{"
+      else_test:
+        if: "self::m:munder"
+        then: [t: "𝐖\\underset{"]
+        else: [t: "𝐖\\overset{"]
   - x: "*[2]"
   - t: "}{"
   - x: "*[1]"
