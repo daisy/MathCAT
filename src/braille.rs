@@ -694,6 +694,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         "↓" => "⠰",     // subscript
     };
 
+    // 7.3.5: the parts of an expression between the opening and closing boldface indicators ("⠠⠄⠸⠀" and "⠀⠸⠠⠄") don't have
+    //   their own indicators. The first and last cells aren't part of the pattern because they might be highlighted.
+    static BOLD_EXPRESSION: Lazy<Regex> = lazy_regex!(r"⠄BW(?P<expression>.*?)WB⠠");
+
     // Add an English Letter indicator. This involves finding "single letters".
     // The green book has a complicated set of cases, but the Nemeth UEB Rule book (May 2020), 4.10 has a much shorter explanation:
     //   punctuation or whitespace on the left and right ignoring open/close chars
@@ -810,6 +814,10 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
 //   debug!("Before:  \"{}\"", raw_braille);
+    let raw_braille = BOLD_EXPRESSION.replace_all(&raw_braille, |cap: &Captures| {
+        return format!("⠄BW{}WB⠠", cap["expression"].replace('B', ""));
+    });
+
     // replacements might overlap at boundaries (e.g., whitespace) -- need to repeat
     let mut start = 0;
     let mut result = String::with_capacity(raw_braille.len()+ raw_braille.len()/4);  // likely upper bound
@@ -3558,13 +3566,22 @@ impl BrailleChars {
         // Typeface: S: sans-serif, B: bold, 𝔹: blackboard, T: script, I: italic, R: Roman
         // Language: E: English, D: German, G: Greek, V: Greek variants, H: Hebrew, U: Russian
         // Indicators: C: capital, L: letter, N: number, P: punctuation, M: multipurpose
-        // Italic typeform is used for digits; math letters do not get italic.
         static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<face>[SB𝔹TIR]*)(?P<lang>[EDGVHU]?)(?P<cap>C?)(?P<letter>L?)(?P<num>[N]?)(?P<char>.)");
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let node_name = as_str!(name(node));
-        let italic_ok = BrailleChars::uses_italic_typeform(node_name, &text);
+        if matches!(node_name, "mtext" | "ms") && let Some(braille) = nemeth_text_with_typeforms(node, &text)? {
+            return Ok( braille );
+        }
+        // An explicit italic (the attribute or math alphanumeric chars) is indicated; a plain 'mi' is only italic by default (7.4.3).
+        // Math alphanumeric chars are how some software writes that default, so a letter needs regular 'mi's to contrast with.
+        // A name with several letters ("\mathit{mach}") is usually set in italic, so that isn't indicated either (8-9). Words in an 'mtext' are.
+        // In "\boldsymbol{a+b}", the letters are bold italic because they are italic by default, so they are only bold (7-3 "αβ").
+        // 7.5.1: signs only have a boldface form (KaTeX makes that "+" bold italic).
+        let is_number = node_name == "mn" || (!text.is_empty() && text.chars().all(|ch| ch.is_ascii_digit() || matches!(ch, '.' | ',')));
+        let italic_ok = node_name != "mo" && (is_number || math_variant != Some("bold-italic")) &&
+                        !(node_name == "mi" && (is_italic_name(node) || (math_variant.is_none() && is_default_italic(node))));
         // Fraktur is the German alphabet in Nemeth, not a typeform (Rule 7.1 lists six typeforms),
         // so digits in fraktur are regular type and digits in bold fraktur are bold.
         // Canonicalize changes letters to the fraktur chars, which unicode.yaml gives the German indicator ('D'), so only
@@ -3599,24 +3616,44 @@ impl BrailleChars {
         // 6.4.12: a one-letter symbol of a chemical element has no English-letter indicator (Examples 4-3 and 6-53)
         let is_chem_element = has_intent(node, ":chemical-element") ||
                               node.attribute_value("data-chem-element").is_some_and(|likelihood| as_str!(likelihood) != "0");
+        let is_function_name = node_name == "mi" && crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+            return definitions.borrow().get_hashset("FunctionNames").is_some_and(|names| names.contains(text.as_str()));
+        });
         let mut typeface = "R".to_string();     // assumption is "R" and if attr or letter is different, something happens
         let mut is_all_caps = true;
+        let mut has_letter_with_typeform = false;
         let mut is_all_caps_valid = false;      // all_caps only valid if we did a replacement
         let result = PICK_APART_CHAR.replace_all(&braille_chars, |caps: &Captures| {
             // debug!("  face: {:?}, lang: {:?}, num {:?}, letter: {:?}, cap: {:?}, char: {:?}",
             //        &caps["face"], &caps["lang"], &caps["num"], &caps["letter"], &caps["cap"], &caps["char"]);
             let mut nemeth_chars = "".to_string();
-            let lang = if is_fraktur && caps["lang"].is_empty() && !caps["letter"].is_empty() {"D"} else {&caps["lang"]};
             let face_stripped;
-            let char_face = if caps["face"].is_empty() {
+            // the "." or "," in a numeral with bold digit characters ("𝟒.𝟓") doesn't end the typeform (7.2.2)
+            let is_separator = node_name == "mn" && math_variant.is_none() && caps["letter"].is_empty() &&
+                               !"⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴".contains(&caps["char"]);
+            let char_face = if caps["face"].is_empty() && is_separator {
+                typeface.as_str()
+            } else if caps["face"].is_empty() {
                 attr_typeface
             } else if italic_ok {
                 &caps["face"]
             } else {
                 face_stripped = caps["face"].replace('I', "");
-                &face_stripped
+                if face_stripped.is_empty() {"R"} else {&face_stripped}
             };
-            let typeface_changed =  typeface != char_face;
+            let lang = if !caps["lang"].is_empty() || caps["letter"].is_empty() {
+                &caps["lang"]
+            } else if is_fraktur {
+                "D"
+            } else if char_face.contains('I') && !is_function_name {
+                "E"         // 6.3.4: a letter in nonregular type has the English-letter indicator (bold letters have it in unicode.yaml)
+            } else {
+                ""
+            };
+            // 7.2.1: each letter in a sequence of letters has its own typeform indicator (6-12 bold "AB")
+            let is_letter_with_typeform = node_name == "mi" && char_face != "R" && !lang.is_empty();
+            has_letter_with_typeform |= is_letter_with_typeform;
+            let typeface_changed = typeface != char_face || is_letter_with_typeform;
             if typeface_changed {
                 typeface = char_face.to_string();   // needs to outlast this instance of the loop
                 nemeth_chars += &typeface;
@@ -3659,10 +3696,227 @@ impl BrailleChars {
             result
         };
         let mut text_chars = text.chars();     // see if more than one char
-        if is_all_caps_valid && is_all_caps && text_chars.next().is_some() &&  text_chars.next().is_some() {
+        if is_all_caps_valid && is_all_caps && !has_letter_with_typeform && text_chars.next().is_some() &&  text_chars.next().is_some() {
             return Ok( "CC".to_string() + &result.replace('C', ""));
         } else {
             return Ok( result );
+        }
+
+        /// True if `mi` is a single italic math alphanumeric char (e.g., "𝑎") and the expression has no plain single-letter `mi`s
+        /// (e.g., "a"), so all of the variables are in the same typeform and the italic doesn't mean anything (7.4.3).
+        fn is_default_italic(mi: Element) -> bool {
+            let mut root = mi;
+            while name(root) != "math" && let Some(parent) = root.parent().and_then(|parent| parent.element()) {
+                root = parent;
+            }
+            return is_one_letter(mi) && !has_plain_letter(root);
+
+            fn is_one_letter(mi: Element) -> bool {
+                let text = as_text(mi);
+                let mut chars = text.chars();
+                return chars.next().is_some_and(|ch| ch.is_alphabetic()) && chars.next().is_none();
+            }
+
+            fn has_plain_letter(element: Element) -> bool {
+                if is_leaf(element) {
+                    return name(element) == "mi" && element.attribute("mathvariant").is_none() && is_one_letter(element) &&
+                           as_text(element).chars().all(|ch| matches!(ch, 'a'..='z' | 'A'..='Z' | 'α'..='ω' | 'Α'..='Ω'));
+                }
+                return element.children().iter().any(|&child| child.element().is_some_and(has_plain_letter));
+            }
+        }
+
+        /// True if `mi` has several letters and all of them are italic (the attribute or math alphanumeric chars)
+        fn is_italic_name(mi: Element) -> bool {
+            let math_variant = mi.attribute_value("mathvariant");
+            let text = as_text(mi);
+            let letters = || text.chars().filter(|ch| ch.is_alphabetic());
+            return letters().count() > 1 && letters().all(|ch| char_typeform(ch, math_variant.as_deref()) == Some("I"));
+        }
+
+        /// The typeform indicator for a letter or digit, "" for regular type, or `None` if it isn't one that is used with words
+        fn char_typeform(ch: char, math_variant: Option<&str>) -> Option<&'static str> {
+            return match ch {
+                '𝐀'..='𝐳' | '𝚨'..='𝛡' | '𝟊' | '𝟋' => Some("B"),
+                '𝐴'..='𝑧' | 'ℎ' | '𝛢'..='𝜛' => Some("I"),
+                '𝑨'..='𝒛' | '𝜜'..='𝝕' => Some("BI"),
+                '𝟎'..='𝟗' => Some(if math_variant == Some("bold-italic") {"BI"} else {"B"}),
+                '\u{1D400}'..='\u{1D7FF}' | '\u{2102}'..='\u{2138}' => None,
+                _ => match math_variant {
+                    None | Some("normal") => Some(""),
+                    Some("bold") => Some("B"),
+                    Some("italic") => Some("I"),
+                    Some("bold-italic") => Some("BI"),
+                    _ => None,
+                },
+            };
+        }
+
+        /// Rule 7.3: the typeform indicator of a word is before the word, not before each letter, and there are no English-letter
+        /// indicators (7-13). Two or more words with the same typeform are between opening and closing indicators (7-18).
+        /// A hyphen doesn't end the typeform, but the typeform terminator comes before it if regular type follows it (7-14 to 7-17).
+        /// Only bold, italic, and bold italic have indicators for words.
+        /// Returns `None` if there are none of these to indicate or if the text is something this doesn't handle.
+        fn nemeth_text_with_typeforms(node: Element, text: &str) -> Result<Option<String>> {
+            const TERMINATOR: &str = "⠠⠄";
+            let math_variant = node.attribute_value("mathvariant");
+            let math_variant = math_variant.as_deref();
+            let is_space = |ch: char| ch.is_whitespace();
+            let words = text.split(is_space).map(|word| split_at_hyphens(word, math_variant)).collect::<Option<Vec<_>>>();
+            let Some(words) = words else {
+                return Ok( None );      // some other typeform or it changes inside of a word
+            };
+
+            // the typeform in effect at the start and the one that follows the end when this text is joined to its neighbors by a hyphen
+            let mut current = if text.starts_with('-') || is_after_hyphen(node) {neighbor_typeform(node, true)} else {""};
+            let after_text = if text.ends_with('-') {neighbor_typeform(node, false)} else {""};
+            if current.is_empty() && words.iter().flatten().all(|part| part.typeform.unwrap_or_default().is_empty()) {
+                return Ok( None );
+            }
+
+            let mut result = String::with_capacity(6*text.len());
+            let mut i = 0;
+            while i < words.len() {
+                if i > 0 {
+                    result.push('W');
+                    current = "";
+                }
+                let typeform = word_typeform(&words[i]);
+                let n_words = words[i..].iter().take_while(|word| !typeform.is_empty() && word_typeform(word) == typeform).count();
+                if (n_words > 1 || (n_words == 1 && is_expression(&words[i]))) && current.is_empty() {
+                    let phrase = words[i..i+n_words].iter()
+                        .map(|word| braille_word(node, word, typeform, ""))
+                        .collect::<Result<Vec<String>>>()?
+                        .join("W");
+                    result += &format!("{TERMINATOR}{typeform}W{phrase}W{typeform}{TERMINATOR}");
+                    i += n_words;
+                } else {
+                    let after_word = if i + 1 == words.len() {after_text} else {""};
+                    result += &braille_word(node, &words[i], current, after_word)?;
+                    i += 1;
+                }
+            }
+            return Ok( Some(result) );
+
+            /// The part of a word between hyphens. `typeform` is the indicator ("" for regular type) or `None` if there are no letters or digits
+            struct WordPart {
+                text: String,
+                typeform: Option<&'static str>,
+            }
+
+            fn split_at_hyphens(word: &str, math_variant: Option<&str>) -> Option<Vec<WordPart>> {
+                return word.split('-').map(|part| {
+                    let mut typeforms = part.chars().filter(|ch| ch.is_alphanumeric()).map(|ch| char_typeform(ch, math_variant));
+                    let typeform = match typeforms.next() {
+                        None => None,
+                        Some(first) => Some(first?),
+                    };
+                    if typeforms.any(|other| other != typeform) {
+                        return None;
+                    }
+                    return Some( WordPart{ text: part.to_string(), typeform } );
+                }).collect();
+            }
+
+            /// The typeform if it is the same for all of the word; otherwise "".
+            fn word_typeform(word: &[WordPart]) -> &'static str {
+                let mut typeforms = word.iter().filter_map(|part| part.typeform);
+                let first = typeforms.next().unwrap_or_default();
+                return if typeforms.all(|typeform| typeform == first) {first} else {""};
+            }
+
+            /// 7.3.5: a number with a symbol ("59%") is an expression, not a word
+            fn is_expression(word: &[WordPart]) -> bool {
+                let has_char = |test: fn(char) -> bool| word.iter().any(|part| part.text.chars().any(test));
+                return has_char(char::is_numeric) && !has_char(char::is_alphabetic) &&
+                       has_char(|ch| !ch.is_alphanumeric() && !".,;:!?'\"()".contains(ch));
+            }
+
+            /// Braille for a word when the `current` typeform is in effect before it.
+            /// `after_word` is the typeform of what follows the word if the word ends with a hyphen.
+            fn braille_word(node: Element, word: &[WordPart], mut current: &'static str, after_word: &'static str) -> Result<String> {
+                let is_single_letter = word.len() == 1 && word[0].text.chars().filter(|ch| ch.is_alphanumeric()).count() == 1 &&
+                                       word[0].text.chars().any(|ch| ch.is_alphabetic());
+                let mut result = String::new();
+                for (i, part) in word.iter().enumerate() {
+                    let is_last = i + 1 == word.len();
+                    let typeform = part.typeform.unwrap_or(if is_last && i > 0 {after_word} else {current});
+                    if i > 0 {
+                        if typeform.is_empty() && !current.is_empty() {
+                            result += TERMINATOR;
+                        }
+                        result += "P⠤";
+                    }
+                    if part.typeform.is_none() {
+                        // nothing for the indicator to apply to (e.g., it is just a hyphen); what follows needs to know the old typeform
+                        result += &braille_without_typeforms(node, &part.text)?;
+                        continue;
+                    }
+                    if is_single_letter && current.is_empty() {
+                        // a letter, not a word: it has an English-letter indicator (7.2.1)
+                        if !typeform.is_empty() {
+                            result += typeform;
+                            result.push('E');
+                        }
+                    } else if typeform != current {
+                        result += typeform;
+                    }
+                    result += &braille_without_typeforms(node, &part.text)?;
+                    current = typeform;
+                }
+                return Ok( result );
+            }
+
+            /// Braille for the text as if it were regular type
+            fn braille_without_typeforms(node: Element, text: &str) -> Result<String> {
+                static TYPEFORM_AND_LANGUAGE: Lazy<Regex> = lazy_regex!(r"[BI]+E?");
+                if text.is_empty() {
+                    return Ok( String::new() );
+                }
+                let braille = braille_replace_chars(text, node)?;
+                let braille = TYPEFORM_AND_LANGUAGE.replace_all(&braille, "");
+                let letters = text.chars().filter(|ch| ch.is_alphabetic()).count();
+                let braille = if letters > 1 && braille.matches('C').count() == letters {
+                    "CC".to_string() + &braille.replace('C', "")
+                } else {
+                    braille.to_string()
+                };
+                return Ok( mark_word_ends(&braille) );
+            }
+
+            /// True if what is before `node` ends with a hyphen
+            fn is_after_hyphen(node: Element) -> bool {
+                return neighbors(node, true).first()
+                        .is_some_and(|&previous| name(previous) == "mtext" && as_text(previous).ends_with('-'));
+            }
+
+            /// The typeform of the letter or digit that is closest to `node` in the number or text that touches it, skipping hyphens
+            fn neighbor_typeform(node: Element, is_before: bool) -> &'static str {
+                for neighbor in neighbors(node, is_before) {
+                    if !matches!(as_str!(name(neighbor)), "mn" | "mtext") {
+                        return "";
+                    }
+                    let math_variant = neighbor.attribute_value("mathvariant");
+                    let text = as_text(neighbor);
+                    let mut chars = text.chars().filter(|&ch| ch != '-');
+                    let closest = if is_before {chars.next_back()} else {chars.next()};
+                    if let Some(ch) = closest {
+                        return if ch.is_alphanumeric() {char_typeform(ch, math_variant.as_deref()).unwrap_or_default()} else {""};
+                    }
+                }
+                return "";
+            }
+
+            /// The siblings before or after `node`, closest first, without the invisible times that canonicalization adds
+            fn neighbors(node: Element, is_before: bool) -> Vec<Element> {
+                let mut siblings = if is_before {node.preceding_siblings()} else {node.following_siblings()};
+                if is_before {
+                    siblings.reverse();
+                }
+                return siblings.into_iter().map(as_element)
+                        .filter(|&sibling| !(name(sibling) == "mo" && as_text(sibling) == "\u{2062}"))
+                        .collect();
+            }
         }
 
         /// Put the 'B' of a boldface sign where Nemeth has it (Rules 19, 20, and 22.3):

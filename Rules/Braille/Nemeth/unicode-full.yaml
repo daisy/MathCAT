@@ -266,45 +266,51 @@
  - "０-９":    # 0xff10 - 0xff19
      - spell: "translate('.', '０１２３４５６７８９', '0123456789')"
 
-  # --- Nemeth Default Alphabet italic chars -- treat as non-italic (Nemeth 7.4.3). ---
+  # --- Nemeth Default Alphabet italic chars. ---
+  # "I" is dropped (src/braille.rs) if it is just the default typeform of the variables (Nemeth 7.4.3)
 
  - "𝐴-𝑍":    # 0x1d434 - 0x1d44d
+     - tc: "I"
      - spell: "translate('.', '𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝑎-𝑧":    # 0x1d44e - 0x1d467
+     - tc: "I"
      - spell: "translate('.', '𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧', 'abcdefghijklmnopqrstuvwxyz')"
  - "ℎ":    # 0x210e (italic h, as LaTeX writes it; not in the 𝑎-𝑧 block)
+     - tc: "I"
      - spell: "'h'"
 
  - "𝛢-𝛺":    # 0x1d6e2 - 0x1d6fa
+     - tc: "I"
      - spell: "translate('.', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹𝛺', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
- - "𝛻": [tc: "GL⠫"]             # 0x1d6fb
+ - "𝛻": [tc: "IGL⠫"]             # 0x1d6fb
 
  - "𝛼-𝜌":    # 0x1d6fc - 0x1d70c
+     - tc: "I"
      - spell: "translate('.', '𝛼𝛽𝛾𝛿𝜀𝜁𝜂𝜃𝜄𝜅𝜆𝜇𝜈𝜉𝜊𝜋𝜌', 'αβγδεζηθικλμνξοπρ')"
- - "𝜍": [tc: "VL⠎"]             # 0x1d70d
+ - "𝜍": [tc: "IVL⠎"]             # 0x1d70d
 
- - "𝜎": [tc: "GL⠎"]             # 0x1d70e
- - "𝜏": [tc: "GL⠞"]             # 0x1d70f
- - "𝜐": [tc: "GL⠥"]             # 0x1d710
+ - "𝜎": [tc: "IGL⠎"]             # 0x1d70e
+ - "𝜏": [tc: "IGL⠞"]             # 0x1d70f
+ - "𝜐": [tc: "IGL⠥"]             # 0x1d710
 
- - "𝜑": [tc: "VL⠋"]             # 0x1d711
+ - "𝜑": [tc: "IVL⠋"]             # 0x1d711
 
- - "𝜒": [tc: "GL⠯"]             # 0x1d712
- - "𝜓": [tc: "GL⠽"]             # 0x1d713
- - "𝜔": [tc: "GL⠺"]             # 0x1d714
+ - "𝜒": [tc: "IGL⠯"]             # 0x1d712
+ - "𝜓": [tc: "IGL⠽"]             # 0x1d713
+ - "𝜔": [tc: "IGL⠺"]             # 0x1d714
 
- - "𝜕": [tc: "VL⠙"]              # 0x1d715
+ - "𝜕": [tc: "IVL⠙"]              # 0x1d715
 
- - "𝜖": [tc: "GL⠑"]             # 0x1d716
+ - "𝜖": [tc: "IGL⠑"]             # 0x1d716
 
- - "𝜗": [tc: "VL⠹"]             # 0x1d717
+ - "𝜗": [tc: "IVL⠹"]             # 0x1d717
 
- - "𝜘": [tc: "GL⠅"]             # 0x1d718
- - "𝜙": [tc: "GL⠋"]             # 0x1d719
- - "𝜚": [tc: "GL⠗"]             # 0x1d71a
- - "𝜛": [tc: "GL⠏"]             # 0x1d71b
+ - "𝜘": [tc: "IGL⠅"]             # 0x1d718
+ - "𝜙": [tc: "IGL⠋"]             # 0x1d719
+ - "𝜚": [tc: "IGL⠗"]             # 0x1d71a
+ - "𝜛": [tc: "IGL⠏"]             # 0x1d71b
 
   # --- Nemeth Default Alphabet monospace chars. ---
 

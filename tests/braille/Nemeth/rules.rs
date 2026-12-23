@@ -3839,3 +3839,120 @@ fn letters_with_two_accents_or_a_stroke() -> Result<()> {
     test_braille("Nemeth", expr, "⠠⠈⠇⠈⠕⠙⠈⠵")?;
     return Ok(());
 }
+
+#[test]
+fn bold_word_7_3_2() -> Result<()> {
+    // 7.3.2: one typeform indicator before a word, and no English-letter indicators. A single letter in text is a letter (7.2.1).
+    let expr = r#"<math><mtext mathvariant="bold">if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"#;
+    test_braille("Nemeth", expr, "⠸⠊⠋⠀⠭⠀⠨⠂⠀⠼⠴")?;
+    let expr = r#"<math><mtext mathvariant="bold">v</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠸⠰⠧")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_phrase_inside_text_7_3_4() -> Result<()> {
+    // 7.3.4: two or more bold words are between opening and closing indicators. The words around them are regular type.
+    let expr = r#"<math><mtext>the 𝐧𝐮𝐥𝐥 𝐯𝐞𝐜𝐭𝐨𝐫 is</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠞⠓⠑⠀⠠⠄⠸⠀⠝⠥⠇⠇⠀⠧⠑⠉⠞⠕⠗⠀⠸⠠⠄⠀⠊⠎")?;
+    return Ok(());
+}
+
+#[test]
+fn italic_phrase_from_katex() -> Result<()> {
+    // KaTeX splits "\textit{pieces per person}" at the spaces. It is still one phrase.
+    let expr = r#"<math><semantics><mrow><mtext mathvariant="italic">pieces</mtext><mtext>&#xA0;</mtext>
+        <mtext mathvariant="italic">per</mtext><mtext>&#xA0;</mtext><mtext mathvariant="italic">person</mtext></mrow>
+        <annotation encoding="application/x-tex">\textit{pieces per person}</annotation></semantics></math>"#;
+    test_braille("Nemeth", expr, "⠠⠄⠨⠀⠏⠊⠑⠉⠑⠎⠀⠏⠑⠗⠀⠏⠑⠗⠎⠕⠝⠀⠨⠠⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn hyphenated_word_changes_typeform_7_3_3() -> Result<()> {
+    // 7.3.3: a change to regular type after the hyphen needs the terminator before it; a change to bold needs only the indicator.
+    let expr = r#"<math><mtext>𝐧𝐨𝐧-zero</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠸⠝⠕⠝⠠⠄⠤⠵⠑⠗⠕")?;
+    let expr = r#"<math><mtext>non-𝐳𝐞𝐫𝐨</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠝⠕⠝⠤⠸⠵⠑⠗⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_digit_chars_with_decimal_point_7_2_2() -> Result<()> {
+    // Temml writes "\mathbf{4.5}" with bold digit characters. The decimal point doesn't end the typeform.
+    let expr = r#"<math><mn>𝟒.𝟓</mn></math>"#;
+    test_braille("Nemeth", expr, "⠸⠼⠲⠨⠢")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_letters_in_one_mi_7_2_1() -> Result<()> {
+    // 7.2.1: each letter has its own typeform indicator. MathJax puts the letters of "\mathbf{AB}" in one mi (6-12).
+    let expr = r#"<math><mi mathvariant="bold">AB</mi></math>"#;
+    test_braille("Nemeth", expr, "⠸⠰⠠⠁⠸⠰⠠⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_italic_plus() -> Result<()> {
+    // KaTeX makes the "+" of "\boldsymbol{a+b}" bold italic. Signs only have a boldface form (7.5.1).
+    let expr = r#"<math><mi>a</mi><mo mathvariant="bold-italic">+</mo><mi>b</mi></math>"#;
+    test_braille("Nemeth", expr, "⠁⠸⠬⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn explicit_italic_letter_7_2_1() -> Result<()> {
+    // 7.4.3: the default italic of an mi isn't indicated, but one that someone asked for is (MathJax's "\mathit{t}+x").
+    let expr = r#"<math><mi mathvariant="italic">t</mi><mo>+</mo><mi>x</mi></math>"#;
+    test_braille("Nemeth", expr, "⠨⠰⠞⠬⠭")?;
+    let expr = r#"<math><mtext mathvariant="italic">t</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠨⠰⠞")?;
+    return Ok(());
+}
+
+#[test]
+fn italic_math_alphanumerics_7_4_3() -> Result<()> {
+    // 7.4.3: italic is indicated only if it distinguishes letters. It does if "𝑥" is used with a plain "x",
+    //   but not if all of the letters are italic characters.
+    let expr = "<math><mi>𝑥</mi><mo>+</mo><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠨⠰⠭⠬⠭")?;
+    let expr = "<math><mi>𝑥</mi><mo>+</mo><mi>𝑦</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠬⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn italic_name_with_several_letters_7_4_3() -> Result<()> {
+    // Names are usually set in italic, so the italic of an mi with several letters isn't indicated (Nemeth 2022 Example 8-9
+    //   and Example 11-25 of the NFB lessons, "P(A and B)"). It is for a word in an mtext (Example 7-13).
+    let expr = r#"<math><msub><mi>ε</mi><mi mathvariant="italic">mach</mi></msub></math>"#;
+    test_braille("Nemeth", expr, "⠨⠑⠰⠍⠁⠉⠓")?;
+    let expr = "<math><msub><mi>ε</mi><mi>𝑚𝑎𝑐ℎ</mi></msub></math>";
+    test_braille("Nemeth", expr, "⠨⠑⠰⠍⠁⠉⠓")?;
+    let expr = r#"<math><mi>P</mi><mo>(</mo><mi>A</mi><mtext>&#xA0;</mtext><mi mathvariant="italic">and</mi><mtext>&#xA0;</mtext>
+        <mi>B</mi><mo>)</mo></math>"#;
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠀⠁⠝⠙⠀⠰⠠⠃⠾")?;
+    let expr = r#"<math><mi>P</mi><mo>(</mo><mi>A</mi><mtext mathvariant="italic">&#xA0;and&#xA0;</mtext><mi>B</mi><mo>)</mo></math>"#;
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠀⠨⠁⠝⠙⠀⠰⠠⠃⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_expression_7_3_5() -> Result<()> {
+    // 7.3.5: a bold expression with numbers and symbols has opening and closing indicators, and its parts don't have any.
+    let expr = r#"<math><mn mathvariant="bold">2</mn><mo mathvariant="bold">+</mo><mn mathvariant="bold">3</mn></math>"#;
+    test_braille("Nemeth", expr, "⠠⠄⠸⠀⠼⠆⠬⠒⠀⠸⠠⠄")?;
+    let expr = r#"<math><mtext mathvariant="bold">59%</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠠⠄⠸⠀⠼⠢⠔⠈⠴⠀⠸⠠⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_letters_in_expression_7_2_1() -> Result<()> {
+    // Bold letters are probably vectors, so they have their own indicators (7.2.1, 7.5.2), even if the sign is bold too.
+    let expr = r#"<math><mi mathvariant="bold">a</mi><mo mathvariant="bold">+</mo><mi mathvariant="bold">b</mi></math>"#;
+    test_braille("Nemeth", expr, "⠸⠰⠁⠸⠬⠸⠰⠃")?;
+    return Ok(());
+}

@@ -1443,6 +1443,9 @@ impl CanonicalizeContext {
 		if matches!(self.converter.get(), ConversionSoftware::KaTeX | ConversionSoftware::Temml) {
 			CanonicalizeContext::repair_accented_letters(mathml);
 		}
+		if self.converter.get() == ConversionSoftware::KaTeX {
+			CanonicalizeContext::join_katex_words(mathml);
+		}
 		let mathml = self.clean_mathml(mathml).unwrap();	// 'math' is never removed
 		self.assure_nary_tag_has_one_child(mathml);
 		// debug!("Not chemistry -- retry:\n{}", mml_to_string(mathml));
@@ -1833,6 +1836,40 @@ impl CanonicalizeContext {
 		/// The `mtext` at the bottom of nested `mover`s
 		fn innermost_base(element: Element) -> Element {
 			return if name(element) == "mover" {innermost_base(as_element(element.children()[0]))} else {element};
+		}
+	}
+
+	/// KaTeX splits bold and italic text at the spaces: `\textit{two words}` is `<mtext mathvariant="italic">two</mtext>`,
+	/// `<mtext>&nbsp;</mtext>`, and `<mtext mathvariant="italic">words</mtext>`. Make it one `mtext`, as the other converters do.
+	fn join_katex_words(mathml: Element) {
+		if is_leaf(mathml) {
+			return;
+		}
+		let children = mathml.children().into_iter().map(as_element).collect::<Vec<Element>>();
+		let can_join_children = !ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(mathml))) && name(mathml) != "mmultiscripts";
+		let mut new_children: Vec<Element> = Vec::with_capacity(children.len());
+		let mut i = 0;
+		while i < children.len() {
+			let child = children[i];
+			CanonicalizeContext::join_katex_words(child);
+			i += 1;
+			while can_join_children && i + 1 < children.len() && is_same_typeform(child, children[i+1]) &&
+				  name(children[i]) == "mtext" && !as_text(children[i]).is_empty() &&
+				  as_text(children[i]).chars().all(|ch| ch.is_whitespace()) {
+				let text = format!("{}{}{}", as_text(child), as_text(children[i]), as_text(children[i+1]));
+				child.set_text(&text);
+				i += 2;
+			}
+			new_children.push(child);
+		}
+		if new_children.len() < children.len() {
+			mathml.replace_children(new_children);
+		}
+
+		fn is_same_typeform(first: Element, second: Element) -> bool {
+			let typeform = first.attribute_value("mathvariant");
+			return name(first) == "mtext" && name(second) == "mtext" &&
+				   typeform.is_some() && typeform == second.attribute_value("mathvariant");
 		}
 	}
 

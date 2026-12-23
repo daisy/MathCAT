@@ -119,6 +119,24 @@
    - t: "⠻"
 
 
+- # 7.3.5: a bold expression with symbols goes between the opening and closing boldface indicators (7-19 "59%").
+  # The typeform indicators in 7.2 only reach the end of a numeral, and most signs don't have a boldface form (7.5.1).
+  # This is only for numbers and symbols: letters are likely to be vectors, which are bold letter by letter (7.2.1, 7.5.2).
+  # The indicators of the parts are removed by the cleanup code.
+  name: bold-expression
+  tag: mrow
+  match:
+  - "not(ancestor::*[not(self::m:mrow or self::m:math)]) and not($IsBoldExpression) and"
+  - ".//m:mn and .//m:mo[not(contains('\u2061\u2062\u2063\u2064,.', .))] and"
+  - "not(.//*[IsNode(., 'leaf')][not(self::m:mn or self::m:mo) or
+                                 not(@mathvariant='bold' or @mathvariant='bold-italic' or contains('\u2061\u2062\u2063\u2064', .))])"
+  replace:
+  - t: "⠠⠄BW"
+  - with:
+      variables: [IsBoldExpression: "true()"]
+      replace: [x: "."]
+  - t: "WB⠠⠄"
+
 # Fraction rules
 # The fraction part of a mixed number is always simple
 # They also differ because a two character sequence is needed to bracket the fraction
@@ -260,6 +278,7 @@
      - NewOverContext: "''"      # empty string -- it needs to be set
      - NewRadicalContext: "''"   # empty string -- it needs to be set
      - MatchingWhitespace: "false()"
+     - IsBoldExpression: "false()"
      - PhraseStart: "1"          # where the rest of the text starts in phrase-in-script
      - SpacedFunctionName: "''"  # id of the (scripted) name that function-name-before-operator is working on
      - RowMatrixStart: "false()" # true inside of the first entry of a row matrix (see the mtd and mn rules)
