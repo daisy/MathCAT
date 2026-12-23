@@ -97,6 +97,7 @@
     "minus": "infix=minus || prefix=minus",
     "plus": "infix=plus || prefix=plus",
     "real-part": "function=der reale teil",
+    "there-exists-unique": !t "prefix=es gibt genau ein", # "∃!"
     "transpose": "postfix=transponiert || function=die Transponierte",
     "magnitude": "function=; Norm| Norm| Norm; Ende Norm",
     "norm": "function=; norm| norm| norm; ende norm",

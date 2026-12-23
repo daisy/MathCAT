@@ -91,6 +91,7 @@
     "minus": "infix=kurang || prefix=negatif",
     "plus": "infix=tambah || prefix=positif",
 
+    "there-exists-unique": !t "prefix=ada tepat satu", # "∃!"
     "transpose": "postfix=transpose || function=transpose",
     "norm": "function=; norma| norma| norma dari; end norm",
     "trace": "function=;jejak | jejak| jejak dari; end trace",

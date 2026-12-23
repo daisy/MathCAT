@@ -223,6 +223,17 @@ fn decimal_separators() -> Result<()> {
     return Ok(());
 }
 
+/// The Persian decimal mark (٫) and group mark (٬) are part of a number, also when they are separate elements.
+#[test]
+fn persian_number_marks() -> Result<()> {
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("fa", style, "<math><mn>۳</mn><mo>٫</mo><mn>۱۴</mn></math>", "۳٫۱۴")?;
+        test("fa", style, "<math><mn>۱٬۲۳۴٫۵</mn></math>", "۱۲۳۴٫۵")?;
+        test("fa", style, "<math><mn>۱</mn><mo>٬</mo><mn>۲۳۴</mn></math>", "۱۲۳۴")?;
+    }
+    return Ok(());
+}
+
 #[test]
 fn compound_unicode_subscripts() -> Result<()> {
     for (expr, expected) in [

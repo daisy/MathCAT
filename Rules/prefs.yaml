@@ -105,3 +105,7 @@
     DecimalSeparator: "Auto" # Auto, '.', ','
     DecimalSeparators: "." # [will be set based on DecimalSeparator, but can be overridden]
     BlockSeparators: ", \u00A0\u202F" # [will be set based on DecimalSeparator, but can be overridden]
+    # Groups of three digits (1,234,567) are always accepted. This is what is accepted in addition to them:
+    #   Auto -- based on the language (e.g., "Indian" for Hindi, Tamil, and en-IN; "4" for Chinese, Japanese, and Korean)
+    #   3 -- nothing else;  Indian -- 12,34,567;  4 -- 1,2345,6789
+    DigitGrouping: "Auto" # Auto, 3, Indian, 4

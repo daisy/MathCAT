@@ -234,6 +234,7 @@
     "square-root-of": "prefix=平方根",
     "there-does-not-exist": "prefix=不存在",
     "there-exists": "prefix=存在",
+    "there-exists-unique": !t "prefix=存在唯一", # "∃!"
 
 
     ## Default fixity infix

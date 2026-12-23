@@ -44,6 +44,7 @@ mod phrases;
 #[cfg(feature = "rule-coverage")]
 mod rule_coverage;
 pub mod pretty_print;
+mod utils;
 mod chemistry;
 
 pub mod shim_filesystem; // really just for override_file_for_debugging_rules, but the config seems to throw it off

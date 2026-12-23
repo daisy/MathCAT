@@ -73,6 +73,7 @@ fn set_default_speech_prefs() {
         let rules = rules.borrow_mut();
         let mut prefs = rules.pref_manager.borrow_mut();
         prefs.set_user_prefs("DecimalSeparator", "Auto").unwrap();
+        prefs.set_user_prefs("DigitGrouping", "Auto").unwrap();
         prefs.set_user_prefs("SpeechOverrides_CapitalLetters", "").unwrap();         // makes testing simpler
         prefs.set_user_prefs("MathRate", "100").unwrap();                            // makes testing simpler
         prefs.set_user_prefs("PauseFactor", "100").unwrap();                         // makes testing simpler

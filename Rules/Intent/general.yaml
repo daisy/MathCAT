@@ -537,6 +537,17 @@
       - x: "text()"
 
 -
+  # "∃!" -- canonicalization merges "∃" and "!" into one operator
+  # There are no children because some languages speak the text of a leaf, if it has any, instead of the intent name
+  name: there-exists-unique
+  tag: mo
+  match: ".='∃!'"
+  replace:
+  - intent:
+      name: "there-exists-unique"
+      children: []
+
+-
   name: chemical-formula-op
   tag: [mo]
   match: "@data-chem-formula-op"

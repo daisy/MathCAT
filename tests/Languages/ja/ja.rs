@@ -362,6 +362,26 @@ fn variable_index_root() -> Result<()> {
     return Ok(());
 }
 
+/// A root read as written (intent=":literal") goes through the default mroot rule.
+/// It said 根指数, then the base, then オブ and the index -- the wrong way round --
+/// and Open JTalk reads 根指数 ネシスー. It now says the index first, as above.
+#[test]
+fn literal_root_says_the_index_first() -> Result<()> {
+    let expr = r#"<math><mrow intent=":literal"><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></mrow></math>"#;
+    test("ja", "SimpleSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
+    test("ja", "ClearSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
+    return Ok(());
+}
+
+/// An empty box is からの四角. Written 空の四角, Open JTalk reads 空 as ソラ (sky).
+#[test]
+fn empty_box() -> Result<()> {
+    let expr = r#"<math><menclose notation="box"><mrow/></menclose></math>"#;
+    test("ja", "SimpleSpeak", expr, "からの四角")?;
+    test("ja", "ClearSpeak", expr, "からの四角")?;
+    return Ok(());
+}
+
 /// The fourth-root sign ∜ is read like an mroot of index 4, with オブ as for √.
 #[test]
 fn fourth_root_sign() -> Result<()> {

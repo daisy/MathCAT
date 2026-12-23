@@ -176,8 +176,8 @@
     "min": "function=mínimo| el mínimo",
     "power": "infix=elevado a",
     "root": "function=raíz| la raíz",
-    "greatest-common-divisor": "function=mcd| el mcd| el máximo común divisor",
-    "least-common-multiple": "function=mcm| el mcm| el mínimo común múltiplo",
+    "greatest-common-divisor": "function=mcd| el máximo común divisor",   # la abreviatura solo en Terse, como el nombre escrito
+    "least-common-multiple": "function=mcm| el mínimo común múltiplo",
     "absolute-value": "function= ; valor absoluto| el valor absoluto| el valor absoluto; fin del valor absoluto",
     "complex-conjugate": "function=conjugado complejo| el conjugado complejo",
     "complex-arg": "function=arg| el argumento",
@@ -294,6 +294,7 @@
     "square-root-of": "prefix=raíz cuadrada de",
     "there-does-not-exist": "prefix=no existe",
     "there-exists": "prefix=existe",
+    "there-exists-unique": "prefix=existe un único", # "∃!" (CMU)
     "and": "infix=y",
     "applied-to": "infix=aplicado a",
     "approximately": "infix=aproximadamente igual a",

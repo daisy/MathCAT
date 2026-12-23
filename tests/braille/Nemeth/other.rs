@@ -482,3 +482,19 @@ fn decimal_point_in_mn_with_no_digits() -> Result<()> {
     test_braille("Nemeth", expr, "⠼⠨⠲⠱")?;
     return Ok(());
 }
+
+#[test]
+fn prime_pair_in_mrow_does_not_hang() -> Result<()> {
+    // f'' with the primes in their own mrow inside another mrow used to loop forever (handle_pseudo_scripts returned the parent mrow, which got put inside itself).
+    let expr = "<math><mrow><mi>f</mi><mrow><mo>′</mo><mo>′</mo></mrow></mrow></math>";
+    test_braille("Nemeth", expr, "⠋⠄⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn prime_pair_in_mrow_after_equals() -> Result<()> {
+    // Same as above, but not at the start of the expression.
+    let expr = "<math><mi>y</mi><mo>=</mo><mrow><mi>f</mi><mrow><mo>′</mo><mo>′</mo></mrow></mrow></math>";
+    test_braille("Nemeth", expr, "⠽⠀⠨⠅⠀⠋⠄⠄")?;
+    return Ok(());
+}

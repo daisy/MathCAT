@@ -105,6 +105,7 @@
     # "pochhammer": "infix=permutations of",  # arguments are in reverse order, so can't work here
     "real-part": "function=den reella delen",
 
+    "there-exists-unique": !t "prefix=det finns exakt ett", # "∃!"
     "transpose": "postfix=transponat || function=transponat",
     "norm": "function=; normen; slut norm",
     "trace": "function=;spåret; slut spår",

@@ -268,6 +268,7 @@
     "tends-to-from-below": "infix=стремится снизу к",
     "there-does-not-exist": "prefix=не существует",
     "there-exists": "prefix=существует",
+    "there-exists-unique": !t "prefix=существует единственный", # "∃!"
     "tilde": "infix=тильда",
     "time-separator": "infix=",
     "times": "infix=умножить на",

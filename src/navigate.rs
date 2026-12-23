@@ -1007,6 +1007,14 @@ fn speak(mathml: Element, intent: Element, nav_intent: Element, nav_position: &N
        let Some(node) = get_node_by_id(nav_intent, nav_position) {
         return speak_as_part_of_whole(node, node, nav_position, literal_speak, full_read);
     }
+    // the intent tree already has its numbers changed, but the MathML is also used for braille, so its numbers are restored
+    let changed_numbers = crate::speech::normalize_numbers(mathml);
+    let speech = speak_node(mathml, intent, nav_position, literal_speak, full_read);
+    crate::speech::restore_numbers(&changed_numbers);
+    return speech;
+}
+
+fn speak_node(mathml: Element, intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
     let speech = speak_as_part_of_whole(mathml, intent, nav_position, literal_speak, full_read);
     if let Err(e) = &speech &&
        e.to_string() == crate::speech::NAV_NODE_SPEECH_NOT_FOUND {
@@ -2056,6 +2064,33 @@ mod tests {
             assert_eq!("oddal maksymalnie; z podstawy; z licznika; ułamek, b do kwadratu, przez d, koniec ułamka", speech);
             return Ok( () );
         });
+    }
+
+    /// A number with a mark from another locale is spoken with the language's mark, but moving to the mark says what is written.
+    /// The MathML isn't changed because it is also used for braille.
+    #[test]
+    fn number_from_another_locale_de() -> Result<()> {
+        let mathml_str = "<math id='math'><mrow id='mrow'><mi id='x'>x</mi><mo id='eq'>=</mo><mn id='n'>3.5</mn></mrow></math>";
+        for mode in ["Enhanced", "Simple", "Character"] {
+            init_prefs(mathml_str, mode, "de")?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                test_command("MoveStart", mathml, "x")?;
+                test_command("MoveNext", mathml, "eq")?;
+                let speech = test_command("MoveNext", mathml, "n")?;
+                assert!(speech.ends_with("3,5"), "{mode}: '{speech}'");
+                test_command_at("ZoomIn", mathml, "n", 1)?;
+                let speech = test_command_at("MoveNext", mathml, "n", 2)?;
+                assert!(speech.ends_with("punkt"), "{mode}: '{speech}'");
+                let speech = test_command("ZoomOut", mathml, "n")?;
+                assert!(speech.ends_with("3,5"), "{mode}: '{speech}'");
+                assert!(mml_to_string(mathml).contains("3.5"));
+                assert!(!mml_to_string(mathml).contains("data-written-number"));
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        return Ok( () );
     }
 
     #[test]

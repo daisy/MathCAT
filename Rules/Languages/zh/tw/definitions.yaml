@@ -278,6 +278,7 @@
     "square-root-of": "prefix=square root of",
     "there-does-not-exist": "prefix=there does not exist",
     "there-exists": "prefix=there exists",
+    "there-exists-unique": !t "prefix=存在唯一", # "∃!"
 
 
     ## Default fixity infix
