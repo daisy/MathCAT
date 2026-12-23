@@ -4261,7 +4261,7 @@ impl BrailleChars {
                 },
                 "menclose" => {
                     if let Some(notation) = node.attribute_value("notation").as_deref() {
-                        if notation != "bottom" || notation != "box" {
+                        if notation != "box" {
                             return false;
                         }
                         let child = as_element(node.children()[0]);     // menclose has exactly one child

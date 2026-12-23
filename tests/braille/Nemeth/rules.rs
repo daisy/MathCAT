@@ -4035,6 +4035,27 @@ fn bar_or_equals_with_inclusion_21_9() -> Result<()> {
 }
 
 #[test]
+fn menclose_bar_under_union_21_23() -> Result<()> {
+    // 21.10, 21-23: ∪ with a bar under it is a comparison sign. A menclose with a line on the bottom is the same as a munder.
+    let expr = "<math><mi>a</mi><menclose notation='bottom'><mo>∪</mo></menclose><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠨⠬⠱⠀⠃")?;
+    test_braille("Nemeth", "<math><menclose notation='bottom'><mo>∪</mo></menclose></math>", "⠨⠬⠱")?;
+    return Ok(());
+}
+
+#[test]
+fn enclosed_list_with_boxed_omission() -> Result<()> {
+    // Rule 10: an omission can be an item in an enclosed list, so "x" doesn't get an English-letter indicator.
+    // It doesn't matter whether the omission is "?", an underlined "?", or a boxed "?" (11-5).
+    test_braille("Nemeth", "<math><mo>(</mo><mo>?</mo><mo>,</mo><mi>x</mi><mo>)</mo></math>", "⠷⠿⠠⠀⠭⠾")?;
+    let expr = "<math><mo>(</mo><menclose notation='bottom'><mo>?</mo></menclose><mo>,</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠿⠠⠀⠭⠾")?;
+    let expr = "<math><mo>(</mo><menclose notation='box'><mo>?</mo></menclose><mo>,</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠿⠠⠀⠭⠾")?;
+    return Ok(());
+}
+
+#[test]
 fn characters_with_bar_or_equals_21_10() -> Result<()> {
     // NFB lessons 5.8.5 and 5.8.6: a single character for "∧" or "∨" with a bar or an equals sign over or under it is a spaced
     // comparison sign, the same as when it is written with a munder or mover.
