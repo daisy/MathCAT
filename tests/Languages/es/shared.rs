@@ -409,7 +409,7 @@ fn ignore_period() -> Result<()> {
       </annotation-xml>
     </semantics>  
   </math>";
-    test("es", "SimpleSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a y mayúscula b; cerrar paréntesis; es igual a; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; es igual a; mayúscula p de mayúscula a; mayúscula p de mayúscula b")?;
+    test("es", "SimpleSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a y mayúscula b; cerrar paréntesis; es igual a; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; que es igual a; mayúscula p de mayúscula a; mayúscula p de mayúscula b")?;
     return Ok(());
 
 }
@@ -594,6 +594,29 @@ fn decimal_separator_as_word() -> Result<()> {
   test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", ", ")], expr, "1 punto 5")?;
   let expr = "<math><mn>1234</mn></math>";
   test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1234")?;
+  return Ok(());
+}
+
+#[test]
+fn relation_chain() -> Result<()> {
+  // "0 ≤ x < 1": la cadena se lee "0 es menor o igual que x, que es menor que 1"
+  let expr = "<math><mn>0</mn><mo>≤</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn></math>";
+  test("es", "ClearSpeak", expr, "0 es menor o igual que x, que es menor que 1")?;
+  test("es", "SimpleSpeak", expr, "0 es menor o igual que x, que es menor que 1")?;
+  let expr = "<math><mo>-</mo><mn>2</mn><mo>&lt;</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≤</mo><mn>5</mn></math>";
+  test("es", "ClearSpeak", expr, "menos 2 es menor que, 2 x más 1, que es menor o igual que 5")?;
+  let expr = "<math><mi>a</mi><mo>&gt;</mo><mi>b</mi><mo>≥</mo><mi>c</mi><mo>&gt;</mo><mi>d</mi></math>";
+  test("es", "ClearSpeak", expr, "a es mayor que b, que es mayor o igual que c, que es mayor que d")?;
+  // en sentidos opuestos: el "que" une "es mayor que c" con b
+  let expr = "<math><mi>a</mi><mo>&lt;</mo><mi>b</mi><mo>&gt;</mo><mi>c</mi></math>";
+  test("es", "ClearSpeak", expr, "a es menor que b, que es mayor que c")?;
+  // cualquier relación, no solo las desigualdades
+  let expr = "<math><mi>a</mi><mo>=</mo><mi>b</mi><mo>≤</mo><mi>c</mi><mo>&lt;</mo><mi>d</mi></math>";
+  test("es", "ClearSpeak", expr, "a es igual a b, que es menor o igual que c, que es menor que d")?;
+  let expr = "<math><mi>x</mi><mo>∈</mo><mi>A</mi><mo>⊂</mo><mi>B</mi></math>";
+  test("es", "ClearSpeak", expr, "x pertenece a mayúscula a, que está incluido en mayúscula b")?;
+  let expr = "<math><mi>x</mi><mo>≈</mo><mi>y</mi><mo>=</mo><mn>3</mn></math>";
+  test("es", "SimpleSpeak", expr, "x es casi igual a y, que es igual a 3")?;
   return Ok(());
 }
 
