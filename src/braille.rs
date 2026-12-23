@@ -3660,7 +3660,8 @@ impl BrailleChars {
             let Some(sign) = braille.strip_prefix('B') else {
                 return braille;
             };
-            let unspaced = sign.trim_start_matches(['w', 'm']);
+            // ' ' is there when the 'm' is its own part of the char's definition (parts are joined with ' ')
+            let unspaced = sign.trim_start_matches(['w', 'm', ' ']);
             let before = &sign[..sign.len() - unspaced.len()];
             if unspaced == "⠳⠳" {
                 return format!("{before}B⠳B⠳");

@@ -2113,6 +2113,34 @@ fn vertical_bar_145_4() -> Result<()> {
 }
 
 #[test]
+fn given_bar_before_comparison() -> Result<()> {
+    // The bar means "given", so it is unspaced (23-57 "P(purple | yellow)"), even though a comparison follows it,
+    // which usually is a sign of "such that" (21-18 "Choose x | x = y²").
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>|</mo><mi>X</mi><mo>=</mo><mn>2</mn><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠳⠠⠭⠀⠨⠅⠀⠼⠆⠾")?;
+    // an expected value is written with brackets
+    let expr = "<math><mi>E</mi><mo>[</mo><mi>X</mi><mo>|</mo><mi>Y</mi><mo>=</mo><mn>2</mn><mo>]</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠑⠈⠷⠠⠭⠳⠠⠽⠀⠨⠅⠀⠼⠆⠈⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn given_bar_between_comparisons() -> Result<()> {
+    // P, Y, and X can be chemical symbols, but this is a probability, so the bar means "given" and is unspaced (23-57).
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo>|</mo><mi>X</mi><mo>=</mo><mn>2</mn><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠽⠀⠨⠅⠀⠼⠂⠳⠠⠭⠀⠨⠅⠀⠼⠆⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn such_that_set_in_function_argument() -> Result<()> {
+    // The bar is in the braces of a set that is the argument of a function, so it means "such that" and is spaced (21.7).
+    let expr = "<math><mi>P</mi><mo>(</mo><mo>{</mo><mi>x</mi><mo>|</mo><mi>x</mi><mo>=</mo><mn>2</mn><mo>}</mo><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠨⠷⠭⠀⠳⠀⠭⠀⠨⠅⠀⠼⠆⠨⠾⠾")?;
+    return Ok(());
+}
+
+#[test]
 fn such_that_and_divides_bars() -> Result<()> {
     // LaTeX's \mid (U+2223) is used for both meanings: in a set, the first one means "such that", a sign of comparison
     // that is spaced (Nemeth 21.7); the second one means "divides", an operation sign that is unspaced (20-19).
@@ -2351,6 +2379,66 @@ fn multipurpose_24_20() -> Result<()> {
     // Nemeth 2022 Example 24-20; was multipurpose_177_7_2 (1972 code 177.7.2)
     let expr = "<math><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mrow><mo>‖</mo><mi>y</mi><mo>‖</mo></mrow></math>";
     test_braille("Nemeth", expr, "⠳⠳⠭⠳⠳⠐⠳⠳⠽⠳⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn double_bars_around_absolute_value() -> Result<()> {
+    // 24.1.i: a multipurpose indicator goes between two bars that are grouping symbols of different sizes (24-21).
+    // The first bar doesn't touch the double bar here ("‖2|x|‖"), so only the last two have the indicator.
+    let expr = "<math><mo>‖</mo><mn>2</mn><mo>|</mo><mi>x</mi><mo>|</mo><mo>‖</mo></math>";
+    test_braille("Nemeth", expr, "⠳⠳⠆⠳⠭⠳⠐⠳⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_double_bars_around_absolute_value() -> Result<()> {
+    // The multipurpose indicator (24.1.i) goes before the boldface indicator, and both bars of "‖" are boldface (19-25).
+    let expr = "<math><mo mathvariant='bold'>‖</mo><mo>|</mo><mi>x</mi><mo>|</mo><mo mathvariant='bold'>‖</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠳⠸⠳⠐⠳⠭⠳⠐⠸⠳⠸⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn absolute_values_with_script() -> Result<()> {
+    // The left bar of the second absolute value is inside the base of a script, but it is still next to a right bar (24.1.i).
+    let expr = "<math><mo>|</mo><mi>x</mi><mo>|</mo>
+        <msup><mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow><mn>2</mn></msup></math>";
+    test_braille("Nemeth", expr, "⠳⠭⠳⠐⠳⠽⠳⠘⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn absolute_values_not_adjacent() -> Result<()> {
+    // The opening fraction indicator is between the bars, so there is no multipurpose indicator.
+    let expr = "<math><mo>|</mo><mi>x</mi><mo>|</mo>
+        <mfrac><mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow><mn>2</mn></mfrac></math>";
+    test_braille("Nemeth", expr, "⠳⠭⠳⠹⠳⠽⠳⠌⠆⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn such_that_before_absolute_value() -> Result<()> {
+    // The first bar means "such that". It is a sign of comparison, not a grouping symbol, so it only has spaces (21-19).
+    let expr = "<math><mo>{</mo><mi>x</mi><mo>|</mo><mo>‖</mo><mi>x</mi><mo>‖</mo><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠭⠀⠳⠀⠳⠳⠭⠳⠳⠀⠨⠂⠀⠼⠴⠨⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn absolute_value_of_comparison() -> Result<()> {
+    // A bar before a comparison means "such that" (23-45), but not when a closing bar follows the comparison.
+    let expr = "<math><mi>a</mi><mo>|</mo><mi>x</mi><mo>=</mo><mi>y</mi><mo>|</mo></math>";
+    test_braille("Nemeth", expr, "⠁⠳⠭⠀⠨⠅⠀⠽⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn long_division_default_menclose() -> Result<()> {
+    // 25.5.1: a division with only a divisor and a dividend has the division sign between them, and the dividend has
+    // no numeric indicator (25-32). An menclose without a notation is a long division.
+    let expr = "<math><mn>6</mn><menclose><mn>48</mn></menclose></math>";
+    test_braille("Nemeth", expr, "⠼⠖⠕⠲⠦")?;
     return Ok(());
 }
 

@@ -285,23 +285,47 @@
         then: [t: "⠱"]
         else: [t: ""]
  - "{": [t: "⠨⠷"]               # 0x007B (Left curly bracket)
- - "|∣":                          # 0x007C (Vertical line), 0x2223 (Divides: LaTeX's \mid)
+ - "|∣‖":                         # 0x007C (Vertical line), 0x2223 (Divides: LaTeX's \mid), 0x2016 (Double)
       # 21.7: a vertical bar meaning "such that" is a sign of comparison, so it is spaced. It is usually in braces for set
       #   notation (21-19 "{x | |x| < 10}"; canonicalization marks "∣" there with data-such-that), and what follows it
       #   is a condition, usually a comparison with something on its left (21-18 "Choose x | x = y²").
+      #   The bar can start a nested row (23-45 "∃|ₓ | x = −x"), but then the row can't end with a bar ("a|x = y|").
       # Otherwise it is an operation sign (20-19 "(2n+3) | 3", 23-56 "a | b") or "given" (23-57 "P(purple | yellow)"),
       #   which are unspaced. As in speech, "{x | ...}" is a set when the bar is the only thing between its two parts.
+      # A bar in the argument of a function is "given" even if a comparison follows it ("P(A | X = 2)", "E[X | Y = 2]").
       # A key with more than one char replaces "." with the char in every string, so the XPath uses "self::*", not "."
     - test:
-        if: "self::m:mo and preceding-sibling::* and following-sibling::* and
+        if: "('.'='|' or '.'='∣') and self::m:mo and following-sibling::* and
+             ( preceding-sibling::* or parent::m:mrow[preceding-sibling::* and not(*[last()][self::*='.'])] ) and
              ( @data-such-that or
                (count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and
                 parent::m:mrow[preceding-sibling::*[1][self::m:mo and self::*='{'] and
                                following-sibling::*[1][self::m:mo and self::*='}']]) or
-               following-sibling::*[1]/self::m:mrow/m:mo[preceding-sibling::* and
-                                                         IsInDefinition(self::*, 'Braille', 'NemethComparisonOperators')] )"
+               ( following-sibling::*[1]/self::m:mrow/m:mo[preceding-sibling::* and
+                                                           IsInDefinition(self::*, 'Braille', 'NemethComparisonOperators')] and
+                 not(ancestor::m:mrow[*[1][self::m:mo and contains('([{', self::*)]][1]
+                        [*[1][self::*!='{'] and
+                         preceding-sibling::*[1][self::m:mo and (self::*='\u2061' or @data-function-guess)]]) ) )"
         then: [t: "w⠳w"]
-        else: [t: "⠳"]
+        else:
+         - test:
+              # 24.1.i: a multipurpose indicator goes between two vertical bars that are grouping symbols when the first one is
+              #   a right one and the second one is a left one (19-27 "|x||y|"), or when their sizes differ (24-21 "‖|x|‖").
+              # The first line finds what is before this bar. The bar can start a row or be the base of a script (24-22).
+              # The next lines are true if that is 1) an opening bar of another kind, or 2) a row that ends with a bar,
+              #   unless this is a closing bar of the same kind ("|a+|b||").
+              if: "ancestor-or-self::*[preceding-sibling::* or not(parent::m:mrow or parent::m:msub or parent::m:msup or parent::m:msubsup)][1]
+                      [parent::m:mrow]/preceding-sibling::*[not(self::m:mo and self::*='\u2062')][1]
+                      [contains('|‖', substring(self::*, string-length(self::*)))]
+                      [ (self::m:mo and not(preceding-sibling::*) and self::*!='.') or
+                        self::m:mrow[*[last()][self::m:mo or self::m:mrow[*[last()][self::m:mo]]]] ] and
+                   not(parent::m:mrow and not(following-sibling::*) and
+                       preceding-sibling::*[1][substring(self::*, string-length(self::*))='.'])"
+              then: [t: "m"]
+         - test:
+              if: "'.'='‖'"
+              then: [t: "⠳⠳"]
+              else: [t: "⠳"]
  - "}": [t: "⠨⠾"]               # 0x007D (Right curly bracket)
  - "~": [t: "⠈⠱"]               # 0x007E (Tilde)
  - "¬": [t: ""]                 # 0x00AC (Not sign)

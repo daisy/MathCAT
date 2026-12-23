@@ -274,20 +274,6 @@
      - x: "*[2]/*[2]"
      - x: "*[3]"
 
-- name: vertical bars
-  # 177.vii requires a multipurpose indicator between consecutive vertical bars
-  tag: mrow
-  match:
-     - "( IsBracketed(., '', '|') or IsBracketed(., '', '‖') or IsBracketed(., '', '⦀') ) and " # ends with single, double, or triple vertical bar
-     - "following-sibling::*[1][self::m:mo and .='\u2062'] and"
-     - "(  following-sibling::*[2][IsBracketed(., '|', '')] or " # starts with ... vertical bar
-     - "   following-sibling::*[2][IsBracketed(., '‖', '')] or "
-     - "   following-sibling::*[2][IsBracketed(., '⦀', '')] "
-     - ")"
-  replace:
-     - x: "*"
-     - t: "m"
-
 - name: empty-mrow
   tag: mrow
   match: "not(*)"
@@ -1411,11 +1397,13 @@
      #      if: ".[contains(@notation,'madrub')]"
      #      then: [t: arabic factorial symbol, pause: short]
      #  - test:
-     #      if: ".[contains(@notation,'longdiv') or not(@notation) or normalize-space(@notation) ='']"      # default
-     #      then: [t: long division symbol, pause: short]
-     #  - test:
      #      if: ".[contains(@notation,'radical')]"
      #      then: [t: square root, pause: short]
+
+     - test:
+          # 25.5.1: a division with only a divisor and a dividend isn't spatial. The division sign goes between them (25-32 "6)48")
+          if: "contains(@notation,'longdiv') or normalize-space(@notation)=''"  # longdiv is the default
+          then: [t: "⠕"]
 
      - x: "*"
 

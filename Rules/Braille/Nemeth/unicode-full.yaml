@@ -686,7 +686,6 @@
  - "‐‑": [t: "P⠤"]              # 0x2010, 0x2011 (Hyphen, non-breaking hyphen: punctuation, so a numeral after one has the numeric indicator -- 3.3.8)
  - "‒": [t: "⠤⠤"]               # 0x2012
  - "–": [t: "P⠤⠤"]              # 0x2013 (En dash: a short dash, which is punctuation -- 3.3.2, 8-37)
- - "‖": [t: "⠳⠳"]               # 0x2016
  - "†": [t: "⠸⠻"]               # 0x2020
  - "‡": [t: "⠸⠸⠻"]              # 0x2021
  - "•": [t: "⠡"]                # 0x2022
