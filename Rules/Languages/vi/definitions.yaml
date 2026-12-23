@@ -100,6 +100,7 @@
     "minus": "infix=trừ || prefix=âm",
     "plus": "infix=cộng || prefix=dương",
 
+    "there-exists-unique": !t "prefix=tồn tại duy nhất", # "∃!"
     "transpose": "postfix=ma trận chuyển vị || function=ma trận chuyển vị",
     "norm": "function=; định mức| định mức| định mức của; end norm",
     "trace": "function=;vết | vết| vết của; hết vết",

@@ -891,6 +891,7 @@ fn prefix_default_fixity_tests() -> Result<()> {
         ("square-root-of", "square root of x"),
         ("there-does-not-exist", "there does not exist x"),
         ("there-exists", "there exists x"),
+        ("there-exists-unique", "there exists a unique x"),
     ];
 
     for (intent, expected) in tests {

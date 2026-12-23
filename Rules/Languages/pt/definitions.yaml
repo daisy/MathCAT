@@ -99,6 +99,7 @@
     "minus": "infix=menos || prefix=menos",
     "plus": "infix=mais || prefix=positivo",
 
+    "there-exists-unique": !t "prefix=existe um único", # "∃!"
     "transpose": "postfix=transposta || function=transposta",
     "norm": "function=; norma| norma| a norma; fim da norma",
     # ‖x‖ é inferido pelo motor como 'magnitude' (não 'norm'); sem esta linha

@@ -904,14 +904,6 @@
         else: [T: "el"]      # phrase('el' máximo de a coma b)
   - x: "$Word"
 
-- name: existe-un-unico
-  # ∃!x (CMU): "existe un único x"; sin esto se lee "existe factorial x"
-  tag: mrow
-  match: "count(*)=2 and *[1][self::m:mo][.='∃'] and *[2][self::m:mrow][*[1][self::m:mo][.='!']] and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
-  replace:
-  - T: "existe un único"      # phrase('existe un único' x)
-  - x: "*[2]/*[position()>1]"
-
 - name: currency-after
   # 3 € (CMU): el símbolo de moneda va después de la cantidad; misma lógica que 'currency'
   tag: mrow

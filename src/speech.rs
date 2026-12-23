@@ -3199,17 +3199,20 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         if rules.translate_single_chars_only {
             if chars.len() == 1 {
                 return self.replace_single_char(chars[0], mathml);
-            } else {
+            } else if str != "∃!" {
                 // more than one char -- user literal (e.g. mtext); fix up non-breaking space
                 let s = str.replace('\u{00A0}', " ").replace(['\u{2061}', '\u{2062}', '\u{2063}', '\u{2064}'], "");
                 return Ok(self.escape_string_for_safety(s));
             }
         }
 
+        // Speech only gets here for "∃!", which canonicalization merges. Normally, an intent rule gives it its own words.
+        //   Those rules aren't used for LiteralSpeak, ":literal", or navigation by character, so each character is spoken.
+        let separator = if rules.translate_single_chars_only {" "} else {""};
         let result = chars.iter()
             .map(|&ch| self.replace_single_char(ch, mathml))
             .collect::<Result<Vec<String>>>()?
-            .join("");
+            .join(separator);
         return Ok(result);
     }
 

@@ -243,6 +243,7 @@ phf_map! {
 	"∁" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 690, next: &None },
 	"∂" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },
 	"∃" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
+	"∃!" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
 	"∄" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
 	"∆" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 690, next: &None },
 	"∇" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },
