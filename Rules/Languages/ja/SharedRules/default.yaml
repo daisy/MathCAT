@@ -239,9 +239,10 @@
       if: "not(IsNode(*[1], 'leaf'))"
       then: [T: "式"]      # phrase(phrase(x 'quantity' with y above it)
   - x: "*[1]"
-  - T: "付き"      # phrase(x 'with' z below it)
+  - T: "下に"      # phrase(x with z 'below' it)
   - x: "*[2]"
-  - T: "下"      # phrase(x with z 'below' it)
+  - T: "付き"      # phrase(x 'with' z below it)
+  - pause: short
 
 - name: diacriticals
   tag: mover
@@ -258,9 +259,10 @@
       if: "not(IsNode(*[1], 'leaf'))"
       then: [T: "式"]      # phrase(phrase(the 'quantity' x plus 1 with y above it)
   - x: "*[1]"
-  - T: "付き"         # phrase(x modified 'with' y above it)
+  - T: "上に"         # phrase(x modified with y 'above' it)
   - x: "*[2]"
-  - T: "上"        # phrase(x modified 'with' y above it)
+  - T: "付き"        # phrase(x modified 'with' y above it)
+  - pause: short
 
 - name: default
   tag: munderover
@@ -270,11 +272,12 @@
       if: "not(IsNode(*[1], 'leaf'))"
       then: [T: "式"]      # phrase(the 'quantity' x plus 1 with y above it)
   - x: "*[1]"
-  - T: "付き"         # phrase(x modified 'with' y above it)
+  - T: "下に"         # phrase(x modified with y 'below' and y above it)
   - x: "*[2]"
-  - T: "下および"    # phrase(x modified with y 'below and' y above it)
+  - T: "上に"    # phrase(x modified with y below and y 'above' it)
   - x: "*[3]"
-  - T: "上"        # phrase(x modified with y 'above' it)
+  - T: "付き"        # phrase(x modified 'with' y above it)
+  - pause: short
 
 - name: default
   # Arbitrary numbers of pre-/post-scripts via the special `mmultiscripts:` replacement (issue #234).
