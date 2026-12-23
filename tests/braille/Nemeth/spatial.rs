@@ -1621,6 +1621,98 @@ fn ex_13_40_series_of_spatial_fractions() -> Result<()> {
     return Ok(());
 }
 
+/// Nemeth Code 2022, Example 3-16 -- the first "R" is capital in print, but the book's braille is missing its capitalization indicator
+#[test]
+#[ignore = "step 6: line wrapping"]
+fn ex_3_16_numeric_indicator_after_minus_on_runover() -> Result<()> {
+    let expr = r#"<math>
+        <mi>H</mi><mo>=</mo>
+        <mfrac><mn>12</mn><mrow><mi>N</mi><mrow><mo>(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mrow></mfrac>
+        <mrow><mo>(</mo>
+          <mfrac><msubsup><mi>R</mi><mn>1</mn><mn>2</mn></msubsup><msub><mi>n</mi><mn>1</mn></msub></mfrac><mo>+</mo>
+          <mfrac><msubsup><mi>R</mi><mn>2</mn><mn>2</mn></msubsup><msub><mi>n</mi><mn>2</mn></msub></mfrac><mo>+</mo>
+          <mo>…</mo><mo>+</mo>
+          <mfrac><msubsup><mi>R</mi><mi>k</mi><mn>2</mn></msubsup><msub><mi>n</mi><mi>k</mi></msub></mfrac>
+        <mo>)</mo></mrow>
+        <mo>−</mo><mn>3</mn><mrow><mo>(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠠⠓",
+        "⠀⠀⠨⠅⠀⠹⠂⠆⠌⠠⠝⠷⠠⠝⠬⠂⠾⠼",
+        "⠀⠀⠷⠹⠠⠗⠂⠘⠆⠐⠌⠝⠂⠼⠬⠹⠠⠗⠆⠘⠆⠐⠌⠝⠆⠼⠬⠀⠄⠄⠄",
+        "⠀⠀⠬⠹⠠⠗⠰⠅⠘⠆⠐⠌⠝⠰⠅⠐⠼⠾",
+        "⠀⠀⠤⠼⠒⠷⠠⠝⠬⠂⠾",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 3-47 -- in the book, the number starts after text and is divided after "14"; here it starts in the first
+///   column, so the line length is shorter and it is divided after "15"
+#[test]
+#[ignore = "step 6: line wrapping"]
+fn ex_3_47_long_number_with_no_commas() -> Result<()> {
+    let expr = r#"<math><mn>0.123456789101112131415161718192021222324</mn><mo>…</mo></math>"#;
+    test_braille_spatial("Nemeth", 25, expr, &[
+        "⠼⠴⠨⠂⠆⠒⠲⠢⠖⠶⠦⠔⠂⠴⠂⠂⠂⠆⠂⠒⠂⠲⠂⠢⠤",
+        "⠀⠀⠼⠂⠖⠂⠶⠂⠦⠂⠔⠆⠴⠆⠂⠆⠆⠆⠒⠆⠲⠀⠄⠄⠄",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 3-48 -- the item number is left out
+#[test]
+#[ignore = "step 6: line wrapping"]
+fn ex_3_48_long_number_with_commas() -> Result<()> {
+    let expr = r#"<math><mi>y</mi><mo>=</mo><mn>123,456,789,123,456,789,123,456,789</mn></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠽",
+        "⠀⠀⠨⠅⠀⠼⠂⠆⠒⠠⠲⠢⠖⠠⠶⠦⠔⠠⠂⠆⠒⠠⠲⠢⠖⠠⠶⠦⠔⠠⠂⠆⠒⠠⠲⠢⠖⠠⠤",
+        "⠀⠀⠼⠶⠦⠔",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 3-62 -- a runover of a partitioned number has no numeric indicator (3.4.3). In the book, the number starts after
+///   text and is divided in the middle; here it starts in the first column, so more of it is on the first line.
+///   The print has one more "000" than the braille (the mass of an electron is 9.109×10⁻³¹ kg, so the braille is right)
+#[test]
+#[ignore = "step 6: line wrapping"]
+fn ex_3_62_partitioned_number() -> Result<()> {
+    let expr = r#"<math>
+        <mn>0.000&#xA0;000&#xA0;000&#xA0;000&#xA0;000&#xA0;000&#xA0;000&#xA0;000&#xA0;000&#xA0;000&#xA0;910&#xA0;9</mn>
+        <mtext>&#xA0;kg</mtext>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠴⠨⠴⠴⠴⠀⠴⠴⠴⠀⠴⠴⠴⠀⠴⠴⠴⠀⠴⠴⠴⠀⠴⠴⠴⠀⠴⠴⠴⠀⠴⠴⠴⠀⠴⠴⠴",
+        "⠀⠀⠴⠴⠴⠀⠔⠂⠴⠀⠔⠀⠅⠛",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-20 -- displayed: the book starts it in cell 3 with runovers in cell 5; it is divided before the comparison sign
+///   and after the termination indicator of the second modified expression
+#[test]
+#[ignore = "step 6: line wrapping"]
+fn ex_26_20_divide_after_termination_indicator() -> Result<()> {
+    let expr = r#"<math>
+        <mi>V</mi><mo>=</mo>
+        <munder><mi>lim</mi><mrow><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow><mo>→</mo><mn>0</mn></mrow></munder>
+        <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+        <mi>π</mi>
+        <msup>
+          <mrow><mo>[</mo><mi>f</mi><mrow><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo></mrow><mo>]</mo></mrow>
+          <mn>2</mn>
+        </msup>
+        <mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow>
+      </math>"#;
+    test_braille_spatial("Nemeth", 38, expr, &[
+        "⠠⠧",
+        "⠀⠀⠨⠅⠀⠐⠇⠊⠍⠩⠨⠠⠙⠭⠀⠫⠕⠀⠼⠴⠻⠀⠐⠨⠠⠎⠩⠊⠀⠨⠅⠀⠼⠂⠣⠝⠻",
+        "⠀⠀⠨⠏⠈⠷⠋⠷⠭⠰⠊⠐⠾⠈⠾⠘⠆⠐⠨⠠⠙⠭",
+    ])?;
+    return Ok(());
+}
+
 /// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-1 -- the surrounding text is not part of the math
 #[test]
 #[ignore = "step 5: systems of equations"]
