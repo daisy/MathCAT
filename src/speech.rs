@@ -125,7 +125,7 @@ pub fn normalize_numbers(element: Element) -> Vec<Element> {
 pub fn restore_numbers(changed: &[Element]) {
     for element in changed {
         if let Some(text) = element.attribute_value(WRITTEN_NUMBER) {
-            element.set_text(text);
+            element.set_text(as_str!(text));
         }
         element.remove_attribute(WRITTEN_NUMBER);
     }
