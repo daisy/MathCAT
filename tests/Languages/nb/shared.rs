@@ -205,6 +205,15 @@ fn derivative_operator_first_order_no_intent() -> Result<()> {
 }
 
 #[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+    // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+    // fraction is not read as a derivative operator and the plus is spoken (not "d y over d x").
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "brøk, d over, d x, slutt brøk; pluss y")?;
+    return Ok(());
+}
+
+#[test]
 fn derivative_operator_second_order_no_intent() -> Result<()> {
     // d^2/dx^2 followed by y.
     let expr = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";

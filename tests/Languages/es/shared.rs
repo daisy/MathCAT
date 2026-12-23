@@ -925,6 +925,15 @@ fn time_and_date() -> Result<()> {
     return Ok(());
 }
 
+#[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+    // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+    // fraction is not read as a derivative operator and the plus is spoken.
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("es", "SimpleSpeak", expr, "fracción, d partido por, d x, fin de fracción; más y")?;
+    return Ok(());
+}
+
 /// Cálculo (#938): Leibniz, forma de operador, primas y partial-derivative con intent
 #[test]
 fn calculus_derivatives() -> Result<()> {
