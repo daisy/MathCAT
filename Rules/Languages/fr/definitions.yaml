@@ -102,6 +102,7 @@
     "plus": "infix=plus || prefix=positif",
     "real-part": "function=la partie réelle",
 
+    "there-exists-unique": !t "prefix=il existe un unique", # "∃!"
     "transpose": "postfix=transposée || function=transposée",
     "norm": "function= ; norme| norme| la norme de; fin de norme",
     "trace": "function= ; trace | trace| la trace de; fin de trace",

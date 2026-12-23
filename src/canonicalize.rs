@@ -2035,6 +2035,7 @@ impl CanonicalizeContext {
 					let merged = merge_dots(mathml);	// FIX -- switch to passing in children
 					let merged = merge_primes(merged);
 					let merged = merge_degrees_C_F(merged);
+					let merged = merge_exists_unique(merged);
 					let merged = merge_chars(merged, &IS_UNDERSCORE);
 					handle_pseudo_scripts(merged)
 				} else {
@@ -3553,6 +3554,35 @@ impl CanonicalizeContext {
 						},
 					}
 				}
+			}
+			return mrow;
+		}
+
+
+		/// Merge "∃" and "!" into the prefix operator "∃!" (there exists a unique). Otherwise, the "!" would be a factorial.
+		/// The "!" can be the base of a script ("∃!ₓ"), in which case the merged operator is the base.
+		fn merge_exists_unique<'a>(mrow: Element<'a>) -> Element<'a> {
+			let is_mergeable = |leaf: Element, text: &str| {
+				return matches!(as_str!(name(leaf)), "mi" | "mo") && as_text(leaf) == text && !has_arg_or_intent(leaf);
+			};
+
+			let children = mrow.children();
+			for pair in children.windows(2) {
+				let (exists, next) = (as_element(pair[0]), as_element(pair[1]));
+				if !is_mergeable(exists, "∃") {
+					continue;
+				}
+				let is_scripted = matches!(as_str!(name(next)), "msub" | "msup" | "msubsup") && !next.children().is_empty() &&
+								  !has_arg_or_intent(next);		// an intent on the script doesn't include the "∃"
+				let factorial = if is_scripted {as_element(next.children()[0])} else {next};
+				if !is_mergeable(factorial, "!") {
+					continue;
+				}
+				let (merged, removed) = if is_scripted {(factorial, exists)} else {(exists, factorial)};
+				set_mathml_name(merged, "mo");
+				merged.set_text("∃!");
+				merged.remove_attribute("form");		// Temml says every "!" is postfix
+				removed.remove_from_parent();
 			}
 			return mrow;
 		}
@@ -10641,6 +10671,38 @@ mod canonicalize_tests {
         let test_str = "<math><mi>S</mi><mi>I</mi><msup><mi>N</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>";
         let target_str = "<math><msup><mi mathvariant='normal'>SIN</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+	fn exists_unique() -> Result<()> {
+		// "∃!" (there exists a unique) is written as two elements. They are merged into one prefix operator, so the "!"
+		//   isn't a factorial, even if it is marked as postfix (Temml). A "!" after the variable is still a factorial.
+		let test_str = "<math><mi>∃</mi><mo form='postfix'>!</mo><mi>n</mi><mo>∈</mo><mi>A</mi></math>";
+		let target_str = "<math><mrow><mo>∃!</mo><mrow><mi>n</mi><mo>∈</mo><mi>A</mi></mrow></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+		let test_str = "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><mi>n</mi><mo>!</mo></mrow></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
+	fn exists_unique_with_script() -> Result<()> {
+		// The "!" is the base of the script. The merged operator replaces it.
+		let test_str = "<math><mo>∃</mo><msub><mo>!</mo><mi>x</mi></msub><mi>P</mi></math>";
+		let target_str = "<math><mrow><msub><mo>∃!</mo><mi>x</mi></msub><mi>P</mi></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
+	fn exists_unique_skips_intent() -> Result<()> {
+		// An intent on either part must stay on its own element, so they aren't merged.
+		let test_str = "<math><mo>∃</mo><mo intent='bang'>!</mo><mi>x</mi></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><mo intent='bang'>!</mo><mi>x</mi></mrow></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+		// The same is true for an intent on a script whose base is "!": it doesn't include the "∃".
+		let test_str = "<math><mo>∃</mo><msub intent='bang'><mo>!</mo><mi>x</mi></msub><mi>P</mi></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><msub intent='bang'><mo>!</mo><mi>x</mi></msub><mi>P</mi></mrow></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
 	}
 
 	#[test]

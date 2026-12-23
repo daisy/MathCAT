@@ -98,6 +98,7 @@
     "minus": "infix=miinus || prefix=negatiivinen",
     "plus": "infix=plus || prefix=positiivinen",
  
+    "there-exists-unique": !t "prefix=on olemassa täsmälleen yksi", # "∃!"
     "transpose": "postfix=transpoosi || function=transpoosi",
     "norm": "function=; normi; loppu normi",
     "trace": "function=;jälki; loppu jälki",

@@ -266,6 +266,7 @@
     "square-root-of": "prefix=négyzetgyöke",
     "there-does-not-exist": "prefix=nem létezik",
     "there-exists": "prefix=létezik",
+    "there-exists-unique": !t "prefix=létezik pontosan egy", # "∃!"
 
 
     ## Default fixity infix

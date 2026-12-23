@@ -807,3 +807,28 @@ fn sapi5_tags() -> Result<()> {
         r#"fraction <silence msec='200'/> cap <pitch middle="9"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
     return Ok(());
 }
+
+/// "∃!" is read as "there exists a unique", whether it is written as two elements or one. The "!" isn't a factorial.
+/// The first expression is what Temml generates; it marks the "!" as postfix.
+#[test]
+fn exists_unique() -> Result<()> {
+    let expr = "<math><mi>∃</mi><mo form='postfix' stretchy='false'>!</mo><mi>n</mi><mo>∈</mo><mi>A</mi></math>";
+    test("en", "SimpleSpeak", expr, "there exists a unique, n is an element of cap eigh")?;
+    test("en", "ClearSpeak", expr, "there exists a unique, n is a member of cap eigh")?;
+    test("en", "SimpleSpeak", "<math><mo>∃!</mo><mi>x</mi></math>", "there exists a unique x")?;
+    test("en", "SimpleSpeak", "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>", "there exists n factorial")?;
+    return Ok(());
+}
+
+/// Literal speech and character navigation speak each character of "∃!" even though they are merged into one operator.
+#[test]
+fn exists_unique_literal() -> Result<()> {
+    let expr = "<math><mo>∃</mo><mo>!</mo><mi>x</mi></math>";
+    test("en", "LiteralSpeak", expr, "there exists exclamation point x")?;
+    let literal = "<math><mrow intent=':literal'><mo>∃</mo><mo>!</mo><mi>x</mi></mrow></math>";
+    test("en", "SimpleSpeak", literal, "there exists exclamation point x")?;
+    init_nav("en", expr)?;
+    libmathcat::interface::set_preference("NavMode", "Character")?;
+    assert_eq!(libmathcat::interface::do_navigate_command("ZoomIn")?, "zoom in; there exists exclamation point");
+    return Ok(());
+}
