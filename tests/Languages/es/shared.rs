@@ -1005,6 +1005,18 @@ fn congruence_modulo() -> Result<()> {
 }
 
 #[test]
+fn gcd_lcm_verbosity() -> Result<()> {
+  // como el nombre escrito ("mcd(2, 3)"), el intent dice la forma larga; la abreviatura queda solo en Terse
+  let gcd = "<math><mrow intent='greatest-common-divisor($a,$b)'><mi>mcd</mi><mo>(</mo><mn arg='a'>2</mn><mo>,</mo><mn arg='b'>3</mn><mo>)</mo></mrow></math>";
+  test("es", "ClearSpeak", gcd, "el máximo común divisor de 2 coma, 3")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], gcd, "mcd 2 coma, 3")?;
+  let lcm = "<math><mrow intent='least-common-multiple($a,$b)'><mi>mcm</mi><mo>(</mo><mn arg='a'>4</mn><mo>,</mo><mn arg='b'>6</mn><mo>)</mo></mrow></math>";
+  test("es", "SimpleSpeak", lcm, "el mínimo común múltiplo de 4 coma, 6")?;
+  test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], lcm, "mcm 4 coma, 6")?;
+  return Ok(());
+}
+
+#[test]
 fn mod_operator() -> Result<()> {
   // "a mod n" as an operation (not a congruence) is "a módulo n"; Terse keeps "mod"
   let expr = "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>";

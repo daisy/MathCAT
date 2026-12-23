@@ -235,8 +235,8 @@ fn functions_and_inverses_tests() -> Result<()> {
         // ("root", ...) skipped: ClearSpeak `tag: root` requires an index
         // (same as the Polish suite).
 
-        ("greatest-common-divisor", "el mcd de x coma, y coma, z"),
-        ("least-common-multiple", "el mcm de x coma, y coma, z"),
+        ("greatest-common-divisor", "el máximo común divisor de x coma, y coma, z"),
+        ("least-common-multiple", "el mínimo común múltiplo de x coma, y coma, z"),
 
         ("absolute-value", "el valor absoluto de x"),
 

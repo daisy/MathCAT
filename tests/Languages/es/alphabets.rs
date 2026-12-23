@@ -42,7 +42,7 @@ fn cap_cyrillic() -> Result<()> {
 #[test]
 fn parenthesized() -> Result<()> {
     let expr = "<math> <mi>⒜</mi><mo>,</mo><mi>⒵</mi></math>";
-    test("es", "SimpleSpeak", expr, "entre paréntesis a coma, entre paréntesis z")?;
+    test("es", "SimpleSpeak", expr, "a entre paréntesis coma, z entre paréntesis")?;
     return Ok(());
 
 }
@@ -50,11 +50,11 @@ fn parenthesized() -> Result<()> {
 #[test]
 fn circled() -> Result<()> {
     let expr = "<math> <mi>Ⓐ</mi><mo>,</mo><mi>Ⓩ</mi></math>";
-    test("es", "SimpleSpeak", expr, "en círculo mayúscula a, coma, en círculo mayúscula z")?;
+    test("es", "SimpleSpeak", expr, "mayúscula a en círculo, coma, mayúscula z en círculo")?;
     let expr = "<math> <mi>🅐</mi><mo>,</mo><mi>🅩</mi></math>";
-    test("es", "SimpleSpeak", expr, "en círculo negro mayúscula a, coma; en círculo negro mayúscula z")?;
+    test("es", "SimpleSpeak", expr, "mayúscula a en círculo negro, coma; mayúscula z en círculo negro")?;
     let expr = "<math> <mi>ⓐ</mi><mo>,</mo><mi>ⓩ</mi></math>";
-    test("es", "SimpleSpeak", expr, "en círculo a coma, en círculo z")?;
+    test("es", "SimpleSpeak", expr, "a en círculo coma, z en círculo")?;
     return Ok(());
 
 }
@@ -405,7 +405,7 @@ fn up_tack_330() -> Result<()> {
 
 #[test]
 fn unicode_typo_regressions() -> Result<()> {
-  test("es", "SimpleSpeak", "<math><mi>ⁱ</mi></math>", "superíndice i")?;
+  test("es", "SimpleSpeak", "<math><mi>xⁱ</mi></math>", "x superíndice i")?;
   test("es", "SimpleSpeak", "<math><mi>☌</mi></math>", "conjunción")?;
   Ok(())
 }
@@ -413,15 +413,15 @@ fn unicode_typo_regressions() -> Result<()> {
 #[test]
 fn enclosed_numbers() -> Result<()> {
   let expr = "<math> <mi>①</mi><mo>,</mo><mi>⑨</mi></math>";
-  test("es", "SimpleSpeak", expr, "en círculo 1 coma, en círculo 9")?;
+  test("es", "SimpleSpeak", expr, "1 en círculo coma, 9 en círculo")?;
   let expr = "<math> <mi>❶</mi><mo>,</mo><mi>㊿</mi></math>";
-  test("es", "SimpleSpeak", expr, "en círculo negro uno, coma, en círculo cincuenta")?;
+  test("es", "SimpleSpeak", expr, "uno en círculo negro, coma, cincuenta en círculo")?;
   let expr = "<math> <mi>⑴</mi><mo>,</mo><mi>⑼</mi></math>";
-  test("es", "SimpleSpeak", expr, "entre paréntesis 1 coma, entre paréntesis 9")?;
+  test("es", "SimpleSpeak", expr, "1 entre paréntesis coma, 9 entre paréntesis")?;
   let expr = "<math> <mi>⒈</mi><mo>,</mo><mi>⒐</mi></math>";
   test("es", "SimpleSpeak", expr, "1 con punto coma, 9 con punto")?;
   let expr = "<math> <mi>⓵</mi><mo>,</mo><mi>⓽</mi></math>";
-  test("es", "SimpleSpeak", expr, "en doble círculo 1 coma, en doble círculo 9")?;
+  test("es", "SimpleSpeak", expr, "1 en doble círculo coma, 9 en doble círculo")?;
   return Ok(());
 
 }
@@ -491,6 +491,32 @@ fn unicode_full_math_blocks_reviewed() -> Result<()> {
         let expr = format!("<math><mi>x</mi><mo>{op}</mo><mi>y</mi></math>");
         test("es", "ClearSpeak", &expr, speech)?;
         test("es", "SimpleSpeak", &expr, speech)?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn unicode_full_symbol_blocks_reviewed() -> Result<()> {
+    // superíndices, diacríticos de símbolos, técnicos y griego de unicode-full.yaml: sin «ornamentación» ni calcos
+    let cases = [
+        ("<math><mi>xⁿ</mi></math>", "x superíndice n"),
+        ("<math><mi>x⁴</mi></math>", "x superíndice cuatro"),
+        ("<math><mi>x</mi><mo>⁺</mo></math>", "x superíndice más"),
+        ("<math><mover><mi>a</mi><mo>⃝</mo></mover></math>", "a con círculo envolvente encima"),
+        ("<math><mover><mi>a</mi><mo>⃰</mo></mover></math>", "a con asterisco encima"),
+        ("<math><mi>ώ</mi></math>", "omega con acento"),
+        ("<math><mi>ϊ</mi></math>", "iota con diéresis"),
+        ("<math><mi>⌴</mi></math>", "avellanado cilíndrico"),
+        ("<math><mi>ϓ</mi></math>", "ípsilon con acento y gancho"),
+        ("<math><mi>①</mi></math>", "1 en círculo"),
+        ("<math><mi>⑩</mi></math>", "diez en círculo"),
+        ("<math><mi>⑴</mi></math>", "1 entre paréntesis"),
+        ("<math><mi>⒑</mi></math>", "diez con punto"),
+        ("<math><mi>❶</mi></math>", "uno en círculo negro"),
+        ("<math><mi>⓵</mi></math>", "1 en doble círculo"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "SimpleSpeak", expr, speech)?;
     }
     return Ok(());
 }
