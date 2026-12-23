@@ -4077,3 +4077,45 @@ fn small_less_than_over_equals_is_caret_15_73() -> Result<()> {
     test_braille("Nemeth", expr, "⠁⠀⠐⠅⠨⠅⠀⠃")?;
     return Ok(());
 }
+
+#[test]
+fn accented_greek_letters() -> Result<()> {
+    // Like an accented Latin letter, an accented Greek letter has ⠈ for the accent. The accent is before the Greek-letter indicator,
+    // the same as in the crossed lambda (Nemeth 2022 Example 23-5), because ⠨⠈ is the indicator for an alternative letter (6.1.5).
+    test_braille("Nemeth", "<math><mtext>γων&#x3AF;α</mtext></math>", "⠨⠛⠨⠺⠨⠝⠈⠨⠊⠨⠁")?;
+    test_braille("Nemeth", "<math><mtext>γωνι&#x301;α</mtext></math>", "⠨⠛⠨⠺⠨⠝⠈⠨⠊⠨⠁")?;   // with a combining accent
+    test_braille("Nemeth", "<math><mi>&#x386;</mi><mo>+</mo><mi>ᾧ</mi></math>", "⠈⠨⠠⠁⠬⠈⠨⠺")?;
+    test_braille("Nemeth", "<math><mi>ƛ</mi></math>", "⠈⠨⠇")?;
+    // 6.1.5: the alternative form of beta isn't an accented letter
+    test_braille("Nemeth", "<math><mi>ϐ</mi></math>", "⠨⠈⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn crossed_d_and_h() -> Result<()> {
+    // NFB lesson 13.1.2: "đQ = dU − đW" and "2πħv"
+    let expr = "<math><mi>đ</mi><mi>Q</mi><mo>=</mo><mi>d</mi><mi>U</mi><mo>-</mo><mi>đ</mi><mi>W</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠫⠠⠟⠀⠨⠅⠀⠙⠠⠥⠤⠈⠫⠠⠺")?;
+    let expr = "<math><mn>2</mn><mi>π</mi><mi>ħ</mi><mi>v</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠆⠨⠏⠈⠓⠧")?;
+    return Ok(());
+}
+
+#[test]
+fn dotless_i_and_j() -> Result<()> {
+    // The dot is only missing to make room for the accent, so these are the same as "i" and "j" with a caret or an arrow over them.
+    test_braille("Nemeth", r#"<math><mover accent="true"><mi>ı</mi><mo>^</mo></mover></math>"#, "⠐⠊⠣⠸⠣⠻")?;
+    test_braille("Nemeth", r#"<math><mover accent="true"><mi>i</mi><mo>^</mo></mover></math>"#, "⠐⠊⠣⠸⠣⠻")?;
+    test_braille("Nemeth", r#"<math><mover accent="true"><mi>ȷ</mi><mo>→</mo></mover></math>"#, "⠐⠚⠣⠫⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ligatures_and_other_letters() -> Result<()> {
+    // The Nemeth books don't cover these letters. They are written with the letters that usually replace them ("Strasse").
+    test_braille("Nemeth", "<math><mtext>Straße</mtext></math>", "⠠⠎⠞⠗⠁⠎⠎⠑")?;
+    test_braille("Nemeth", "<math><mtext>Cæsar</mtext></math>", "⠠⠉⠁⠑⠎⠁⠗")?;
+    test_braille("Nemeth", "<math><mtext>œuvre</mtext></math>", "⠕⠑⠥⠧⠗⠑")?;
+    test_braille("Nemeth", "<math><mtext>Þór</mtext></math>", "⠠⠞⠓⠈⠕⠗")?;
+    return Ok(());
+}

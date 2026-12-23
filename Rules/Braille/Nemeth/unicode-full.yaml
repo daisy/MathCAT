@@ -922,7 +922,7 @@
  - "āăąǎǟǡǻȁȃȧḁạảấầẩẫậắằẳẵặ": [t: "⠈⠁"]
  - "ḃḅḇ": [t: "⠈⠃"]
  - "ćĉċčḉ": [t: "⠈⠉"]
- - "ďđḋḍḏḑḓ": [t: "⠈⠙"]
+ - "ďḋḍḏḑḓ": [t: "⠈⠙"]
  - "ēĕėęěȅȇȩḕḗḙḛḝẹẻẽếềểễệ": [t: "⠈⠑"]
  - "ḟ": [t: "⠈⠋"]
  - "ĝğġģǧǵḡ": [t: "⠈⠛"]
@@ -947,7 +947,7 @@
  - "ĀĂĄǍǞǠǺȀȂȦḀẠẢẤẦẨẪẬẮẰẲẴẶ": [t: "⠠⠈⠁"]
  - "ḂḄḆ": [t: "⠠⠈⠃"]
  - "ĆĈĊČḈ": [t: "⠠⠈⠉"]
- - "ĎĐḊḌḎḐḒ": [t: "⠠⠈⠙"]
+ - "ĎḊḌḎḐḒ": [t: "⠠⠈⠙"]
  - "ĒĔĖĘĚȄȆȨḔḖḘḚḜẸẺẼẾỀỂỄỆ": [t: "⠠⠈⠑"]
  - "Ḟ": [t: "⠠⠈⠋"]
  - "ĜĞĠĢǦǴḠ": [t: "⠠⠈⠛"]
@@ -969,6 +969,59 @@
  - "ẊẌ": [t: "⠠⠈⠭"]
  - "ŶŸȲẎỲỴỶỸ": [t: "⠠⠈⠽"]
  - "ŹŻŽẐẒẔ": [t: "⠠⠈⠵"]
+
+ # Accented Greek letters: the accent is ⠈, whichever accent (or how many) it is, as for the Latin letters above.
+ #   It goes before the Greek-letter indicator, as in ⠈⠨⠇ (crossed lambda, Nemeth 2022 23-5), because ⠨⠈ is the indicator for the
+ #   alternative forms of the letters (6.1.5: ⠨⠈⠁ is an alternative alpha).
+ - "άἀἁἂἃἄἅἆἇὰάᾀᾁᾂᾃᾄᾅᾆᾇᾰᾱᾲᾳᾴᾶᾷ": [t: "⠈⠨⠁"]
+ - "έἐἑἒἓἔἕὲέ": [t: "⠈⠨⠑"]
+ - "ήἠἡἢἣἤἥἦἧὴήᾐᾑᾒᾓᾔᾕᾖᾗῂῃῄῆῇ": [t: "⠈⠨⠱"]
+ - "ΐίϊἰἱἲἳἴἵἶἷὶίῐῑῒΐῖῗ": [t: "⠈⠨⠊"]
+ - "όὀὁὂὃὄὅὸό": [t: "⠈⠨⠕"]
+ - "ῤῥ": [t: "⠈⠨⠗"]
+ - "ΰϋύὐὑὒὓὔὕὖὗὺύῠῡῢΰῦῧ": [t: "⠈⠨⠥"]
+ - "ώὠὡὢὣὤὥὦὧὼώᾠᾡᾢᾣᾤᾥᾦᾧῲῳῴῶῷ": [t: "⠈⠨⠺"]
+ - "ΆἈἉἊἋἌἍἎἏᾈᾉᾊᾋᾌᾍᾎᾏᾸᾹᾺΆᾼ": [t: "⠈⠨⠠⠁"]
+ - "ΈἘἙἚἛἜἝῈΈ": [t: "⠈⠨⠠⠑"]
+ - "ΉἨἩἪἫἬἭἮἯᾘᾙᾚᾛᾜᾝᾞᾟῊΉῌ": [t: "⠈⠨⠠⠱"]
+ - "ΊΪἸἹἺἻἼἽἾἿῘῙῚΊ": [t: "⠈⠨⠠⠊"]
+ - "ΌὈὉὊὋὌὍῸΌ": [t: "⠈⠨⠠⠕"]
+ - "Ῥ": [t: "⠈⠨⠠⠗"]
+ - "ΎΫϓϔὙὛὝὟῨῩῪΎ": [t: "⠈⠨⠠⠥"]
+ - "ΏὨὩὪὫὬὭὮὯᾨᾩᾪᾫᾬᾭᾮᾯῺΏῼ": [t: "⠈⠨⠠⠺"]
+ - "ι": [t: "GL⠊"]              # 0x1fbe (Greek prosgegrammeni: a plain iota)
+ - "ϐ": [t: "VL⠃"]              # 0x3d0 (alternative form of beta: Nemeth 2022 6.1.5)
+ - "ϒ": [t: "GCL⠥"]             # 0x3d2 (Upsilon with hook)
+
+ # Crossed d and h (NFB lesson 13.1.2). "ð" is a crossed d, and its capital looks the same as "Đ". "ħ" is the same as "ℏ".
+ - "đð": [t: "⠈⠫"]
+ - "ĐÐ": [t: "⠠⠈⠫"]
+ - "ħ": [t: "⠈⠓"]
+ - "Ħ": [t: "⠠⠈⠓"]
+ # The other letters with a stroke or a dot are like accented letters
+ - "ŀ": [t: "⠈⠇"]
+ - "Ŀ": [t: "⠠⠈⠇"]
+ - "ŧ": [t: "⠈⠞"]
+ - "Ŧ": [t: "⠠⠈⠞"]
+
+ # Dotless "i" and "j" are written that way so that an accent can go above them: they are ordinary letters
+ - "ı": [t: "L⠊"]
+ - "ȷ": [t: "L⠚"]
+
+ # The Nemeth books don't say how to braille these letters. They are written with the letters that replace them when they
+ #   aren't available (e.g., "Strasse" for "Straße"; the same letters are used in passports: ICAO Doc 9303)
+ - "æ": [t: "⠁⠑"]
+ - "Æ": [t: "⠠⠁⠠⠑"]
+ - "ǣǽ": [t: "⠈⠁⠑"]
+ - "ǢǼ": [t: "⠠⠈⠁⠠⠑"]
+ - "œ": [t: "⠕⠑"]
+ - "Œ": [t: "⠠⠕⠠⠑"]
+ - "ĳ": [t: "⠊⠚"]
+ - "Ĳ": [t: "⠠⠊⠠⠚"]
+ - "ß": [t: "⠎⠎"]
+ - "ẞ": [t: "⠠⠎⠠⠎"]
+ - "þ": [t: "⠞⠓"]
+ - "Þ": [t: "⠠⠞⠓"]
 
  - "←": [t: "⠫⠪⠒⠒"]             # 0x2190
 
