@@ -798,6 +798,19 @@ fn congruence_infix_mod() -> Result<()> {
   return Ok(());
 }
 
+/// The relation next to the modulus decides whether a chain of relations is a congruence when there are no parens.
+/// "(mod n)" always qualifies the whole chain.
+#[test]
+fn congruence_in_chain_of_relations() -> Result<()> {
+  let infix = "<math><mi>a</mi><mo>=</mo><mi>b</mi><mo>≡</mo><mi>c</mi><mi>mod</mi><mi>n</mi></math>";
+  test("en", "ClearSpeak", infix, "eigh is equal to b is congruent to c, modulo n")?;
+  let operation = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>=</mo><mi>c</mi><mi>mod</mi><mi>n</mi></math>";
+  test("en", "ClearSpeak", operation, "eigh is identical to b is equal to c mod n")?;
+  let paren = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>=</mo><mi>c</mi><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>";
+  test("en", "ClearSpeak", paren, "eigh is congruent to b is equal to c, modulo n")?;
+  return Ok(());
+}
+
 /// Issue #1292: SAPI5 pauses were written as `<silence msec=='400ms'/>`, which is not valid XML, and SAPI5 wants a
 /// whole number of milliseconds. Pitch changes ended with the SSML `</prosody>` instead of `</pitch>`.
 #[test]

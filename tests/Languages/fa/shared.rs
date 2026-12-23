@@ -50,7 +50,7 @@ fn inequalities() -> Result<()> {
             <mi>c</mi>
         </math>
     "#;
-    return test("fa", "SimpleSpeak", expr, "اِی کوچک‌تر یا مساوی; بی کوچک‌تر از سی");
+    return test("fa", "SimpleSpeak", expr, "اِی کوچک‌تر یا مساوی, بی کوچک‌تر از سی");
 }
 
 /// AI-generated (Claude) -- needs review by a native Persian speaker.

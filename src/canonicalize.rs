@@ -786,6 +786,9 @@ static ILLEGAL_OPERATOR_INFO: OperatorInfo = OperatorInfo{
 
 // used to tell if an operator is a relational operator
 static EQUAL_PRIORITY: LazyLock<usize> = LazyLock::new(|| OPERATORS.get("=").unwrap().priority);
+static ELEMENT_OF_PRIORITY: LazyLock<usize> = LazyLock::new(|| OPERATORS.get("∈").unwrap().priority);
+// vertical bars that the operator dictionary gives the priority of "="
+static RELATIONAL_BARS: LazyLock<[&'static OperatorInfo; 3]> = LazyLock::new(|| ["∣", "∥", "||"].map(|bar| OPERATORS.get(bar).unwrap()));
 
 // useful for detecting whitespace
 static IS_WHITESPACE: Lazy<Regex> = lazy_regex!(r"^\s+$");    // only Unicode whitespace
@@ -919,10 +922,24 @@ impl OperatorInfo {
 			ptr_eq(self, &IMPLIED_TIMES_CURRENCY);
 	}
 
+	/// True for infix relations: "=", "<", "≤", ... (priority 260), and "∈", "⊂", ... (priority 240).
+	/// Two kinds of operators have the priority of "=" but don't count as relations:
+	/// * operators that aren't in the operator dictionary -- nothing is known about them
+	/// * vertical bars -- they are often fences ("∥x∥=1"), so they shouldn't be in one mrow with "="
+	fn is_relation(&self) -> bool {
+		return self.is_infix() &&
+			(self.priority == *EQUAL_PRIORITY || self.priority == *ELEMENT_OF_PRIORITY) &&
+			!ptr_eq(self, &DEFAULT_OPERATOR_INFO_INFIX) &&
+			!RELATIONAL_BARS.iter().any(|bar| ptr_eq(self, *bar));
+	}
+
+	/// True if 'self' can follow 'previous_op' in the same mrow (e.g., "a+b-c" and "x<y=z").
+	/// Relations with different priorities still nest: "x∈A=B" is "x∈(A=B)".
 	fn is_nary(&self, previous_op: &OperatorInfo) -> bool {
 		return	ptr_eq(previous_op,self) ||
 				(previous_op.is_plus_or_minus() && self.is_plus_or_minus()) ||
-				(previous_op.is_times() && self.is_times());
+				(previous_op.is_times() && self.is_times()) ||
+				(previous_op.priority == self.priority && previous_op.is_relation() && self.is_relation());
 	}
 }
 
@@ -11708,5 +11725,64 @@ mod canonicalize_tests {
         let result = mml_to_string(canonicalize(mathml)?);
         assert!(result.contains("<menclose") && !result.contains("<munder"), "{}", result);
         return Ok(());
+	}
+
+	/// Different relations with the same priority share one mrow: "x<y=z" has the structure of "x=y=z".
+	#[test]
+    fn relations_are_nary() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mo>&lt;</mo><mi>y</mi><mo>+</mo><mn>1</mn><mo>=</mo><mi>z</mi><mo>≈</mo><mn>3</mn></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>x</mi>
+				<mo>&lt;</mo>
+				<mrow data-changed='added'><mi>y</mi><mo>+</mo><mn>1</mn></mrow>
+				<mo>=</mo>
+				<mi>z</mi>
+				<mo>≈</mo>
+				<mn>3</mn>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// "∈", "⊂", etc., share one mrow with each other.
+	#[test]
+    fn set_relations_are_nary() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mo>∈</mo><mi>A</mi><mo>⊂</mo><mi>B</mi><mo>⊆</mo><mi>C</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>x</mi><mo>∈</mo><mi>A</mi><mo>⊂</mo><mi>B</mi><mo>⊆</mo><mi>C</mi>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// "∈" has a lower priority than "=", so they still nest.
+	#[test]
+    fn relations_with_different_priorities_nest() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mo>∈</mo><mi>A</mi><mo>=</mo><mi>B</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>x</mi>
+				<mo>∈</mo>
+				<mrow data-changed='added'><mi>A</mi><mo>=</mo><mi>B</mi></mrow>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// The operator dictionary gives "∥" the priority of "=", but bars are often fences, so they don't share an mrow
+	/// with other relations.
+	#[test]
+    fn vertical_bar_is_not_nary_with_relations() -> Result<()> {
+        let test_str = "<math><mi>a</mi><mo>∥</mo><mi>b</mi><mo>=</mo><mi>c</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>a</mi>
+				<mo>∥</mo>
+				<mrow data-changed='added'><mi>b</mi><mo>=</mo><mi>c</mi></mrow>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
 	}
 }

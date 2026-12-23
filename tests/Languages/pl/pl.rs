@@ -426,7 +426,7 @@ fn clearspeak_square_relations_and_negated_implication() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "x kwadratowo poprzedza lub jest równe; y kwadratowo poprzedza z; przecinek; u nie poprzedza v, przecinek; wielka p nie implikuje wielka q",
+        "x kwadratowo poprzedza lub jest równe y kwadratowo poprzedza z; przecinek; u nie poprzedza v, przecinek; wielka p nie implikuje wielka q",
     )?;
     Ok(())
 }
