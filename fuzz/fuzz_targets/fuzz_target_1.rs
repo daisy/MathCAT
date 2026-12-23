@@ -104,6 +104,7 @@ fn value_choices_for_key(key: &str, default: &str) -> Vec<String> {
         "LaTeX_UseShortName" | "Vietnam_UseDropNumbers" | "CMU_Abbreviate" => vec!["true", "false"],
         "CMU_Fraktur" | "CMU_DoubleStruck" | "CMU_Script" | "CMU_Bold" => vec!["⠠⠰", "⠬⠩", ""],
         "DecimalSeparator" => vec!["Auto", ".", ","],
+        "DigitGrouping" => vec!["Auto", "3", "Indian", "4"],
         _ if key.starts_with("ClearSpeak_") => vec![
             "Auto", "Verbose", "Ordinal", "Over", "None", "Speak", "TrigInverse", "AbsEnd",
         ],

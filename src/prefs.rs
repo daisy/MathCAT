@@ -58,6 +58,17 @@ impl fmt::Display for Preferences {
     }
 }
 
+/// How the digits of large numbers are grouped, in addition to groups of three digits (which are accepted everywhere).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DigitGrouping {
+    /// Only groups of three digits (e.g., "1,234,567")
+    Threes,
+    /// The last three digits and then groups of two digits (e.g., "12,34,567")
+    Indian,
+    /// Groups of four digits (e.g., "1,2345,6789")
+    Fours,
+}
+
 impl Preferences{
     // default values needed in case nothing else gets set 
     fn user_defaults() -> Preferences {
@@ -80,6 +91,7 @@ impl Preferences{
         prefs.insert("UEB_START_MODE".to_string(), Yaml::String("Grade2".to_string()));
         prefs.insert("DecimalSeparators".to_string(), Yaml::String(".".to_string()));
         prefs.insert("BlockSeparators".to_string(), Yaml::String(", \u{00A0}\u{202F}".to_string()));
+        prefs.insert("DigitGrouping".to_string(), Yaml::String("Auto".to_string()));
     
         return Preferences{ prefs };
     }
@@ -545,6 +557,35 @@ impl PreferenceManager {
     }
 
 
+    /// The value of the "DigitGrouping" preference. "Auto" (or an unknown value) is based on the language used for speech.
+    pub(crate) fn digit_grouping(&self) -> DigitGrouping {
+        // The languages whose numbers use the pattern "#,##,##0" in the Unicode CLDR.
+        // Kannada, Sinhala, and Urdu are not listed because the CLDR has groups of three digits for them.
+        static USE_INDIAN_GROUPING: phf::Set<&str> = phf_set! {
+            "as", "bn", "brx", "ccp", "dz", "gu", "hi", "kok", "kxv", "ml", "mr", "ne", "or", "pa", "sa", "ta", "te", "xnr",
+            "en-in",
+        };
+        // The CLDR has groups of three digits for these, but numbers are named by ten thousands, so groups of four are also used.
+        static USE_GROUPS_OF_FOUR: phf::Set<&str> = phf_set! { "zh", "ja", "ko" };
+
+        return match self.pref_to_string("DigitGrouping").as_str() {
+            "3" => DigitGrouping::Threes,
+            "Indian" => DigitGrouping::Indian,
+            "4" => DigitGrouping::Fours,
+            _ => {
+                let language_country = self.speech_language().to_ascii_lowercase();
+                let language = language_country.split('-').next().unwrap_or_default();
+                if USE_INDIAN_GROUPING.contains(&language_country) || USE_INDIAN_GROUPING.contains(language) {
+                    DigitGrouping::Indian
+                } else if USE_GROUPS_OF_FOUR.contains(language) {
+                    DigitGrouping::Fours
+                } else {
+                    DigitGrouping::Threes
+                }
+            },
+        };
+    }
+
     /// Find a file matching `file_name` by starting in the regional directory and looking to the language.
     /// If that fails, fall back to looking for the default repeating the same process -- something needs to be found or MathCAT crashes
     fn find_file(rules_dir: &Path, lang: &str, default_lang: Option<&str>, file_name: &str) -> Result<PathBuf> {
@@ -707,10 +748,11 @@ impl PreferenceManager {
 
         // don't do an update if the value hasn't changed
         let api_pref: Option<&Yaml> = self.api_prefs.prefs.get(key);
-        let Some(pref_value) = api_pref.or_else(|| self.user_prefs.prefs.get(key)) else {
+        if api_pref.is_none() && !self.user_prefs.prefs.contains_key(key) {
             bail!("{key} is an unknown MathCAT preference!");
-        };
-        if pref_value.as_str().unwrap() == value {
+        }
+        // the old value might not be a string (e.g., "DigitGrouping: 4" in a prefs file is an integer)
+        if self.pref_to_string(key) == value {
             return Ok( () );
         }
         // "LanguageAuto" is set by the caller (the AT), so it is an API preference: as a user preference, reading the prefs
@@ -1046,6 +1088,35 @@ mod tests {
             pref_manager.set_user_prefs("DecimalSeparator", "None").unwrap();
             assert_eq!(&pref_manager.pref_to_string("DecimalSeparators"), ",");
             assert_eq!(&pref_manager.pref_to_string("BlockSeparators"), " ");
+        });
+    }
+
+    /// "DigitGrouping: Auto" follows the language and country; other values override them.
+    #[test]
+    fn digit_grouping() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.set_user_prefs("DigitGrouping", "Auto").unwrap();
+            for (language, grouping) in [
+                ("en", DigitGrouping::Threes), ("en-IN", DigitGrouping::Indian), ("en-gb", DigitGrouping::Threes),
+                ("hi", DigitGrouping::Indian), ("ta-lk", DigitGrouping::Indian), ("te", DigitGrouping::Indian),
+                ("ur", DigitGrouping::Threes), ("kn", DigitGrouping::Threes), ("fa", DigitGrouping::Threes),
+                ("zh-tw", DigitGrouping::Fours), ("ja", DigitGrouping::Fours), ("ko", DigitGrouping::Fours),
+            ] {
+                pref_manager.set_user_prefs("Language", language).unwrap();
+                assert_eq!(pref_manager.digit_grouping(), grouping, "language '{language}'");
+            }
+            pref_manager.set_string_pref("DigitGrouping", "Indian").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Indian);
+            pref_manager.set_string_pref("DigitGrouping", "3").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Threes);
+
+            // an unquoted number in a prefs file isn't a string
+            pref_manager.user_prefs.prefs.insert("DigitGrouping".to_string(), Yaml::Integer(4));
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Fours);
+            pref_manager.set_string_pref("DigitGrouping", "Indian").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Indian);
         });
     }
 
