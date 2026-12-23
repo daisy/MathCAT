@@ -59,7 +59,8 @@ fn molecule_I_3_1() -> Result<()> {
 #[test]
 fn molecule_I_3_2() -> Result<()> {
     // Cu(NO₃)₂
-    let expr = r#"<math><mi mathvariant="normal">Cu</mi><mo>(</mo><msub><mi>NO</mi><mn>3</mn></msub><mo>)</mo><mn>2</mn></math>"#;
+    let expr = r#"<math><mi mathvariant="normal">Cu</mi><mo>(</mo><msub><mi>NO</mi><mn>3</mn></msub><mo>)</mo>
+        <mn>2</mn></math>"#;
     test_braille("French", expr, "⠨⠉⠥⠦⠨⠝⠨⠕⠩⠴⠣")?;
     return Ok(());
 }
@@ -181,15 +182,11 @@ fn reaction_III_2_1() -> Result<()> {
 #[test]
 fn reaction_III_2_2() -> Result<()> {
     // CO(g)+H₂O(l)→CO₂(g)+H₂(g) — line-continuation ⠐ omitted (single-line MathML)
-    let expr = r#"<math>
-        <mi>CO</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-        <mo>+</mo>
-        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>(</mo><mi mathvariant="normal">l</mi><mo>)</mo>
-        <mo>&#x2192;</mo>
-        <msub><mi>CO</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-        <mo>+</mo>
-        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mi>CO</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>(</mo>
+        <mi mathvariant="normal">l</mi><mo>)</mo><mo>&#x2192;</mo><msub><mi>CO</mi><mn>2</mn></msub><mo>(</mo>
+        <mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>
+        <mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo></math>"#;
     test_braille("French", expr, "⠨⠉⠨⠕⠦⠛⠴⠖⠨⠓⠣⠨⠕⠦⠇⠴⠸⠱⠨⠉⠨⠕⠣⠦⠛⠴⠖⠨⠓⠣⠦⠛⠴")?;
     return Ok(());
 }
@@ -197,17 +194,12 @@ fn reaction_III_2_2() -> Result<()> {
 #[test]
 fn reaction_III_2_3() -> Result<()> {
     // HCl(g)+H₂O(l)→(eau) H₃O⁺(aq)+Cl⁻(aq) — line-continuation ⠐ omitted
-    let expr = r#"<math>
-        <mi>HCl</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-        <mo>+</mo>
-        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>(</mo><mi mathvariant="normal">l</mi><mo>)</mo>
-        <mo>&#x2192;</mo><mo>(</mo><mi>eau</mi><mo>)</mo>
+    let expr = r#"<math><mi>HCl</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>(</mo>
+        <mi mathvariant="normal">l</mi><mo>)</mo><mo>&#x2192;</mo><mo>(</mo><mi>eau</mi><mo>)</mo>
         <msub><mi mathvariant="normal">H</mi><mn>3</mn></msub><msup><mi mathvariant="normal">O</mi><mo>+</mo></msup>
-        <mo>(</mo><mi>aq</mi><mo>)</mo>
-        <mo>+</mo>
-        <msup><mi mathvariant="normal">Cl</mi><mo>-</mo></msup>
-        <mo>(</mo><mi>aq</mi><mo>)</mo>
-    </math>"#;
+        <mo>(</mo><mi>aq</mi><mo>)</mo><mo>+</mo><msup><mi mathvariant="normal">Cl</mi><mo>-</mo></msup><mo>(</mo>
+        <mi>aq</mi><mo>)</mo></math>"#;
     test_braille("French", expr, "⠨⠓⠨⠉⠇⠦⠛⠴⠖⠨⠓⠣⠨⠕⠦⠇⠴⠸⠱⠦⠑⠁⠥⠴⠨⠓⠩⠨⠕⠈⠖⠦⠁⠟⠴⠖⠨⠉⠇⠈⠤⠦⠁⠟⠴")?;
     return Ok(());
 }
@@ -215,17 +207,11 @@ fn reaction_III_2_3() -> Result<()> {
 #[test]
 fn emerges_III_3_1() -> Result<()> {
     // 2H₃O⁺ + FeS → Fe²⁺ + 2H₂O + H₂S↑
-    let expr = r#"<math>
-        <mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub><msup><mi mathvariant="normal">O</mi><mo>+</mo></msup>
-        <mo>+</mo>
-        <mi>FeS</mi>
-        <mo>&#x2192;</mo>
-        <msup><mi mathvariant="normal">Fe</mi><mrow><mn>2</mn><mo>+</mo></mrow></msup>
-        <mo>+</mo>
-        <mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi>
-        <mo>+</mo>
-        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">S</mi><mo>&#x2191;</mo>
-    </math>"#;
+    let expr = r#"<math><mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub>
+        <msup><mi mathvariant="normal">O</mi><mo>+</mo></msup><mo>+</mo><mi>FeS</mi><mo>&#x2192;</mo>
+        <msup><mi mathvariant="normal">Fe</mi><mrow><mn>2</mn><mo>+</mo></mrow></msup><mo>+</mo><mn>2</mn>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>+</mo>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">S</mi><mo>&#x2191;</mo></math>"#;
     test_braille("French", expr, "⠣⠨⠓⠩⠨⠕⠈⠰⠖⠆⠖⠨⠋⠑⠨⠎⠸⠱⠨⠋⠑⠈⠰⠣⠖⠆⠖⠣⠨⠓⠣⠨⠕⠖⠨⠓⠣⠨⠎⠘⠱")?;
     return Ok(());
 }
@@ -233,15 +219,11 @@ fn emerges_III_3_1() -> Result<()> {
 #[test]
 fn precipitate_III_4_1() -> Result<()> {
     // H₂S(g)+Cl₂(g)→2HCl(g)+S(s)↓
-    let expr = r#"<math>
-        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">S</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-        <mo>+</mo>
-        <msub><mi mathvariant="normal">Cl</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-        <mo>&#x2192;</mo>
-        <mn>2</mn><mi>HCl</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-        <mo>+</mo>
-        <mi mathvariant="normal">S</mi><mo>(</mo><mi mathvariant="normal">s</mi><mo>)</mo><mo>&#x2193;</mo>
-    </math>"#;
+    let expr = r#"<math><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">S</mi><mo>(</mo>
+        <mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo><msub><mi mathvariant="normal">Cl</mi><mn>2</mn></msub>
+        <mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>&#x2192;</mo><mn>2</mn><mi>HCl</mi><mo>(</mo>
+        <mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo><mi mathvariant="normal">S</mi><mo>(</mo>
+        <mi mathvariant="normal">s</mi><mo>)</mo><mo>&#x2193;</mo></math>"#;
     test_braille("French", expr, "⠨⠓⠣⠨⠎⠦⠛⠴⠖⠨⠉⠇⠣⠦⠛⠴⠸⠱⠣⠨⠓⠨⠉⠇⠦⠛⠴⠖⠨⠎⠦⠎⠴⠨⠱")?;
     return Ok(());
 }
@@ -249,7 +231,10 @@ fn precipitate_III_4_1() -> Result<()> {
 #[test]
 fn equilibrium_III_5_1() -> Result<()> {
     // N₂(g)+3H₂(g)⇌2NH₃(g)
-    let expr= r#"<math><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>&#x21CC;</mo><mn>2</mn><msub><mi>NH</mi><mn>3</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo></math>"#;
+    let expr= r#"<math><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi>
+        <mo>)</mo><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>(</mo>
+        <mi mathvariant="normal">g</mi><mo>)</mo><mo>&#x21CC;</mo><mn>2</mn><msub><mi>NH</mi><mn>3</mn></msub><mo>(</mo>
+        <mi mathvariant="normal">g</mi><mo>)</mo></math>"#;
     test_braille("French", expr, "⠨⠝⠣⠦⠛⠴⠖⠩⠨⠓⠣⠦⠛⠴⠸⠻⠣⠨⠝⠨⠓⠩⠦⠛⠴")?;
     return Ok(());
 }
@@ -260,19 +245,20 @@ fn equilibrium_III_5_2() -> Result<()> {
     // Note: braille doesn't match the example -- no parens around the '1' and '2'
     let expr= r#"<math><mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi>
         <munderover><mo>&#x21CC;</mo><mn>2</mn><mn>1</mn></munderover>
-        <msub><mi mathvariant="normal">H</mi><mn>3</mn></msub><msup><mi mathvariant="normal">O</mi><mo>+</mo></msup><mo>+</mo><msup><mi>OH</mi><mo>-</mo></msup></math>"#;
+        <msub><mi mathvariant="normal">H</mi><mn>3</mn></msub><msup><mi mathvariant="normal">O</mi><mo>+</mo></msup>
+        <mo>+</mo><msup><mi>OH</mi><mo>-</mo></msup></math>"#;
     test_braille("French", expr, "⠣⠨⠓⠣⠨⠕⠸⠻⠦⠡⠆⠣⠴⠨⠓⠩⠨⠕⠈⠰⠖⠆⠖⠨⠕⠨⠓⠈⠤")?;
     return Ok(());
 }
 
 #[test]
 fn equilibrium_III_5_3() -> Result<()> {
-    let expr= r#"<math><mi mathvariant="normal">R</mi><mo>-</mo><mi>CO</mi><mo>-</mo><mi mathvariant="normal">O</mi><mo>-</mo>
-                             <mi mathvariant="normal">H</mi><mo>+</mo><mi mathvariant="normal">R</mi><mo>'</mo><mo>-</mo><mi>OH</mi>
-                    <munderover><mo>&#x21CC;</mo><mi>hydrolyse</mi><mi>est&#xE9;rification</mi></munderover>
-                    <mi mathvariant="normal">R</mi><mo>-</mo><mi>CO</mi><mo>-</mo><mi mathvariant="normal">O</mi><mo>-</mo>
-                    <mi mathvariant="normal">R</mi><mo>'</mo><mo>+</mo>
-                            <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi></math>"#;
+    let expr= r#"<math><mi mathvariant="normal">R</mi><mo>-</mo><mi>CO</mi><mo>-</mo><mi mathvariant="normal">O</mi>
+        <mo>-</mo><mi mathvariant="normal">H</mi><mo>+</mo><mi mathvariant="normal">R</mi><mo>'</mo><mo>-</mo>
+        <mi>OH</mi><munderover><mo>&#x21CC;</mo><mi>hydrolyse</mi><mi>est&#xE9;rification</mi></munderover>
+        <mi mathvariant="normal">R</mi><mo>-</mo><mi>CO</mi><mo>-</mo><mi mathvariant="normal">O</mi><mo>-</mo>
+        <mi mathvariant="normal">R</mi><mo>'</mo><mo>+</mo><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>
+        <mi mathvariant="normal">O</mi></math>"#;
     test_braille("French", expr, "⠨⠗⠤⠨⠉⠨⠕⠤⠨⠕⠤⠨⠓⠖⠨⠗⠄⠤⠨⠕⠨⠓⠸⠻⠦⠑⠎⠞⠿⠗⠊⠋⠊⠉⠁⠞⠊⠕⠝⠆⠓⠽⠙⠗⠕⠇⠽⠎⠑⠴⠨⠗⠤⠨⠉⠨⠕⠤⠨⠕⠤⠨⠗⠄⠖⠨⠓⠣⠨⠕")?;
     return Ok(());
 }
