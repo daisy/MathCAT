@@ -158,13 +158,13 @@
 
 # Leibniz con ∂ (fracción): ∂f/∂x, ∂²f/∂x²; en no tiene esta regla
 - name: derivada-parcial
-  # ∂f/∂x, ∂²f/∂x² (CMU): "la derivada parcial (segunda) de f respecto de x"
+  # ∂f/∂x, ∂²f/∂x² (CMU): "la derivada parcial (segunda) de f respecto de x"; la variable puede llevar subíndice (x₁)
   tag: fraction
   match:
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
   - "*[1][self::m:mrow][count(*)=2 or count(*)=3 and *[2]='\u2062'] and *[2][self::m:mrow][count(*)=2 or count(*)=3 and *[2]='\u2062'] and *[2]/*[1][.='∂' or .='𝜕'] and"
-  - "( (*[1]/*[1][.='∂' or .='𝜕'] and *[2]/*[last()][self::m:mi]) or"
-  - "  (*[1]/*[1][self::m:msup or self::m:power][*[1][.='∂' or .='𝜕']] and *[2]/*[last()][self::m:msup or self::m:power][*[1][self::m:mi]] and *[1]/*[1]/*[2] = *[2]/*[last()]/*[2]) )"
+  - "( (*[1]/*[1][.='∂' or .='𝜕'] and *[2]/*[last()][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]) or"
+  - "  (*[1]/*[1][self::m:msup or self::m:power][*[1][.='∂' or .='𝜕']] and *[2]/*[last()][self::m:msup or self::m:power][*[1][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]] and *[1]/*[1]/*[2] = *[2]/*[last()]/*[2]) )"
   variables:
   - Orden: "*[1]/*[1][self::m:msup or self::m:power]/*[2]"
   replace:
@@ -196,6 +196,67 @@
       if: "$Orden"
       then: [x: "*[2]/*[last()]/*[1]"]
       else: [x: "*[2]/*[last()]"]
+
+# Leibniz con ∂ y varias variables (fracción): ∂²f/∂x∂y, ∂³f/∂x²∂y
+# "la derivada parcial segunda de f respecto de x una vez y respecto de y una vez", como el intent partial-derivative
+- name: derivada-parcial-mixta
+  tag: fraction
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "*[1][self::m:mrow][count(*)=2 or count(*)=3 and *[2]='\u2062'] and *[1]/*[1][self::m:power][*[1][.='∂' or .='𝜕']] and"
+  - "*[2][self::m:mrow][count(*)=3 or count(*)=5] and count(*[2]/*[position() mod 2 = 0][.='\u2062']) = (count(*[2]/*) - 1) div 2 and"
+  - "count(*[2]/*[position() mod 2 = 1][self::m:mrow][count(*)=2 and *[1][.='∂' or .='𝜕'] and"
+  - "    *[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]] or self::m:power[*[1][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]] and *[2][self::m:mn]]]]) = (count(*[2]/*) + 1) div 2 and"
+  - "*[1]/*[1]/*[2] = count(*[2]/*/*[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]) + sum(*[2]/*/*[2][self::m:power]/*[2])"
+  variables:
+  - Orden: "*[1]/*[1]/*[2]"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada parcial de f respecto de x)
+  - T: "derivada parcial"      # phrase(la 'derivada parcial' de f respecto de x)
+  - test:
+    - if: "$Orden = 2"
+      then: [T: "segunda"]      # phrase(la derivada parcial 'segunda' de f)
+    - else_if: "$Orden = 3"
+      then: [T: "tercera"]      # phrase(la derivada parcial 'tercera' de f)
+    - else_if: "$Orden = 4"
+      then: [T: "cuarta"]      # phrase(la derivada parcial 'cuarta' de f)
+      else: [T: "de orden", x: "$Orden"]      # phrase(la derivada parcial 'de orden' 5 de f)
+  - T: "de"      # phrase(la derivada parcial 'de' f respecto de x)
+  - test:
+      if: "count(*[1]/*)=3"
+      then: [x: "*[1]/*[2]"]   # visit silent invisible times so MoveNext can mark/skip it
+  - x: "*[1]/*[last()]"
+  - T: "respecto de"      # phrase(la derivada parcial de f 'respecto de' x)
+  - x: "*[2]/*[1]/*[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]] | *[2]/*[1]/*[2][self::m:power]/*[1]"
+  - test:
+    - if: "*[2]/*[1]/*[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]"
+      then: [T: "una vez"]      # phrase(respecto de x 'una vez')
+    - else_if: "*[2]/*[1]/*[2]/*[2] = 2"
+      then: [T: "dos veces"]      # phrase(respecto de x 'dos veces')
+      else: [x: "*[2]/*[1]/*[2]/*[2]", T: "veces"]      # phrase(respecto de x 3 'veces')
+  - x: "*[2]/*[2]"   # silent invisible times
+  - T: "y respecto de"      # phrase(respecto de x dos veces 'y respecto de' y)
+  - x: "*[2]/*[3]/*[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]] | *[2]/*[3]/*[2][self::m:power]/*[1]"
+  - test:
+    - if: "*[2]/*[3]/*[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]"
+      then: [T: "una vez"]      # phrase(respecto de x 'una vez')
+    - else_if: "*[2]/*[3]/*[2]/*[2] = 2"
+      then: [T: "dos veces"]      # phrase(respecto de x 'dos veces')
+      else: [x: "*[2]/*[3]/*[2]/*[2]", T: "veces"]      # phrase(respecto de x 3 'veces')
+  - test:
+      if: "count(*[2]/*) = 5"
+      then:
+      - x: "*[2]/*[4]"   # silent invisible times
+      - T: "y respecto de"      # phrase(respecto de x dos veces 'y respecto de' y)
+      - x: "*[2]/*[5]/*[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]] | *[2]/*[5]/*[2][self::m:power]/*[1]"
+      - test:
+        - if: "*[2]/*[5]/*[2][self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]"
+          then: [T: "una vez"]      # phrase(respecto de x 'una vez')
+        - else_if: "*[2]/*[5]/*[2]/*[2] = 2"
+          then: [T: "dos veces"]      # phrase(respecto de x 'dos veces')
+          else: [x: "*[2]/*[5]/*[2]/*[2]", T: "veces"]      # phrase(respecto de x 3 'veces')
 
 # partial-derivative con un solo argumento (la variable): "parcial x"
 - name: partial-derivative-variable
