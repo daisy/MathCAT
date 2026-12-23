@@ -2858,7 +2858,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 let result = if self.nav_node_offset > 0 &&
                             self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() && is_leaf(mathml) &&
                             mathml.attribute_value(crate::navigate::ID_OFFSET).is_none() {
-                    let ch = crate::canonicalize::as_text(mathml).chars().nth(self.nav_node_offset-1).unwrap_or_default();
+                    let ch = crate::navigate::character_at_offset(mathml, self.nav_node_offset).unwrap_or_default();
                     let ch = self.replace_single_char(ch, mathml)?;
                     // debug!("find_match: ch={} from '{}'; matched pattern name/tag: {}/{} with nav_node_offset={}",
                     //     ch, crate::canonicalize::as_text(mathml),
