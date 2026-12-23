@@ -83,7 +83,7 @@ fn main() {
             panic!("build.rs failed to stage minimized Rules: {}", e);
         }
         let archive_path = out_dir.join("rules.zip");
-        if let Err(e) = write_rules_archive(&staging, &archive_path, include_zip_compression()) {
+        if let Err(e) = write_embedded_rules(&staging, &archive_path) {
             panic!("build.rs failed to write {}: {}", archive_path.display(), e);
         }
     }

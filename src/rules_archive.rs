@@ -1,13 +1,13 @@
 // Shared Rules archive writer used by `build.rs` (include-zip) and the `package-rules` binary.
 //
-// Layout matches native MathCAT extraction:
+// Downloadable archives match native MathCAT extraction:
 // - `Rules/*.yaml` and `Rules/Intent/**` stay loose in the outer archive
 // - each `Rules/Languages/<lang>/` and `Rules/Braille/<code>/` directory is stored as `<name>/<name>.zip`
 // - `Rules/Languages/zz` (synthetic test language) is omitted
 //
 // Inner language/braille zips always use BZIP2. Downloadable `Rules.zip` uses DEFLATE for the
-// outer archive so Windows Explorer / `unzip` can open it. The include-zip embed uses BZIP2
-// for both layers (MathCAT's `zip` crate reads it; zip 9.x bzip2 is pure Rust and works on wasm).
+// outer archive so Windows Explorer / `unzip` can open it. Embedded archives store each YAML
+// file directly under its Rules/ path using BZIP2.
 
 use std::fs::{self, File, read_dir};
 use std::io::{self, Cursor, Read, Seek, Write};
@@ -78,14 +78,6 @@ impl RulesSubset {
 pub struct ArchiveCompression {
     pub inner: CompressionMethod,
     pub outer: CompressionMethod,
-}
-
-/// Inner BZIP2 / outer BZIP2 — used for the include-zip embed (only MathCAT reads it).
-pub fn include_zip_compression() -> ArchiveCompression {
-    return ArchiveCompression {
-        inner: CompressionMethod::BZIP2,
-        outer: CompressionMethod::BZIP2,
-    };
 }
 
 /// Inner BZIP2 / outer DEFLATE — used for downloadable `Rules.zip` / `Rules-minimized.zip`.
@@ -442,6 +434,14 @@ fn zip_entry<W: Write + Seek>(
     return Ok(n_files_in_zip);
 }
 
+/// The embedded filesystem reads YAML directly, without extracting language archives.
+pub fn write_embedded_rules(rules_dir: &Path, output: &Path) -> io::Result<()> {
+    let mut zip = ZipWriter::new(File::create(output)?);
+    zip_entry(&mut zip, rules_dir, Path::new(ARCHIVE_ROOT), zip_options(CompressionMethod::BZIP2))?;
+    zip.finish().map_err(io::Error::other)?;
+    return Ok(());
+}
+
 fn write_inner_zip(source_dir: &Path, inner: SimpleFileOptions) -> io::Result<Option<Vec<u8>>> {
     let cursor = Cursor::new(Vec::new());
     let mut zip = ZipWriter::new(cursor);
@@ -552,7 +552,7 @@ pub fn write_rules_archive(
     return Ok(());
 }
 
-/// Copy (optionally minify) `source` and write a downloadable or embeddable Rules archive.
+/// Copy (optionally minify) `source` and write a downloadable Rules archive.
 pub fn package_rules(
     source: &Path,
     output: &Path,
