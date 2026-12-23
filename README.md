@@ -13,6 +13,7 @@
 - [Use MathCAT with a screen reader](https://daisy.github.io/MathCAT/users.html) or get the [MathCAT add-on for NVDA](https://addonstore.nvaccess.org/?addonId=MathCAT).
 - [Integrate MathCAT into your application](https://daisy.github.io/MathCAT/callers.html) with the [Python](https://github.com/daisy/MathCATForPython), [C/C++](https://github.com/daisy/MathCATForC), or [Java](https://github.com/mwhapples/MathCAT4J) interface.
 - [Contribute to MathCAT](CONTRIBUTING.md) by reporting issues, improving translations, or submitting fixes.
+- [Join the DAISY MathCAT working group mailing list](https://www.surveymonkey.com/r/HXTLXGN).
 
 <details>
 <summary>Supported speech languages</summary>
