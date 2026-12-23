@@ -269,7 +269,7 @@ fn clearspeak_under_named_functions_from_pandoc_are_polish() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "maksimum z i pod z, wartość bezwzględna z x indeks dolny i; równa się; nawias otwierający minimum z i pod z, wartość bezwzględna z x indeks dolny i; nawias zamykający do kwadratu",
+        "maksimum, u dołu, i z, wartość bezwzględna z x indeks dolny i; równa się; nawias otwierający minimum, u dołu, i z, wartość bezwzględna z x indeks dolny i; nawias zamykający do kwadratu",
     )?;
     Ok(())
 }
@@ -301,7 +301,7 @@ fn clearspeak_under_compound_operators_are_polish() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "arg maksimum z x jest elementem zbioru, wielka x pod; f z x; przecinek; arg minimum z y jest elementem zbioru, wielka y pod; g z y; przecinek; supremum istotne z x jest elementem zbioru, wielka omega pod; wartość bezwzględna z f",
+        "arg maksimum, u dołu, x jest elementem zbioru, wielka x; f z x; przecinek; arg minimum, u dołu, y jest elementem zbioru, wielka y; g z y; przecinek; supremum istotne, u dołu, x jest elementem zbioru, wielka omega; wartość bezwzględna z f",
     )?;
     Ok(())
 }
@@ -1580,6 +1580,30 @@ fn array_overview_with_spans() -> Result<()> {
                 assert_eq!(do_navigate_command("DescribeCurrent")?, expected);
             }
         }
+    }
+    return Ok(());
+}
+
+// A single operator and a split name have the same reading in both styles.
+#[test]
+fn compound_operator_script() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><munder><mo>arg max</mo><mo>¯</mo></munder></math>",
+            "arg maksimum z kreską u dołu")?;
+        test("pl", style, "<math><munder><mi>argmin</mi><mi>n</mi></munder></math>",
+            "arg minimum, u dołu, n")?;
+        test("pl", style, "<math><munder><mrow><mi>ess</mi><mi>sup</mi></mrow><mi>n</mi></munder></math>",
+            "supremum istotne, u dołu, n")?;
+    }
+    return Ok(());
+}
+
+// Substrings of unrelated identifiers must not trigger the compound operator rule.
+#[test]
+fn compound_operator_requires_whole_tokens() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><mi>targetmaximum</mi></math>", "targetmaximum")?;
+        test("pl", style, "<math><mi>essaysupport</mi></math>", "essaysupport")?;
     }
     return Ok(());
 }
