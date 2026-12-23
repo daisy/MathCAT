@@ -1925,6 +1925,40 @@ fn menclose_17_17() -> Result<()> {
 }
 
 #[test]
+fn letter_touching_both_grouping_signs() -> Result<()> {
+    // 6.4.8: a letter that touches both its left and right signs of grouping has no English-letter indicator (6-43 "[x]").
+    let expr = "<math><mo>(</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠭⠾")?;
+    // 6.4.9: with only one sign of grouping, it is used as if the sign weren't there
+    let expr = "<math><mo>(</mo><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠷⠰⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn chemical_element_single_letter() -> Result<()> {
+    // 6.4.12: the symbol of a chemical element has no English-letter indicator (6-53). A single letter is known to be one
+    // only if the author says so; otherwise it is a variable and has the indicator.
+    let expr = "<math><mi mathvariant='normal' intent=':chemical-element'>H</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠓")?;
+    let expr = "<math><mi mathvariant='normal'>H</mi></math>";
+    test_braille("Nemeth", expr, "⠰⠠⠓")?;
+    return Ok(());
+}
+
+#[test]
+fn exists_uniquely_one() -> Result<()> {
+    // 23.17: the exclamation point in "∃!" is transcribed as a vertical bar (23-48). Any other one is still a factorial.
+    let expr = "<math><mo>∃</mo><mo>!</mo><mi>n</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠿⠳⠝")?;
+    let expr = "<math><mo>∃!</mo><mi>n</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠿⠳⠝")?;
+    let expr = "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>";
+    test_braille("Nemeth", expr, "⠈⠿⠝⠯")?;
+    return Ok(());
+}
+
+#[test]
 fn enclosed_letter_chars_17_17() -> Result<()> {
     // A circled letter character has the same braille as the letter in a circle (Nemeth 2022 Example 17-17).
     // The other enclosed capital letters also have just one capitalization indicator.
@@ -1934,8 +1968,8 @@ fn enclosed_letter_chars_17_17() -> Result<()> {
     test_braille("Nemeth", expr, "⠫⠉⠸⠫⠃⠻")?;
     let expr = "<math><mi>🅰</mi></math>";
     test_braille("Nemeth", expr, "⠫⠸⠲⠸⠫⠠⠁⠻")?;
-    let expr = "<math><mi>🄐</mi></math>";       // same as "(A)"
-    test_braille("Nemeth", expr, "⠷⠰⠠⠁⠾")?;
+    let expr = "<math><mi>🄐</mi></math>";       // same as "(A)" (no ⠰: 6.4.8)
+    test_braille("Nemeth", expr, "⠷⠠⠁⠾")?;
     return Ok(());
 }
 

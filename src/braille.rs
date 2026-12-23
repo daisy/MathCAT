@@ -815,8 +815,13 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     let mut result = String::with_capacity(raw_braille.len()+ raw_braille.len()/4);  // likely upper bound
     while let Some(matched) = ADD_ENGLISH_LETTER_INDICATOR.find_at(&raw_braille, start) {
         result.push_str(&raw_braille[start..matched.start()]);
-        let replacement = ADD_ENGLISH_LETTER_INDICATOR.replace(
-                &raw_braille[matched.start()..matched.end()], "${start}${open}E${letter}${close}");
+        let replacement = ADD_ENGLISH_LETTER_INDICATOR.replace(&raw_braille[matched.start()..matched.end()], |cap: &Captures| {
+            let part = |name: &str| cap.name(name).map_or("", |matched| matched.as_str());
+            let (open, close) = (part("open"), part("close"));
+            // 6.4.8: no indicator for a letter in contact with both the left and right signs of grouping (Example 6-43 "[x]")
+            let indicator = if !open.is_empty() && !close.is_empty() {""} else {"E"};
+            return format!("{}{open}{indicator}{}{close}", &cap["start"], &cap["letter"]);
+        });
         // debug!("matched='{}', start/end={}/{}; replacement: {}", &raw_braille[matched.start()..matched.end()], matched.start(), matched.end(), replacement);
         result.push_str(&replacement);
         // put $end back on because needed for next match (e.g., whitespace at end and then start of next match)
@@ -3408,7 +3413,7 @@ fn plain_spaces_inside_asciimath_text(s: &str) -> String {
 
 
 /************** Braille xpath functionality ***************/
-use crate::canonicalize::{as_element, as_text, name};
+use crate::canonicalize::{as_element, as_text, has_intent, name};
 use crate::xpath_functions::{IsBracketed, is_leaf, validate_one_node};
 use std::result::Result as StdResult;
 use sxd_document_no_unsafe::dom::ParentOfChild;
@@ -3585,6 +3590,9 @@ impl BrailleChars {
         // we only care about this for numbers and identifiers/text, so we filter for only those
         let is_in_enclosed_list = node_name != "mo" && BrailleChars::is_in_enclosed_list(node);
         let is_mn_in_enclosed_list = is_in_enclosed_list && node_name == "mn";
+        // 6.4.12: a one-letter symbol of a chemical element has no English-letter indicator (Examples 4-3 and 6-53)
+        let is_chem_element = has_intent(node, ":chemical-element") ||
+                              node.attribute_value("data-chem-element").is_some_and(|likelihood| as_str!(likelihood) != "0");
         let mut typeface = "R".to_string();     // assumption is "R" and if attr or letter is different, something happens
         let mut is_all_caps = true;
         let mut is_all_caps_valid = false;      // all_caps only valid if we did a replacement
@@ -3617,8 +3625,8 @@ impl BrailleChars {
             is_all_caps_valid = true;
             is_all_caps &= !&caps["cap"].is_empty();
             nemeth_chars += &caps["cap"];       // will be stripped later if all caps
-            if is_in_enclosed_list {
-                nemeth_chars += &caps["letter"].replace('L', "l");
+            if is_in_enclosed_list || is_chem_element {
+                nemeth_chars += &caps["letter"].replace('L', "l");      // 'l' never gets an English-letter indicator
             } else {
                 nemeth_chars += &caps["letter"];
             }

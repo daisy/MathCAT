@@ -157,7 +157,10 @@
 
  - "!":                          # 0x21 (Factorial)
     - test:
-        if: "self::m:mo"
+        # 23.17: in "there exists uniquely one" ("∃!"), the exclamation point is transcribed as a vertical bar (23-48)
+      - if: "starts-with(., '∃') or (.='!' and preceding::*[1]='∃')"
+        then: [t: "⠳"]
+      - else_if: "self::m:mo"
         then: [t: "⠯"]
         else: [t: "P⠖"]
 
