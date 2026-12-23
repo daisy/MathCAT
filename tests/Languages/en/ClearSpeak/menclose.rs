@@ -46,7 +46,7 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("en", "ClearSpeak", expr, "line on top, bottom, enclosing 3 halves end enclosure")?;
+    test("en", "ClearSpeak", expr, "quantity 3 halves with line below and line above")?;
     return Ok(());
 
 }
@@ -236,7 +236,17 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("en", "SimpleSpeak", expr, "line on top, bottom, enclosing 3 halves end enclosure")?;
+    test("en", "SimpleSpeak", expr, "quantity 3 halves with line below and line above")?;
     return Ok(());
 
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    test("en", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x bar")?;
+    test("en", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "quantity 3 halves with line below")?;
+    return Ok(());
 }

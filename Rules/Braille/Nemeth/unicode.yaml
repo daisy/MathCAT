@@ -205,10 +205,7 @@
                   (following-sibling::*[1][@data-previous-space-width >= 0.7 or *[1][@data-previous-space-width >= 0.7]] or
                    preceding-sibling::*[1][@data-previous-space-width >= 0.7]) ) )"
         then_test:
-          if: "string-length(text()) = 1 and not(
-                  following-sibling::*[1][BaseNode(.)[self::m:mn]] or
-                  following-sibling::*[1][self::m:menclose and @notation='top' and *[1][self::m:mn]]
-              )"
+          if: "string-length(text()) = 1 and not(following-sibling::*[1][BaseNode(.)[self::m:mn]])"
           then: [t: "𝑁⠨"]      # example 8c(4) -- lone "." is not considered numeric, but not a period
           else: [t: "N⠨"]
         else_test:

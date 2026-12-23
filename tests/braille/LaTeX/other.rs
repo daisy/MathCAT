@@ -171,3 +171,11 @@ fn mod_prefix_and_infix() -> Result<()> {
     test_braille("LaTeX", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", r"10 \bmod 3 =1")?;
     return Ok(());
 }
+
+#[test]
+fn munderover_different_scripts() -> Result<()> {
+    // Both the script above and the script below should be in the output when they aren't bars or limits.
+    let expr = r#"<math><munderover><mi>x</mi><mi>a</mi><mi>b</mi></munderover></math>"#;
+    test_braille("LaTeX", expr, r"\overset{b}{\underset{a}{x}}")?;
+    return Ok(());
+}

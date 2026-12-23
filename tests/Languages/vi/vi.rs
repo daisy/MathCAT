@@ -238,3 +238,18 @@ fn congruence_modulo() -> Result<()> {
   test("vi", "ClearSpeak", not_congruent, "q là không đồng dư với 1, theo môđun p")?;
   return Ok(());
 }
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Vietnamese speaker
+    test("vi", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x ngang")?;
+    // NEEDS VERIFICATION by a Vietnamese speaker
+    test("vi", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "3 phần hai đáy")?;
+    // NEEDS VERIFICATION by a Vietnamese speaker
+    test("vi", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "3 phần hai đáy và dòng ngang")?;
+    return Ok(());
+}

@@ -578,3 +578,18 @@ fn congruence_modulo() -> Result<()> {
   test("el", "ClearSpeak", not_congruent, "q δεν είναι ισότιμο με 1, modulo p")?;
   return Ok(());
 }
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Greek speaker
+    test("el", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x παύλα")?;
+    // NEEDS VERIFICATION by a Greek speaker
+    test("el", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "παράσταση 3 δεύτερα με γραμμή από κάτω")?;
+    // NEEDS VERIFICATION by a Greek speaker
+    test("el", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "παράσταση 3 δεύτερα με γραμμή από κάτω και γραμμή από πάνω")?;
+    return Ok(());
+}

@@ -364,3 +364,18 @@ fn congruence_modulo() -> Result<()> {
   test("zh-cn", "ClearSpeak", not_congruent, "q 不同余 1, 模 p")?;
   return Ok(());
 }
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Simplified Chinese speaker
+    test("zh-cn", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x 上横线")?;
+    // NEEDS VERIFICATION by a Simplified Chinese speaker
+    test("zh-cn", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "2 分之 3 下方有 长音符")?;
+    // NEEDS VERIFICATION by a Simplified Chinese speaker
+    test("zh-cn", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "2 分之 3 下方有 长音符 上方有 长音符")?;
+    return Ok(());
+}

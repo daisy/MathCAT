@@ -1662,6 +1662,52 @@ impl CanonicalizeContext {
 			return s.chars().any(|ch| is_currency_symbol(ch.encode_utf8(&mut buf)));
 		}
 
+		/// If the only notations of `menclose` are 'top' and/or 'bottom', change it to a `mover`, `munder`, or `munderover` with a bar
+		/// so that there is only one representation of a line over/under something. Returns true if it was changed.
+		/// In elementary math, 'bottom' draws a line in a column, so the caller should not call this there.
+		fn convert_menclose_lines(menclose: Element) -> bool {
+			let Some(notation) = menclose.attribute_value("notation") else {
+				return false;
+			};
+			let mut has_top = false;
+			let mut has_bottom = false;
+			for value in as_str!(notation).split_ascii_whitespace() {
+				match value {
+					"top" => has_top = true,
+					"bottom" => has_bottom = true,
+					_ => return false,
+				}
+			}
+			let new_name = match (has_top, has_bottom) {
+				(true, true) => "munderover",
+				(true, false) => "mover",
+				(false, true) => "munder",
+				(false, false) => return false,
+			};
+
+			let doc = menclose.document();
+			let children = menclose.children();
+			let base = if children.len() == 1 {
+				as_element(children[0])
+			} else {
+				let mrow = create_mathml_element(&doc, "mrow");
+				mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+				mrow.append_children(children);
+				mrow
+			};
+			let mut new_children = vec![base];
+			for _ in 0..(has_top as usize + has_bottom as usize) {
+				// not marked as added: an added mo is removed if the mrows are canonicalized again
+				let bar = create_mathml_element(&doc, "mo");
+				bar.set_text("\u{00AF}");
+				new_children.push(bar);
+			}
+			menclose.replace_children(new_children);
+			menclose.remove_attribute("notation");
+			set_mathml_name(menclose, new_name);
+			return true;
+		}
+
 		/// Geometry arc names like AB / ABC: a leaf whose text is 2–3 ASCII capitals.
 		fn is_two_or_three_ascii_capitals(base: Element) -> bool {
 			if !is_leaf(base) {
@@ -1760,6 +1806,10 @@ impl CanonicalizeContext {
 		// Push `:unit` from property-only containers onto mi/mtext leaves before cleaning children
 		// (so mi→mo conversion and mi merging see the leaf intent).
 		CanonicalizeContext::propagate_unit_intent(mathml);
+
+		if element_name == "menclose" && !keep_elem_math_wrapper && convert_menclose_lines(mathml) {
+			return self.clean_mathml(mathml);
+		}
 
 		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
 		if let Some(latex) = mathml.attribute_value("data-latex").as_deref() &&
@@ -11612,5 +11662,51 @@ mod canonicalize_tests {
 			}
 			return false;
 		}
+	}
+
+	#[test]
+    fn menclose_top_and_bottom_lines() -> Result<()> {
+		// A menclose with only a line on the top and/or bottom is the same as a mover/munder/munderover with a bar.
+        let test_str = "<math><menclose notation='top'><mi>x</mi></menclose></math>";
+        let target_str = "<math><mover><mi>x</mi><mo>¯</mo></mover></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><menclose notation=' bottom '><mi>x</mi><mo>+</mo><mi>y</mi></menclose></math>";
+        let target_str = "<math><munder><mrow data-changed='added'><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>¯</mo></munder></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><menclose notation='bottom top'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>";
+        let target_str = "<math><munderover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo><mo>¯</mo></munderover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_nested_top_lines() -> Result<()> {
+		// A line inside of a line (a double bar) becomes nested movers.
+        let test_str = "<math><menclose notation='top'><menclose notation='top'><mi>x</mi></menclose></menclose></math>";
+        let target_str = "<math><mover><mover><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></mover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_lines_with_other_notations_not_changed() -> Result<()> {
+		// With any other notation (e.g., the actuarial symbol "top right"), it is still a menclose.
+        let test_str = "<math><menclose notation='top right'><mi>n</mi></menclose><menclose notation='topline'><mi>x</mi></menclose></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<menclose notation='top right'><mi>n</mi></menclose>
+			<mo data-changed='added'>&#x2062;</mo>
+			<menclose notation='topline'><mi>x</mi></menclose>
+		</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_bottom_line_in_elementary_math_not_changed() -> Result<()> {
+		// In elementary math, the line is part of a column's content, so it is still a menclose.
+        let test_str = "<math><mstack><mscarries><menclose notation='bottom'><mn>1</mn></menclose><none/></mscarries><mn>52</mn></mstack></math>";
+        let package = parser::parse(test_str).expect("parse");
+        let mathml = crate::interface::get_element(&package);
+        crate::interface::trim_element(mathml, false);
+        let result = mml_to_string(canonicalize(mathml)?);
+        assert!(result.contains("<menclose") && !result.contains("<munder"), "{}", result);
+        return Ok(());
 	}
 }

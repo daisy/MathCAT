@@ -85,6 +85,11 @@
  - "ª": [T: indikator ordinal feminin]           # 0xaa
  - "¬": [T: bukan]                               # 0xac
  - "«": [T: tanda kutip sudut ganda menunjuk ke kiri] # 0xab
+ - "¯":                                         # 0xaf
+    - test:
+        if: "ancestor::m:modified-variable and preceding-sibling::*[1][self::m:mi]"
+        then: [t: "bar"]
+        else: [t: "garis"]                      # (en: 'line')
  - "°": [T: "derajat"]                           # 0xb0
  - "±": [T: tambah kurang]                       # 0xb1
  - "²": [T: "dua"]                               # 0xb2
