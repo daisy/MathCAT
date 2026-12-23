@@ -266,18 +266,29 @@
               if: "@data-space-after or ancestor::*[2][IsBracketed(., '{', '}')] or following-sibling::*[1]/*[2][IsInDefinition(., 'Braille', 'Arrows')]" # "Arrows" is a bit broad...
               then: [t: "W"]
  - ";": [t: "P⠆"]               # 0x003B (Semicolon)
- - "<": [t: "⠐⠅"]             # 0x003C (Less-than sign)
+ - "<":                        # 0x003C (Less-than sign)
+    - test:
+        # 15.15: above or below an equals sign, it is a left-pointing caret (15-73)
+        if: "parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::* and ../*[1][self::m:mo and text()='=']"
+        then: [t: "⠰⠣"]
+        else: [t: "⠐⠅"]
  - "=":                        # 0x003D (Equals sign)
     - test:
       - if: "@data-chemical-bond"
         then: [t: "⠸⠶⠻"]
-        # 15.5: above or below something other than a comparison sign, it is a double bar (15-39 to 15-41)
+        # 15.5: above or below something other than a comparison sign, it is a double bar (15-39 to 15-41).
+        # 20.4, 20.5, 21.10: ∩, ∪, ∧, and ∨ are comparison signs when they have an equals sign above or below
       - else_if: "parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::* and
-                  not(../*[1][IsInDefinition(., 'Braille', 'NemethComparisonOperators')])"
+                  not(BaseNode(..)[IsInDefinition(., 'Braille', 'NemethComparisonOperators') or contains('∩∪∧∨⋂⋃⋀⋁', .)])"
         then: [t: "⠱⠱"]
       - else: [t: "⠨⠅"]
 
- - ">": [t: "⠨⠂"]             # 0x003E (Greater-than sign)
+ - ">":                        # 0x003E (Greater-than sign)
+    - test:
+        # 15.15: above or below an equals sign, it is a right-pointing caret (15-74)
+        if: "parent::*[self::m:munder or self::m:mover or self::m:munderover] and preceding-sibling::* and ../*[1][self::m:mo and text()='=']"
+        then: [t: "⠰⠩"]
+        else: [t: "⠨⠂"]
  - "?": [t: "P⠦"]               # 0x003F (Question mark)
  - "@": [t: "⠈⠁"]               # 0x40 (Commercial at)
  - "[": [t: "⠈⠷"]               # 0x005B (Left square bracket)

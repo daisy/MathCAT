@@ -5,6 +5,9 @@
 // here, and braille that runs over onto another line in the book is on one line.
 // This file was generated from the book by a script that is not in the repo; fix a test's MathML by hand only
 // when the generated MathML doesn't match the print.
+// Many tests have the same MathML as the test with the same name in nemeth_2022.rs (from Temml). They are ignored as
+// duplicates. An mrow around the whole expression doesn't count as a difference, but KaTeX's TeX annotation does because
+// MathCAT uses it to detect KaTeX and then makes repairs that it doesn't make for other MathML.
 use crate::common::*;
 use anyhow::Result;
 
@@ -26,6 +29,7 @@ fn ex_3_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_4"]
 fn ex_3_4() -> Result<()> {
     // Example 3-4: Numeric Comma [mathjax]
     let expr = r#"<math><mn>1,478.00</mn></math>"#;
@@ -34,6 +38,7 @@ fn ex_3_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_5"]
 fn ex_3_5() -> Result<()> {
     // Example 3-5: Numeric Decimal Point [mathjax]
     let expr = r#"<math><mn>.35</mn></math>"#;
@@ -42,6 +47,7 @@ fn ex_3_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_6"]
 fn ex_3_6() -> Result<()> {
     // Example 3-6: Numeric Decimal Point [mathjax]
     let expr = r#"<math><mn>3.14</mn></math>"#;
@@ -50,6 +56,7 @@ fn ex_3_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_7"]
 fn ex_3_7() -> Result<()> {
     // Example 3-7: Numeric Decimal Point [mathjax]
     let expr = r#"<math><mn>.2</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub>
@@ -59,6 +66,7 @@ fn ex_3_7() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_8"]
 fn ex_3_8() -> Result<()> {
     // Example 3-8: Non-numeric Decimal Point [mathjax]
     let expr = r#"<math><mn>1.</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub>
@@ -110,6 +118,7 @@ fn ex_3_13() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_14"]
 fn ex_3_14() -> Result<()> {
     // Example 3-14: Numbers Preceded by a Space [mathjax]
     let expr = r#"<math><mn>1</mn><mo>+</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>=</mo><mn>0</mn></math>"#;
@@ -214,6 +223,7 @@ fn ex_3_24() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_25"]
 fn ex_3_25() -> Result<()> {
     // Example 3-25: Simple Equation [mathjax]
     let expr = r#"<math><mn>0</mn><mo>=</mo><mi>x</mi></math>"#;
@@ -222,6 +232,7 @@ fn ex_3_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_28"]
 fn ex_3_28() -> Result<()> {
     // Example 3-28: Decimal Number Following a Quotation Mark [mathjax]
     let expr = r#"<math><mtext>&#x201C;</mtext><mn>.5</mn><mtext>&#xA0;oz.&#x201D;</mtext></math>"#;
@@ -230,6 +241,7 @@ fn ex_3_28() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_29"]
 fn ex_3_29() -> Result<()> {
     // Example 3-29: Negative Number Following a Quotation Mark [mathjax]
     let expr = r#"<math><mtext>&#x201C;</mtext><mo>&#x2212;</mo><mn>4</mn><mtext>&#x201D;</mtext></math>"#;
@@ -271,6 +283,7 @@ fn ex_3_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_36"]
 fn ex_3_36() -> Result<()> {
     // Example 3-36: Number Following Asterisk
     let expr = r#"<math><mn>3</mn><mo>*</mo><mn>4</mn></math>"#;
@@ -287,6 +300,7 @@ fn ex_3_37() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_38"]
 fn ex_3_38() -> Result<()> {
     // Example 3-38: Mathematical Number in Script Type
     let expr = r#"<math><mn mathvariant="script">2</mn></math>"#;
@@ -295,6 +309,7 @@ fn ex_3_38() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_40"]
 fn ex_3_40() -> Result<()> {
     // Example 3-40: Number with Two Different Typeforms
     let expr = r#"<math><mn mathvariant="italic">43</mn><mn>56</mn></math>"#;
@@ -303,6 +318,7 @@ fn ex_3_40() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_41"]
 fn ex_3_41() -> Result<()> {
     // Example 3-41: Number Within a Circle
     let expr = r#"<math><menclose notation="circle"><mn>5</mn></menclose></math>"#;
@@ -311,6 +327,7 @@ fn ex_3_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_42"]
 fn ex_3_42() -> Result<()> {
     // Example 3-42: Number Within a Square
     let expr = r#"<math><menclose notation="box"><mn>5</mn></menclose></math>"#;
@@ -329,6 +346,7 @@ fn ex_3_43() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_44"]
 fn ex_3_44() -> Result<()> {
     // Example 3-44: Hyphen Between Abbreviation and Number [mathjax]
     let expr = r#"<math><mn>4.5</mn><mtext>&#xA0;mL</mtext><mtext>-</mtext><mn>5.3</mn><mtext>&#xA0;mL</mtext></math>"#;
@@ -337,6 +355,7 @@ fn ex_3_44() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_45"]
 fn ex_3_45() -> Result<()> {
     // Example 3-45: Hyphen Between Punctuation and Number [mathjax]
     let expr = r#"<math><mtext>&#x201C;</mtext><mn>3.5</mn><mtext>&#x201D;</mtext><mtext>-</mtext>
@@ -363,6 +382,7 @@ fn ex_3_47() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_48"]
 fn ex_3_48() -> Result<()> {
     // Example 3-48: Division of a Long Number with Commas [mathjax]
     let expr = r#"<math><mi>y</mi><mo>=</mo><mn>123,456,789,123,456,789,123,456,789</mn></math>"#;
@@ -379,6 +399,7 @@ fn ex_3_49() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_50"]
 fn ex_3_50() -> Result<()> {
     // Example 3-50: Number Follows Superscript Indicator [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup></math>"#;
@@ -387,6 +408,7 @@ fn ex_3_50() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_51"]
 fn ex_3_51() -> Result<()> {
     // Example 3-51: Number Follows Fraction Indicator [mathjax]
     let expr = r#"<math><mfrac><mn>3</mn><mi>x</mi></mfrac></math>"#;
@@ -395,6 +417,7 @@ fn ex_3_51() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_52"]
 fn ex_3_52() -> Result<()> {
     // Example 3-52: Number Follows Multipurpose Indicator [mathjax]
     let expr = r#"<math><mi>r</mi><mn>5</mn></math>"#;
@@ -403,6 +426,7 @@ fn ex_3_52() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_53"]
 fn ex_3_53() -> Result<()> {
     // Example 3-53: Number is Unspaced in a Math Expression [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2212;</mo><mn>5</mn></math>"#;
@@ -411,6 +435,7 @@ fn ex_3_53() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_54"]
 fn ex_3_54() -> Result<()> {
     // Example 3-54: Second Number is Unspaced in Math Expression [mathjax]
     let expr = r#"<math><mn>2</mn><mo>&#xD7;</mo><mn>4</mn></math>"#;
@@ -460,6 +485,7 @@ fn ex_3_62_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_63"]
 fn ex_3_63() -> Result<()> {
     // Example 3-63: Hyphen Between Numbers [mathjax]
     let expr = r#"<math><mn>6.5</mn><mo>&#x2212;</mo><mn>7.5</mn><mtext>&#xA0;cc</mtext></math>"#;
@@ -627,6 +653,7 @@ fn ex_3_86() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_87"]
 fn ex_3_87() -> Result<()> {
     // Example 3-87: A Base-12 Numeral Using T and E
     let expr = r#"<math><mn>13TE7</mn></math>"#;
@@ -635,6 +662,7 @@ fn ex_3_87() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_88"]
 fn ex_3_88() -> Result<()> {
     // Example 3-88: A Base-16 Numeral Using E and F
     let expr = r#"<math><mn>3FFE2</mn></math>"#;
@@ -643,6 +671,7 @@ fn ex_3_88() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_91"]
 fn ex_3_91() -> Result<()> {
     // Example 3-91: Numeric Indicator Used for Numeral "t"
     let expr = r#"<math><mn>t2e4</mn></math>"#;
@@ -651,6 +680,7 @@ fn ex_3_91() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_92"]
 fn ex_3_92() -> Result<()> {
     // Example 3-92: Letters are Numerals in Base-12
     let expr = r#"<math><mn>3t.t8</mn></math>"#;
@@ -659,6 +689,7 @@ fn ex_3_92() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_93"]
 fn ex_3_93() -> Result<()> {
     // Example 3-93: Letters are Numerals in Base-16
     let expr = r#"<math><mn>FA9,B7C.0A</mn></math>"#;
@@ -667,6 +698,7 @@ fn ex_3_93() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_94"]
 fn ex_3_94() -> Result<()> {
     // Example 3-94: Ordinal Ending in an Equation [mathjax]
     let expr = r#"<math><mtext>first</mtext><mo>=</mo><mn>1</mn><mtext>st</mtext></math>"#;
@@ -737,6 +769,7 @@ fn ex_3_100() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_101"]
 fn ex_3_101() -> Result<()> {
     // Example 3-101: Roman Numerals as Identifiers [mathjax]
     let expr = r#"<math><mfrac><mn>4</mn><mn>9</mn></mfrac><mo>&#x22C5;</mo>
@@ -746,6 +779,7 @@ fn ex_3_101() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_101_2"]
 fn ex_3_101_2() -> Result<()> {
     // Example 3-101: Roman Numerals as Identifiers (part 2) [mathjax]
     let expr = r#"<math><mfrac><mn>4</mn><mn>9</mn></mfrac><mo>&#xF7;</mo><mfrac><mn>1</mn><mn>6</mn></mfrac></math>"#;
@@ -754,6 +788,7 @@ fn ex_3_101_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_102"]
 fn ex_3_102() -> Result<()> {
     // Example 3-102: Lowercase Roman Numerals as Identifiers [mathjax]
     let expr = r#"<math><mfrac><mn>1</mn><mn>2</mn></mfrac></math>"#;
@@ -762,6 +797,7 @@ fn ex_3_102() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_102_2"]
 fn ex_3_102_2() -> Result<()> {
     // Example 3-102: Lowercase Roman Numerals as Identifiers (part 2) [mathjax]
     let expr = r#"<math><mfrac><mn>5</mn><mn>4</mn></mfrac></math>"#;
@@ -770,6 +806,7 @@ fn ex_3_102_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_102_3"]
 fn ex_3_102_3() -> Result<()> {
     // Example 3-102: Lowercase Roman Numerals as Identifiers (part 3) [mathjax]
     let expr = r#"<math><mfrac><mn>5</mn><mn>8</mn></mfrac></math>"#;
@@ -778,6 +815,7 @@ fn ex_3_102_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_102_4"]
 fn ex_3_102_4() -> Result<()> {
     // Example 3-102: Lowercase Roman Numerals as Identifiers (part 4) [mathjax]
     let expr = r#"<math><mfrac><mn>5</mn><mn>16</mn></mfrac></math>"#;
@@ -816,6 +854,7 @@ fn ex_3_105() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_3_105_1"]
 fn ex_3_105_1() -> Result<()> {
     // Example 3-105: Roman Numerals in Equations (part 1) [mathjax]
     let expr = r#"<math><mi>x</mi><mo>=</mo><mn>10</mn></math>"#;
@@ -851,6 +890,7 @@ fn ex_4_2_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_3"]
 fn ex_4_3() -> Result<()> {
     // Example 4-3: Chemical Element Symbol
     let expr = r#"<math><mi mathvariant="normal" intent=":chemical-element">C</mi></math>"#;
@@ -883,6 +923,7 @@ fn ex_4_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_5"]
 fn ex_4_5() -> Result<()> {
     // Example 4-5: Fraction [mathjax]
     let expr = r#"<math><mfrac><mn>9</mn><mn>10</mn></mfrac></math>"#;
@@ -891,6 +932,7 @@ fn ex_4_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_6"]
 fn ex_4_6() -> Result<()> {
     // Example 4-6: More than One Letter (in Technical Context) [mathjax]
     let expr = r#"<math><mi>A</mi><mi>B</mi><mi>C</mi></math>"#;
@@ -899,6 +941,7 @@ fn ex_4_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_6_2"]
 fn ex_4_6_2() -> Result<()> {
     // Example 4-6: More than One Letter (in Technical Context) (part 2) [mathjax]
     let expr = r#"<math><mi>x</mi><mi>y</mi></math>"#;
@@ -907,6 +950,7 @@ fn ex_4_6_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_6_3"]
 fn ex_4_6_3() -> Result<()> {
     // Example 4-6: More than One Letter (in Technical Context) (part 3) [mathjax]
     let expr = r#"<math><mi>x</mi><mi>y</mi><mtext>-coordinate</mtext></math>"#;
@@ -915,6 +959,7 @@ fn ex_4_6_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_6_4"]
 fn ex_4_6_4() -> Result<()> {
     // Example 4-6: More than One Letter (in Technical Context) (part 4) [mathjax]
     let expr = r#"<math><mi>b</mi><mi>x</mi></math>"#;
@@ -956,6 +1001,7 @@ fn ex_4_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_10"]
 fn ex_4_10() -> Result<()> {
     // Example 4-10: Prime
     let expr = r#"<math><mo>′</mo></math>"#;
@@ -980,6 +1026,7 @@ fn ex_4_11() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_12"]
 fn ex_4_12() -> Result<()> {
     // Example 4-12: Freestanding Greek Letter in Narrative [mathjax]
     let expr = r#"<math><mi>&#x3B2;</mi></math>"#;
@@ -1034,6 +1081,7 @@ fn ex_4_19() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_21"]
 fn ex_4_21() -> Result<()> {
     // Example 4-21: Transcriber's Note
     let expr = r#"<math><mo>⫮</mo></math>"#;
@@ -1042,6 +1090,7 @@ fn ex_4_21() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_21_2"]
 fn ex_4_21_2() -> Result<()> {
     // Example 4-21: Transcriber's Note (part 2)
     let expr = r#"<math><mn>13</mn><mo>⫮</mo><mn>24</mn></math>"#;
@@ -1094,6 +1143,7 @@ fn ex_4_26() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_27"]
 fn ex_4_27() -> Result<()> {
     // Example 4-27: Modified Numbers (Nemeth)
     let expr = r#"<math><mn>50</mn><mi>¢</mi></math>"#;
@@ -1110,6 +1160,7 @@ fn ex_4_27_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_27_4"]
 fn ex_4_27_4() -> Result<()> {
     // Example 4-27: Modified Numbers (Nemeth) (part 4) [mathjax]
     let expr = r#"<math><msup><mn>20</mn><mo>&#x2218;</mo></msup></math>"#;
@@ -1144,6 +1195,7 @@ fn ex_4_30() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_31"]
 fn ex_4_31() -> Result<()> {
     // Example 4-31: Punctuation Outside the Nemeth Terminator [mathjax]
     let expr = r#"<math><mn>2</mn><mo>+</mo><mn>2</mn><mo>=</mo><mn>4</mn></math>"#;
@@ -1152,6 +1204,7 @@ fn ex_4_31() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_33"]
 fn ex_4_33() -> Result<()> {
     // Example 4-33: Modified Letter (Nemeth) [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup></math>"#;
@@ -1176,6 +1229,7 @@ fn ex_4_34() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_34_1"]
 fn ex_4_34_1() -> Result<()> {
     // Example 4-34: Letter Associated with a Math Item (Nemeth) (part 1) [mathjax]
     let expr = r#"<math><msup><mn>90</mn><mo>&#x2218;</mo></msup></math>"#;
@@ -1192,6 +1246,7 @@ fn ex_4_34_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_35"]
 fn ex_4_35() -> Result<()> {
     // Example 4-35: Letter(s) Associated with a Word (UEB) [mathjax]
     let expr = r#"<math><mi>A</mi><mi>B</mi><mi>C</mi></math>"#;
@@ -1200,6 +1255,7 @@ fn ex_4_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_35_1"]
 fn ex_4_35_1() -> Result<()> {
     // Example 4-35: Letter(s) Associated with a Word (UEB) (part 1) [mathjax]
     let expr = r#"<math><mi>A</mi><mi>B</mi></math>"#;
@@ -1233,6 +1289,7 @@ fn ex_4_36_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_37"]
 fn ex_4_37() -> Result<()> {
     // Example 4-37: Math Expression within Bold Phrase [mathjax]
     let expr = r#"<math><mi>a</mi><mi>b</mi><mo>=</mo><mi>b</mi><mi>a</mi></math>"#;
@@ -1241,6 +1298,7 @@ fn ex_4_37() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_38"]
 fn ex_4_38() -> Result<()> {
     // Example 4-38: Capitalization with UEB and Nemeth [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2212;</mo><mn>4</mn><mi>y</mi><mo>=</mo><mn>12</mn></math>"#;
@@ -1249,6 +1307,7 @@ fn ex_4_38() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_39"]
 fn ex_4_39() -> Result<()> {
     // Example 4-39: Two Words Between Math Expressions (UEB) [mathjax]
     let expr = r#"<math><mn>2.5</mn></math>"#;
@@ -1257,6 +1316,7 @@ fn ex_4_39() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_39_2"]
 fn ex_4_39_2() -> Result<()> {
     // Example 4-39: Two Words Between Math Expressions (UEB) (part 2) [mathjax]
     let expr = r#"<math><mn>3.5</mn></math>"#;
@@ -1281,6 +1341,7 @@ fn ex_4_41_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_42"]
 fn ex_4_42() -> Result<()> {
     // Example 4-42: Two Words Separated by a Dash [mathjax]
     let expr = r#"<math><mn>9.4</mn></math>"#;
@@ -1289,6 +1350,7 @@ fn ex_4_42() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_42_2"]
 fn ex_4_42_2() -> Result<()> {
     // Example 4-42: Two Words Separated by a Dash (part 2) [mathjax]
     let expr = r#"<math><mn>9.5</mn></math>"#;
@@ -1315,6 +1377,7 @@ fn ex_4_44() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_45"]
 fn ex_4_45() -> Result<()> {
     // Example 4-45: Function Name in Math Context [mathjax]
     let expr = r#"<math><mtext>Sine&#xA0;</mtext><mi>&#x3B8;</mi><mo>=</mo>
@@ -1324,6 +1387,7 @@ fn ex_4_45() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_46"]
 fn ex_4_46() -> Result<()> {
     // Example 4-46: One Word Between Math Expressions [mathjax]
     let expr = r#"<math><msup><mn>10</mn><mn>7</mn></msup></math>"#;
@@ -1365,6 +1429,7 @@ fn ex_4_47_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_48"]
 fn ex_4_48() -> Result<()> {
     // Example 4-48: Word Instead of Math Symbol [mathjax]
     let expr = r#"<math><mn>2.5</mn><mtext>&#xA0;in.</mtext></math>"#;
@@ -1373,6 +1438,7 @@ fn ex_4_48() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_48_1"]
 fn ex_4_48_1() -> Result<()> {
     // Example 4-48: Word Instead of Math Symbol (part 1) [mathjax]
     let expr = r#"<math><mn>3.5</mn><mtext>&#xA0;in.</mtext></math>"#;
@@ -1397,6 +1463,7 @@ fn ex_4_49_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_50"]
 fn ex_4_50() -> Result<()> {
     // Example 4-50: Abbreviation Between Math Expressions [mathjax]
     let expr = r#"<math><mn>10.0</mn><mtext>&#xA0;yd.</mtext></math>"#;
@@ -1405,6 +1472,7 @@ fn ex_4_50() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_50_1"]
 fn ex_4_50_1() -> Result<()> {
     // Example 4-50: Abbreviation Between Math Expressions (part 1) [mathjax]
     let expr = r#"<math><mn>30.0</mn><mtext>&#xA0;ft.</mtext></math>"#;
@@ -1422,6 +1490,7 @@ fn ex_4_51() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_51_1"]
 fn ex_4_51_1() -> Result<()> {
     // Example 4-51: Bold Word Between Math Expressions (part 1) [mathjax]
     let expr = r#"<math><mi>a</mi><mi>d</mi><mo>+</mo><mi>b</mi><mi>c</mi><mo>=</mo><mn>7</mn></math>"#;
@@ -1430,6 +1499,7 @@ fn ex_4_51_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_52"]
 fn ex_4_52() -> Result<()> {
     // Example 4-52: Single Word with Grouping Symbol [mathjax]
     let expr = r#"<math><mn>17.3</mn></math>"#;
@@ -1438,6 +1508,7 @@ fn ex_4_52() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_52_2"]
 fn ex_4_52_2() -> Result<()> {
     // Example 4-52: Single Word with Grouping Symbol (part 2) [mathjax]
     let expr = r#"<math><mn>1.73</mn></math>"#;
@@ -1462,6 +1533,7 @@ fn ex_4_53_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_54"]
 fn ex_4_54() -> Result<()> {
     // Example 4-54: Icon in Nemeth Context [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup></math>"#;
@@ -1470,6 +1542,7 @@ fn ex_4_54() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_54_1"]
 fn ex_4_54_1() -> Result<()> {
     // Example 4-54: Icon in Nemeth Context (part 1) [mathjax]
     let expr = r#"<math><mi>x</mi><mo>+</mo><mi>y</mi></math>"#;
@@ -1478,6 +1551,7 @@ fn ex_4_54_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_55"]
 fn ex_4_55() -> Result<()> {
     // Example 4-55: Code Switching for Embedded Math [mathjax]
     let expr = r#"<math><mn>3</mn><mi>x</mi><mo>&#x2212;</mo><mn>7</mn><mo>=</mo><mn>21</mn></math>"#;
@@ -1499,6 +1573,7 @@ fn ex_4_56() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_58"]
 fn ex_4_58() -> Result<()> {
     // Example 4-58: Code Switching for Short Displayed Math [mathjax]
     let expr = r#"<math><mi>v</mi><mo>=</mo>
@@ -1517,6 +1592,7 @@ fn ex_4_59() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_60"]
 fn ex_4_60() -> Result<()> {
     // Example 4-60: Opening Code Switch Before Identifiers [mathjax]
     let expr = r#"<math><mfrac><mn>2</mn><mn>5</mn></mfrac><mo>+</mo><mfrac><mn>5</mn><mn>2</mn></mfrac><mo>=</mo>
@@ -1526,6 +1602,7 @@ fn ex_4_60() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_60_1"]
 fn ex_4_60_1() -> Result<()> {
     // Example 4-60: Opening Code Switch Before Identifiers (part 1) [mathjax]
     let expr = r#"<math><mfrac><mn>12</mn><mn>5</mn></mfrac><mo>&#x2212;</mo><mfrac><mn>9</mn><mn>5</mn></mfrac>
@@ -1535,6 +1612,7 @@ fn ex_4_60_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_60_2"]
 fn ex_4_60_2() -> Result<()> {
     // Example 4-60: Opening Code Switch Before Identifiers (part 2) [mathjax]
     let expr = r#"<math><mfrac><mn>14</mn><mn>5</mn></mfrac><mo>&#x2212;</mo><mfrac><mn>8</mn><mn>9</mn></mfrac>
@@ -1544,6 +1622,7 @@ fn ex_4_60_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_60_3"]
 fn ex_4_60_3() -> Result<()> {
     // Example 4-60: Opening Code Switch Before Identifiers (part 3) [mathjax]
     let expr = r#"<math><mfrac><mn>2</mn><mn>15</mn></mfrac><mo>+</mo><mfrac><mn>24</mn><mn>15</mn></mfrac><mo>=</mo>
@@ -1553,6 +1632,7 @@ fn ex_4_60_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_61"]
 fn ex_4_61() -> Result<()> {
     // Example 4-61: Code Switches and Spatial Math [mathjax]
     let expr = r#"<math><mi>x</mi><mo>+</mo><mn>3</mn><mi>y</mi><mo>=</mo><mn>6</mn></math>"#;
@@ -1613,6 +1693,7 @@ fn ex_4_64_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_65"]
 fn ex_4_65() -> Result<()> {
     // Example 4-65: Grouping Symbols in the Same Code [mathjax]
     let expr = r#"<math><mn>2</mn><mi>x</mi><mo>=</mo><mi>x</mi><mi>y</mi></math>"#;
@@ -1621,6 +1702,7 @@ fn ex_4_65() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_65_4"]
 fn ex_4_65_4() -> Result<()> {
     // Example 4-65: Grouping Symbols in the Same Code (part 4) [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2260;</mo><mn>0</mn></math>"#;
@@ -1629,6 +1711,7 @@ fn ex_4_65_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_65_5"]
 fn ex_4_65_5() -> Result<()> {
     // Example 4-65: Grouping Symbols in the Same Code (part 5) [mathjax]
     let expr = r#"<math><mi>y</mi><mo>=</mo><mn>2</mn><mi>z</mi></math>"#;
@@ -1637,6 +1720,7 @@ fn ex_4_65_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_66"]
 fn ex_4_66() -> Result<()> {
     // Example 4-66: Remarks in UEB [mathjax]
     let expr = r#"<math><mi>A</mi><mi>x</mi><mo>+</mo><mi>B</mi><mi>y</mi><mo>=</mo><mi>C</mi></math>"#;
@@ -1645,6 +1729,7 @@ fn ex_4_66() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_66_2"]
 fn ex_4_66_2() -> Result<()> {
     // Example 4-66: Remarks in UEB (part 2) [mathjax]
     let expr = r#"<math><mn>4</mn><mi>x</mi><mo>+</mo><mn>5</mn><mi>y</mi><mo>=</mo><mi>C</mi></math>"#;
@@ -1662,6 +1747,7 @@ fn ex_4_66_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_66_4"]
 fn ex_4_66_4() -> Result<()> {
     // Example 4-66: Remarks in UEB (part 4) [mathjax]
     let expr = r#"<math><mn>12</mn><mo>+</mo><mn>5</mn><mo>=</mo><mi>C</mi></math>"#;
@@ -1670,6 +1756,7 @@ fn ex_4_66_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_4_66_5"]
 fn ex_4_66_5() -> Result<()> {
     // Example 4-66: Remarks in UEB (part 5) [mathjax]
     let expr = r#"<math><mn>17</mn><mo>=</mo><mi>C</mi></math>"#;
@@ -1712,6 +1799,7 @@ fn ex_5_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_5_3"]
 fn ex_5_3() -> Result<()> {
     // Example 5-3: Sentence Beginning with Lowercase Letter [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2212;</mo><mn>1</mn></math>"#;
@@ -1746,6 +1834,7 @@ fn ex_5_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_1"]
 fn ex_6_1() -> Result<()> {
     // Example 6-1: Greek Letters [mathjax]
     let expr = r#"<math><mi>&#x3B1;</mi></math>"#;
@@ -1762,6 +1851,7 @@ fn ex_6_1_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_1_3"]
 fn ex_6_1_3() -> Result<()> {
     // Example 6-1: Greek Letters (part 3) [mathjax]
     let expr = r#"<math><mi>&#x3C0;</mi></math>"#;
@@ -1794,6 +1884,7 @@ fn ex_6_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_4"]
 fn ex_6_4() -> Result<()> {
     // Example 6-4: Russian Letters
     let expr = r#"<math><mi>л</mi></math>"#;
@@ -1802,6 +1893,7 @@ fn ex_6_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_4_2"]
 fn ex_6_4_2() -> Result<()> {
     // Example 6-4: Russian Letters (part 2)
     let expr = r#"<math><mi>Л</mi></math>"#;
@@ -1810,6 +1902,7 @@ fn ex_6_4_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_5"]
 fn ex_6_5() -> Result<()> {
     // Example 6-5: Alternate Greek Letter Form
     let expr = r#"<math><mi>φ</mi></math>"#;
@@ -1818,6 +1911,7 @@ fn ex_6_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_6"]
 fn ex_6_6() -> Result<()> {
     // Example 6-6: Greek Lowercase Letters [mathjax]
     let expr = r#"<math><mi>&#x3B1;</mi><mi>&#x3B2;</mi></math>"#;
@@ -1853,6 +1947,7 @@ fn ex_6_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_9_1"]
 fn ex_6_9_1() -> Result<()> {
     // Example 6-9: Single-Letter Identifiers (part 1) [mathjax]
     let expr = r#"<math><mn>7.6</mn></math>"#;
@@ -1861,6 +1956,7 @@ fn ex_6_9_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_9_2"]
 fn ex_6_9_2() -> Result<()> {
     // Example 6-9: Single-Letter Identifiers (part 2) [mathjax]
     let expr = r#"<math><mn>.076</mn></math>"#;
@@ -1869,6 +1965,7 @@ fn ex_6_9_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_9_3"]
 fn ex_6_9_3() -> Result<()> {
     // Example 6-9: Single-Letter Identifiers (part 3) [mathjax]
     let expr = r#"<math><mn>.76</mn></math>"#;
@@ -1886,6 +1983,7 @@ fn ex_6_12() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_12_2"]
 fn ex_6_12_2() -> Result<()> {
     // Example 6-12: English Letters in Several Typeforms (part 2)
     let expr = r#"<math><mi mathvariant="italic">a</mi><mi mathvariant="italic">b</mi></math>"#;
@@ -1913,6 +2011,7 @@ fn ex_6_13() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_14"]
 fn ex_6_14() -> Result<()> {
     // Example 6-14: Letter Combinations [mathjax]
     let expr = r#"<math><mi>a</mi><mi>b</mi></math>"#;
@@ -1921,6 +2020,7 @@ fn ex_6_14() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_14_2"]
 fn ex_6_14_2() -> Result<()> {
     // Example 6-14: Letter Combinations (part 2) [mathjax]
     let expr = r#"<math><mi>c</mi><mi>d</mi></math>"#;
@@ -1937,6 +2037,7 @@ fn ex_6_15() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_16"]
 fn ex_6_16() -> Result<()> {
     // Example 6-16: Letter Following Function Name [mathjax]
     let expr = r#"<math><mtext>cosine&#xA0;</mtext><mi>A</mi></math>"#;
@@ -1962,6 +2063,7 @@ fn ex_6_18() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_19"]
 fn ex_6_19() -> Result<()> {
     // Example 6-19: Shape as Sign of Omission
     let expr = r#"<math><mi>x</mi><mo intent="blank">□</mo><mi>y</mi></math>"#;
@@ -1970,6 +2072,7 @@ fn ex_6_19() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_20"]
 fn ex_6_20() -> Result<()> {
     // Example 6-20: Sign of Shape with Plural Ending
     let expr = r#"<math><mrow><mo>∠</mo><mtext>s</mtext></mrow><mi>C</mi></math>"#;
@@ -2005,6 +2108,7 @@ fn ex_6_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_26"]
 fn ex_6_26() -> Result<()> {
     // Example 6-26: Plural Form of "Triangles"
     let expr = r#"<math><mi>⧌</mi><mi>A</mi><mi>B</mi><mi>C</mi></math>"#;
@@ -2023,6 +2127,7 @@ fn ex_6_26_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_27"]
 fn ex_6_27() -> Result<()> {
     // Example 6-27: Apostrophe-s
     let expr = r#"<math><mo>∠</mo><mtext>’s</mtext></math>"#;
@@ -2031,6 +2136,7 @@ fn ex_6_27() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_28"]
 fn ex_6_28() -> Result<()> {
     // Example 6-28: Letters Next to a Comparison Sign [mathjax]
     let expr = r#"<math><mtext>&#x201C;</mtext><mi>x</mi><mo>=</mo><mi>y</mi><mtext>&#x201D;</mtext></math>"#;
@@ -2057,6 +2163,7 @@ fn ex_6_30() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_31"]
 fn ex_6_31() -> Result<()> {
     // Example 6-31: Letters Next to a Comparison Sign [mathjax]
     let expr = r#"<math><mi>a</mi><mo>=</mo><mi>b</mi></math>"#;
@@ -2065,6 +2172,7 @@ fn ex_6_31() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_32_1"]
 fn ex_6_32_1() -> Result<()> {
     // Example 6-32: Letters Next to a Comparison Sign (part 1) [mathjax]
     let expr = r#"<math><mi>a</mi><mi>c</mi><mo>=</mo><mi>b</mi><mi>c</mi></math>"#;
@@ -2082,6 +2190,7 @@ fn ex_6_33() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_34_1"]
 fn ex_6_34_1() -> Result<()> {
     // Example 6-34: Letters Next to a Comparison Sign (part 1) [mathjax]
     let expr = r#"<math><mi>c</mi><mo>&#x2260;</mo><mi>b</mi></math>"#;
@@ -2099,6 +2208,7 @@ fn ex_6_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_36"]
 fn ex_6_36() -> Result<()> {
     // Example 6-36: Letter Next to a Comparison Sign [mathjax]
     let expr = r#"<math><mi>x</mi><mo>=</mo><mn>5</mn></math>"#;
@@ -2107,6 +2217,7 @@ fn ex_6_36() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_37"]
 fn ex_6_37() -> Result<()> {
     // Example 6-37: Letter Next to a Comparison Sign [mathjax]
     let expr = r#"<math><mi>d</mi><mo>=</mo><mi>s</mi><mi>t</mi></math>"#;
@@ -2115,6 +2226,7 @@ fn ex_6_37() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_38"]
 fn ex_6_38() -> Result<()> {
     // Example 6-38: Letter Next to a Comparison Sign [mathjax]
     let expr = r#"<math><mi>b</mi><mo>&#x2260;</mo><mn>0</mn></math>"#;
@@ -2123,6 +2235,7 @@ fn ex_6_38() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_39"]
 fn ex_6_39() -> Result<()> {
     // Example 6-39: Letter Next to a Comparison Sign [mathjax]
     let expr = r#"<math><mi>e</mi><mo>&#xD7;</mo><mi>e</mi><mo>=</mo><mi>e</mi><mtext>-squared</mtext></math>"#;
@@ -2189,6 +2302,7 @@ fn ex_6_46() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_47"]
 fn ex_6_47() -> Result<()> {
     // Example 6-47: Single letter with Possessive Ending
     let expr = r#"<math><mo>△</mo><mi>C</mi><mtext>’s</mtext></math>"#;
@@ -2208,6 +2322,7 @@ fn ex_6_48() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_49"]
 fn ex_6_49() -> Result<()> {
     // Example 6-49: Not a Single Letter [mathjax]
     let expr = r#"<math><mi>x</mi><mo>+</mo><mi>y</mi></math>"#;
@@ -2249,6 +2364,7 @@ fn ex_6_52() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_6_53"]
 fn ex_6_53() -> Result<()> {
     // Example 6-53: Chemical Symbol
     let expr = r#"<math><mi mathvariant="normal" intent=":chemical-element">H</mi></math>"#;
@@ -2257,6 +2373,7 @@ fn ex_6_53() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_1"]
 fn ex_7_1() -> Result<()> {
     // Example 7-1: Single Letter in Italic Type
     let expr = r#"<math><mi mathvariant="italic">t</mi></math>"#;
@@ -2314,6 +2431,7 @@ fn ex_7_3_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_3_6"]
 fn ex_7_3_6() -> Result<()> {
     // Example 7-3: Letters in Boldface Type (part 6)
     let expr = r#"<math><mi mathvariant="bold">ш</mi></math>"#;
@@ -2322,6 +2440,7 @@ fn ex_7_3_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_4"]
 fn ex_7_4() -> Result<()> {
     // Example 7-4: Single Letters in Script Type
     let expr = r#"<math><mi>𝒶</mi></math>"#;
@@ -2330,6 +2449,7 @@ fn ex_7_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_4_2"]
 fn ex_7_4_2() -> Result<()> {
     // Example 7-4: Single Letters in Script Type (part 2)
     let expr = r#"<math><mi>𝒜</mi></math>"#;
@@ -2354,6 +2474,7 @@ fn ex_7_5_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_6"]
 fn ex_7_6() -> Result<()> {
     // Example 7-6: Mixed Typeforms with Letters
     let expr = r#"<math><mi>a</mi><mi mathvariant="italic">b</mi><mi mathvariant="bold">c</mi>
@@ -2371,6 +2492,7 @@ fn ex_7_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_10"]
 fn ex_7_10() -> Result<()> {
     // Example 7-10: Decimal Number in Italic Type
     let expr = r#"<math><mn mathvariant="italic">3.5</mn></math>"#;
@@ -2379,6 +2501,7 @@ fn ex_7_10() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_11"]
 fn ex_7_11() -> Result<()> {
     // Example 7-11: Mixed Typeforms with Numerals
     let expr = r#"<math><mn mathvariant="italic">3</mn><mn mathvariant="bold">4</mn>
@@ -2388,6 +2511,7 @@ fn ex_7_11() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_12"]
 fn ex_7_12() -> Result<()> {
     // Example 7-12: Mixed Typeforms with Numerals
     let expr = r#"<math><mn mathvariant="bold">4</mn><mn>35</mn></math>"#;
@@ -2406,6 +2530,7 @@ fn ex_7_13() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_14"]
 fn ex_7_14() -> Result<()> {
     // Example 7-14: Hyphenated Expression in Italic Type
     let expr = r#"<math><mn mathvariant="italic">4.5</mn><mtext mathvariant="italic">-ohm</mtext></math>"#;
@@ -2414,6 +2539,7 @@ fn ex_7_14() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_15"]
 fn ex_7_15() -> Result<()> {
     // Example 7-15: Hyphenated Expression in Boldface Type
     let expr = r#"<math><mn mathvariant="bold">4.5</mn><mtext mathvariant="bold">-ft</mtext></math>"#;
@@ -2422,6 +2548,7 @@ fn ex_7_15() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_16"]
 fn ex_7_16() -> Result<()> {
     // Example 7-16: Hyphenated Expression in Two Typeforms
     let expr = r#"<math><mn mathvariant="italic">4.5</mn><mtext>-ohm</mtext></math>"#;
@@ -2430,6 +2557,7 @@ fn ex_7_16() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_17"]
 fn ex_7_17() -> Result<()> {
     // Example 7-17: Hyphenated Expression in Two Typeforms
     let expr = r#"<math><mn mathvariant="italic">4.5</mn><mtext mathvariant="italic">-</mtext>
@@ -2449,6 +2577,7 @@ fn ex_7_18() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_19"]
 fn ex_7_19() -> Result<()> {
     // Example 7-19: Expression in Boldface Type
     let expr = r#"<math><mn mathvariant="bold">59</mn><mo mathvariant="bold">%</mo></math>"#;
@@ -2465,6 +2594,7 @@ fn ex_7_20() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_20_2"]
 fn ex_7_20_2() -> Result<()> {
     // Example 7-20: Bold Label; Italicized Statement (part 2) [mathjax]
     let expr = r#"<math><mn>2</mn><msup><mi>a</mi><mo>&#x2218;</mo></msup></math>"#;
@@ -2473,6 +2603,7 @@ fn ex_7_20_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_21"]
 fn ex_7_21() -> Result<()> {
     // Example 7-21: Bold Label; Italics Disregarded in the Statement [mathjax]
     let expr = r#"<math><mi>m</mi><mo>=</mo><mn>2</mn></math>"#;
@@ -2481,6 +2612,7 @@ fn ex_7_21() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_7_21_1"]
 fn ex_7_21_1() -> Result<()> {
     // Example 7-21: Bold Label; Italics Disregarded in the Statement (part 1) [mathjax]
     let expr = r#"<math><mi>n</mi><mo>=</mo><mn>1</mn></math>"#;
@@ -2505,6 +2637,7 @@ fn ex_8_1_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_1_2"]
 fn ex_8_1_2() -> Result<()> {
     // Example 8-1: Closing Fraction Indicator (part 2) [mathjax]
     let expr = r#"<math><mfrac><mn>2</mn><mn>3</mn></mfrac></math>"#;
@@ -2554,6 +2687,7 @@ fn ex_8_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_5"]
 fn ex_8_5() -> Result<()> {
     // Example 8-5: Closing Quotation Mark Inside the Switches [mathjax]
     let expr = r#"<math><mtext>&#x201C;</mtext><mn>4.9</mn><mtext>&#x201D;</mtext></math>"#;
@@ -2659,6 +2793,7 @@ fn ex_8_12() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_12_1"]
 fn ex_8_12_1() -> Result<()> {
     // Example 8-12: Period Following a Letter (part 1) [mathjax]
     let expr = r#"<math><mi>y</mi><mo>=</mo><mn>24</mn></math>"#;
@@ -2693,6 +2828,7 @@ fn ex_8_15() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_16"]
 fn ex_8_16() -> Result<()> {
     // Example 8-16: Closing Quotation Mark Following a Radical Sign
     let expr = r#"<math><mtext>“</mtext><mo>√</mo><mtext>”</mtext></math>"#;
@@ -2786,6 +2922,7 @@ fn ex_8_23() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_24"]
 fn ex_8_24() -> Result<()> {
     // Example 8-24: Period Following the Cent Symbol
     let expr = r#"<math><mn>48</mn><mi>¢</mi><mo>.</mo></math>"#;
@@ -2794,6 +2931,7 @@ fn ex_8_24() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_24_1"]
 fn ex_8_24_1() -> Result<()> {
     // Example 8-24: Period Following the Cent Symbol (part 1)
     let expr = r#"<math><mn>16</mn><mi>¢</mi><mo>×</mo><mn>3</mn><mo>=</mo><mn>48</mn><mi>¢</mi></math>"#;
@@ -2802,6 +2940,7 @@ fn ex_8_24_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_25"]
 fn ex_8_25() -> Result<()> {
     // Example 8-25: Closing Quotation Mark Following a Comma
     let expr = r#"<math><mn>3</mn><mi>y</mi><mo>,</mo><mo>”</mo></math>"#;
@@ -2810,6 +2949,7 @@ fn ex_8_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_26"]
 fn ex_8_26() -> Result<()> {
     // Example 8-26: Closing Quotation Mark Following a Dash
     let expr = r#"<math><mo>(</mo><mo>—</mo><mo>“</mo><mn>.2</mn><mo>”</mo><mo>)</mo></math>"#;
@@ -2818,6 +2958,7 @@ fn ex_8_26() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_27"]
 fn ex_8_27() -> Result<()> {
     // Example 8-27: Quotation Mark at the Beginning of a Line [mathjax]
     let expr = r#"<math><mtext>&#x201C;</mtext><mn>2.4</mn><mtext>&#x201D;</mtext></math>"#;
@@ -2860,6 +3001,7 @@ fn ex_8_31() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_32"]
 fn ex_8_32() -> Result<()> {
     // Example 8-32: Period After an Abbreviation [mathjax]
     let expr = r#"<math><mfrac><mn>1</mn><mn>2</mn></mfrac><mtext>-ft.</mtext></math>"#;
@@ -2894,6 +3036,7 @@ fn ex_8_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_36"]
 fn ex_8_36() -> Result<()> {
     // Example 8-36: Before a Hyphen Following a Letter Combination [mathjax]
     let expr = r#"<math><mi>x</mi><mi>y</mi><mtext>-plane</mtext></math>"#;
@@ -2902,6 +3045,7 @@ fn ex_8_36() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_37"]
 fn ex_8_37() -> Result<()> {
     // Example 8-37: Before a Short Dash Following a Number
     let expr = r#"<math><mn>6.5</mn><mo>–</mo><mn>7.5</mn></math>"#;
@@ -2927,6 +3071,7 @@ fn ex_8_38_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_39"]
 fn ex_8_39() -> Result<()> {
     // Example 8-39: Plural Math Symbol (Apostrophe-s Added)
     let expr = r#"<math><mover><mi>x</mi><mo>~</mo></mover><mtext>’s</mtext></math>"#;
@@ -2944,6 +3089,7 @@ fn ex_8_40() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_41"]
 fn ex_8_41() -> Result<()> {
     // Example 8-41: Plural Shape ("s" Added)
     let expr = r#"<math><mi>⦞</mi><mtext>&#xA0;</mtext><mn>1</mn></math>"#;
@@ -2952,6 +3098,7 @@ fn ex_8_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_43"]
 fn ex_8_43() -> Result<()> {
     // Example 8-43: Plural Math Symbol (Apostrophe-s Added) [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mtext>&#x2019;s</mtext></math>"#;
@@ -2960,6 +3107,7 @@ fn ex_8_43() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_44"]
 fn ex_8_44() -> Result<()> {
     // Example 8-44: Plural Math Symbol (Apostrophe-s Added) [mathjax]
     let expr = r#"<math><msub><mi>c</mi><mi>i</mi></msub><mtext>&#x2019;s</mtext></math>"#;
@@ -3079,6 +3227,7 @@ fn ex_8_57() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_58"]
 fn ex_8_58() -> Result<()> {
     // Example 8-58: Cent Symbol Applies to the Long Dash
     let expr = r#"<math><mn>2</mn><mi>¢</mi><mo>+</mo><mn>3</mn><mi>¢</mi><mo>=</mo>
@@ -3161,6 +3310,7 @@ fn ex_8_67() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_8_68"]
 fn ex_8_68() -> Result<()> {
     // Example 8-68: Ellipsis with Related Cent Symbol
     let expr = r#"<math><mn>12</mn><mi>¢</mi><mo>+</mo><mn>14</mn><mi>¢</mi><mo>=</mo><mi>…</mi><mi>¢</mi></math>"#;
@@ -3179,6 +3329,7 @@ fn ex_9_1_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_9_2"]
 fn ex_9_2() -> Result<()> {
     // Example 9-2: Footnote Denoted by a Numeral [mathjax]
     let expr = r#"<math><mn>1.4709</mn><mo>&#xD7;</mo><msup><mn>10</mn><mn>8</mn></msup>
@@ -3188,6 +3339,7 @@ fn ex_9_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_9_7"]
 fn ex_9_7() -> Result<()> {
     // Example 9-7: Icon [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>4</mn></msup><mo>&#x2212;</mo><msup><mi>y</mi><mn>2</mn></msup></math>"#;
@@ -3196,6 +3348,7 @@ fn ex_9_7() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_9_7_1"]
 fn ex_9_7_1() -> Result<()> {
     // Example 9-7: Icon (part 1) [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>5</mn><mi>y</mi><mo>&#x2212;</mo>
@@ -3247,6 +3400,7 @@ fn ex_10_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_7"]
 fn ex_10_7() -> Result<()> {
     // Example 10-7: Measurement Abbreviation for "meter" [mathjax]
     let expr = r#"<math><mn>100.0</mn><mtext>&#xA0;m</mtext></math>"#;
@@ -3263,6 +3417,7 @@ fn ex_10_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_9"]
 fn ex_10_9() -> Result<()> {
     // Example 10-9: Measurement Abbreviation for "miles per hour" [mathjax]
     let expr = r#"<math><mn>10.5</mn><mtext>&#xA0;m.p.h.</mtext></math>"#;
@@ -3279,6 +3434,7 @@ fn ex_10_10() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_11"]
 fn ex_10_11() -> Result<()> {
     // Example 10-11: Measurement Abbreviation for "foot-pounds" [mathjax]
     let expr = r#"<math><mn>6.3</mn><mtext>&#xA0;ft.-lbs.</mtext></math>"#;
@@ -3304,6 +3460,7 @@ fn ex_10_14() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_18"]
 fn ex_10_18() -> Result<()> {
     // Example 10-18: Single-Letter Abbreviation with No Period [mathjax]
     let expr = r#"<math><mn>10</mn><mtext>&#xA0;g</mtext><mo>+</mo><mn>10</mn><mtext>&#xA0;g</mtext><mo>=</mo>
@@ -3361,6 +3518,7 @@ fn ex_10_23() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_24"]
 fn ex_10_24() -> Result<()> {
     // Example 10-24: Single-Letter Abbreviation with No Period [mathjax]
     let expr = r#"<math><mn>1</mn><mtext>&#xA0;km</mtext><mo>=</mo><mn>1000</mn><mtext>&#xA0;m</mtext></math>"#;
@@ -3369,6 +3527,7 @@ fn ex_10_24() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_25"]
 fn ex_10_25() -> Result<()> {
     // Example 10-25: Single-Letter Abbreviation with a Period [mathjax]
     let expr = r#"<math><mn>1</mn><mtext>&#xA0;c.</mtext><mo>+</mo><mn>1</mn><mtext>&#xA0;c.</mtext><mo>=</mo><mn>2</mn>
@@ -3388,6 +3547,7 @@ fn ex_10_26() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_27"]
 fn ex_10_27() -> Result<()> {
     // Example 10-27: Single-Letter Abbreviation with a Period [mathjax]
     let expr = r#"<math><mfrac><mtext>w.</mtext><mtext>v.</mtext></mfrac></math>"#;
@@ -3405,6 +3565,7 @@ fn ex_10_28() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_29"]
 fn ex_10_29() -> Result<()> {
     // Example 10-29: Abbreviation with a Period [mathjax]
     let expr = r#"<math><mn>9</mn><mtext>&#xA0;</mtext><msup><mtext>ft.</mtext><mn>2</mn></msup></math>"#;
@@ -3458,6 +3619,7 @@ fn ex_10_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_36"]
 fn ex_10_36() -> Result<()> {
     // Example 10-36: Abbreviations in a Fraction [mathjax]
     let expr = r#"<math>
@@ -3484,6 +3646,7 @@ fn ex_10_38() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_39"]
 fn ex_10_39() -> Result<()> {
     // Example 10-39: Abbreviation Not Spaced in Print [mathjax]
     let expr = r#"<math><mn>26.4</mn><mtext>mpg</mtext></math>"#;
@@ -3510,6 +3673,7 @@ fn ex_10_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_42"]
 fn ex_10_42() -> Result<()> {
     // Example 10-42: Spacing with a Fraction Line and Indicator [mathjax]
     let expr = r#"<math><mfrac><mrow><mn>1</mn><mtext>&#xA0;hr.</mtext></mrow><mrow><mn>60</mn>
@@ -3519,6 +3683,7 @@ fn ex_10_42() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_44"]
 fn ex_10_44() -> Result<()> {
     // Example 10-44: Spacing with a Symbol of Comparison [mathjax]
     let expr = r#"<math><mn>3</mn><mtext>&#xA0;ft.</mtext><mo>=</mo><mn>1</mn><mtext>&#xA0;yd.</mtext></math>"#;
@@ -3527,6 +3692,7 @@ fn ex_10_44() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_45"]
 fn ex_10_45() -> Result<()> {
     // Example 10-45: Spacing with a Symbol of Operation [mathjax]
     let expr = r#"<math><msub><mi>Q</mi><mn>1</mn></msub><mo>=</mo><msub><mi>U</mi><mn>1</mn></msub><mo>&#x2212;</mo>
@@ -3536,6 +3702,7 @@ fn ex_10_45() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_46"]
 fn ex_10_46() -> Result<()> {
     // Example 10-46: Spacing with a Symbol of Operation [mathjax]
     let expr = r#"<math><mn>6</mn><mtext>&#xA0;yds</mtext><mo>&#x2212;</mo><mn>2</mn><mtext>&#xA0;ft</mtext></math>"#;
@@ -3544,6 +3711,7 @@ fn ex_10_46() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_47"]
 fn ex_10_47() -> Result<()> {
     // Example 10-47: Spacing with a Single-Letter Abbreviation [mathjax]
     let expr = r#"<math><mtext>N&#xA0;</mtext><msup><mn>35</mn><mo>&#x2218;</mo></msup><mtext>&#xA0;W</mtext></math>"#;
@@ -3552,6 +3720,7 @@ fn ex_10_47() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_48"]
 fn ex_10_48() -> Result<()> {
     // Example 10-48: Abbrev. with Related Superscript Indicator [mathjax]
     let expr = r#"<math><mn>5</mn><msup><mtext>&#xA0;ft</mtext><mn>2</mn></msup><mo>+</mo><mn>4</mn>
@@ -3571,6 +3740,7 @@ fn ex_10_49() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_50"]
 fn ex_10_50() -> Result<()> {
     // Example 10-50: Abbreviation and Fraction Indicator Spacing [mathjax]
     let expr = r#"<math><mfrac><mn>1</mn><mn>2</mn></mfrac><mtext>&#xA0;hr.</mtext></math>"#;
@@ -3587,6 +3757,7 @@ fn ex_10_52() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_10_53"]
 fn ex_10_53() -> Result<()> {
     // Example 10-53: Abbreviation with Two Unspaced Components [mathjax]
     let expr = r#"<math><mn>1.2</mn><mtext>&#xA0;sq.ft.</mtext></math>"#;
@@ -3744,6 +3915,7 @@ fn ex_11_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_11_6"]
 fn ex_11_6() -> Result<()> {
     // Example 11-6: Question Mark with Hyphens Used in Print
     let expr = r#"<math><mn>9</mn><mo>-</mo><mn>5</mn><mo>=</mo><mtext>-?-</mtext></math>"#;
@@ -3761,6 +3933,7 @@ fn ex_11_7() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_11_8"]
 fn ex_11_8() -> Result<()> {
     // Example 11-8: Blank Space Used in Print [mathjax]
     let expr = r#"<math><mn>5</mn><mo>&#xD7;</mo><mn>4</mn><mo>=</mo><mspace width="2em"></mspace></math>"#;
@@ -3779,6 +3952,7 @@ fn ex_11_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_11_10"]
 fn ex_11_10() -> Result<()> {
     // Example 11-10: Internal Long Dash or Underscore
     let expr = r#"<math><mn>35</mn><munder intent=":blank"><mspace width="1em"/><mo>_</mo></munder>
@@ -3824,6 +3998,7 @@ fn ex_11_15() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_11_16"]
 fn ex_11_16() -> Result<()> {
     // Example 11-16: Blank Space Showing Omission [mathjax]
     let expr = r#"<math><mn>16</mn><mo>&#xF7;</mo><mn>4</mn><mspace width="2em"></mspace><mn>4</mn></math>"#;
@@ -3887,6 +4062,7 @@ fn ex_12_6_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_1"]
 fn ex_13_1() -> Result<()> {
     // Example 13-1: Simple Fraction with Horizontal Fraction Line [mathjax]
     let expr = r#"<math><mfrac><mn>1</mn><mn>3</mn></mfrac></math>"#;
@@ -3904,6 +4080,7 @@ fn ex_13_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_3"]
 fn ex_13_3() -> Result<()> {
     // Example 13-3: Simple Fraction with Horizontal Fraction Line [mathjax]
     let expr = r#"<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac></math>"#;
@@ -3922,6 +4099,7 @@ fn ex_13_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_5"]
 fn ex_13_5() -> Result<()> {
     // Example 13-5: Simple Fraction with Horizontal Fraction Line [mathjax]
     let expr = r#"<math><mtext>rate</mtext><mo>=</mo><mfrac><mtext>distance</mtext><mtext>time</mtext></mfrac></math>"#;
@@ -3930,6 +4108,7 @@ fn ex_13_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_6"]
 fn ex_13_6() -> Result<()> {
     // Example 13-6: Simple Fraction with Diagonal Fraction Line
     let expr = r#"<math><mfrac bevelled="true"><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>c</mi><mo>+</mo>
@@ -3939,6 +4118,7 @@ fn ex_13_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_7"]
 fn ex_13_7() -> Result<()> {
     // Example 13-7: Simple Fraction with Diagonal Fraction Line
     let expr = r#"<math><mn>3</mn><mfrac bevelled="true"><mi>x</mi><mi>y</mi></mfrac></math>"#;
@@ -3947,6 +4127,7 @@ fn ex_13_7() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_8"]
 fn ex_13_8() -> Result<()> {
     // Example 13-8: Mixed Number with Horizontal Fraction Line [mathjax]
     let expr = r#"<math><mn>4</mn><mfrac><mn>3</mn><mn>8</mn></mfrac></math>"#;
@@ -3955,6 +4136,7 @@ fn ex_13_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_9"]
 fn ex_13_9() -> Result<()> {
     // Example 13-9: Mixed Number with Diagonal Fraction Line
     let expr = r#"<math><mn>2</mn><mfrac bevelled="true"><mn>3</mn><mn>4</mn></mfrac><mi>x</mi></math>"#;
@@ -4015,6 +4197,7 @@ fn ex_13_15() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_19"]
 fn ex_13_19() -> Result<()> {
     // Example 13-19: Mixed Number with Diagonal Fraction Line
     let expr = r#"<math><mn>4</mn><mfrac bevelled="true"><mn>3</mn><mn>8</mn></mfrac></math>"#;
@@ -4023,6 +4206,7 @@ fn ex_13_19() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_20"]
 fn ex_13_20() -> Result<()> {
     // Example 13-20: Expression That Includes a Letter [mathjax]
     let expr = r#"<math><mi>x</mi><mfrac><mn>3</mn><mn>8</mn></mfrac></math>"#;
@@ -4031,6 +4215,7 @@ fn ex_13_20() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_21"]
 fn ex_13_21() -> Result<()> {
     // Example 13-21: Expression That Includes a Letter
     let expr = r#"<math><mi>x</mi><mfrac bevelled="true"><mn>3</mn><mn>8</mn></mfrac></math>"#;
@@ -4039,6 +4224,7 @@ fn ex_13_21() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_22"]
 fn ex_13_22() -> Result<()> {
     // Example 13-22: Fraction Containing a Letter [mathjax]
     let expr = r#"<math><mn>3</mn><mfrac><mn>1</mn><mi>y</mi></mfrac></math>"#;
@@ -4074,6 +4260,7 @@ fn ex_13_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_26"]
 fn ex_13_26() -> Result<()> {
     // Example 13-26: Complex Fraction
     let expr = r#"<math><mfrac><mfrac bevelled="true"><mn>2</mn><mn>3</mn></mfrac>
@@ -4091,6 +4278,7 @@ fn ex_13_27() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_28"]
 fn ex_13_28() -> Result<()> {
     // Example 13-28: Complex Fraction
     let expr = r#"<math><mfrac><mfrac bevelled="true"><mn>3</mn><mn>4</mn></mfrac><mn>5</mn></mfrac></math>"#;
@@ -4099,6 +4287,7 @@ fn ex_13_28() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_13_29"]
 fn ex_13_29() -> Result<()> {
     // Example 13-29: Complex Fraction
     let expr = r#"<math>
@@ -4144,6 +4333,7 @@ fn ex_13_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_1"]
 fn ex_14_1() -> Result<()> {
     // Example 14-1: Subscript Number by Itself [mathjax]
     let expr = r#"<math><msub><mi>x</mi><mn>2</mn></msub></math>"#;
@@ -4152,6 +4342,7 @@ fn ex_14_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_2"]
 fn ex_14_2() -> Result<()> {
     // Example 14-2: Superscript Degree Sign by Itself
     let expr = r#"<math><mo>°</mo></math>"#;
@@ -4160,6 +4351,7 @@ fn ex_14_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_3"]
 fn ex_14_3() -> Result<()> {
     // Example 14-3: Superscript Number [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup></math>"#;
@@ -4168,6 +4360,7 @@ fn ex_14_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_4"]
 fn ex_14_4() -> Result<()> {
     // Example 14-4: Superscript Number [mathjax]
     let expr = r#"<math><msup><mi>y</mi><mn>3</mn></msup></math>"#;
@@ -4193,6 +4386,7 @@ fn ex_14_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_7"]
 fn ex_14_7() -> Result<()> {
     // Example 14-7: Subscript Letter [mathjax]
     let expr = r#"<math><msub><mi>x</mi><mi>a</mi></msub></math>"#;
@@ -4326,6 +4520,7 @@ fn ex_14_20() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_21"]
 fn ex_14_21() -> Result<()> {
     // Example 14-21: Superscript with Four Components
     let expr = r#"<math>
@@ -4335,6 +4530,7 @@ fn ex_14_21() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_22"]
 fn ex_14_22() -> Result<()> {
     // Example 14-22: Subscript with Four Components
     let expr = r#"<math>
@@ -4344,6 +4540,7 @@ fn ex_14_22() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_23"]
 fn ex_14_23() -> Result<()> {
     // Example 14-23: Left Superscript
     let expr = r#"<math><mmultiscripts><mi>n</mi><mprescripts/><none/><mi>x</mi></mmultiscripts></math>"#;
@@ -4352,6 +4549,7 @@ fn ex_14_23() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_24"]
 fn ex_14_24() -> Result<()> {
     // Example 14-24: Left Superscript
     let expr = r#"<math><mmultiscripts><mi>x</mi><mprescripts/><none/><mo>−</mo></mmultiscripts></math>"#;
@@ -4360,6 +4558,7 @@ fn ex_14_24() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_25"]
 fn ex_14_25() -> Result<()> {
     // Example 14-25: Left Subscript
     let expr = r#"<math><mmultiscripts><mi>n</mi><mprescripts/><mi>x</mi><none/></mmultiscripts></math>"#;
@@ -4368,6 +4567,7 @@ fn ex_14_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_26"]
 fn ex_14_26() -> Result<()> {
     // Example 14-26: Left and Right Subscripts
     let expr = r#"<math><mmultiscripts><mi>n</mi><mi>y</mi><none/><mprescripts/><mi>x</mi><none/></mmultiscripts>
@@ -4377,6 +4577,7 @@ fn ex_14_26() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_27"]
 fn ex_14_27() -> Result<()> {
     // Example 14-27: Right Superscript with Left Superscript
     let expr = r#"<math><msup><mn>10</mn><mmultiscripts><mn>4</mn><mprescripts/><none/><mo>−</mo></mmultiscripts></msup>
@@ -4386,6 +4587,7 @@ fn ex_14_27() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_28"]
 fn ex_14_28() -> Result<()> {
     // Example 14-28: Left Superscript with Subscript
     let expr = r#"<math><mmultiscripts><mi>x</mi><mprescripts/><none/><msub><mi>n</mi><mi>a</mi></msub></mmultiscripts>
@@ -4395,6 +4597,7 @@ fn ex_14_28() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_29"]
 fn ex_14_29() -> Result<()> {
     // Example 14-29: Left Superscript with Left Subscript
     let expr = r#"<math><mmultiscripts><mi>x</mi><mprescripts/><none/>
@@ -4404,6 +4607,7 @@ fn ex_14_29() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_30"]
 fn ex_14_30() -> Result<()> {
     // Example 14-30: Left Subscript with Superscript
     let expr = r#"<math><mmultiscripts><mi>x</mi><mprescripts/><msup><mi>n</mi><mi>a</mi></msup><none/></mmultiscripts>
@@ -4413,6 +4617,7 @@ fn ex_14_30() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_31"]
 fn ex_14_31() -> Result<()> {
     // Example 14-31: Left Subscript with Left Superscript
     let expr = r#"<math><mmultiscripts><mi>x</mi><mprescripts/>
@@ -4422,6 +4627,7 @@ fn ex_14_31() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_32"]
 fn ex_14_32() -> Result<()> {
     // Example 14-32: Left Subscript with Subscript
     let expr = r#"<math><mmultiscripts><mi>n</mi><mprescripts/><msub><mi>x</mi><mi>y</mi></msub><none/></mmultiscripts>
@@ -4431,6 +4637,7 @@ fn ex_14_32() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_33"]
 fn ex_14_33() -> Result<()> {
     // Example 14-33: Left Subscript with Left Subscript
     let expr = r#"<math><mmultiscripts><mi>n</mi><mprescripts/>
@@ -4440,6 +4647,7 @@ fn ex_14_33() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_34"]
 fn ex_14_34() -> Result<()> {
     // Example 14-34: Right Subscript Followed by Left Superscript
     let expr = r#"<math><msub><mi>p</mi><mi>b</mi></msub>
@@ -4449,6 +4657,7 @@ fn ex_14_34() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_35"]
 fn ex_14_35() -> Result<()> {
     // Example 14-35: Right Superscript Followed by Left Subscript
     let expr = r#"<math><msup><mi>p</mi><mi>b</mi></msup>
@@ -4458,6 +4667,7 @@ fn ex_14_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_36"]
 fn ex_14_36() -> Result<()> {
     // Example 14-36: Right Numeric Subscript to a Letter [mathjax]
     let expr = r#"<math><msub><mi>x</mi><mn>1</mn></msub></math>"#;
@@ -4510,6 +4720,7 @@ fn ex_14_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_42"]
 fn ex_14_42() -> Result<()> {
     // Example 14-42: Right Numeric Subscript to a Number [mathjax]
     let expr = r#"<math><msub><mn>12</mn><mn>7</mn></msub></math>"#;
@@ -4537,6 +4748,7 @@ fn ex_14_44() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_45"]
 fn ex_14_45() -> Result<()> {
     // Example 14-45: Right Numeric Subscript to a Word [mathjax]
     let expr = r#"<math><msub><mtext>seven</mtext><mn>3</mn></msub></math>"#;
@@ -4582,6 +4794,7 @@ fn ex_14_49() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_50"]
 fn ex_14_50() -> Result<()> {
     // Example 14-50: Left Numeric Subscript
     let expr = r#"<math><mmultiscripts><mi>x</mi><mn>1</mn><none/><mprescripts/><mn>3</mn><none/></mmultiscripts>
@@ -4623,6 +4836,7 @@ fn ex_14_54() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_55"]
 fn ex_14_55() -> Result<()> {
     // Example 14-55: Right Numeric Subscript to a Greek Letter
     let expr = r#"<math><msubsup><mo>∑</mo><mn>0</mn><mi>n</mi></msubsup><msub><mi>a</mi><mi>k</mi></msub></math>"#;
@@ -4631,6 +4845,7 @@ fn ex_14_55() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_56"]
 fn ex_14_56() -> Result<()> {
     // Example 14-56: Letter Representing a Numeral
     let expr = r#"<math><msub><mn>3AF</mn><mn>16</mn></msub></math>"#;
@@ -4699,6 +4914,7 @@ fn ex_14_62() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_64"]
 fn ex_14_64() -> Result<()> {
     // Example 14-64: Use of Baseline Indicator [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></math>"#;
@@ -4707,6 +4923,7 @@ fn ex_14_64() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_65"]
 fn ex_14_65() -> Result<()> {
     // Example 14-65: Use of Baseline Indicator [mathjax]
     let expr = r#"<math><msub><mi>x</mi><mi>a</mi></msub><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></math>"#;
@@ -4744,6 +4961,7 @@ fn ex_14_68() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_68_1"]
 fn ex_14_68_1() -> Result<()> {
     // Example 14-68: Punctuation Indicator as Level Indicator (part 1) [mathjax]
     let expr = r#"<math><msup><mi>y</mi><mn>2</mn></msup></math>"#;
@@ -4777,6 +4995,7 @@ fn ex_14_71() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_72"]
 fn ex_14_72() -> Result<()> {
     // Example 14-72: Space and Baseline Level [mathjax]
     let expr = r#"<math><mn>2</mn><msup><mi>p</mi><mn>2</mn></msup></math>"#;
@@ -4785,6 +5004,7 @@ fn ex_14_72() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_73"]
 fn ex_14_73() -> Result<()> {
     // Example 14-73: Space and Baseline Level [mathjax]
     let expr = r#"<math><mn>6.696</mn><mo>&#xD7;</mo><msup><mn>10</mn><mn>8</mn></msup>
@@ -4916,6 +5136,7 @@ fn ex_14_88() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_88_2"]
 fn ex_14_88_2() -> Result<()> {
     // Example 14-88: Space and Dash (part 2) [mathjax]
     let expr = r#"<math><msup><mn>10</mn><mn>5</mn></msup></math>"#;
@@ -4947,6 +5168,7 @@ fn ex_14_91() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_92"]
 fn ex_14_92() -> Result<()> {
     // Example 14-92: Space Preceding a Comparison Sign [mathjax]
     let expr = r#"<math><msup><mn>2</mn><mi>x</mi></msup><mo>&lt;</mo><msup><mn>3</mn><mi>x</mi></msup></math>"#;
@@ -4992,6 +5214,7 @@ fn ex_14_96() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_97"]
 fn ex_14_97() -> Result<()> {
     // Example 14-97: Level Indicator and Fraction Indicator [mathjax]
     let expr = r#"<math><mfrac><mn>1</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac></math>"#;
@@ -5046,6 +5269,7 @@ fn ex_14_102() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_103"]
 fn ex_14_103() -> Result<()> {
     // Example 14-103: Left Superscript Following Right Superscript
     let expr = r#"<math><msup><mi>p</mi><mi>b</mi></msup>
@@ -5055,6 +5279,7 @@ fn ex_14_103() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_104"]
 fn ex_14_104() -> Result<()> {
     // Example 14-104: Right Subscript Followed by Left Subscript
     let expr = r#"<math><msub><mi>P</mi><mi>b</mi></msub>
@@ -5064,6 +5289,7 @@ fn ex_14_104() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_105"]
 fn ex_14_105() -> Result<()> {
     // Example 14-105: Right Numeric Subscript and Left Subscript
     let expr = r#"<math><msub><mi>P</mi><mn>1</mn></msub>
@@ -5103,6 +5329,7 @@ fn ex_14_109() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_111"]
 fn ex_14_111() -> Result<()> {
     // Example 14-111: Hyphen and Baseline Indicator [mathjax]
     let expr = r#"<math><msup><mn>360</mn><mo>&#x2218;</mo></msup><mtext>-interval</mtext></math>"#;
@@ -5171,6 +5398,7 @@ fn ex_14_117() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_121"]
 fn ex_14_121() -> Result<()> {
     // Example 14-121: Simultaneous Subscript and Superscript [mathjax]
     let expr = r#"<math><msubsup><mi>x</mi><mi>a</mi><mi>n</mi></msubsup></math>"#;
@@ -5179,6 +5407,7 @@ fn ex_14_121() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_122"]
 fn ex_14_122() -> Result<()> {
     // Example 14-122: Simultaneous Subscript and Superscript
     let expr = r#"<math><mmultiscripts><mi>x</mi><mprescripts/><mi>a</mi><mi>n</mi></mmultiscripts></math>"#;
@@ -5187,6 +5416,7 @@ fn ex_14_122() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_123"]
 fn ex_14_123() -> Result<()> {
     // Example 14-123: Simultaneous Subscript and Superscript [mathjax]
     let expr = r#"<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>"#;
@@ -5195,6 +5425,7 @@ fn ex_14_123() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_124"]
 fn ex_14_124() -> Result<()> {
     // Example 14-124: Non-Simultaneous Superscript and Subscript
     let expr = r#"<math><msub><msup><mi>a</mi><mi>n</mi></msup><mi>m</mi></msub></math>"#;
@@ -5203,6 +5434,7 @@ fn ex_14_124() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_125"]
 fn ex_14_125() -> Result<()> {
     // Example 14-125: Non-Simultaneous Subscript and Superscript
     let expr = r#"<math><msup><msub><mi>a</mi><mi>m</mi></msub><mi>n</mi></msup></math>"#;
@@ -5211,6 +5443,7 @@ fn ex_14_125() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_126"]
 fn ex_14_126() -> Result<()> {
     // Example 14-126: Non-Simultaneous Superscript and Subscript
     let expr = r#"<math><mmultiscripts><mmultiscripts><mi>x</mi><mprescripts/><mi>b</mi><none/></mmultiscripts>
@@ -5220,6 +5453,7 @@ fn ex_14_126() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_127"]
 fn ex_14_127() -> Result<()> {
     // Example 14-127: Non-Simultaneous Subscript and Superscript
     let expr = r#"<math><mmultiscripts><mmultiscripts><mi>x</mi><mprescripts/><none/><mi>a</mi></mmultiscripts>
@@ -5229,6 +5463,7 @@ fn ex_14_127() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_128"]
 fn ex_14_128() -> Result<()> {
     // Example 14-128: Non-Simultaneous Subscript and Superscript
     let expr = r#"<math><msup><msub><mi>x</mi><mn>1</mn></msub><mn>2</mn></msup></math>"#;
@@ -5237,6 +5472,7 @@ fn ex_14_128() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_14_129"]
 fn ex_14_129() -> Result<()> {
     // Example 14-129: Non-Simultaneous Subscript and Superscript
     let expr = r#"<math><msup><msub><msup><mi>x</mi><mo>′</mo></msup><mi>a</mi></msub><mi>b</mi></msup></math>"#;
@@ -5379,6 +5615,7 @@ fn ex_15_7() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_8"]
 fn ex_15_8() -> Result<()> {
     // Example 15-8: Termination of Modified Expression
     let expr = r#"<math><mmultiscripts><mi>A</mi><mn>1</mn><none/><mprescripts/><mover><mi>x</mi><mo>~</mo></mover>
@@ -5659,6 +5896,7 @@ fn ex_15_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_36"]
 fn ex_15_36() -> Result<()> {
     // Example 15-36: x Plus y with Subscribed and Superscribed Bars
     let expr = r#"<math><munderover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>_</mo><mo>¯</mo></munderover>
@@ -5679,6 +5917,7 @@ fn ex_15_37() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_38"]
 fn ex_15_38() -> Result<()> {
     // Example 15-38: Subscribed and Superscribed Expressions
     let expr = r#"<math><munderover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow>
@@ -5689,6 +5928,7 @@ fn ex_15_38() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_39"]
 fn ex_15_39() -> Result<()> {
     // Example 15-39: x with Superscribed Double Bar
     let expr = r#"<math><mover><mi>x</mi><mo>=</mo></mover></math>"#;
@@ -5697,6 +5937,7 @@ fn ex_15_39() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_40"]
 fn ex_15_40() -> Result<()> {
     // Example 15-40: Subscribed and Superscribed Double Bars
     let expr = r#"<math><munderover><mi>x</mi><mo>=</mo><mo>=</mo></munderover></math>"#;
@@ -5705,6 +5946,7 @@ fn ex_15_40() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_41"]
 fn ex_15_41() -> Result<()> {
     // Example 15-41: Subscribed Double Bar and Superscribed Bar
     let expr = r#"<math><munderover><mi>x</mi><mo>=</mo><mo>¯</mo></munderover></math>"#;
@@ -5713,6 +5955,7 @@ fn ex_15_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_42"]
 fn ex_15_42() -> Result<()> {
     // Example 15-42: x with Subscribed Triple Bar
     let expr = r#"<math><munder><mi>x</mi><mo>≡</mo></munder></math>"#;
@@ -5752,6 +5995,16 @@ fn ex_15_45() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_52"]
+fn ex_15_52() -> Result<()> {
+    // Example 15-52: Superposed Signs of Shape
+    let expr = r#"<math><mo>∡</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠈⠫⠁⠻")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_53"]
 fn ex_15_53() -> Result<()> {
     // Example 15-53: "A" with Subscribed Arc Concave Downward
     let expr = r#"<math><munder><mi>A</mi><mo>⌢</mo></munder></math>"#;
@@ -5760,6 +6013,7 @@ fn ex_15_53() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_54"]
 fn ex_15_54() -> Result<()> {
     // Example 15-54: AB with Superscribed Arc Concave Downward
     let expr = r#"<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⌢</mo></mover></math>"#;
@@ -5768,6 +6022,7 @@ fn ex_15_54() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_55"]
 fn ex_15_55() -> Result<()> {
     // Example 15-55: "A" with Subscribed Arc Concave Upward
     let expr = r#"<math><munder><mi>A</mi><mo>⌣</mo></munder></math>"#;
@@ -5776,6 +6031,7 @@ fn ex_15_55() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_56"]
 fn ex_15_56() -> Result<()> {
     // Example 15-56: AB with Subscribed Arc Concave Upward
     let expr = r#"<math><munder><mrow><mi>A</mi><mi>B</mi></mrow><mo>⌣</mo></munder></math>"#;
@@ -5804,6 +6060,15 @@ fn ex_15_59() -> Result<()> {
     // Example 15-59: Superscribed Arrow Barbed at Both Ends [mathjax]
     let expr = r#"<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>&#x2194;</mo></mover></math>"#;
     test_braille("Nemeth", expr, "⠐⠠⠁⠠⠃⠣⠫⠪⠒⠒⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_62"]
+fn ex_15_62() -> Result<()> {
+    // Example 15-62: Superscribed with Hollow Dot at Both Ends
+    let expr = r#"<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⧟</mo></mover></math>"#;
+    test_braille("Nemeth", expr, "⠐⠠⠁⠠⠃⠣⠫⠨⠡⠒⠒⠨⠡⠻")?;
     return Ok(());
 }
 
@@ -5853,6 +6118,7 @@ fn ex_15_70() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_71"]
 fn ex_15_71() -> Result<()> {
     // Example 15-71: Equals Sign with Superscribed Caret
     let expr = r#"<math><mo>≙</mo></math>"#;
@@ -5861,10 +6127,27 @@ fn ex_15_71() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_72"]
 fn ex_15_72() -> Result<()> {
     // Example 15-72: x with Subscribed Inverted Caret
     let expr = r#"<math><munder><mi>x</mi><mo>ˇ</mo></munder></math>"#;
     test_braille("Nemeth", expr, "⠐⠭⠩⠸⠩⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_15_73() -> Result<()> {
+    // Example 15-73: = with Superscribed Left-Pointing Caret [mathjax]
+    let expr = r#"<math><mover><mo>=</mo><mo>&lt;</mo></mover></math>"#;
+    test_braille("Nemeth", expr, "⠐⠨⠅⠣⠰⠣⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_15_74() -> Result<()> {
+    // Example 15-74: = with Superscribed Right Pointing Caret [mathjax]
+    let expr = r#"<math><mover><mo>=</mo><mo>&gt;</mo></mover></math>"#;
+    test_braille("Nemeth", expr, "⠐⠨⠅⠣⠰⠩⠻")?;
     return Ok(());
 }
 
@@ -5922,6 +6205,7 @@ fn ex_15_80() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_81"]
 fn ex_15_81() -> Result<()> {
     // Example 15-81: x with Two Subscribed Dots
     let expr = r#"<math><munder><mi>x</mi><mo>¨</mo></munder></math>"#;
@@ -5930,6 +6214,7 @@ fn ex_15_81() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_82"]
 fn ex_15_82() -> Result<()> {
     // Example 15-82: Equals Sign with Superscribed Hollow Dot
     let expr = r#"<math><mo>≗</mo></math>"#;
@@ -5938,6 +6223,7 @@ fn ex_15_82() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_83"]
 fn ex_15_83() -> Result<()> {
     // Example 15-83: Equals Sign with Superscribed Question Mark
     let expr = r#"<math><mo>≟</mo></math>"#;
@@ -5946,6 +6232,7 @@ fn ex_15_83() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_15_84"]
 fn ex_15_84() -> Result<()> {
     // Example 15-84: Equals Sign with Subscribed Question Mark
     let expr = r#"<math><munder><mo>=</mo><mo>?</mo></munder></math>"#;
@@ -5954,6 +6241,7 @@ fn ex_15_84() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_1"]
 fn ex_16_1() -> Result<()> {
     // Example 16-1: Square Root [mathjax]
     let expr = r#"<math><msqrt><mn>2</mn></msqrt></math>"#;
@@ -5978,6 +6266,7 @@ fn ex_16_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_5"]
 fn ex_16_5() -> Result<()> {
     // Example 16-5: Square Root of a Fraction [mathjax]
     let expr = r#"<math><msqrt><mfrac><mi>x</mi><mi>y</mi></mfrac></msqrt></math>"#;
@@ -6002,6 +6291,7 @@ fn ex_16_7() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_8"]
 fn ex_16_8() -> Result<()> {
     // Example 16-8: Square Root Without a Vinculum
     let expr = r#"<math><mo>√</mo></math>"#;
@@ -6010,6 +6300,7 @@ fn ex_16_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_9"]
 fn ex_16_9() -> Result<()> {
     // Example 16-9: Square Root Without a Vinculum
     let expr = r#"<math><mo>√</mo><mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo></math>"#;
@@ -6018,6 +6309,7 @@ fn ex_16_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_10"]
 fn ex_16_10() -> Result<()> {
     // Example 16-10: Index of Radical [mathjax]
     let expr = r#"<math><mroot><mn>2</mn><mn>3</mn></mroot></math>"#;
@@ -6026,6 +6318,7 @@ fn ex_16_10() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_11"]
 fn ex_16_11() -> Result<()> {
     // Example 16-11: Index of Radical [mathjax]
     let expr = r#"<math><mn>3</mn><mroot><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mn>3</mn></mroot></math>"#;
@@ -6042,6 +6335,7 @@ fn ex_16_12() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_13"]
 fn ex_16_13() -> Result<()> {
     // Example 16-13: Index of Radical [mathjax]
     let expr = r#"<math>
@@ -6060,6 +6354,7 @@ fn ex_16_14() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_16_15"]
 fn ex_16_15() -> Result<()> {
     // Example 16-15: Nested Cube Root [mathjax]
     let expr = r#"<math><mroot><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo>
@@ -6088,6 +6383,7 @@ fn ex_16_17() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_1"]
 fn ex_17_1() -> Result<()> {
     // Example 17-1: Rectangle Shape
     let expr = r#"<math><mi>▭</mi></math>"#;
@@ -6096,6 +6392,7 @@ fn ex_17_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_2"]
 fn ex_17_2() -> Result<()> {
     // Example 17-2: Circle Shape
     let expr = r#"<math><mi>○</mi></math>"#;
@@ -6104,6 +6401,7 @@ fn ex_17_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_3"]
 fn ex_17_3() -> Result<()> {
     // Example 17-3: Square Shape
     let expr = r#"<math><mi>□</mi></math>"#;
@@ -6112,6 +6410,7 @@ fn ex_17_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_4"]
 fn ex_17_4() -> Result<()> {
     // Example 17-4: Hexagon Shape
     let expr = r#"<math><mi>⬡</mi></math>"#;
@@ -6120,6 +6419,7 @@ fn ex_17_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_5"]
 fn ex_17_5() -> Result<()> {
     // Example 17-5: Angle Shape
     let expr = r#"<math><mi>∠</mi></math>"#;
@@ -6128,6 +6428,7 @@ fn ex_17_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_6"]
 fn ex_17_6() -> Result<()> {
     // Example 17-6: Right-Pointing Arrow Shape
     let expr = r#"<math><mo>→</mo></math>"#;
@@ -6153,6 +6454,7 @@ fn ex_17_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_9"]
 fn ex_17_9() -> Result<()> {
     // Example 17-9: Filled-In Ellipse Shape
     let expr = r#"<math><mi>⬬</mi></math>"#;
@@ -6161,6 +6463,16 @@ fn ex_17_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_13"]
+fn ex_17_13() -> Result<()> {
+    // Example 17-13: Filled-In Regular Octagon
+    let expr = r#"<math><mi>⯃</mi></math>"#;
+    test_braille("Nemeth", expr, "⠫⠸⠦")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_17"]
 fn ex_17_17() -> Result<()> {
     // Example 17-17: Circle with Interior Letter A
     let expr = r#"<math><mi>Ⓐ</mi></math>"#;
@@ -6169,6 +6481,7 @@ fn ex_17_17() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_18"]
 fn ex_17_18() -> Result<()> {
     // Example 17-18: Circle with Interior Plus Sign
     let expr = r#"<math><mo>⊕</mo></math>"#;
@@ -6177,6 +6490,34 @@ fn ex_17_18() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_20"]
+fn ex_17_20() -> Result<()> {
+    // Example 17-20: Angle with Interior Degree Measure
+    let expr = r#"<math><menclose notation="phasorangle"><mn>30</mn><mo>°</mo></menclose></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠸⠫⠼⠒⠴⠘⠨⠡⠐⠻")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_22"]
+fn ex_17_22() -> Result<()> {
+    // Example 17-22: Circle Containing Down and Up Pointing Arrows
+    let expr = r#"<math><menclose notation="circle"><mo>⇵</mo></menclose></math>"#;
+    test_braille("Nemeth", expr, "⠫⠉⠸⠫⠫⠩⠒⠒⠕⠐⠫⠣⠒⠒⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_23"]
+fn ex_17_23() -> Result<()> {
+    // Example 17-23: Circle Containing Right Arrow Above Left Arrow
+    let expr = r#"<math><menclose notation="circle"><mo>⇄</mo></menclose></math>"#;
+    test_braille("Nemeth", expr, "⠫⠉⠸⠫⠫⠒⠒⠕⠫⠪⠒⠒⠻")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_33"]
 fn ex_17_33() -> Result<()> {
     // Example 17-33: Circle with Superposed Vertical Bar
     let expr = r#"<math><mi>⌽</mi></math>"#;
@@ -6185,6 +6526,7 @@ fn ex_17_33() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_34"]
 fn ex_17_34() -> Result<()> {
     // Example 17-34: Circle with Interior Modification
     let expr = r#"<math><mi>⦶</mi></math>"#;
@@ -6193,6 +6535,7 @@ fn ex_17_34() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_35"]
 fn ex_17_35() -> Result<()> {
     // Example 17-35: Plural Triangle Shape
     let expr = r#"<math><mi>⧌</mi></math>"#;
@@ -6201,6 +6544,7 @@ fn ex_17_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_38"]
 fn ex_17_38() -> Result<()> {
     // Example 17-38: Circle Shape with Identifier
     let expr = r#"<math><mi>○</mi><mi>R</mi></math>"#;
@@ -6218,6 +6562,7 @@ fn ex_17_39() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_40"]
 fn ex_17_40() -> Result<()> {
     // Example 17-40: Plural Triangle Shape with Identifier
     let expr = r#"<math><mi>⧌</mi><mi>U</mi><mi>V</mi><mi>W</mi></math>"#;
@@ -6226,10 +6571,21 @@ fn ex_17_40() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_41"]
 fn ex_17_41() -> Result<()> {
     // Example 17-41: Right Angle Shape with Identifier
     let expr = r#"<math><mi>∟</mi><mi>A</mi></math>"#;
     test_braille("Nemeth", expr, "⠫⠪⠨⠗⠻⠀⠠⠁")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_42"]
+fn ex_17_42() -> Result<()> {
+    // Example 17-42: Angle Shape with Interior Arrow
+    let expr = r#"<math><menclose notation="phasorangle"><mo>⟲</mo></menclose><mtext>&#xA0;</mtext><mi>A</mi><mi>B</mi>
+        <mi>C</mi></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠸⠫⠫⠢⠔⠕⠻⠀⠠⠁⠠⠃⠠⠉")?;
     return Ok(());
 }
 
@@ -6304,6 +6660,7 @@ fn ex_17_50() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_51"]
 fn ex_17_51() -> Result<()> {
     // Example 17-51: Diamond Shape Represents Omitted Word [mathjax]
     let expr = r#"<math><mn>1</mn><mtext>&#xA0;day</mtext><mo>=</mo><mn>24</mn><mtext>&#xA0;</mtext>
@@ -6322,6 +6679,7 @@ fn ex_17_53() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_54"]
 fn ex_17_54() -> Result<()> {
     // Example 17-54: Inverted Triangle Shape as a Sign of Omission
     let expr = r#"<math><mn>2</mn><mo>+</mo><mn>3</mn><mo>=</mo><mi>▽</mi></math>"#;
@@ -6348,6 +6706,7 @@ fn ex_17_56() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_57"]
 fn ex_17_57() -> Result<()> {
     // Example 17-57: Perpendicular Shape is a Sign of Comparison [mathjax]
     let expr = r#"<math><mi>A</mi><mi>B</mi><mo>&#x27C2;</mo><mi>C</mi><mi>D</mi></math>"#;
@@ -6356,6 +6715,7 @@ fn ex_17_57() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_58"]
 fn ex_17_58() -> Result<()> {
     // Example 17-58: Parallel Negation is a Sign of Comparison [mathjax]
     let expr = r#"<math><mi>A</mi><mi>B</mi><mo>&#x2226;</mo><mi>C</mi><mi>D</mi></math>"#;
@@ -6381,6 +6741,7 @@ fn ex_17_60() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_17_62"]
 fn ex_17_62() -> Result<()> {
     // Example 17-62: Diamond Shape and Subscript Indicator [mathjax]
     let expr = r#"<math><msub><mn>1101</mn><mi>&#x25CA;</mi></msub><mo>+</mo>
@@ -6682,6 +7043,7 @@ fn ex_19_18() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_19_19"]
 fn ex_19_19() -> Result<()> {
     // Example 19-19: Transcribed Horizontal Square Bracket Above
     let expr = r#"<math><mover><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>⎴</mo></mover></math>"#;
@@ -6690,6 +7052,7 @@ fn ex_19_19() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_19_20"]
 fn ex_19_20() -> Result<()> {
     // Example 19-20: Transcribed Horizontal Square Bracket Below
     let expr = r#"<math><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>⎵</mo></munder></math>"#;
@@ -6698,6 +7061,7 @@ fn ex_19_20() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_19_21"]
 fn ex_19_21() -> Result<()> {
     // Example 19-21: Bold Brackets
     let expr = r#"<math><mo mathvariant="bold">[</mo><mi>x</mi><mo mathvariant="bold">]</mo></math>"#;
@@ -6706,6 +7070,7 @@ fn ex_19_21() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_19_22"]
 fn ex_19_22() -> Result<()> {
     // Example 19-22: Upper and Lower Half Brackets [mathjax]
     let expr = r#"<math><mi>x</mi><mo>=</mo><mn>3.5</mn></math>"#;
@@ -6730,6 +7095,7 @@ fn ex_19_22_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_19_23"]
 fn ex_19_23() -> Result<()> {
     // Example 19-23: Upper Half Bracket within Subscript
     let expr = r#"<math><msub><mi>A</mi><mrow><mi>n</mi><mo>⌉</mo><mi>i</mi></mrow></msub></math>"#;
@@ -6748,6 +7114,7 @@ fn ex_19_24() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_19_25"]
 fn ex_19_25() -> Result<()> {
     // Example 19-25: Double Boldface Vertical Bars
     let expr = r#"<math><mo mathvariant="bold">‖</mo><mi>f</mi><mo mathvariant="bold">‖</mo></math>"#;
@@ -6889,6 +7256,7 @@ fn ex_20_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_5"]
 fn ex_20_5() -> Result<()> {
     // Example 20-5: Space Between Abbreviation and Plus Sign [mathjax]
     let expr = r#"<math><mn>1</mn><mtext>&#xA0;yd</mtext><mo>+</mo><mn>2</mn><mtext>&#xA0;yd</mtext><mo>=</mo><mn>3</mn>
@@ -6898,6 +7266,7 @@ fn ex_20_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_6"]
 fn ex_20_6() -> Result<()> {
     // Example 20-6: Space Between Abbreviation and Plus Sign [mathjax]
     let expr = r#"<math><mn>3</mn><msup><mtext>&#xA0;ft</mtext><mn>2</mn></msup><mo>+</mo><mn>3</mn>
@@ -6916,6 +7285,7 @@ fn ex_20_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_10"]
 fn ex_20_10() -> Result<()> {
     // Example 20-10: No Space Between Numbers and Division Sign [mathjax]
     let expr = r#"<math><mn>12</mn><mo>&#xF7;</mo><mn>3</mn></math>"#;
@@ -6924,6 +7294,7 @@ fn ex_20_10() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_11"]
 fn ex_20_11() -> Result<()> {
     // Example 20-11: No Space Between Letters and Operation Sign [mathjax]
     let expr = r#"<math><mi>f</mi><mo>&#x2218;</mo><mi>g</mi></math>"#;
@@ -7019,6 +7390,7 @@ fn ex_20_21() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_22"]
 fn ex_20_22() -> Result<()> {
     // Example 20-22: Asterisk as Operation Sign
     let expr = r#"<math><mi>f</mi><mo>⁎</mo><mi>g</mi></math>"#;
@@ -7027,6 +7399,7 @@ fn ex_20_22() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_23"]
 fn ex_20_23() -> Result<()> {
     // Example 20-23: Asterisk as Operation Sign
     let expr = r#"<math><mn>3</mn><mo>⁎</mo><mn>4</mn></math>"#;
@@ -7075,6 +7448,7 @@ fn ex_20_29() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_30"]
 fn ex_20_30() -> Result<()> {
     // Example 20-30: Star as Operation Sign
     let expr = r#"<math><mi>A</mi><mo>✩</mo><mi>B</mi></math>"#;
@@ -7083,6 +7457,7 @@ fn ex_20_30() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_31"]
 fn ex_20_31() -> Result<()> {
     // Example 20-31: Intersection [mathjax]
     let expr = r#"<math><mi>A</mi><mo>&#x2229;</mo><mi>B</mi></math>"#;
@@ -7101,6 +7476,7 @@ fn ex_20_32() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_33"]
 fn ex_20_33() -> Result<()> {
     // Example 20-33: Union [mathjax]
     let expr = r#"<math><mi>A</mi><mo>&#x222A;</mo><mi>B</mi></math>"#;
@@ -7109,6 +7485,7 @@ fn ex_20_33() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_34"]
 fn ex_20_34() -> Result<()> {
     // Example 20-34: Logical Product [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2227;</mo><mi>y</mi></math>"#;
@@ -7117,6 +7494,7 @@ fn ex_20_34() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_35"]
 fn ex_20_35() -> Result<()> {
     // Example 20-35: Logical Sum [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2228;</mo><mi>y</mi></math>"#;
@@ -7149,6 +7527,7 @@ fn ex_20_38() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_39"]
 fn ex_20_39() -> Result<()> {
     // Example 20-39: Minus and Plus Combined Vertically [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2213;</mo><mi>y</mi></math>"#;
@@ -7157,6 +7536,7 @@ fn ex_20_39() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_40"]
 fn ex_20_40() -> Result<()> {
     // Example 20-40: Plus and Minus Combined Vertically [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#xB1;</mo><mi>y</mi></math>"#;
@@ -7165,6 +7545,7 @@ fn ex_20_40() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_41"]
 fn ex_20_41() -> Result<()> {
     // Example 20-41: Multiplication Cross [mathjax]
     let expr = r#"<math><mn>3</mn><mo>&#xD7;</mo><mn>10</mn></math>"#;
@@ -7173,6 +7554,7 @@ fn ex_20_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_42"]
 fn ex_20_42() -> Result<()> {
     // Example 20-42: Multiplication Dot [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x22C5;</mo><mi>y</mi></math>"#;
@@ -7181,6 +7563,7 @@ fn ex_20_42() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_43"]
 fn ex_20_43() -> Result<()> {
     // Example 20-43: Multiplication Asterisk
     let expr = r#"<math><mn>8</mn><mo>⁎</mo><mn>16</mn><mo>=</mo><mi>x</mi></math>"#;
@@ -7189,6 +7572,7 @@ fn ex_20_43() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_44"]
 fn ex_20_44() -> Result<()> {
     // Example 20-44: Modified Multiplication Cross
     let expr = r#"<math><munder><mo>×</mo><mrow><mi>α</mi><mo>∈</mo><mi>Α</mi></mrow></munder>
@@ -7231,6 +7615,7 @@ fn ex_20_48() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_50"]
 fn ex_20_50() -> Result<()> {
     // Example 20-50: Tilde Meaning Not
     let expr = r#"<math><mo>~</mo><mi>p</mi></math>"#;
@@ -7239,6 +7624,7 @@ fn ex_20_50() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_51"]
 fn ex_20_51() -> Result<()> {
     // Example 20-51: Tilde Meaning Not
     let expr = r#"<math><mo>~</mo><mi>p</mi><mo>∨</mo><mo>~</mo><mi>q</mi><mo>∨</mo><mo>~</mo><mi>r</mi></math>"#;
@@ -7247,6 +7633,7 @@ fn ex_20_51() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_20_52"]
 fn ex_20_52() -> Result<()> {
     // Example 20-52: Consecutive Tildes
     let expr = r#"<math><mo>~</mo><mo>~</mo><mi>T</mi><mo>∨</mo><mi>R</mi></math>"#;
@@ -7255,6 +7642,7 @@ fn ex_20_52() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_1"]
 fn ex_21_1() -> Result<()> {
     // Example 21-1: Oblique Negated Equals Sign
     let expr = r#"<math><mo>≠</mo></math>"#;
@@ -7263,6 +7651,7 @@ fn ex_21_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_2"]
 fn ex_21_2() -> Result<()> {
     // Example 21-2: Vertical Negated Equals Sign
     let expr = r#"<math><mo>=⃒</mo></math>"#;
@@ -7271,6 +7660,7 @@ fn ex_21_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_3"]
 fn ex_21_3() -> Result<()> {
     // Example 21-3: Reverse Oblique Negated Membership
     let expr = r#"<math><mo>∉</mo></math>"#;
@@ -7279,6 +7669,7 @@ fn ex_21_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_4"]
 fn ex_21_4() -> Result<()> {
     // Example 21-4: Oblique Negated Parallel Sign
     let expr = r#"<math><mo>∦</mo></math>"#;
@@ -7287,6 +7678,7 @@ fn ex_21_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_5"]
 fn ex_21_5() -> Result<()> {
     // Example 21-5: Oblique Negated Less Than Sign
     let expr = r#"<math><mo>≮</mo></math>"#;
@@ -7295,6 +7687,7 @@ fn ex_21_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_6"]
 fn ex_21_6() -> Result<()> {
     // Example 21-6: Vertical Negated Greater Than Equals To
     let expr = r#"<math><mo>≧⃒</mo></math>"#;
@@ -7303,6 +7696,7 @@ fn ex_21_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_7"]
 fn ex_21_7() -> Result<()> {
     // Example 21-7: Left-pointing Arrow [mathjax]
     let expr = r#"<math><mi>B</mi><mo stretchy="false">&#x2190;</mo><mi>A</mi></math>"#;
@@ -7319,6 +7713,7 @@ fn ex_21_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_9"]
 fn ex_21_9() -> Result<()> {
     // Example 21-9: Right- and Left-pointing Arrow [mathjax]
     let expr = r#"<math><mi>A</mi><mo stretchy="false">&#x2194;</mo><mi>B</mi></math>"#;
@@ -7346,6 +7741,7 @@ fn ex_21_12() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_13"]
 fn ex_21_13() -> Result<()> {
     // Example 21-13: Is An Element Of [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x2208;</mo><mi>A</mi></math>"#;
@@ -7370,6 +7766,7 @@ fn ex_21_15() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_16"]
 fn ex_21_16() -> Result<()> {
     // Example 21-16: Regular Tilde [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x223C;</mo><mi>y</mi></math>"#;
@@ -7396,6 +7793,7 @@ fn ex_21_19() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_22"]
 fn ex_21_22() -> Result<()> {
     // Example 21-22: Arrows Compounded Vertically
     let expr = r#"<math><mo>⇄</mo></math>"#;
@@ -7404,6 +7802,15 @@ fn ex_21_22() -> Result<()> {
 }
 
 #[test]
+fn ex_21_23() -> Result<()> {
+    // Example 21-23: Bar Under Union Symbol is a Comparison Sign [mathjax]
+    let expr = r#"<math><munder><mo>&#x222A;</mo><mo accent="true">&#x2015;</mo></munder></math>"#;
+    test_braille("Nemeth", expr, "⠨⠬⠱")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_24"]
 fn ex_21_24() -> Result<()> {
     // Example 21-24: Dot Within Inclusion Sign
     let expr = r#"<math><mo>⪽</mo></math>"#;
@@ -7412,6 +7819,7 @@ fn ex_21_24() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_25"]
 fn ex_21_25() -> Result<()> {
     // Example 21-25: Square as Comparison Sign
     let expr = r#"<math><mi>x</mi><mo>□</mo><mi>y</mi></math>"#;
@@ -7420,6 +7828,7 @@ fn ex_21_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_26"]
 fn ex_21_26() -> Result<()> {
     // Example 21-26: Equals sign [mathjax]
     let expr = r#"<math><mi>x</mi><mo>=</mo><mi>y</mi></math>"#;
@@ -7448,6 +7857,7 @@ fn ex_21_28() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_29"]
 fn ex_21_29() -> Result<()> {
     // Example 21-29: Greater Than Sign [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&gt;</mo><mi>y</mi></math>"#;
@@ -7456,6 +7866,7 @@ fn ex_21_29() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_30"]
 fn ex_21_30() -> Result<()> {
     // Example 21-30: Inclusion [mathjax]
     let expr = r#"<math><mi>X</mi><mo>&#x2282;</mo><mi>Y</mi></math>"#;
@@ -7483,6 +7894,7 @@ fn ex_21_32() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_33"]
 fn ex_21_33() -> Result<()> {
     // Example 21-33: Reverse Membership [mathjax]
     let expr = r#"<math><mi>A</mi><mo>&#x220B;</mo><mi>x</mi></math>"#;
@@ -7491,6 +7903,7 @@ fn ex_21_33() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_34"]
 fn ex_21_34() -> Result<()> {
     // Example 21-34: Ratio and Proportion
     let expr = r#"<math><mn>1</mn><mo>:</mo><mn>2</mn><mo>∷</mo><mn>3</mn><mo>:</mo><mn>6</mn></math>"#;
@@ -7499,6 +7912,7 @@ fn ex_21_34() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_35"]
 fn ex_21_35() -> Result<()> {
     // Example 21-35: Ratio and Proportion
     let expr = r#"<math><mi>a</mi><mo>+</mo><mi>b</mi><mo>:</mo><mi>b</mi><mo>∷</mo><mi>c</mi><mo>+</mo><mi>d</mi>
@@ -7508,6 +7922,7 @@ fn ex_21_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_21_36"]
 fn ex_21_36() -> Result<()> {
     // Example 21-36: Variation [mathjax]
     let expr = r#"<math><mi>x</mi><mo>&#x221D;</mo><mi>y</mi></math>"#;
@@ -7555,6 +7970,16 @@ fn ex_21_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_1"]
+fn ex_22_1() -> Result<()> {
+    // Example 22-1: Boldface Two-way Vertical Arrow
+    let expr = r#"<math><mo mathvariant="bold">↕</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠣⠸⠪⠒⠒⠕")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_4"]
 fn ex_22_4() -> Result<()> {
     // Example 22-4: Contracted Right-pointing Arrow
     let expr = r#"<math><mo>→</mo></math>"#;
@@ -7563,6 +7988,7 @@ fn ex_22_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_6"]
 fn ex_22_6() -> Result<()> {
     // Example 22-6: Left-pointing Arrow
     let expr = r#"<math><mo>←</mo></math>"#;
@@ -7571,6 +7997,7 @@ fn ex_22_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_7"]
 fn ex_22_7() -> Result<()> {
     // Example 22-7: Two-way Horizontal Arrow
     let expr = r#"<math><mo>↔</mo></math>"#;
@@ -7579,6 +8006,7 @@ fn ex_22_7() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_8"]
 fn ex_22_8() -> Result<()> {
     // Example 22-8: Arrow Pointing Up
     let expr = r#"<math><mo>↑</mo></math>"#;
@@ -7587,6 +8015,7 @@ fn ex_22_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_9"]
 fn ex_22_9() -> Result<()> {
     // Example 22-9: Arrow Pointing Down
     let expr = r#"<math><mo>↓</mo></math>"#;
@@ -7595,6 +8024,7 @@ fn ex_22_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_10"]
 fn ex_22_10() -> Result<()> {
     // Example 22-10: Vertical Two-way Arrow
     let expr = r#"<math><mo>↕</mo></math>"#;
@@ -7603,6 +8033,7 @@ fn ex_22_10() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_11"]
 fn ex_22_11() -> Result<()> {
     // Example 22-11: Arrow Pointing Up to the Northeast
     let expr = r#"<math><mo>↗</mo></math>"#;
@@ -7611,6 +8042,7 @@ fn ex_22_11() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_12"]
 fn ex_22_12() -> Result<()> {
     // Example 22-12: Arrow Pointing Up to the Northwest
     let expr = r#"<math><mo>↖</mo></math>"#;
@@ -7619,6 +8051,7 @@ fn ex_22_12() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_13"]
 fn ex_22_13() -> Result<()> {
     // Example 22-13: Arrow Pointing Down to the Southeast
     let expr = r#"<math><mo>↘</mo></math>"#;
@@ -7627,6 +8060,7 @@ fn ex_22_13() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_14"]
 fn ex_22_14() -> Result<()> {
     // Example 22-14: Arrow Pointing Down to the Southwest
     let expr = r#"<math><mo>↙</mo></math>"#;
@@ -7635,6 +8069,7 @@ fn ex_22_14() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_15"]
 fn ex_22_15() -> Result<()> {
     // Example 22-15: Two-way Arrow Pointing Northwest-Southeast
     let expr = r#"<math><mo>⤡</mo></math>"#;
@@ -7643,6 +8078,7 @@ fn ex_22_15() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_16"]
 fn ex_22_16() -> Result<()> {
     // Example 22-16: Two-way Arrow Pointing Southwest-Northeast
     let expr = r#"<math><mo>⤢</mo></math>"#;
@@ -7651,6 +8087,7 @@ fn ex_22_16() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_17"]
 fn ex_22_17() -> Result<()> {
     // Example 22-17: Counterclockwise Arrow
     let expr = r#"<math><mo>↺</mo></math>"#;
@@ -7659,6 +8096,7 @@ fn ex_22_17() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_18"]
 fn ex_22_18() -> Result<()> {
     // Example 22-18: Clockwise Arrow
     let expr = r#"<math><mo>↻</mo></math>"#;
@@ -7667,6 +8105,7 @@ fn ex_22_18() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_19"]
 fn ex_22_19() -> Result<()> {
     // Example 22-19: Right-pointing Spear
     let expr = r#"<math><mo>⇒</mo></math>"#;
@@ -7675,6 +8114,7 @@ fn ex_22_19() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_20"]
 fn ex_22_20() -> Result<()> {
     // Example 22-20: Left-pointing Spear
     let expr = r#"<math><mo>⇐</mo></math>"#;
@@ -7683,6 +8123,7 @@ fn ex_22_20() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_21"]
 fn ex_22_21() -> Result<()> {
     // Example 22-21: Two-way Horizontal Spear
     let expr = r#"<math><mo>⇔</mo></math>"#;
@@ -7691,6 +8132,25 @@ fn ex_22_21() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_22"]
+fn ex_22_22() -> Result<()> {
+    // Example 22-22: Short Right-pointing Arrow
+    let expr = r#"<math><mo>￫</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠒⠕")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_23"]
+fn ex_22_23() -> Result<()> {
+    // Example 22-23: Short Left-pointing Arrow
+    let expr = r#"<math><mo>￩</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠒")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_25"]
 fn ex_22_25() -> Result<()> {
     // Example 22-25: Long Right-pointing Arrow
     let expr = r#"<math><mo>⟶</mo></math>"#;
@@ -7699,6 +8159,7 @@ fn ex_22_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_26"]
 fn ex_22_26() -> Result<()> {
     // Example 22-26: Long Left-pointing Arrow
     let expr = r#"<math><mo>⟵</mo></math>"#;
@@ -7707,6 +8168,7 @@ fn ex_22_26() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_27"]
 fn ex_22_27() -> Result<()> {
     // Example 22-27: Long Horizontal Two-way Arrow
     let expr = r#"<math><mo>⟷</mo></math>"#;
@@ -7715,6 +8177,7 @@ fn ex_22_27() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_28"]
 fn ex_22_28() -> Result<()> {
     // Example 22-28: Boldface Right-pointing Arrow
     let expr = r#"<math><mo mathvariant="bold">→</mo></math>"#;
@@ -7723,6 +8186,7 @@ fn ex_22_28() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_29"]
 fn ex_22_29() -> Result<()> {
     // Example 22-29: Boldface Left-pointing Arrow
     let expr = r#"<math><mo mathvariant="bold">←</mo></math>"#;
@@ -7731,6 +8195,7 @@ fn ex_22_29() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_30"]
 fn ex_22_30() -> Result<()> {
     // Example 22-30: Boldface Horizontal Two-way Arrow
     let expr = r#"<math><mo mathvariant="bold">↔</mo></math>"#;
@@ -7739,6 +8204,25 @@ fn ex_22_30() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_37"]
+fn ex_22_37() -> Result<()> {
+    // Example 22-37: Right-pointing Arrow with Straight Arrowhead
+    let expr = r#"<math><mo>⟞</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠒⠒⠳")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_38"]
+fn ex_22_38() -> Result<()> {
+    // Example 22-38: Left-pointing Arrow with Straight Arrowhead
+    let expr = r#"<math><mo>⟝</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠳⠒⠒")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_40"]
 fn ex_22_40() -> Result<()> {
     // Example 22-40: Arrow with Left Upper Barb
     let expr = r#"<math><mo>↼</mo></math>"#;
@@ -7747,6 +8231,7 @@ fn ex_22_40() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_41"]
 fn ex_22_41() -> Result<()> {
     // Example 22-41: Arrow with Left Lower Barb
     let expr = r#"<math><mo>↽</mo></math>"#;
@@ -7755,6 +8240,7 @@ fn ex_22_41() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_42"]
 fn ex_22_42() -> Result<()> {
     // Example 22-42: Arrow with Right Upper Barb
     let expr = r#"<math><mo>⇀</mo></math>"#;
@@ -7763,6 +8249,7 @@ fn ex_22_42() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_43"]
 fn ex_22_43() -> Result<()> {
     // Example 22-43: Arrow with Right Lower Barb
     let expr = r#"<math><mo>⇁</mo></math>"#;
@@ -7771,6 +8258,7 @@ fn ex_22_43() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_44"]
 fn ex_22_44() -> Result<()> {
     // Example 22-44: Two-Way Arrow with Upper Barbs Only
     let expr = r#"<math><mo>⥎</mo></math>"#;
@@ -7779,6 +8267,7 @@ fn ex_22_44() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_45"]
 fn ex_22_45() -> Result<()> {
     // Example 22-45: Two-Way Arrow with Lower Barbs Only
     let expr = r#"<math><mo>⥐</mo></math>"#;
@@ -7787,6 +8276,7 @@ fn ex_22_45() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_46"]
 fn ex_22_46() -> Result<()> {
     // Example 22-46: Arrow with Left Upper and Right Lower Barbs
     let expr = r#"<math><mo>⥊</mo></math>"#;
@@ -7795,6 +8285,7 @@ fn ex_22_46() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_22_47"]
 fn ex_22_47() -> Result<()> {
     // Example 22-47: Arrow with Left Lower and Right Upper Barbs
     let expr = r#"<math><mo>⥋</mo></math>"#;
@@ -7812,6 +8303,7 @@ fn ex_23_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_2"]
 fn ex_23_2() -> Result<()> {
     // Example 23-2: At Symbol
     let expr = r#"<math><mo>@</mo><mn>27</mn><mi>¢</mi></math>"#;
@@ -7820,6 +8312,7 @@ fn ex_23_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_3"]
 fn ex_23_3() -> Result<()> {
     // Example 23-3: Caret
     let expr = r#"<math><mn>.35</mn><mo>‸</mo><mn>73</mn></math>"#;
@@ -7876,6 +8369,7 @@ fn ex_23_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_10"]
 fn ex_23_10() -> Result<()> {
     // Example 23-10: End of Proof Indicated by a Solid Rectangle [mathjax]
     let expr = r#"<math><mi>a</mi><mi>b</mi><mo>=</mo><mi>a</mi><mi>c</mi></math>"#;
@@ -7893,6 +8387,7 @@ fn ex_23_10_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_10_1"]
 fn ex_23_10_1() -> Result<()> {
     // Example 23-10: End of Proof Indicated by a Solid Rectangle (part 1) [mathjax]
     let expr = r#"<math><mi>a</mi><mo>&#x2260;</mo><mn>0</mn></math>"#;
@@ -7901,6 +8396,7 @@ fn ex_23_10_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_10_3"]
 fn ex_23_10_3() -> Result<()> {
     // Example 23-10: End of Proof Indicated by a Solid Rectangle (part 3) [mathjax]
     let expr = r#"<math><mi>b</mi><mo>&#x2212;</mo><mi>c</mi><mo>=</mo><mn>0</mn></math>"#;
@@ -7926,6 +8422,7 @@ fn ex_23_12() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_13"]
 fn ex_23_13() -> Result<()> {
     // Example 23-13: Degree Symbol [mathjax]
     let expr = r#"<math><msup><mn>90</mn><mo>&#x2218;</mo></msup><mo>+</mo><msup><mn>90</mn><mo>&#x2218;</mo></msup>
@@ -7964,6 +8461,7 @@ fn ex_23_17() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_18"]
 fn ex_23_18() -> Result<()> {
     // Example 23-18: Integral with Modifier Bar Above
     let expr = r#"<math><msubsup><mover><mo>∫</mo><mo>¯</mo></mover><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mo>(</mo>
@@ -7973,6 +8471,7 @@ fn ex_23_18() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_19"]
 fn ex_23_19() -> Result<()> {
     // Example 23-19: Integral with Modifier Bar Below
     let expr = r#"<math><msubsup><munder><mo>∫</mo><mo>_</mo></munder><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mo>(</mo>
@@ -8012,6 +8511,7 @@ fn ex_23_22() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_23"]
 fn ex_23_23() -> Result<()> {
     // Example 23-23: Cent Symbol
     let expr = r#"<math><mn>10</mn><mi>¢</mi></math>"#;
@@ -8020,6 +8520,7 @@ fn ex_23_23() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_24"]
 fn ex_23_24() -> Result<()> {
     // Example 23-24: Cent Symbol with a Letter
     let expr = r#"<math><mi>x</mi><mi>¢</mi></math>"#;
@@ -8085,6 +8586,7 @@ fn ex_23_31() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_33"]
 fn ex_23_33() -> Result<()> {
     // Example 23-33: Per Mille Symbol
     let expr = r#"<math><mn>10</mn><mo>‰</mo></math>"#;
@@ -8207,6 +8709,7 @@ fn ex_23_48() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_49"]
 fn ex_23_49() -> Result<()> {
     // Example 23-49: Since [mathjax]
     let expr = r#"<math><mo>&#x2235;</mo><mi>A</mi><mi>B</mi><mo>=</mo><mi>A</mi><mi>C</mi></math>"#;
@@ -8215,6 +8718,7 @@ fn ex_23_49() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_23_50"]
 fn ex_23_50() -> Result<()> {
     // Example 23-50: Therefore [mathjax]
     let expr = r#"<math><mo>&#x2234;</mo><mi>A</mi><mi>B</mi><mo>=</mo><mi>A</mi><mi>C</mi></math>"#;
@@ -8240,6 +8744,7 @@ fn ex_23_57() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_1"]
 fn ex_24_1() -> Result<()> {
     // Example 24-1: Letter Followed by a Number on the Baseline [mathjax]
     let expr = r#"<math><mi>x</mi><mn>5</mn></math>"#;
@@ -8248,6 +8753,7 @@ fn ex_24_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_2"]
 fn ex_24_2() -> Result<()> {
     // Example 24-2: Letter Followed by Decimal Number on Baseline [mathjax]
     let expr = r#"<math><mi>x</mi><mn>.6</mn></math>"#;
@@ -8264,6 +8770,7 @@ fn ex_24_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_4"]
 fn ex_24_4() -> Result<()> {
     // Example 24-4: Letter as a Numeral
     let expr = r#"<math><mn>t1e4</mn></math>"#;
@@ -8272,6 +8779,7 @@ fn ex_24_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_5"]
 fn ex_24_5() -> Result<()> {
     // Example 24-5: Numeric Subscript Followed by Baseline Number [mathjax]
     let expr = r#"<math><msub><mi>c</mi><mn>0</mn></msub><msup><mn>10</mn><mn>2</mn></msup><mo>+</mo>
@@ -8301,6 +8809,7 @@ fn ex_24_10() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_11"]
 fn ex_24_11() -> Result<()> {
     // Example 24-11: Less Than Followed by Equals Sign
     let expr = r#"<math><mi>D</mi><mn>2</mn><mo>&lt;</mo><mo>=</mo><mn>5</mn></math>"#;
@@ -8335,6 +8844,7 @@ fn ex_24_14() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_15"]
 fn ex_24_15() -> Result<()> {
     // Example 24-15: Decimal Point Followed by a Plus Sign [mathjax]
     let expr = r#"<math><mn>3.</mn><mo>+</mo><mn>.4</mn><mo>=</mo><mn>3.4</mn></math>"#;
@@ -8351,6 +8861,7 @@ fn ex_24_16() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_17"]
 fn ex_24_17() -> Result<()> {
     // Example 24-17: Decimal Point Followed by a Fraction Line [mathjax]
     let expr = r#"<math><mfrac><mn>1.</mn><mn>2.</mn></mfrac></math>"#;
@@ -8392,6 +8903,7 @@ fn ex_24_22() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_24_25"]
 fn ex_24_25() -> Result<()> {
     // Example 24-25: Two Tildes Written Horizontally
     let expr = r#"<math><mo>~</mo><mo>~</mo><mi>T</mi></math>"#;
@@ -8400,6 +8912,7 @@ fn ex_24_25() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_25_32"]
 fn ex_25_32() -> Result<()> {
     // Example 25-32: Non-Spatial Division Problem
     let expr = r#"<math><mn>6</mn><menclose notation="longdiv"><mn>48</mn></menclose></math>"#;
@@ -8408,6 +8921,7 @@ fn ex_25_32() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_25_33"]
 fn ex_25_33() -> Result<()> {
     // Example 25-33: Non-Spatial Division Problem
     let expr = r#"<math><mn>7</mn><menclose notation="longdiv"><mn>104.58</mn></menclose></math>"#;
@@ -8416,6 +8930,7 @@ fn ex_25_33() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_25_34"]
 fn ex_25_34() -> Result<()> {
     // Example 25-34: Non-Spatial Division Problem
     let expr = r#"<math><mn>5</mn><menclose notation="longdiv"><mo>$</mo><mn>125</mn></menclose></math>"#;
@@ -8424,6 +8939,7 @@ fn ex_25_34() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_25_35"]
 fn ex_25_35() -> Result<()> {
     // Example 25-35: Non-Spatial Division Problem
     let expr = r#"<math><mrow><mi>x</mi><mo>+</mo><mn>7</mn></mrow>
@@ -8434,6 +8950,7 @@ fn ex_25_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_1"]
 fn ex_26_1() -> Result<()> {
     // Example 26-1: Narrative Paragraph (3-1) [mathjax]
     let expr = r#"<math><mi>x</mi><mo>+</mo><mn>2</mn></math>"#;
@@ -8452,6 +8969,7 @@ fn ex_26_1_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_1_3"]
 fn ex_26_1_3() -> Result<()> {
     // Example 26-1: Narrative Paragraph (3-1) (part 3) [mathjax]
     let expr = r#"<math><mn>5</mn><mo>&#xD7;</mo><mn>3</mn><mo>=</mo><mn>15</mn></math>"#;
@@ -8498,6 +9016,7 @@ fn ex_26_2_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_4_2"]
 fn ex_26_4_2() -> Result<()> {
     // Example 26-4: Itemized Material with Subparagraph (5-3) (part 2) [mathjax]
     let expr = r#"<math><msup><mi>y</mi><mn>3</mn></msup><mo>+</mo><mn>3</mn><msup><mi>y</mi><mn>2</mn></msup>
@@ -8537,6 +9056,7 @@ fn ex_26_5_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_6"]
 fn ex_26_6() -> Result<()> {
     // Example 26-6: Deeper Subdivisions (1-5, 3-5) [mathjax]
     let expr = r#"<math><mi>a</mi><mi>b</mi><mo>+</mo><msup><mi>c</mi><mn>2</mn></msup><mo>+</mo><mi>a</mi><mi>c</mi>
@@ -8566,6 +9086,7 @@ fn ex_26_7_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_8"]
 fn ex_26_8() -> Result<()> {
     // Example 26-8: Subitems Printed Side-By-Side [mathjax]
     let expr = r#"<math><mn>118</mn><mo>+</mo><mn>37</mn><mo>+</mo><mn>66</mn></math>"#;
@@ -8584,6 +9105,7 @@ fn ex_26_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_9_1"]
 fn ex_26_9_1() -> Result<()> {
     // Example 26-9: Subitem Printed on Same Line as Item Number (part 1) [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>&#x2212;</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn>
@@ -8594,6 +9116,7 @@ fn ex_26_9_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_10"]
 fn ex_26_10() -> Result<()> {
     // Example 26-10: Exercise Material with Mixed Margins [mathjax]
     let expr = r#"<math><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>+</mo>
@@ -8604,6 +9127,7 @@ fn ex_26_10() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_10_2"]
 fn ex_26_10_2() -> Result<()> {
     // Example 26-10: Exercise Material with Mixed Margins (part 2) [mathjax]
     let expr = r#"<math><mn>5</mn><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>=</mo><mn>0</mn></math>"#;
@@ -8612,6 +9136,7 @@ fn ex_26_10_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_10_1"]
 fn ex_26_10_1() -> Result<()> {
     // Example 26-10: Exercise Material with Mixed Margins (part 1) [mathjax]
     let expr = r#"<math><mfrac><mn>5</mn><mi>x</mi></mfrac><mo>&#x2212;</mo><mn>1</mn><mo>=</mo><mn>0</mn></math>"#;
@@ -8620,6 +9145,7 @@ fn ex_26_10_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_10_3"]
 fn ex_26_10_3() -> Result<()> {
     // Example 26-10: Exercise Material with Mixed Margins (part 3) [mathjax]
     let expr = r#"<math><mn>2</mn><mi>x</mi><mo>&#x2212;</mo><mn>3</mn><mo>=</mo><mn>0</mn></math>"#;
@@ -8628,6 +9154,7 @@ fn ex_26_10_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_12"]
 fn ex_26_12() -> Result<()> {
     // Example 26-12: Instructions (5-3) [mathjax]
     let expr = r#"<math><mn>6</mn><mo>+</mo><mn>10</mn><mo>+</mo><mn>14</mn><mo>+</mo><mn>18</mn></math>"#;
@@ -8636,6 +9163,7 @@ fn ex_26_12() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_12_1"]
 fn ex_26_12_1() -> Result<()> {
     // Example 26-12: Instructions (5-3) (part 1) [mathjax]
     let expr = r#"<math><msub><mi>a</mi><mn>1</mn></msub><msub><mi>b</mi><mn>1</mn></msub><mo>+</mo>
@@ -8646,6 +9174,7 @@ fn ex_26_12_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_12_2"]
 fn ex_26_12_2() -> Result<()> {
     // Example 26-12: Instructions (5-3) (part 2) [mathjax]
     let expr = r#"<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo>
@@ -8667,6 +9196,7 @@ fn ex_26_13() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_15"]
 fn ex_26_15() -> Result<()> {
     // Example 26-15: Tabular Form, Non-Spatial [mathjax]
     let expr = r#"<math><mn>1745</mn><mo>&#x2212;</mo><mn>431</mn><mo>=</mo><mi>N</mi></math>"#;
@@ -8729,6 +9259,7 @@ fn ex_26_17_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_17_3"]
 fn ex_26_17_3() -> Result<()> {
     // Example 26-17: Tabular Form Changed to Item/Subitem Form (part 3) [mathjax]
     let expr = r#"<math><mn>4</mn><mi>a</mi><mi>b</mi><mo>+</mo><mn>4</mn><msup><mi>x</mi><mn>2</mn></msup>
@@ -8808,6 +9339,7 @@ fn ex_26_23() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_23_2"]
 fn ex_26_23_2() -> Result<()> {
     // Example 26-23: Equation Fits on One Line (part 2) [mathjax]
     let expr = r#"<math><mi>n</mi><mo>=</mo><mn>1</mn></math>"#;
@@ -8854,6 +9386,7 @@ fn ex_26_26() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_28"]
 fn ex_26_28() -> Result<()> {
     // Example 26-28: Abbreviations in Nemeth Code [mathjax]
     let expr = r#"<math><mn>.4</mn><mtext>&#xA0;in</mtext></math>"#;
@@ -8862,6 +9395,7 @@ fn ex_26_28() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_28_2"]
 fn ex_26_28_2() -> Result<()> {
     // Example 26-28: Abbreviations in Nemeth Code (part 2) [mathjax]
     let expr = r#"<math><mn>2.5</mn><mtext>&#xA0;cm</mtext></math>"#;
@@ -8879,6 +9413,7 @@ fn ex_26_28_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_28_4"]
 fn ex_26_28_4() -> Result<()> {
     // Example 26-28: Abbreviations in Nemeth Code (part 4) [mathjax]
     let expr = r#"<math><mtext>N&#xA0;</mtext><msup><mn>30</mn><mo>&#x2218;</mo></msup><mtext>&#xA0;W</mtext></math>"#;
@@ -8887,6 +9422,7 @@ fn ex_26_28_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_29"]
 fn ex_26_29() -> Result<()> {
     // Example 26-29: Abbreviations in UEB and Nemeth Code [mathjax]
     let expr = r#"<math><mn>2.5</mn><mtext>&#xA0;hrs</mtext></math>"#;
@@ -8895,6 +9431,7 @@ fn ex_26_29() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_32"]
 fn ex_26_32() -> Result<()> {
     // Example 26-32: Displayed Literary Text [mathjax]
     let expr = r#"<math><mi>W</mi><mn>3</mn><mo>=</mo><mi>W</mi><mn>2</mn></math>"#;
@@ -8914,6 +9451,7 @@ fn ex_26_33() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_33_1"]
 fn ex_26_33_1() -> Result<()> {
     // Example 26-33: Paragraph Interrupted by Displayed Math (part 1) [mathjax]
     let expr = r#"<math><mi>x</mi><mo>=</mo><mn>3</mn></math>"#;
@@ -8922,6 +9460,7 @@ fn ex_26_33_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_34"]
 fn ex_26_34() -> Result<()> {
     // Example 26-34: Math Displayed to 3-1 Narrative Paragraph [mathjax]
     let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>&#x2212;</mo><mn>3</mn><mi>x</mi><mo>+</mo><mn>1</mn>
@@ -8931,6 +9470,7 @@ fn ex_26_34() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_34_2"]
 fn ex_26_34_2() -> Result<()> {
     // Example 26-34: Math Displayed to 3-1 Narrative Paragraph (part 2) [mathjax]
     let expr = r#"<math><mi>a</mi><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>c</mi>
@@ -8953,6 +9493,7 @@ fn ex_26_35() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_36"]
 fn ex_26_36() -> Result<()> {
     // Example 26-36: Math Displayed to a 3-5 Subitem (7-9) [mathjax]
     let expr = r#"<math><mn>2</mn><mo>&#xD7;</mo><mn>2</mn></math>"#;
@@ -8991,6 +9532,7 @@ fn ex_26_38() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_40"]
 fn ex_26_40() -> Result<()> {
     // Example 26-40: Comments and Remarks [mathjax]
     let expr = r#"<math><mi>n</mi><mo>&#x22C5;</mo><mn>48</mn><mo>=</mo><mn>54</mn></math>"#;
@@ -8999,6 +9541,7 @@ fn ex_26_40() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_40_2"]
 fn ex_26_40_2() -> Result<()> {
     // Example 26-40: Comments and Remarks (part 2) [mathjax]
     let expr = r#"<math><mfrac><mrow><mn>48</mn><mi>n</mi></mrow><mn>48</mn></mfrac><mo>=</mo>
@@ -9008,6 +9551,7 @@ fn ex_26_40_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_40_3"]
 fn ex_26_40_3() -> Result<()> {
     // Example 26-40: Comments and Remarks (part 3) [mathjax]
     let expr = r#"<math><mi>n</mi><mo>=</mo><mn>1.125</mn></math>"#;
@@ -9141,6 +9685,7 @@ fn ex_26_48() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_49"]
 fn ex_26_49() -> Result<()> {
     // Example 26-49: Nested Links Displayed to Narrative [mathjax]
     let expr = r#"<math><mn>8</mn><msup><mi>x</mi><mn>3</mn></msup><mo>+</mo><mn>125</mn>
@@ -9169,6 +9714,7 @@ fn ex_26_49_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_50"]
 fn ex_26_50() -> Result<()> {
     // Example 26-50: Nested Links Displayed to Main Item [mathjax]
     let expr = r#"<math><msup><mn>1.1</mn><mn>5</mn></msup></math>"#;
@@ -9218,6 +9764,7 @@ fn ex_26_51_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_52"]
 fn ex_26_52() -> Result<()> {
     // Example 26-52: Nested Links with Runover in Anchor [mathjax]
     let expr = r#"<math><mn>8</mn><msup><mi>x</mi><mn>2</mn></msup><mi>y</mi></math>"#;
@@ -9226,6 +9773,7 @@ fn ex_26_52() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_52_2"]
 fn ex_26_52_2() -> Result<()> {
     // Example 26-52: Nested Links with Runover in Anchor (part 2) [mathjax]
     let expr = r#"<math><mfrac><mrow><mn>24</mn><msup><mi>x</mi><mn>3</mn></msup><msup><mi>y</mi><mn>2</mn></msup>
@@ -9284,6 +9832,7 @@ fn ex_26_73_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "duplicate of nemeth_2022::ex_26_73_4"]
 fn ex_26_73_4() -> Result<()> {
     // Example 26-73: Theorem with Auxiliary Captions (part 4) [mathjax]
     let expr = r#"<math><mi>A</mi><mi>B</mi><mo>&#x2225;</mo><mi>C</mi><mi>D</mi></math>"#;

@@ -1154,6 +1154,35 @@
    - x: "*[1]"
 
 -
+   # 15.13.2, 20.4, 20.5, 21.9, 21.10: a bar directly over or under a comparison sign, or a bar or an equals sign directly over or
+   # under ∩, ∪, ∧, or ∨, isn't a modifier. Together they are one comparison sign: the signs are brailled from top to bottom,
+   # unspaced (21-23). There can be one over and one under the sign (as a munderover or nested).
+   name: comparison-compounded-vertically
+   tag: [munder, mover, munderover]
+   match:
+   - "not(*[position()>1][not(self::m:mo and (.='¯' or .='_' or .='='))]) and"
+   - "(*[1][self::m:mo] or"
+   - " *[1][(self::m:munder or self::m:mover) and *[1][self::m:mo] and *[2][self::m:mo and (.='¯' or .='_' or .='=')]]) and"
+   - "(BaseNode(.)[string-length(.)=1 and contains('∩∪∧∨⋂⋃⋀⋁', .)] or"
+   - " (BaseNode(.)[string-length(.)=1 and IsInDefinition(., 'Braille', 'NemethComparisonOperators')] and"
+   - "  not(*[position()>1][.='='] or *[1][not(self::m:mo)]/*[2][.='='])))"
+   replace:
+   - test:
+      if: "parent::m:mrow"
+      then:
+      - t: "w"
+      - x: "$NewScriptContext"
+   - test:
+      - if: "self::m:munder"
+        then: [x: "*[1]", x: "*[2]"]
+      - else_if: "self::m:mover"
+        then: [x: "*[2]", x: "*[1]"]
+      - else: [x: "*[3]", x: "*[1]", x: "*[2]"]
+   - test:
+      if: "parent::m:mrow"
+      then: [t: "w"]
+
+-
    name: subsequent-dots #rule 99.a -- only one dot used for series of dots over digits
    tag: mover
    match:
@@ -1207,12 +1236,18 @@
    #   first order and the outer one is second order (third order for another level), with one multipurpose indicator
    #   before and one termination indicator after all of them (15-34, 15-35). The outer one generates those.
    - IsModifiedBase: "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:mover or self::m:munderover]"
-   # a bar over or under "lim" is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}")
-   - BarredLimit: "*[1][*[1][self::m:mi and contains(' lim limit Lim Limit ', concat(' ', ., ' '))] and *[2][.='¯']]"
+   # a bar over or under "lim" is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}"), and so is a bar over or
+   #   under a comparison sign, and a bar or an equals sign over or under ∩, ∪, ∧, or ∨ (see comparison-compounded-vertically)
+   - HasBarInSymbol: "*[1][
+                        (*[1][self::m:mi and contains(' lim limit Lim Limit ', concat(' ', ., ' '))] and *[2][.='¯']) or
+                        (*[1][self::m:mo and string-length(.)=1 and
+                              (IsInDefinition(., 'Braille', 'NemethComparisonOperators') or contains('∩∪∧∨⋂⋃⋀⋁', .))] and
+                         *[2][self::m:mo and (.='¯' or .='_')]) or
+                        (*[1][self::m:mo and string-length(.)=1 and contains('∩∪∧∨⋂⋃⋀⋁', .)] and *[2][self::m:mo and .='='])]"
    - NotNested: "$NewUnderContext='' and $NewOverContext='' and not($IsModifiedBase)"
-   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($BarredLimit)]) +
+   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($HasBarInSymbol)]) +
                   count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:munder or self::m:munderover])"
-   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($BarredLimit)]) +
+   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($HasBarInSymbol)]) +
                  count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:mover or self::m:munderover])"
    - AddSpaces: "IsInDefinition(BaseNode(.), 'Braille', 'NemethComparisonOperators')"
    replace:
@@ -1263,11 +1298,17 @@
    variables:
    # see the default munder/mover rule (15.3)
    - IsModifiedBase: "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:mover or self::m:munderover]"
-   # a bar over or under "lim" is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}")
-   - BarredLimit: "*[1][*[1][self::m:mi and contains(' lim limit Lim Limit ', concat(' ', ., ' '))] and *[2][.='¯']]"
-   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($BarredLimit)]) +
+   # a bar over or under "lim" is part of the symbol, not a modifier (18.3; 18-5 "\varliminf_{n→∞}"), and so is a bar over or
+   #   under a comparison sign, and a bar or an equals sign over or under ∩, ∪, ∧, or ∨ (see comparison-compounded-vertically)
+   - HasBarInSymbol: "*[1][
+                        (*[1][self::m:mi and contains(' lim limit Lim Limit ', concat(' ', ., ' '))] and *[2][.='¯']) or
+                        (*[1][self::m:mo and string-length(.)=1 and
+                              (IsInDefinition(., 'Braille', 'NemethComparisonOperators') or contains('∩∪∧∨⋂⋃⋀⋁', .))] and
+                         *[2][self::m:mo and (.='¯' or .='_')]) or
+                        (*[1][self::m:mo and string-length(.)=1 and contains('∩∪∧∨⋂⋃⋀⋁', .)] and *[2][self::m:mo and .='='])]"
+   - UnderOrder: "count(*[1][(self::m:munder or self::m:munderover) and not($HasBarInSymbol)]) +
                   count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:munder or self::m:munderover])"
-   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($BarredLimit)]) +
+   - OverOrder: "count(*[1][(self::m:mover or self::m:munderover) and not($HasBarInSymbol)]) +
                  count(*[1][self::m:munder or self::m:mover or self::m:munderover]/*[1][self::m:mover or self::m:munderover])"
    replace:
    - test:

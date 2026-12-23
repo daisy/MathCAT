@@ -727,7 +727,7 @@
  - "∞": [t: "⠠⠿"]               # 0x221e
  - "∟": [t: "⠫⠪⠨⠗⠻"]            # 0x221f
  - "∠": [t: "⠫⠪"]               # 0x2220
- - "∢": [t: "⠫⠪⠸⠫⠫⠁⠻"]          # 0x2222
+ - "∢": [t: "⠫⠪⠈⠫⠁⠻"]           # 0x2222 (the arc goes past the sides of the angle, so it is superposed: Nemeth 2022 15-52)
  - "∤": [t: "⠌⠳"]               # 0x2224
  - "∥": [t: "⠫⠇"]               # 0x2225
  - "∦": [t: "⠌⠫⠇"]              # 0x2226
@@ -855,6 +855,8 @@
  - "￡": [t: "⠈⠇"]               # 0xffe1
  - "￣": [t: "⠱"]                # 0xffe3
  - "￥": [t: "⠈⠽"]               # 0xffe5
+ - "￩": [t: "⠀⠫⠪⠒⠀"]            # 0xffe9 (used as a short left arrow: Nemeth 2022 22-23)
+ - "￫": [t: "⠀⠫⠒⠕⠀"]            # 0xffeb (used as a short right arrow: Nemeth 2022 22-22)
 
   # --- Nemeth Default Characters rest chars. ---
 
@@ -1174,7 +1176,7 @@
  - "√": [t: "⠜"]                # 0x221A (Square root)
  - "∛": [t: "⠣⠒⠜"]              # 0x221B (Cube root)
  - "∜": [t: "⠣⠲⠜"]              # 0x221C (Fourth root)
- - "∡": [t: "⠫⠪⠸⠫⠫⠁⠻"]           # 0x2221 (Measured angle)
+ - "∡": [t: "⠫⠪⠈⠫⠁⠻"]            # 0x2221 (Measured angle; the arc is superposed: Nemeth 2022 15-52)
  - "∹": [t: "⠤⠐⠂"]            # 0x2239 (Excess)
  - "∺": [t: "⠐⠤⠩⠡⠡⠣⠡⠡⠻"]      # 0x223A (Geometric proportion)
  - "∻": [t: "⠐⠈⠱⠩⠡⠣⠡⠻"]       # 0x223B (Homothetic)
@@ -1324,6 +1326,7 @@
     - test:   # 17.10.1: a space between a shape and its identification (17-40 "⧌ UVW")
         if: "following-sibling::*[not(self::m:mo and .='⁢')][1][not(self::m:mo)]"
         then: [t: "W"]
+ - "⧟": [t: "⠫⠨⠡⠒⠒⠨⠡"]        # 0x29DF (Double-ended multimap: Nemeth 2022 15-62)
  - "⧦": [t: "⠫⠳⠶⠶⠳"]            # 0x29E6 (Gleich stark)
  - "⨌": [t: "⠮⠮⠮⠮"]             # 0x2A0C (Quadruple integral operator)
  - "⨍": [t: "⠮⠈⠱⠻"]             # 0x2A0D (Finite part integral)

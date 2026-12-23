@@ -3956,3 +3956,44 @@ fn bold_letters_in_expression_7_2_1() -> Result<()> {
     test_braille("Nemeth", expr, "⠸⠰⠁⠸⠬⠸⠰⠃")?;
     return Ok(());
 }
+
+#[test]
+fn bar_or_equals_with_union_and_logical_signs_21_10() -> Result<()> {
+    // 20.5, 21.9, 21.10, NFB lessons 5.8.5, 5.8.6, 5.8.9: with a bar or an equals sign over or under them, ∪, ∧, and ∨ are
+    // comparison signs. They are spaced, and the signs are written from top to bottom without modifier indicators.
+    let expr = "<math><mi>A</mi><munder><mo>∪</mo><mo>¯</mo></munder><mi>B</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠁⠀⠨⠬⠱⠀⠠⠃")?;
+    let expr = "<math><mo>{</mo><mi>A</mi><mo>}</mo><munder><mo>∧</mo><mo>=</mo></munder><mi>K</mi></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠠⠁⠨⠾⠀⠈⠩⠨⠅⠀⠠⠅")?;
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>E</mi><munder><mo>∨</mo><mo>¯</mo></munder><mi>F</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠑⠀⠈⠬⠱⠀⠠⠋⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn bar_and_equals_with_logical_sign_21_9() -> Result<()> {
+    // Rule 21 list: "equals sign over and bar under logical sum" is ⠨⠅⠈⠬⠱, written as a munderover or as nested elements.
+    let expr = "<math><mi>p</mi><munderover><mo>∨</mo><mo>¯</mo><mo>=</mo></munderover><mi>q</mi></math>";
+    test_braille("Nemeth", expr, "⠏⠀⠨⠅⠈⠬⠱⠀⠟")?;
+    let expr = "<math><mi>p</mi><mover><munder><mo>∨</mo><mo>¯</mo></munder><mo>=</mo></mover><mi>q</mi></math>";
+    test_braille("Nemeth", expr, "⠏⠀⠨⠅⠈⠬⠱⠀⠟")?;
+    return Ok(());
+}
+
+#[test]
+fn bar_with_inclusion_21_9() -> Result<()> {
+    // NFB lesson 5.8.2: a bar over an inclusion sign is part of one comparison sign, not a modifier.
+    let expr = "<math><mi>C</mi><mover><mo>⊂</mo><mo>¯</mo></mover><msup><mi>B</mi><mo>′</mo></msup></math>";
+    test_braille("Nemeth", expr, "⠠⠉⠀⠱⠸⠐⠅⠀⠠⠃⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn small_less_than_over_equals_is_caret_15_73() -> Result<()> {
+    // 15-73: "<" over "=" is a left-pointing caret. "≦" is still "less than" over "equals".
+    let expr = "<math><mi>a</mi><mover><mo>=</mo><mo>&lt;</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠨⠅⠣⠰⠣⠻⠀⠃")?;
+    let expr = "<math><mi>a</mi><mo>≦</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠅⠨⠅⠀⠃")?;
+    return Ok(());
+}

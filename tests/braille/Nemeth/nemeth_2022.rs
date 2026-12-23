@@ -5833,6 +5833,14 @@ fn ex_15_45() -> Result<()> {
 }
 
 #[test]
+fn ex_15_52() -> Result<()> {
+    // Example 15-52: Superposed Signs of Shape
+    let expr = r#"<math><mo>∡</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠈⠫⠁⠻")?;
+    return Ok(());
+}
+
+#[test]
 fn ex_15_53() -> Result<()> {
     // Example 15-53: "A" with Subscribed Arc Concave Downward
     let expr = r#"<math><munder><mi>A</mi><mo>⌢</mo></munder></math>"#;
@@ -5885,6 +5893,14 @@ fn ex_15_59() -> Result<()> {
     // Example 15-59: Superscribed Arrow Barbed at Both Ends
     let expr = r#"<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo stretchy="true">↔</mo></mover></math>"#;
     test_braille("Nemeth", expr, "⠐⠠⠁⠠⠃⠣⠫⠪⠒⠒⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_15_62() -> Result<()> {
+    // Example 15-62: Superscribed with Hollow Dot at Both Ends
+    let expr = r#"<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⧟</mo></mover></math>"#;
+    test_braille("Nemeth", expr, "⠐⠠⠁⠠⠃⠣⠫⠨⠡⠒⠒⠨⠡⠻")?;
     return Ok(());
 }
 
@@ -5947,6 +5963,22 @@ fn ex_15_72() -> Result<()> {
     // Example 15-72: x with Subscribed Inverted Caret
     let expr = r#"<math><munder><mi>x</mi><mo>ˇ</mo></munder></math>"#;
     test_braille("Nemeth", expr, "⠐⠭⠩⠸⠩⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_15_73() -> Result<()> {
+    // Example 15-73: = with Superscribed Left-Pointing Caret
+    let expr = r#"<math><mrow><mover><mo>=</mo><mo lspace="0em" rspace="0em">&lt;</mo></mover></mrow></math>"#;
+    test_braille("Nemeth", expr, "⠐⠨⠅⠣⠰⠣⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_15_74() -> Result<()> {
+    // Example 15-74: = with Superscribed Right Pointing Caret
+    let expr = r#"<math><mrow><mover><mo>=</mo><mo lspace="0em" rspace="0em">&gt;</mo></mover></mrow></math>"#;
+    test_braille("Nemeth", expr, "⠐⠨⠅⠣⠰⠩⠻")?;
     return Ok(());
 }
 
@@ -6250,6 +6282,14 @@ fn ex_17_9() -> Result<()> {
 }
 
 #[test]
+fn ex_17_13() -> Result<()> {
+    // Example 17-13: Filled-In Regular Octagon
+    let expr = r#"<math><mi>⯃</mi></math>"#;
+    test_braille("Nemeth", expr, "⠫⠸⠦")?;
+    return Ok(());
+}
+
+#[test]
 fn ex_17_17() -> Result<()> {
     // Example 17-17: Circle with Interior Letter A
     let expr = r#"<math><mi>Ⓐ</mi></math>"#;
@@ -6262,6 +6302,30 @@ fn ex_17_18() -> Result<()> {
     // Example 17-18: Circle with Interior Plus Sign
     let expr = r#"<math><mo>⊕</mo></math>"#;
     test_braille("Nemeth", expr, "⠫⠉⠸⠫⠬⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_17_20() -> Result<()> {
+    // Example 17-20: Angle with Interior Degree Measure
+    let expr = r#"<math><menclose notation="phasorangle"><mn>30</mn><mo>°</mo></menclose></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠸⠫⠼⠒⠴⠘⠨⠡⠐⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_17_22() -> Result<()> {
+    // Example 17-22: Circle Containing Down and Up Pointing Arrows
+    let expr = r#"<math><menclose notation="circle"><mo>⇵</mo></menclose></math>"#;
+    test_braille("Nemeth", expr, "⠫⠉⠸⠫⠫⠩⠒⠒⠕⠐⠫⠣⠒⠒⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_17_23() -> Result<()> {
+    // Example 17-23: Circle Containing Right Arrow Above Left Arrow
+    let expr = r#"<math><menclose notation="circle"><mo>⇄</mo></menclose></math>"#;
+    test_braille("Nemeth", expr, "⠫⠉⠸⠫⠫⠒⠒⠕⠫⠪⠒⠒⠻")?;
     return Ok(());
 }
 
@@ -6319,6 +6383,15 @@ fn ex_17_41() -> Result<()> {
     // Example 17-41: Right Angle Shape with Identifier
     let expr = r#"<math><mi>∟</mi><mi>A</mi></math>"#;
     test_braille("Nemeth", expr, "⠫⠪⠨⠗⠻⠀⠠⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_17_42() -> Result<()> {
+    // Example 17-42: Angle Shape with Interior Arrow
+    let expr = r#"<math><menclose notation="phasorangle"><mo>⟲</mo></menclose><mtext>&#xA0;</mtext><mi>A</mi><mi>B</mi>
+        <mi>C</mi></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠸⠫⠫⠢⠔⠕⠻⠀⠠⠁⠠⠃⠠⠉")?;
     return Ok(());
 }
 
@@ -7528,6 +7601,16 @@ fn ex_21_22() -> Result<()> {
 }
 
 #[test]
+fn ex_21_23() -> Result<()> {
+    // Example 21-23: Bar Under Union Symbol is a Comparison Sign
+    let expr = r#"<math><mrow><munder accentunder="true">
+        <mo form="prefix" stretchy="false" lspace="0em" rspace="0em">∪</mo>
+        <mo stretchy="true">_</mo></munder></mrow></math>"#;
+    test_braille("Nemeth", expr, "⠨⠬⠱")?;
+    return Ok(());
+}
+
+#[test]
 fn ex_21_24() -> Result<()> {
     // Example 21-24: Dot Within Inclusion Sign
     let expr = r#"<math><mo>⪽</mo></math>"#;
@@ -7684,6 +7767,14 @@ fn ex_21_41() -> Result<()> {
 }
 
 #[test]
+fn ex_22_1() -> Result<()> {
+    // Example 22-1: Boldface Two-way Vertical Arrow
+    let expr = r#"<math><mo mathvariant="bold">↕</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠣⠸⠪⠒⠒⠕")?;
+    return Ok(());
+}
+
+#[test]
 fn ex_22_4() -> Result<()> {
     // Example 22-4: Contracted Right-pointing Arrow
     let expr = r#"<math><mo>→</mo></math>"#;
@@ -7820,6 +7911,22 @@ fn ex_22_21() -> Result<()> {
 }
 
 #[test]
+fn ex_22_22() -> Result<()> {
+    // Example 22-22: Short Right-pointing Arrow
+    let expr = r#"<math><mo>￫</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠒⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_22_23() -> Result<()> {
+    // Example 22-23: Short Left-pointing Arrow
+    let expr = r#"<math><mo>￩</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠪⠒")?;
+    return Ok(());
+}
+
+#[test]
 fn ex_22_25() -> Result<()> {
     // Example 22-25: Long Right-pointing Arrow
     let expr = r#"<math><mo>⟶</mo></math>"#;
@@ -7864,6 +7971,22 @@ fn ex_22_30() -> Result<()> {
     // Example 22-30: Boldface Horizontal Two-way Arrow
     let expr = r#"<math><mo mathvariant="bold">↔</mo></math>"#;
     test_braille("Nemeth", expr, "⠫⠸⠪⠒⠒⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_22_37() -> Result<()> {
+    // Example 22-37: Right-pointing Arrow with Straight Arrowhead
+    let expr = r#"<math><mo>⟞</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠒⠒⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn ex_22_38() -> Result<()> {
+    // Example 22-38: Left-pointing Arrow with Straight Arrowhead
+    let expr = r#"<math><mo>⟝</mo></math>"#;
+    test_braille("Nemeth", expr, "⠫⠳⠒⠒")?;
     return Ok(());
 }
 
