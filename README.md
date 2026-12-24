@@ -84,7 +84,7 @@ fn main() -> libmathcat::errors::Result<()> {
 
 ### Run from this repository
 
-With Rust 1.95 or later, run these commands from the repository root to print the built-in example in English and Nemeth braille.
+Run these commands from the repository root to print the built-in example in English and Nemeth braille.
 
 ```sh
 cargo run --bin mathml2text
