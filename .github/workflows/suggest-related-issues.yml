@@ -1,0 +1,69 @@
+name: Suggest related issues
+
+# Review previews on open PRs first. Set the repository variable MATHCAT_ISSUE_SUGGESTIONS
+# to "true" to enable comments. Manual runs can never post.
+on:
+  pull_request_target:
+    types: [opened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: 'Open PR numbers separated by spaces. Previews only, no comments posted.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  preview:
+    if: github.repository == 'daisy/MathCAT' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Preview suggestions without posting
+        run: python3 .github/scripts/suggest_related_issues.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: gpt-6-luna
+          PR_NUMBERS: ${{ inputs.prs }}
+
+  suggest:
+    if: >-
+      github.repository == 'daisy/MathCAT' && github.event_name == 'pull_request_target' &&
+      vars.MATHCAT_ISSUE_SUGGESTIONS == 'true' &&
+      !github.event.pull_request.draft && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    concurrency:
+      group: suggest-related-issues-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Give the author a minute to finish linking issues
+        run: sleep 60
+      # Never checkout the PR head, execute PR code or interpolate PR text into a shell.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Suggest the strongest match
+        run: python3 .github/scripts/suggest_related_issues.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: gpt-6-luna
+          PR_NUMBERS: ${{ github.event.pull_request.number }}
+          PUBLISH: 'true'
