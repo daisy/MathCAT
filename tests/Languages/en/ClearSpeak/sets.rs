@@ -529,3 +529,10 @@ fn silent_bracket() -> Result<()> {
 
         }
 
+#[test]
+fn set_with_comma_in_condition() -> Result<()> {
+  // the condition is all that follows the "such that" (#1345)
+  let expr = "<math><mo>{</mo><mi>x</mi><mo>∣</mo><mi>x</mi><mo>∈</mo><mi>A</mi><mo>,</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>";
+  test("en", "ClearSpeak", expr, "the set of all x such that x is a member of cap eigh, comma; x is greater than 0")?;
+  return Ok(());
+}
