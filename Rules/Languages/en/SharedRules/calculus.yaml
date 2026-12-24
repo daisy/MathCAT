@@ -112,7 +112,7 @@
 - name: derivative-operator-higher-order
   tag: mrow
   match: "count(*)=3 and
-    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and
+    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and
     *[1][count(*)=2 and
       *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='ⅆ']] and
       *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
@@ -162,7 +162,7 @@
 - name: derivative-operator-first-order
   tag: mrow
   match: "count(*)=3 and
-    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and
+    *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and
     *[1][count(*)=2 and
       *[1][self::m:mi and (.='d' or .='ⅆ')] and
       *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]]] and

@@ -351,3 +351,12 @@ fn congruence_modulo() -> Result<()> {
   test("sv", "ClearSpeak", not_congruent, "q är inte kongruent med 1, modulo p")?;
   return Ok(());
 }
+
+#[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+  // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+  // fraction is not read as a derivative operator and the plus is spoken.
+  let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+  test("sv", "SimpleSpeak", expr, "division, d genom, d x, slut division; plus y")?;
+  return Ok(());
+}
