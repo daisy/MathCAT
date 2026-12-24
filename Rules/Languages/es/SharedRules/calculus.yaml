@@ -5,6 +5,26 @@
 # porque las derivadas de Leibniz son fracciones.
 # Lectura (CMU): "la derivada segunda de y respecto de x", en todas las verbosidades (en Terse, sin "la").
 
+# "Aᶜ" (un conjunto con superíndice c): "el complemento de A", como "∁A"
+# (está aquí porque este archivo se incluye antes que las reglas de "power" de ClearSpeak y SimpleSpeak)
+- name: complemento-superindice
+  tag: [msup, power]
+  match: "*[2][self::m:mi][.='c' or .='C' or .='𝑐' or .='∁'] and (*[1][self::m:mi][. != '' and translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍', '') = ''] or *[1][self::m:mrow and *[1][.='('] and *[2][self::m:mrow]/*[.='∪' or .='∩' or .='∖' or .='×']]) and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "el"]      # phrase('el' complemento de A)
+  - T: "complemento de"      # phrase(el 'complemento de' A)
+  - x: "*[1]"
+
+# "∃!" con el "!" como superíndice: "existe un único", como "∃!" (también aquí por las reglas de "power")
+- name: existe-un-unico-superindice
+  tag: [say-super, msup, power]
+  match: "*[1][.='∃'] and *[2][.='!'] and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "existe un único"      # phrase('existe un único' x)
+
 # W3C: los argumentos de definite-integral son el dominio o los dos límites, no el integrando.
 - name: definite-integral-intent
   tag: definite-integral

@@ -7,6 +7,7 @@
 - TrigFunctionNames: {
     # copia de Rules/definitions.yaml (mantener al día) + nombres en español
     "sen", "senh", "cotg", "ctg", "tgh", "cotgh",  # español
+    "Sen", "Cos", "Tg", "Tan", "Sec", "Cosec", "Cotg", "Ctg",  # con mayúscula, como en muchos textos y exámenes
     "cos", "cosec", "cosech", "cosh", "cot", "cotan", "cotanh", "coth", "csc", "csch",
     "sec", "sech", "sin", "sinh", "tan", "tang", "tanh", "tg", "ln", "log", "lg"    
   }
@@ -14,6 +15,7 @@
 - ClearSpeakTrigFunctionNames: {
     # copia de Rules/definitions.yaml (mantener al día) + nombres en español
     "sen", "cotg", "ctg", "cosec",  # español
+    "Sen", "Cos", "Tg", "Tan", "Sec", "Cosec", "Cotg", "Ctg",
     "sin", "cos", "tan", "sec", "csc", "cot",
     # sin "log", "ln", "lg": en español se dice "el logaritmo de x" (CMU)
     "tang", "tg",       # these aren't listed in the ClearSpeak, but they are equivalents
@@ -22,6 +24,7 @@
 - AdditionalFunctionNames: {
     # copia de Rules/definitions.yaml (mantener al día) + nombres en español
     "arcsen", "arcsenh", "arctg", "arccotg", "argsenh", "argcosh", "argtgh", "máx", "mín", "lím", "líminf", "límsup", "lím inf", "lím sup", "mcd", "mcm", "sig", "dom", "rec", "adj", "var",  # español (se buscan en minúscula)
+    "card", "argsh", "argch", "argth",  # español: cardinal; argumentos hiperbólicos
     # the arcXXX functions aren't really trig functions (they are inverse functions)
     "arccos", "arccosec", "arccosech", "arccosh",
     "arccot", "arccotan", "arccotanh", "arccoth",
@@ -924,6 +927,9 @@
     "rg": "rango", "rank": "rango", "det": "determinante", "Adj": "adjunta", "adj": "adjunta",
     "arg": "argumento", "rot": "rotacional", "div": "divergencia", "grad": "gradiente", "Img": "imagen",
     "antilog": "antilogaritmo", "colog": "cologaritmo",
+    "sup": "supremo", "inf": "ínfimo", "ínf": "ínfimo",   # CMU 2024, p. 62
+    "card": "cardinal", "Card": "cardinal",   # CMU 2024, p. 70
+    "gr": "grado", "deg": "grado", "Arg": "argumento principal",
   }
 # lecturas de SpokenFunctionNames que van con «la» (las demás, con «el»)
 - FeminineFunctionNames: {
