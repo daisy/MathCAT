@@ -1775,18 +1775,19 @@ impl SpeechPattern  {
                         format!("value for 'match' in rule ({}: {}):\n{}",
                                 tag_name, pattern_name, yaml_to_string(dict, 1))
                     })?;
+            let var_defs = VariableDefinitions::build(&dict["variables"])
+                    .with_context(|| {
+                        format!("value for 'variables' in rule ({}: {}):\n{}",
+                                tag_name, pattern_name, yaml_to_string(dict, 1))
+                    })?;
             let speech_pattern =
                 Box::new( SpeechPattern{
                     pattern_name: pattern_name.clone(),
                     tag_name: tag_name.clone(),
                     file_name: file.to_str().unwrap().to_string(),
-                    match_uses_var_defs: dict["variables"].is_array() && pattern_xpath.rc.string.contains('$'),    // FIX: should look at var_defs for actual name
+                    match_uses_var_defs: var_defs.is_any_used_in(&pattern_xpath.rc.string),
                     pattern: pattern_xpath,
-                    var_defs: VariableDefinitions::build(&dict["variables"])
-                        .with_context(|| {
-                            format!("value for 'variables' in rule ({}: {}):\n{}",
-                                    tag_name, pattern_name, yaml_to_string(dict, 1))
-                        })?,
+                    var_defs,
                     replacements: ReplacementArray::build(&dict["replace"])
                         .with_context(|| {
                             format!("value for 'replace' in rule ({}: {}). Replacements:\n{}",
@@ -2113,6 +2114,15 @@ impl VariableDefinitions {
 
     fn len(&self) -> usize {
         return self.defs.len();
+    }
+
+    /// True if 'xpath' uses one of these variables. Other variables (preferences and those set by other rules) don't count.
+    fn is_any_used_in(&self, xpath: &str) -> bool {
+        return xpath.split('$').skip(1).any(|after_dollar| {
+            let i_end = after_dollar.find(|ch: char| !(ch.is_alphanumeric() || matches!(ch, '_' | '-' | '.')))
+                                    .unwrap_or(after_dollar.len());
+            return self.defs.iter().any(|def| def.name == after_dollar[..i_end]);
+        });
     }
 }
 
@@ -3361,6 +3371,24 @@ mod tests {
     use crate::init_logger;
 
     use super::*;
+
+    #[test]
+    fn match_uses_only_own_variables() {
+        // Evaluating a rule's variables is slow, so it should only be done before the match if the match uses one of them.
+        // A preference or a variable with a longer name isn't one of them.
+        let match_uses_var_defs = |match_str: &str| {
+            let str = format!(r#"{{name: test, tag: mn, match: "{match_str}", variables: [Count: "count(../*)", Text: "."], replace: [x: "$Count"]}}"#);
+            let doc = YamlLoader::load_from_str(&str).unwrap();
+            let mut rules = SpeechRules::new(RulesFor::Speech, true);
+            SpeechPattern::build(&doc[0], Path::new("testing"), &mut rules).unwrap();
+            return rules.rules["mn"][0].match_uses_var_defs;
+        };
+        assert!(match_uses_var_defs("$Count=1"));
+        assert!(match_uses_var_defs("$Verbosity='Terse' and string-length($Text)=1"));
+        assert!(!match_uses_var_defs("."));
+        assert!(!match_uses_var_defs("$Verbosity='Terse'"));
+        assert!(!match_uses_var_defs("$CountOfRows=1 and $Text-2='x'"));
+    }
 
     #[test]
     fn test_read_statement() {

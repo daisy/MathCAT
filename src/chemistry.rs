@@ -983,7 +983,10 @@ fn is_chemistry_sanity_check(mathml: Element) -> bool {
                 return false;
             },
             "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover" => {
-                gather_chemical_elements(get_possible_embellished_node(mathml), chem_elements);
+                // Start with the base: 'get_possible_embellished_node' looks at MathCAT's own "data-from-mathml" attribute. If the input
+                //   already has that attribute, 'mathml' itself could be returned and this would recurse until the stack overflowed.
+                let base = as_element(mathml.children()[0]);
+                gather_chemical_elements(get_possible_embellished_node(base), chem_elements);
                 return name(mathml) == "mmultiscripts" &&  has_numerical_prescripts(mathml);
             },
             "semantics" => {
@@ -3795,6 +3798,22 @@ mod chem_tests {
             crate::interface::set_mathml(format!("<math>{tower}</math>"))?;
             let elapsed = start.elapsed();
             assert!(elapsed < std::time::Duration::from_secs(2), "{script} tower took {elapsed:?}");
+        }
+        return Ok( () );
+    }
+
+    #[test]
+    fn from_mathml_attr_in_input() -> Result<()> {
+        // If the input has MathCAT's own "data-from-mathml" attribute, looking for chemical elements used to recurse until
+        //   the stack overflowed, which ends the program. These should just return some canonical form.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for expr in [
+            "<math><msup data-from-mathml='mrow'><mi>x</mi><mn>2</mn></msup></math>",
+            "<math><msubsup data-from-mathml='mrow'><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>",
+            "<math><mover data-from-mathml='mrow'><mi>x</mi><mo>^</mo></mover></math>",
+            "<math><mn data-from-mathml='mrow'>12°</mn></math>",
+        ] {
+            crate::interface::set_mathml(expr)?;
         }
         return Ok( () );
     }
