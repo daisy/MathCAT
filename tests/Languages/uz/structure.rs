@@ -349,14 +349,23 @@ fn derived_si_units() -> Result<()> {
 /// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
 #[test]
 fn menclose_top_and_bottom_lines() -> Result<()> {
-    // NEEDS VERIFICATION by an Uzbek speaker
     test("uz", "SimpleSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
-        "iks chiziq")?;
-    // NEEDS VERIFICATION by an Uzbek speaker
+        "iks ustida chiziq")?;
     test("uz", "SimpleSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
         "ikkidan uch ostida chiziq")?;
-    // NEEDS VERIFICATION by an Uzbek speaker
     test("uz", "SimpleSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
         "ikkidan uch ostida chiziq ustida chiziq")?;
     return Ok(());
+}
+
+/// A variable's overbar specifies its direction, unlike a stand-alone line.
+#[test]
+fn variable_overbar_direction() -> Result<()> {
+    test("uz", "SimpleSpeak", "<math><mover accent='true'><mi>x</mi><mo>¯</mo></mover></math>",
+        "iks ustida chiziq")?;
+    test("uz", "SimpleSpeak", "<math><mover><mi>a</mi><mo>¯</mo></mover></math>",
+        "a ustida chiziq")?;
+    test("uz", "SimpleSpeak", "<math><mover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo></mover></math>",
+        "ikkidan uch ustida chiziq")?;
+    return test("uz", "SimpleSpeak", "<math><mo>¯</mo></math>", "chiziq");
 }
