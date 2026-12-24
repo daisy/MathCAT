@@ -2286,19 +2286,22 @@ fn menclose_arrows() -> Result<()> {
 }
 
 /// 詳しくはこちら is the web phrase "click here for details". The word wanted here
-/// is "above", the partner of the 下 in the rule next to it.
+/// is "above": the base comes first, then 上に z 付き (with z above), like 下に z 付き (with z below).
 /// When the base is more than one token, en starts it with "quantity" so the listener knows
 /// where it begins; 数量 means an amount, so ja says 式 (an expression) there, as pl and nb do.
 #[test]
 fn something_above_and_below_an_expression() -> Result<()> {
     let over = "<math><mover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>z</mi></mover></math>";
-    test("ja", "ClearSpeak", over, "式 x プラス 1 付き z 上")?;
+    test("ja", "ClearSpeak", over, "式 x プラス 1 上に z 付き")?;
     let both = "<math><munderover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>y</mi><mi>z</mi></munderover></math>";
-    test("ja", "ClearSpeak", both, "式 x プラス 1 付き y 下および z 上")?;
+    test("ja", "ClearSpeak", both, "式 x プラス 1 下に y 上に z 付き")?;
     let hat = "<math><mover accent='true'><mrow><mi>x</mi><mi>y</mi></mrow><mo>^</mo></mover></math>";
-    test("ja", "SimpleSpeak", hat, "式 x y 付き ハット 上")?;
+    test("ja", "SimpleSpeak", hat, "式 x y 上に ハット 付き")?;
+    // the pause keeps 付き from running into the next word: 上に f 付き おおもじ b would sound like "b with f"
+    let arrow = "<math><mi>A</mi><mover><mo>&#x2192;</mo><mi>f</mi></mover><mi>B</mi></math>";
+    test("ja", "ClearSpeak", arrow, "おおもじ エー, 右向き矢印 上に f 付き; おおもじ b")?;
     let brace = "<math><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>&#x23DF;</mo></munder><mi>n</mi></munder></math>";
-    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 付き 下側中カッコ 下 付き n 下")?;
+    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 下に 下側中カッコ 付き, 下に n 付き")?;
     return Ok(());
 }
 
@@ -3431,21 +3434,21 @@ fn plain_function_names() -> Result<()> {
     test("ja", "ClearSpeak", "<math><mrow intent='divergence($x)'><mi arg='x'>x</mi></mrow></math>", "発散 オブ x")?;
     // arg max, arg min, ess sup and ess inf written as two names are read as one name, not as 偏角 オブ 最大値 (the argument of the maximum)
     let arg_max = "<math><munder><mrow><mi>arg</mi><mi>max</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></munder><mi>f</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
-    test("ja", "ClearSpeak", arg_max, "式 アーグマックス 付き x げんオブ おおもじ x 下; f オブ x")?;
-    test("ja", "SimpleSpeak", arg_max, "式 アーグマックス 付き x 要素オブ おおもじ x 下; f オブ x")?;
+    test("ja", "ClearSpeak", arg_max, "式 アーグマックス 下に x げんオブ おおもじ x 付き; f オブ x")?;
+    test("ja", "SimpleSpeak", arg_max, "式 アーグマックス 下に x 要素オブ おおもじ x 付き; f オブ x")?;
     let arg_min = "<math><munder><mrow><mi>arg</mi><mi>min</mi></mrow><mrow><mi>y</mi><mo>∈</mo><mi>Y</mi></mrow></munder><mi>g</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></math>";
-    test("ja", "ClearSpeak", arg_min, "式 アーグミン 付き y げんオブ おおもじ y 下; g オブ y")?;
+    test("ja", "ClearSpeak", arg_min, "式 アーグミン 下に y げんオブ おおもじ y 付き; g オブ y")?;
     let ess_sup = "<math><munder><mrow><mi>ess</mi><mi>sup</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>Ω</mi></mrow></munder><mrow><mo>|</mo><mi>f</mi><mo>|</mo></mrow></math>";
-    test("ja", "ClearSpeak", ess_sup, "式 本質的上限 付き x げんオブ おおもじ オメガ 下; 絶対値 f")?;
-    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 付き x 要素オブ おおもじ オメガ 下; 絶対値 オブ f")?;
+    test("ja", "ClearSpeak", ess_sup, "式 本質的上限 下に x げんオブ おおもじ オメガ 付き; 絶対値 f")?;
+    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 下に x 要素オブ おおもじ オメガ 付き; 絶対値 オブ f")?;
     let ess_inf = "<math><munder><mrow><mi>ess</mi><mi>inf</mi></mrow><mrow><mi>x</mi></mrow></munder><mi>f</mi></math>";
-    test("ja", "ClearSpeak", ess_inf, "式 本質的下限 付き x 下, f")?;
+    test("ja", "ClearSpeak", ess_inf, "式 本質的下限 下に x 付き; f")?;
     // the same names as one token, as MathJax writes \operatorname*{arg\,max} (a space inside the <mi> or <mo>)
     for (token, expected) in [
-        ("<mi>arg&#x2006;max</mi>", "アーグマックス 付き x 下, f"),
-        ("<mo>arg max</mo>", "アーグマックス 付き x 下 f"),
-        ("<mi>arg&#x2006;min</mi>", "アーグミン 付き x 下, f"),
-        ("<mi>ess&#x2006;sup</mi>", "本質的上限 付き x 下, f"),
+        ("<mi>arg&#x2006;max</mi>", "アーグマックス 下に x 付き; f"),
+        ("<mo>arg max</mo>", "アーグマックス 下に x 付き, f"),
+        ("<mi>arg&#x2006;min</mi>", "アーグミン 下に x 付き; f"),
+        ("<mi>ess&#x2006;sup</mi>", "本質的上限 下に x 付き; f"),
     ] {
         let expr = format!("<math><munder>{token}<mrow><mi>x</mi></mrow></munder><mi>f</mi></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
@@ -3454,5 +3457,17 @@ fn plain_function_names() -> Result<()> {
     // a subscript "min" is the minimum too; "5 min" is still the unit (5分)
     test("ja", "ClearSpeak", "<math><msub><mi>m</mi><mi>min</mi></msub></math>", "m 下付き 最小値 下付き終了")?;
     test("ja", "ClearSpeak", "<math><mn>5</mn><mi>min</mi></math>", "5分")?;
+    return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    test("ja", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x バー")?;
+    test("ja", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 下に 横線 付き")?;
+    test("ja", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 下に 横線 上に 横線 付き")?;
     return Ok(());
 }

@@ -219,8 +219,8 @@ fn common_notation_formulas_keep_contextual_readings() -> Result<()> {
         (
             "subset-chain",
             "<math><mi>A</mi><mo>⊂</mo><mi>B</mi><mo>⊆</mo><mi>C</mi></math>",
-            "大写 a 真包含于, 大写 b 包含于 大写 c",
-            "大写 a 真包含于, 大写 b 包含于 大写 c",
+            "大写 a 真包含于 大写 b 包含于 大写 c",
+            "大写 a 真包含于 大写 b 包含于 大写 c",
         ),
         (
             "interval",

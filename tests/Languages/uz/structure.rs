@@ -345,3 +345,18 @@ fn derived_si_units() -> Result<()> {
     }
     return test("uz", "SimpleSpeak", "<math><mn>2</mn><mi>C</mi></math>", "ikki bosh harf se");
 }
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by an Uzbek speaker
+    test("uz", "SimpleSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "iks chiziq")?;
+    // NEEDS VERIFICATION by an Uzbek speaker
+    test("uz", "SimpleSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "ikkidan uch ostida chiziq")?;
+    // NEEDS VERIFICATION by an Uzbek speaker
+    test("uz", "SimpleSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "ikkidan uch ostida chiziq ustida chiziq")?;
+    return Ok(());
+}

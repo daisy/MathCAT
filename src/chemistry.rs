@@ -169,19 +169,11 @@ pub fn mhchem_arrow(latex: &str) -> Option<&'static str> {
     return Some(arrow);
 }
 
-// Returns true if the 'property' (should have ":") is in the intent
-fn has_chem_intent(mathml: Element, property: &str) -> bool {
-    if let Some(intent) = mathml.attribute_value(INTENT_ATTR).as_deref() {
-        let head = intent.split('(').next().unwrap();
-        return head.contains(property);
-    }
-    return false;
-}
-
+/// Returns true if the intent of `mathml` or one of its ancestors has `property` (with its ":", see [`has_intent`]).
 fn has_inherited_property(mathml: Element, property: &str) -> bool {
     let mut current = mathml;
     loop {
-        if has_chem_intent(current, property) {
+        if has_intent(current, property) {
             return true;
         }
         // chem might not be temp node without a 'math' parent
@@ -208,17 +200,7 @@ fn literal_suppresses_chemical_equation(mathml: Element) -> bool {
     if pref_manager.borrow().pref_to_string("SpeechStyle") == "LiteralSpeak" {
         return true;
     }
-    let mut current = mathml;
-    loop {
-        if has_chem_intent(current, ":literal") {
-            return true;
-        }
-        if name(current) == "math" || current.parent().is_none() {
-            break;
-        }
-        current = get_parent(current);
-    }
-    return false;
+    return has_inherited_property(mathml, ":literal");
 }
 
 /// A `data-latex` value that starts with `\ce` is the same as `intent=":chemical-equation"`.
@@ -254,8 +236,8 @@ fn mhchem_ce_as_chemical_equation(mathml: Element) -> bool {
 
 pub fn is_chemistry_off(mathml: Element) -> bool {
     // Also applies mhchem `\ce` → `:chemical-equation` when present on this element.
-    if has_chem_intent(mathml, ":chemical-formula") ||
-       has_chem_intent(mathml, ":chemical-equation") ||
+    if has_intent(mathml, ":chemical-formula") ||
+       has_intent(mathml, ":chemical-equation") ||
        mhchem_ce_as_chemical_equation(mathml) {
         return false;
     }
@@ -337,7 +319,7 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
                     let preceding = child.preceding_siblings();
                     let following = child.following_siblings();
                     if !preceding.is_empty() &&
-                       ( has_inherited_property(child, "chemical-formula") ||
+                       ( has_inherited_property(child, ":chemical-formula") ||
                          preceding.iter().all(|&child| {
                             let child = as_element(child);
                             name(child)=="mn" || child.attribute(MAYBE_CHEMISTRY).is_some()}) &&
@@ -630,8 +612,8 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     // debug!("scan_and_mark_chemistry:\n{}", mml_to_string(child));
     assert_eq!(name(mathml), "math");
     // The intent can be on the one child of `math`, which is all of the expression
-    let is_formula = has_chem_intent(mathml, ":chemical-formula") || has_chem_intent(child, ":chemical-formula");
-    let is_equation = has_chem_intent(mathml, ":chemical-equation") || has_chem_intent(child, ":chemical-equation");
+    let is_formula = has_intent(mathml, ":chemical-formula") || has_intent(child, ":chemical-formula");
+    let is_equation = has_intent(mathml, ":chemical-equation") || has_intent(child, ":chemical-equation");
     let is_chemistry = is_formula || is_equation;
 
     if is_chemistry || is_chemistry_sanity_check(mathml) {
@@ -1001,7 +983,10 @@ fn is_chemistry_sanity_check(mathml: Element) -> bool {
                 return false;
             },
             "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover" => {
-                gather_chemical_elements(get_possible_embellished_node(mathml), chem_elements);
+                // Start with the base: 'get_possible_embellished_node' looks at MathCAT's own "data-from-mathml" attribute. If the input
+                //   already has that attribute, 'mathml' itself could be returned and this would recurse until the stack overflowed.
+                let base = as_element(mathml.children()[0]);
+                gather_chemical_elements(get_possible_embellished_node(base), chem_elements);
                 return name(mathml) == "mmultiscripts" &&  has_numerical_prescripts(mathml);
             },
             "semantics" => {
@@ -1758,7 +1743,7 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
     assert_eq!(name(mathml), "mo");
     let leaf_text = as_text(mathml);
     if CHEM_FORMULA_OPERATORS.contains(as_str!(leaf_text)) &&
-       (has_inherited_property(mathml, "chemical-formula") ||
+       (has_inherited_property(mathml, ":chemical-formula") ||
         ( !(leaf_text == "=" || leaf_text == "∷" ) || is_legal_bond(mathml, BondType::DoubleBond) )  &&
         ( !(leaf_text == "≡" || leaf_text == ":::" ) || is_legal_bond(mathml, BondType::TripleBond) )
        )  {
@@ -1988,8 +1973,15 @@ fn is_short_formula(mrow: Element) -> bool {
     assert_eq!(name(mrow), "mrow");
     let children = mrow.children();
     let n_children = children.len();
-    if n_children == 0 || n_children > 3 || (n_children == 3 && name(as_element(children[1])) != "mo") {
+    if n_children == 0 || n_children > 3 {
         return false;
+    }
+    if n_children == 3 {
+        // the middle child must be an operator between the elements; a bracket isn't one ("P(Y = 1)" isn't "PY")
+        let operator = as_element(children[1]);
+        if name(operator) != "mo" || matches!(as_str!(as_text(operator)), "(" | ")" | "[" | "]") {
+            return false;
+        }
     }
 
     let first_element = convert_to_short_form( as_element(children[0]) );
@@ -2084,8 +2076,8 @@ pub fn is_chemical_element(node: Element) -> bool {
 
 	let text = as_text(node);
 	return is_known_chemical_symbol(as_str!(text)) ||
-           has_chem_intent(node, "chemical-element") ||
-           has_inherited_property(node, "chemical-formula");
+           has_intent(node, ":chemical-element") ||
+           has_inherited_property(node, ":chemical-formula");
 }
 
 
@@ -3808,6 +3800,43 @@ mod chem_tests {
             assert!(elapsed < std::time::Duration::from_secs(2), "{script} tower took {elapsed:?}");
         }
         return Ok( () );
+    }
+
+    #[test]
+    fn from_mathml_attr_in_input() -> Result<()> {
+        // If the input has MathCAT's own "data-from-mathml" attribute, looking for chemical elements used to recurse until
+        //   the stack overflowed, which ends the program. These should just return some canonical form.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for expr in [
+            "<math><msup data-from-mathml='mrow'><mi>x</mi><mn>2</mn></msup></math>",
+            "<math><msubsup data-from-mathml='mrow'><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>",
+            "<math><mover data-from-mathml='mrow'><mi>x</mi><mo>^</mo></mover></math>",
+            "<math><mn data-from-mathml='mrow'>12°</mn></math>",
+        ] {
+            crate::interface::set_mathml(expr)?;
+        }
+        return Ok( () );
+    }
+
+    #[test]
+    fn probability_is_not_chemistry() -> Result<()> {
+        // "P(Y" was taken for the short formula "PY" because the "(" between the elements was ignored.
+        // The "(" was then parsed as a chemical bond, so it wasn't grouped with its ")".
+        let test = "<math><mi>P</mi><mo>(</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo>)</mo></math>";
+        let target = "<math><mrow><mi>P</mi><mo data-function-guess='true'>&#x2062;</mo>
+            <mrow><mo>(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo>)</mo></mrow></mrow></math>";
+        return are_strs_canonically_equal_result(test, target, &["data-changed"]);
+    }
+
+    #[test]
+    fn conditional_probability_is_not_chemistry() -> Result<()> {
+        // Same as "P(Y = 1)" (all the letters are chemical elements or "X"), but with a bar that means "given"
+        let test = "<math><mi>P</mi><mo>(</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo>|</mo><mi>X</mi><mo>=</mo><mn>2</mn><mo>)</mo></math>";
+        let target = "<math><mrow><mi>P</mi><mo data-function-guess='true'>&#x2062;</mo>
+            <mrow><mo>(</mo>
+                <mrow><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo>|</mo><mrow><mi>X</mi><mo>=</mo><mn>2</mn></mrow></mrow>
+            <mo>)</mo></mrow></mrow></math>";
+        return are_strs_canonically_equal_result(test, target, &["data-changed"]);
     }
 
     #[test]

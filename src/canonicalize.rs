@@ -22,6 +22,7 @@ use phf::{phf_map, phf_set};
 use crate::xpath_functions::{IsBracketed, is_leaf, IsNode};
 use std::ptr::eq as ptr_eq;
 use crate::pretty_print::*;
+use crate::prefs::DigitGrouping;
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use std::fmt;
@@ -33,8 +34,6 @@ use std::sync::LazyLock;
 use log::{debug};
 use bitflags::bitflags;
 
-// FIX: DECIMAL_SEPARATOR should be set by env, or maybe language
-const DECIMAL_SEPARATOR: &str = ".";
 pub const CHANGED_ATTR: &str = "data-changed";
 pub const ADDED_ATTR_VALUE: &str = "added";
 /// Place-value column index for elementary-math grid cells (0 = ones, positive = left, -1 = decimal, negative = fractional).
@@ -83,9 +82,18 @@ fn intent_is_property_only(intent: &str) -> bool {
 	return intent.trim_start().starts_with(':');
 }
 
-/// True when the intent string includes the `:unit` property.
-fn intent_has_unit(intent: &str) -> bool {
-	return intent.contains(":unit");
+/// True when the intent of `el` has `value`: a property if `value` starts with ":" (e.g., ":unit"), otherwise the concept name
+/// (e.g., "blank"). Only the head of the intent is checked, not its arguments: "power:unit($x:time, 2)" has "power" and ":unit".
+pub(crate) fn has_intent(el: Element, value: &str) -> bool {
+	return el.attribute_value(INTENT_ATTR).as_deref().is_some_and(|intent| {
+		let head = intent.split('(').next().unwrap_or_default();
+		let mut parts = head.split(':').map(str::trim);		// the concept name (might be empty) and then the properties
+		let concept_name = parts.next().unwrap_or_default();
+		return match value.strip_prefix(':') {
+			Some(property) => parts.any(|part| part == property),
+			None => concept_name == value,
+		};
+	});
 }
 
 /// Unicode normalization (NFC) for negated signs: a sign followed by U+0338 (combining long solidus overlay) becomes
@@ -128,10 +136,7 @@ pub(crate) fn compose_negations(text: &str) -> Option<String> {
 /// True when `el`'s intent says it is a blank (an omission): the concept `blank` or the `:blank` property.
 /// A shape marked this way stands for something left out (e.g., the □ in "x □ y = y □ x"), so it isn't a function name.
 fn has_blank_intent(el: Element<'_>) -> bool {
-	return el.attribute_value(INTENT_ATTR).is_some_and(|intent| {
-		let intent = intent.trim();
-		return intent == "blank" || intent.starts_with("blank:") || intent.contains(":blank");
-	});
+	return has_intent(el, "blank") || has_intent(el, ":blank");
 }
 
 /// True when `el` is a blank (see [`has_blank_intent`]) between two operands, so it stands for an operator
@@ -144,6 +149,20 @@ fn is_blank_operator(el: Element<'_>) -> bool {
 	return is_operand(el.preceding_siblings().last()) && is_operand(el.following_siblings().first());
 }
 
+/// True when a geometric shape in an `mo` is between two operands, so it is the sign that relates them (e.g., the □ in "x □ y").
+/// If an uppercase letter follows it, the shape probably names something (e.g., "m △ABC").
+fn is_infix_shape(el: Element<'_>) -> bool {
+	let (preceding, following) = (el.preceding_siblings(), el.following_siblings());
+	let is_operand = |sibling: Element| {
+		return name(sibling) != "mo" && name(sibling) != "mspace" && !(name(sibling) == "mtext" && as_text(sibling).trim().is_empty());
+	};
+	let (Some(before), Some(after)) = (preceding.last().and_then(|child| child.element()), following.first().and_then(|child| child.element())) else {
+		return false;
+	};
+	return is_operand(before) && is_operand(after) &&
+		   !(is_leaf(after) && as_text(after).starts_with(|ch: char| ch.is_uppercase()));
+}
+
 /// Add `:unit` to a property-only intent, or set `intent=":unit"` if absent.
 /// An element with a concept-name intent is left unchanged.
 fn add_unit_property(el: Element<'_>) {
@@ -152,7 +171,7 @@ fn add_unit_property(el: Element<'_>) {
 		None => {
 			el.set_attribute_value(INTENT_ATTR, ":unit");
 		},
-		Some(intent) if intent_is_property_only(intent) && !intent_has_unit(intent) => {
+		Some(intent) if intent_is_property_only(intent) && !has_intent(el, ":unit") => {
 			let mut new_intent = intent.to_string();
 			if !new_intent.ends_with(':') {
 				new_intent.push(':');
@@ -168,6 +187,58 @@ const LIKELY_UNIT_ATTR: &str = "data-likely-unit";
 /// Set on `(` / `)` that only group a unit numerator or denominator. Speech skips these; the nodes stay for braille.
 const UNIT_GROUPING_ATTR: &str = "data-unit-grouping";
 
+/// True when `text` is a known unit name, SI-prefixed unit, or currency symbol in the speech definitions.
+/// An abbreviation with periods ("yd.", "m.p.h.") is looked up without them.
+pub(crate) fn is_known_unit_token_text(text: &str) -> bool {
+	if text.len() > 1 && let Some(stripped) = text.strip_suffix('.') {
+		let letters = stripped.replace('.', "");
+		return !letters.is_empty() && is_known_unit_token_text(&letters);
+	}
+	return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+		let defs = definitions.borrow();
+		if defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(text)) ||
+		   defs.get_hashmap("UnitsWithoutPrefixes").is_some_and(|m| m.contains_key(text)) ||
+		   defs.get_hashmap("EnglishUnits").is_some_and(|m| m.contains_key(text)) ||
+		   defs.get_hashmap("CurrencySymbols").is_some_and(|m| m.contains_key(text)) {
+			return true;
+		}
+		if text.len() >= 3 &&
+		   text.starts_with("da") &&
+		   defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(&text[2..])) {
+			return true;
+		}
+		if text.chars().count() >= 2 {
+			let mut chars = text.chars();
+			let Some(prefix) = chars.next() else {
+				return false;
+			};
+			let rest: String = chars.collect();
+			if defs.get_hashmap("SIPrefixes").is_some_and(|m| m.contains_key(prefix.to_string().as_str())) &&
+			   defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(rest.as_str())) {
+				return true;
+			}
+		}
+		return false;
+	});
+}
+
+/// True when `text` is an abbreviation that ends with a period: one letter ("c."), letters separated by periods
+/// ("m.p.h.", "Ph.D."), or a known unit ("yd."). Its canonical form is one `mi` with the periods in its text.
+/// A word that isn't a unit might end a sentence ("sets."), so it isn't one (Nemeth 10.1.2: when in doubt, it isn't).
+pub(crate) fn is_abbreviation_with_period(text: &str) -> bool {
+	let Some(letters) = text.strip_suffix('.') else {
+		return false;
+	};
+	let parts: Vec<&str> = letters.split('.').collect();
+	if !parts.iter().all(|part| !part.is_empty() && part.chars().all(|ch| ch.is_ascii_alphabetic())) {
+		return false;
+	}
+	if parts.len() > 1 {
+		return parts.iter().all(|part| part.len() <= 2);
+	}
+	return letters.len() == 1 || is_known_unit_token_text(letters);
+}
+
 /// Stamp `data-likely-unit` on dictionary-matching non-variable `mi`/`mtext` leaves.
 /// Returns true when a confirm pass is worthwhile: a leaf was stamped, or an explicit
 /// `:unit` leaf sits in a parenthesis group. A superscript between the leaf and that
@@ -175,12 +246,13 @@ const UNIT_GROUPING_ATTR: &str = "data-unit-grouping";
 fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 	let tag = as_str!(name(mathml));
 	if tag == "mi" || tag == "mtext" {
+		// an mtext often has a space before the unit ("60\text{ min}")
 		if looks_like_unit_leaf(mathml) &&
-		   is_known_unit_token_text(as_str!(as_text(mathml))) {
+		   is_known_unit_token_text(as_str!(as_text(mathml)).trim()) {
 			mathml.set_attribute_value(LIKELY_UNIT_ATTR, "true");
 			return true;
 		}
-		if mathml.attribute_value(INTENT_ATTR).as_deref().is_some_and(intent_has_unit) &&
+		if has_intent(mathml, ":unit") &&
 		   explicit_unit_in_paren_group(mathml) {
 			return true;
 		}
@@ -194,36 +266,6 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 	}
 	return found;
 
-
-	/// True when `text` is a known unit name, SI-prefixed unit, or currency symbol in the speech definitions.
-	fn is_known_unit_token_text(text: &str) -> bool {
-		return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
-			let defs = definitions.borrow();
-			if defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(text)) ||
-			   defs.get_hashmap("UnitsWithoutPrefixes").is_some_and(|m| m.contains_key(text)) ||
-			   defs.get_hashmap("EnglishUnits").is_some_and(|m| m.contains_key(text)) ||
-			   defs.get_hashmap("CurrencySymbols").is_some_and(|m| m.contains_key(text)) {
-				return true;
-			}
-			if text.len() >= 3 &&
-			   text.starts_with("da") &&
-			   defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(&text[2..])) {
-				return true;
-			}
-			if text.chars().count() >= 2 {
-				let mut chars = text.chars();
-				let Some(prefix) = chars.next() else {
-					return false;
-				};
-				let rest: String = chars.collect();
-				if defs.get_hashmap("SIPrefixes").is_some_and(|m| m.contains_key(prefix.to_string().as_str())) &&
-				   defs.get_hashmap("SIUnits").is_some_and(|m| m.contains_key(rest.as_str())) {
-					return true;
-				}
-			}
-			return false;
-		});
-	}
 
 	/// Parent, then grandparent. One more ancestor when a superscript is in that chain.
 	fn explicit_unit_in_paren_group(leaf: Element<'_>) -> bool {
@@ -285,7 +327,7 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 		if is_currency_symbol_leaf(el) {
 			return true;
 		}
-		if text.chars().count() > 1 {
+		if text.trim().chars().count() > 1 {
 			return true;
 		}
 		return el.attribute_value("mathvariant").as_deref() == Some("normal");
@@ -351,7 +393,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		if is_likely_unit_leaf(el) {
 			return true;
 		}
-		return el.attribute_value(INTENT_ATTR).as_deref().is_some_and(intent_has_unit);
+		return has_intent(el, ":unit");
 	}
 
 	fn is_unit_join_op(el: Element<'_>) -> bool {
@@ -541,12 +583,31 @@ fn confirm_likely_units(mathml: Element<'_>) {
 		}
 	}
 
+	/// The text of a unit is looked up for speech, so the spaces around it in an mtext ("60\text{ min}") become
+	/// the space attributes that whitespace elements become.
+	fn move_spaces_out_of_unit_text(el: Element<'_>) {
+		let text = as_text(el);
+		let trimmed = text.trim();
+		if trimmed.len() == text.len() || trimmed.is_empty() {
+			return;
+		}
+		if text.starts_with(char::is_whitespace) && el.attribute("data-previous-space-width").is_none() {
+			el.set_attribute_value("data-previous-space-width", "0.7");
+		}
+		if text.ends_with(char::is_whitespace) && el.attribute("data-following-space-width").is_none() {
+			el.set_attribute_value("data-following-space-width", "0.7");
+		}
+		let trimmed = trimmed.to_string();
+		el.set_text(&trimmed);
+	}
+
 	fn promote_likely_leaves_in(el: Element<'_>) {
 		let tag = as_str!(name(el));
 		match tag {
 			"mi" | "mtext" => {
 				if is_likely_unit_leaf(el) {
 					add_unit_property(el);
+					move_spaces_out_of_unit_text(el);
 				}
 			},
 			"msup" | "msubsup" => {
@@ -685,6 +746,21 @@ fn confirm_likely_units(mathml: Element<'_>) {
 				promote_likely_leaves_in(lhs);
 			}
 		}
+
+		// quantity with a unit = quantity with a unit: the likely unit that ends the left side is a unit too,
+		//   even when what comes before it isn't a number (Nemeth 10-22 "□ m² = 100 cm²")
+		if let Some(eq_index) = children.iter().position(|c| is_equals_op(*c)) &&
+		   eq_index == 1 && children.len() == 3 &&
+		   name(children[2]) == "mrow" && is_quantity_times_units(&mathml_element_children(children[2])) &&
+		   name(children[0]) == "mrow" {
+			let lhs_children = mathml_element_children(children[0]);
+			let n = lhs_children.len();
+			if n >= 3 &&
+			   name(lhs_children[n - 2]) == "mo" && matches!(as_str!(as_text(lhs_children[n - 2])), "\u{2061}" | "\u{2062}") &&
+			   is_unit_candidate_factor(lhs_children[n - 1]) {
+				promote_likely_leaves_in(lhs_children[n - 1]);
+			}
+		}
 	}
 
 	fn confirm_likely_units_in(mathml: Element<'_>) {
@@ -787,6 +863,9 @@ static ILLEGAL_OPERATOR_INFO: OperatorInfo = OperatorInfo{
 
 // used to tell if an operator is a relational operator
 static EQUAL_PRIORITY: LazyLock<usize> = LazyLock::new(|| OPERATORS.get("=").unwrap().priority);
+static ELEMENT_OF_PRIORITY: LazyLock<usize> = LazyLock::new(|| OPERATORS.get("∈").unwrap().priority);
+// vertical bars that the operator dictionary gives the priority of "="
+static RELATIONAL_BARS: LazyLock<[&'static OperatorInfo; 3]> = LazyLock::new(|| ["∣", "∥", "||"].map(|bar| OPERATORS.get(bar).unwrap()));
 
 // useful for detecting whitespace
 static IS_WHITESPACE: Lazy<Regex> = lazy_regex!(r"^\s+$");    // only Unicode whitespace
@@ -920,10 +999,24 @@ impl OperatorInfo {
 			ptr_eq(self, &IMPLIED_TIMES_CURRENCY);
 	}
 
+	/// True for infix relations: "=", "<", "≤", ... (priority 260), and "∈", "⊂", ... (priority 240).
+	/// Two kinds of operators have the priority of "=" but don't count as relations:
+	/// * operators that aren't in the operator dictionary -- nothing is known about them
+	/// * vertical bars -- they are often fences ("∥x∥=1"), so they shouldn't be in one mrow with "="
+	fn is_relation(&self) -> bool {
+		return self.is_infix() &&
+			(self.priority == *EQUAL_PRIORITY || self.priority == *ELEMENT_OF_PRIORITY) &&
+			!ptr_eq(self, &DEFAULT_OPERATOR_INFO_INFIX) &&
+			!RELATIONAL_BARS.iter().any(|bar| ptr_eq(self, *bar));
+	}
+
+	/// True if 'self' can follow 'previous_op' in the same mrow (e.g., "a+b-c" and "x<y=z").
+	/// Relations with different priorities still nest: "x∈A=B" is "x∈(A=B)".
 	fn is_nary(&self, previous_op: &OperatorInfo) -> bool {
 		return	ptr_eq(previous_op,self) ||
 				(previous_op.is_plus_or_minus() && self.is_plus_or_minus()) ||
-				(previous_op.is_times() && self.is_times());
+				(previous_op.is_times() && self.is_times()) ||
+				(previous_op.priority == self.priority && previous_op.is_relation() && self.is_relation());
 	}
 }
 
@@ -1155,29 +1248,126 @@ static UPPER_ROMAN_NUMERAL: Lazy<Regex> = lazy_regex!(r"^M{0,3}(CM|CD|D?C{0,3})(
 static LOWER_ROMAN_NUMERAL: Lazy<Regex> = lazy_regex!(r"^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$");
 
 
+/// U+066B and U+066C are only used as marks in numbers, so they are recognized in every language
+const ARABIC_DECIMAL_SEPARATOR: char = '\u{066B}';
+const ARABIC_BLOCK_SEPARATOR: char = '\u{066C}';
+
+/// How numbers are written, based on the preferences "DecimalSeparators", "BlockSeparators", and "DigitGrouping"
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NumberStyle {
+	decimal_separators: String,
+	block_separators: String,
+	grouping: DigitGrouping,
+}
+
+impl NumberStyle {
+	pub fn from_prefs() -> NumberStyle {
+		let pref_manager = crate::prefs::PreferenceManager::get();
+		let pref_manager = pref_manager.borrow();
+		return NumberStyle {
+			decimal_separators: pref_manager.pref_to_string("DecimalSeparators"),
+			block_separators: pref_manager.pref_to_string("BlockSeparators"),
+			grouping: pref_manager.digit_grouping(),
+		};
+	}
+
+	/// Returns the number `text` with the marks that the speech rules expect ("DecimalSeparators" and "BlockSeparators").
+	/// The marks are only changed if `text` can't be a number in this style but is one in the style that swaps '.' and ','.
+	/// For example, if ',' is the decimal mark, "2.5" and "1,234.5" are changed to "2,5" and "1.234,5", but "1.234" isn't changed.
+	/// The number of characters doesn't change.
+	pub fn normalize(&self, text: &str) -> String {
+		if text.contains([ARABIC_DECIMAL_SEPARATOR, ARABIC_BLOCK_SEPARATOR]) {
+			// A voice that can say Arabic or Persian digits knows their decimal mark, so it is only changed for other digits.
+			let has_ascii_digits = text.contains(|ch: char| ch.is_ascii_digit());
+			return text.chars().map(|ch| match ch {
+				ARABIC_DECIMAL_SEPARATOR if has_ascii_digits => self.decimal_separators.chars().next().unwrap_or(ch),
+				ARABIC_BLOCK_SEPARATOR => self.block_separators.chars().next().unwrap_or(ch),
+				_ => ch,
+			}).collect();
+		}
+
+		let (decimal, block) = match (self.decimal_separators.contains('.'), self.decimal_separators.contains(',')) {
+			(true, false) => ('.', ','),
+			(false, true) => (',', '.'),
+			_ => return text.to_string(),		// both are decimal marks, so there is nothing to change
+		};
+		let n_decimal = text.matches(decimal).count();
+		let n_block = text.matches(block).count();
+		let is_other_style = match (n_decimal, n_block) {
+			(0, 1) => !text.ends_with(block) && !self.is_digit_groups(text, block),	// "2.5"
+			(0, _) => false,
+			(1, 0) => false,
+			(_, 0) => self.is_digit_groups(text, decimal),							// "1,234,567"
+			(_, _) => n_block == 1 && text.rfind(block) > text.rfind(decimal),		// "1,234.5"
+		};
+		if !is_other_style {
+			return text.to_string();
+		}
+		return text.chars().map(|ch| if ch == decimal {block} else if ch == block {decimal} else {ch}).collect();
+	}
+
+	/// True if the number `text` has a decimal mark, even if it is one from another style (see `normalize`)
+	fn has_decimal_mark(&self, text: &str) -> bool {
+		return self.normalize(text).contains(|ch| ch == ARABIC_DECIMAL_SEPARATOR || self.decimal_separators.contains(ch));
+	}
+
+	/// True if `mark` separates `text` into groups of digits: threes, or the groups that `grouping` allows.
+	/// The first group can be shorter, but it doesn't start with 0.
+	fn is_digit_groups(&self, text: &str, mark: char) -> bool {
+		let groups = text.trim_start_matches(['+', '-', '−']).split(mark).collect::<Vec<&str>>();
+		if groups.len() < 2 || groups[0].starts_with('0') || !groups.iter().all(|group| group.chars().all(char::is_alphanumeric)) {
+			return false;
+		}
+		let lengths = groups.iter().map(|group| group.chars().count()).collect::<Vec<usize>>();
+		let (first, last) = (lengths[0], lengths[lengths.len()-1]);
+		let is_groups_of = |size: usize| (1..=size).contains(&first) && lengths[1..].iter().all(|&length| length == size);
+		return is_groups_of(3) || match self.grouping {
+			DigitGrouping::Threes => false,
+			DigitGrouping::Indian => (1..=2).contains(&first) && last == 3 && lengths[1..lengths.len()-1].iter().all(|&length| length == 2),
+			// '.' before four digits is almost certainly a decimal mark (e.g., "3.1416") even if '.' should separate groups
+			DigitGrouping::Fours => is_groups_of(4) && !(mark == '.' && lengths.len() == 2),
+		};
+	}
+
+	/// True if `text` is a number whose digits are in groups (see `is_digit_groups`) before an optional decimal mark
+	fn is_grouped_number(&self, text: &str) -> bool {
+		let is_decimal_mark = |ch| ch == ARABIC_DECIMAL_SEPARATOR || self.decimal_separators.contains(ch);
+		let (integer, fraction) = text.split_once(is_decimal_mark).unwrap_or((text, ""));
+		let Some(mark) = integer.chars().find(|&ch| ch == ARABIC_BLOCK_SEPARATOR || self.block_separators.contains(ch)) else {
+			return false;
+		};
+		return integer.chars().all(|ch| ch == mark || ch.is_numeric()) && self.is_digit_groups(integer, mark) &&
+			   fraction.chars().all(char::is_numeric);
+	}
+}
+
 struct CanonicalizeContextPatterns {
+	style: NumberStyle,
 	decimal_separator: Regex,
 	block_separator: Regex,
 	digit_only_decimal_number: Regex,
 	block_3digit_pattern: Regex,
 	block_3_5digit_pattern: Regex,
 	block_4digit_hex_pattern: Regex,
-	block_1digit_pattern: Regex,		// used when generator puts each digit into a single mn
+	block_1digit_pattern: Regex,		// used when converter puts each digit into a single mn
 }
 
 impl CanonicalizeContextPatterns {
-	fn new(block_separator_pref: &str, decimal_separator_pref: &str) -> CanonicalizeContextPatterns {
+	fn new(style: NumberStyle) -> CanonicalizeContextPatterns {
+		let block_separator_pref = &format!("{}{}", style.block_separators, ARABIC_BLOCK_SEPARATOR);
+		let decimal_separator_pref = &format!("{}{}", style.decimal_separators, ARABIC_DECIMAL_SEPARATOR);
 		let block_separator = Regex::new(&format!("[{}]", regex::escape(block_separator_pref))).unwrap();
 		let decimal_separator = Regex::new(&format!("[{}]", regex::escape(decimal_separator_pref))).unwrap();
 		// allows just "." and also matches an empty string, but those are ruled out elsewhere
-		let digit_only_decimal_number = Regex::new(&format!(r"^\d*{}?\d*$", regex::escape(decimal_separator_pref))).unwrap();
+		let digit_only_decimal_number = Regex::new(&format!(r"^\d*[{}]?\d*$", regex::escape(decimal_separator_pref))).unwrap();
 		let block_3digit_pattern = get_number_pattern_regex(block_separator_pref, decimal_separator_pref, 3, 3);
 		let block_3_5digit_pattern = get_number_pattern_regex(block_separator_pref, decimal_separator_pref, 3, 5);
 		// Note: on en.wikipedia.org/wiki/Decimal_separator, show '3.14159 26535 89793 23846'
 		let block_4digit_hex_pattern =  Regex::new(r"^[0-9a-fA-F]{4}([ \u00A0\u202F][0-9a-fA-F]{4})*$").unwrap();
-		let block_1digit_pattern =  Regex::new(r"^((\d(\uFFFF\d)?)(\d([, \u00A0\u202F]\d){2})*)?([\.](\d(\uFFFF\d)*)?)?$").unwrap();
+		let block_1digit_pattern =  Regex::new(r"^((\d(\uFFFF\d)?)(\d([, \u00A0\u202F\u066C]\d){2})*)?([\.\u066B](\d(\uFFFF\d)*)?)?$").unwrap();
 
 		return CanonicalizeContextPatterns {
+			style,
 			block_separator,
 			decimal_separator,
 			digit_only_decimal_number,
@@ -1196,13 +1386,22 @@ impl CanonicalizeContextPatterns {
 							n_sep_after, regex::escape(block_separator), n_sep_after) ).unwrap();
 		}
 	}
+
+	/// True if `text` looks like a number ("\u{FFFF}" is between digits that came from adjacent 'mn's)
+	fn is_number_text(&self, text: &str) -> bool {
+		return self.digit_only_decimal_number.is_match(text) ||
+			   self.block_3digit_pattern.is_match(text) ||
+			   self.block_3_5digit_pattern.is_match(text) ||
+			   self.block_4digit_hex_pattern.is_match(text) ||
+			   self.style.is_grouped_number(text) ||
+			   ( (text.chars().count() > 5 || self.decimal_separator.is_match(text)) &&
+				 self.block_1digit_pattern.is_match(text) );
+	}
 }
 
 /// Profiling showed that creating new contexts was very time consuming because creating the RegExs is very expensive
 /// Profiling set_mathml (which does the canonicalization) spends 65% of the time in Regex::new, of which half of it is spent in this initialization.
 struct CanonicalizeContextPatternsCache {
-	block_separator_pref: String,
-	decimal_separator_pref: String,
 	patterns: Rc<CanonicalizeContextPatterns>,
 }
 
@@ -1212,38 +1411,99 @@ thread_local!{
 
 impl CanonicalizeContextPatternsCache {
 	fn new() -> CanonicalizeContextPatternsCache {
-		let pref_manager = crate::prefs::PreferenceManager::get();
-		let pref_manager = pref_manager.borrow();
-		let block_separator_pref = pref_manager.pref_to_string("BlockSeparators");
-		let decimal_separator_pref = pref_manager.pref_to_string("DecimalSeparators");
 		return CanonicalizeContextPatternsCache {
-			patterns: Rc::new( CanonicalizeContextPatterns::new(&block_separator_pref, &decimal_separator_pref) ),
-			block_separator_pref,
-			decimal_separator_pref
+			patterns: Rc::new( CanonicalizeContextPatterns::new(NumberStyle::from_prefs()) ),
 		}
 	}
 
 	fn get() -> Rc<CanonicalizeContextPatterns> {
 		return PATTERN_CACHE.with( |cache| {
-			let pref_manager_rc = crate::prefs::PreferenceManager::get();
-			let pref_manager = pref_manager_rc.borrow();
-			let block_separator_pref = pref_manager.pref_to_string("BlockSeparators");
-			let decimal_separator_pref = pref_manager.pref_to_string("DecimalSeparators");
-
 			let mut cache = cache.borrow_mut();
-			if block_separator_pref != cache.block_separator_pref || decimal_separator_pref != cache.decimal_separator_pref {
+			let style = NumberStyle::from_prefs();
+			if style != cache.patterns.style {
 				// update the cache
-				cache.patterns = Rc::new( CanonicalizeContextPatterns::new(&block_separator_pref, &decimal_separator_pref) );
-				cache.block_separator_pref = block_separator_pref;
-				cache.decimal_separator_pref = decimal_separator_pref;
+				cache.patterns = Rc::new( CanonicalizeContextPatterns::new(style) );
 			}
 			return cache.patterns.clone();
 		})
 	}
 }
 
+/// The accents and the letters KaTeX splits (they include the ones Temml splits), each written as the letter without the accent followed by the letter with it
+const ACCENTED_LETTERS: &[(char, &str)] = &[
+	('ˋ', "AÀ EÈ IÌ OÒ UÙ aà eè iì oò uù ÜǛ üǜ NǸ nǹ ĒḔ ēḕ ŌṐ ōṑ WẀ wẁ ÂẦ âầ ĂẰ ăằ ÊỀ êề ÔỒ ôồ YỲ yỳ αὰ εὲ \
+		  ηὴ ιὶ οὸ υὺ ωὼ ϊῒ ϋῢ ΥῪ ΩῺ"),
+	('ˊ', "AÁ EÉ IÍ OÓ UÚ YÝ aá eé ií oó uú yý CĆ cć LĹ lĺ NŃ nń RŔ rŕ SŚ sś ZŹ zź ÜǗ üǘ GǴ gǵ ÅǺ åǻ ΥΎ ΩΏ \
+		  ϊΐ αά εέ ηή ιί ϋΰ οό υύ ωώ ÇḈ çḉ ĒḖ ēḗ ÏḮ ïḯ KḰ kḱ MḾ mḿ ÕṌ õṍ ŌṒ ōṓ PṔ pṕ ŨṸ ũṹ WẂ wẃ ÂẤ âấ ĂẮ \
+		  ăắ ÊẾ êế ÔỐ ôố"),
+	('ˆ', "AÂ EÊ IÎ OÔ UÛ aâ eê iî oô uû CĈ cĉ GĜ gĝ HĤ hĥ JĴ jĵ SŜ sŝ WŴ wŵ YŶ yŷ ZẐ zẑ"),
+	('˜', "AÃ NÑ OÕ aã nñ oõ IĨ iĩ UŨ uũ VṼ vṽ ÂẪ âẫ ĂẴ ăẵ EẼ eẽ ÊỄ êễ ÔỖ ôỗ YỸ yỹ"),
+	('¨', "AÄ EË IÏ OÖ UÜ aä eë iï oö uü yÿ YŸ ΥΫ ιϊ υϋ HḦ hḧ ÕṎ õṏ ŪṺ ūṻ WẄ wẅ XẌ xẍ tẗ"),
+	('˚', "AÅ aå UŮ uů wẘ yẙ"),
+	('¸', "CÇ cç GĢ gģ KĶ kķ LĻ lļ NŅ nņ RŖ rŗ SŞ sş TŢ tţ EȨ eȩ DḐ dḑ HḨ hḩ"),
+	('ˉ', "AĀ aā EĒ eē IĪ iī OŌ oō UŪ uū ÜǕ üǖ ÄǞ äǟ ȦǠ ȧǡ ÖȪ öȫ ÕȬ õȭ ȮȰ ȯȱ YȲ yȳ GḠ gḡ αᾱ ιῑ υῡ ΥῩ"),
+	('˘', "AĂ aă EĔ eĕ GĞ gğ IĬ iĭ OŎ oŏ UŬ uŭ ȨḜ ȩḝ αᾰ ιῐ υῠ ΥῨ"),
+	('˙', "CĊ cċ EĖ eė GĠ gġ Iİ ZŻ zż AȦ aȧ OȮ oȯ BḂ bḃ DḊ dḋ FḞ fḟ HḢ hḣ MṀ mṁ NṄ nṅ PṖ pṗ RṘ rṙ SṠ sṡ ŚṤ \
+		  śṥ ŠṦ šṧ TṪ tṫ WẆ wẇ XẊ xẋ YẎ yẏ"),
+	('ˇ', "CČ cč DĎ dď EĚ eě LĽ lľ NŇ nň RŘ rř SŠ sš TŤ tť ZŽ zž AǍ aǎ IǏ iǐ OǑ oǒ UǓ uǔ ÜǙ üǚ GǦ gǧ KǨ kǩ \
+		  jǰ HȞ hȟ"),
+	('˝', "OŐ oő UŰ uű"),
+];
+
+/// Put `letter` and `accent` together (e.g., 'e' and 'ˊ' become 'é'). `accent` can be a spacing or a combining character.
+/// Returns `None` if there is no such letter in `ACCENTED_LETTERS`.
+fn add_accent(letter: char, accent: char) -> Option<char> {
+	let accent = match accent {
+		'\u{0300}' => 'ˋ',
+		'\u{0301}' => 'ˊ',
+		'\u{0302}' => 'ˆ',
+		'\u{0303}' | '~' => '˜',
+		'\u{0304}' => 'ˉ',
+		'\u{0306}' => '˘',
+		'\u{0307}' => '˙',
+		'\u{0308}' => '¨',
+		'\u{030A}' => '˚',
+		'\u{030B}' => '˝',
+		'\u{030C}' => 'ˇ',
+		'\u{0327}' => '¸',
+		_ => accent,
+	};
+	let (_, letters) = ACCENTED_LETTERS.iter().find(|(ch, _)| *ch == accent)?;
+	return letters.split_ascii_whitespace()
+			.find_map(|pair| pair.strip_prefix(letter))
+			.and_then(|accented| accented.chars().next());
+}
+
+/// Replace the letters in `text` that are followed by combining accents with the single characters for them
+/// (Temml writes the "é" of `\text{caf\'e}` as "e" and U+0301). Those that don't have one (e.g., "x̄") are left alone.
+fn compose_accented_letters(text: &str) -> String {
+	let mut composed = String::with_capacity(text.len());
+	for ch in text.chars() {
+		if ('\u{0300}'..='\u{0327}').contains(&ch) &&
+		   let Some(letter) = composed.chars().next_back().and_then(|letter| add_accent(letter, ch)) {
+			composed.pop();
+			composed.push(letter);
+		} else {
+			composed.push(ch);
+		}
+	}
+	return composed;
+}
+
+/// The program that generated the MathML, as far as its markers tell (see [`CanonicalizeContext::detect_converter`]).
+/// Some cleanups are only safe when the MathML comes from the converter that writes that pattern.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum ConversionSoftware {
+	Unknown,
+	MathJax,
+	Temml,
+	KaTeX,
+}
+
 struct CanonicalizeContext {
 	patterns: Rc<CanonicalizeContextPatterns>,
+	/// Set at the start of `canonicalize` (see [`CanonicalizeContext::detect_converter`])
+	converter: std::cell::Cell<ConversionSoftware>,
 	/// Set by `clean_mathml` when it sees an `mstack` or `mlongdiv`, so the elementary math pass only walks the tree if it is needed
 	has_elem_math: std::cell::Cell<bool>,
 	/// "/" can mean "such that" (e.g., {x / x ∈ ℕ}) -- only in Spanish, Portuguese, and French or when the braille code is CMU
@@ -1265,6 +1525,7 @@ impl CanonicalizeContext {
 		};
 		return CanonicalizeContext {
 			patterns: CanonicalizeContextPatternsCache::get(),
+			converter: std::cell::Cell::new(ConversionSoftware::Unknown),
 			has_elem_math: std::cell::Cell::new(false),
 			slash_can_be_such_that,
 			next_mrow_is_braced: std::cell::Cell::new(false),
@@ -1284,7 +1545,17 @@ impl CanonicalizeContext {
 			root.append_child(math_element);
 			mathml = root.children()[0].element().unwrap();
 		}
+		if CanonicalizeContext::has_tex_annotation(mathml) {
+			CanonicalizeContext::repair_function_name_scripts(mathml, 0);
+		}
 		CanonicalizeContext::assure_mathml(mathml, 0)?;
+		self.converter.set(CanonicalizeContext::detect_converter(mathml));
+		if matches!(self.converter.get(), ConversionSoftware::KaTeX | ConversionSoftware::Temml) {
+			CanonicalizeContext::repair_accented_letters(mathml);
+		}
+		if self.converter.get() == ConversionSoftware::KaTeX {
+			CanonicalizeContext::join_katex_words(mathml);
+		}
 		let mathml = self.clean_mathml(mathml).unwrap();	// 'math' is never removed
 		self.assure_nary_tag_has_one_child(mathml);
 		// debug!("Not chemistry -- retry:\n{}", mml_to_string(mathml));
@@ -1312,7 +1583,7 @@ impl CanonicalizeContext {
 		let Some(intent) = intent_attr.as_deref() else {
 			return;
 		};
-		if is_leaf(mathml) || !intent_is_property_only(intent) || !intent_has_unit(intent) {
+		if is_leaf(mathml) || !intent_is_property_only(intent) || !has_intent(mathml, ":unit") {
 			return;
 		}
 		propagate_unit_intent_into(mathml);
@@ -1352,6 +1623,42 @@ impl CanonicalizeContext {
 			mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
 			mrow.append_children(children);
 			mathml.replace_children(vec![ChildOfElement::Element(mrow)]);
+		}
+	}
+
+	/// True if `math` has a TeX annotation (`math/semantics/annotation[@encoding='application/x-tex']`), as KaTeX writes.
+	/// This runs before `assure_mathml` has checked the depth, so it doesn't walk the tree (`detect_converter` does).
+	fn has_tex_annotation(math: Element) -> bool {
+		return math.children().iter()
+			.filter_map(|child| child.element())
+			.filter(|child| name(*child) == "semantics")
+			.flat_map(|semantics| semantics.children())
+			.filter_map(|child| child.element())
+			.any(|child| name(child) == "annotation" &&
+						 child.attribute_value("encoding").is_some_and(|encoding| encoding == "application/x-tex"));
+	}
+
+	/// KaTeX writes a function name in a script ("T_{\max}") as an msub or msup with three children: the base, the name,
+	/// and U+2061. Put the name and U+2061 into an mrow so that the element is valid MathML.
+	/// This runs before `assure_mathml`, so it stops at the depth that `assure_mathml` rejects (with an error) rather than
+	/// overflow the stack.
+	fn repair_function_name_scripts(mathml: Element, depth: usize) {
+		if depth > crate::interface::MAX_DEPTH {
+			return;
+		}
+		let children = mathml.children();
+		if matches!(as_str!(name(mathml)), "msub" | "msup") && children.len() == 3 &&
+		   let Some(last) = children[2].element() &&
+		   name(last) == "mo" && as_str!(as_text(last)) == "\u{2061}" {
+			let script = create_mathml_element(&mathml.document(), "mrow");
+			script.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+			script.append_children(children[1..].to_vec());
+			mathml.replace_children(vec![children[0], ChildOfElement::Element(script)]);
+		}
+		for child in mathml.children() {
+			if let Some(child) = child.element() {
+				CanonicalizeContext::repair_function_name_scripts(child, depth + 1);
+			}
 		}
 	}
 
@@ -1468,6 +1775,240 @@ impl CanonicalizeContext {
 			   (name(el) == "mrow" && el.children().is_empty() && el.attribute(INTENT_ATTR).is_none());
 	}
 
+	/// Temml puts numbers separated by commas without spaces into one `mn` (e.g., "[0,1]" or "x_{1,2}"); MathJax and KaTeX
+	/// write separate `mn`s with `<mo>,</mo>` between them. This isn't gated on the converter: Temml usually leaves no
+	/// marker (see [`Self::detect_converter`]), and hand-written MathML or other converters might do the same.
+	/// If `text` is such a list, not a number with digit-group separators (e.g., "1,000"), return its numbers.
+	/// When "," is the decimal separator, `text` is left alone, and so is a number in elementary math.
+	/// Two numbers (e.g., "0,1") might be a number with a decimal comma (from another locale), so they are only split
+	/// when `is_list_context` (see [`Self::is_number_list_context`]).
+	fn split_number_list<'t>(&self, mn: Element, text: &'t str, is_list_context: bool) -> Option<Vec<&'t str>> {
+		if !text.contains(',') || self.patterns.decimal_separator.is_match(",") || self.patterns.is_number_text(text) {
+			return None;
+		}
+		let numbers = text.split(',').collect::<Vec<&str>>();
+		if (numbers.len() == 2 && !is_list_context) ||
+		   !numbers.iter().all(|number| number.chars().any(|ch| ch.is_ascii_digit()) &&
+										 self.patterns.digit_only_decimal_number.is_match(number)) {
+			return None;
+		}
+		let is_in_elem_math = std::iter::successors(mn.parent().and_then(|parent| parent.element()),
+												|el| el.parent().and_then(|parent| parent.element()))
+								.any(|el| matches!(as_str!(name(el)), "mstack" | "mlongdiv"));
+		return if is_in_elem_math {None} else {Some(numbers)};
+	}
+
+	/// True if an `mn` with commas in it (see [`Self::split_number_list`]) is likely a list of numbers because of where it is:
+	/// in a script (e.g., "x_{1,2}"), next to a comma (e.g., "x = 1,2, ..., 10"), or alone in parentheses or brackets
+	/// (e.g., "[0,1]" or "(-3,2)"). `previous` is the element before it (skipping a minus sign) and `next` the one after it.
+	fn is_number_list_context(is_script: bool, previous: Option<Element>, next: Option<Element>) -> bool {
+		let is_mo = |el: Option<Element>, chars: &str| el.is_some_and(|el| name(el) == "mo" && {
+			let text = as_text(el);
+			let mut text_chars = as_str!(text).chars();
+			matches!((text_chars.next(), text_chars.next()), (Some(ch), None) if chars.contains(ch))
+		});
+		return is_script || is_mo(previous, ",") || is_mo(next, ",") ||
+			   (is_mo(previous, "([{⟨") && is_mo(next, ")]}⟩"));
+	}
+
+	/// The `mn`s and commas of a list of numbers (see [`Self::split_number_list`]).
+	fn number_list_elements<'a>(doc: &Document<'a>, numbers: &[&str]) -> Vec<Element<'a>> {
+		let mut elements = Vec::with_capacity(2*numbers.len());
+		for (i, number) in numbers.iter().enumerate() {
+			if i > 0 {
+				let comma = create_mathml_element(doc, "mo");
+				comma.set_text(",");
+				elements.push(comma);
+			}
+			let mn = create_mathml_element(doc, "mn");
+			mn.set_text(number);
+			elements.push(mn);
+		}
+		return elements;
+	}
+
+	/// Guess which program generated `mathml` from the markers it leaves:
+	/// * MathJax puts `data-mjx-...` attributes on elements (e.g., `data-mjx-texclass`)
+	/// * Temml puts `class="tml-..."` on some elements (not on every expression) and `class="wbk-..."` on accents
+	/// * KaTeX writes no attributes of its own, but it puts the TeX source in `<annotation encoding="application/x-tex">`.
+	///   Temml (when asked to) and LaTeXML do that too, so this is a guess: it is KaTeX if no other converter's marker is found.
+	fn detect_converter(mathml: Element) -> ConversionSoftware {
+		fn find_markers(element: Element, has_tex_annotation: &mut bool) -> Option<ConversionSoftware> {
+			for attr in element.attributes() {
+				let attr_name = attr.name();
+				let attr_name = as_qname!(attr_name).local_part();
+				if attr_name.starts_with("data-mjx-") {
+					return Some(ConversionSoftware::MathJax);
+				}
+				if attr_name == "class" && as_str!(attr.value()).split_whitespace().any(|class| class.starts_with("tml-") || class.starts_with("wbk-")) {
+					return Some(ConversionSoftware::Temml);
+				}
+			}
+			if name(element) == "annotation" &&
+			   element.attribute_value("encoding").is_some_and(|encoding| encoding == "application/x-tex") {
+				*has_tex_annotation = true;
+			}
+			return element.children().iter()
+					.filter_map(|child| child.element())
+					.find_map(|child| find_markers(child, has_tex_annotation));
+		}
+
+		let mut has_tex_annotation = false;
+		return match find_markers(mathml, &mut has_tex_annotation) {
+			Some(converter) => converter,
+			None if has_tex_annotation => ConversionSoftware::KaTeX,
+			None => ConversionSoftware::Unknown,
+		};
+	}
+
+	/// KaTeX splits the accented letters in text into a letter and an accent: `\text{café}` is `<mtext>caf</mtext>` followed by
+	/// `<mover accent="true"><mtext>e</mtext><mo>ˊ</mo></mover>`. Letters with two accents ("ấ") are nested `mover`s.
+	/// Temml only does this for some accent commands in text (e.g., `\'{\i}` and `\r{A}`).
+	/// Put the letter back together and join it with the text next to it so that the word is one `mtext`.
+	///
+	/// This only looks at an `mtext` base: in math, "é" and `\acute{e}` are the same MathML, and the accent is likely part of the notation.
+	/// (`\AA` in math is the same as `\mathring{A}`; see `mark_angstrom_after_number` in `clean_mathml` for its use as a unit.)
+	fn repair_accented_letters(mathml: Element) {
+		if is_leaf(mathml) {
+			return;
+		}
+		let can_join_children = !ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(mathml))) && name(mathml) != "mmultiscripts";
+		let mut new_children: Vec<Element> = Vec::with_capacity(mathml.children().len());
+		let mut is_repaired = false;
+		let mut is_previous_repaired = false;	// true if the last new child has an accented letter that was put back together
+		for child in mathml.children() {
+			let mut child = as_element(child);
+			let accented = if name(child) == "mover" {accented_letter(child)} else {None};
+			if let Some(letter) = accented {
+				child = innermost_base(child);
+				child.set_text(&letter.to_string());
+				is_repaired = true;
+			} else {
+				CanonicalizeContext::repair_accented_letters(child);
+			}
+			if can_join_children && (accented.is_some() || is_previous_repaired) && name(child) == "mtext" &&
+			   let Some(&previous) = new_children.last() && name(previous) == "mtext" &&
+			   previous.attribute_value("mathvariant") == child.attribute_value("mathvariant") {
+				let text = format!("{}{}", as_text(previous), as_text(child));
+				previous.set_text(&text);
+				is_previous_repaired = true;
+			} else {
+				new_children.push(child);
+				is_previous_repaired = accented.is_some();
+			}
+		}
+		if is_repaired {
+			mathml.replace_children(new_children);
+		}
+
+		/// The single letter in an `mtext`, or the letter and accent of an `mover` put together
+		fn accented_letter(element: Element) -> Option<char> {
+			if name(element) == "mtext" {
+				let text = compose_accented_letters(as_str!(as_text(element)));
+				let mut chars = text.chars();
+				return match (chars.next(), chars.next()) {
+					(Some('ı'), None) => Some('i'),		// there can be a dotless letter under an accent
+					(Some('ȷ'), None) => Some('j'),
+					(letter, None) => letter,
+					_ => None,
+				};
+			}
+			if name(element) != "mover" || element.attribute(INTENT_ATTR).is_some() {
+				return None;
+			}
+			let [base, accent] = element.children()[..] else {
+				return None;
+			};
+			let accent = as_element(accent);
+			if name(accent) != "mo" {
+				return None;
+			}
+			let accent = as_text(accent);
+			let mut accent_chars = accent.chars();
+			let (Some(accent), None) = (accent_chars.next(), accent_chars.next()) else {
+				return None;
+			};
+			return add_accent(accented_letter(as_element(base))?, accent);
+		}
+
+		/// The `mtext` at the bottom of nested `mover`s
+		fn innermost_base(element: Element) -> Element {
+			return if name(element) == "mover" {innermost_base(as_element(element.children()[0]))} else {element};
+		}
+	}
+
+	/// KaTeX splits bold and italic text at the spaces: `\textit{two words}` is `<mtext mathvariant="italic">two</mtext>`,
+	/// `<mtext>&nbsp;</mtext>`, and `<mtext mathvariant="italic">words</mtext>`. Make it one `mtext`, as the other converters do.
+	fn join_katex_words(mathml: Element) {
+		if is_leaf(mathml) {
+			return;
+		}
+		let children = mathml.children().into_iter().map(as_element).collect::<Vec<Element>>();
+		let can_join_children = !ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(mathml))) && name(mathml) != "mmultiscripts";
+		let mut new_children: Vec<Element> = Vec::with_capacity(children.len());
+		let mut i = 0;
+		while i < children.len() {
+			let child = children[i];
+			CanonicalizeContext::join_katex_words(child);
+			i += 1;
+			while can_join_children && i + 1 < children.len() && is_same_typeform(child, children[i+1]) &&
+				  name(children[i]) == "mtext" && !as_text(children[i]).is_empty() &&
+				  as_text(children[i]).chars().all(|ch| ch.is_whitespace()) {
+				let text = format!("{}{}{}", as_text(child), as_text(children[i]), as_text(children[i+1]));
+				child.set_text(&text);
+				i += 2;
+			}
+			new_children.push(child);
+		}
+		if new_children.len() < children.len() {
+			mathml.replace_children(new_children);
+		}
+
+		fn is_same_typeform(first: Element, second: Element) -> bool {
+			let typeform = first.attribute_value("mathvariant");
+			return name(first) == "mtext" && name(second) == "mtext" &&
+				   typeform.is_some() && typeform == second.attribute_value("mathvariant");
+		}
+	}
+
+	/// KaTeX writes `\mathrm{SD}` as an mrow of single letters, each `<mi mathvariant="normal">`. If `children` are such
+	/// letters, return the word. Only KaTeX does this, and hand-written MathML might mean separate letters, so the caller
+	/// checks that KaTeX generated the MathML.
+	fn katex_mathrm_word(children: &[ChildOfElement]) -> Option<String> {
+		if children.len() < 2 {
+			return None;
+		}
+		let mut word = String::with_capacity(children.len());
+		for child in children {
+			let child = as_element(*child);
+			if name(child) != "mi" || child.attribute_value("mathvariant").is_none_or(|variant| variant != "normal") {
+				return None;
+			}
+			let text = as_text(child);
+			let mut chars = as_str!(text).chars();
+			match (chars.next(), chars.next()) {
+				(Some(ch), None) if ch.is_alphabetic() => word.push(ch),
+				_ => return None,
+			}
+		}
+		return Some(word);
+	}
+
+	/// A zero length can have a unit (e.g., Temml writes linethickness="0px" for `\binom`, and other converters
+	/// write width="0em" or "0pt"). Change any attribute with such a value to "0" so that the rules can test for zero
+	/// (e.g., `@linethickness=0`). Attributes MathCAT adds ("data-...") and ones whose value is text are left alone.
+	fn normalize_zero_lengths(mathml: Element) {
+		static ZERO_LENGTH: Lazy<Regex> =
+			lazy_regex!(r"(?i)^\s*[-+]?(0+\.?0*|\.0+)\s*(em|ex|px|in|cm|mm|q|pt|pc|rem|ch|vw|vh|vmin|vmax|mu|%)\s*$");
+		for attr in mathml.attributes() {
+			let attr_name_raw = attr.name();
+			let attr_name = as_qname!(attr_name_raw).local_part();
+			let is_text_attr = matches!(attr_name, "id" | "intent" | "arg" | "alttext" | "class" | "style" | "href" | "xref" | "altimg");
+			if !attr_name.starts_with("data-") && !is_text_attr && ZERO_LENGTH.is_match(as_str!(attr.value())) {
+				mathml.set_attribute_value(as_qname!(attr_name_raw), "0");
+			}
+		}
+	}
 
 	/// Returns true if `child`, which has nothing in it to speak, is a (blank) column of an elementary math row.
 	/// Operators are outside of the digit columns, so in an 'msrow', an empty or invisible operator isn't a column.
@@ -1569,6 +2110,52 @@ impl CanonicalizeContext {
 			return s.chars().any(|ch| is_currency_symbol(ch.encode_utf8(&mut buf)));
 		}
 
+		/// If the only notations of `menclose` are 'top' and/or 'bottom', change it to a `mover`, `munder`, or `munderover` with a bar
+		/// so that there is only one representation of a line over/under something. Returns true if it was changed.
+		/// In elementary math, 'bottom' draws a line in a column, so the caller should not call this there.
+		fn convert_menclose_lines(menclose: Element) -> bool {
+			let Some(notation) = menclose.attribute_value("notation") else {
+				return false;
+			};
+			let mut has_top = false;
+			let mut has_bottom = false;
+			for value in as_str!(notation).split_ascii_whitespace() {
+				match value {
+					"top" => has_top = true,
+					"bottom" => has_bottom = true,
+					_ => return false,
+				}
+			}
+			let new_name = match (has_top, has_bottom) {
+				(true, true) => "munderover",
+				(true, false) => "mover",
+				(false, true) => "munder",
+				(false, false) => return false,
+			};
+
+			let doc = menclose.document();
+			let children = menclose.children();
+			let base = if children.len() == 1 {
+				as_element(children[0])
+			} else {
+				let mrow = create_mathml_element(&doc, "mrow");
+				mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+				mrow.append_children(children);
+				mrow
+			};
+			let mut new_children = vec![base];
+			for _ in 0..(has_top as usize + has_bottom as usize) {
+				// not marked as added: an added mo is removed if the mrows are canonicalized again
+				let bar = create_mathml_element(&doc, "mo");
+				bar.set_text("\u{00AF}");
+				new_children.push(bar);
+			}
+			menclose.replace_children(new_children);
+			menclose.remove_attribute("notation");
+			set_mathml_name(menclose, new_name);
+			return true;
+		}
+
 		/// Geometry arc names like AB / ABC: a leaf whose text is 2–3 ASCII capitals.
 		fn is_two_or_three_ascii_capitals(base: Element) -> bool {
 			if !is_leaf(base) {
@@ -1615,6 +2202,8 @@ impl CanonicalizeContext {
 			return !prev_was_mo && (n_mi == 2 || n_mi == 3);
 		}
 		
+		CanonicalizeContext::normalize_zero_lengths(mathml);
+
 		// begin by cleaning up empty elements
 		// debug!("clean_mathml\n{}", mml_to_string(mathml));
 		let element_name = as_str!(name(mathml));
@@ -1636,6 +2225,35 @@ impl CanonicalizeContext {
 			parent_name.as_str(),
 			"msrow" | "mstack" | "msgroup" | "mlongdiv" | "mscarries" | "mscarry"
 		);
+
+		// Variation selectors (U+FE0E text style, U+FE0F emoji style) only pick how the previous char is drawn,
+		//   so they add nothing to speech or braille (Temml writes "⊕\u{FE0E}"). Remove them before the empty leaf test.
+		if is_leaf(mathml) {
+			let text = as_text(mathml);
+			if text.contains(['\u{FE0E}', '\u{FE0F}']) {
+				let stripped = text.replace(['\u{FE0E}', '\u{FE0F}'], "");
+				mathml.set_text(&stripped);
+			}
+		}
+
+		// Letters and combining accents: use the single character for the accented letter so that the rules recognize it
+		if element_name == "mtext" {
+			let text = as_text(mathml);
+			if text.contains(|ch| ('\u{0300}'..='\u{0327}').contains(&ch)) {
+				let composed = compose_accented_letters(as_str!(text));
+				mathml.set_text(&composed);
+			}
+		}
+
+		// KaTeX writes "∥" (U+2225, parallel to) for all the double bar delimiters ("\|", "\Vert", "\lVert", "\left\|") as an mi
+		//   or as an mo with a fence or stretchy attribute; only "\parallel" is a plain mo. Temml and MathJax write "‖" (U+2016).
+		// It does the same with single bars: it writes "∣" (U+2223, divides) for "|", "\vert", "\lvert", "\left|", and "\big|";
+		//   only "\mid" is a plain mo. Temml and MathJax write "|".
+		if self.converter.get() == ConversionSoftware::KaTeX && is_leaf(mathml) && matches!(as_str!(as_text(mathml)), "∥" | "∣") &&
+		   (element_name == "mi" ||
+		    (element_name == "mo" && (mathml.attribute("fence").is_some() || mathml.attribute("stretchy").is_some()))) {
+			mathml.set_text(if as_text(mathml) == "∥" {"‖"} else {"|"});
+		}
 
 		// handle empty leaves -- leaving it empty causes problems with the speech rules
 		if is_leaf(mathml) && !EMPTY_ELEMENTS.contains(element_name) && as_text(mathml).is_empty() {
@@ -1668,6 +2286,10 @@ impl CanonicalizeContext {
 		// (so mi→mo conversion and mi merging see the leaf intent).
 		CanonicalizeContext::propagate_unit_intent(mathml);
 
+		if element_name == "menclose" && !keep_elem_math_wrapper && convert_menclose_lines(mathml) {
+			return self.clean_mathml(mathml);
+		}
+
 		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
 		if let Some(latex) = mathml.attribute_value("data-latex").as_deref() &&
 		   let Some(arrow) = mhchem_arrow(latex) &&
@@ -1687,6 +2309,8 @@ impl CanonicalizeContext {
 				if !text.trim().is_empty() && is_roman_number_match(as_str!(text)) {
 					// people tend to set them in a non-italic font and software makes that 'mtext'
 					CanonicalizeContext::make_roman_numeral(mathml);
+				} else if let Some(result) = split_number_and_units(mathml, !keep_elem_math_wrapper) {
+					return Some(result);
 				} else if matches!(first_char, '-' | '\u{2212}') {
 					let doc = mathml.document();
 					let mo = create_mathml_element(&doc, "mo");
@@ -1696,8 +2320,17 @@ impl CanonicalizeContext {
 					set_mathml_name(mathml, "mrow");
 					mathml.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
 					mathml.replace_children([mo,mn]);
-				} else if contains_currency(as_str!(text)) && let Some(result) = split_currency_symbol(mathml) {
-					return Some(result);
+				} else if !(parent_name == "mrow" || ELEMENTS_WITH_ONE_CHILD.contains(parent_name.as_str())) &&
+						  let Some(numbers) = self.split_number_list(mathml, as_str!(text),
+								CanonicalizeContext::is_number_list_context(
+									matches!(parent_name.as_str(), "msub" | "msup" | "msubsup" | "mmultiscripts") &&
+										!mathml.preceding_siblings().is_empty(),
+									None, None)) {
+					// e.g., the subscript of "x_{1,2}" (in an mrow, merge_number_blocks() puts the numbers into the mrow)
+					let mrow = create_mathml_element(&mathml.document(), "mrow");
+					mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+					mrow.append_children(CanonicalizeContext::number_list_elements(&mathml.document(), &numbers));
+					return Some(mrow);
 				}
 				if let Some((idx, last_char)) = text.char_indices().next_back() {
 					// look for something like 12°
@@ -1705,7 +2338,7 @@ impl CanonicalizeContext {
 						let doc = mathml.document();
 						let mn = create_mathml_element(&doc, "mn");
 						let mo = create_mathml_element(&doc, "mo");
-						mn.set_text(&text[..idx]);
+						set_text_and_space_attrs(mn, &text[..idx]);
 						mo.set_text(last_char.to_string().as_str());
 						set_mathml_name(mathml, "msup");
 						mathml.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
@@ -1740,11 +2373,9 @@ impl CanonicalizeContext {
 					}
 					return Some(mathml);
 				} else if OPERATORS.get(as_str!(text)).is_some() {
-					if  let Some(intent_value) = mathml.attribute_value(INTENT_ATTR).as_deref() {
-						// if it is a unit, it might be seconds, minutes, feet, ... not an operator
-						if intent_value.contains(":unit") {
-							return Some(mathml);
-						}
+					// if it is a unit, it might be seconds, minutes, feet, ... not an operator
+					if has_intent(mathml, ":unit") {
+						return Some(mathml);
 					}
 					set_mathml_name(mathml, "mo");
 
@@ -1797,8 +2428,10 @@ impl CanonicalizeContext {
 				          text.chars().any(|c| c.is_ascii_digit()){  // does it look like a number?
 					mathml.set_name("mn");
 					return Some(mathml);
-				} else if contains_currency(as_str!(text)) && let Some(result) = split_currency_symbol(mathml) {
+				} else if contains_currency(as_str!(text)) && let Some(result) = split_number_and_units(mathml, false) {
 					return Some(result);
+				} else if convert_abbreviation_mtext(mathml) {
+					return Some(mathml);
 				}
 				// common bug: trig functions, lim, etc., should be mi
 				if ["…", "⋯", "∞"].contains(&as_str!(text)) ||
@@ -1818,6 +2451,11 @@ impl CanonicalizeContext {
 					// normalize to just a single non-breaking space
 					mathml.set_attribute_value("data-width", &format!("{:.3}", white_space_em_width(as_str!(text))));
 					mathml.set_text("\u{00A0}");
+					return Some(mathml);
+				} else if text == "-" {
+					// a "-" in text (\text{-}) is a hyphen, not a minus (Nemeth 3-44 "4.5 mL-5.3 mL")
+					set_mathml_name(mathml, "mo");
+					mathml.set_text("\u{2010}");
 					return Some(mathml);
 				} else if let Some(dash) = canonicalize_dash(as_str!(text)) {
 					mathml.set_text(dash);
@@ -1888,6 +2526,11 @@ impl CanonicalizeContext {
 							return Some(mathml);
 						},
 						"::" =>{mathml.set_text("∷");},
+						"?" => {
+							// Temml says every "?" is postfix (TeX makes it a closing symbol), but "?" is often an omission
+							//   (e.g., "5×3 = ?." or "(1, 2, ?, 4)"). Let its position decide (it is postfix at the end).
+							mathml.remove_attribute("form");
+						},
 						"│" => {mathml.set_text("|");},	// ASCII vertical bar
 						"∕" => {mathml.set_text("/");},	// division slash (U+2215) is the same as "/"
 						"|" | "||" => if let Some(result) = merge_vertical_bars(mathml) {
@@ -1904,7 +2547,9 @@ impl CanonicalizeContext {
 				return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
 					if ["…", "⋯", "∞"].contains(&text) ||
 					   definitions.borrow().get_hashset("FunctionNames").unwrap().contains(text) ||
-					   (definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) && !is_blank_operator(mathml)) {
+					   (definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(text) &&
+					    !is_blank_operator(mathml) &&
+						!is_infix_shape(mathml)) {
 						set_mathml_name(mathml, "mi");
 						return Some(mathml);
 					}
@@ -1913,7 +2558,7 @@ impl CanonicalizeContext {
 						mathml.set_text(&new_text);
 						return Some(mathml);
 					}
-					if contains_currency(text) && let Some(result) = split_currency_symbol(mathml) {
+					if contains_currency(text) && let Some(result) = split_number_and_units(mathml, false) {
 						return Some(result);
 					}
 					return Some(mathml);
@@ -2010,7 +2655,13 @@ impl CanonicalizeContext {
 						return if parent_requires_child {Some(mathml)} else {None};
 					} else if children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 						let is_from_mhchem = is_from_mhchem_hack(mathml);
-						if let Some(new_mathml) = self.clean_mathml(as_element(children[0])) {
+						let child = as_element(children[0]);
+						if mathml.attribute_value("data-mjx-texclass").is_some_and(|class| class == "REL") &&
+						   name(child) == "mi" && as_text(child).chars().count() == 1 {
+							// MathJax's "\mathrel{R}" -- the letter is used as a relation (Temml and KaTeX make it an mo)
+							set_mathml_name(child, "mo");
+						}
+						if let Some(new_mathml) = self.clean_mathml(child) {
 							if CanonicalizeContext::have_different_args(mathml, new_mathml) {
 								// cleaning the child can lift an 'arg' up from its descendants (issue #1257)
 								mathml.replace_children(vec![new_mathml]);
@@ -2035,6 +2686,7 @@ impl CanonicalizeContext {
 					let merged = merge_dots(mathml);	// FIX -- switch to passing in children
 					let merged = merge_primes(merged);
 					let merged = merge_degrees_C_F(merged);
+					let merged = merge_exists_unique(merged);
 					let merged = merge_chars(merged, &IS_UNDERSCORE);
 					handle_pseudo_scripts(merged)
 				} else {
@@ -2098,11 +2750,29 @@ impl CanonicalizeContext {
 					return Some(CanonicalizeContext::lift_single_child(mathml, as_element(children[0])));  // child has already been cleaned, so we can return
 				}
 
+				if element_name == "mrow" && self.converter.get() == ConversionSoftware::KaTeX &&
+				   let Some(word) = CanonicalizeContext::katex_mathrm_word(&children) {
+					set_mathml_name(mathml, "mi");
+					mathml.clear_children();
+					mathml.set_text(&word);
+					mathml.set_attribute_value(CHANGED_ATTR, "was-katex-mathrm");
+					return self.clean_mathml(mathml);
+				}
+
+				if element_name == "mrow" && convert_abbreviation_mrow(mathml, &children) {
+					return Some(mathml);
+				}
+
 				if element_name == "mrow" || ELEMENTS_WITH_ONE_CHILD.contains(element_name) {
+					move_function_apply_out_of_script_bases(&mut children);
+					merge_mathjax_braced_comma(&mut children);
+					split_period_from_number(self, &mut children);
 					merge_number_blocks(self, mathml, &mut children);
 					merge_whitespace(&mut children);
+					merge_abbreviations(&mut children);
 					merge_cross_or_dot_product_elements(&mut children);
 					handle_convert_to_mmultiscripts(&mut children);
+					mark_angstrom_after_number(&children);
 				} else if element_name == "msub" || element_name == "msup" || 
 						  element_name == "msubsup" || element_name == "mmultiscripts"{
 					if element_name != "mmultiscripts" {
@@ -2135,6 +2805,14 @@ impl CanonicalizeContext {
 					} else {
 						return Some(mathml);
 					}
+				}
+
+				// An empty (or space) script under or over something adds nothing: Temml's "\xrightarrow{f∘g}" puts an mspace
+				//   over the label to give it a minimum width (Nemeth 15-66)
+				if (element_name == "munder" || element_name == "mover") && children.len() == 2 &&
+				   CanonicalizeContext::is_empty_element(as_element(children[1])) &&
+				   !CanonicalizeContext::is_empty_element(as_element(children[0])) {
+					return Some(as_element(children[0]));
 				}
 
 				mathml.replace_children(children);
@@ -2188,7 +2866,7 @@ impl CanonicalizeContext {
 		/// These conditions are really not well thought out and are just a first cut -- they do cause the braille tests to pass
 		/// If 'intent' is given, it must be intent='ratio'
 		/// 2. It must be infix and there is a proportion (∷) mo as a sibling, or
-		/// 3. It is the only mo and has numbers on each side
+		/// 3. It has a number on each side, and they are all there is, or all there is in an item of a list ("15:9, 10:6")
 		/// 
 		/// Need to rule out field extensions "[K:F]" and trilinear coordinates "a:b:c" (Nemeth doesn't consider these to be ratios)
 		fn is_ratio(mathml: Element) -> bool {
@@ -2210,7 +2888,7 @@ impl CanonicalizeContext {
 				}
 
 			// the author says this is a time (e.g., intent=':time' on "9:30"), so ":" is not a ratio
-			if parent.attribute_value(INTENT_ATTR).is_some_and(|intent| intent.contains(":time")) {
+			if has_intent(parent, ":time") {
 				return false;
 			}
 
@@ -2221,8 +2899,12 @@ impl CanonicalizeContext {
 			}
 			let preceding_child = as_element( preceding[preceding.len()-1] );
 			let following_child = as_element(following[0]);
-			if preceding.len() == 1 && name(preceding_child) == "mn" &&
-			   following.len() == 1 && name(following_child) == "mn" {
+			let is_item_end = |child: Option<&ChildOfElement>| child.is_none_or(|child| {
+				let child = as_element(*child);
+				return name(child) == "mo" && as_text(child).trim() == ",";
+			});
+			if name(preceding_child) == "mn" && is_item_end(preceding.iter().rev().nth(1)) &&
+			   name(following_child) == "mn" && is_item_end(following.get(1)) {
 				return true;
 			}
 			// only want one "∷"
@@ -2327,6 +3009,181 @@ impl CanonicalizeContext {
 				}
 			}
 			return width;
+		}
+
+		/// An mtext that is an abbreviation with a period ("\text{ c.}") becomes what `\mathrm{c.}` and `\ c.` become:
+		/// one mi with the periods in its text. The spaces around it become space attributes, as whitespace elements do.
+		/// Returns true if the mtext was changed.
+		fn convert_abbreviation_mtext(mtext: Element) -> bool {
+			let text = as_str!(as_text(mtext)).to_string();
+			let trimmed = text.trim();
+			if !is_abbreviation_with_period(trimmed) || has_arg_or_intent(mtext) {
+				return false;
+			}
+			let leading = &text[..text.len() - text.trim_start().len()];
+			if !leading.is_empty() && mtext.attribute("data-previous-space-width").is_none() {
+				mtext.set_attribute_value("data-previous-space-width", &white_space_em_width(leading).to_string());
+			}
+			let trailing = &text[text.trim_end().len()..];
+			if !trailing.is_empty() && mtext.attribute("data-following-space-width").is_none() {
+				mtext.set_attribute_value("data-following-space-width", &white_space_em_width(trailing).to_string());
+			}
+			mtext.set_text(trimmed);
+			set_mathml_name(mtext, "mi");
+			return true;
+		}
+
+		/// The children of an mrow that are an abbreviation with periods written as letters and periods
+		/// (`\mathrm{c.}`, `\mathrm{m.p.h.}`, `\mathrm{yd.}` split into letters by some converters).
+		/// Returns the abbreviation's text, the index after its last period, and whether it has two or more periods.
+		/// Several one-letter mi's (in a part between periods) must all be upright: in italic they are a product.
+		/// Returns None if a letter follows the last period ("m.p.h") or a part isn't letters.
+		fn abbreviation_in_children(children: &[ChildOfElement], start: usize) -> Option<(String, usize, bool)> {
+			let is_period = |el: Element| matches!(as_str!(name(el)), "mo" | "mi") && as_text(el) == ".";
+			let is_letters = |el: Element| name(el) == "mi" && !has_arg_or_intent(el) &&
+							as_str!(as_text(el)).chars().all(|ch| ch.is_ascii_alphabetic()) && !as_text(el).is_empty();
+			let is_upright = |el: Element| el.attribute_value("mathvariant").as_deref() == Some("normal");
+			let mut text = String::new();
+			let mut n_periods = 0;
+			let mut i = start;
+			let has_space_before = |el: Element| el.attribute_value("data-previous-space-width")
+											.is_some_and(|width| width.parse::<f64>().unwrap_or(0.0) >= 0.5);
+			loop {
+				// a part: one mi of letters, or one-letter upright mi's. A space after a period ends the abbreviation.
+				let part_start = i;
+				if n_periods > 0 && i < children.len() && has_space_before(as_element(children[i])) {
+					break;
+				}
+				while i < children.len() && is_letters(as_element(children[i])) {
+					i += 1;
+				}
+				if i == part_start {
+					break;
+				}
+				if i - part_start > 1 &&
+				   !children[part_start..i].iter().all(|child| {
+						let child = as_element(*child);
+						is_upright(child) && as_text(child).len() == 1
+				   }) {
+					return None;
+				}
+				if i == children.len() || !is_period(as_element(children[i])) {
+					return None;		// no period, or letters after the last period ("m.p.h")
+				}
+				for child in &children[part_start..i] {
+					text.push_str(as_str!(as_text(as_element(*child))));
+				}
+				text.push('.');
+				n_periods += 1;
+				i += 1;
+			}
+			if n_periods == 0 {
+				return None;
+			}
+			return Some((text, i, n_periods > 1));
+		}
+
+		/// True if every letter of the abbreviation at `children[start..end]` is upright: an mi with more than one letter
+		/// (and no mathvariant other than "normal"), or one with mathvariant="normal".
+		fn is_upright_abbreviation(children: &[ChildOfElement], start: usize, end: usize) -> bool {
+			return children[start..end].iter().all(|child| {
+				let child = as_element(*child);
+				if name(child) != "mi" || as_text(child) == "." {
+					return true;
+				}
+				return match child.attribute_value("mathvariant").as_deref() {
+					Some("normal") => true,
+					Some(_) => false,
+					None => as_text(child).len() > 1,
+				};
+			});
+		}
+
+		/// An mrow whose children are an abbreviation with periods (`\mathrm{c.}`, `\mathrm{yd.}`) becomes one mi with that
+		/// text. Its letters must be upright unless it has two or more periods ("m.p.h.") or the mrow is an argument of
+		/// a fraction or script (`\frac{w.}{v.}`): otherwise "c." might be a letter followed by a period.
+		/// Returns true if the mrow was changed.
+		fn convert_abbreviation_mrow(mrow: Element, children: &[ChildOfElement]) -> bool {
+			lift_letter_wrappers(children);
+			let Some((text, end, is_dotted)) = abbreviation_in_children(children, 0) else {
+				return false;
+			};
+			if end != children.len() {
+				return false;
+			}
+			let is_argument = mrow.parent().and_then(|parent| parent.element())
+								.is_some_and(|parent| !matches!(as_str!(name(parent)), "mrow" | "math" | "mstyle" | "mpadded"));
+			if !(is_dotted || is_argument || is_upright_abbreviation(children, 0, end)) {
+				return false;
+			}
+			if let Some(width) = as_element(children[end - 1]).attribute_value("data-following-space-width") &&
+			   mrow.attribute("data-following-space-width").is_none() {
+				mrow.set_attribute_value("data-following-space-width", as_str!(width));
+			}
+			set_mathml_name(mrow, "mi");
+			mrow.clear_children();
+			mrow.set_text(&text);
+			return true;
+		}
+
+		/// Temml writes an upright letter as `<mrow><mi mathvariant="normal">c</mi><mspace/></mrow>`: the mspace is gone
+		/// by now, but the mrow isn't lifted until later. Lift the mrows around single letters so that the letters
+		/// of an abbreviation are siblings of its periods.
+		fn lift_letter_wrappers(children: &[ChildOfElement]) {
+			for child in children {
+				let child = as_element(*child);
+				if name(child) == "mrow" && child.children().len() == 1 &&
+				   let Some(letter) = child.children()[0].element() &&
+				   name(letter) == "mi" && as_text(letter).len() == 1 &&
+				   as_str!(as_text(letter)).chars().all(|ch| ch.is_ascii_alphabetic()) &&
+				   CanonicalizeContext::is_ok_to_merge_mrow_child(child) {
+					CanonicalizeContext::lift_single_child(child, letter);
+				}
+			}
+		}
+
+		/// Letters and periods in an mrow that are an abbreviation ("1\ c.", "10\ m.p.h.", "2.5\ \mathrm{sq}.\ inch")
+		/// become one mi with the periods in its text. A period after a letter usually ends a sentence or is a decimal
+		/// point, so spaces have to show it is an abbreviation:
+		/// * a space before it, and after it the end of the mrow, a space, or an operator ("1\ c.+1\ c.", 10-25); or
+		/// * an upright word followed by a space ("lat.\ 30°", 10-19)
+		fn merge_abbreviations(children: &mut Vec<ChildOfElement>) {
+			lift_letter_wrappers(children);
+			let has_space_before = |el: Element| el.attribute_value("data-previous-space-width")
+											.is_some_and(|width| width.parse::<f64>().unwrap_or(0.0) >= 0.5);
+			let has_space_after = |el: Element| el.attribute_value("data-following-space-width")
+											.is_some_and(|width| width.parse::<f64>().unwrap_or(0.0) >= 0.5);
+			let mut i = 0;
+			while i < children.len() {
+				let Some((text, end, is_dotted)) = abbreviation_in_children(children, i) else {
+					i += 1;
+					continue;
+				};
+				let first = as_element(children[i]);
+				let last = as_element(children[end - 1]);
+				let next = children.get(end).map(|child| as_element(*child));
+				let is_space_after = has_space_after(last) || next.is_some_and(has_space_before);
+				let is_word = !is_dotted && end - i == 2 && as_text(first).len() > 1 && is_upright_abbreviation(children, i, end);
+				let is_after_letter = i > 0 && {
+					let previous = as_element(children[i - 1]);
+					name(previous) == "mi" && !has_space_before(first)
+				};
+				let is_abbreviation = !is_after_letter &&
+					((has_space_before(first) && (is_space_after || next.is_none_or(|next| name(next) == "mo"))) ||
+					 (is_word && is_space_after));
+				if !is_abbreviation {
+					i += 1;
+					continue;
+				}
+				first.set_text(&text);
+				first.remove_attribute("mathvariant");
+				if let Some(width) = last.attribute_value("data-following-space-width") &&
+				   first.attribute("data-following-space-width").is_none() {
+					first.set_attribute_value("data-following-space-width", as_str!(width));
+				}
+				children.drain(i + 1..end);
+				i += 1;
+			}
 		}
 
 		/// Splits the leaf element into chemical elements if needed
@@ -2563,78 +3420,213 @@ impl CanonicalizeContext {
 			}
 		}
 
-		/// Split off the currency symbol from the rest of the text and return an mrow with the result
-		/// Assumes it has already checked and that we have a leaf
-		fn split_currency_symbol(leaf: Element) -> Option<Element> {
-			assert!(is_leaf(leaf));
-			let text = as_text(leaf);
-			assert!(contains_currency(as_str!(text)));
-			let mut iter = text.chars();
-			match (iter.next(), iter.next()) {
-				(None, _) => return None,
-				(Some(_), None) => {  // 1 char
-					leaf.set_name("mi");
-					return Some(leaf);				}
-				(Some(_), Some(_)) => { // 2 or more chars
-					// WARNING: don't use 'leaf' in the mrow -- that detaches it from its parent and could shrink the number of children causing problems
-					if text.chars().any(|c| c.is_ascii_digit()) {		// might be a number with a currency symbol
-						leaf.set_name("mn");	// make sure we create an mn (might be one already)
+		/// Set the text of 'leaf' to 'text' without the spaces around it.
+		/// The spaces become the attributes that whitespace elements become (see 'merge_whitespace').
+		fn set_text_and_space_attrs(leaf: Element, text: &str) {
+			let trimmed = text.trim();
+			if trimmed.is_empty() {
+				leaf.set_text(text);
+				return;
+			}
+			leaf.set_text(trimmed);
+			let i_start = text.len() - text.trim_start().len();
+			set_space_attr(leaf, "data-previous-space-width", &text[..i_start]);
+			set_space_attr(leaf, "data-following-space-width", &text[i_start + trimmed.len()..]);
+		}
+
+		/// Record the width of 'space' in the attribute 'attr_name' if there is any space
+		fn set_space_attr(el: Element, attr_name: &str, space: &str) {
+			if !space.is_empty() {
+				el.set_attribute_value(attr_name, white_space_em_width(space).to_string().as_str());
+			}
+		}
+
+		/// Clean up a leaf that has a number together with its currency symbol or unit. 'leaf' becomes an mrow of the parts.
+		/// This is for common cases of bad MathML; it isn't meant to find every amount or unit in some text.
+		///
+		/// Informally, the entire text must be one of these ('?' means optional; spaces are allowed between the parts):
+		/// ```text
+		///   currency                              "$" (it just becomes an 'mi')
+		///   sign? country? currency amount        "$5", "-$5", "US$5", "$5M"
+		///   sign? amount currency                 "5€", "1 €", "5 M€"
+		///   sign? digits currency digits          "1€23"
+		///   sign? number unit power?              "5 kg", "-5kg", "3 m²"     (only if 'split_units')
+		///
+		///   sign:     - − + ±   ("−" becomes "-")
+		///   country:  one to three capital letters
+		///   currency: a key of 'CurrencySymbols' in the speech language's definitions
+		///   amount:   a digit (or "." or "," and a digit) and then anything except a currency symbol
+		///   number:   starts and ends with a digit and has no letters, except for an exponent: "1,000.5", ".5", "10 000", "1.5e3"
+		///   unit:     a unit in the speech language's definitions. It can have a space or a prefix: "fl oz", "ml".
+		///             Exceptions: "am", "a.m.", and "p.m." (times), and characters that are superscripts ("°", "′").
+		///             The space before it is needed if it might be hex digits, an ordinal, or millions: "3A", "3rd", "5M"
+		///   power:    superscript characters: "²", "⁻¹". The unit and power become an 'msup'.
+		/// ```
+		/// The spaces aren't part of the text of any of the parts: the width of a space is recorded on the part that follows it.
+		/// (Spaces at the end are recorded on the last part.)
+		///
+		/// Returns 'None' (and doesn't change 'leaf') if the text is anything else, including just a number.
+		fn split_number_and_units(leaf: Element, split_units: bool) -> Option<Element> {
+			if leaf.attribute_value(INTENT_ATTR).as_deref().is_some_and(|intent| !intent_is_property_only(intent)) {
+				return None;		// the intent is about the text as a whole
+			}
+			let leaf_text = as_text(leaf);
+			let text = as_str!(leaf_text);
+			if is_currency_symbol(text.trim()) {
+				set_mathml_name(leaf, "mi");
+				return Some(leaf);
+			}
+			let is_number_char = |ch: char| ch.is_numeric() && !is_pseudo_script_char(ch);	// the "²" in "m²" isn't part of a number
+			let mut i_number = text.find(is_number_char)?;
+			let (i_last_digit, last_digit) = text.char_indices().rfind(|&(_, ch)| is_number_char(ch))?;
+			let i_after = i_last_digit + last_digit.len_utf8();
+			if text[..i_number].ends_with(['.', ',']) {
+				i_number -= 1;		// ".5"
+			}
+			let before = &text[..i_number];
+
+			let sign = before.trim_start().chars().next().filter(|ch| matches!(ch, '-' | '\u{2212}' | '+' | '±'));
+			let after_sign = match sign {
+				None => before,
+				Some(sign) => &before.trim_start()[sign.len_utf8()..],
+			};
+			let (country, symbol_before) = split_country(after_sign);
+			let has_currency_before = is_currency_symbol(symbol_before.trim());
+			if !symbol_before.trim().is_empty() && !has_currency_before {
+				return None;		// letters before a number are more likely a name ("A4")
+			}
+			// With a currency symbol, everything else is the amount: "$5M" and "5M$" are five million dollars.
+			let amount = text[i_number..].trim_end();
+			let i_after = if is_currency_symbol(text[i_after..].trim()) {
+				i_after
+			} else if let Some(amount) = amount.strip_suffix(|ch: char| is_currency_symbol(ch.encode_utf8(&mut [0; 4]))) {
+				i_number + amount.trim_end().len()
+			} else if has_currency_before {
+				i_number + amount.len()
+			} else {
+				i_after
+			};
+			let (number, after, cents) = match split_cents(amount) {
+				Some(parts) if !has_currency_before => parts,
+				_ => (&text[i_number..i_after], &text[i_after..], ""),
+			};
+			let has_currency_after = is_currency_symbol(after.trim());
+			if contains_currency(number) || (!has_currency_before && !has_currency_after && !is_plain_number(number)) {
+				return None;
+			}
+			if !after.trim().is_empty() && !has_currency_after &&
+			   (!split_units || !is_unit_after_number(after)) {
+				return None;
+			}
+			if !has_currency_before && after.trim().is_empty() {
+				return None;		// just a number
+			}
+
+			// Each part starts with the space after the previous part, so the space goes on what follows it.
+			// The invisible times is added when the mrow is parsed, so "-$5" is grouped the same as when it is separate elements.
+			let doc = leaf.document();
+			let mut children: Vec<Element> = Vec::with_capacity(4);
+			for (element_name, part, is_unit) in [
+				("mo", &before[..before.len() - after_sign.len()], false),
+				("mi", country, false),
+				("mi", symbol_before.trim_end(), false),
+				("mn", &text[before.trim_end().len()..i_number + number.len()], false),
+				("mi", after, !has_currency_after),
+				("mn", cents, false),
+			] {
+				let part_text = part.trim();
+				if !part_text.is_empty() {
+					let child = if is_unit {create_unit(doc, part_text)} else {create_mathml_element(&doc, element_name)};
+					if !is_unit {
+						child.set_text(if part_text == "\u{2212}" {"-"} else {part_text});
 					}
-					let first_ch = text.char_indices().next().map(|(i, ch)| &text[i..i + ch.len_utf8()]).unwrap();
-					if is_currency_symbol(first_ch) {
-						let mrow = create_mathml_element(&leaf.document(), "mrow");
-						mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-						let currency_symbol = create_mathml_element(&leaf.document(), "mi");
-						currency_symbol.set_text(first_ch);
-						mrow.append_child(currency_symbol);
-						let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-						mrow.append_child(implied_times);
-						let currency_amount = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-						currency_amount.set_text(&text[first_ch.len()..]);
-						mrow.append_child(currency_amount);
-						return Some(mrow);
-					}
-					let last_ch = text.char_indices().last().map(|(i, _)| &text[i..]).unwrap();
-					if is_currency_symbol(last_ch) {
-						let mrow = create_mathml_element(&leaf.document(), "mrow");
-						mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-						let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-						mrow.append_child(implied_times);
-						let currency_amount = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-						currency_amount.set_text(&text[..text.len()-last_ch.len()]);
-						mrow.append_child(currency_amount);
-						let currency_symbol = create_mathml_element(&leaf.document(), "mi");
-						currency_symbol.set_text(last_ch);
-						mrow.append_child(currency_symbol);
-						return Some(mrow);
-					}
-					// try to find it in the middle
-					for (byte_idx, ch) in text.char_indices() {
-						if is_currency_symbol(&text[byte_idx .. byte_idx + ch.len_utf8()]) {
-							// get all the substrings
-							let first_part = &text[..byte_idx];
-							let currency_symbol = &text[byte_idx .. byte_idx + ch.len_utf8()];
-							let second_part = &text[byte_idx + ch.len_utf8() ..];
-							let mrow = create_mathml_element(&leaf.document(), "mrow");
-							mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-							let first_part_element = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-							first_part_element.set_text(first_part);
-							mrow.append_child(first_part_element);
-							let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-							mrow.append_child(implied_times);
-							let currency_symbol_element = create_mathml_element(&leaf.document(), "mi");
-							currency_symbol_element.set_text(currency_symbol);
-							mrow.append_child(currency_symbol_element);
-							let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-							mrow.append_child(implied_times);
-							let second_part_element = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-							second_part_element.set_text(second_part);
-							mrow.append_child(second_part_element);
-							return Some(mrow);
-						}
-					}
-					return None
+					set_space_attr(child, "data-previous-space-width", &part[..part.len() - part.trim_start().len()]);
+					children.push(child);
 				}
+			}
+			set_space_attr(children[children.len()-1], "data-following-space-width", &text[text.trim_end().len()..]);
+			set_mathml_name(leaf, "mrow");
+			leaf.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+			leaf.replace_children(children);
+			return Some(leaf);
+
+			/// "US$" => ("US", "$"). The first part is empty if there is no country or if the speech language has a name for "US$".
+			fn split_country(symbol: &str) -> (&str, &str) {
+				static COUNTRY: Lazy<Regex> = lazy_regex!(r"^\s*[A-Z]{1,3}");
+				if !is_currency_symbol(symbol.trim()) && let Some(country) = COUNTRY.find(symbol) {
+					let (country, rest) = symbol.split_at(country.end());
+					if is_currency_symbol(rest.trim()) {
+						return (country, rest);
+					}
+				}
+				return ("", symbol);
+			}
+
+			/// "1€23" => ("1", "€", "23") -- the symbol is where a decimal point would be
+			fn split_cents(amount: &str) -> Option<(&str, &str, &str)> {
+				static CENTS: Lazy<Regex> = lazy_regex!(r"^(\d+)(\s*\D)(\s*\d+)$");
+				let (_, [whole, symbol, cents]) = CENTS.captures(amount)?.extract();
+				return if is_currency_symbol(symbol.trim()) {Some((whole, symbol, cents))} else {None};
+			}
+
+			/// True if there are no letters (other than an exponent such as "1.5e3") in 'number'
+			fn is_plain_number(number: &str) -> bool {
+				static EXPONENT: Lazy<Regex> = lazy_regex!(r"^[\d.,]+[eE][-+\u{2212}]?\d+$");
+				return !number.chars().any(char::is_alphabetic) || EXPONENT.is_match(number);
+			}
+
+			/// Unit names can have spaces in them ("fl oz"). They might be non-breaking spaces.
+			/// Degrees Celsius and Fahrenheit are single characters (see 'merge_degrees_C_F').
+			fn normalize_unit(text: &str) -> String {
+				let text = text.split_whitespace().collect::<Vec<&str>>().join(" ");
+				return match text.as_str() {
+					"°C" | "° C" | "ºC" => "℃".to_string(),
+					"°F" | "° F" | "ºF" => "℉".to_string(),
+					_ => text,
+				};
+			}
+
+			/// "am" is a unit (arcminute), but "5 am" is more likely a time. "5 p.m." is certainly a time.
+			fn is_unit(text: &str) -> bool {
+				return !matches!(text, "am" | "am." | "a.m." | "p.m.") && is_known_unit_token_text(&normalize_unit(text)) &&
+					!text.chars().all(is_pseudo_script_char);		// "°", "′", etc., are superscripts
+			}
+
+			/// "m²" => ("m", "²")
+			fn split_unit_power(text: &str) -> (&str, &str) {
+				let is_power_char = |ch: char| matches!(ch, '²' | '³' | '¹' | '\u{2070}' | '\u{2074}'..='\u{207B}');
+				return text.split_at(text.trim_end_matches(is_power_char).len());
+			}
+
+			/// 'text' is everything after the number, including the space
+			fn is_unit_after_number(text: &str) -> bool {
+				let (unit, _) = split_unit_power(text.trim());
+				return is_unit(unit) && (text.starts_with(char::is_whitespace) || !is_ambiguous_without_space(unit));
+			}
+
+			/// Without a space, letters after a number might be hex digits ("3A", "5cd", "101b"), an ordinal ("3rd"),
+			/// or millions ("5M"). Hex digits are either all lower case or all upper case, so "20dB" isn't one.
+			fn is_ambiguous_without_space(unit: &str) -> bool {
+				let unit = unit.trim_end_matches('.');		// it might be at the end of a sentence
+				return matches!(unit, "rd" | "M") ||
+					(unit.chars().all(|ch| ch.is_ascii_hexdigit()) &&
+					 (unit.chars().all(|ch| ch.is_ascii_lowercase()) || unit.chars().all(|ch| ch.is_ascii_uppercase())));
+			}
+
+			/// Create the element for a unit. "m²" becomes a superscript.
+			fn create_unit<'a>(doc: Document<'a>, text: &str) -> Element<'a> {
+				let (unit, power) = split_unit_power(text);
+				let mi = create_mathml_element(&doc, "mi");
+				mi.set_text(&normalize_unit(unit));
+				add_unit_property(mi);
+				if power.is_empty() {
+					return mi;
+				}
+				let mo = create_mathml_element(&doc, "mo");
+				mo.set_text(power);
+				let msup = create_mathml_element(&doc, "msup");
+				msup.append_children([mi, mo]);
+				return msup;
 			}
 		}
 
@@ -2658,6 +3650,9 @@ impl CanonicalizeContext {
 			let following_sibling_name = name(following_sibling);
 			if !(following_sibling_name == "mi" || following_sibling_name == "mo" || following_sibling_name == "mtext") {
 				return None;
+			}
+			if has_intent(following_sibling, ":unit") {
+				return None;		// "arc sec" is a unit, not the inverse of secant
 			}
 
 			return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
@@ -2800,14 +3795,22 @@ impl CanonicalizeContext {
 			if crate::definitions::is_function_name(raw_text) {
 				return false;
 			}
-			if let Some(next) = mathml.following_siblings().first() &&
-			   let Some(next) = next.element() &&
-			   name(next) == "mo" {
-				let next_text = as_text(next);
-				let next_text = next_text.trim();
-				if next_text == "\u{2061}" ||
-				   (next_text == "(" && !raw_text.bytes().any(|b| b.is_ascii_uppercase())) {
-					return false;
+			// Generators wrap "\mathrm{I}" (Temml: <mrow><mi>I</mi><mspace/></mrow>; MathJax: an mrow; Temml: an mpadded),
+			//   so the context is around the wrapper
+			//   and the "(" might start an mrow (Temml: <mrow><mpadded><mi>mcd</mi></mpadded><mrow><mo>(</mo>...)
+			let context = roman_numeral_context(mathml);
+			if let Some(next) = context.following_siblings().first() &&
+			   let Some(mut next) = next.element() {
+				while name(next) == "mrow" && let Some(first) = next.children().first().and_then(|child| child.element()) {
+					next = first;
+				}
+				if name(next) == "mo" {
+					let next_text = as_text(next);
+					let next_text = next_text.trim();
+					if next_text == "\u{2061}" ||
+					   (next_text == "(" && !raw_text.bytes().any(|b| b.is_ascii_uppercase())) {
+						return false;
+					}
 				}
 			}
 			let mut parent = mathml;
@@ -2836,8 +3839,10 @@ impl CanonicalizeContext {
 					} else {
 						return false;
 					}
-				} else if current_name != "mrow" {
-					return false;
+				} else if current_name == "semantics" {
+					break;			// KaTeX's annotated output: semantics is replaced by its first child later
+				} else if !matches!(as_str!(current_name), "mrow" | "mpadded" | "mstyle") {
+					return false;	// mpadded and mstyle haven't been removed yet
 				}
 			}
 
@@ -2851,8 +3856,8 @@ impl CanonicalizeContext {
 				return true;
 			} else {
 				let is_upper_case = text[0].is_ascii_uppercase();	// safe since we know it is a roman numeral
-				let mut preceding = mathml.preceding_siblings();
-				let mut following = mathml.following_siblings();
+				let mut preceding = context.preceding_siblings();
+				let mut following = context.following_siblings();
 				if is_upper_case {
 					// parentheses right next to the numeral ("(I+II)") give no context, so ignore them for the "no context" test
 					while preceding.last().is_some_and(|c| is_paren(*c)) {
@@ -2882,6 +3887,45 @@ impl CanonicalizeContext {
 				return false;
 			}
 
+			/// The outermost wrapper (mrow, mpadded, or mstyle) whose only child (spaces aside) is 'mathml' (or 'mathml' if none)
+			fn roman_numeral_context(mathml: Element) -> Element {
+				let mut context = mathml;
+				while let Some(parent) = context.parent().and_then(|parent| parent.element()) &&
+					  matches!(as_str!(name(parent)), "mrow" | "mpadded" | "mstyle") &&
+					  parent.children().iter().filter_map(|child| child.element())
+							.filter(|child| !is_space_element(*child))
+							.all(|child| child == context) {
+					context = parent;
+				}
+				return context;
+			}
+
+			/// An mspace, or an mtext that is only whitespace
+			fn is_space_element(el: Element) -> bool {
+				return name(el) == "mspace" || (name(el) == "mtext" && as_text(el).trim().is_empty());
+			}
+
+			/// The text of a sibling that might be a Roman numeral. Siblings after the numeral haven't been cleaned yet,
+			///   so look inside a wrapper (an mrow, mpadded, or mstyle; spaces aside) of one mi, or of one-letter mi's
+			///   (KaTeX's "\mathrm{II}"). Returns None if it isn't one of those.
+			fn roman_numeral_candidate_text(el: Element) -> Option<String> {
+				if matches!(as_str!(name(el)), "mi" | "mn" | "mtext") {
+					return Some(as_str!(as_text(el)).trim().to_string());
+				}
+				if !matches!(as_str!(name(el)), "mrow" | "mpadded" | "mstyle") {
+					return None;
+				}
+				let children: Vec<Element> = el.children().iter().filter_map(|child| child.element())
+										.filter(|child| !is_space_element(*child)).collect();
+				if children.len() == 1 {
+					return roman_numeral_candidate_text(children[0]);
+				}
+				if !children.is_empty() && children.iter().all(|child| name(*child) == "mi" && as_text(*child).len() == 1) {
+					return Some(children.iter().map(|child| as_str!(as_text(*child)).to_string()).collect());
+				}
+				return None;
+			}
+
 			/// make sure all the non-mo leaf siblings are roman numerals
 			/// 'mo' should only be '+', '-', '=', '<', '≤', '>', '≥' (and, for upper case, '(' and ')') -- unlikely someone is doing anything sophisticated
 			fn is_roman_numeral_adjacent<'a, I>(siblings: I, must_be_upper_case: bool) -> bool
@@ -2906,27 +3950,29 @@ impl CanonicalizeContext {
 								return false;
 							}
 							// ",", "." omitted — [c,d] triggers this if "," is present
-							if !matches!(as_str!(text), "+" | "-" | "=" | "<" | "≤" | ">" | "≥") {
+							// "−" (U+2212): siblings after the numeral haven't been cleaned yet
+							if !matches!(as_str!(text), "+" | "-" | "−" | "=" | "<" | "≤" | ">" | "≥") {
 								return false;
 							}
 							last_was_roman_numeral = false;
 						},
-						"mi" | "mn" | "mtext" => {
+						"mspace" | "mphantom" => {},
+						_ => {
+							let Some(text) = roman_numeral_candidate_text(maybe_roman_numeral) else {
+								return false;
+							};
+							if text.is_empty() {
+								continue;		// whitespace
+							}
 							if last_was_roman_numeral {
 								return false;		// no implicit multiplication (or whatever)
 							}
-							let raw = as_text(maybe_roman_numeral);
-							let text = raw.trim();
-							if !(( must_be_upper_case && UPPER_ROMAN_NUMERAL.is_match(as_str!(text))) ||
-								 (!must_be_upper_case && LOWER_ROMAN_NUMERAL.is_match(as_str!(text))) ) {
+							if !(( must_be_upper_case && UPPER_ROMAN_NUMERAL.is_match(&text)) ||
+								 (!must_be_upper_case && LOWER_ROMAN_NUMERAL.is_match(&text)) ) {
 								return false;
 							};
 							found_match = true;
 							last_was_roman_numeral = true;
-						},
-						"mspace" | "mphantom" => {},
-						_ => {
-							return false;
 						}
 					}
 				}
@@ -3002,6 +4048,139 @@ impl CanonicalizeContext {
 			}
 		}
 
+		/// KaTeX puts the function application of a scripted function name into the base of the script
+		/// (e.g., `\sin^2 x` is `<msup><mrow><mi>sin</mi><mo>⁡</mo></mrow><mn>2</mn></msup><mi>x</mi>`; `\lim\limits` is similar).
+		/// It belongs between the scripted name and what follows, as other converters write it, so move it there
+		/// (or drop it if nothing follows).
+		fn move_function_apply_out_of_script_bases(children: &mut Vec<ChildOfElement>) {
+			let mut i = 0;
+			while i < children.len() {
+				let child = as_element(children[i]);
+				i += 1;
+				if !matches!(as_str!(name(child)), "msub" | "msup" | "msubsup" | "munder" | "mover" | "munderover") {
+					continue;
+				}
+				let mut script_children = child.children();
+				let base = as_element(script_children[0]);
+				let base_children = base.children();
+				if name(base) != "mrow" || base_children.len() != 2 {
+					continue;
+				}
+				let apply = as_element(base_children[1]);
+				if name(apply) != "mo" || as_text(apply) != "\u{2061}" {
+					continue;
+				}
+				script_children[0] = base_children[0];
+				child.replace_children(script_children);
+				if i < children.len() {
+					children.insert(i, ChildOfElement::Element(apply));
+					i += 1;
+				}
+			}
+		}
+
+		/// MathJax writes `{,}` (the TeX way to write a comma that is not followed by a space) as
+		/// `<mrow data-mjx-texclass="ORD"><mo>,</mo></mrow>`, which becomes an `mo` with that attribute.
+		/// After a number, it is a digit-group separator (e.g., "94{,}237"), so it joins the number before it and
+		/// the number after it, if there is one (Temml writes "94,237" as one `mn`).
+		fn merge_mathjax_braced_comma(children: &mut Vec<ChildOfElement>) {
+			let mut i = 1;
+			while i < children.len() {
+				let child = as_element(children[i]);
+				let previous = as_element(children[i-1]);
+				if !(name(child) == "mo" && as_text(child) == "," &&
+					 child.attribute_value("data-mjx-texclass").is_some_and(|class| class == "ORD") &&
+					 name(previous) == "mn" && as_str!(as_text(previous)).ends_with(|ch: char| ch.is_ascii_digit())) {
+					i += 1;
+					continue;
+				}
+				let mut number = as_text(previous).to_string() + ",";
+				children.remove(i);
+				if let Some(next) = children.get(i).map(|&next| as_element(next)) &&
+				   name(next) == "mn" && as_str!(as_text(next)).starts_with(|ch: char| ch.is_ascii_digit()) {
+					number += as_str!(as_text(next));
+					children.remove(i);
+				}
+				previous.set_text(&number);
+			}
+		}
+
+		/// `\AA` in math is an "A" with a ring accent in Temml and KaTeX, the same as `\mathring{A}` in all the converters.
+		/// MathJax writes an mi with the angstrom sign (U+212B). Right after a number (e.g., "5 Å", "3×10⁻⁸ Å", or "5 Å²"),
+		/// these are the unit, so make them an mtext with the angstrom sign and mark it as a unit.
+		fn mark_angstrom_after_number(children: &[ChildOfElement]) {
+			for pair in children.windows(2) {
+				let mut unit = as_element(pair[1]);
+				if name(unit) == "msup" {
+					unit = as_element(unit.children()[0]);
+				}
+				if is_number(as_element(pair[0])) && is_angstrom(unit) {
+					set_mathml_name(unit, "mtext");
+					unit.remove_attribute("accent");
+					unit.set_text("\u{212B}");			// this replaces the base and the accent of an mover
+					unit.set_attribute_value(INTENT_ATTR, ":unit");
+				}
+			}
+
+			/// A number that isn't a Roman numeral, or a power of one
+			fn is_number(element: Element) -> bool {
+				return match as_str!(name(element)) {
+					"mn" => element.attribute("data-roman-numeral").is_none(),
+					"msup" => is_number(as_element(element.children()[0])),
+					_ => false,
+				};
+			}
+
+			fn is_angstrom(element: Element) -> bool {
+				if element.attribute(INTENT_ATTR).is_some() {
+					return false;
+				}
+				if name(element) == "mi" {
+					return as_text(element) == "\u{212B}";
+				}
+				if name(element) != "mover" {
+					return false;
+				}
+				let [base, accent] = element.children()[..] else {
+					return false;
+				};
+				let (mut base, accent) = (as_element(base), as_element(accent));
+				if name(base) == "mrow" && base.children().len() == 1 {
+					base = as_element(base.children()[0]);
+				}
+				return is_leaf(base) && as_text(base) == "A" && is_leaf(accent) && as_text(accent) == "˚";
+			}
+		}
+
+		/// A period that ends a sentence can end up in the number before it (Temml writes "98.6." as `<mn>98.6.</mn>`).
+		/// A number can't have two decimal points, so the last one is split off as an `mo`.
+		/// A number with only one (e.g., "2.") is left alone: it might be a number with a decimal point.
+		fn split_period_from_number(context: &CanonicalizeContext, children: &mut Vec<ChildOfElement>) {
+			if !context.patterns.decimal_separator.is_match(".") {
+				return;
+			}
+			let mut i = 0;
+			while i < children.len() {
+				let child = as_element(children[i]);
+				i += 1;
+				if name(child) != "mn" {
+					continue;
+				}
+				let text = as_text(child);
+				let Some(number) = as_str!(text).strip_suffix('.') else {
+					continue;
+				};
+				if !number.contains('.') || !number.chars().any(|ch| ch.is_ascii_digit()) || !context.patterns.is_number_text(number) {
+					continue;
+				}
+				let number = number.to_string();
+				child.set_text(&number);
+				let period = create_mo(child.document(), ".", ADDED_ATTR_VALUE);
+				children.insert(i, ChildOfElement::Element(period));
+				i += 1;
+			}
+		}
+
 		/// look for potential numbers by looking for sequences with commas, spaces, and decimal points
 		fn merge_number_blocks(context: &CanonicalizeContext, parent_mrow: Element, children: &mut Vec<ChildOfElement>) {
 			// debug!("parent:\n{}", mml_to_string(parent_mrow));
@@ -3026,10 +4205,36 @@ impl CanonicalizeContext {
 					let leaf_child_text = as_text(child);
 					// if Roman numeral, don't merge (move on)
 					// or if the 'mn' has ',', '.', or space, consider it correctly parsed and move on
-					if is_roman_number_match(as_str!(leaf_child_text)) ||
+					// A space and digits after it continue the number (3-61 "3.14159\:26535" is "3.14159" and "26535").
+					let is_continued_by_space = child_name == "mn" && i + 2 < children.len() && {
+						let space = as_element(children[i+1]);
+						let digits = as_element(children[i+2]);
+						name(space) == "mtext" && as_text(space) == "\u{00A0}" &&
+						name(digits) == "mn" && as_str!(as_text(digits)).chars().all(|ch| ch.is_ascii_digit())
+					};
+					if !is_continued_by_space && (
+						is_roman_number_match(as_str!(leaf_child_text)) ||
 						context.patterns.block_separator.is_match(as_str!(leaf_child_text)) ||
-						(leaf_child_text.len() > 1 && context.patterns.decimal_separator.is_match(as_str!(leaf_child_text))) {
-						i += 1;
+						(leaf_child_text.len() > 1 && context.patterns.decimal_separator.is_match(as_str!(leaf_child_text))) ) {
+						// a list of numbers in one mn (e.g., "[0,1]") becomes separate numbers
+						let previous = if i > 0 {Some(as_element(children[i-1]))} else {None};
+						let previous = match previous {
+							Some(minus) if i > 1 && name(minus) == "mo" && matches!(as_str!(as_text(minus)), "-" | "\u{2212}") =>
+								Some(as_element(children[i-2])),
+							_ => previous,
+						};
+						let next = children.get(i+1).map(|&next| as_element(next));
+						if child_name == "mn" &&
+						   let Some(numbers) = context.split_number_list(child, as_str!(leaf_child_text),
+														CanonicalizeContext::is_number_list_context(false, previous, next)) {
+							let elements = CanonicalizeContext::number_list_elements(&child.document(), &numbers);
+							child.set_text(as_str!(as_text(elements[0])));		// keep the attributes of the mn
+							let n_new = elements.len() - 1;
+							children.splice(i+1..i+1, elements.into_iter().skip(1).map(ChildOfElement::Element));
+							i += n_new + 1;
+						} else {
+							i += 1;
+						}
 						continue;
 					}
 				} else if child_name != "mo" ||
@@ -3057,9 +4262,11 @@ impl CanonicalizeContext {
 								break;
 							}
 						} else if sibling_name=="mo" || sibling_name=="mtext" {
+							// the whole text must be the separator (not "\u{00A0}m", 3-62 "149 600 000 000 m")
 							let leaf_text = as_text(sibling);
-							let is_block_separator = context.patterns.block_separator.is_match(as_str!(leaf_text));
-							let is_decimal_separator = context.patterns.decimal_separator.is_match(as_str!(leaf_text));
+							let is_one_char = as_str!(leaf_text).chars().count() == 1;
+							let is_block_separator = is_one_char && context.patterns.block_separator.is_match(as_str!(leaf_text));
+							let is_decimal_separator = is_one_char && context.patterns.decimal_separator.is_match(as_str!(leaf_text));
 							if (leaf_text == "," && do_not_merge_comma) ||
 							   !(is_block_separator || is_decimal_separator) || 
 							   (is_decimal_separator && has_decimal_separator) {
@@ -3379,14 +4586,8 @@ impl CanonicalizeContext {
 			// 		context.patterns.block_3digit_pattern.is_match(text),
 			// 		context.patterns.block_3_5digit_pattern.is_match(text),
 			// 		context.patterns.block_1digit_pattern.is_match(text));
-			if !(context.patterns.digit_only_decimal_number.is_match(text) ||
-				 context.patterns.block_3digit_pattern.is_match(text) ||
-				 context.patterns.block_3_5digit_pattern.is_match(text) ||
-				 context.patterns.block_4digit_hex_pattern.is_match(text) ||
-				 ( (text.chars().count() > 5 || context.patterns.decimal_separator.is_match(text)) &&
-				   context.patterns.block_1digit_pattern.is_match(text) )
-				) {
-					return false;
+			if !context.patterns.is_number_text(text) {
+				return false;
 			}
 
 			// ??? might want to rule out "sequences" like '100, 200, 300' and '100, 103, 106' (if constant difference, then a sequence)
@@ -3553,6 +4754,35 @@ impl CanonicalizeContext {
 						},
 					}
 				}
+			}
+			return mrow;
+		}
+
+
+		/// Merge "∃" and "!" into the prefix operator "∃!" (there exists a unique). Otherwise, the "!" would be a factorial.
+		/// The "!" can be the base of a script ("∃!ₓ"), in which case the merged operator is the base.
+		fn merge_exists_unique<'a>(mrow: Element<'a>) -> Element<'a> {
+			let is_mergeable = |leaf: Element, text: &str| {
+				return matches!(as_str!(name(leaf)), "mi" | "mo") && as_text(leaf) == text && !has_arg_or_intent(leaf);
+			};
+
+			let children = mrow.children();
+			for pair in children.windows(2) {
+				let (exists, next) = (as_element(pair[0]), as_element(pair[1]));
+				if !is_mergeable(exists, "∃") {
+					continue;
+				}
+				let is_scripted = matches!(as_str!(name(next)), "msub" | "msup" | "msubsup") && !next.children().is_empty() &&
+								  !has_arg_or_intent(next);		// an intent on the script doesn't include the "∃"
+				let factorial = if is_scripted {as_element(next.children()[0])} else {next};
+				if !is_mergeable(factorial, "!") {
+					continue;
+				}
+				let (merged, removed) = if is_scripted {(factorial, exists)} else {(exists, factorial)};
+				set_mathml_name(merged, "mo");
+				merged.set_text("∃!");
+				merged.remove_attribute("form");		// Temml says every "!" is postfix
+				removed.remove_from_parent();
 			}
 			return mrow;
 		}
@@ -3759,7 +4989,7 @@ impl CanonicalizeContext {
 					}
 				// same conditions as the conversion of an mi to an mo in clean_mathml, also used for an mn
 				} else if matches!(as_str!(name(child)), "mi" | "mn") && as_text(child).chars().all(is_pseudo_script_char) && OPERATORS.get(as_str!(as_text(child))).is_some() &&
-						  !child.attribute_value(INTENT_ATTR).is_some_and(|intent| intent.contains(":unit")) {
+						  !has_intent(child, ":unit") {
 					set_mathml_name(child, "mo");
 				}
 			}
@@ -3800,6 +5030,21 @@ impl CanonicalizeContext {
 					let text = as_text(child);
 					if let Some(ch) = single_char(as_str!(text))
 						&& is_pseudo_script_char(ch) {
+							// quotation marks: an opening one is never a script, nor is the closing one that matches it
+							//   (Nemeth 8-26 "(—“.2”)"), but a closing one alone might be a prime or inches (12”)
+							if matches!(ch, '\u{201C}' | '\u{2018}' | '\u{201B}' | '\u{201F}' | '\u{201E}' | '\u{201A}') {
+								return false;
+							}
+							let opening = match ch {
+								'\u{201D}' => Some('\u{201C}'),
+								'\u{2019}' => Some('\u{2018}'),
+								_ => None,
+							};
+							if let Some(opening) = opening &&
+							   child.preceding_siblings().iter().any(|&sibling| as_element(sibling).children().len() == 1 &&
+										name(as_element(sibling)) == "mo" && single_char(as_str!(as_text(as_element(sibling)))) == Some(opening)) {
+								return false;
+							}
 							// don't script a pseudo-script
 							let preceding_siblings = child.preceding_siblings();
 							if !preceding_siblings.is_empty() {
@@ -4067,6 +5312,18 @@ impl CanonicalizeContext {
 				if child_name == "msub" || child_name == "msup" || child_name == "msubsup" {
 					child = as_element(child.children()[0]);
 				}
+				// Temml writes "\mathrm{C}" as an mrow with the letter and an empty mspace (Nemeth 10-58 "20 °C")
+				if name(child) == "mrow" {
+					let non_empty: Vec<Element> = child.children().into_iter()
+						.map(as_element)
+						.filter(|&grandchild| !CanonicalizeContext::is_empty_element(grandchild) &&
+								  !(name(grandchild) == "mtext" && as_text(grandchild) == "\u{00A0}" &&
+								    grandchild.attribute_value("data-width").is_none_or(|width| width.parse::<f64>().unwrap_or(0.0) == 0.0)))
+						.collect();
+					if non_empty.len() == 1 {
+						child = non_empty[0];
+					}
+				}
 
 				return is_leaf(child) && !CanonicalizeContext::is_empty_element(child);  // a little overly general (but hopefully doesn't matter)
 			}
@@ -4160,6 +5417,9 @@ impl CanonicalizeContext {
 		}
 
 		let script = last_child;	// better name now that we know what it is
+		// the chemistry score was for the script on the close fence (e.g., MathJax's "(CO_3)_2") -- remove it so that
+		//   it is computed again for the new base
+		script.remove_attribute(MAYBE_CHEMISTRY);
 		let mut script_children = script.children();
 		let close_fence = script_children[0];
 		let mrow_children_len = mrow_children.len();		  // rust complains about a borrow after move if we don't store this first
@@ -4477,7 +5737,7 @@ impl CanonicalizeContext {
 				"\u{02BC}" => "`",
 				"\u{02DC}" | "\u{223C}" => "~",		// use ASCII for diacriticals
 				"\u{02C6}"| "\u{0302}" => "^",
-				"\u{0307}" => "\u{02D9}",	// Nemeth distinguishes this from "." -- \u{02D9} is generated for over dots by most generators
+				"\u{0307}" => "\u{02D9}",	// Nemeth distinguishes this from "." -- \u{02D9} is generated for over dots by most converters
 				"\u{0308}" => "¨",
 				// combining arrows/harpoons (KaTeX and math-core generate U+20D7 for \vec) -> the spacing versions the rules use
 				"\u{20D0}" => "\u{21BC}",
@@ -4993,7 +6253,7 @@ impl CanonicalizeContext {
 		fn is_function_leaf(node: Element) -> bool {
 			let text_ns = as_text(node);
 			let text = text_ns.trim();
-			if text.is_empty() {
+			if text.is_empty() || has_intent(node, ":unit") {
 				return false;
 			}
 			return crate::definitions::SPEECH_DEFINITIONS.with(|defs| {
@@ -5102,6 +6362,9 @@ impl CanonicalizeContext {
 		let base_of_name = get_possible_embellished_node(node);
 		if has_blank_intent(base_of_name) {
 			return FunctionNameCertainty::False;	// a blank stands for something left out (e.g., an operator)
+		}
+		if has_intent(base_of_name, ":unit") {
+			return FunctionNameCertainty::False;	// "min" and "sec" are also function names
 		}
 
 		// actually only 'mi' should be legal here, but some systems used 'mtext' for multi-char variables
@@ -5347,22 +6610,29 @@ impl CanonicalizeContext {
 			return Ok( false );
 		};
 
-		if !is_integer_part_ok(integer_part) {
+		let patterns = &self.patterns;
+		if !is_integer_part_ok(integer_part, patterns) {
 			return Ok( false );
 		}
 		
 		if right_child_name == "mfrac" {
-			return Ok( is_mfrac_ok(right_child) );
+			return Ok( is_mfrac_ok(right_child, patterns) );
 		}
 
 		return is_linear_fraction(self, fraction_children);
 
 
-		fn is_int(integer_part: Element) -> bool {
-			return name(integer_part) == "mn"  && !as_text(integer_part).contains(DECIMAL_SEPARATOR);
+		fn is_int(integer_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
+			return name(integer_part) == "mn"  && !patterns.style.has_decimal_mark(as_str!(as_text(integer_part)));
 		}
 
-		fn is_integer_part_ok(integer_part: Element) -> bool {
+		fn is_shape(element: Element) -> bool {
+			return is_leaf(element) && crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+				return definitions.borrow().get_hashset("GeometryShapes").unwrap().contains(as_text(element).trim());
+			});
+		}
+
+		fn is_integer_part_ok(integer_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
 			// integer part must be either 'n' or '-n' (in an mrow)
 			let integer_part_name = name(integer_part);
 			if integer_part_name == "mrow" {
@@ -5371,26 +6641,25 @@ impl CanonicalizeContext {
 				   name(as_element(children[0])) == "mo" &&
 				   as_text(as_element(children[0])) == "-" {
 					let integer_part = as_element(children[1]);
-					return is_int(integer_part);
+					return is_int(integer_part, patterns);
 				}
 				return false;
 			};
 		
-			return is_int(integer_part);
+			return is_int(integer_part, patterns);
 		}
 
-		fn is_mfrac_ok(fraction_part: Element) -> bool {
+		fn is_mfrac_ok(fraction_part: Element, patterns: &CanonicalizeContextPatterns) -> bool {
 			// fraction_part needs to have integer numerator and denominator (already tested it is a frac)
+			// One of them can be a shape that stands for an omitted number ("6 △/3")
 			let fraction_children = fraction_part.children();
 			if fraction_children.len() != 2 {
 				return false;
 			}
 			let numerator = as_element(fraction_children[0]);
-			if name(numerator) != "mn" || as_text(numerator).contains(DECIMAL_SEPARATOR) {
-				return false;
-			}
 			let denominator = as_element(fraction_children[1]);
-			return is_int(denominator);
+			return (is_int(numerator, patterns) && (is_int(denominator, patterns) || is_shape(denominator))) ||
+				   (is_shape(numerator) && is_int(denominator, patterns));
 		}
 
 		fn is_linear_fraction(canonicalize: &CanonicalizeContext, fraction_children: &[ChildOfElement]) -> Result<bool> {
@@ -5409,7 +6678,8 @@ impl CanonicalizeContext {
 			// the length has been checked
 			assert!(fraction_children.len() >= 3);
 			
-			if !is_int(first_child) {
+			let patterns = &canonicalize.patterns;
+			if !is_int(first_child, patterns) {
 				return Ok( false );
 			}
 			let slash_part = as_element(fraction_children[1]);
@@ -5423,7 +6693,7 @@ impl CanonicalizeContext {
 					return Ok( false );
 				}
 				let denom = canonicalize.canonicalize_mrows(denom)?;
-				return Ok( is_int(denom) );
+				return Ok( is_int(denom, patterns) );
 			}
 			return Ok( false );
 		}
@@ -8507,6 +9777,101 @@ mod canonicalize_tests {
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 
+    /// A decimal comma keeps a number and fraction from being a mixed number, the same as a decimal point does.
+    #[test]
+    fn no_implied_plus_with_decimal_comma() -> Result<()> {
+        for (number, numerator, denominator) in [("2", "1,5", "2"), ("2", "1", "2,5"), ("2,5", "3", "4")] {
+            let test_str = format!("<math><mn>{number}</mn><mfrac><mn>{numerator}</mn><mn>{denominator}</mn></mfrac></math>");
+            let target_str = format!("<math><mrow data-changed='added'>
+                    <mn>{number}</mn><mo data-changed='added'>&#x2062;</mo><mfrac><mn>{numerator}</mn><mn>{denominator}</mn></mfrac>
+                </mrow></math>");
+            are_strs_canonically_equal_with_locale(&test_str, &target_str, &[], ". ", ",")?;
+        }
+        return Ok(());
+    }
+
+    /// When "," is the decimal mark, "." is between groups of digits, so "1.234" is an integer that can start a mixed number.
+    #[test]
+    fn implied_plus_with_digit_groups_and_decimal_comma() -> Result<()> {
+        let test_str = "<math><mn>1.234</mn><mfrac><mn>1</mn><mn>2</mn></mfrac></math>";
+        let target_str = "<math><mrow data-changed='added'>
+                <mn>1.234</mn><mo data-changed='added'>&#x2064;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>
+            </mrow></math>";
+        return are_strs_canonically_equal_with_locale(test_str, target_str, &[], ". ", ",");
+    }
+
+    /// Numbers are changed to the marks in the preferences only if they can't be numbers in that style.
+    #[test]
+    fn normalize_number_marks() {
+        let style = |decimal: &str, block: &str, grouping| NumberStyle {
+            decimal_separators: decimal.to_string(), block_separators: block.to_string(), grouping
+        };
+        let point = style(".", ", ", DigitGrouping::Threes);
+        let comma = style(",", ". ", DigitGrouping::Threes);
+        let indian = style(".", ", ", DigitGrouping::Indian);
+        let fours = style(".", ", ", DigitGrouping::Fours);
+        let fours_comma = style(",", ". ", DigitGrouping::Fours);
+        let both = style(".,", " ", DigitGrouping::Threes);
+        for (style, text, expected) in [
+            (&point, "2.5", "2.5"), (&point, "2,5", "2.5"), (&point, "1,234", "1,234"), (&point, "0,123", "0.123"),
+            (&point, "1.234,5", "1,234.5"), (&point, "1.234.567", "1,234,567"), (&point, "1,2345", "1.2345"), (&point, "2,", "2,"),
+            (&comma, "2.5", "2,5"), (&comma, "1.234", "1.234"), (&comma, "1,234.5", "1.234,5"), (&comma, "1,234", "1,234"),
+            (&comma, "12,34,567", "12,34,567"),
+            (&indian, "12,34,567.8", "12,34,567.8"), (&indian, "12.34.567", "12,34,567"), (&indian, "1,2345", "1.2345"),
+            (&fours, "1,2345", "1,2345"), (&fours, "12,3456", "12,3456"), (&fours, "2,5", "2.5"), (&fours, "3.1416", "3.1416"),
+            (&fours_comma, "3.1416", "3,1416"), (&fours_comma, "1.2345.6789", "1.2345.6789"),
+            (&both, "2,5", "2,5"), (&both, "1,234.5", "1,234.5"),
+            // Arabic marks: the decimal mark is left for a voice that can say the digits
+            (&point, "1٬234٫5", "1,234.5"), (&comma, "1٬234٫5", "1.234,5"), (&point, "۱٬۲۳۴٫۵", "۱,۲۳۴٫۵"),
+        ] {
+            assert_eq!(style.normalize(text), expected, "'{text}' in {style:?}");
+        }
+    }
+
+    /// Digit groups split into several elements are put back together if the language uses that size of group.
+    #[test]
+    fn merge_digit_groups_for_language() -> Result<()> {
+        let indian = "<math><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn><mo>.</mo><mn>8</mn></math>";
+        let fours = "<math><mn>1</mn><mo>,</mo><mn>2345</mn><mo>,</mo><mn>6789</mn></math>";
+        for language in ["hi", "ta", "en-in"] {
+            are_strs_canonically_equal_in_language(indian, "<math><mn>12,34,567.8</mn></math>", &[], language)?;
+        }
+        for language in ["zh", "ja", "ko"] {
+            are_strs_canonically_equal_in_language(fours, "<math><mn>1,2345,6789</mn></math>", &[], language)?;
+        }
+        // these are still lists in English and in the languages of the other style
+        let indian_list = "<math><mrow data-changed='added'><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn></mrow></math>";
+        let fours_list = "<math><mrow data-changed='added'><mn>1</mn><mo>,</mo><mn>2345</mn><mo>,</mo><mn>6789</mn></mrow></math>";
+        for language in ["en", "zh"] {
+            are_strs_canonically_equal_in_language("<math><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn></math>", indian_list, &[], language)?;
+        }
+        for language in ["en", "hi"] {
+            are_strs_canonically_equal_in_language(fours, fours_list, &[], language)?;
+        }
+        return Ok(());
+    }
+
+    /// The Arabic decimal and group marks are part of a number in every language.
+    #[test]
+    fn merge_arabic_marks() -> Result<()> {
+        for language in ["fa", "en"] {
+            are_strs_canonically_equal_in_language(
+                "<math><mn>۱</mn><mo>٬</mo><mn>۲۳۴</mn><mo>٫</mo><mn>۵</mn></math>", "<math><mn>۱٬۲۳۴٫۵</mn></math>", &[], language)?;
+        }
+        return are_strs_canonically_equal_with_locale(
+            "<math><mn>3</mn><mo>٫</mo><mn>14</mn></math>", "<math><mn>3٫14</mn></math>", &[], ". ", ",");
+    }
+
+    /// A number with an Arabic decimal mark is not part of a mixed number.
+    #[test]
+    fn no_implied_plus_with_arabic_decimal() -> Result<()> {
+        let test_str = "<math><mn>۲</mn><mfrac><mn>۱٫۵</mn><mn>۲</mn></mfrac></math>";
+        let target_str = "<math><mrow data-changed='added'>
+                <mn>۲</mn><mo data-changed='added'>&#x2062;</mo><mfrac><mn>۱٫۵</mn><mn>۲</mn></mfrac>
+            </mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
     #[test]
     fn no_implied_plus_before_parens() -> Result<()> {
         let test_str = "<math><mn>2</mn><mn>3</mn><mo>(</mo><mi>y</mi><mo>)</mo><mo>+</mo><mi>x</mi></math>";
@@ -9450,10 +10815,9 @@ mod canonicalize_tests {
         let test_str = "<math><mn>188,23€</mn></math>";
         let target_str = " <math>
 			<mrow data-changed='added'>
-				<mo data-changed='added'>&#x2062;</mo>
 				<mn>188,23</mn>
 				<mo data-changed='added'>&#x2062;</mo>
-				<mi>€</mi>
+				<mi intent=':unit'>€</mi>
 			</mrow>
 		</math>";
    are_strs_canonically_equal_with_locale(test_str, target_str, &[], ".", ",")
@@ -9473,7 +10837,99 @@ mod canonicalize_tests {
 		</math>";
    are_strs_canonically_equal_with_locale(test_str, target_str, &[], ".", ",")
 }
-	
+
+	/// Returns an error if the two expressions don't have the same canonical form.
+	/// Used to check that a number and unit in one 'mn' is the same as the number, space, and unit in separate elements.
+	fn assert_same_canonical_form(test_str: &str, separate_elements: &str) -> Result<()> {
+		crate::interface::set_rules_dir(super::super::abs_rules_dir_path())?;
+		crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files())?;
+        let package = &parser::parse(separate_elements).expect("Failed to parse test input");
+		let mathml = crate::interface::get_element(package);
+		crate::interface::trim_element(mathml, false);
+        let target_str = mml_to_string(canonicalize(mathml)?);
+		return are_strs_canonically_equal_result(test_str, &target_str, &[]);
+	}
+
+	/// The space between a number and a currency symbol isn't part of the 'mn' or 'mi': its width goes on what follows it.
+	#[test]
+    fn currency_with_space_in_leaf() -> Result<()> {
+        let test_str = "<math><mn>1 €</mn></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn>1</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mi data-previous-space-width='0.7'>€</mi>
+			</mrow>
+		</math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["intent"])?;
+		are_strs_canonically_equal_result("<math><mn>1&#xA0;€</mn></math>", target_str, &["intent"])?;
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>$</mi>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mn data-previous-space-width='0.7'>5</mn>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result("<math><mn>$ 5</mn></math>", target_str, &["intent"]);
+	}
+
+	/// A unit is split from the number with or without a space, and is marked as a unit.
+	#[test]
+    fn unit_in_mn() -> Result<()> {
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn>5</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mi intent=':unit' data-previous-space-width='0.7'>kg</mi>
+			</mrow>
+		</math>";
+		are_strs_canonically_equal_result("<math><mn>5 kg</mn></math>", target_str, &[])?;
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn>5</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mi intent=':unit'>kg</mi>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result("<math><mn>5kg</mn></math>", target_str, &[]);
+	}
+
+	/// Signs, scripts, degrees, and units with spaces in their names: same result as when they are separate elements.
+	#[test]
+    fn unit_in_mn_same_as_separate_elements() -> Result<()> {
+		assert_same_canonical_form("<math><mn>-5 kg</mn></math>",
+			"<math><mo>-</mo><mn>5</mn><mtext>&#xA0;</mtext><mi intent=':unit'>kg</mi></math>")?;
+		assert_same_canonical_form("<math><mn>−$5</mn></math>",
+			"<math><mo>-</mo><mi>$</mi><mn>5</mn></math>")?;
+		assert_same_canonical_form("<math><mn>12 °C</mn></math>",
+			"<math><mn>12</mn><mtext>&#xA0;</mtext><mi intent=':unit'>°C</mi></math>")?;
+		assert_same_canonical_form("<math><mn>5 fl oz</mn></math>",
+			"<math><mn>5</mn><mtext>&#xA0;</mtext><mi intent=':unit'>fl oz</mi></math>")?;
+		assert_same_canonical_form("<math><mn>5 m²</mn></math>",
+			"<math><mn>5</mn><mtext>&#xA0;</mtext><msup><mi intent=':unit'>m</mi><mo>²</mo></msup></math>")?;
+		assert_same_canonical_form("<math><mn>-$5M</mn></math>",
+			"<math><mo>-</mo><mi>$</mi><mn>5M</mn></math>")?;
+		assert_same_canonical_form("<math><mn>5M€</mn></math>",
+			"<math><mn>5M</mn><mi>€</mi></math>")?;
+		assert_same_canonical_form("<math><mn>US$5</mn></math>",
+			"<math><mi>US</mi><mi>$</mi><mn>5</mn></math>")?;
+		assert_same_canonical_form("<math><mtext>-US$ 5</mtext></math>",
+			"<math><mo>-</mo><mi>US</mi><mi>$</mi><mtext>&#xA0;</mtext><mn>5</mn></math>")?;
+		return assert_same_canonical_form("<math><mi>x</mi><mo>=</mo><mn>5 N</mn><mo>+</mo><mn>3 N</mn></math>",
+			"<math><mi>x</mi><mo>=</mo><mn>5</mn><mtext>&#xA0;</mtext><mi intent=':unit'>N</mi>
+				<mo>+</mo><mn>3</mn><mtext>&#xA0;</mtext><mi intent=':unit'>N</mi></math>");
+	}
+
+	/// Letters in an 'mn' that might be hex digits, an ordinal, millions, a time, or a name aren't split off as units.
+	#[test]
+    fn mn_with_letters_that_are_not_units() -> Result<()> {
+		for text in ["3A", "5cd", "101b", "1B4D", "3rd", "5M", "A4", "kg 5", "0x1F", "10 000", "5 apples", "5 am", "5am", "5 a.m.", "5 p.m.", "3rd.", "3A."] {
+			let expr = format!("<math><mn>{text}</mn></math>");
+			are_strs_canonically_equal_result(&expr, &expr, &[])?;
+		}
+		return Ok(());
+	}
+
 	#[test]
     fn mtext_whitespace_string() -> Result<()> {
         let test_str = "<math><mi>t</mi><mtext>&#x00A0;&#x205F;</mtext></math>";
@@ -9706,6 +11162,18 @@ mod canonicalize_tests {
         let test_str = "<math><mn>9</mn><mo>:</mo><mn>30</mn></math>";
         let target_str = "<math><mrow data-changed='added'><mn>9</mn><mo>∶</mo><mn>30</mn></mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn colon_ratio_in_list() -> Result<()> {
+        // Each item of the list is a ratio. In trilinear coordinates ("1:2:3"), a colon has more than one number next to it.
+        let test_str = "<math><mn>15</mn><mo>:</mo><mn>9</mn><mo>,</mo><mn>10</mn><mo>:</mo><mn>6</mn></math>";
+        let target_str = "<math><mrow><mrow><mn>15</mn><mo>∶</mo><mn>9</mn></mrow><mo>,</mo>
+			<mrow><mn>10</mn><mo>∶</mo><mn>6</mn></mrow></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+        let test_str = "<math><mn>1</mn><mo>:</mo><mn>2</mn><mo>:</mo><mn>3</mn></math>";
+        let target_str = "<math><mrow><mn>1</mn><mo>:</mo><mn>2</mn><mo>:</mo><mn>3</mn></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
     }
 
 	#[test]
@@ -10003,6 +11471,445 @@ mod canonicalize_tests {
     fn roman_like_letter_with_nbsp_is_not_number() -> Result<()> {
         let test_str = "<math><mi>C&#xA0;</mi></math>";
         let target_str = "<math><mi>C&#xA0;</mi></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn quotation_marks_are_not_pseudo_scripts() -> Result<()> {
+        // An opening quotation mark, and the closing one that matches it, are punctuation, not scripts like a prime.
+        let test_str = "<math><mo>&#x201C;</mo><mn>3</mn><mo>&#x201D;</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mo>&#x201C;</mo>
+			<mn>3</mn>
+			<mo>&#x201D;</mo>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn katex_function_name_in_script() -> Result<()> {
+        // KaTeX writes "T_{\max}" as an msub with three children; the name and U+2061 become the subscript.
+        let test_str = r#"<math><semantics><msub><mi>T</mi><mi>max</mi><mo>&#x2061;</mo></msub>
+				<annotation encoding="application/x-tex">T_{\max}</annotation></semantics></math>"#;
+        let target_str = "<math><msub>
+			<mi>T</mi>
+			<mrow data-changed='added'><mi>max</mi><mo>&#x2061;</mo></mrow>
+			</msub></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-annotation-application_slash_x-tex"])
+	}
+
+	#[test]
+    fn function_name_in_script_not_from_katex() -> Result<()> {
+        // Only KaTeX's msub with three children is repaired: from anything else, it is invalid MathML.
+        let test_str = "<math><msub><mi>T</mi><mi>max</mi><mo>&#x2061;</mo></msub></math>";
+        crate::interface::set_rules_dir(abs_rules_dir_path())?;
+        assert!(crate::interface::set_mathml(test_str).is_err());
+        return Ok(());
+	}
+
+	#[test]
+    fn unit_in_mtext_with_space() -> Result<()> {
+        // "60\text{ min}": the unit is found even with the space before it; the space becomes an attribute so that
+        // speech can look the unit up.
+        let test_str = "<math><mn>60</mn><mtext>&#xA0;min</mtext></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mn>60</mn>
+			<mo data-changed='added'>&#x2062;</mo>
+			<mtext intent=':unit' data-previous-space-width='0.7'>min</mtext>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn abbreviation_in_mtext() -> Result<()> {
+        // "1\text{ c.}": an abbreviation with a period in an mtext becomes an mi with the period in its text,
+        // and the space before it becomes an attribute.
+        let test_str = "<math><mn>1</mn><mtext>&#xA0;c.</mtext></math>";
+        let target_str = "<math><mrow>
+			<mn>1</mn>
+			<mo>&#x2062;</mo>
+			<mi data-previous-space-width='0.7'>c.</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn abbreviation_word_in_mtext_is_unit() -> Result<()> {
+        // "2\text{ yd.}^2": a word with a period is an abbreviation if it is a unit without the period; it is marked as a unit.
+        let test_str = "<math><mn>2</mn><msup><mtext>&#xA0;yd.</mtext><mn>2</mn></msup></math>";
+        let target_str = "<math><mrow>
+			<mn>2</mn>
+			<mo>&#x2062;</mo>
+			<msup><mi intent=':unit' data-previous-space-width='0.7'>yd.</mi><mn>2</mn></msup>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn word_with_period_in_mtext_is_not_abbreviation() -> Result<()> {
+        // "\text{sets.}": a word with a period that isn't a unit probably ends a sentence, so it stays an mtext.
+        let test_str = "<math><mtext>sets.</mtext></math>";
+        let target_str = "<math><mtext>sets.</mtext></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn abbreviation_from_temml_mathrm() -> Result<()> {
+        // "1\ \mathrm{c.}" from Temml: the letter is in an mrow with an mspace, and the period is an mi.
+        // The group becomes one mi, as "\text{ c.}" does.
+        let test_str = r#"<math><mrow><mn>1</mn><mtext>&#xA0;</mtext><mrow><mrow><mi mathvariant="normal">c</mi><mspace></mspace></mrow><mi>.</mi></mrow></mrow></math>"#;
+        let target_str = "<math><mrow>
+			<mn>1</mn>
+			<mo>&#x2062;</mo>
+			<mi data-previous-space-width='0.7'>c.</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-following-space-width"])
+	}
+
+	#[test]
+    fn abbreviation_from_split_upright_letters() -> Result<()> {
+        // "2\ \mathrm{yd.}" from KaTeX: the upright letters are separate mi's. They and the period become one mi.
+        let test_str = r#"<math><mrow><mn>2</mn><mtext>&#xA0;</mtext><mrow><mi mathvariant="normal">y</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">.</mi></mrow></mrow></math>"#;
+        let target_str = "<math><mrow>
+			<mn>2</mn>
+			<mo>&#x2062;</mo>
+			<mi intent=':unit' data-previous-space-width='0.7'>yd.</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn dotted_abbreviation_after_space() -> Result<()> {
+        // "10\ m.p.h.": letters and periods after a space and at the end of the math are one abbreviation (a unit).
+        let test_str = "<math><mn>10</mn><mtext>&#xA0;</mtext><mi>m</mi><mo>.</mo><mi>p</mi><mo>.</mo><mi>h</mi><mo>.</mo></math>";
+        let target_str = "<math><mrow>
+			<mn>10</mn>
+			<mo>&#x2062;</mo>
+			<mi intent=':unit' data-previous-space-width='0.7'>m.p.h.</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn letter_period_after_space_before_operator() -> Result<()> {
+        // "1\ c.+1\ c.": a letter after a space with a period followed by an operator is an abbreviation.
+        let test_str = "<math><mn>1</mn><mtext>&#xA0;</mtext><mi>c</mi><mo>.</mo><mo>+</mo><mn>1</mn><mtext>&#xA0;</mtext><mi>c</mi><mo>.</mo></math>";
+        let target_str = "<math><mrow>
+			<mrow><mn>1</mn><mo>&#x2062;</mo><mi data-previous-space-width='0.7'>c.</mi></mrow>
+			<mo>+</mo>
+			<mrow><mn>1</mn><mo>&#x2062;</mo><mi data-previous-space-width='0.7'>c.</mi></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn upright_word_period_before_space() -> Result<()> {
+        // "\mathrm{lat}.\ 30": an upright word followed by a period and a space is an abbreviation.
+        let test_str = "<math><mi>lat</mi><mo>.</mo><mtext>&#xA0;</mtext><mn>30</mn></math>";
+        let target_str = "<math><mrow>
+			<mi>lat.</mi>
+			<mo>&#x2062;</mo>
+			<mn data-previous-space-width='0.7'>30</mn>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn letter_period_without_space_is_not_abbreviation() -> Result<()> {
+        // "a = c." and "x = c.d": with no space before the letter, the period ends a sentence or is an operator.
+        let test_str = "<math><mi>a</mi><mo>=</mo><mi>c</mi><mo>.</mo></math>";
+        let target_str = "<math><mrow>
+			<mrow><mi>a</mi><mo>=</mo><mi>c</mi></mrow>
+			<mo>.</mo>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+        let test_str = "<math><mi>x</mi><mo>=</mo><mtext>&#xA0;</mtext><mi>c</mi><mo>.</mo><mi>d</mi></math>";
+        let target_str = "<math><mrow>
+			<mi>x</mi><mo>=</mo>
+			<mrow><mi data-previous-space-width='0.7'>c</mi><mo>.</mo><mi>d</mi></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn italic_letters_with_period_are_not_abbreviation() -> Result<()> {
+        // "{xy.}": italic letters in a group are a product; the period isn't part of an abbreviation.
+        let test_str = "<math><mn>2</mn><mtext>&#xA0;</mtext><mrow><mi>x</mi><mi>y</mi><mo>.</mo></mrow></math>";
+        let target_str = "<math><mrow>
+			<mn>2</mn>
+			<mo>&#x2062;</mo>
+			<mrow data-previous-space-width='0.7'><mrow><mi>x</mi><mo>&#x2062;</mo><mi>y</mi></mrow><mo>.</mo></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn decimal_number_grouped_by_space() -> Result<()> {
+        // "3.14159\:26535" (Nemeth 3-61): digits after a space continue a number that has a decimal point.
+        let test_str = r#"<math><mi>π</mi><mo>=</mo><mn>3.14159</mn><mspace width="0.2222em"></mspace><mn>26535</mn></math>"#;
+        let target_str = "<math><mrow><mi>π</mi><mo>=</mo><mn>3.14159&#xA0;26535</mn></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn number_grouped_by_space_before_unit() -> Result<()> {
+        // "149\:600\text{ m}" (Nemeth 3-62): the text after the number starts with a space, but it isn't a separator,
+        // so the groups are still one number.
+        let test_str = r#"<math><mn>149</mn><mspace width="0.2222em"></mspace><mn>600</mn><mtext>&#xA0;m</mtext></math>"#;
+        let target_str = "<math><mrow>
+			<mn>149&#xA0;600</mn>
+			<mo>&#x2062;</mo>
+			<mtext intent=':unit' data-previous-space-width='0.7'>m</mtext>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn roman_numerals_in_temml_wrappers() -> Result<()> {
+        // "(\mathrm{I}+\mathrm{II})+\mathrm{V}" from Temml (Nemeth 3-97): the numerals are in mrows with an mspace and in an
+        // mpadded. They are still Roman numerals (not iodine and vanadium).
+        let test_str = r#"<math><mo>(</mo><mrow><mi mathvariant="normal">I</mi><mspace></mspace></mrow><mo>+</mo>
+				<mpadded lspace="0"><mi>II</mi></mpadded><mo>)</mo><mo>+</mo><mrow><mi mathvariant="normal">V</mi><mspace></mspace></mrow></math>"#;
+        let target_str = "<math><mrow>
+			<mrow><mo>(</mo>
+				<mrow>
+					<mn mathvariant='normal' data-roman-numeral='true' data-number='1'>I</mn>
+					<mo>+</mo>
+					<mn data-roman-numeral='true' data-number='2'>II</mn>
+				</mrow>
+				<mo>)</mo>
+			</mrow>
+			<mo>+</mo>
+			<mn mathvariant='normal' data-roman-numeral='true' data-number='5'>V</mn>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn roman_numerals_with_minus_sign() -> Result<()> {
+        // The minus sign (U+2212) is evidence for Roman numerals, like "-". Otherwise, "IX" and "VI" are chemical elements.
+        let test_str = "<math><mi>IX</mi><mo>−</mo><mi>VI</mi></math>";
+        let target_str = "<math><mrow><mn data-number='9' data-roman-numeral='true'>IX</mn><mo>-</mo>
+			<mn data-number='6' data-roman-numeral='true'>VI</mn></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn katex_angstrom() -> Result<()> {
+        // KaTeX writes "\text{Å}" as an "A" with a ring accent. That is only repaired if it is from KaTeX.
+        let test_str = r#"<math><semantics><mrow><mn>1</mn><mover accent="true"><mtext>A</mtext><mo>˚</mo></mover></mrow>
+				<annotation encoding="application/x-tex">1\text{Å}</annotation></semantics></math>"#;
+        let target_str = "<math><mrow><mn>1</mn><mo>&#x2062;</mo><mtext intent=':unit'>Å</mtext></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"])?;
+        let test_str = "<math><mover accent='true'><mtext>A</mtext><mo>˚</mo></mover></math>";
+        let target_str = "<math><mover accent='true'><mi>A</mi><mo>˚</mo></mover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+	#[test]
+    fn katex_accented_letters_in_words() -> Result<()> {
+        // "\text{naïve café}": KaTeX splits off each accented letter (a dotless i is under the accent). It should be one mtext again.
+        let test_str = r#"<math><semantics><mrow><mtext>na</mtext><mover accent="true"><mtext>ı</mtext><mo>¨</mo></mover>
+				<mtext>ve&#xA0;caf</mtext><mover accent="true"><mtext>e</mtext><mo>ˊ</mo></mover></mrow>
+				<annotation encoding="application/x-tex">\text{naïve café}</annotation></semantics></math>"#;
+        let target_str = "<math><mtext>naïve&#xA0;café</mtext></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"]);
+    }
+
+	#[test]
+    fn katex_letter_with_two_accents() -> Result<()> {
+        // "x_{\text{ấ}}": a letter with two accents is nested movers in KaTeX. It is a script, so there is nothing to join it with.
+        let test_str = r#"<math><semantics><mrow><msub><mi>x</mi><mover accent="true">
+				<mover accent="true"><mtext>a</mtext><mo>ˆ</mo></mover><mo>ˊ</mo></mover></msub></mrow>
+				<annotation encoding="application/x-tex">x_{\text{ấ}}</annotation></semantics></math>"#;
+        let target_str = "<math><msub><mi>x</mi><mtext>ấ</mtext></msub></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"]);
+    }
+
+	#[test]
+    fn temml_accented_letters_in_words() -> Result<()> {
+        // "\text{na\"{\i}ve \r{A}}" from Temml: it only marks the accent with a class. The words should be one mtext.
+        let test_str = r#"<math><mrow><mtext>na</mtext><mover><mtext>ı</mtext>
+				<mo stretchy="false" class="wbk-acc" style="math-depth:0;">¨</mo></mover><mtext>ve&#xA0;</mtext>
+				<mover><mtext>A</mtext><mo stretchy="false" class="wbk-acc" style="math-depth:0;">˚</mo></mover></mrow></math>"#;
+        let target_str = "<math><mtext>naïve&#xA0;Å</mtext></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn ring_accent_after_number_is_angstrom() -> Result<()> {
+        // "5\,\AA" from Temml and KaTeX is the same as "5\,\mathring{A}": after a number, it is the unit
+        let test_str = "<math><mrow><mn>5</mn><mspace width='0.1667em'/><mover accent='true'><mi>A</mi><mo>˚</mo></mover></mrow></math>";
+        let target_str = "<math><mrow><mn>5</mn><mo>&#x2062;</mo><mtext data-previous-space-width='0.1667' intent=':unit'>&#x212B;</mtext></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn angstrom_sign_after_number_is_unit() -> Result<()> {
+        // "5\AA" from MathJax uses the angstrom sign. It should be the same as "\AA" from the other converters.
+        let test_str = "<math><mrow><mn>5</mn><mi>&#x212B;</mi></mrow></math>";
+        let target_str = "<math><mrow><mn>5</mn><mo>&#x2062;</mo><mtext intent=':unit'>&#x212B;</mtext></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn combining_accents_in_text() -> Result<()> {
+        // "\text{caf\'e}" from Temml is an "e" followed by a combining accent. There is no single character for "x̄", so it is unchanged.
+        let test_str = "<math><mrow><mtext>cafe&#x301;</mtext><mo>=</mo><mtext>ax&#x304;</mtext></mrow></math>";
+        let target_str = "<math><mrow><mtext>café</mtext><mo>=</mo><mtext>ax&#x304;</mtext></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn ring_accent_after_power_of_ten_is_angstrom() -> Result<()> {
+        // "10^3 \AA^2": the number can be a power, and the unit can have an exponent
+        let test_str = "<math><mrow><msup><mn>10</mn><mn>3</mn></msup>
+				<msup><mover accent='true'><mi>A</mi><mo>˚</mo></mover><mn>2</mn></msup></mrow></math>";
+        let target_str = "<math><mrow><msup><mn>10</mn><mn>3</mn></msup><mo>&#x2062;</mo>
+				<msup><mtext intent=':unit'>&#x212B;</mtext><mn>2</mn></msup></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn ring_accent_not_after_number_is_kept() -> Result<()> {
+        // "x\mathring{A}": without a number before it, the ring is an accent (e.g., the interior of the set A)
+        let test_str = "<math><mrow><mi>x</mi><mover accent='true'><mi>A</mi><mo>˚</mo></mover></mrow></math>";
+        let target_str = "<math><mrow><mi>x</mi><mo>&#x2062;</mo><mover accent='true'><mi>A</mi><mo>˚</mo></mover></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+    }
+
+	#[test]
+    fn katex_accents_in_math_are_kept() -> Result<()> {
+        // "\acute{e}\text{\'{ab}}": an accent on a math letter or on more than one letter isn't an accented letter in a word
+        let test_str = r#"<math><semantics><mrow><mover accent="true"><mi>e</mi><mo>ˊ</mo></mover>
+				<mover accent="true"><mtext>ab</mtext><mo>ˊ</mo></mover></mrow>
+				<annotation encoding="application/x-tex">\acute{e}\text{\'{ab}}</annotation></semantics></math>"#;
+        let target_str = "<math><mrow><mover accent='true'><mi>e</mi><mo>ˊ</mo></mover><mo>&#x2062;</mo>
+				<mover accent='true'><mtext>ab</mtext><mo>ˊ</mo></mover></mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"]);
+    }
+
+	#[test]
+    fn roman_numerals_from_katex() -> Result<()> {
+        // "\mathrm{I}+\mathrm{II}" from KaTeX: the numerals are inside semantics, and "II" is split into upright letters.
+        let test_str = r#"<math><semantics><mrow><mi mathvariant="normal">I</mi><mo>+</mo>
+				<mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi></mrow></mrow>
+				<annotation encoding="application/x-tex">\mathrm{I}+\mathrm{II}</annotation></semantics></math>"#;
+        let target_str = "<math><mrow>
+			<mn mathvariant='normal' data-roman-numeral='true' data-number='1'>I</mn>
+			<mo>+</mo>
+			<mn data-roman-numeral='true' data-number='2'>II</mn>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"])
+	}
+
+	#[test]
+    fn function_name_in_temml_wrapper_is_not_roman_numeral() -> Result<()> {
+        // "\mathrm{mcd}(12,18)" from Temml: "mcd" is in an mpadded, so the "(" that rules out a Roman numeral
+        //   follows the wrapper, not the mi, and it starts an mrow.
+        let test_str = "<math><mrow><mpadded lspace='0'><mi>mcd</mi></mpadded>
+				<mrow><mo>(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>)</mo></mrow></mrow></math>";
+        let target_str = "<math><mrow><mi>mcd</mi><mo data-function-guess='true'>&#x2062;</mo>
+			<mrow><mo>(</mo><mrow><mn>12</mn><mo>,</mo><mn>18</mn></mrow><mo>)</mo></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn katex_single_bar_delimiters() -> Result<()> {
+        // KaTeX writes "∣" (divides) for "|" (an mi) and "\left|" (an mo with fence); they are vertical bars ("|"),
+        //   as Temml and MathJax write them. A plain mo is "\mid" and stays "∣".
+        let test_str = r#"<math><semantics><mrow>
+				<mi mathvariant="normal">∣</mi><mi>x</mi><mi mathvariant="normal">∣</mi><mo>+</mo>
+				<mo fence="true">∣</mo><mi>y</mi><mo fence="true">∣</mo><mo>+</mo>
+				<mi>a</mi><mo>∣</mo><mi>b</mi></mrow>
+				<annotation encoding="application/x-tex">|x|+\left|y\right|+a\mid b</annotation></semantics></math>"#;
+        let target_str = "<math><mrow>
+			<mrow>
+				<mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow>
+				<mo>+</mo>
+				<mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow>
+				<mo>+</mo>
+				<mi>a</mi>
+			</mrow>
+			<mo>∣</mo>
+			<mi>b</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex", "mathvariant", "fence"])
+	}
+
+	#[test]
+    fn katex_double_bar_delimiters() -> Result<()> {
+        // KaTeX writes "∥" (parallel to) for "\|" (an mi) and "\left\|" (an mo with fence); they are double bars ("‖"),
+        //   as Temml and MathJax write them. A plain mo is "\parallel" and stays "∥".
+        let test_str = r#"<math><semantics><mrow>
+				<mi mathvariant="normal">∥</mi><mi>x</mi><mi mathvariant="normal">∥</mi><mo>+</mo>
+				<mo fence="true">∥</mo><mi>y</mi><mo fence="true">∥</mo><mo>+</mo>
+				<mi>a</mi><mo>∥</mo><mi>b</mi></mrow>
+				<annotation encoding="application/x-tex">\|x\|+\left\|y\right\|+a\parallel b</annotation></semantics></math>"#;
+        let target_str = "<math><mrow>
+			<mrow>
+				<mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow>
+				<mo>+</mo>
+				<mrow><mo>‖</mo><mi>y</mi><mo>‖</mo></mrow>
+				<mo>+</mo>
+				<mi>a</mi>
+			</mrow>
+			<mo>∥</mo>
+			<mi>b</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex", "mathvariant", "fence"])
+	}
+
+	#[test]
+    fn space_over_base_is_removed() -> Result<()> {
+        // Temml's "X\xrightarrow{f\circ g}Y" puts an mspace over the label to give it a minimum width.
+        // An empty or space script adds nothing, so only the base is kept.
+        let test_str = "<math><mi>X</mi><mover><mo stretchy='true'>→</mo>
+				<mover><mrow><mi>f</mi><mo>∘</mo><mi>g</mi></mrow><mspace width='3.5em'></mspace></mover></mover><mi>Y</mi></math>";
+        let target_str = "<math><mrow><mi>X</mi>
+			<mover><mo stretchy='true'>→</mo><mrow><mi>f</mi><mo>∘</mo><mi>g</mi></mrow></mover>
+			<mi>Y</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn hyphen_in_text() -> Result<()> {
+        // "4.5\text{ mL}\text{-}5.3\text{ mL}" (Nemeth 3-44): a "-" in text is a hyphen (U+2010), not a minus.
+        let test_str = "<math><mn>4.5</mn><mtext>&#xA0;mL</mtext><mtext>-</mtext><mn>5.3</mn><mtext>&#xA0;mL</mtext></math>";
+        let target_str = "<math><mrow>
+			<mrow><mn>4.5</mn><mo>&#x2062;</mo><mtext intent=':unit' data-previous-space-width='0.7'>mL</mtext></mrow>
+			<mo>&#x2010;</mo>
+			<mrow><mn>5.3</mn><mo>&#x2062;</mo><mtext intent=':unit' data-previous-space-width='0.7'>mL</mtext></mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn variation_selectors_removed() -> Result<()> {
+        // Variation selectors (U+FE0E, U+FE0F) only choose text or emoji style, so they are removed from leaves
+        // (Temml writes "⊕&#xFE0E;"). A leaf that is only a variation selector goes away.
+        let test_str = "<math><mrow><mi>x</mi><mo>&#x2295;&#xFE0E;</mo><mi>y</mi><mtext>&#xFE0F;</mtext></mrow></math>";
+        let target_str = "<math><mrow><mi>x</mi><mo>&#x2295;</mo><mi>y</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+    fn empty_base_script_before_upright_letter() -> Result<()> {
+        // "20\ {}^\circ\mathrm{C}" from Temml: the degree sign after the space is a prescript of the C
+        // (Temml's mrow of the letter and an empty mspace is a simple base), not a script on the 20.
+        let test_str = "<math><mn>20</mn><mtext>&#xA0;</mtext><msup><mrow></mrow><mo>&#x2218;</mo></msup>
+				<mrow><mi mathvariant='normal'>C</mi><mspace></mspace></mrow></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mn>20</mn>
+			<mo data-changed='added'>&#x2062;</mo>
+			<mmultiscripts data-previous-space-width='0.7'>
+				<mi mathvariant='normal'>C</mi>
+				<mprescripts></mprescripts>
+				<none></none>
+				<mo>&#x2218;</mo>
+			</mmultiscripts>
+			</mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 
@@ -10644,6 +12551,38 @@ mod canonicalize_tests {
 	}
 
 	#[test]
+	fn exists_unique() -> Result<()> {
+		// "∃!" (there exists a unique) is written as two elements. They are merged into one prefix operator, so the "!"
+		//   isn't a factorial, even if it is marked as postfix (Temml). A "!" after the variable is still a factorial.
+		let test_str = "<math><mi>∃</mi><mo form='postfix'>!</mo><mi>n</mi><mo>∈</mo><mi>A</mi></math>";
+		let target_str = "<math><mrow><mo>∃!</mo><mrow><mi>n</mi><mo>∈</mo><mi>A</mi></mrow></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+		let test_str = "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><mi>n</mi><mo>!</mo></mrow></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
+	fn exists_unique_with_script() -> Result<()> {
+		// The "!" is the base of the script. The merged operator replaces it.
+		let test_str = "<math><mo>∃</mo><msub><mo>!</mo><mi>x</mi></msub><mi>P</mi></math>";
+		let target_str = "<math><mrow><msub><mo>∃!</mo><mi>x</mi></msub><mi>P</mi></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
+	fn exists_unique_skips_intent() -> Result<()> {
+		// An intent on either part must stay on its own element, so they aren't merged.
+		let test_str = "<math><mo>∃</mo><mo intent='bang'>!</mo><mi>x</mi></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><mo intent='bang'>!</mo><mi>x</mi></mrow></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])?;
+		// The same is true for an intent on a script whose base is "!": it doesn't include the "∃".
+		let test_str = "<math><mo>∃</mo><msub intent='bang'><mo>!</mo><mi>x</mi></msub><mi>P</mi></math>";
+		let target_str = "<math><mrow><mo>∃</mo><mrow><msub intent='bang'><mo>!</mo><mi>x</mi></msub><mi>P</mi></mrow></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &["data-changed"]);
+	}
+
+	#[test]
 	fn merge_mi_skips_arg_and_intent() -> Result<()> {
 		// An mi with arg/intent must stay its own node, so "c o s" is not merged into "cos".
 		let test_str = "<math>
@@ -10694,6 +12633,55 @@ mod canonicalize_tests {
 					<mi intent=':unit'>m</mi>
 					<mn>2</mn>
 				</msup>
+			</mrow>
+		</math>";
+		are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+	fn has_intent_concept_name_and_property() -> Result<()> {
+		// A value with a leading ":" is a property; without one it is the concept name. The match is exact, and the
+		// arguments of the intent don't count.
+		let has = |intent: &str, value: &str| {
+			let package = sxd_document_no_unsafe::Package::new();
+			let el = create_mathml_element(&package.as_document(), "mi");
+			el.set_attribute_value(INTENT_ATTR, intent);
+			return has_intent(el, value);
+		};
+		assert!(has(":unit", ":unit"));
+		assert!(has(" :other : unit ", ":unit"));
+		assert!(has("minute:unit", ":unit"));
+		assert!(has("minute:unit", "minute"));
+		assert!(has("power:unit($x, 2)", ":unit"));
+		assert!(has("blank", "blank"));
+		assert!(!has("blank", ":blank"));
+		assert!(!has(":blank", "blank"));
+		assert!(!has(":units", ":unit"));
+		assert!(!has("power($x:unit, 2)", ":unit"));
+		let package = sxd_document_no_unsafe::Package::new();
+		assert!(!has_intent(create_mathml_element(&package.as_document(), "mi"), ":unit"));
+		return Ok(());
+	}
+
+	#[test]
+	fn unit_is_not_function_name() -> Result<()> {
+		// "min" and "sec" are function names, but not when they are marked as units: they are multiplied by the number
+		// before them, with or without a script, and don't take what follows as an argument.
+		let test_str = "<math>
+			<mn>5</mn><mi intent=':unit'>min</mi><mo>+</mo><mn>3</mn><msup><mi intent=':unit'>sec</mi><mn>2</mn></msup><mo>-</mo><mi>x</mi>
+		</math>";
+		let target_str = "<math>
+			<mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mn>5</mn><mo data-changed='added'>&#x2062;</mo><mi intent=':unit'>min</mi>
+				</mrow>
+				<mo>+</mo>
+				<mrow data-changed='added'>
+					<mn>3</mn><mo data-changed='added'>&#x2062;</mo>
+					<msup><mi intent=':unit'>sec</mi><mn>2</mn></msup>
+				</mrow>
+				<mo>-</mo>
+				<mi>x</mi>
 			</mrow>
 		</math>";
 		are_strs_canonically_equal_result(test_str, target_str, &[])
@@ -10809,6 +12797,99 @@ mod canonicalize_tests {
 				</munder>
 			</mrow></math>";
 		are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+	fn zero_lengths_with_units() -> Result<()> {
+		// A zero length with a unit becomes "0": a nonzero length and a text attribute don't change.
+		let test_str = r#"<math><mo lspace="0em" rspace="0.5em" alttext="0px">+</mo></math>"#;
+		let target_str = "<math><mo lspace='0' rspace='0.5em' alttext='0px'>+</mo></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn zero_linethickness_with_unit() -> Result<()> {
+		// Temml writes linethickness="0px" for \binom: it becomes "0" so that the rules see a binomial coefficient.
+		let test_str = r#"<math><mo>(</mo><mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></math>"#;
+		let target_str = "<math><mrow><mo>(</mo><mfrac linethickness='0'><mi>n</mi><mi>k</mi></mfrac><mo>)</mo></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn number_list_in_one_mn_is_split() -> Result<()> {
+		// Temml puts "0,1" (no space after the comma) into one mn: in brackets, it is a list of two numbers.
+		let test_str = r#"<math><mo>[</mo><mn>0,1</mn><mo>]</mo></math>"#;
+		let target_str = "<math><mrow><mo>[</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo>]</mo></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn long_number_list_in_one_mn_is_split() -> Result<()> {
+		// "1,2,3" can't be a number, wherever it is.
+		let test_str = r#"<math><mn>1,2,3</mn></math>"#;
+		let target_str = "<math><mrow><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn number_with_commas_is_not_split() -> Result<()> {
+		// Digit groups ("1,000") make a number, and "0,1" outside of a list might be a number with a decimal comma.
+		let test_str = r#"<math><mn>1,000</mn><mo>+</mo><mn>0,1</mn></math>"#;
+		let target_str = "<math><mrow><mn>1,000</mn><mo>+</mo><mn>0,1</mn></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn postfix_question_mark_is_omission() -> Result<()> {
+		// Temml says every "?" is postfix, but here it is an omission after "=", not punctuation that ends "5 =".
+		//   Without the form attribute, the "?" is part of what is on the right of "=".
+		let test_str = r#"<math><mn>5</mn><mo>=</mo><mo form="postfix">?</mo><mo>.</mo></math>"#;
+		let target_str = "<math><mrow><mn>5</mn><mo>=</mo><mrow><mo>?</mo><mo>.</mo></mrow></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn function_apply_in_script_base() -> Result<()> {
+		// KaTeX puts the function application of "\sin^2 x" into the base of the msup: it is moved to after the msup.
+		let test_str = r#"<math><msup><mrow><mi>sin</mi><mo>&#x2061;</mo></mrow><mn>2</mn></msup><mi>x</mi></math>"#;
+		let target_str = "<math><mrow><msup><mi>sin</mi><mn>2</mn></msup><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn katex_mathrm_word() -> Result<()> {
+		// KaTeX writes "\mathrm{SD}" as separate upright letters in an mrow: from KaTeX (the TeX annotation and no
+		// other converter's markers), they are one word.
+		let test_str = r#"<math><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow>
+				<mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\mathrm{SD}=2</annotation></semantics></math>"#;
+		let target_str = "<math><mrow><mi>SD</mi><mo>=</mo><mn>2</mn></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed", "data-annotation-application_slash_x-tex"])
+	}
+
+	#[test]
+	fn upright_letters_not_from_katex() -> Result<()> {
+		// Without KaTeX's markers, an mrow of upright letters might be separate letters, so they are left alone.
+		let test_str = r#"<math><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>2</mn></math>"#;
+		let target_str = "<math><mrow>
+				<mrow><mi mathvariant='normal'>S</mi><mo>&#x2063;</mo><mi mathvariant='normal'>D</mi></mrow>
+				<mo>=</mo><mn>2</mn></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn mathjax_braced_comma_in_number() -> Result<()> {
+		// MathJax writes "94{,}237" with the comma in an mrow marked as ORD: it is a digit-group separator.
+		let test_str = r#"<math><mn>94</mn><mrow data-mjx-texclass="ORD"><mo>,</mo></mrow><mn>237</mn></math>"#;
+		let target_str = "<math><mn>94,237</mn></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
+	}
+
+	#[test]
+	fn period_after_number_is_split_off() -> Result<()> {
+		// Temml puts the period that ends a sentence into the number ("98.6."): a number can't have two decimal points.
+		let test_str = r#"<math><mn>98.6.</mn></math>"#;
+		let target_str = "<math><mrow><mn>98.6</mn><mo>.</mo></mrow></math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["data-changed"])
 	}
 
 	#[test]
@@ -11366,5 +13447,110 @@ mod canonicalize_tests {
 			}
 			return false;
 		}
+	}
+
+	#[test]
+    fn menclose_top_and_bottom_lines() -> Result<()> {
+		// A menclose with only a line on the top and/or bottom is the same as a mover/munder/munderover with a bar.
+        let test_str = "<math><menclose notation='top'><mi>x</mi></menclose></math>";
+        let target_str = "<math><mover><mi>x</mi><mo>¯</mo></mover></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><menclose notation=' bottom '><mi>x</mi><mo>+</mo><mi>y</mi></menclose></math>";
+        let target_str = "<math><munder><mrow data-changed='added'><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>¯</mo></munder></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><menclose notation='bottom top'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>";
+        let target_str = "<math><munderover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo><mo>¯</mo></munderover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_nested_top_lines() -> Result<()> {
+		// A line inside of a line (a double bar) becomes nested movers.
+        let test_str = "<math><menclose notation='top'><menclose notation='top'><mi>x</mi></menclose></menclose></math>";
+        let target_str = "<math><mover><mover><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></mover></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_lines_with_other_notations_not_changed() -> Result<()> {
+		// With any other notation (e.g., the actuarial symbol "top right"), it is still a menclose.
+        let test_str = "<math><menclose notation='top right'><mi>n</mi></menclose><menclose notation='topline'><mi>x</mi></menclose></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<menclose notation='top right'><mi>n</mi></menclose>
+			<mo data-changed='added'>&#x2062;</mo>
+			<menclose notation='topline'><mi>x</mi></menclose>
+		</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	#[test]
+    fn menclose_bottom_line_in_elementary_math_not_changed() -> Result<()> {
+		// In elementary math, the line is part of a column's content, so it is still a menclose.
+        let test_str = "<math><mstack><mscarries><menclose notation='bottom'><mn>1</mn></menclose><none/></mscarries><mn>52</mn></mstack></math>";
+        let package = parser::parse(test_str).expect("parse");
+        let mathml = crate::interface::get_element(&package);
+        crate::interface::trim_element(mathml, false);
+        let result = mml_to_string(canonicalize(mathml)?);
+        assert!(result.contains("<menclose") && !result.contains("<munder"), "{}", result);
+        return Ok(());
+	}
+
+	/// Different relations with the same priority share one mrow: "x<y=z" has the structure of "x=y=z".
+	#[test]
+    fn relations_are_nary() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mo>&lt;</mo><mi>y</mi><mo>+</mo><mn>1</mn><mo>=</mo><mi>z</mi><mo>≈</mo><mn>3</mn></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>x</mi>
+				<mo>&lt;</mo>
+				<mrow data-changed='added'><mi>y</mi><mo>+</mo><mn>1</mn></mrow>
+				<mo>=</mo>
+				<mi>z</mi>
+				<mo>≈</mo>
+				<mn>3</mn>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// "∈", "⊂", etc., share one mrow with each other.
+	#[test]
+    fn set_relations_are_nary() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mo>∈</mo><mi>A</mi><mo>⊂</mo><mi>B</mi><mo>⊆</mo><mi>C</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>x</mi><mo>∈</mo><mi>A</mi><mo>⊂</mo><mi>B</mi><mo>⊆</mo><mi>C</mi>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// "∈" has a lower priority than "=", so they still nest.
+	#[test]
+    fn relations_with_different_priorities_nest() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mo>∈</mo><mi>A</mi><mo>=</mo><mi>B</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>x</mi>
+				<mo>∈</mo>
+				<mrow data-changed='added'><mi>A</mi><mo>=</mo><mi>B</mi></mrow>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// The operator dictionary gives "∥" the priority of "=", but bars are often fences, so they don't share an mrow
+	/// with other relations.
+	#[test]
+    fn vertical_bar_is_not_nary_with_relations() -> Result<()> {
+        let test_str = "<math><mi>a</mi><mo>∥</mo><mi>b</mi><mo>=</mo><mi>c</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>a</mi>
+				<mo>∥</mo>
+				<mrow data-changed='added'><mi>b</mi><mo>=</mo><mi>c</mi></mrow>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
 	}
 }

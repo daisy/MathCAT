@@ -46,7 +46,8 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("fi", "ClearSpeak", expr, "viiva yläpuolella, alapuolella, rajaus 3 kahdesosaa loppu rajaus")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("fi", "ClearSpeak", expr, "muokattu 3 kahdesosaa alapuolella ja viiva yläpuolella viiva")?;
     return Ok(());
 
 }
@@ -236,7 +237,20 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("fi", "SimpleSpeak", expr, "viiva yläpuolella, alapuolella, rajaus 3 kahdesosaa loppu rajaus")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("fi", "SimpleSpeak", expr, "muokattu 3 kahdesosaa alapuolella ja viiva yläpuolella viiva")?;
     return Ok(());
 
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    // NEEDS VERIFICATION by a Finnish speaker
+    test("fi", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x viiva")?;
+    // NEEDS VERIFICATION by a Finnish speaker
+    test("fi", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "3 kahdesosaa alapuolella viiva")?;
+    return Ok(());
 }

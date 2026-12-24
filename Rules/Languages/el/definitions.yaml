@@ -104,6 +104,7 @@
     # "pochhammer": "infix=permutations of",  # arguments are in reverse order, so can't work here
     "real-part": "function=το πραγματικό μέρος",
 
+    "there-exists-unique": !t "prefix=υπάρχει μοναδικό", # "∃!"
     "transpose": "postfix=ανάστροφος || function=ανάστροφος",
     "magnitude": "postfix=νόρμα || function=νόρμα", #theodora. added the magnitude, was read in english otherwise. Check if "διπλή κάθετος" is more appropriate
     "norm": "function=; νόρμα| νόρμα| νόρμα; τέλος νόρμας",

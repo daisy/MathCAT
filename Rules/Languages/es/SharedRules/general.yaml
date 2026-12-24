@@ -306,6 +306,113 @@
   - T: "menos la misma expresión evaluada en"      # phrase(esto 'menos la misma expresión evaluada en' un punto anterior)
   - x: "*[2]"
 
+# Cadena de relaciones ("0 ≤ x < 1", "a = b ≤ c", "x ∈ A ⊂ B"): canonicalize deja la fila plana.
+# Cada relación desde la segunda va con pausa y "que": "0 es menor o igual que x, que es menor que 1"
+- name: relation-chain
+  tag: mrow
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "count(*) >= 5 and count(*) <= 15 and count(*) mod 2 = 1 and"
+  - "count(*[position() mod 2 = 0][self::m:mo and"
+  - "    (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉' or .='∋' or .='∌')]) = (count(*) - 1) div 2"
+  # the "auto" pauses are the ones the default mrow rule gives (nothing when there is nothing on one side)
+  replace:
+  - x: "*[1]"
+  - pause: auto
+  - x: "*[2]"
+  - pause: auto
+  - x: "*[3]"
+  - pause: auto
+  - test:
+      if: "count(*) >= 5"
+      then:
+      - test:
+          if: "not(*[3][*])"
+          then: [pause: short]   # after a leaf, "auto" gives no pause
+      - T: "que"            # phrase(0 es menor o igual que x, 'que' es menor que 1)
+  - test:
+      if: "count(*) >= 5"
+      then: [x: "*[4]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 5"
+      then: [x: "*[5]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 7"
+      then:
+      - test:
+          if: "not(*[5][*])"
+          then: [pause: short]   # after a leaf, "auto" gives no pause
+      - T: "que"            # phrase(0 es menor o igual que x, 'que' es menor que 1)
+  - test:
+      if: "count(*) >= 7"
+      then: [x: "*[6]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 7"
+      then: [x: "*[7]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 9"
+      then:
+      - test:
+          if: "not(*[7][*])"
+          then: [pause: short]   # after a leaf, "auto" gives no pause
+      - T: "que"            # phrase(0 es menor o igual que x, 'que' es menor que 1)
+  - test:
+      if: "count(*) >= 9"
+      then: [x: "*[8]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 9"
+      then: [x: "*[9]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 11"
+      then:
+      - test:
+          if: "not(*[9][*])"
+          then: [pause: short]   # after a leaf, "auto" gives no pause
+      - T: "que"            # phrase(0 es menor o igual que x, 'que' es menor que 1)
+  - test:
+      if: "count(*) >= 11"
+      then: [x: "*[10]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 11"
+      then: [x: "*[11]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 13"
+      then:
+      - test:
+          if: "not(*[11][*])"
+          then: [pause: short]   # after a leaf, "auto" gives no pause
+      - T: "que"            # phrase(0 es menor o igual que x, 'que' es menor que 1)
+  - test:
+      if: "count(*) >= 13"
+      then: [x: "*[12]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 13"
+      then: [x: "*[13]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 15"
+      then:
+      - test:
+          if: "not(*[13][*])"
+          then: [pause: short]   # after a leaf, "auto" gives no pause
+      - T: "que"            # phrase(0 es menor o igual que x, 'que' es menor que 1)
+  - test:
+      if: "count(*) >= 15"
+      then: [x: "*[14]"]
+  - pause: auto
+  - test:
+      if: "count(*) >= 15"
+      then: [x: "*[15]"]
+
 - name: permutation
   # Not a default because the order of the args is reversed
   tag: pochhammer

@@ -107,7 +107,7 @@
   tag: mrow
   match:
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
-  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and"
+  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and"
   - "*[1][count(*)=2 and"
   - "  *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='𝑑' or .='ⅆ']] and"
   - "  *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and"
@@ -141,7 +141,7 @@
   tag: mrow
   match:
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
-  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo] and"
+  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and"
   - "*[1][count(*)=2 and"
   - "  *[1][self::m:mi and (.='d' or .='𝑑' or .='ⅆ')] and"
   - "  *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][self::m:mi]]]"

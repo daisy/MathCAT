@@ -43,7 +43,8 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("ru", "ClearSpeak", expr, "линия сверху, снизу, внутри три вторых конец")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("ru", "ClearSpeak", expr, "выражение три вторых с линия снизу и линия сверху")?;
     return Ok(());
 }
 
@@ -214,6 +215,19 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("ru", "SimpleSpeak", expr, "линия сверху, снизу, внутри три вторых конец")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("ru", "SimpleSpeak", expr, "выражение три вторых с линия снизу и линия сверху")?;
+    return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    // NEEDS VERIFICATION by a Russian speaker
+    test("ru", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "икс с чертой")?;
+    // NEEDS VERIFICATION by a Russian speaker
+    test("ru", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "выражение три вторых с линия снизу")?;
     return Ok(());
 }

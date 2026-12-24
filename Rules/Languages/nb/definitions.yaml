@@ -278,6 +278,7 @@
     "square-root-of": "prefix=kvadratrot av",
     "there-does-not-exist": "prefix=det eksisterer ikke",
     "there-exists": "prefix=det eksisterer",
+    "there-exists-unique": !t "prefix=det eksisterer nøyaktig én", # "∃!"
 
     ## Default fixity infix
     "and": "infix=og",

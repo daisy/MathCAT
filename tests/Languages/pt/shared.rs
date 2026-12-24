@@ -357,3 +357,18 @@ fn congruence_modulo() -> Result<()> {
   test("pt", "ClearSpeak", not_congruent, "q não é congruente a 1, módulo p")?;
   return Ok(());
 }
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Portuguese speaker
+    test("pt", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x barra")?;
+    // NEEDS VERIFICATION by a Portuguese speaker
+    test("pt", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "modificado 3 meios com linha superior abaixo")?;
+    // NEEDS VERIFICATION by a Portuguese speaker
+    test("pt", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "modificado 3 meios com linha superior e abaixo linha superior acima de")?;
+    return Ok(());
+}

@@ -421,14 +421,11 @@ fn number_3_1_1() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn equation_system_3_2() -> Result<()> {
     // Chapter 3.2. A 3-equation system with a left brace. The first braille line includes the literary title Sistema de ecuaciones, which is not in the MathML.
-    let expr = r#"<math>
-        <mo>{</mo>
-        <mtable>
-            <mtr><mtd><mi>x</mi><mo>+</mo><mi>y</mi><mo>+</mo><mi>z</mi><mo>=</mo><mn>1</mn></mtd></mtr>
-            <mtr><mtd><mn>2</mn><mi>x</mi><mo>&#x2212;</mo><mn>3</mn><mi>y</mi><mo>&#x2212;</mo><mn>4</mn><mi>z</mi><mo>=</mo><mo>&#x2212;</mo><mn>2</mn></mtd></mtr>
-            <mtr><mtd><mn>4</mn><mi>x</mi><mo>+</mo><mn>2</mn><mi>z</mi><mo>=</mo><mn>0</mn></mtd></mtr>
-        </mtable>
-    </math>"#;
+    let expr = r#"<math><mo>{</mo>
+        <mtable><mtr><mtd><mi>x</mi><mo>+</mo><mi>y</mi><mo>+</mo><mi>z</mi><mo>=</mo><mn>1</mn></mtd></mtr>
+        <mtr><mtd><mn>2</mn><mi>x</mi><mo>&#x2212;</mo><mn>3</mn><mi>y</mi><mo>&#x2212;</mo><mn>4</mn><mi>z</mi>
+        <mo>=</mo><mo>&#x2212;</mo><mn>2</mn></mtd></mtr>
+        <mtr><mtd><mn>4</mn><mi>x</mi><mo>+</mo><mn>2</mn><mi>z</mi><mo>=</mo><mn>0</mn></mtd></mtr></mtable></math>"#;
     let braille = book_braille(r#"
         ⠼⠏⠼⠉⠹⠹⠀⠨⠎⠊⠎⠞⠑⠍⠁⠀⠙⠑⠀⠑⠉⠥⠁⠉⠊⠕⠝⠑⠎
         ⠭⠖⠽⠖⠵⠶⠼⠁
@@ -575,14 +572,10 @@ fn matrix_parentheses_3_3_1() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn matrix_split_columns_3_3_1() -> Result<()> {
     // Chapter 3.3.1. A 2 by 6 matrix in parentheses broken across the braille line. The second row is a through f. The braille header says 2 rows by 6 columns.
-    let expr = r#"<math>
-        <mo>(</mo>
-        <mtable>
-            <mtr><mtd><mn>300</mn></mtd><mtd><mn>400</mn></mtd><mtd><mn>500</mn></mtd><mtd><mn>600</mn></mtd><mtd><mn>700</mn></mtd><mtd><mn>800</mn></mtd></mtr>
-            <mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd><mtd><mi>e</mi></mtd><mtd><mi>f</mi></mtd></mtr>
-        </mtable>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mo>(</mo><mtable><mtr><mtd><mn>300</mn></mtd><mtd><mn>400</mn></mtd><mtd><mn>500</mn></mtd>
+        <mtd><mn>600</mn></mtd><mtd><mn>700</mn></mtd><mtd><mn>800</mn></mtd></mtr><mtr><mtd><mi>a</mi></mtd>
+        <mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd><mtd><mi>e</mi></mtd>
+        <mtd><mi>f</mi></mtd></mtr></mtable><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠃⠦⠼⠋⠱⠹
         ⠀⠎⠼⠉⠚⠚⠀⠼⠙⠚⠚⠀⠼⠑⠚⠚⠀⠼⠋⠚⠚
@@ -619,17 +612,12 @@ fn table_boxed_3_3_1() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn tartaglia_3_3_1() -> Result<()> {
     // MathML uncertain: Chapter 3.3.1. Tartaglia triangle. The braille header says 5 rows by 11 columns; only the numeric entries are in the MathML.
-    let expr = r#"<math>
-        <mo>(</mo>
-        <mtable>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd></mtr>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>1</mn></mtd></mtr>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>1</mn></mtd></mtr>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn>4</mn></mtd><mtd><mn>6</mn></mtd><mtd><mn>4</mn></mtd><mtd><mn>1</mn></mtd></mtr>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>10</mn></mtd><mtd><mn>10</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>1</mn></mtd></mtr>
-        </mtable>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mo>(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd></mtr>
+        <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd>
+        <mtd><mn>3</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd>
+        <mtd><mn>4</mn></mtd><mtd><mn>6</mn></mtd><mtd><mn>4</mn></mtd><mtd><mn>1</mn></mtd></mtr>
+        <mtr><mtd><mn>1</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>10</mn></mtd><mtd><mn>10</mn></mtd><mtd><mn>5</mn></mtd>
+        <mtd><mn>1</mn></mtd></mtr></mtable><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠑⠦⠼⠁⠁⠱⠹
         ⠀⠎⠀⠀⠀⠀⠀⠀⠀⠀⠼⠁⠀⠀⠀⠼⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠱
@@ -766,15 +754,12 @@ fn matrix_semilinear_missing_header_3_3_2() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn matrix_semilinear_row_feet_3_3_2() -> Result<()> {
     // MathML uncertain: Chapter 3.3.2. Semilinear matrix in parentheses with column headers, row headers, row feet and column feet. Several cells are empty. The headers and feet are coded as table cells, and the parentheses are not in the MathML.
-    let expr = r#"<math>
-        <mtable>
-            <mtr><mtd></mtd><mtd><mi>a</mi></mtd><mtd></mtd><mtd><mi>c</mi></mtd><mtd></mtd></mtr>
-            <mtr><mtd><mi>A</mi></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>1</mn></mtd></mtr>
-            <mtr><mtd></mtd><mtd><mn>10</mn></mtd><mtd><mn>20</mn></mtd><mtd><mn>30</mn></mtd><mtd></mtd></mtr>
-            <mtr><mtd><mi>C</mi></mtd><mtd><mn>1,5</mn></mtd><mtd></mtd><mtd></mtd><mtd><mn>3</mn></mtd></mtr>
-            <mtr><mtd></mtd><mtd><mi>a</mi></mtd><mtd></mtd><mtd><mi>c</mi></mtd><mtd></mtd></mtr>
-        </mtable>
-    </math>"#;
+    let expr = r#"<math><mtable><mtr><mtd></mtd><mtd><mi>a</mi></mtd><mtd></mtd><mtd><mi>c</mi></mtd><mtd></mtd></mtr>
+        <mtr><mtd><mi>A</mi></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd>
+        <mtd><mn>1</mn></mtd></mtr><mtr><mtd></mtd><mtd><mn>10</mn></mtd><mtd><mn>20</mn></mtd><mtd><mn>30</mn></mtd>
+        <mtd></mtd></mtr><mtr><mtd><mi>C</mi></mtd><mtd><mn>1,5</mn></mtd><mtd></mtd><mtd></mtd>
+        <mtd><mn>3</mn></mtd></mtr><mtr><mtd></mtd><mtd><mi>a</mi></mtd><mtd></mtd><mtd><mi>c</mi></mtd>
+        <mtd></mtd></mtr></mtable></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠉⠦⠼⠉⠱⠹
         ⠼⠎⠆⠁⠀⠄⠀⠄⠉
@@ -811,17 +796,18 @@ fn matrix_semilinear_row_headers_3_3_2() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn matrix_semilinear_wide_3_3_2() -> Result<()> {
     // MathML uncertain: Chapter 3.3.2. A 5 by 5 matrix in parentheses with column headers a, c, e, column feet b, d, row headers r, t, v and row feet x, t, y, in semilinear form with rows continued on the next line. The headers and feet are coded as table cells, and the parentheses are not in the MathML.
-    let expr = r#"<math>
-        <mtable>
-            <mtr><mtd></mtd><mtd><mi>a</mi></mtd><mtd></mtd><mtd><mi>c</mi></mtd><mtd></mtd><mtd><mi>e</mi></mtd></mtr>
-            <mtr><mtd><mi>r</mi></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd><mtd><mfrac><mn>5</mn><mn>2</mn></mfrac></mtd><mtd><mn>14</mn></mtd><mtd></mtd></mtr>
-            <mtr><mtd></mtd><mtd><mn>10</mn></mtd><mtd><mn>20</mn></mtd><mtd><mn>30</mn></mtd><mtd><mfrac><mn>25</mn><mn>12</mn></mfrac></mtd><mtd><mi>z</mi></mtd><mtd><mi>x</mi></mtd></mtr>
-            <mtr><mtd><mi>t</mi></mtd><mtd><mn>1,5</mn></mtd><mtd><mo>&#x2026;</mo></mtd><mtd><mo>&#x2026;</mo></mtd><mtd><mn>545</mn></mtd><mtd><mfrac><mn>4</mn><mn>3</mn></mfrac></mtd><mtd><mi>t</mi></mtd></mtr>
-            <mtr><mtd></mtd><mtd><mn>545</mn></mtd><mtd><mn>623</mn></mtd><mtd><mn>161</mn></mtd><mtd><mn>488</mn></mtd><mtd><mn>487</mn></mtd><mtd><mi>y</mi></mtd></mtr>
-            <mtr><mtd><mi>v</mi></mtd><mtd><mn>115</mn></mtd><mtd><mn>644</mn></mtd><mtd><mn>331</mn></mtd><mtd><mn>622</mn></mtd><mtd><mn>758</mn></mtd><mtd></mtd></mtr>
-            <mtr><mtd></mtd><mtd></mtd><mtd><mi>b</mi></mtd><mtd></mtd><mtd><mi>d</mi></mtd><mtd></mtd></mtr>
-        </mtable>
-    </math>"#;
+    let expr = r#"<math><mtable><mtr><mtd></mtd><mtd><mi>a</mi></mtd><mtd></mtd><mtd><mi>c</mi></mtd><mtd></mtd>
+        <mtd><mi>e</mi></mtd></mtr><mtr><mtd><mi>r</mi></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd>
+        <mtd><mn>3</mn></mtd><mtd><mfrac><mn>5</mn><mn>2</mn></mfrac></mtd><mtd><mn>14</mn></mtd><mtd></mtd></mtr>
+        <mtr><mtd></mtd><mtd><mn>10</mn></mtd><mtd><mn>20</mn></mtd><mtd><mn>30</mn></mtd>
+        <mtd><mfrac><mn>25</mn><mn>12</mn></mfrac></mtd><mtd><mi>z</mi></mtd><mtd><mi>x</mi></mtd></mtr>
+        <mtr><mtd><mi>t</mi></mtd><mtd><mn>1,5</mn></mtd><mtd><mo>&#x2026;</mo></mtd><mtd><mo>&#x2026;</mo></mtd>
+        <mtd><mn>545</mn></mtd><mtd><mfrac><mn>4</mn><mn>3</mn></mfrac></mtd><mtd><mi>t</mi></mtd></mtr><mtr><mtd></mtd>
+        <mtd><mn>545</mn></mtd><mtd><mn>623</mn></mtd><mtd><mn>161</mn></mtd><mtd><mn>488</mn></mtd>
+        <mtd><mn>487</mn></mtd><mtd><mi>y</mi></mtd></mtr><mtr><mtd><mi>v</mi></mtd><mtd><mn>115</mn></mtd>
+        <mtd><mn>644</mn></mtd><mtd><mn>331</mn></mtd><mtd><mn>622</mn></mtd><mtd><mn>758</mn></mtd><mtd></mtd></mtr>
+        <mtr><mtd></mtd><mtd></mtd><mtd><mi>b</mi></mtd><mtd></mtd><mtd><mi>d</mi></mtd>
+        <mtd></mtd></mtr></mtable></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠑⠦⠼⠑⠱⠹
         ⠼⠎⠆⠁⠀⠄⠀⠄⠉⠀⠄⠀⠄⠑
@@ -867,15 +853,10 @@ fn matrix_region_diagonal_3_4_1() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn matrix_region_minor_3_4_1() -> Result<()> {
     // Chapter 3.4.1. The 3 by 3 matrix with the minor of a31 (2, 3, 20, 30) in red. The braille marks the region with a box.
-    let expr = r#"<math>
-        <mo>(</mo>
-        <mtable>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd><mtd><mn mathcolor='red'>3</mn></mtd></mtr>
-            <mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd><mtd><mn mathcolor='red'>30</mn></mtd></mtr>
-            <mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>
-        </mtable>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mo>(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd>
+        <mtd><mn mathcolor='red'>3</mn></mtd></mtr><mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd>
+        <mtd><mn mathcolor='red'>30</mn></mtd></mtr><mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd>
+        <mtd><mn>3</mn></mtd></mtr></mtable><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠉⠦⠼⠉⠱⠹
         ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠔⠒⠒⠒⠒⠒⠒⠒⠢⠀
@@ -892,15 +873,10 @@ fn matrix_region_minor_3_4_1() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn matrix_region_two_boxes_3_4_1() -> Result<()> {
     // MathML uncertain: Chapter 3.4.1. The same matrix with the minor of a31 in red and a box around 10, 20, 1,5, 2. The MathML has no box.
-    let expr = r#"<math>
-        <mo>(</mo>
-        <mtable>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd><mtd><mn mathcolor='red'>3</mn></mtd></mtr>
-            <mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd><mtd><mn mathcolor='red'>30</mn></mtd></mtr>
-            <mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>
-        </mtable>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mo>(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd>
+        <mtd><mn mathcolor='red'>3</mn></mtd></mtr><mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd>
+        <mtd><mn mathcolor='red'>30</mn></mtd></mtr><mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd>
+        <mtd><mn>3</mn></mtd></mtr></mtable><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠉⠦⠼⠉⠱⠹
         ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠔⠒⠒⠒⠒⠒⠒⠒⠒⠢⠀
@@ -940,15 +916,10 @@ fn matrix_region_vertical_rule_3_4_1() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn matrix_region_semilinear_3_4_2() -> Result<()> {
     // Chapter 3.4.2. Semilinear form of the matrix with the minor of a31 in red.
-    let expr = r#"<math>
-        <mo>(</mo>
-        <mtable>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd><mtd><mn mathcolor='red'>3</mn></mtd></mtr>
-            <mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd><mtd><mn mathcolor='red'>30</mn></mtd></mtr>
-            <mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>
-        </mtable>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mo>(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd>
+        <mtd><mn mathcolor='red'>3</mn></mtd></mtr><mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd>
+        <mtd><mn mathcolor='red'>30</mn></mtd></mtr><mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd>
+        <mtd><mn>3</mn></mtd></mtr></mtable><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠉⠦⠼⠉⠱⠹
         ⠼⠎⠼⠁⠈⠢⠼⠃⠀⠄⠼⠉
@@ -986,15 +957,10 @@ fn matrix_region_semilinear_diagonal_3_4_2() -> Result<()> {
 #[ignore = "spatial-braille: CMU two-dimensional layout is not implemented yet"]
 fn matrix_region_semilinear_two_3_4_2() -> Result<()> {
     // MathML uncertain: Chapter 3.4.2. Semilinear form of the matrix with the red minor and the boxed region. The MathML has no box.
-    let expr = r#"<math>
-        <mo>(</mo>
-        <mtable>
-            <mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd><mtd><mn mathcolor='red'>3</mn></mtd></mtr>
-            <mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd><mtd><mn mathcolor='red'>30</mn></mtd></mtr>
-            <mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>
-        </mtable>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mo>(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn mathcolor='red'>2</mn></mtd>
+        <mtd><mn mathcolor='red'>3</mn></mtd></mtr><mtr><mtd><mn>10</mn></mtd><mtd><mn mathcolor='red'>20</mn></mtd>
+        <mtd><mn mathcolor='red'>30</mn></mtd></mtr><mtr><mtd><mn>1,5</mn></mtd><mtd><mn>2</mn></mtd>
+        <mtd><mn>3</mn></mtd></mtr></mtable><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠼⠎⠼⠉⠦⠼⠉⠱⠹
         ⠼⠎⠼⠁⠈⠢⠼⠃⠀⠄⠼⠉
@@ -1091,7 +1057,9 @@ fn script_4_2_1_10() -> Result<()> {
 #[test]
 fn script_4_2_1_11() -> Result<()> {
     // {}^{n-1}z
-    let expr = "<math><mmultiscripts><mi>z</mi><mprescripts/><none/><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></mmultiscripts></math>";
+    let expr = "<math>
+        <mmultiscripts><mi>z</mi><mprescripts/><none/><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></mmultiscripts>
+        </math>";
     test_braille("CMU", expr, "⠵⠈⠡⠢⠝⠤⠼⠁⠔")?;
     return Ok(());
 
@@ -1395,7 +1363,8 @@ fn both_scripts_4_4_1_1() -> Result<()> {
 
 #[test]
 fn both_multiscripts_4_4_1_2() -> Result<()> {
-    let expr = "<math><mmultiscripts><mi>z</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mi>2</mi></mmultiscripts></math>";
+    let expr = "<math><mmultiscripts><mi>z</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mi>2</mi></mmultiscripts>
+        </math>";
     test_braille("CMU", expr, "⠵⠌⠢⠊⠀⠂⠚⠔⠡⠼⠃")?;
     return Ok(());
 
@@ -1684,7 +1653,8 @@ fn root_5_2_1_6() -> Result<()> {
 
 #[test]
 fn root_5_2_1_7() -> Result<()> {
-    let expr = "<math><mroot><mfrac><mi>a</mi><mi>b</mi></mfrac><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></mroot></math>";
+    let expr = "<math><mroot><mfrac><mi>a</mi><mi>b</mi></mfrac><mrow><mi>n</mi><mo>-</mo><mn>1</mn></mrow></mroot>
+        </math>";
     test_braille("CMU", expr, "⠫⠝⠤⠼⠁⠱⠢⠁⠲⠃⠔")?;
     return Ok(());
 
@@ -1702,7 +1672,8 @@ fn root_5_2_1_8() -> Result<()> {
 #[test]
 fn root_5_2_1_9() -> Result<()> {
     // \sqrt{ x^2+y^2 }
-    let expr = "<math><msqrt><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></msqrt></math>";
+    let expr = "<math><msqrt><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></msqrt>
+        </math>";
     test_braille("CMU", expr, "⠫⠱⠢⠭⠡⠼⠃⠖⠽⠡⠼⠃⠔")?;
     return Ok(());
 
@@ -1710,8 +1681,9 @@ fn root_5_2_1_9() -> Result<()> {
 
 #[test]
 fn root_5_2_1_10() -> Result<()> {
-    let expr = "<math><mroot><mrow><mn>3</mn><msup><mi>a</mi><mn>2</mn></msup><mo>-</mo><mi>a</mi></mrow><mn>3</mn></mroot>
-                        <mo>+</mo><mn>9</mn></math>";
+    let expr = "<math>
+        <mroot><mrow><mn>3</mn><msup><mi>a</mi><mn>2</mn></msup><mo>-</mo><mi>a</mi></mrow><mn>3</mn></mroot><mo>+</mo>
+        <mn>9</mn></math>";
     test_braille("CMU", expr, "⠫⠼⠉⠱⠢⠼⠉⠐⠁⠡⠼⠃⠤⠁⠔⠖⠼⠊")?;
     return Ok(());
 
@@ -1743,7 +1715,8 @@ fn power_5_2_5() -> Result<()> {
 
 #[test]
 fn power_5_2_6() -> Result<()> {
-    let expr = "<math><msup><mi>x</mi><mrow><mo>-</mo><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>)</mo></mrow></msup></math>";
+    let expr = "<math><msup><mi>x</mi><mrow><mo>-</mo><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>)</mo></mrow></msup>
+        </math>";
     test_braille("CMU", expr, "⠭⠡⠤⠣⠁⠖⠃⠜")?;
     return Ok(());
 
@@ -1768,7 +1741,8 @@ fn power_5_2_8() -> Result<()> {
 
 #[test]
 fn power_5_2_9() -> Result<()> {
-    let expr = "<math><mn>3</mn><mi>a</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mi>x</mi><mn>2</mn></msup><msup><mi>y</mi><mn>3</mn></msup></math>";
+    let expr = "<math><mn>3</mn><mi>a</mi><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msup><mi>x</mi><mn>2</mn></msup>
+        <msup><mi>y</mi><mn>3</mn></msup></math>";
     test_braille("CMU", expr, "⠼⠉⠐⠁⠖⠼⠁⠆⠀⠭⠡⠼⠃⠽⠡⠼⠉")?;
     return Ok(());
 
@@ -1839,16 +1813,9 @@ fn binomial_5_3_4() -> Result<()> {
 
 #[test]
 fn binomial_5_3_5() -> Result<()> {
-    let expr = "<math>
-        <mi>C</mi>
-        <msubsup><mi>R</mi><mi>n</mi><mi>k</mi></msubsup>
-        <mo>=</mo>
-        <mrow>
-        <mo>(</mo>
-        <mfrac linethickness='0'><mrow><mi>n</mi><mo>+</mo><mi>k</mi><mo>&#x2212;</mo><mn>1</mn></mrow><mi>k</mi></mfrac>
-        <mo>)</mo>
-        </mrow>
-    </math>";
+    let expr = "<math><mi>C</mi><msubsup><mi>R</mi><mi>n</mi><mi>k</mi></msubsup><mo>=</mo><mrow><mo>(</mo>
+        <mfrac linethickness='0'><mrow><mi>n</mi><mo>+</mo><mi>k</mi><mo>&#x2212;</mo><mn>1</mn></mrow>
+        <mi>k</mi></mfrac><mo>)</mo></mrow></math>";
     test_braille("CMU", expr, "⠨⠉⠨⠗⠌⠝⠡⠅⠶⠨⠣⠝⠖⠅⠤⠼⠁⠒⠅⠜")?;
     return Ok(());
 
@@ -1857,9 +1824,8 @@ fn binomial_5_3_5() -> Result<()> {
 #[test]
 fn variation_5_3_6() -> Result<()> {
     let expr = "<math><msubsup><mi>V</mi><mi>n</mi><mi>k</mi></msubsup><mo>=</mo>
-        <msup><mi>n</mi><menclose notation='bottom'><mi>k</mi></menclose></msup><mo>=</mo>
-        <mfrac><mrow><mi>n</mi><mo>!</mo></mrow><mrow><mo>(</mo><mi>n</mi><mo>-</mo><mi>k</mi><mo>)</mo><mo>!</mo></mrow></mfrac>
-    </math>";
+        <msup><mi>n</mi><menclose notation='bottom'><mi>k</mi></menclose></msup><mo>=</mo><mfrac><mrow><mi>n</mi>
+        <mo>!</mo></mrow><mrow><mo>(</mo><mi>n</mi><mo>-</mo><mi>k</mi><mo>)</mo><mo>!</mo></mrow></mfrac></math>";
     test_braille("CMU", expr, "⠨⠧⠌⠝⠡⠅⠶⠝⠡⠠⠤⠅⠶⠝⠘⠄⠲⠣⠝⠤⠅⠜⠘⠄")?;
     return Ok(());
 
@@ -1919,7 +1885,8 @@ fn max_5_5() -> Result<()> {
 
 #[test]
 fn sum_5_5_1_1() -> Result<()> {
-    let expr = "<math><munderover><mo>&#x2211;</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mn>4</mn></munderover><msup><mi>j</mi><mn>2</mn></msup></math>";
+    let expr = "<math><munderover><mo>&#x2211;</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mn>4</mn></munderover>
+        <msup><mi>j</mi><mn>2</mn></msup></math>";
     test_braille("CMU", expr, "⠘⠎⠚⠶⠼⠁⠒⠼⠙⠱⠚⠡⠼⠃")?;
     return Ok(());
 
@@ -1927,8 +1894,8 @@ fn sum_5_5_1_1() -> Result<()> {
 
 #[test]
 fn sum_5_5_1_2() -> Result<()> {
-    let expr = "<math><msub><mo>&#x2211;</mo><mrow><mo>(</mo><mn>1</mn><mo>&#x2264;</mo><mi>j</mi><mo>&#x2264;</mo><mn>4</mn><mo>)</mo></mrow></msub>
-                <msup><mi>j</mi><mn>2</mn></msup></math>";
+    let expr = "<math><msub><mo>&#x2211;</mo><mrow><mo>(</mo><mn>1</mn><mo>&#x2264;</mo><mi>j</mi><mo>&#x2264;</mo>
+        <mn>4</mn><mo>)</mo></mrow></msub><msup><mi>j</mi><mn>2</mn></msup></math>";
     test_braille("CMU", expr, "⠘⠎⠼⠁⠪⠶⠚⠪⠶⠼⠙⠱⠚⠡⠼⠃")?;
     return Ok(());
 
@@ -1945,8 +1912,9 @@ fn product_5_5_2_1() -> Result<()> {
 
 #[test]
 fn product_5_5_2_2() -> Result<()> {
-    let expr = "<math><msub><mo>&#x220F;</mo><mrow><mn>1</mn><mo>&#x2264;</mo><mi>j</mi><mo>&#x2264;</mo><mi>n</mi></mrow></msub>
-            <msub><mi>S</mi><mi>j</mi></msub></math>";
+    let expr = "<math>
+        <msub><mo>&#x220F;</mo><mrow><mn>1</mn><mo>&#x2264;</mo><mi>j</mi><mo>&#x2264;</mo><mi>n</mi></mrow></msub>
+        <msub><mi>S</mi><mi>j</mi></msub></math>";
     test_braille("CMU", expr, "⠘⠏⠼⠁⠪⠶⠚⠪⠶⠝⠱⠨⠎⠌⠚")?;
     return Ok(());
 
@@ -1954,8 +1922,9 @@ fn product_5_5_2_2() -> Result<()> {
 
 #[test]
 fn coproduct_5_5_3_1() -> Result<()> {
-    let expr = "<math><mi>X</mi><mo>=</mo><munder><mo>&#x2210;</mo><mrow><mi>j</mi><mo>&#x2208;</mo><mi>J</mi></mrow></munder>
-                        <msub><mi>X</mi><mi>j</mi></msub></math>";
+    let expr = "<math><mi>X</mi><mo>=</mo>
+        <munder><mo>&#x2210;</mo><mrow><mi>j</mi><mo>&#x2208;</mo><mi>J</mi></mrow></munder>
+        <msub><mi>X</mi><mi>j</mi></msub></math>";
     test_braille("CMU", expr, "⠨⠭⠶⠘⠻⠚⠣⠂⠨⠚⠱⠨⠭⠌⠚")?;
     return Ok(());
 
@@ -2019,7 +1988,8 @@ fn relations_6_1_2() -> Result<()> {
 
 #[test]
 fn relations_6_1_3() -> Result<()> {
-    let expr = "<math><mn>4</mn><mo>&#x2236;</mo><mn>3</mn><mo>&#x2237;</mo><mn>8</mn><mo>&#x2236;</mo><mn>6</mn></math>";
+    let expr = "<math><mn>4</mn><mo>&#x2236;</mo><mn>3</mn><mo>&#x2237;</mo><mn>8</mn><mo>&#x2236;</mo>
+        <mn>6</mn></math>";
     test_braille("CMU", expr, "⠼⠙⠐⠂⠼⠉⠰⠆⠼⠓⠐⠂⠼⠋")?;
     return Ok(());
 
@@ -2027,7 +1997,8 @@ fn relations_6_1_3() -> Result<()> {
 
 #[test]
 fn set_7_2_1() -> Result<()> {
-    let expr = "<math><mi>B</mi><mo>=</mo><mo>{</mo><mi>x</mi><mo>:</mo><mo>&#xA0;</mo><mi>x</mi><mo>∈</mo><mi>ℕ</mi><mo>,</mo><mi>x</mi><mo>&lt;</mo><mn>7</mn><mo>}</mo></math>";
+    let expr = "<math><mi>B</mi><mo>=</mo><mo>{</mo><mi>x</mi><mo>:</mo><mo>&#xA0;</mo><mi>x</mi><mo>∈</mo><mi>ℕ</mi>
+        <mo>,</mo><mi>x</mi><mo>&lt;</mo><mn>7</mn><mo>}</mo></math>";
     test_braille("CMU", expr, "⠨⠃⠶⠐⠇⠭⠐⠂⠭⠣⠂⠸⠝⠀⠂⠭⠪⠼⠛⠸⠂")?;
     return Ok(());
 
@@ -2035,7 +2006,8 @@ fn set_7_2_1() -> Result<()> {
 
 #[test]
 fn set_7_2_2() -> Result<()> {
-    let expr = "<math><mi>A</mi><mo>&#x2229;</mo><mi>B</mi><mo>=</mo><mo>{</mo><mn>2</mn><mo>,</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>}</mo></math>";
+    let expr = "<math><mi>A</mi><mo>&#x2229;</mo><mi>B</mi><mo>=</mo><mo>{</mo><mn>2</mn><mo>,</mo><mn>4</mn><mo>,</mo>
+        <mn>6</mn><mo>}</mo></math>";
     test_braille("CMU", expr, "⠨⠁⠸⠱⠨⠃⠶⠐⠇⠼⠃⠀⠂⠼⠙⠀⠂⠼⠋⠸⠂")?;
     return Ok(());
 
@@ -2043,7 +2015,8 @@ fn set_7_2_2() -> Result<()> {
 
 #[test]
 fn set_7_2_3() -> Result<()> {
-    let expr = "<math><msub><mi>⋃</mi><mrow><mi>j</mi><mo>∈</mo><mi>I</mi></mrow></msub><msub><mi>A</mi><mi>j</mi></msub></math>";
+    let expr = "<math><msub><mi>⋃</mi><mrow><mi>j</mi><mo>∈</mo><mi>I</mi></mrow></msub>
+        <msub><mi>A</mi><mi>j</mi></msub></math>";
     test_braille("CMU", expr, "⠿⠜⠚⠣⠂⠨⠊⠱⠨⠁⠌⠚")?;
     return Ok(());
 
@@ -2051,7 +2024,9 @@ fn set_7_2_3() -> Result<()> {
 
 #[test]
 fn logic_8_2_1() -> Result<()> {
-    let expr = "<math><mo>&#x2200;</mo><mi>p</mi><mo>,</mo><mi>q</mi><mo>&#xAC;</mo><mo>(</mo><mi>p</mi><mo>&#x2227;</mo><mi>q</mi><mo>)</mo><mo>⟺</mo><mo>&#xAC;</mo><mi>p</mi><mo>&#x2228;</mo><mo>&#xAC;</mo><mi>q</mi></math>";
+    let expr = "<math><mo>&#x2200;</mo><mi>p</mi><mo>,</mo><mi>q</mi><mo>&#xAC;</mo><mo>(</mo><mi>p</mi>
+        <mo>&#x2227;</mo><mi>q</mi><mo>)</mo><mo>⟺</mo><mo>&#xAC;</mo><mi>p</mi><mo>&#x2228;</mo><mo>&#xAC;</mo>
+        <mi>q</mi></math>";
     test_braille("CMU", expr, "⠨⠄⠏⠀⠂⠟⠠⠄⠣⠏⠸⠢⠟⠜⠪⠒⠕⠠⠄⠏⠸⠊⠠⠄⠟")?;
     return Ok(());
 
@@ -2059,7 +2034,8 @@ fn logic_8_2_1() -> Result<()> {
 
 #[test]
 fn logic_8_2_2() -> Result<()> {
-    let expr = "<math><mo>&#x2204;</mo><mi>p</mi><mo>:</mo><mi>q</mi><mo>&#x2227;</mo><mo>~</mo><mi>p</mi><mo>=</mo><mo>&#x22A9;</mo></math>";
+    let expr = "<math><mo>&#x2204;</mo><mi>p</mi><mo>:</mo><mi>q</mi><mo>&#x2227;</mo><mo>~</mo><mi>p</mi><mo>=</mo>
+        <mo>&#x22A9;</mo></math>";
     test_braille("CMU", expr, "⠘⠨⠢⠏⠐⠂⠟⠸⠢⠠⠄⠏⠶⠸⠶")?;
     return Ok(());
 
@@ -2075,7 +2051,8 @@ fn inverse_9_1_1() -> Result<()> {
 
 #[test]
 fn list_9_1_2() -> Result<()> {
-    let expr = "<math><mo>(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>x</mi><mn>2</mn></msub><mo>)</mo></math>";
+    let expr = "<math><mo>(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><msub><mi>x</mi><mn>2</mn></msub>
+        <mo>)</mo></math>";
     test_braille("CMU", expr, "⠣⠭⠌⠼⠁⠀⠂⠭⠌⠼⠃⠜")?;
     return Ok(());
 
@@ -2083,7 +2060,8 @@ fn list_9_1_2() -> Result<()> {
 
 #[test]
 fn list_9_1_3() -> Result<()> {
-    let expr = "<math><mfenced><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>,</mo><mfrac><mn>3</mn><mn>2</mn></mfrac></mrow></mfenced></math>";
+    let expr = "<math><mfenced><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>,</mo>
+        <mfrac><mn>3</mn><mn>2</mn></mfrac></mrow></mfenced></math>";
     test_braille("CMU", expr, "⠣⠼⠁⠆⠀⠂⠼⠉⠆⠀⠜")?;
     return Ok(());
 
@@ -2100,7 +2078,8 @@ fn function_map_9_1_4() -> Result<()> {
 #[test]
 fn arrow_inverse_9_1_6() -> Result<()> {
     // note: there appears to be an abbreviated form for x^{-1}, maybe for 'x' being a single letter? Not explained in the spec.
-    let expr = "<math><mi>B</mi><mover><mo>⟶</mo><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></mover><mi>A</mi></math>";
+    let expr = "<math><mi>B</mi><mover><mo>⟶</mo><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></mover>
+        <mi>A</mi></math>";
     test_braille("CMU", expr, "⠨⠃⠒⠋⠡⠤⠼⠁⠒⠂⠨⠁")?;
     return Ok(());
 
@@ -2144,39 +2123,22 @@ fn interval_9_1_12() -> Result<()> {
 #[ignore="requires transcription note"]
 fn limit_chain_9_2() -> Result<()> {
     // Chapter 9.2. The worked limit; the braille uses the abbreviated lim. Equals signs repeated at the start of a line are the book's line break.
-    let expr = r#"<math>
+    let expr = r#"<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
+        <mfrac><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi></mrow><mrow><mi>x</mi>
+        <mo>&#x2212;</mo><mn>5</mn></mrow></mfrac><mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
+        <mfrac><mo>&#x221E;</mo><mo>&#x221E;</mo></mfrac><mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
         <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mfrac>
-            <mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi></mrow>
-            <mrow><mi>x</mi><mo>&#x2212;</mo><mn>5</mn></mrow>
-        </mfrac>
+        <mfrac linebreak='newline' linebreakstyle='duplicate'><mrow>
+        <mfrac><msup><mi>x</mi><mn>2</mn></msup><msup><mi>x</mi><mn>2</mn></msup></mfrac><mo>+</mo>
+        <mfrac><mrow><mn>3</mn><mi>x</mi></mrow><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow>
+        <mrow><mfrac><mi>x</mi><msup><mi>x</mi><mn>2</mn></msup></mfrac><mo>&#x2212;</mo>
+        <mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow></mfrac>
         <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <mfrac><mo>&#x221E;</mo><mo>&#x221E;</mo></mfrac>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mfrac linebreak='newline' linebreakstyle='duplicate'>
-            <mrow>
-                <mfrac><msup><mi>x</mi><mn>2</mn></msup><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-                <mo>+</mo>
-                <mfrac><mrow><mn>3</mn><mi>x</mi></mrow><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-            </mrow>
-            <mrow>
-                <mfrac><mi>x</mi><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-                <mo>&#x2212;</mo>
-                <mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-            </mrow>
-        </mfrac>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mfrac>
-            <mrow><mn>1</mn><mo>+</mo><mfrac><mn>3</mn><mi>x</mi></mfrac></mrow>
-            <mrow><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>&#x2212;</mo><mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow>
-        </mfrac>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <mfrac><mn>1</mn><mn>0</mn></mfrac>
-        <mo>=</mo>
-        <mo>&#x221E;</mo>
-    </math>"#;
+        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder><mfrac><mrow><mn>1</mn>
+        <mo>+</mo><mfrac><mn>3</mn><mi>x</mi></mfrac></mrow><mrow><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>&#x2212;</mo>
+        <mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow></mfrac>
+        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo><mfrac><mn>1</mn><mn>0</mn></mfrac><mo>=</mo>
+        <mo>&#x221E;</mo></math>"#;
     let braille = book_braille(r#"
         ⠇⠼⠳⠱⠢⠭⠡⠼⠃⠖⠼⠉⠭⠔⠲⠢⠭⠤⠼⠑⠔⠶
         ⠶⠼⠳⠲⠼⠳⠶
@@ -2193,39 +2155,18 @@ fn limit_chain_9_2() -> Result<()> {
 #[ignore="requires transcription note"]
 fn limit_chain_9_2_one_line() -> Result<()> {
     // Same example as limit_chain_9_2, on one line. A sign the book repeats after a line break is kept once.
-    let expr = r#"<math>
+    let expr = r#"<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
+        <mfrac><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi></mrow><mrow><mi>x</mi>
+        <mo>&#x2212;</mo><mn>5</mn></mrow></mfrac><mo>=</mo><mfrac><mo>&#x221E;</mo><mo>&#x221E;</mo></mfrac><mo>=</mo>
         <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mfrac>
-            <mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi></mrow>
-            <mrow><mi>x</mi><mo>&#x2212;</mo><mn>5</mn></mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac><mo>&#x221E;</mo><mo>&#x221E;</mo></mfrac>
-        <mo>=</mo>
-        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mfrac>
-            <mrow>
-                <mfrac><msup><mi>x</mi><mn>2</mn></msup><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-                <mo>+</mo>
-                <mfrac><mrow><mn>3</mn><mi>x</mi></mrow><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-            </mrow>
-            <mrow>
-                <mfrac><mi>x</mi><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-                <mo>&#x2212;</mo>
-                <mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac>
-            </mrow>
-        </mfrac>
-        <mo>=</mo>
-        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mfrac>
-            <mrow><mn>1</mn><mo>+</mo><mfrac><mn>3</mn><mi>x</mi></mfrac></mrow>
-            <mrow><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>&#x2212;</mo><mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac><mn>1</mn><mn>0</mn></mfrac>
-        <mo>=</mo>
-        <mo>&#x221E;</mo>
-    </math>"#;
+        <mfrac><mrow><mfrac><msup><mi>x</mi><mn>2</mn></msup><msup><mi>x</mi><mn>2</mn></msup></mfrac><mo>+</mo>
+        <mfrac><mrow><mn>3</mn><mi>x</mi></mrow><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow>
+        <mrow><mfrac><mi>x</mi><msup><mi>x</mi><mn>2</mn></msup></mfrac><mo>&#x2212;</mo>
+        <mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow></mfrac><mo>=</mo>
+        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder><mfrac><mrow><mn>1</mn>
+        <mo>+</mo><mfrac><mn>3</mn><mi>x</mi></mfrac></mrow><mrow><mfrac><mn>1</mn><mi>x</mi></mfrac><mo>&#x2212;</mo>
+        <mfrac><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mfrac></mrow></mfrac><mo>=</mo>
+        <mfrac><mn>1</mn><mn>0</mn></mfrac><mo>=</mo><mo>&#x221E;</mo></math>"#;
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠇⠼⠳⠱⠢⠭⠡⠼⠃⠖⠼⠉⠭⠔⠲⠢⠭⠤⠼⠑⠔⠶⠼⠳⠲⠼⠳⠶⠇⠼⠳⠱⠢⠭⠡⠼⠃⠲⠭⠡⠼⠃⠖⠼⠉⠭⠲⠭⠡⠼⠃⠔⠲⠢⠭⠲⠭⠡⠼⠃⠤⠼⠑⠲⠭⠡⠼⠃⠔⠶⠇⠼⠳⠱⠢⠼⠁⠖⠼⠉⠲⠭⠔⠲⠢⠼⠁⠲⠭⠤⠼⠑⠲⠭⠡⠼⠃⠔⠶⠼⠁⠲⠼⠚⠶⠼⠳")?;
     return Ok(());
 }
@@ -2248,7 +2189,8 @@ fn limit_line_under_9_2_0() -> Result<()> {
 
 #[test]
 fn limit_9_2_3() -> Result<()> {
-    let expr = "<math><mrow><munder><mrow><mi>lim</mi></mrow><mrow><mi>x</mi><mo>→</mo><mi>c</mi></mrow></munder></mrow></math>";
+    let expr = "<math><mrow><munder><mrow><mi>lim</mi></mrow><mrow><mi>x</mi><mo>→</mo><mi>c</mi></mrow></munder>
+        </mrow></math>";
     test_braille("CMU", expr, "⠇⠊⠍⠄⠭⠒⠂⠉⠱")?;
     return Ok(());
 
@@ -2256,7 +2198,8 @@ fn limit_9_2_3() -> Result<()> {
 
 #[test]
 fn limit_9_2_4() -> Result<()> {
-    let expr = "<math><mrow><munder><mrow><mi>lim</mi></mrow><mrow><mi>x</mi><mo>↑</mo><mi>c</mi></mrow></munder></mrow></math>";
+    let expr = "<math><mrow><munder><mrow><mi>lim</mi></mrow><mrow><mi>x</mi><mo>↑</mo><mi>c</mi></mrow></munder>
+        </mrow></math>";
     test_braille("CMU", expr, "⠇⠊⠍⠄⠭⠸⠁⠉⠱")?;
     return Ok(());
 
@@ -2264,7 +2207,8 @@ fn limit_9_2_4() -> Result<()> {
 
 #[test]
 fn limit_9_2_5() -> Result<()> {
-    let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>⟶</mo><msup><mn>0</mn><mo>-</mo></msup></mrow></munder></math>";
+    let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>⟶</mo><msup><mn>0</mn><mo>-</mo></msup></mrow></munder>
+        </math>";
     test_braille("CMU", expr, "⠇⠊⠍⠄⠭⠒⠂⠼⠚⠤⠄⠱")?;
     return Ok(());
 
@@ -2272,7 +2216,8 @@ fn limit_9_2_5() -> Result<()> {
 
 #[test]
 fn limit_9_2_6() -> Result<()> {
-    let expr = "<math><mrow><munder><mrow><mi>lim</mi></mrow><mrow><mi>x</mi><mo>↓</mo><mi>c</mi></mrow></munder></mrow></math>";
+    let expr = "<math><mrow><munder><mrow><mi>lim</mi></mrow><mrow><mi>x</mi><mo>↓</mo><mi>c</mi></mrow></munder>
+        </mrow></math>";
     test_braille("CMU", expr, "⠇⠊⠍⠄⠭⠸⠄⠉⠱")?;
     return Ok(());
 
@@ -2333,20 +2278,12 @@ fn derivative_sentence_9_3_derivative() -> Result<()> {
 #[test]
 fn partial_of_f_xy_9_3() -> Result<()> {
     // Chapter 9.3. d2 f(x, y) / (dx dy) = d/dy ( df(x, y)/dx ), then the same equation in the abbreviated partial notation. The equals sign is repeated after the line break.
-    let expr = r#"<math>
-        <mfrac>
-            <mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow>
-            <mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow>
-        </mfrac>
+    let expr = r#"<math><mfrac><mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo>
+        <mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac>
         <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <mfrac><mo>&#x2202;</mo><mrow><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac>
-        <mo>(</mo>
-        <mfrac>
-            <mrow><mo>&#x2202;</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow>
-            <mrow><mo>&#x2202;</mo><mi>x</mi></mrow>
-        </mfrac>
-        <mo>)</mo>
-    </math>"#;
+        <mfrac><mo>&#x2202;</mo><mrow><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac><mo>(</mo><mfrac><mrow><mo>&#x2202;</mo>
+        <mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo>
+        <mi>x</mi></mrow></mfrac><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠢⠸⠙⠡⠼⠃⠐⠋⠣⠭⠀⠂⠽⠜⠔⠲⠢⠸⠙⠭⠸⠙⠽⠔⠶
         ⠶⠸⠙⠲⠸⠙⠽⠣⠸⠙⠋⠣⠭⠀⠂⠽⠜⠲⠸⠙⠭⠜
@@ -2358,20 +2295,11 @@ fn partial_of_f_xy_9_3() -> Result<()> {
 #[test]
 fn partial_of_f_xy_9_3_one_line() -> Result<()> {
     // Same example as partial_of_f_xy_9_3, on one line. A sign the book repeats after a line break is kept once.
-    let expr = r#"<math>
-        <mfrac>
-            <mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow>
-            <mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac><mo>&#x2202;</mo><mrow><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac>
-        <mo>(</mo>
-        <mfrac>
-            <mrow><mo>&#x2202;</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow>
-            <mrow><mo>&#x2202;</mo><mi>x</mi></mrow>
-        </mfrac>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mfrac><mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo>
+        <mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac><mo>=</mo>
+        <mfrac><mo>&#x2202;</mo><mrow><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac><mo>(</mo><mfrac><mrow><mo>&#x2202;</mo>
+        <mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo>
+        <mi>x</mi></mrow></mfrac><mo>)</mo></math>"#;
     test_braille("CMU", expr, "⠢⠸⠙⠡⠼⠃⠐⠋⠣⠭⠀⠂⠽⠜⠔⠲⠢⠸⠙⠭⠸⠙⠽⠔⠶⠸⠙⠲⠸⠙⠽⠣⠸⠙⠋⠣⠭⠀⠂⠽⠜⠲⠸⠙⠭⠜")?;
     return Ok(());
 }
@@ -2379,20 +2307,11 @@ fn partial_of_f_xy_9_3_one_line() -> Result<()> {
 #[test]
 fn partial_of_f_xy_abbreviated_9_3() -> Result<()> {
     // Chapter 9.3, abbreviated notation of the same partial-derivative equation. The print is the same; only the braille differs.
-    let expr = r#"<math>
-        <mfrac>
-            <mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow>
-            <mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac><mo>&#x2202;</mo><mrow><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac>
-        <mo>(</mo>
-        <mfrac>
-            <mrow><mo>&#x2202;</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow>
-            <mrow><mo>&#x2202;</mo><mi>x</mi></mrow>
-        </mfrac>
-        <mo>)</mo>
-    </math>"#;
+    let expr = r#"<math><mfrac><mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo>
+        <mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac><mo>=</mo>
+        <mfrac><mo>&#x2202;</mo><mrow><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac><mo>(</mo><mfrac><mrow><mo>&#x2202;</mo>
+        <mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo>
+        <mi>x</mi></mrow></mfrac><mo>)</mo></math>"#;
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠰⠹⠼⠃⠭⠽⠱⠋⠣⠭⠀⠂⠽⠜⠶⠰⠹⠽⠱⠣⠰⠹⠭⠱⠋⠣⠭⠀⠂⠽⠜⠜")?;
     return Ok(());
 }
@@ -2443,7 +2362,8 @@ fn deriv_9_3_5() -> Result<()> {
 #[test]
 fn deriv_9_3_5_abbreviated() -> Result<()> {
     // 9.3, abbreviated notation (CMU_Abbreviate): dⁿf/dxⁿ: the power of x is the order, so it is left out.
-    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>f</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>f</mi></mrow><mrow><mi>d</mi>
+        <msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠹⠝⠭⠱⠋")?;
     return Ok(());
 }
@@ -2462,7 +2382,9 @@ fn deriv_9_3_6() -> Result<()> {
 #[test]
 fn deriv_9_3_6_abbreviated() -> Result<()> {
     // 9.3, abbreviated notation (CMU_Abbreviate): dⁿ/dxⁿ f.
-    let expr = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>f</mi></math>";
+    let expr = "<math>
+        <mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac>
+        <mi>f</mi></math>";
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠹⠝⠭⠱⠋")?;
     return Ok(());
 }
@@ -2500,7 +2422,8 @@ fn partial_9_3_16() -> Result<()> {
 #[test]
 fn partial_9_3_16_abbreviated() -> Result<()> {
     // 9.3, abbreviated notation (CMU_Abbreviate): ∂²f/∂x∂y.
-    let expr = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><mi>x</mi><mo>∂</mo><mi>y</mi></mrow></mfrac></math>";
+    let expr = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><mi>x</mi>
+        <mo>∂</mo><mi>y</mi></mrow></mfrac></math>";
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠰⠹⠼⠃⠭⠽⠱⠋")?;
     return Ok(());
 }
@@ -2530,7 +2453,9 @@ fn partial_9_3_18() -> Result<()> {
 #[test]
 fn partial_9_3_18_abbreviated() -> Result<()> {
     // 9.3, abbreviated notation (CMU_Abbreviate): ∂^(m+n)f/∂x^m∂y^n: with more than one variable, each is followed by its power.
-    let expr = "<math><mfrac><mrow><msup><mo>∂</mo><mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mi>m</mi></msup><mo>∂</mo><msup><mi>y</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    let expr = "<math><mfrac><mrow><msup><mo>∂</mo><mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow></msup><mi>f</mi></mrow>
+        <mrow><mo>∂</mo><msup><mi>x</mi><mi>m</mi></msup><mo>∂</mo>
+        <msup><mi>y</mi><mi>n</mi></msup></mrow></mfrac></math>";
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠰⠹⠍⠖⠝⠭⠍⠽⠝⠱⠋")?;
     return Ok(());
 }
@@ -2579,12 +2504,10 @@ fn integral_9_4_2() -> Result<()> {
 #[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn sequence_braces_10_1() -> Result<()> {
     // Chapter 10.1.1. {P sub k} = {0.9, 0.99, ..., 1 - 1/10^k, ...}. The print uses a prime as the decimal mark (0'9).
-    let expr = r#"<math>
-        <mo>{</mo><msub><mi>P</mi><mi>k</mi></msub><mo>}</mo><mo>=</mo>
-        <mo>{</mo><mn>0,9</mn><mo>,</mo><mn>0,99</mn><mo>,</mo><mo>&#x2026;</mo><mo linebreak='newline' linebreakstyle='after'>,</mo>
-        <mrow><mn>1</mn><mo>&#x2212;</mo><mfrac><mn>1</mn><msup><mn>10</mn><mi>k</mi></msup></mfrac></mrow>
-        <mo>,</mo><mo>&#x2026;</mo><mo>}</mo>
-    </math>"#;
+    let expr = r#"<math><mo>{</mo><msub><mi>P</mi><mi>k</mi></msub><mo>}</mo><mo>=</mo><mo>{</mo><mn>0,9</mn><mo>,</mo>
+        <mn>0,99</mn><mo>,</mo><mo>&#x2026;</mo><mo linebreak='newline' linebreakstyle='after'>,</mo><mrow><mn>1</mn>
+        <mo>&#x2212;</mo><mfrac><mn>1</mn><msup><mn>10</mn><mi>k</mi></msup></mfrac></mrow><mo>,</mo><mo>&#x2026;</mo>
+        <mo>}</mo></math>"#;
     let braille = book_braille(r#"
         ⠐⠇⠨⠏⠌⠅⠸⠂⠶⠐⠇⠼⠚⠂⠊⠀⠂⠼⠚⠂⠊⠊⠀⠂⠄⠄⠄⠀⠂
         ⠼⠁⠤⠼⠁⠲⠢⠼⠁⠚⠡⠅⠔⠀⠂⠄⠄⠄⠸⠂
@@ -2710,7 +2633,8 @@ fn log_10_2_7() -> Result<()> {
 #[test]
 #[ignore]
 fn log_10_2_10() -> Result<()> {
-    let expr = "<math><mi>log</mi><mn>0,2</mn><mo>=</mo><mover><mn>1</mn><mo>&#xAF;</mo></mover><mo>,</mo><mn>30103</mn></math>";
+    let expr = "<math><mi>log</mi><mn>0,2</mn><mo>=</mo><mover><mn>1</mn><mo>&#xAF;</mo></mover><mo>,</mo>
+        <mn>30103</mn></math>";
     test_braille("CMU", expr, "⠇⠕⠛⠄⠼⠚⠂⠃⠶⠼⠥⠂⠉⠚⠁⠚⠉")?;
     return Ok(());
 
@@ -2782,7 +2706,8 @@ fn vector_11_2_4() -> Result<()> {
 
 #[test]
 fn vector_11_2_5() -> Result<()> {
-    let expr = "<math><mfenced open='|' close='|'><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⟶</mo></mover></mfenced></math>";
+    let expr = "<math><mfenced open='|' close='|'><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⟶</mo></mover></mfenced>
+        </math>";
     // modified to include space at end as in vector_11_2_3
     test_braille("CMU", expr, "⠸⠀⠒⠂⠢⠨⠁⠨⠃⠔⠸⠀")?;
     return Ok(());
@@ -2791,7 +2716,8 @@ fn vector_11_2_5() -> Result<()> {
 
 #[test]
 fn vector_11_2_6() -> Result<()> {
-    let expr = "<math><mfenced open='‖' close='‖'><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⟶</mo></mover></mfenced></math>";
+    let expr = "<math><mfenced open='‖' close='‖'><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⟶</mo></mover></mfenced>
+        </math>";
     test_braille("CMU", expr, "⠸⠇⠒⠂⠢⠨⠁⠨⠃⠔⠸⠇")?;
     return Ok(());
 
@@ -2799,7 +2725,8 @@ fn vector_11_2_6() -> Result<()> {
 
 #[test]
 fn vector_11_2_9() -> Result<()> {
-    let expr = "<math><mfenced open='[' close=']'><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⟶</mo></mover></mfenced></math>";
+    let expr = "<math><mfenced open='[' close=']'><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>⟶</mo></mover></mfenced>
+        </math>";
     test_braille("CMU", expr, "⠷⠒⠂⠢⠨⠁⠨⠃⠔⠾")?;
     return Ok(());
 
@@ -2807,7 +2734,8 @@ fn vector_11_2_9() -> Result<()> {
 
 #[test]
 fn parallel_11_3_1() -> Result<()> {
-    let expr = "<math><mover><mi>l</mi><mo>&#x2194;</mo></mover><mo>&#x2225;</mo><menclose notation='top'><mi>M</mi><mi>N</mi></menclose></math>";
+    let expr = "<math><mover><mi>l</mi><mo>&#x2194;</mo></mover><mo>&#x2225;</mo>
+        <menclose notation='top'><mi>M</mi><mi>N</mi></menclose></math>";
     test_braille("CMU", expr, "⠐⠒⠂⠇⠸⠇⠈⠉⠢⠨⠍⠨⠝⠔")?;
     return Ok(());
 
@@ -2815,7 +2743,8 @@ fn parallel_11_3_1() -> Result<()> {
 
 #[test]
 fn perpendicular_11_3_2() -> Result<()> {
-    let expr = "<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>&#x2194;</mo></mover><mo>&#x22A5;</mo><mover><mrow><mi>O</mi><mi>X</mi></mrow><mo>&#x2192;</mo></mover></math>";
+    let expr = "<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>&#x2194;</mo></mover><mo>&#x22A5;</mo>
+        <mover><mrow><mi>O</mi><mi>X</mi></mrow><mo>&#x2192;</mo></mover></math>";
     test_braille("CMU", expr, "⠐⠒⠂⠢⠨⠁⠨⠃⠔⠼⠄⠒⠂⠢⠨⠕⠨⠭⠔")?;
     return Ok(());
 
@@ -2823,7 +2752,8 @@ fn perpendicular_11_3_2() -> Result<()> {
 
 #[test]
 fn vector_11_4_1() -> Result<()> {
-    let expr = "<math><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>&#xB7;</mo><mover><mi>w</mi><mo>&#x2192;</mo></mover></math>";
+    let expr = "<math><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>&#xB7;</mo>
+        <mover><mi>w</mi><mo>&#x2192;</mo></mover></math>";
     test_braille("CMU", expr, "⠒⠂⠧⠠⠀⠒⠂⠺")?;
     return Ok(());
 
@@ -2831,7 +2761,8 @@ fn vector_11_4_1() -> Result<()> {
 
 #[test]
 fn vector_11_4_2() -> Result<()> {
-    let expr = "<math><mfenced open='&lt;' close='&gt;'><mrow><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>,</mo><mover><mi>w</mi><mo>&#x2192;</mo></mover></mrow></mfenced></math>";
+    let expr = "<math><mfenced open='&lt;' close='&gt;'><mrow><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>,</mo>
+        <mover><mi>w</mi><mo>&#x2192;</mo></mover></mrow></mfenced></math>";
     test_braille("CMU", expr, "⠐⠅⠒⠂⠧⠀⠂⠒⠂⠺⠨⠂")?;
     return Ok(());
 
@@ -2839,7 +2770,8 @@ fn vector_11_4_2() -> Result<()> {
 
 #[test]
 fn vector_11_4_3() -> Result<()> {
-    let expr = "<math><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>×</mo><mover><mi>w</mi><mo>&#x2192;</mo></mover></math>";
+    let expr = "<math><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>×</mo>
+        <mover><mi>w</mi><mo>&#x2192;</mo></mover></math>";
     test_braille("CMU", expr, "⠒⠂⠧⠈⠦⠒⠂⠺")?;
     return Ok(());
 
@@ -2847,7 +2779,8 @@ fn vector_11_4_3() -> Result<()> {
 
 #[test]
 fn vector_11_4_4() -> Result<()> {
-    let expr = "<math><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>+</mo><mover><mi>w</mi><mo>&#x2192;</mo></mover></math>";
+    let expr = "<math><mover><mi>v</mi><mo>&#x2192;</mo></mover><mo>+</mo>
+        <mover><mi>w</mi><mo>&#x2192;</mo></mover></math>";
     test_braille("CMU", expr, "⠒⠂⠧⠖⠒⠂⠺")?;
     return Ok(());
 
@@ -2949,9 +2882,9 @@ fn product_39x_14_2() -> Result<()> {
 #[test]
 fn product_39x_broken_14_2() -> Result<()> {
     // Chapter 14.2. The break of 39x - 147y + 44z after 147. The times sign is repeated on the next line.
-    let expr = r#"<math>
-        <mn>39</mn><mi>x</mi><mo>&#x2212;</mo><mn>147</mn><mo linebreak='newline' linebreakstyle='duplicate'>&#xD7;</mo><mi>y</mi><mo>+</mo><mn>44</mn><mi>z</mi>
-    </math>"#;
+    let expr = r#"<math><mn>39</mn><mi>x</mi><mo>&#x2212;</mo><mn>147</mn>
+        <mo linebreak='newline' linebreakstyle='duplicate'>&#xD7;</mo><mi>y</mi><mo>+</mo><mn>44</mn>
+        <mi>z</mi></math>"#;
     let braille = book_braille(r#"
         ⠼⠉⠊⠭⠤⠼⠁⠙⠛⠦
         ⠦⠽⠖⠼⠙⠙⠵
@@ -2963,10 +2896,9 @@ fn product_39x_broken_14_2() -> Result<()> {
 #[test]
 fn set_comprehension_line_break_14_2() -> Result<()> {
     // Chapter 14.2. C = {x / x in N, 6 divides x, x <= 12}. The slash is the braille ⠠⠂, not the "such that" colon. The less-than-or-equal sign is repeated at the start of the next braille line.
-    let expr = r#"<math>
-        <mi>C</mi><mo>=</mo><mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi><mo>,</mo>
-        <mn>6</mn><mo>|</mo><mi>x</mi><mo>,</mo><mi>x</mi><mo linebreak='newline' linebreakstyle='duplicate'>&#x2264;</mo><mn>12</mn><mo>}</mo>
-    </math>"#;
+    let expr = r#"<math><mi>C</mi><mo>=</mo><mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi>
+        <mo>,</mo><mn>6</mn><mo>|</mo><mi>x</mi><mo>,</mo><mi>x</mi>
+        <mo linebreak='newline' linebreakstyle='duplicate'>&#x2264;</mo><mn>12</mn><mo>}</mo></math>"#;
     let braille = book_braille(r#"
         ⠨⠉⠶⠐⠇⠭⠠⠂⠭⠣⠂⠸⠝⠀⠂⠼⠋⠸⠀⠭⠀⠂⠭⠪⠶
         ⠪⠶⠼⠁⠃⠸⠂
@@ -2989,13 +2921,10 @@ fn set_comprehension_line_break_14_2_one_line() -> Result<()> {
 #[test]
 fn set_extension_line_break_14_2() -> Result<()> {
     // Chapter 14.2. A = {a, b, c, d, e, f, g, h, i, j, k, l, m}. The print glyphs for i and m look like l; the braille is a through m. The line breaks after h and the comma is not repeated.
-    let expr = r#"<math>
-        <mi>A</mi><mo>=</mo><mo>{</mo>
-        <mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>d</mi><mo>,</mo>
-        <mi>e</mi><mo>,</mo><mi>f</mi><mo>,</mo><mi>g</mi><mo>,</mo><mi>h</mi><mo linebreak='newline' linebreakstyle='after'>,</mo>
-        <mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi><mo>,</mo><mi>l</mi><mo>,</mo><mi>m</mi>
-        <mo>}</mo>
-    </math>"#;
+    let expr = r#"<math><mi>A</mi><mo>=</mo><mo>{</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi><mo>,</mo>
+        <mi>d</mi><mo>,</mo><mi>e</mi><mo>,</mo><mi>f</mi><mo>,</mo><mi>g</mi><mo>,</mo><mi>h</mi>
+        <mo linebreak='newline' linebreakstyle='after'>,</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi>
+        <mo>,</mo><mi>l</mi><mo>,</mo><mi>m</mi><mo>}</mo></math>"#;
     let braille = book_braille(r#"
         ⠨⠁⠶⠐⠇⠁⠀⠂⠃⠀⠂⠉⠀⠂⠙⠀⠂⠑⠀⠂⠋⠀⠂⠛⠀⠂⠓⠀⠂
         ⠊⠀⠂⠚⠀⠂⠅⠀⠂⠇⠀⠂⠍⠸⠂
@@ -3058,13 +2987,14 @@ fn limit_line_break_14_2_b() -> Result<()> {
     // Chapter 14.2. The longer limit broken on operators, including a break in the middle of a sum so the operator is repeated.
     let expr = r#"<math>
         <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn><msup><mi>y</mi><mn>3</mn></msup>
-        <mo>+</mo><mn>8</mn>        <mi>x</mi><mo linebreak='newline' linebreakstyle='duplicate'>&#x2212;</mo><mn>5</mn><mi>y</mi><mo>+</mo><mn>12</mn><mo>)</mo>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
+        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn>
+        <msup><mi>y</mi><mn>3</mn></msup><mo>+</mo><mn>8</mn><mi>x</mi>
+        <mo linebreak='newline' linebreakstyle='duplicate'>&#x2212;</mo><mn>5</mn><mi>y</mi><mo>+</mo><mn>12</mn>
+        <mo>)</mo><mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
         <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn><msup><mi>y</mi><mn>3</mn></msup><mo linebreak='newline' linebreakstyle='duplicate'>+</mo><mn>12</mn><mo>)</mo>
-        <mo>=</mo><mo>&#x2212;</mo><mo>&#x221E;</mo>
-    </math>"#;
+        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn>
+        <msup><mi>y</mi><mn>3</mn></msup><mo linebreak='newline' linebreakstyle='duplicate'>+</mo><mn>12</mn><mo>)</mo>
+        <mo>=</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></math>"#;
     let braille = book_braille(r#"
         ⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠓⠭⠤
         ⠤⠼⠑⠽⠖⠼⠁⠃⠜⠶
@@ -3080,13 +3010,13 @@ fn limit_line_break_14_2_b_one_line() -> Result<()> {
     // Same example as limit_line_break_14_2_b, on one line. A sign the book repeats after a line break is kept once.
     let expr = r#"<math>
         <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn><msup><mi>y</mi><mn>3</mn></msup>
-        <mo>+</mo><mn>8</mn><mi>x</mi><mo>&#x2212;</mo><mn>5</mn><mi>y</mi><mo>+</mo><mn>12</mn><mo>)</mo>
-        <mo>=</mo>
+        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn>
+        <msup><mi>y</mi><mn>3</mn></msup><mo>+</mo><mn>8</mn><mi>x</mi><mo>&#x2212;</mo><mn>5</mn><mi>y</mi><mo>+</mo>
+        <mn>12</mn><mo>)</mo><mo>=</mo>
         <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></mrow></munder>
-        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn><msup><mi>y</mi><mn>3</mn></msup><mo>+</mo><mn>12</mn><mo>)</mo>
-        <mo>=</mo><mo>&#x2212;</mo><mo>&#x221E;</mo>
-    </math>"#;
+        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn>
+        <msup><mi>y</mi><mn>3</mn></msup><mo>+</mo><mn>12</mn><mo>)</mo><mo>=</mo><mo>&#x2212;</mo>
+        <mo>&#x221E;</mo></math>"#;
     test_braille("CMU", expr, "⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠓⠭⠤⠼⠑⠽⠖⠼⠁⠃⠜⠶⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠁⠃⠜⠶⠤⠼⠳")?;
     return Ok(());
 }
@@ -3120,22 +3050,19 @@ fn cancellation_14_3_3() -> Result<()> {
 #[test]
 fn cancellation_steps_14_3_a() -> Result<()> {
     // Chapter 14.3 a. The simplification written step by step as successive equalities; nothing is struck out.
-    let expr = r#"<math>
-        <mfrac linebreak='newline' linebreakstyle='duplicate'>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <mfrac linebreak='newline' linebreakstyle='duplicate'>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <mfrac linebreak='newline' linebreakstyle='duplicate'>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-    </math>"#;
+    let expr = r#"<math><mfrac linebreak='newline' linebreakstyle='duplicate'><mrow><mn>2</mn><mi>x</mi><mo>(</mo>
+        <mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
+        <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi>
+        <mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
+        <mfrac linebreak='newline' linebreakstyle='duplicate'><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn>
+        <mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn>
+        <mo>)</mo></mrow></mfrac><mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
+        <mfrac linebreak='newline' linebreakstyle='duplicate'><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn>
+        <mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     let braille = book_braille(r#"
         ⠢⠼⠃⠭⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠲
         ⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
@@ -3151,22 +3078,16 @@ fn cancellation_steps_14_3_a() -> Result<()> {
 #[test]
 fn cancellation_steps_14_3_a_one_line() -> Result<()> {
     // Same example as cancellation_steps_14_3_a, on one line. A sign the book repeats after a line break is kept once.
-    let expr = r#"<math>
-        <mfrac>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-    </math>"#;
+    let expr = r#"<math><mfrac><mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
+        <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi>
+        <mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo>
+        <mn>2</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn>
+        <mo>)</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     test_braille("CMU", expr, "⠢⠼⠃⠭⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲⠢⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲⠣⠭⠖⠼⠁⠜")?;
     return Ok(());
 }
@@ -3175,17 +3096,14 @@ fn cancellation_steps_14_3_a_one_line() -> Result<()> {
 fn cancellation_final_14_3_b() -> Result<()> {
     // Chapter 14.3 b. The fraction equal to its final simplification; nothing is struck out.
     // The book's braille has a stray ⠢ (?) before the last denominator (x+1), with no closing ⠔; it is removed here (14.3 a and c don't have it).
-    let expr = r#"<math>
-        <mfrac linebreak='newline' linebreakstyle='duplicate'>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <mfrac linebreak='newline' linebreakstyle='duplicate'>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-    </math>"#;
+    let expr = r#"<math><mfrac linebreak='newline' linebreakstyle='duplicate'><mrow><mn>2</mn><mi>x</mi><mo>(</mo>
+        <mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
+        <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi>
+        <mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
+        <mfrac linebreak='newline' linebreakstyle='duplicate'><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn>
+        <mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     let braille = book_braille(r#"
         ⠢⠼⠃⠭⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠲
         ⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
@@ -3200,17 +3118,13 @@ fn cancellation_final_14_3_b() -> Result<()> {
 fn cancellation_final_14_3_b_one_line() -> Result<()> {
     // Same example as cancellation_final_14_3_b, on one line. A sign the book repeats after a line break is kept once.
     // The book's braille has a stray ⠢ (?) before the last denominator (x+1), with no closing ⠔; it is removed here (14.3 a and c don't have it).
-    let expr = r#"<math>
-        <mfrac>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
-            <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-    </math>"#;
+    let expr = r#"<math><mfrac><mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></mrow>
+        <mrow><mn>2</mn><mi>x</mi><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>(</mo><mi>x</mi>
+        <mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo>
+        <mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     test_braille("CMU", expr, "⠢⠼⠃⠭⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲⠣⠭⠖⠼⠁⠜")?;
     return Ok(());
 }
@@ -3218,25 +3132,17 @@ fn cancellation_final_14_3_b_one_line() -> Result<()> {
 #[test]
 fn cancellation_with_strike_14_3_c() -> Result<()> {
     // Chapter 14.3 c. The fraction with its struck-out factors (horizontal strikes), equal to the simplified fraction. once.rs tests the struck fraction alone.
-    let expr = r#"<math>
-        <mfrac linebreak='newline' linebreakstyle='duplicate'>
-            <mrow>
-                <menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose>
-                <mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
-                <menclose notation='horizontalstrike'><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></menclose>
-            </mrow>
-            <mrow>
-                <menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose>
-                <mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo>
-                <menclose notation='horizontalstrike'><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></menclose>
-            </mrow>
-        </mfrac>
-        <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
-        <mfrac>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-    </math>"#;
+    let expr = r#"<math><mfrac linebreak='newline' linebreakstyle='duplicate'><mrow>
+        <menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose><mo>(</mo><mi>x</mi><mo>&#x2212;</mo>
+        <mn>2</mn><mo>)</mo><menclose notation='horizontalstrike'>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></menclose></mrow>
+        <mrow><menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose><mo>(</mo><mi>x</mi><mo>+</mo>
+        <mn>1</mn><mo>)</mo>
+        <menclose notation='horizontalstrike'><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></menclose>
+        </mrow></mfrac><mo linebreak='newline' linebreakstyle='duplicate'>=</mo><mfrac><mrow><mo>(</mo><mi>x</mi>
+        <mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     let braille = book_braille(r#"
         ⠢⠻⠢⠼⠃⠭⠔⠣⠭⠤⠼⠃⠜⠻⠢⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠔⠲
         ⠲⠢⠻⠢⠼⠃⠭⠔⠣⠭⠖⠼⠁⠜⠻⠣⠭⠤⠼⠁⠜⠔⠶
@@ -3249,25 +3155,15 @@ fn cancellation_with_strike_14_3_c() -> Result<()> {
 #[test]
 fn cancellation_with_strike_14_3_c_one_line() -> Result<()> {
     // Same example as cancellation_with_strike_14_3_c, on one line. A sign the book repeats after a line break is kept once.
-    let expr = r#"<math>
-        <mfrac>
-            <mrow>
-                <menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose>
-                <mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
-                <menclose notation='horizontalstrike'><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></menclose>
-            </mrow>
-            <mrow>
-                <menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose>
-                <mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo>
-                <menclose notation='horizontalstrike'><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></menclose>
-            </mrow>
-        </mfrac>
-        <mo>=</mo>
-        <mfrac>
-            <mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
-            <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow>
-        </mfrac>
-    </math>"#;
+    let expr = r#"<math><mfrac><mrow><menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose><mo>(</mo>
+        <mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo><menclose notation='horizontalstrike'>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>3</mn></msup></menclose></mrow>
+        <mrow><menclose notation='horizontalstrike'><mn>2</mn><mi>x</mi></menclose><mo>(</mo><mi>x</mi><mo>+</mo>
+        <mn>1</mn><mo>)</mo>
+        <menclose notation='horizontalstrike'><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></menclose>
+        </mrow></mfrac><mo>=</mo><mfrac><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>2</mn><mo>)</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>&#x2212;</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow>
+        <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     test_braille("CMU", expr, "⠢⠻⠢⠼⠃⠭⠔⠣⠭⠤⠼⠃⠜⠻⠢⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠔⠲⠢⠻⠢⠼⠃⠭⠔⠣⠭⠖⠼⠁⠜⠻⠣⠭⠤⠼⠁⠜⠔⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲⠣⠭⠖⠼⠁⠜")?;
     return Ok(());
 }
@@ -3298,7 +3194,8 @@ fn colored_letters_14_4() -> Result<()> {
 #[test]
 fn omission_14_5_1() -> Result<()> {
     // Single and double '_' are used (from WIRIS) for a more robust test -- example seems to use two "_"s for a blank (added 'intent')
-    let expr = "<math><mn>5</mn><mi intent=':blank'>_</mi><mn>4</mn><mi intent=':blank'>_</mi><mi intent=':blank'>_</mi><mn>2</mn><mo>=</mo><mn>10</mn></math>";
+    let expr = "<math><mn>5</mn><mi intent=':blank'>_</mi><mn>4</mn><mi intent=':blank'>_</mi><mi intent=':blank'>_</mi>
+        <mn>2</mn><mo>=</mo><mn>10</mn></math>";
     test_braille("CMU", expr, "⠼⠑⠰⠼⠙⠰⠼⠃⠶⠼⠁⠚")?;
     return Ok(());
 
@@ -3307,7 +3204,8 @@ fn omission_14_5_1() -> Result<()> {
 #[test]
 fn omission_14_5_2() -> Result<()> {
     // copied from example and pasted into WIRIS
-    let expr = "<math><mn>12</mn><mo>+</mo><mn>13</mn><mo>=</mo><mi intent=':blank'>_</mi><mo>&#xA0;</mo><mi intent=':blank'>_</mi></math>";
+    let expr = "<math><mn>12</mn><mo>+</mo><mn>13</mn><mo>=</mo><mi intent=':blank'>_</mi><mo>&#xA0;</mo>
+        <mi intent=':blank'>_</mi></math>";
     test_braille("CMU", expr, "⠼⠁⠃⠖⠼⠁⠉⠶⠼⠰⠰")?;
     return Ok(());
 
@@ -3316,7 +3214,8 @@ fn omission_14_5_2() -> Result<()> {
 #[test]
 fn omission_14_5_3() -> Result<()> {
     // copied from example and pasted into WIRIS
-    let expr = "<math><mn>23</mn><mo>+</mo><mn>145</mn><mo>=</mo><mn>1</mn><mi intent=':blank'>_</mi><mo>&#xA0;</mo><mi intent=':blank'>_</mi></math>";
+    let expr = "<math><mn>23</mn><mo>+</mo><mn>145</mn><mo>=</mo><mn>1</mn><mi intent=':blank'>_</mi><mo>&#xA0;</mo>
+        <mi intent=':blank'>_</mi></math>";
     test_braille("CMU", expr, "⠼⠃⠉⠖⠼⠁⠙⠑⠶⠼⠁⠰⠰")?;
     return Ok(());
 
@@ -3325,7 +3224,8 @@ fn omission_14_5_3() -> Result<()> {
 #[test]
 fn omission_14_5_4() -> Result<()> {
     // copied from example and pasted into WIRIS
-    let expr = "<math><mn>719</mn><mo>+</mo><mn>83</mn><mo>=</mo><mi intent=':blank'>_</mi><mi intent=':blank'>_</mi></math>";
+    let expr = "<math><mn>719</mn><mo>+</mo><mn>83</mn><mo>=</mo><mi intent=':blank'>_</mi>
+        <mi intent=':blank'>_</mi></math>";
     test_braille("CMU", expr, "⠼⠛⠁⠊⠖⠼⠓⠉⠶⠰⠤⠆")?;
     return Ok(());
 
@@ -3333,7 +3233,8 @@ fn omission_14_5_4() -> Result<()> {
 
 #[test]
 fn omission_14_5_5() -> Result<()> {
-    let expr = "<math><mn>3</mn><mo>&#xF7;</mo><mn>12</mn><mo>=</mo><mn>18</mn><mo>&#xF7;</mo><menclose notation='box'><mo>&#xA0;</mo><mo>&#xA0;</mo><mo>&#xA0;</mo></menclose></math>";
+    let expr = "<math><mn>3</mn><mo>&#xF7;</mo><mn>12</mn><mo>=</mo><mn>18</mn><mo>&#xF7;</mo>
+        <menclose notation='box'><mo>&#xA0;</mo><mo>&#xA0;</mo><mo>&#xA0;</mo></menclose></math>";
     test_braille("CMU", expr, "⠼⠉⠂⠆⠀⠶⠼⠁⠓⠲⠰⠤⠆")?;
     return Ok(());
 
@@ -3358,7 +3259,9 @@ fn units_appendix_1_2_1() -> Result<()> {
 #[test]
 fn units_appendix_1_3_1() -> Result<()> {
     // manually added "intent" -- should have another test
-    let expr = "<math><mn>1</mn><mo>&#xA0;</mo><mi mathvariant='normal' intent=':unit'>m</mi><mo>=</mo><mn>100</mn><mo>&#xA0;</mo><mi intent=':unit'>cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>&#xA0;</mo><mi intent=':unit'>km</mi></math>";
+    let expr = "<math><mn>1</mn><mo>&#xA0;</mo><mi mathvariant='normal' intent=':unit'>m</mi><mo>=</mo><mn>100</mn>
+        <mo>&#xA0;</mo><mi intent=':unit'>cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>&#xA0;</mo>
+        <mi intent=':unit'>km</mi></math>";
     test_braille_prefs("CMU", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠁⠀⠍⠶⠼⠁⠚⠚⠀⠉⠍⠶⠼⠚⠂⠁⠀⠅⠍")?;
 
     return Ok(());
@@ -3375,7 +3278,8 @@ fn units_appendix_1_1_no_print_space() -> Result<()> {
     // appendix 1.3
     let expr = "<math><mn>1002</mn><mi intent=':unit'>hPa</mi></math>";
     test_braille("CMU", expr, "⠼⠁⠚⠚⠃⠀⠓⠨⠏⠁")?;
-    let expr = "<math><mn>1</mn><mi mathvariant='normal' intent=':unit'>m</mi><mo>=</mo><mn>100</mn><mi intent=':unit'>cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mi intent=':unit'>km</mi></math>";
+    let expr = "<math><mn>1</mn><mi mathvariant='normal' intent=':unit'>m</mi><mo>=</mo><mn>100</mn>
+        <mi intent=':unit'>cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mi intent=':unit'>km</mi></math>";
     test_braille_prefs("CMU", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠁⠀⠍⠶⠼⠁⠚⠚⠀⠉⠍⠶⠼⠚⠂⠁⠀⠅⠍")?;
     // 11.5: no blank for angle degrees; appendix 2.3: no blank for currency
     let expr = "<math><mn>90</mn><mi intent=':unit'>°</mi></math>";
@@ -3383,14 +3287,17 @@ fn units_appendix_1_1_no_print_space() -> Result<()> {
     let expr = "<math><mn>500</mn><mo>€</mo></math>";
     test_braille("CMU", expr, "⠼⠑⠚⠚⠸⠑")?;
     // a compound unit (kg/s, km/h) also gets the blank after the amount
-    let expr = "<math><mn>5</mn><mi intent=':unit'>kg</mi><mo>/</mo><mi mathvariant='normal' intent=':unit'>s</mi></math>";
+    let expr = "<math><mn>5</mn><mi intent=':unit'>kg</mi><mo>/</mo>
+        <mi mathvariant='normal' intent=':unit'>s</mi></math>";
     test_braille("CMU", expr, "⠼⠑⠀⠅⠛⠲⠎")?;
-    let expr = "<math><mn>3</mn><mi intent=':unit'>km</mi><mo>/</mo><mi mathvariant='normal' intent=':unit'>h</mi></math>";
+    let expr = "<math><mn>3</mn><mi intent=':unit'>km</mi><mo>/</mo>
+        <mi mathvariant='normal' intent=':unit'>h</mi></math>";
     test_braille("CMU", expr, "⠼⠉⠀⠅⠍⠲⠓")?;
     // scientific notation: the amount ends with the power of ten (the unit is inferred, no intent)
     let expr = "<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant='normal'>g</mi></math>";
     test_braille("CMU", expr, "⠼⠉⠦⠼⠁⠚⠡⠼⠋⠀⠛")?;
-    let expr = "<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant='normal'>m</mi></math>";
+    let expr = "<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup>
+        <mi mathvariant='normal'>m</mi></math>";
     test_braille("CMU", expr, "⠼⠃⠦⠼⠁⠚⠡⠤⠼⠉⠀⠍")?;
     return Ok(());
 }
@@ -3399,7 +3306,8 @@ fn units_appendix_1_1_no_print_space() -> Result<()> {
 #[ignore]  // remove 'ignore' once MathCAT adds code to deal with Units/inferring units
 fn units_appendix_1_3_1_auto_intent() -> Result<()> {
     // manually added "intent" -- should have another test
-    let expr = "<math><mn>1</mn><mo>&#xA0;</mo><mi mathvariant='normal' >m</mi><mo>=</mo><mn>100</mn><mo>&#xA0;</mo><mi >cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>&#xA0;</mo><mi >km</mi></math>";
+    let expr = "<math><mn>1</mn><mo>&#xA0;</mo><mi mathvariant='normal' >m</mi><mo>=</mo><mn>100</mn><mo>&#xA0;</mo>
+        <mi >cm</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>&#xA0;</mo><mi >km</mi></math>";
     test_braille_prefs("CMU", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "⠼⠁⠀⠍⠶⠼⠁⠚⠚⠀⠉⠍⠶⠼⠚⠂⠁⠀⠅⠍")?;
 
     return Ok(());

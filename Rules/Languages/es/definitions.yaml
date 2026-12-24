@@ -294,6 +294,7 @@
     "square-root-of": "prefix=raíz cuadrada de",
     "there-does-not-exist": "prefix=no existe",
     "there-exists": "prefix=existe",
+    "there-exists-unique": "prefix=existe un único", # "∃!" (CMU)
     "and": "infix=y",
     "applied-to": "infix=aplicado a",
     "approximately": "infix=aproximadamente igual a",

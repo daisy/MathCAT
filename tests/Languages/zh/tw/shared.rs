@@ -572,3 +572,26 @@ fn congruence_modulo() -> Result<()> {
   test("zh-tw", "SimpleSpeak", not_congruent, "q 不同餘 1, 模 p")?;
   return Ok(());
 }
+
+/// A comma before exactly four digits separates groups of ten thousands, not a decimal.
+#[test]
+fn groups_of_four_digits() -> Result<()> {
+    test("zh-tw", "SimpleSpeak", "<math><mn>1,2345</mn></math>", "12345")?;
+    test("zh-tw", "SimpleSpeak", "<math><mn>1</mn><mo>,</mo><mn>2345</mn><mo>,</mo><mn>6789</mn></math>", "123456789")?;
+    return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Traditional Chinese speaker
+    test("zh-tw", "SimpleSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x 橫線")?;
+    // NEEDS VERIFICATION by a Traditional Chinese speaker
+    test("zh-tw", "SimpleSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "2 分之 3 下層 橫線")?;
+    // NEEDS VERIFICATION by a Traditional Chinese speaker
+    test("zh-tw", "SimpleSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "2 分之 3 下層 橫線 上層 橫線")?;
+    return Ok(());
+}

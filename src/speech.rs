@@ -27,7 +27,7 @@ use crate::pretty_print::{mml_to_string, yaml_to_string};
 use std::path::Path;
 use std::rc::Rc;
 use crate::shim_filesystem::{read_to_string_shim, canonicalize_shim};
-use crate::canonicalize::{as_element, create_mathml_element, set_mathml_name, name, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, create_mathml_element, set_mathml_name, name, NumberStyle, MATHML_FROM_NAME_ATTR};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 #[allow(unused_imports)]
@@ -78,11 +78,57 @@ pub fn unquote_string(str: &str) -> &str {
 /// If there is an error, the speech string will indicate an error.
 pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Element<'m>> {
     let intent_tree = intent_rules(&INTENT_RULES, doc, mathml, "")?;
+    normalize_numbers(intent_tree);
     crate::infer_intent::mark_unit_containers(intent_tree);
     crate::infer_intent::parse_equation_rows(intent_tree)?;
     crate::infer_intent::set_id_offsets(intent_tree);
     doc.root().append_child(intent_tree);
     return Ok(intent_tree);
+}
+
+/// The number as it was written, for an `mn` whose text was changed by `normalize_numbers`
+const WRITTEN_NUMBER: &str = "data-written-number";
+
+/// Change numbers from another locale to use the marks in the preferences (see `NumberStyle::normalize`), so that the speech
+/// rules find the decimal mark and don't remove it as a mark between groups of digits (e.g., "2.5" is not "25" in German).
+/// Elementary math is skipped: it has its own decimal mark (@data-decimalpoint).
+///
+/// Returns the elements that were changed. `restore_numbers` undoes the changes.
+pub fn normalize_numbers(element: Element) -> Vec<Element> {
+    let mut changed = Vec::new();
+    normalize(element, &NumberStyle::from_prefs(), &mut changed);
+    return changed;
+
+    fn normalize<'m>(element: Element<'m>, style: &NumberStyle, changed: &mut Vec<Element<'m>>) {
+        if matches!(as_str!(name(element)), "mstack" | "mlongdiv") {
+            return;
+        }
+        if name(element) == "mn" {
+            let text = crate::canonicalize::as_text(element).to_string();
+            let new_text = style.normalize(&text);
+            if new_text != text {
+                element.set_attribute_value(WRITTEN_NUMBER, &text);
+                element.set_text(&new_text);
+                changed.push(element);
+            }
+            return;
+        }
+        for child in element.children() {
+            if let ChildOfElement::Element(child) = child {
+                normalize(child, style, changed);
+            }
+        }
+    }
+}
+
+/// Undo the changes made by `normalize_numbers`
+pub fn restore_numbers(changed: &[Element]) {
+    for element in changed {
+        if let Some(text) = element.attribute_value(WRITTEN_NUMBER) {
+            element.set_text(as_str!(text));
+        }
+        element.remove_attribute(WRITTEN_NUMBER);
+    }
 }
 
 pub fn speak_mathml(mathml: Element, nav_node_id: &str, nav_node_offset: usize) -> Result<String> {
@@ -1729,18 +1775,19 @@ impl SpeechPattern  {
                         format!("value for 'match' in rule ({}: {}):\n{}",
                                 tag_name, pattern_name, yaml_to_string(dict, 1))
                     })?;
+            let var_defs = VariableDefinitions::build(&dict["variables"])
+                    .with_context(|| {
+                        format!("value for 'variables' in rule ({}: {}):\n{}",
+                                tag_name, pattern_name, yaml_to_string(dict, 1))
+                    })?;
             let speech_pattern =
                 Box::new( SpeechPattern{
                     pattern_name: pattern_name.clone(),
                     tag_name: tag_name.clone(),
                     file_name: file.to_str().unwrap().to_string(),
-                    match_uses_var_defs: dict["variables"].is_array() && pattern_xpath.rc.string.contains('$'),    // FIX: should look at var_defs for actual name
+                    match_uses_var_defs: var_defs.is_any_used_in(&pattern_xpath.rc.string),
                     pattern: pattern_xpath,
-                    var_defs: VariableDefinitions::build(&dict["variables"])
-                        .with_context(|| {
-                            format!("value for 'variables' in rule ({}: {}):\n{}",
-                                    tag_name, pattern_name, yaml_to_string(dict, 1))
-                        })?,
+                    var_defs,
                     replacements: ReplacementArray::build(&dict["replace"])
                         .with_context(|| {
                             format!("value for 'replace' in rule ({}: {}). Replacements:\n{}",
@@ -2067,6 +2114,15 @@ impl VariableDefinitions {
 
     fn len(&self) -> usize {
         return self.defs.len();
+    }
+
+    /// True if 'xpath' uses one of these variables. Other variables (preferences and those set by other rules) don't count.
+    fn is_any_used_in(&self, xpath: &str) -> bool {
+        return xpath.split('$').skip(1).any(|after_dollar| {
+            let i_end = after_dollar.find(|ch: char| !(ch.is_alphanumeric() || matches!(ch, '_' | '-' | '.')))
+                                    .unwrap_or(after_dollar.len());
+            return self.defs.iter().any(|def| def.name == after_dollar[..i_end]);
+        });
     }
 }
 
@@ -2858,7 +2914,10 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 let result = if self.nav_node_offset > 0 &&
                             self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() && is_leaf(mathml) &&
                             mathml.attribute_value(crate::navigate::ID_OFFSET).is_none() {
-                    let ch = crate::canonicalize::as_text(mathml).chars().nth(self.nav_node_offset-1).unwrap_or_default();
+                    // say the character that was written, not the one it was changed to (see `normalize_numbers`)
+                    let text = mathml.attribute_value(WRITTEN_NUMBER).as_deref()
+                                .unwrap_or(as_str!(crate::canonicalize::as_text(mathml))).to_string();
+                    let ch = text.chars().nth(self.nav_node_offset-1).unwrap_or_default();
                     let ch = self.replace_single_char(ch, mathml)?;
                     // debug!("find_match: ch={} from '{}'; matched pattern name/tag: {}/{} with nav_node_offset={}",
                     //     ch, crate::canonicalize::as_text(mathml),
@@ -3150,17 +3209,20 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         if rules.translate_single_chars_only {
             if chars.len() == 1 {
                 return self.replace_single_char(chars[0], mathml);
-            } else {
+            } else if str != "∃!" {
                 // more than one char -- user literal (e.g. mtext); fix up non-breaking space
                 let s = str.replace('\u{00A0}', " ").replace(['\u{2061}', '\u{2062}', '\u{2063}', '\u{2064}'], "");
                 return Ok(self.escape_string_for_safety(s));
             }
         }
 
+        // Speech only gets here for "∃!", which canonicalization merges. Normally, an intent rule gives it its own words.
+        //   Those rules aren't used for LiteralSpeak, ":literal", or navigation by character, so each character is spoken.
+        let separator = if rules.translate_single_chars_only {" "} else {""};
         let result = chars.iter()
             .map(|&ch| self.replace_single_char(ch, mathml))
             .collect::<Result<Vec<String>>>()?
-            .join("");
+            .join(separator);
         return Ok(result);
     }
 
@@ -3309,6 +3371,24 @@ mod tests {
     use crate::init_logger;
 
     use super::*;
+
+    #[test]
+    fn match_uses_only_own_variables() {
+        // Evaluating a rule's variables is slow, so it should only be done before the match if the match uses one of them.
+        // A preference or a variable with a longer name isn't one of them.
+        let match_uses_var_defs = |match_str: &str| {
+            let str = format!(r#"{{name: test, tag: mn, match: "{match_str}", variables: [Count: "count(../*)", Text: "."], replace: [x: "$Count"]}}"#);
+            let doc = YamlLoader::load_from_str(&str).unwrap();
+            let mut rules = SpeechRules::new(RulesFor::Speech, true);
+            SpeechPattern::build(&doc[0], Path::new("testing"), &mut rules).unwrap();
+            return rules.rules["mn"][0].match_uses_var_defs;
+        };
+        assert!(match_uses_var_defs("$Count=1"));
+        assert!(match_uses_var_defs("$Verbosity='Terse' and string-length($Text)=1"));
+        assert!(!match_uses_var_defs("."));
+        assert!(!match_uses_var_defs("$Verbosity='Terse'"));
+        assert!(!match_uses_var_defs("$CountOfRows=1 and $Text-2='x'"));
+    }
 
     #[test]
     fn test_read_statement() {
