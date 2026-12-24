@@ -2309,6 +2309,8 @@ impl CanonicalizeContext {
 				if !text.trim().is_empty() && is_roman_number_match(as_str!(text)) {
 					// people tend to set them in a non-italic font and software makes that 'mtext'
 					CanonicalizeContext::make_roman_numeral(mathml);
+				} else if let Some(result) = split_number_and_units(mathml, !keep_elem_math_wrapper) {
+					return Some(result);
 				} else if matches!(first_char, '-' | '\u{2212}') {
 					let doc = mathml.document();
 					let mo = create_mathml_element(&doc, "mo");
@@ -2318,8 +2320,6 @@ impl CanonicalizeContext {
 					set_mathml_name(mathml, "mrow");
 					mathml.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
 					mathml.replace_children([mo,mn]);
-				} else if contains_currency(as_str!(text)) && let Some(result) = split_currency_symbol(mathml) {
-					return Some(result);
 				} else if !(parent_name == "mrow" || ELEMENTS_WITH_ONE_CHILD.contains(parent_name.as_str())) &&
 						  let Some(numbers) = self.split_number_list(mathml, as_str!(text),
 								CanonicalizeContext::is_number_list_context(
@@ -2338,7 +2338,7 @@ impl CanonicalizeContext {
 						let doc = mathml.document();
 						let mn = create_mathml_element(&doc, "mn");
 						let mo = create_mathml_element(&doc, "mo");
-						mn.set_text(&text[..idx]);
+						set_text_and_space_attrs(mn, &text[..idx]);
 						mo.set_text(last_char.to_string().as_str());
 						set_mathml_name(mathml, "msup");
 						mathml.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
@@ -2428,7 +2428,7 @@ impl CanonicalizeContext {
 				          text.chars().any(|c| c.is_ascii_digit()){  // does it look like a number?
 					mathml.set_name("mn");
 					return Some(mathml);
-				} else if contains_currency(as_str!(text)) && let Some(result) = split_currency_symbol(mathml) {
+				} else if contains_currency(as_str!(text)) && let Some(result) = split_number_and_units(mathml, false) {
 					return Some(result);
 				} else if convert_abbreviation_mtext(mathml) {
 					return Some(mathml);
@@ -2558,7 +2558,7 @@ impl CanonicalizeContext {
 						mathml.set_text(&new_text);
 						return Some(mathml);
 					}
-					if contains_currency(text) && let Some(result) = split_currency_symbol(mathml) {
+					if contains_currency(text) && let Some(result) = split_number_and_units(mathml, false) {
 						return Some(result);
 					}
 					return Some(mathml);
@@ -3420,78 +3420,213 @@ impl CanonicalizeContext {
 			}
 		}
 
-		/// Split off the currency symbol from the rest of the text and return an mrow with the result
-		/// Assumes it has already checked and that we have a leaf
-		fn split_currency_symbol(leaf: Element) -> Option<Element> {
-			assert!(is_leaf(leaf));
-			let text = as_text(leaf);
-			assert!(contains_currency(as_str!(text)));
-			let mut iter = text.chars();
-			match (iter.next(), iter.next()) {
-				(None, _) => return None,
-				(Some(_), None) => {  // 1 char
-					leaf.set_name("mi");
-					return Some(leaf);				}
-				(Some(_), Some(_)) => { // 2 or more chars
-					// WARNING: don't use 'leaf' in the mrow -- that detaches it from its parent and could shrink the number of children causing problems
-					if text.chars().any(|c| c.is_ascii_digit()) {		// might be a number with a currency symbol
-						leaf.set_name("mn");	// make sure we create an mn (might be one already)
+		/// Set the text of 'leaf' to 'text' without the spaces around it.
+		/// The spaces become the attributes that whitespace elements become (see 'merge_whitespace').
+		fn set_text_and_space_attrs(leaf: Element, text: &str) {
+			let trimmed = text.trim();
+			if trimmed.is_empty() {
+				leaf.set_text(text);
+				return;
+			}
+			leaf.set_text(trimmed);
+			let i_start = text.len() - text.trim_start().len();
+			set_space_attr(leaf, "data-previous-space-width", &text[..i_start]);
+			set_space_attr(leaf, "data-following-space-width", &text[i_start + trimmed.len()..]);
+		}
+
+		/// Record the width of 'space' in the attribute 'attr_name' if there is any space
+		fn set_space_attr(el: Element, attr_name: &str, space: &str) {
+			if !space.is_empty() {
+				el.set_attribute_value(attr_name, white_space_em_width(space).to_string().as_str());
+			}
+		}
+
+		/// Clean up a leaf that has a number together with its currency symbol or unit. 'leaf' becomes an mrow of the parts.
+		/// This is for common cases of bad MathML; it isn't meant to find every amount or unit in some text.
+		///
+		/// Informally, the entire text must be one of these ('?' means optional; spaces are allowed between the parts):
+		/// ```text
+		///   currency                              "$" (it just becomes an 'mi')
+		///   sign? country? currency amount        "$5", "-$5", "US$5", "$5M"
+		///   sign? amount currency                 "5€", "1 €", "5 M€"
+		///   sign? digits currency digits          "1€23"
+		///   sign? number unit power?              "5 kg", "-5kg", "3 m²"     (only if 'split_units')
+		///
+		///   sign:     - − + ±   ("−" becomes "-")
+		///   country:  one to three capital letters
+		///   currency: a key of 'CurrencySymbols' in the speech language's definitions
+		///   amount:   a digit (or "." or "," and a digit) and then anything except a currency symbol
+		///   number:   starts and ends with a digit and has no letters, except for an exponent: "1,000.5", ".5", "10 000", "1.5e3"
+		///   unit:     a unit in the speech language's definitions. It can have a space or a prefix: "fl oz", "ml".
+		///             Exceptions: "am", "a.m.", and "p.m." (times), and characters that are superscripts ("°", "′").
+		///             The space before it is needed if it might be hex digits, an ordinal, or millions: "3A", "3rd", "5M"
+		///   power:    superscript characters: "²", "⁻¹". The unit and power become an 'msup'.
+		/// ```
+		/// The spaces aren't part of the text of any of the parts: the width of a space is recorded on the part that follows it.
+		/// (Spaces at the end are recorded on the last part.)
+		///
+		/// Returns 'None' (and doesn't change 'leaf') if the text is anything else, including just a number.
+		fn split_number_and_units(leaf: Element, split_units: bool) -> Option<Element> {
+			if leaf.attribute_value(INTENT_ATTR).as_deref().is_some_and(|intent| !intent_is_property_only(intent)) {
+				return None;		// the intent is about the text as a whole
+			}
+			let leaf_text = as_text(leaf);
+			let text = as_str!(leaf_text);
+			if is_currency_symbol(text.trim()) {
+				set_mathml_name(leaf, "mi");
+				return Some(leaf);
+			}
+			let is_number_char = |ch: char| ch.is_numeric() && !is_pseudo_script_char(ch);	// the "²" in "m²" isn't part of a number
+			let mut i_number = text.find(is_number_char)?;
+			let (i_last_digit, last_digit) = text.char_indices().rfind(|&(_, ch)| is_number_char(ch))?;
+			let i_after = i_last_digit + last_digit.len_utf8();
+			if text[..i_number].ends_with(['.', ',']) {
+				i_number -= 1;		// ".5"
+			}
+			let before = &text[..i_number];
+
+			let sign = before.trim_start().chars().next().filter(|ch| matches!(ch, '-' | '\u{2212}' | '+' | '±'));
+			let after_sign = match sign {
+				None => before,
+				Some(sign) => &before.trim_start()[sign.len_utf8()..],
+			};
+			let (country, symbol_before) = split_country(after_sign);
+			let has_currency_before = is_currency_symbol(symbol_before.trim());
+			if !symbol_before.trim().is_empty() && !has_currency_before {
+				return None;		// letters before a number are more likely a name ("A4")
+			}
+			// With a currency symbol, everything else is the amount: "$5M" and "5M$" are five million dollars.
+			let amount = text[i_number..].trim_end();
+			let i_after = if is_currency_symbol(text[i_after..].trim()) {
+				i_after
+			} else if let Some(amount) = amount.strip_suffix(|ch: char| is_currency_symbol(ch.encode_utf8(&mut [0; 4]))) {
+				i_number + amount.trim_end().len()
+			} else if has_currency_before {
+				i_number + amount.len()
+			} else {
+				i_after
+			};
+			let (number, after, cents) = match split_cents(amount) {
+				Some(parts) if !has_currency_before => parts,
+				_ => (&text[i_number..i_after], &text[i_after..], ""),
+			};
+			let has_currency_after = is_currency_symbol(after.trim());
+			if contains_currency(number) || (!has_currency_before && !has_currency_after && !is_plain_number(number)) {
+				return None;
+			}
+			if !after.trim().is_empty() && !has_currency_after &&
+			   (!split_units || !is_unit_after_number(after)) {
+				return None;
+			}
+			if !has_currency_before && after.trim().is_empty() {
+				return None;		// just a number
+			}
+
+			// Each part starts with the space after the previous part, so the space goes on what follows it.
+			// The invisible times is added when the mrow is parsed, so "-$5" is grouped the same as when it is separate elements.
+			let doc = leaf.document();
+			let mut children: Vec<Element> = Vec::with_capacity(4);
+			for (element_name, part, is_unit) in [
+				("mo", &before[..before.len() - after_sign.len()], false),
+				("mi", country, false),
+				("mi", symbol_before.trim_end(), false),
+				("mn", &text[before.trim_end().len()..i_number + number.len()], false),
+				("mi", after, !has_currency_after),
+				("mn", cents, false),
+			] {
+				let part_text = part.trim();
+				if !part_text.is_empty() {
+					let child = if is_unit {create_unit(doc, part_text)} else {create_mathml_element(&doc, element_name)};
+					if !is_unit {
+						child.set_text(if part_text == "\u{2212}" {"-"} else {part_text});
 					}
-					let first_ch = text.char_indices().next().map(|(i, ch)| &text[i..i + ch.len_utf8()]).unwrap();
-					if is_currency_symbol(first_ch) {
-						let mrow = create_mathml_element(&leaf.document(), "mrow");
-						mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-						let currency_symbol = create_mathml_element(&leaf.document(), "mi");
-						currency_symbol.set_text(first_ch);
-						mrow.append_child(currency_symbol);
-						let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-						mrow.append_child(implied_times);
-						let currency_amount = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-						currency_amount.set_text(&text[first_ch.len()..]);
-						mrow.append_child(currency_amount);
-						return Some(mrow);
-					}
-					let last_ch = text.char_indices().last().map(|(i, _)| &text[i..]).unwrap();
-					if is_currency_symbol(last_ch) {
-						let mrow = create_mathml_element(&leaf.document(), "mrow");
-						mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-						let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-						mrow.append_child(implied_times);
-						let currency_amount = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-						currency_amount.set_text(&text[..text.len()-last_ch.len()]);
-						mrow.append_child(currency_amount);
-						let currency_symbol = create_mathml_element(&leaf.document(), "mi");
-						currency_symbol.set_text(last_ch);
-						mrow.append_child(currency_symbol);
-						return Some(mrow);
-					}
-					// try to find it in the middle
-					for (byte_idx, ch) in text.char_indices() {
-						if is_currency_symbol(&text[byte_idx .. byte_idx + ch.len_utf8()]) {
-							// get all the substrings
-							let first_part = &text[..byte_idx];
-							let currency_symbol = &text[byte_idx .. byte_idx + ch.len_utf8()];
-							let second_part = &text[byte_idx + ch.len_utf8() ..];
-							let mrow = create_mathml_element(&leaf.document(), "mrow");
-							mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-							let first_part_element = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-							first_part_element.set_text(first_part);
-							mrow.append_child(first_part_element);
-							let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-							mrow.append_child(implied_times);
-							let currency_symbol_element = create_mathml_element(&leaf.document(), "mi");
-							currency_symbol_element.set_text(currency_symbol);
-							mrow.append_child(currency_symbol_element);
-							let implied_times = create_mo(leaf.document(), "\u{2062}", ADDED_ATTR_VALUE);
-							mrow.append_child(implied_times);
-							let second_part_element = create_mathml_element(&leaf.document(), as_str!(name(leaf)));
-							second_part_element.set_text(second_part);
-							mrow.append_child(second_part_element);
-							return Some(mrow);
-						}
-					}
-					return None
+					set_space_attr(child, "data-previous-space-width", &part[..part.len() - part.trim_start().len()]);
+					children.push(child);
 				}
+			}
+			set_space_attr(children[children.len()-1], "data-following-space-width", &text[text.trim_end().len()..]);
+			set_mathml_name(leaf, "mrow");
+			leaf.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+			leaf.replace_children(children);
+			return Some(leaf);
+
+			/// "US$" => ("US", "$"). The first part is empty if there is no country or if the speech language has a name for "US$".
+			fn split_country(symbol: &str) -> (&str, &str) {
+				static COUNTRY: Lazy<Regex> = lazy_regex!(r"^\s*[A-Z]{1,3}");
+				if !is_currency_symbol(symbol.trim()) && let Some(country) = COUNTRY.find(symbol) {
+					let (country, rest) = symbol.split_at(country.end());
+					if is_currency_symbol(rest.trim()) {
+						return (country, rest);
+					}
+				}
+				return ("", symbol);
+			}
+
+			/// "1€23" => ("1", "€", "23") -- the symbol is where a decimal point would be
+			fn split_cents(amount: &str) -> Option<(&str, &str, &str)> {
+				static CENTS: Lazy<Regex> = lazy_regex!(r"^(\d+)(\s*\D)(\s*\d+)$");
+				let (_, [whole, symbol, cents]) = CENTS.captures(amount)?.extract();
+				return if is_currency_symbol(symbol.trim()) {Some((whole, symbol, cents))} else {None};
+			}
+
+			/// True if there are no letters (other than an exponent such as "1.5e3") in 'number'
+			fn is_plain_number(number: &str) -> bool {
+				static EXPONENT: Lazy<Regex> = lazy_regex!(r"^[\d.,]+[eE][-+\u{2212}]?\d+$");
+				return !number.chars().any(char::is_alphabetic) || EXPONENT.is_match(number);
+			}
+
+			/// Unit names can have spaces in them ("fl oz"). They might be non-breaking spaces.
+			/// Degrees Celsius and Fahrenheit are single characters (see 'merge_degrees_C_F').
+			fn normalize_unit(text: &str) -> String {
+				let text = text.split_whitespace().collect::<Vec<&str>>().join(" ");
+				return match text.as_str() {
+					"°C" | "° C" | "ºC" => "℃".to_string(),
+					"°F" | "° F" | "ºF" => "℉".to_string(),
+					_ => text,
+				};
+			}
+
+			/// "am" is a unit (arcminute), but "5 am" is more likely a time. "5 p.m." is certainly a time.
+			fn is_unit(text: &str) -> bool {
+				return !matches!(text, "am" | "am." | "a.m." | "p.m.") && is_known_unit_token_text(&normalize_unit(text)) &&
+					!text.chars().all(is_pseudo_script_char);		// "°", "′", etc., are superscripts
+			}
+
+			/// "m²" => ("m", "²")
+			fn split_unit_power(text: &str) -> (&str, &str) {
+				let is_power_char = |ch: char| matches!(ch, '²' | '³' | '¹' | '\u{2070}' | '\u{2074}'..='\u{207B}');
+				return text.split_at(text.trim_end_matches(is_power_char).len());
+			}
+
+			/// 'text' is everything after the number, including the space
+			fn is_unit_after_number(text: &str) -> bool {
+				let (unit, _) = split_unit_power(text.trim());
+				return is_unit(unit) && (text.starts_with(char::is_whitespace) || !is_ambiguous_without_space(unit));
+			}
+
+			/// Without a space, letters after a number might be hex digits ("3A", "5cd", "101b"), an ordinal ("3rd"),
+			/// or millions ("5M"). Hex digits are either all lower case or all upper case, so "20dB" isn't one.
+			fn is_ambiguous_without_space(unit: &str) -> bool {
+				let unit = unit.trim_end_matches('.');		// it might be at the end of a sentence
+				return matches!(unit, "rd" | "M") ||
+					(unit.chars().all(|ch| ch.is_ascii_hexdigit()) &&
+					 (unit.chars().all(|ch| ch.is_ascii_lowercase()) || unit.chars().all(|ch| ch.is_ascii_uppercase())));
+			}
+
+			/// Create the element for a unit. "m²" becomes a superscript.
+			fn create_unit<'a>(doc: Document<'a>, text: &str) -> Element<'a> {
+				let (unit, power) = split_unit_power(text);
+				let mi = create_mathml_element(&doc, "mi");
+				mi.set_text(&normalize_unit(unit));
+				add_unit_property(mi);
+				if power.is_empty() {
+					return mi;
+				}
+				let mo = create_mathml_element(&doc, "mo");
+				mo.set_text(power);
+				let msup = create_mathml_element(&doc, "msup");
+				msup.append_children([mi, mo]);
+				return msup;
 			}
 		}
 
@@ -10680,10 +10815,9 @@ mod canonicalize_tests {
         let test_str = "<math><mn>188,23€</mn></math>";
         let target_str = " <math>
 			<mrow data-changed='added'>
-				<mo data-changed='added'>&#x2062;</mo>
 				<mn>188,23</mn>
 				<mo data-changed='added'>&#x2062;</mo>
-				<mi>€</mi>
+				<mi intent=':unit'>€</mi>
 			</mrow>
 		</math>";
    are_strs_canonically_equal_with_locale(test_str, target_str, &[], ".", ",")
@@ -10703,7 +10837,99 @@ mod canonicalize_tests {
 		</math>";
    are_strs_canonically_equal_with_locale(test_str, target_str, &[], ".", ",")
 }
-	
+
+	/// Returns an error if the two expressions don't have the same canonical form.
+	/// Used to check that a number and unit in one 'mn' is the same as the number, space, and unit in separate elements.
+	fn assert_same_canonical_form(test_str: &str, separate_elements: &str) -> Result<()> {
+		crate::interface::set_rules_dir(super::super::abs_rules_dir_path())?;
+		crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files())?;
+        let package = &parser::parse(separate_elements).expect("Failed to parse test input");
+		let mathml = crate::interface::get_element(package);
+		crate::interface::trim_element(mathml, false);
+        let target_str = mml_to_string(canonicalize(mathml)?);
+		return are_strs_canonically_equal_result(test_str, &target_str, &[]);
+	}
+
+	/// The space between a number and a currency symbol isn't part of the 'mn' or 'mi': its width goes on what follows it.
+	#[test]
+    fn currency_with_space_in_leaf() -> Result<()> {
+        let test_str = "<math><mn>1 €</mn></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn>1</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mi data-previous-space-width='0.7'>€</mi>
+			</mrow>
+		</math>";
+		are_strs_canonically_equal_result(test_str, target_str, &["intent"])?;
+		are_strs_canonically_equal_result("<math><mn>1&#xA0;€</mn></math>", target_str, &["intent"])?;
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mi>$</mi>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mn data-previous-space-width='0.7'>5</mn>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result("<math><mn>$ 5</mn></math>", target_str, &["intent"]);
+	}
+
+	/// A unit is split from the number with or without a space, and is marked as a unit.
+	#[test]
+    fn unit_in_mn() -> Result<()> {
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn>5</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mi intent=':unit' data-previous-space-width='0.7'>kg</mi>
+			</mrow>
+		</math>";
+		are_strs_canonically_equal_result("<math><mn>5 kg</mn></math>", target_str, &[])?;
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mn>5</mn>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mi intent=':unit'>kg</mi>
+			</mrow>
+		</math>";
+		return are_strs_canonically_equal_result("<math><mn>5kg</mn></math>", target_str, &[]);
+	}
+
+	/// Signs, scripts, degrees, and units with spaces in their names: same result as when they are separate elements.
+	#[test]
+    fn unit_in_mn_same_as_separate_elements() -> Result<()> {
+		assert_same_canonical_form("<math><mn>-5 kg</mn></math>",
+			"<math><mo>-</mo><mn>5</mn><mtext>&#xA0;</mtext><mi intent=':unit'>kg</mi></math>")?;
+		assert_same_canonical_form("<math><mn>−$5</mn></math>",
+			"<math><mo>-</mo><mi>$</mi><mn>5</mn></math>")?;
+		assert_same_canonical_form("<math><mn>12 °C</mn></math>",
+			"<math><mn>12</mn><mtext>&#xA0;</mtext><mi intent=':unit'>°C</mi></math>")?;
+		assert_same_canonical_form("<math><mn>5 fl oz</mn></math>",
+			"<math><mn>5</mn><mtext>&#xA0;</mtext><mi intent=':unit'>fl oz</mi></math>")?;
+		assert_same_canonical_form("<math><mn>5 m²</mn></math>",
+			"<math><mn>5</mn><mtext>&#xA0;</mtext><msup><mi intent=':unit'>m</mi><mo>²</mo></msup></math>")?;
+		assert_same_canonical_form("<math><mn>-$5M</mn></math>",
+			"<math><mo>-</mo><mi>$</mi><mn>5M</mn></math>")?;
+		assert_same_canonical_form("<math><mn>5M€</mn></math>",
+			"<math><mn>5M</mn><mi>€</mi></math>")?;
+		assert_same_canonical_form("<math><mn>US$5</mn></math>",
+			"<math><mi>US</mi><mi>$</mi><mn>5</mn></math>")?;
+		assert_same_canonical_form("<math><mtext>-US$ 5</mtext></math>",
+			"<math><mo>-</mo><mi>US</mi><mi>$</mi><mtext>&#xA0;</mtext><mn>5</mn></math>")?;
+		return assert_same_canonical_form("<math><mi>x</mi><mo>=</mo><mn>5 N</mn><mo>+</mo><mn>3 N</mn></math>",
+			"<math><mi>x</mi><mo>=</mo><mn>5</mn><mtext>&#xA0;</mtext><mi intent=':unit'>N</mi>
+				<mo>+</mo><mn>3</mn><mtext>&#xA0;</mtext><mi intent=':unit'>N</mi></math>");
+	}
+
+	/// Letters in an 'mn' that might be hex digits, an ordinal, millions, a time, or a name aren't split off as units.
+	#[test]
+    fn mn_with_letters_that_are_not_units() -> Result<()> {
+		for text in ["3A", "5cd", "101b", "1B4D", "3rd", "5M", "A4", "kg 5", "0x1F", "10 000", "5 apples", "5 am", "5am", "5 a.m.", "5 p.m.", "3rd.", "3A."] {
+			let expr = format!("<math><mn>{text}</mn></math>");
+			are_strs_canonically_equal_result(&expr, &expr, &[])?;
+		}
+		return Ok(());
+	}
+
 	#[test]
     fn mtext_whitespace_string() -> Result<()> {
         let test_str = "<math><mi>t</mi><mtext>&#x00A0;&#x205F;</mtext></math>";
