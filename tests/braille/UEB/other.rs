@@ -110,7 +110,8 @@ fn double_tilde_prefix_bug_244() -> Result<()> {
 #[test]
 fn space_hack_between_digits() -> Result<()> {
     // https://github.com/daisy/MathCAT/issues/144
-    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext><mn>5</mn></math>";
+    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext>
+        <mn>5</mn></math>";
     test_braille("UEB", expr, "⠼⠁⠀⠼⠉⠀⠼⠑")?;
     return Ok(());
 
@@ -119,7 +120,8 @@ fn space_hack_between_digits() -> Result<()> {
 #[test]
 fn space_hack_around_operator() -> Result<()> {
     // https://github.com/daisy/MathCAT/issues/144
-    let expr = "<math><mi>y</mi><mtext>&#x00a0;&#x2063;</mtext><mo>=</mo><mtext>&#x00a0;&#x2063;</mtext><mn>5</mn></math>";
+    let expr = "<math><mi>y</mi><mtext>&#x00a0;&#x2063;</mtext><mo>=</mo><mtext>&#x00a0;&#x2063;</mtext>
+        <mn>5</mn></math>";
     test_braille("UEB", expr, "⠰⠽⠀⠐⠶⠀⠼⠑")?;
     return Ok(());
 
@@ -321,7 +323,9 @@ fn polygon_shapes() -> Result<()> {
 #[test]
 fn multiple_lines() -> Result<()> {
     // Bare equation-line mtable: `⠸⠀` between rows, no start/end bounds.
-    let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd><mtd><mrow><mo>=</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>y</mi></mtd><mtd><mrow><mo>=</mo><mi>g</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr></mtable></math>";
+    let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd>
+        <mtd><mrow><mo>=</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>y</mi></mtd>
+        <mtd><mrow><mo>=</mo><mi>g</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr></mtable></math>";
     test_braille(
         "UEB",
         expr,
@@ -398,7 +402,9 @@ fn no_concat_indicator_in_mo() -> Result<()> {
 #[test]
 fn mathjax4_private_use_equilibrium_arrow() -> Result<()> {
     // MathJax 4 writes mhchem's "<=>" as the private-use char U+E408; canonicalization changes it to U+1F8D1
-    let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
+    let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn>
+        <mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
     test_braille("UEB", expr, "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
     // the same braille as the real character
     test_braille("UEB", &expr.replace("&#xE408;", "🣑"), "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
@@ -426,7 +432,8 @@ fn separate_letters_not_contracted_ar() -> Result<()> {
 #[test]
 fn separate_letters_not_contracted_three_letters() -> Result<()> {
     // RUEB 10.12.1: the product of a, n and d is not the word "and" (⠯), and "th" in the product of t and h is not ⠹.
-    let expr = "<math><mi>a</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>d</mi><mo>+</mo><mi>t</mi><mo>⁢</mo><mi>h</mi></math>";
+    let expr = "<math><mi>a</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>d</mi><mo>+</mo><mi>t</mi><mo>⁢</mo>
+        <mi>h</mi></math>";
     test_braille("UEB", expr, "⠁⠝⠙⠐⠖⠞⠓")?;
     return Ok(());
 }

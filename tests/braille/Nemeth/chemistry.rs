@@ -9,7 +9,8 @@ use anyhow::Result;
 
 #[test]
 fn bond_2_1() -> Result<()> {
-    let expr = r#"<math><mi mathvariant="normal">H</mi><mo>-</mo><mi>Be</mi><mo>-</mo><mi mathvariant="normal">H</mi></math>"#;
+    let expr = r#"<math><mi mathvariant="normal">H</mi><mo>-</mo><mi>Be</mi><mo>-</mo>
+        <mi mathvariant="normal">H</mi></math>"#;
     test_braille("Nemeth", expr, "⠠⠓⠸⠒⠻⠠⠃⠑⠸⠒⠻⠠⠓")?;
     return Ok(());
 
@@ -92,10 +93,9 @@ fn arrow_bond_sec_2_2_2_c() -> Result<()> {
 
 #[test]
 fn arrow_bond_sec_2_2_2_d() -> Result<()> {
-    let expr = r#"<math>
-         <msub><mi>RNH</mi><mn>2</mn></msub><mo>+</mo><mi>RX</mi><mo>&#x2192;</mo>
-         <msub><mi mathvariant="normal">R</mi><mn>2</mn></msub>
-            <msup><msub><mi>NH</mi><mn>2</mn></msub><mo>+</mo></msup><msup><mi mathvariant="normal">X</mi><mo>-</mo></msup></math>"#;
+    let expr = r#"<math><msub><mi>RNH</mi><mn>2</mn></msub><mo>+</mo><mi>RX</mi><mo>&#x2192;</mo>
+        <msub><mi mathvariant="normal">R</mi><mn>2</mn></msub><msup><msub><mi>NH</mi><mn>2</mn></msub><mo>+</mo></msup>
+        <msup><mi mathvariant="normal">X</mi><mo>-</mo></msup></math>"#;
     test_braille("Nemeth", expr, "⠠⠗⠠⠝⠠⠓⠆⠬⠠⠗⠠⠭⠀⠫⠕⠀⠠⠗⠆⠠⠝⠠⠓⠆⠐⠘⠬⠐⠠⠭⠘⠤")?;
     return Ok(());
 
@@ -189,8 +189,9 @@ fn lewis_2_20() -> Result<()> {
 
 #[test]
 fn lewis_2_21() -> Result<()> {
-    let expr = r#"<math><msup><mi mathvariant="normal">R</mi><mo>&#x2022;</mo></msup><mo>+</mo><mmultiscripts><mi>CH</mi><mn>3</mn><none/><mprescripts/><none/><mo>&#x2022;</mo>
-                             </mmultiscripts><mo>&#x2192;</mo><msub><mi>RCH</mi><mn>3</mn></msub></math>"#;
+    let expr = r#"<math><msup><mi mathvariant="normal">R</mi><mo>&#x2022;</mo></msup><mo>+</mo>
+        <mmultiscripts><mi>CH</mi><mn>3</mn><none/><mprescripts/><none/><mo>&#x2022;</mo></mmultiscripts>
+        <mo>&#x2192;</mo><msub><mi>RCH</mi><mn>3</mn></msub></math>"#;
     test_braille("Nemeth", expr, "⠠⠗⠡⠬⠡⠠⠉⠠⠓⠒⠀⠫⠕⠀⠠⠗⠠⠉⠠⠓⠒")?;
     return Ok(());
 
@@ -198,7 +199,8 @@ fn lewis_2_21() -> Result<()> {
 
 #[test]
 fn lewis_2_22() -> Result<()> {
-    let expr = r#"<math><msup><mrow><mo>[</mo><msub><mi>CH</mi><mn>3</mn></msub><mo>]</mo></mrow><mo>&#x2022;</mo></msup></math>"#;
+    let expr = r#"<math>
+        <msup><mrow><mo>[</mo><msub><mi>CH</mi><mn>3</mn></msub><mo>]</mo></mrow><mo>&#x2022;</mo></msup></math>"#;
     test_braille("Nemeth", expr, "⠈⠷⠠⠉⠠⠓⠒⠈⠾⠡")?;
     return Ok(());
 
@@ -206,7 +208,8 @@ fn lewis_2_22() -> Result<()> {
 
 #[test]
 fn dots_2_37_a() -> Result<()> {
-    let expr = r#"<math><mo>:</mo><mi mathvariant="normal">N</mi><mo>:</mo><mo>:</mo><mo>:</mo><mi mathvariant="normal">N</mi><mo>:</mo></math>"#;
+    let expr = r#"<math><mo>:</mo><mi mathvariant="normal">N</mi><mo>:</mo><mo>:</mo><mo>:</mo>
+        <mi mathvariant="normal">N</mi><mo>:</mo></math>"#;
     test_braille("Nemeth", expr, "⠹⠠⠝⠨⠹⠠⠝⠹")?;
     return Ok(());
 
@@ -226,10 +229,10 @@ fn dots_2_37_b() -> Result<()> {
 #[test]
 fn yields_3_1() -> Result<()> {
     let expr = r#"<math><msub><mi>CH</mi><mn>4</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo>
-                <mn>2</mn><msub><mi mathvariant="normal">O</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
-                <mo>&#x2192;</mo>
-                <msub><mi>CO</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo>
-                <mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo></math>"#;
+        <mn>2</mn><msub><mi mathvariant="normal">O</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi>
+        <mo>)</mo><mo>&#x2192;</mo><msub><mi>CO</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo>
+        <mo>+</mo><mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi>
+        <mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo></math>"#;
     test_braille("Nemeth", expr, "⠠⠉⠠⠓⠲⠷⠛⠾⠬⠆⠠⠕⠆⠷⠛⠾⠀⠫⠕⠀⠠⠉⠠⠕⠆⠷⠛⠾⠬⠆⠠⠓⠆⠠⠕⠷⠛⠾")?;
     return Ok(());
 
@@ -247,9 +250,10 @@ fn reverse_3_2() -> Result<()> {
 
 #[test]
 fn reaction_arrow_3_9() -> Result<()> {
-    let expr = r#"<math><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>+</mo>
-                <msub><mi mathvariant="normal">I</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo><mo>&#x21CC;</mo>
-                <mn>2</mn><mi>HI</mi><mo>(</mo><mi mathvariant="normal">g</mi><mo>)</mo></math>"#;
+    let expr = r#"<math><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>(</mo><mi mathvariant="normal">g</mi>
+        <mo>)</mo><mo>+</mo><msub><mi mathvariant="normal">I</mi><mn>2</mn></msub><mo>(</mo>
+        <mi mathvariant="normal">g</mi><mo>)</mo><mo>&#x21CC;</mo><mn>2</mn><mi>HI</mi><mo>(</mo>
+        <mi mathvariant="normal">g</mi><mo>)</mo></math>"#;
     test_braille("Nemeth", expr, "⠠⠓⠆⠷⠛⠾⠬⠠⠊⠆⠷⠛⠾⠀⠫⠒⠕⠫⠪⠒⠀⠼⠆⠠⠓⠠⠊⠷⠛⠾")?;
     return Ok(());
 
@@ -274,7 +278,8 @@ fn reaction_arrow_3_13() -> Result<()> {
 fn reaction_arrow_3_14_a() -> Result<()> {
     // Note: this uses an arrow rather than harpoon because Unicode currently lacks the symbol (braille should be the same)
     // There's not enough chemistry to pick up (value=3), so intent is added
-    let expr = r#"<math intent=':chemical-equation'><mi mathvariant="normal">R</mi><mo>⥂</mo><mi mathvariant="normal">P</mi></math>"#;
+    let expr = r#"<math intent=':chemical-equation'><mi mathvariant="normal">R</mi><mo>⥂</mo>
+        <mi mathvariant="normal">P</mi></math>"#;
     test_braille("Nemeth", expr, "⠠⠗⠀⠫⠒⠒⠕⠫⠪⠒⠀⠠⠏")?;
     return Ok(());
 
@@ -284,7 +289,8 @@ fn reaction_arrow_3_14_a() -> Result<()> {
 fn reaction_arrow_3_14_b() -> Result<()> {
     // Note: this uses an arrow rather than harpoon because Unicode currently lacks the symbol (braille should be the same)
     // There's not enough chemistry to pick up (value=3), so intent is added
-    let expr = r#"<math intent=':chemical-equation'><mi mathvariant="normal">R</mi><mo>⥄</mo><mi mathvariant="normal">P</mi></math>"#;
+    let expr = r#"<math intent=':chemical-equation'><mi mathvariant="normal">R</mi><mo>⥄</mo>
+        <mi mathvariant="normal">P</mi></math>"#;
     test_braille("Nemeth", expr, "⠠⠗⠀⠫⠒⠕⠫⠪⠒⠒⠀⠠⠏")?;
     return Ok(());
 
@@ -292,10 +298,11 @@ fn reaction_arrow_3_14_b() -> Result<()> {
 
 #[test]
 fn arrow_3_36() -> Result<()> {
-    let expr = r#"<math><mn>2</mn><mi>Al</mi><mo>+</mo><mn>2</mn><mi>NaOH</mi><mo>+</mo>
-                <mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>&#x2192;</mo>
-                <msub><mi>Na</mi><mn>2</mn></msub><msub><mi>Al</mi><mn>2</mn></msub><msub><mi mathvariant="normal">O</mi><mn>4</mn></msub><mo>+</mo>
-                <mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>↑</mo></math>"#;
+    let expr = r#"<math><mn>2</mn><mi>Al</mi><mo>+</mo><mn>2</mn><mi>NaOH</mi><mo>+</mo><mn>2</mn>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi><mo>&#x2192;</mo>
+        <msub><mi>Na</mi><mn>2</mn></msub><msub><mi>Al</mi><mn>2</mn></msub>
+        <msub><mi mathvariant="normal">O</mi><mn>4</mn></msub><mo>+</mo><mn>3</mn>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>↑</mo></math>"#;
     test_braille("Nemeth", expr, "⠼⠆⠠⠁⠇⠬⠆⠠⠝⠁⠠⠕⠠⠓⠬⠆⠠⠓⠆⠠⠕⠀⠫⠕⠀⠠⠝⠁⠆⠠⠁⠇⠆⠠⠕⠲⠬⠒⠠⠓⠆⠫⠣")?;
     return Ok(());
 
@@ -303,10 +310,11 @@ fn arrow_3_36() -> Result<()> {
 
 #[test]
 fn arrow_3_37() -> Result<()> {
-    let expr = r#"<math><mi>Ca</mi><msub><mrow><mo>(</mo><msub><mi>HCO</mi><mn>3</mn></msub><mo>)</mo></mrow><mn>2</mn></msub><mo>+</mo>
-            <mi>Ca</mi><msub><mrow><mo>(</mo><mi>OH</mi><mo>)</mo></mrow><mn>2</mn></msub><mo>&#x2192;</mo>
-            <mn>2</mn><msub><mi>CaCO</mi><mn>3</mn></msub><mo>&#x2193;</mo><mo>+</mo>
-            <mn>2</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi></math>"#;
+    let expr = r#"<math><mi>Ca</mi>
+        <msub><mrow><mo>(</mo><msub><mi>HCO</mi><mn>3</mn></msub><mo>)</mo></mrow><mn>2</mn></msub><mo>+</mo><mi>Ca</mi>
+        <msub><mrow><mo>(</mo><mi>OH</mi><mo>)</mo></mrow><mn>2</mn></msub><mo>&#x2192;</mo><mn>2</mn>
+        <msub><mi>CaCO</mi><mn>3</mn></msub><mo>&#x2193;</mo><mo>+</mo><mn>2</mn>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi></math>"#;
     test_braille("Nemeth", expr, "⠠⠉⠁⠷⠠⠓⠠⠉⠠⠕⠒⠾⠰⠆⠐⠬⠠⠉⠁⠷⠠⠕⠠⠓⠾⠰⠆⠀⠫⠕⠀⠼⠆⠠⠉⠁⠠⠉⠠⠕⠒⠫⠩⠀⠬⠆⠠⠓⠆⠠⠕")?;
     return Ok(());
 
@@ -314,10 +322,10 @@ fn arrow_3_37() -> Result<()> {
 
 #[test]
 fn dot_4_5() -> Result<()> {
-    let expr = r#"<math><msub><mi mathvariant="normal">K</mi><mn>1</mn></msub>
-            <mo>[</mo><msub><mi>PCl</mi><mn>5</mn></msub><mo>]</mo><mo>=</mo>
-            <msub><mi mathvariant="normal">K</mi><mn>2</mn></msub><mo>[</mo><msub><mi>PCl</mi><mn>3</mn></msub><mo>]</mo><mo>&#xB7;</mo>
-            <mo>[</mo><msub><mi>Cl</mi><mn>2</mn></msub><mo>]</mo></math>"#;
+    let expr = r#"<math><msub><mi mathvariant="normal">K</mi><mn>1</mn></msub><mo>[</mo>
+        <msub><mi>PCl</mi><mn>5</mn></msub><mo>]</mo><mo>=</mo><msub><mi mathvariant="normal">K</mi><mn>2</mn></msub>
+        <mo>[</mo><msub><mi>PCl</mi><mn>3</mn></msub><mo>]</mo><mo>&#xB7;</mo><mo>[</mo>
+        <msub><mi>Cl</mi><mn>2</mn></msub><mo>]</mo></math>"#;
     test_braille("Nemeth", expr, "⠠⠅⠂⠈⠷⠠⠏⠠⠉⠇⠢⠈⠾⠀⠨⠅⠀⠠⠅⠆⠈⠷⠠⠏⠠⠉⠇⠒⠈⠾⠡⠈⠷⠠⠉⠇⠆⠈⠾")?;
     return Ok(());
 
@@ -381,7 +389,8 @@ fn staggered_scripts_5_9_b() -> Result<()> {
 
 #[test]
 fn state_5_10() -> Result<()> {
-    let expr = r#"<math><msubsup><mrow><mo>&#x2206;</mo><mi mathvariant="normal">H</mi></mrow><mrow><mo>(</mo><mi>reaction</mi><mo>)</mo></mrow><mo>&#xB0;</mo></msubsup></math>"#;
+    let expr = r#"<math><msubsup><mrow><mo>&#x2206;</mo><mi mathvariant="normal">H</mi></mrow><mrow><mo>(</mo>
+        <mi>reaction</mi><mo>)</mo></mrow><mo>&#xB0;</mo></msubsup></math>"#;
     // the chem book seems to have a bug in using dot 5 in the first delta expr. They have "⠨⠠⠙⠠⠓⠘⠨⠡⠐⠰⠷⠗⠑⠁⠉⠞⠊⠕⠝⠾".
     // I sent a bug report in bug haven't heard back. This tests assumes the book has a bug
     test_braille("Nemeth", expr, "⠨⠠⠙⠠⠓⠘⠨⠡⠰⠷⠗⠑⠁⠉⠞⠊⠕⠝⠾")?;

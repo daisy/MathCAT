@@ -13,6 +13,8 @@ but add common mistakes of AI agents here instead.
   - `ClearSpeak_Rules.yaml`, `SimpleSpeak_Rules.yaml`
   - `SharedRules/`, `unicode.yaml`, `unicode-full.yaml`, `definitions.yaml`
 - `Languages/navigate.yaml` is shared by all languages and has no words in it: they are in each language's `definitions.yaml` (`Phrases`, `PartNames`, `ColumnsPlace`). (A language's own `navigate.yaml`, such as the one for the `zz` test language, would be found first.) `NavigationParts` (English part names, the keys of `PartNames`) is in `Rules/definitions.yaml`.
+- In navigation rules, the command echo (`SayCommand`) comes before any other speech (e.g., "move down; row 2; plus 45").
+- Braille for a single character that depends on its context goes in the braille code's `unicode.yaml`, not in `*_Rules.yaml`: `unicode.yaml` is a hash table lookup, but rules are tried one after another, so each extra rule slows down every leaf. Use a rule only if elements that aren't leaves are involved. In an entry whose key has several characters (e.g., `"|∣"`), the XPath must use `self::*` instead of `.` because `.` is replaced by the character.
 - `build.rs` can bundle rules into `rules.zip` when `include-zip` is enabled (always the minimized tree). The `lang-*` / `braille-*` features (all on by default via `rules-all`) choose which `Languages/` and `Braille/` directories it embeds; every rules directory needs a feature listed in `lang-all` / `braille-all`, and `build.rs` fails without one. Shared zipper: `src/rules_archive.rs`, invoked as `cargo run --bin package-rules -- Rules <output> [--minimize]`.
 - CI packages `Rules.zip` (verbatim) and `Rules-minimized.zip` (comments stripped from `Languages/**/unicode.yaml` and `unicode-full.yaml` only). Each language/braille subdir is stored as `<name>/<name>.zip`; top-level and `Intent/` YAML stay loose. Inner language zips use BZIP2; the outer downloadable archive uses DEFLATE so `unzip` works. Both omit `Languages/zz`; the `test-rules-package` job restores `zz` from git after unzip so unit tests still run against release-like archives.
 
@@ -41,9 +43,15 @@ but add common mistakes of AI agents here instead.
 - Read-only git commands (`git log`, `git show`, `git diff`, `git blame`, `git status`) are fine without asking.
   Do not run git commands that change state (commit, push, checkout, reset, stash, rebase, branch changes, etc.) unless explicitly asked.
 - Rust: always use explicit `return` in functions (no trailing-expression returns).
+- Rust: use nested functions when appropriate, and put them after the main body of the enclosing function.
+- Rust: after any change, run `cargo clippy --all-targets` and fix the warnings.
+- Rust: also check that the code compiles with `--features no-unsafe` (`cargo check --all-targets --features no-unsafe`); CI builds with it. There is no need to run the tests with it. Text and names have a different type there (not `&str`), so use `as_str!(…)` or `as_text` instead of assuming `&str`.
 - Rust coverage is in `target/coverage/`.
 - When working with GitHub, e.g. looking at PRs and issues, check if the GitHub CLI is installed (`gh --version`).
 - When writing tests, add a brief description explaining the purpose and expected behaviour. Avoid complex setups like using heavily parameterized tests (eg `@pytest.mark.parametrize` for Python)
+- `tests/FromBraille` (braille input; on the `braille-parser` branch until it is merged): expect the same MathML as the `tests/braille` test with the same name. If braille can't express a difference, write an equivalent by hand and say why in a comment. Never paste in what the parser produced.
+- Tests that come from SRE (`tests/braille/Nemeth/SRE_*.rs`): SRE's braille is buggy. If one contradicts the braille books, delete the test instead of ignoring it or changing MathCAT, and tell the user which rule in the book it contradicts. This is an exception to the rule about goldens.
+- The tests in `augenbit.rs` come from a German site, so "," in a number is the decimal separator. Set `DecimalSeparators` to "," and `BlockSeparators` to ". " in those tests; it isn't a list or a parser bug.
 
 ## Fuzzing (`fuzz/` + cargo-fuzz)
 - Install: `cargo install cargo-fuzz`, use a **nightly** toolchain (`rustup run nightly cargo fuzz …`).

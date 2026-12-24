@@ -26,7 +26,7 @@ fn menclose_left() -> Result<()> {
     let expr = "<math>
                     <menclose notation='left'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("pl", "ClearSpeak", expr, "linia na lewo, obejmujący 3 drugie koniec obramowania")?;
+    test("pl", "ClearSpeak", expr, "obramowanie z lewej strony, 3 drugie, koniec obramowania")?;
     return Ok(());
 
 }
@@ -36,7 +36,7 @@ fn menclose_right() -> Result<()> {
     let expr = "<math>
                     <menclose notation='right'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("pl", "ClearSpeak", expr, "linia na prawo, obejmujący 3 drugie koniec obramowania")?;
+    test("pl", "ClearSpeak", expr, "obramowanie z prawej strony, 3 drugie, koniec obramowania")?;
     return Ok(());
 
 }
@@ -46,8 +46,7 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
-    test("pl", "ClearSpeak", expr, "wyrażenie 3 drugie z linia pod oraz linia nad")?;
+    test("pl", "ClearSpeak", expr, "wyrażenie 3 drugie z kreską u dołu i u góry")?;
     return Ok(());
 
 }
@@ -237,8 +236,7 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
-    test("pl", "SimpleSpeak", expr, "wyrażenie 3 drugie z linia pod oraz linia nad")?;
+    test("pl", "SimpleSpeak", expr, "wyrażenie 3 drugie z kreską u dołu i u góry")?;
     return Ok(());
 
 }
@@ -246,11 +244,43 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
 /// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
 #[test]
 fn menclose_only_top_or_bottom() -> Result<()> {
-    // NEEDS VERIFICATION by a Polish speaker
-    test("pl", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
-        "x kreska")?;
-    // NEEDS VERIFICATION by a Polish speaker
-    test("pl", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
-        "wyrażenie 3 drugie z linia pod")?;
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+            "x kreska")?;
+        test("pl", style, "<math><menclose notation='top'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "wyrażenie 3 drugie z kreską u góry")?;
+        test("pl", style, "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "wyrażenie 3 drugie z kreską u dołu")?;
+    }
+    return Ok(());
+}
+
+/// Direct bars should sound like the corresponding menclose notation in both Polish speech styles.
+#[test]
+fn direct_bars_match_menclose() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><mover><mi>x</mi><mo>¯</mo></mover></math>",
+            "x kreska")?;
+        test("pl", style, "<math><mover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo></mover></math>",
+            "wyrażenie 3 drugie z kreską u góry")?;
+        test("pl", style, "<math><munder><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo></munder></math>",
+            "wyrażenie 3 drugie z kreską u dołu")?;
+        test("pl", style, "<math><munderover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo><mo>¯</mo></munderover></math>",
+            "wyrażenie 3 drugie z kreską u dołu i u góry")?;
+    }
+    return Ok(());
+}
+
+// A vertical edge makes this a frame, not an accent. Token order is immaterial.
+#[test]
+fn menclose_sides() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><menclose notation='top right'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "obramowanie u góry i z prawej strony, 3 drugie, koniec obramowania")?;
+        test("pl", style, "<math><menclose notation='right top'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "obramowanie u góry i z prawej strony, 3 drugie, koniec obramowania")?;
+        test("pl", style, "<math><menclose notation='left bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+            "obramowanie u dołu i z lewej strony, 3 drugie, koniec obramowania")?;
+    }
     return Ok(());
 }

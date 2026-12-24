@@ -99,8 +99,8 @@
   # Match congruence notation, either "a ≡ b (mod n)" (\pmod) or "a ≡ b mod n" (\mod, \bmod).
   # Canonicalization makes "mod" an mo. The modulus qualifies the whole relation, but canonicalization puts it in the last operand:
   #   "(mod n)":  a ≡ [b ⁢ [( [mod n] )]]  (b can be several factors: a ≡ [2 ⁢ x ⁢ (mod 3)])
-  #               The main operator (*[2]) can be any comparison operator, e.g. x = 3 (mod 7)
-  #   "mod n":    a ≡ [b mod n]  -- only when *[2] is ≡ or ≢; otherwise (e.g., "a = b mod n") "mod" is the operation
+  #               The last operator (*[last()-1]) can be any comparison operator, e.g. x = 3 (mod 7) or a = b ≡ c (mod n)
+  #   "mod n":    a ≡ [b mod n]  -- only when *[last()-1] is ≡ or ≢; otherwise (e.g., "a = b mod n") "mod" is the operation
   # Both become modulo([a ≡ b], [mod n]), so the relation can be spoken "congruent to" and the parens and "times" are not spoken.
   name: modulo
   tag: mrow
@@ -109,10 +109,10 @@
   - ParenMod: "*[last()]/*[last()][IsBracketed(., '(', ')') and
                                     *[2][self::m:mrow and count(*)=2 and *[1][self::m:mo and (.='mod' or .='mód')]]]"
   match:
-  - "count(*) >= 3 and count(*) mod 2 = 1 and *[2][self::m:mo and IsInDefinition(., 'ComparisonOperators')] and"
+  - "count(*) >= 3 and count(*) mod 2 = 1 and *[last()-1][self::m:mo and IsInDefinition(., 'ComparisonOperators')] and"
   - "$Last[self::m:mrow and"
   - "  ( (count(*) >= 3 and *[last()-1][self::m:mo and .='⁢'] and $ParenMod) or"
-  - "    (count(*) = 3 and *[2][self::m:mo and (.='mod' or .='mód')] and ../*[2][.='≡' or .='≢']) ) ]"
+  - "    (count(*) = 3 and *[2][self::m:mo and (.='mod' or .='mód')] and ../*[last()-1][.='≡' or .='≢']) ) ]"
   replace:
   - intent:
       name: "modulo"

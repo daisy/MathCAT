@@ -169,19 +169,11 @@ pub fn mhchem_arrow(latex: &str) -> Option<&'static str> {
     return Some(arrow);
 }
 
-// Returns true if the 'property' (should have ":") is in the intent
-fn has_chem_intent(mathml: Element, property: &str) -> bool {
-    if let Some(intent) = mathml.attribute_value(INTENT_ATTR).as_deref() {
-        let head = intent.split('(').next().unwrap();
-        return head.contains(property);
-    }
-    return false;
-}
-
+/// Returns true if the intent of `mathml` or one of its ancestors has `property` (with its ":", see [`has_intent`]).
 fn has_inherited_property(mathml: Element, property: &str) -> bool {
     let mut current = mathml;
     loop {
-        if has_chem_intent(current, property) {
+        if has_intent(current, property) {
             return true;
         }
         // chem might not be temp node without a 'math' parent
@@ -208,17 +200,7 @@ fn literal_suppresses_chemical_equation(mathml: Element) -> bool {
     if pref_manager.borrow().pref_to_string("SpeechStyle") == "LiteralSpeak" {
         return true;
     }
-    let mut current = mathml;
-    loop {
-        if has_chem_intent(current, ":literal") {
-            return true;
-        }
-        if name(current) == "math" || current.parent().is_none() {
-            break;
-        }
-        current = get_parent(current);
-    }
-    return false;
+    return has_inherited_property(mathml, ":literal");
 }
 
 /// A `data-latex` value that starts with `\ce` is the same as `intent=":chemical-equation"`.
@@ -254,8 +236,8 @@ fn mhchem_ce_as_chemical_equation(mathml: Element) -> bool {
 
 pub fn is_chemistry_off(mathml: Element) -> bool {
     // Also applies mhchem `\ce` → `:chemical-equation` when present on this element.
-    if has_chem_intent(mathml, ":chemical-formula") ||
-       has_chem_intent(mathml, ":chemical-equation") ||
+    if has_intent(mathml, ":chemical-formula") ||
+       has_intent(mathml, ":chemical-equation") ||
        mhchem_ce_as_chemical_equation(mathml) {
         return false;
     }
@@ -337,7 +319,7 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
                     let preceding = child.preceding_siblings();
                     let following = child.following_siblings();
                     if !preceding.is_empty() &&
-                       ( has_inherited_property(child, "chemical-formula") ||
+                       ( has_inherited_property(child, ":chemical-formula") ||
                          preceding.iter().all(|&child| {
                             let child = as_element(child);
                             name(child)=="mn" || child.attribute(MAYBE_CHEMISTRY).is_some()}) &&
@@ -630,8 +612,8 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     // debug!("scan_and_mark_chemistry:\n{}", mml_to_string(child));
     assert_eq!(name(mathml), "math");
     // The intent can be on the one child of `math`, which is all of the expression
-    let is_formula = has_chem_intent(mathml, ":chemical-formula") || has_chem_intent(child, ":chemical-formula");
-    let is_equation = has_chem_intent(mathml, ":chemical-equation") || has_chem_intent(child, ":chemical-equation");
+    let is_formula = has_intent(mathml, ":chemical-formula") || has_intent(child, ":chemical-formula");
+    let is_equation = has_intent(mathml, ":chemical-equation") || has_intent(child, ":chemical-equation");
     let is_chemistry = is_formula || is_equation;
 
     if is_chemistry || is_chemistry_sanity_check(mathml) {
@@ -1758,7 +1740,7 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
     assert_eq!(name(mathml), "mo");
     let leaf_text = as_text(mathml);
     if CHEM_FORMULA_OPERATORS.contains(as_str!(leaf_text)) &&
-       (has_inherited_property(mathml, "chemical-formula") ||
+       (has_inherited_property(mathml, ":chemical-formula") ||
         ( !(leaf_text == "=" || leaf_text == "∷" ) || is_legal_bond(mathml, BondType::DoubleBond) )  &&
         ( !(leaf_text == "≡" || leaf_text == ":::" ) || is_legal_bond(mathml, BondType::TripleBond) )
        )  {
@@ -2091,8 +2073,8 @@ pub fn is_chemical_element(node: Element) -> bool {
 
 	let text = as_text(node);
 	return is_known_chemical_symbol(as_str!(text)) ||
-           has_chem_intent(node, "chemical-element") ||
-           has_inherited_property(node, "chemical-formula");
+           has_intent(node, ":chemical-element") ||
+           has_inherited_property(node, ":chemical-formula");
 }
 
 

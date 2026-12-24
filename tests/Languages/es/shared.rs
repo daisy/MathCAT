@@ -1017,6 +1017,17 @@ fn gcd_lcm_verbosity() -> Result<()> {
 }
 
 #[test]
+fn literal_root_index_first() -> Result<()> {
+  // con ":literal" (y en LiteralSpeak) se dice primero el índice (el segundo hijo de mroot) y después el radicando
+  let expr = "<math intent=':literal'><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></math>";
+  test("es", "ClearSpeak", expr, "la raíz con índice 3, de x más 1, fin de raíz")?;
+  test("es", "SimpleSpeak", expr, "la raíz con índice 3, de x más 1, fin de raíz")?;
+  let expr = "<math><mroot><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mroot></math>";
+  test("es", "LiteralSpeak", expr, "la raíz con índice n más 1, de x")?;
+  return Ok(());
+}
+
+#[test]
 fn mod_operator() -> Result<()> {
   // "a mod n" as an operation (not a congruence) is "a módulo n"; Terse keeps "mod"
   let expr = "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>";

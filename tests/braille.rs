@@ -12,6 +12,9 @@ mod braille {
         mod SRE_Nemeth72;
         mod SRE_NemethBase;
         mod AataNemeth;
+        mod nemeth_2022;
+        mod nemeth_2022_mathjax;
+        mod nemeth_2022_katex;
     }
     mod UEB {
         mod iceb;
