@@ -5813,6 +5813,15 @@ impl CanonicalizeContext {
 		}
 	
 		let found_op_info = found_op_info.unwrap();
+		// "]" and "[" can also open and close ("]a,b[", "[a,b[", "]a,b]" intervals).
+		// With no operand on the left, a bracket that can open does so, even if an operator follows ("]-∞, 3]").
+		let op_type = if form.is_none() && op_type == OperatorTypes::INFIX &&
+						 previous_operator.is_some_and(|op| !op.is_postfix()) &&
+						 find_operator_info(found_op_info, OperatorTypes::PREFIX, true).is_left_fence() {
+			OperatorTypes::PREFIX
+		} else {
+			op_type
+		};
 		let matching_op_info = find_operator_info(found_op_info, op_type, form.is_some());
 		if ptr_eq(matching_op_info, &ILLEGAL_OPERATOR_INFO) {
 			return op_not_in_operator_dictionary(op_type);
