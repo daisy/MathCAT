@@ -1,10 +1,10 @@
 name: Suggest related issues
 
-# Review previews on open PRs first. Set the repository variable MATHCAT_ISSUE_SUGGESTIONS
-# to "true" to enable comments. Manual runs can never post.
+# Set MATHCAT_ISSUE_SUGGESTIONS to "true" to check newly opened and newly ready PRs.
+# Manual runs can only preview. Both jobs use the default branch, including for fork PRs.
 on:
-  pull_request_target:
-    types: [opened, ready_for_review]
+  schedule:
+    - cron: '2-59/5 * * * *' # Every five minutes, avoiding the top of the hour.
   workflow_dispatch:
     inputs:
       prs:
@@ -38,22 +38,19 @@ jobs:
 
   suggest:
     if: >-
-      github.repository == 'daisy/MathCAT' && github.event_name == 'pull_request_target' &&
-      vars.MATHCAT_ISSUE_SUGGESTIONS == 'true' &&
-      !github.event.pull_request.draft && github.event.pull_request.user.type != 'Bot'
+      github.repository == 'daisy/MathCAT' && github.event_name == 'schedule' &&
+      vars.MATHCAT_ISSUE_SUGGESTIONS == 'true' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read # Use the previous scheduled run as the start of the polling window.
       contents: read
       issues: read
       pull-requests: write
     concurrency:
-      group: suggest-related-issues-${{ github.event.pull_request.number }}
+      group: suggest-related-issues
       cancel-in-progress: false
     steps:
-      - name: Give the author a minute to finish linking issues
-        run: sleep 60
-      # Never checkout the PR head, execute PR code or interpolate PR text into a shell.
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -65,5 +62,4 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           MODEL: gpt-6-luna
-          PR_NUMBERS: ${{ github.event.pull_request.number }}
           PUBLISH: 'true'
