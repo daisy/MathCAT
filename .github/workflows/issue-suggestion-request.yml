@@ -1,0 +1,32 @@
+name: Request issue suggestion
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+# This workflow may run on a fork's changes. It needs no checkout, secrets or token permissions.
+permissions: {}
+
+jobs:
+  request:
+    if: github.repository == 'daisy/MathCAT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Give the author a minute to link an issue
+        if: >-
+          vars.MATHCAT_ISSUE_SUGGESTIONS == 'true' &&
+          !github.event.pull_request.draft && github.event.pull_request.user.type != 'Bot'
+        run: sleep 60
+      # Always upload a record, even when a draft should be skipped. A skipped job
+      # can still cause a successful workflow_run with no artifact to download.
+      - name: Record PR details
+        run: |
+          jq '{number, head: .pull_request.head.sha, base: .pull_request.base.ref, draft: .pull_request.draft}' \
+            "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/request.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: issue-suggestion-request
+          path: ${{ runner.temp }}/request.json
+          retention-days: 1
+          if-no-files-found: error
