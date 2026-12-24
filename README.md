@@ -1,10 +1,16 @@
-<img align="right" src="logo-inline.png" width="136" alt="A cat curls its tail into the C in MathCAT.">
-
 # MathCAT
 
-**Read math aloud, follow it in braille, and explore it one part at a time.**
-
-MathCAT (Math Capable Assistive Technology) is an open-source Rust library that turns **MathML** into text for speech synthesizers and Unicode braille. It lets readers navigate the structure of an equation, from a whole fraction down to a single digit.
+<table role="presentation">
+  <tr>
+    <td width="76">
+      <img src="logo-inline.png" width="76" alt="A cat curls its tail into the C in MathCAT.">
+    </td>
+    <td>
+      <strong>Read math aloud, follow it in braille, and explore it one part at a time.</strong><br>
+      MathCAT (Math Capable Assistive Technology) is an open-source Rust library that turns <strong>MathML</strong> into text for speech synthesizers and Unicode braille. It lets readers navigate the structure of an equation, from a whole fraction down to a single digit.
+    </td>
+  </tr>
+</table>
 
 **[Try the browser demo](https://daisy.github.io/MathCATDemo/)** · [Screen reader guide](https://daisy.github.io/MathCAT/users.html) · [Integrate MathCAT](#integrate-mathcat) · [Contribute](#contribute) · [Documentation](https://daisy.github.io/MathCAT/) · [Mailing list](https://www.surveymonkey.com/r/HXTLXGN)
 
