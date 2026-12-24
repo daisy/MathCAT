@@ -78,6 +78,7 @@ pub fn unquote_string(str: &str) -> &str {
 /// If there is an error, the speech string will indicate an error.
 pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Element<'m>> {
     let intent_tree = intent_rules(&INTENT_RULES, doc, mathml, "")?;
+    crate::interface::assure_depth(intent_tree, crate::interface::MAX_CANONICAL_DEPTH)?;    // an intent can add levels
     normalize_numbers(intent_tree);
     crate::infer_intent::mark_unit_containers(intent_tree);
     crate::infer_intent::parse_equation_rows(intent_tree)?;
@@ -2534,6 +2535,7 @@ pub struct SpeechRulesWithContext<'c, 's:'c, 'm:'c> {
     speech_bytes_limit: usize,  // most bytes the speech (or braille) can be (see crate::interface::speech_bytes_limit)
     pub(crate) intent_nodes_limit: usize,  // most nodes the intent tree can have (see crate::interface::intent_nodes_limit)
     pub(crate) intent_nodes_built: usize,  // number of nodes built so far for the intent tree
+    pub(crate) intent_depth: usize,        // how many function calls in intents the current one is inside of
 }
 
 impl<'c, 's:'c, 'm:'c> fmt::Display for SpeechRulesWithContext<'c, 's,'m> {
@@ -2827,6 +2829,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             speech_bytes_limit: crate::interface::speech_bytes_limit(),
             intent_nodes_limit: crate::interface::intent_nodes_limit(),
             intent_nodes_built: 0,
+            intent_depth: 0,
         }
     }
 
