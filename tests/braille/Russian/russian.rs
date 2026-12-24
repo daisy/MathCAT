@@ -6,6 +6,38 @@ fn test_russian_braille(expr: &str, expected: &str) -> Result<()> {
 }
 
 #[test]
+fn whitespace_empty_math() -> Result<()> {
+    // Canonical empty-content placeholders must produce no braille, rather than a Unicode escape.
+    test_russian_braille("<math></math>", "")?;
+    test_russian_braille("<math><mrow/></math>", "")?;
+    return test_russian_braille("<math><mtext/></math>", "");
+}
+
+#[test]
+fn whitespace_nbsp_only() -> Result<()> {
+    // A standalone no-break space is a blank cell removed by Russian braille cleanup.
+    return test_russian_braille("<math><mtext>&#xA0;</mtext></math>", "");
+}
+
+#[test]
+fn whitespace_ascii_only() -> Result<()> {
+    // A standalone ordinary space must have the same empty output as a no-break space.
+    return test_russian_braille("<math><mtext> </mtext></math>", "");
+}
+
+#[test]
+fn whitespace_text_ascii() -> Result<()> {
+    // An ordinary space between Cyrillic letters must remain one braille blank cell.
+    return test_russian_braille("<math><mtext>а б</mtext></math>", "⠁⠀⠃");
+}
+
+#[test]
+fn whitespace_text_nbsp() -> Result<()> {
+    // A no-break space between Cyrillic letters must separate them just like an ordinary space.
+    return test_russian_braille("<math><mtext>а&#xA0;б</mtext></math>", "⠁⠀⠃");
+}
+
+#[test]
 fn script_grouping_sup_x() -> Result<()> {
     return test_russian_braille(r#"<math><msup><mi>a</mi><mi>x</mi></msup></math>"#, "⠠⠁⠌⠭⠱");
 }
@@ -1336,10 +1368,10 @@ fn source_russian_logic_arrows_05() -> Result<()> {
 
 #[test]
 fn source_less_common_math_symbols_01() -> Result<()> {
-    // The plus-minus sign uses points 235|36 without an initial blank in every context.
-    test_russian_braille(r#"<math><mrow><mn>3</mn><mo>&#xB1;</mo><mn>2</mn></mrow></math>"#, "⠼⠉⠖⠤⠼⠃")?;
+    // Bykov, section 3, rule 1: a binary plus-minus has a blank; a prefix sign does not.
+    test_russian_braille(r#"<math><mrow><mn>3</mn><mo>&#xB1;</mo><mn>2</mn></mrow></math>"#, "⠼⠉⠀⠖⠤⠼⠃")?;
     test_russian_braille(r#"<math><mrow><mo>&#xB1;</mo><mi>x</mi></mrow></math>"#, "⠖⠤⠠⠭")?;
-    return test_russian_braille(r#"<math><mrow><mi>x</mi><mo>&#xB1;</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠖⠤⠽");
+    return test_russian_braille(r#"<math><mrow><mi>x</mi><mo>&#xB1;</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠀⠖⠤⠽");
 }
 
 #[test]
@@ -1742,11 +1774,13 @@ fn source_geometry_matrix_chemistry() -> Result<()> {
 
 #[test]
 fn liblouis_operator_and_fraction_slash_compatibility() -> Result<()> {
-    // These operators distinguish the two Unicode fraction slashes and keep ∓ unspaced.
-    test_russian_braille(r#"<math><mrow><mi>x</mi><mo>∓</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠤⠖⠽")?;
+    // Bykov, sections 3 and 8: distinguish the fraction bars and space a binary ∓.
+    // The division slash (∕, U+2215) is canonicalized to "/", so it is brailled the same as "/".
+    test_russian_braille(r#"<math><mrow><mi>x</mi><mo>∓</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠀⠤⠖⠽")?;
     test_russian_braille(r#"<math><mrow><mn>2</mn><mo>/</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠠⠌⠼⠉")?;
     test_russian_braille(r#"<math><mrow><mn>2</mn><mo>⁄</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠳⠼⠉")?;
-    return test_russian_braille(r#"<math><mrow><mn>2</mn><mo>∕</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠴⠼⠉");
+    // Verified: Bykov, section 8's table gives dots 6|34 for the inclined fraction bar, matching "/".
+    return test_russian_braille(r#"<math><mrow><mn>2</mn><mo>∕</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠠⠌⠼⠉");
 }
 
 #[test]
@@ -1811,5 +1845,16 @@ fn wikipedia_linear_parens_source_section() -> Result<()> {
 fn wikipedia_sqrt_source_section() -> Result<()> {
     let expr = r#"<math><msqrt><mn>10000</mn></msqrt><mo>&lt;</mo><mn>101</mn></math>"#;
     test_braille("Russian", expr, "⠩⠱⠼⠁⠚⠄⠚⠚⠚⠹⠀⠪⠀⠼⠁⠚⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and ℊ don't have a ⠁ at the end.
+    test_braille("Russian", "<math><mi>ℋ</mi></math>", "⠸⠨⠓⠸")?;
+    test_braille("Russian", "<math><mi>ℊ</mi></math>", "⠸⠛⠸")?;
+    // ℬ and ℐ are like the other script letters (they were hex codes).
+    test_braille("Russian", "<math><mi>ℬ</mi></math>", "⠸⠨⠃⠸")?;
+    test_braille("Russian", "<math><mi>ℐ</mi></math>", "⠸⠨⠊⠸")?;
     return Ok(());
 }

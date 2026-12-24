@@ -49,6 +49,24 @@ def test_parse_map_definition() -> None:
     assert definitions["NavigationParts"].line_number == 1
 
 
+def test_parse_translation_status_tags() -> None:
+    """Translation status tags on entries or on a whole collection don't change what kind of definition it is."""
+    content = (
+        '- Phrases: {"MoveNext": !T "nach rechts", "ZoomIn": !t "zoom in", "ZoomOut": "zoom out"}\n'
+        '- NumbersTens: !T ["", "zehn", !t "zwanzig"]\n'
+        '- SIPrefixes: !T {"k": "kilo"}\n'
+    )
+    definitions = parse(content)
+    assert definitions["Phrases"].kind is DefinitionKind.MAP
+    assert definitions["NumbersTens"].kind is DefinitionKind.VECTOR
+    assert definitions["SIPrefixes"].kind is DefinitionKind.MAP
+
+
+def test_unknown_tag_is_invalid() -> None:
+    """Only the translation status tags are allowed."""
+    assert_invalid('- Phrases: {"MoveNext": !x "nach rechts"}\n', "mapping values must be")
+
+
 def test_parse_set_definition() -> None:
     """A non-empty YAML mapping with all-null values is classified as a set."""
     definitions = parse("- TerseFunctionNames:\n    divergence:\n    curl:\n")
@@ -66,9 +84,10 @@ def test_parse_definitions_rejects_empty_vector() -> None:
     assert_invalid("- Foo: []\n", "empty sequences")
 
 
-def test_parse_definitions_rejects_empty_mapping() -> None:
-    """An empty mapping is rejected because it could be either a set or a map."""
-    assert_invalid("- Foo: {}\n", "empty mappings")
+def test_parse_definitions_accepts_empty_mapping() -> None:
+    """An empty mapping is an empty set, as in src/definitions.rs (e.g., an empty gender list)."""
+    definitions = parse("- Foo: {}\n")
+    assert definitions["Foo"].kind is DefinitionKind.SET
 
 
 def test_parse_definitions_rejects_string_scalar() -> None:

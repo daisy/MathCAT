@@ -104,6 +104,23 @@
       else: [pause: short]
   - x: "*[2]"
 
+# Parent rules already speak "от" (or intentionally omit it); keep ⁡ silent when visited for nav.
+# Do not silence every ⁡ after limit — lim⁡sin needs unicode "от"; only lim⁡fraction duplicates T:"от".
+- name: function-apply-nav-only
+  tag: mo
+  match:
+  - ".='⁡' and ("
+  - "  preceding-sibling::*[1][self::m:mi][.='log' or .='ln'] or"
+  - "  preceding-sibling::*[1][self::m:logarithm-with-base] or"
+  - "  preceding-sibling::*[1][self::m:power and IsInDefinition(*[1], 'TrigFunctionNames')] or"
+  - "  (preceding-sibling::*[1][name()='limit'] and"
+  - "   following-sibling::*[1][name()='fraction' or name()='mfrac']) or"
+  - "  (parent::*[count(*)=3 and *[3][IsBracketed(., '(', ')')]] and"
+  - "   ($SpeechStyle='LiteralSpeak' or ancestor-or-self::*[contains(@data-intent-property, ':literal:')]))"
+  - ")"
+  replace:
+  - T: ""
+
 - name: limit-followed-by-apply-fraction
   tag: mrow
   match: "count(*)=3 and *[1][name()='limit'] and *[2][.='\u2061'] and *[3][name()='fraction' or name()='mfrac']"
@@ -116,6 +133,7 @@
       if: "$Impairment='LearningDisability'"
       then: [pause: medium]
       else: [pause: short]
+  - x: "*[2]"   # mark function-apply for MoveNext (speech suppressed by function-apply-nav-only)
   - x: "*[3]"
 
 - name: default
@@ -179,6 +197,7 @@
   - "($SpeechStyle='LiteralSpeak' or ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   replace:
   - x: "*[1]"
+  - x: "*[2]"   # mark function-apply for MoveNext (speech suppressed by function-apply-nav-only)
   - pause: short
   - T: "открывающая круглая скобка"
   - test:
@@ -219,6 +238,7 @@
   match: "count(*)=3 and *[1][self::m:mi[.='c']] and *[2][.='\u2062'] and *[3][name()='power' and *[1][self::m:mi[.='e']]]"
   replace:
   - x: "*[1]"
+  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - pause: short
   - x: "*[3]"
 
@@ -227,6 +247,7 @@
   match: "count(*)=3 and *[1][name()='minus' and .//m:mi[.='h']] and *[2][.='\u2062'] and *[3][name()='power'] and parent::*[name()='power']"
   replace:
   - x: "*[1]"
+  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - pause: short
   - x: "*[3]"
 
@@ -569,12 +590,12 @@
   tag: mi
   match:
   - "string-length(.)=1 and"
-  - "(parent::*[self::m:trace or self::m:dimension or self::m:homomorphism or self::m:kernel or self::m:norm or self::m:determinant or self::m:real-part or self::m:imaginary-part or self::m:laplacian or self::m:divergence or self::m:curl or self::m:gradient or self::m:subscripted-norm or self::m:limit or self::m:line-segment or self::m:ray or self::m:open-interval or self::m:closed-interval or self::m:open-closed-interval or self::m:closed-open-interval or self::m:binomial or self::m:pochhammer or self::m:square-root or self::m:root or self::m:absolute-value] or parent::m:large-op or parent::m:logarithm-with-base or (parent::m:power and preceding-sibling::*) or (parent::m:fraction and preceding-sibling::* and IsNode(../*[1], 'simple') and IsNode(., 'simple')) or (parent::m:apply-function and preceding-sibling::*) or (parent::m:evaluate and preceding-sibling::*) or preceding-sibling::*[1][.='⁡' or .='∈' or .='∉' or .='∊'] or parent::m:mrow[IsBracketed(., '(', ')') and count(*)=3 and parent::*[self::m:kernel or self::m:homomorphism]])"
+  - "((preceding-sibling::* and (IsInDefinition(name(..), 'RussianGenitiveRightOperandIntents') or IsInDefinition(name(..), 'RussianAccusativeRightOperandIntents'))) or DefinitionValue(name(..), 'Speech', 'RussianCoreGenitiveNames')!='' or parent::*[self::m:partial-derivative or self::m:quotient or self::m:remainder or self::m:ratio or self::m:conditional-probability or self::m:logarithm or self::m:ordered-pair or self::m:inverse or self::m:set-difference or self::m:binomial-coefficient] or parent::*[self::m:definite-integral or self::m:derivative or self::m:image or self::m:domain or self::m:codomain or self::m:trace or self::m:dimension or self::m:homomorphism or self::m:kernel or self::m:norm or self::m:determinant or self::m:real-part or self::m:imaginary-part or self::m:laplacian or self::m:divergence or self::m:curl or self::m:gradient or self::m:subscripted-norm or self::m:limit or self::m:line-segment or self::m:ray or self::m:open-interval or self::m:closed-interval or self::m:open-closed-interval or self::m:closed-open-interval or self::m:binomial or self::m:pochhammer or self::m:square-root or self::m:root or self::m:absolute-value] or parent::m:large-op or parent::m:logarithm-with-base or (parent::m:power and preceding-sibling::*) or (parent::m:fraction and preceding-sibling::* and IsNode(../*[1], 'simple') and IsNode(., 'simple')) or (parent::m:apply-function and preceding-sibling::*) or (parent::m:evaluate and preceding-sibling::*) or preceding-sibling::*[1][.='⁡' or .='∈' or .='∉' or .='∊'] or parent::m:mrow[IsBracketed(., '(', ')') and count(*)=3 and parent::*[self::m:kernel or self::m:homomorphism]])"
   replace:
   - bookmark: "@id"
   - with:
       variables:
-      - RuCapitalWord: "IfThenElse((parent::m:ray or parent::m:fraction) and preceding-sibling::*, 'заглавную', 'заглавной')"
+      - RuCapitalWord: "IfThenElse(((parent::m:ray or parent::m:fraction or parent::m:quotient or parent::m:remainder) or IsInDefinition(name(..), 'RussianAccusativeRightOperandIntents')) and preceding-sibling::*, 'заглавную', 'заглавной')"
       - RuInflectCapital: "not(parent::m:large-op and not(preceding-sibling::*)) and not(parent::m:line-segment and $Verbosity!='Verbose') and not(parent::m:ray and $Verbosity!='Verbose') and not($Verbosity='Terse' and (parent::m:square-root or (parent::m:root and not(preceding-sibling::*))))"
       replace:
       - with:
@@ -943,10 +964,9 @@
   - T: "сверху"
 
 - name: default
-  #   Here we support up to 2 prescripts and up to 4 postscripts -- that should cover all reasonable cases
-  #   If there are more, we just dump them out without regard to sup/super :-(
-  # FIX: this could use more special cases 
-  # There is (currently) no way in MathCAT to deal with n-ary arguments other than "all" ('*') or an individual entry ('*[1]').
+  # Arbitrary numbers of pre-/post-scripts via the special `mmultiscripts:` replacement (issue #234).
+  # For each pair, $Subscript / $Superscript / $ScriptIndex (1-based) are set.
+  # process-order is required: speech uses [base, prescripts, postscripts]; most braille uses [prescripts, base, postscripts].
   tag: mmultiscripts
   match: "."
   variables:
@@ -955,178 +975,81 @@
   - NumChildren: "count(*)" # need to stash this since the count is wrong inside '*[...]' below
   - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
   replace:
-  - x: "*[1]"
-  - test:
-      if: "$Prescripts" # more common case
-      then:
-      - with:
-          variables:
-          - PreSubscript: "'левый нижний индекс'"
-          - PreSuperscript: "'левый верхний индекс'"
-          replace:
-          - test: # only bother announcing if there is more than one prescript
+  - with:
+      variables:
+      - PreSubscript: "'левый нижний индекс'"
+      - PreSuperscript: "'левый верхний индекс'"
+      - PostSubscript: "IfThenElse($Verbosity='Verbose', 'нижний индекс', 'нижний')"
+      - PostSuperscript: "IfThenElse($Verbosity='Verbose', 'верхний индекс', 'верхний')"
+      replace:
+      - mmultiscripts:
+          process-order: [base, prescripts, postscripts]
+          base:
+          - x: "*[1]"
+          - test: # only bother announcing if there is more than one prescript pair
               if: "count($Prescripts) > 2"
               then:
-              - T: "с"      # phrase(substitute x 'with' y)
+              - t: "с"      # phrase(substitute x 'with' y)
               - x: "count($Prescripts) div 2"
-              - T: "индексами перед"
+              - T: "индексами перед"      # phrase(in this equation certain 'prescripts' apply)
               - pause: short
+          prescript-sub:
           - test:
-              if: "not($Prescripts[1][self::m:none])"
+              if: "not($Subscript[self::m:none] and count($Prescripts)=2)"   # one pair: no "none" (#1142)
               then:
               - x: "$PreSubscript"
-              - x: "$Prescripts[1]"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [t: "нет"]
+                  else: [x: "$Subscript"]
+          prescript-super:
           - test:
-              if: "not($Prescripts[1][self::m:none] or $Prescripts[2][self::m:none])"
-              then: [T: "и"]      # phrase(10 is greater than 8 'and' less than 15)
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Prescripts)=2)"
+              then: [t: "и"]      # phrase(10 is greater than 8 'and' less than 15)
           - test:
-              if: "not($Prescripts[2][self::m:none])"
+              if: "not($Superscript[self::m:none] and count($Prescripts)=2)"
               then:
               - x: "$PreSuperscript"
-              - x: "$Prescripts[2]"
-          - pause: short
+              - test:
+                  if: "$Superscript[self::m:none]"
+                  then: [t: "нет"]
+                  else: [x: "$Superscript"]
           - test:
-              if: "count($Prescripts) > 2" # more common case
-              then:
-              - test:
-                  if: "not($Prescripts[3][self::m:none])"
-                  then:
-                  - x: "$PreSubscript"
-                  - x: "$Prescripts[3]"
-              - test:
-                  if: "not($Prescripts[3][self::m:none] or $Prescripts[4][self::m:none])"
-                  then: [T: "и"]      # phrase(10 is grater than 8 'and' less than 15)
-              - test:
-                  if: "not($Prescripts[4][self::m:none])"
-                  then:
-                  - x: "$PreSuperscript"
-                  - x: "$Prescripts[4]"
-              - test:
-                  if: "count($Prescripts) > 4" # give up and just dump them out so at least the content is there
-                  then:
-                  - T: "и далее"
-                  - test:
-                      if: "not($Prescripts[5][self::m:none])"
-                      then:
-                      - x: "$PreSubscript"
-                      - x: "$Prescripts[5]"
-                  - test:
-                      if: "not($Prescripts[5][self::m:none] or $Prescripts[6][self::m:none])"
-                      then: [T: "и"]
-                  - test:
-                      if: "not($Prescripts[6][self::m:none])"
-                      then:
-                      - x: "$PreSuperscript"
-                      - x: "$Prescripts[6]"
-                  - test:
-                      if: "not($Prescripts[7][self::m:none])"
-                      then:
-                      - x: "$PreSubscript"
-                      - x: "$Prescripts[7]"
-                  - test:
-                      if: "not($Prescripts[7][self::m:none] or $Prescripts[8][self::m:none])"
-                      then: [T: "и"]
-                  - test:
-                      if: "not($Prescripts[8][self::m:none])"
-                      then:
-                      - x: "$PreSuperscript"
-                      - x: "$Prescripts[8]"
-  - test:
-      if: "$Postscripts"
-      then:
-      - with:
-          variables:
-          - PostSubscript: "IfThenElse($Verbosity='Verbose', 'нижний индекс', 'нижний')"
-          - PostSuperscript: "IfThenElse($Verbosity='Verbose', 'верхний индекс', 'верхний')"
-          replace:
-          - test: # only bother announcing if there is more than one postscript
-              if: "count($Postscripts) > 2"
+              # Pause after each pair except the last when there are multiple pairs;
+              # always pause after a single pair (matches prior default rule).
+              if: "count($Prescripts) <= 2 or $ScriptIndex < count($Prescripts) div 2"
+              then: [pause: short]
+          postscript-sub:
+          - test: # announce once before the first postscript pair when there is more than one pair
+              if: "$ScriptIndex=1 and count($Postscripts) > 2"
               then:
               - test:
                   if: "$Prescripts"
-                  then: [pause: short, T: "и"]      # phrase(10 is greater than 8 'and' less than 15)
-              - T: "с"      # phrase(substitute x 'with' y)
+                  then: [t: "и"]      # phrase(10 is greater than 8 'and' less than 15)
+              - t: "с"      # phrase(substitute x 'with' y)
               - x: "count($Postscripts) div 2"
-              - T: "индексами после"
+              - T: "индексами после"      # phrase(this material includes several 'postscripts')
               - pause: short
           - test:
-              if: "not($Postscripts[1][self::m:none])"
+              if: "not($Subscript[self::m:none] and count($Postscripts)=2)"   # one pair: no "none" (#1142)
               then:
               - x: "$PostSubscript"
-              - x: "$Postscripts[1]"
+              - test:
+                  if: "$Subscript[self::m:none]"
+                  then: [t: "нет"]
+                  else: [x: "$Subscript"]
+          postscript-super:
           - test:
-              if: "not($Postscripts[1][self::m:none] or $Postscripts[2][self::m:none])"
-              then: [T: "и"]      # phrase(10 is greater than 8 'and' less than 15)
+              if: "not(($Subscript[self::m:none] or $Superscript[self::m:none]) and count($Postscripts)=2)"
+              then: [t: "и"]      # phrase(10 is greater than 8 'and' less than 15)
           - test:
-              if: "not($Postscripts[2][self::m:none])"
+              if: "not($Superscript[self::m:none] and count($Postscripts)=2)"
               then:
               - x: "$PostSuperscript"
-              - x: "$Postscripts[2]"
-          - test:
-              if: "count($Postscripts) > 2"
-              then:
               - test:
-                  if: "not($Postscripts[3][self::m:none])"
-                  then:
-                  - x: "$PostSubscript"
-                  - x: "$Postscripts[3]"
-              - test:
-                  if: "not($Postscripts[3][self::m:none] or $Postscripts[4][self::m:none])"
-                  then: [T: "и"]      # phrase(10 is greater than 8 'and' less than 15)
-              - test:
-                  if: "not($Postscripts[4][self::m:none])"
-                  then:
-                  - x: "$PostSuperscript"
-                  - x: "$Postscripts[4]"
-              - test:
-                  if: "count($Postscripts) > 4"
-                  then:
-                  - test:
-                      if: "not($Postscripts[5][self::m:none])"
-                      then:
-                      - x: "$PostSubscript"
-                      - x: "$Postscripts[5]"
-                  - test:
-                      if: "not($Postscripts[5][self::m:none] or $Postscripts[6][self::m:none])"
-                      then: [T: "и"]      # phrase(10 is greater than 8 'and' less than 15)
-                  - test:
-                      if: "not($Postscripts[6][self::m:none])"
-                      then:
-                      - x: "$PostSuperscript"
-                      - x: "$Postscripts[6]"
-                  - test:
-                      if: "count($Postscripts) > 6"
-                      then:
-                      - test:
-                          if: "not($Postscripts[7][self::m:none])"
-                          then:
-                          - x: "$PostSubscript"
-                          - x: "$Postscripts[7]"
-                      - test:
-                          if: "not($Postscripts[7][self::m:none] or $Postscripts[8][self::m:none])"
-                          then: [T: "и"]      # phrase(10 is less than 15 'and' greater than 5)
-                      - test:
-                          if: "not($Postscripts[8][self::m:none])"
-                          then:
-                          - x: "$PostSuperscript"
-                          - x: "$Postscripts[8]"
-                      - test:
-                          if: "count($Postscripts) > 8" # give up and just dump them out so at least the content is there
-                          then:
-                          - T: "и далее"
-                          - test:
-                              if: "not($Postscripts[9][self::m:none])"
-                              then:
-                              - x: "$PostSubscript"
-                              - x: "$Postscripts[9]"
-                          - test:
-                              if: "not($Postscripts[9][self::m:none] or $Postscripts[10][self::m:none])"
-                              then: [T: "и"]
-                          - test:
-                              if: "not($Postscripts[10][self::m:none])"
-                              then:
-                              - x: "$PostSuperscript"
-                              - x: "$Postscripts[10]"
+                  if: "$Superscript[self::m:none]"
+                  then: [t: "нет"]
+                  else: [x: "$Superscript"]
 
 - name: default
   tag: mtable
@@ -1192,6 +1115,27 @@
       else: [pause: long]
 
 
+- name: russian-menclose-bars
+  # In beta-0.7.9 these enclosures are not canonicalized to mover/munder.
+  # Match only bars, so boxes, strikes, and carries retain their own readings.
+  tag: menclose
+  match: "count(*)=1 and not(parent::m:mscarries) and
+          (normalize-space(@notation)='top' or normalize-space(@notation)='bottom' or
+           normalize-space(@notation)='top bottom' or normalize-space(@notation)='bottom top')"
+  replace:
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [T: "выражение"]
+  - x: "*[1]"
+  - test:
+    - if: "contains(@notation, 'top') and contains(@notation, 'bottom')"
+      then: [T: "с чертой снизу и чертой сверху"]
+    - else_if: "contains(@notation, 'bottom')"
+      then: [T: "с чертой снизу"]
+    - else_if: "*[1][self::m:mi]"
+      then: [T: "с чертой"]
+    - else: [T: "с чертой сверху"]
+
 - name: empty-box
   # The ordering below is the order in which words come out when there is more than one value
   # Note: @notation can contain more than one value
@@ -1211,7 +1155,7 @@
       then: [T: "рамка", pause: short]      # phrase(the 'box' around the expression)
   - test:
       if: ".[contains(@notation,'roundedbox')]"
-      then: [T: "скругленная рамка", pause: short]      # phrase(the 'round box' around the expression)
+      then: [T: "скруглённая рамка", pause: short]      # phrase(the 'round box' around the expression)
   - test:
       if: ".[contains(@notation,'circle')]"
       then: [T: "окружность", pause: short]      # phrase(the 'circle' around the expression)
@@ -1444,4 +1388,9 @@
   tag: "*"
   match: "."
   replace:
-  - x: "translate(name(), '-_', ' ')"
+  - test:
+      # Under :literal:, speak the character so unicode.yaml/unicode-full.yaml apply
+      # (e.g. ⊥ → LiteralSpeak unicode), not the intent element name.
+      if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')] and string-length(text()) > 0"
+      then: [x: "text()"]
+      else: [x: "SpeakIntentName(name(.), $Verbosity, '')"]

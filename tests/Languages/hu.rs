@@ -33,3 +33,5 @@ mod definitions;
 mod intent;
 mod mtable;
 mod navigate;
+mod elem_math;
+mod calculus;

@@ -36,3 +36,4 @@ mod chemistry;
 mod alphabets;
 mod definitions;
 mod mtable;
+mod elem_math;

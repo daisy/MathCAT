@@ -64,9 +64,9 @@ fn zero_power() -> Result<()> {
 #[test]
 fn decimal_power() -> Result<()> {
     let expr = "<math>
-                    <msup> <mi>x</mi> <mn>2.0</mn> </msup>
+                    <msup> <mi>x</mi> <mn>2,0</mn> </msup>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "x a(z) 20 hatványon")?;
+    test("hu", "SimpleSpeak", expr, "x a(z) 2,0 hatványon")?;
     return Ok(());
 
 }
@@ -97,7 +97,7 @@ fn negative_power() -> Result<()> {
                         <mrow> <mo>-</mo> <mn>2</mn> </mrow>
                     </msup>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "x a negatív 2 hatványon")?;
+    test("hu", "SimpleSpeak", expr, "x a mínusz második hatványon")?;
     return Ok(());
 
 }
@@ -344,7 +344,7 @@ fn nested_end_exponent_neg_power() -> Result<()> {
       </msup>
     </msup>
   </math>";
-  test("hu", "SimpleSpeak", expr, "t emelve a következő kitevőre:, 4 ötöd a negatív 3 hatványon, kitevő vége")?;
+  test("hu", "SimpleSpeak", expr, "t emelve a következő kitevőre:, 4 ötöd a mínusz harmadik hatványon, kitevő vége")?;
   return Ok(());
 
 }

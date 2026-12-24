@@ -254,6 +254,25 @@ Your main task will be to locate all yaml key names `t:`, which correspond to te
 
 The same procedure of capitalization applies to all instances of `ct:`, `ot:`, `tc:` `spell:`, `pronounce:` and `IfThenElse:`. However, these are far less frequent than `t:`.
 
+### Optional: word contractions in `definitions.yaml`
+
+Some languages contract adjacent words that usually come from **different** speech rules (so no single rule can join them). For example, Spanish needs “de el” → “del” and “a el” → “al”.
+
+You can list those pairs in your language’s `definitions.yaml` under `Contractions`:
+
+```yaml
+- Contractions: {
+    "de el": "del", "a el": "al"
+  }
+```
+
+MathCAT applies this map to the **final** spoken string (after rules and pauses are assembled). Only whole words separated by spaces are joined, so:
+
+* a pause or an SSML/bookmark tag between the words blocks the contraction
+* similar-looking text that is not those whole words is left alone (e.g. Spanish “de él” or “delta”)
+
+Languages without a `Contractions` entry are unchanged. The same mechanism can be used for other languages (e.g. Portuguese “de o” → “do”, French “de le” → “du”, Italian “di il” → “del”).
+
 ### Adapting or writing custom rules
 
 The tests cover most of the rules in the rule files. However, there can be grammatical things in Portuguese that do not exist in English, and are not covered by the tests. It is therefore a good idea to go through all the rules to check that everything looks correct.
@@ -271,12 +290,18 @@ Inside `replace`, some common commands are:
 
 * `t:` — text to speak
 * `ct:` — concatenate text without a space in front
+* `tc:` — concatenate text without a space in back
 * `ot:` — optional text, used to avoid repeated words
-* `tc:` — text to translate (automatically, via translations most commonly defined in `definitions.yaml`)
+* `spell:` — force each letter to spoken
+* `translate:` — text to translate (automatically, via translations most commonly defined in `definitions.yaml`)
 * `x:` — an XPath expression
 * `test:` — conditional logic
 * `pause:` — a pause in the speech
 * `bookmark:` — used for synchronized highlighting
+* `with:` — set variables whose values exist only while the contents are active (dynamic scoping)
+* `set_variables:` — set variables whose values exist during some command (used during navigation)
+
+There are also some other text-to-speech commands whose support is not universal among speech engine, but could be useful in some cases: `rate`, `pitch`, `volume`, `gender`.
 
 #### Example 1
 

@@ -6,18 +6,9 @@
 
 use crate::common::*;
 use anyhow::Result;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 
 fn assert_zoom_in(command: &str, mathml: &str, expected: &str) -> Result<()> {
-    init_panic_handler();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        init_nav("nb", mathml)?;
-        let speech = do_navigate_command(command)?;
-        let trimmed_speech = speech.trim_end_matches([' ', ',', ';']).to_string();
-        assert_eq!(expected, trimmed_speech);
-        Ok(())
-    }));
-    report_any_panic(result)
+    return assert_nav_sequence("nb", mathml, &[command], &[expected]);
 }
 
 // --- Intents in NavigationParts (prefix, infix, function, silent; no postfix/nofix) ---
@@ -259,4 +250,42 @@ fn no_intent_mi() -> Result<()> {
       </math>
     "#;
     assert_zoom_in("ZoomIn", expr, "zoomet helt inn; x")
+}
+
+/// In a system of equations, each row is one equation and it is parsed as one (the cells are pieces of the equation):
+/// zooming in goes through the structure of the equation (e.g., its left side "x minus 3 y"), the edges say which equation
+/// it is, and zooming out goes back to the equation.
+#[test]
+fn system_of_equations_row() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("nb", expr,
+        &["ZoomIn", "ZoomIn", "ZoomIn", "MoveNext", "MoveNext", "ZoomOut", "MoveNext", "MoveNext", "MoveNext",
+          "ZoomOut", "MoveNext", "ZoomIn", "ZoomIn", "MovePrevious"],
+        &["zoom inn; likning 1; x minus 3 y, er lik 5", "zoom inn; x minus 3 y", "zoom inn; x", "gå høyre; minus",
+          "gå høyre; 3 y", "zoom ut; x minus 3 y", "gå høyre; er lik", "gå høyre; 5",
+          "kan ikke gå høyre; slutt på likning 1", "zoom ut; likning 1; x minus 3 y, er lik 5",
+          "gå høyre; likning 2; 2 x pluss y, er lik 1", "zoom inn; 2 x pluss y", "zoom inn; 2 x",
+          "kan ikke gå venstre; start på likning 2"]);
+}
+
+/// In a system of equations, there are no columns to move along in an equation: moving up or down a cell goes to the
+/// equation above or below, moving left or right a cell can't be done, and reading the current cell says which equation it is.
+/// Moving to the start or end of the line stays in the equation.
+#[test]
+fn system_of_equations_cells() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left right center right">
+      <mtr><mtd><mi>x</mi></mtd><mtd><mo>&#x2212;</mo></mtd><mtd><mn>3</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>5</mn></mtd></mtr>
+      <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>1</mn></mtd></mtr>
+    </mtable></math>"#;
+    return assert_nav_sequence("nb", expr,
+        &["ZoomIn", "ZoomIn", "ZoomIn", "MoveCellNext", "ReadCellCurrent", "MoveLineEnd", "MoveLineStart", "MoveCellDown",
+          "MoveCellDown", "MoveCellUp", "MoveStart", "MoveEnd"],
+        &["zoom inn; likning 1; x minus 3 y, er lik 5", "zoom inn; x minus 3 y", "zoom inn; x",
+          "kan ikke gå høyre; ingen flere kolonner", "les nåværende celle; likning 1, x", "gå til slutten av raden; 5",
+          "gå til starten av raden; x minus 3 y", "gå ned; likning 2; 2 x pluss y, er lik 1",
+          "kan ikke gå ned; ingen flere rader", "gå opp; likning 1; x minus 3 y, er lik 5",
+          "gå til starten av uttrykket; x minus 3 y", "gå til slutten av uttrykket; 1"]);
 }

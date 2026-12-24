@@ -315,7 +315,7 @@
  - "ℋℛℓ":                                       	#  0x210b
     - T: "script"                     	# 	(en: 'script', DeepL: 'script')
     - SPELL: "translate('.', 'ℋℛℓ', 'HRl')"
- - "ℎ": [T: "constante de planck"]              	#  0x210e	(en: 'planck constant')
+ - "ℎ": [spell: "'h'"]              	#  0x210e	(en: 'planck constant')
  - "ℜ":                                         	#  0x211c
     - T: "r gothique majuscule"                 	# 	(en: 'fraktur', DeepL: 'fraktur')
     - SPELL: "'R'"

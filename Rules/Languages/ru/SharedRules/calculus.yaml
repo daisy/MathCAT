@@ -1,5 +1,281 @@
 ---
 
+# W3C definite-integral arguments are the integration domain or the two bounds, not the sign.
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "интеграл"
+  - test:
+      if: "count(*)=1"
+      then: [T: "по", x: "*[1]"]
+      else:
+      - T: "от"
+      - test:
+        - if: "*[1][self::m:minus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "минус бесконечности"]
+        - else_if: "*[1][self::m:plus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "плюс бесконечности"]
+        - else_if: "*[1][.='∞']"
+          then: [T: "бесконечности"]
+          else: [x: "*[1]"]
+      - T: "до"
+      - test:
+        - if: "*[2][self::m:minus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "минус бесконечности"]
+        - else_if: "*[2][self::m:plus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "плюс бесконечности"]
+        - else_if: "*[2][.='∞']"
+          then: [T: "бесконечности"]
+          else: [x: "*[2]"]
+
+# A semantic reading also works for prime notation; the numeric-order phrase avoids case-dependent ordinals.
+- name: derivative-intent
+  tag: derivative
+  match: "count(*)=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "производная"
+  - test:
+      if: "not(*[3][self::m:mn and .='1'])"
+      then: [T: "порядка", x: "*[3]"]
+  - test:
+      if: "not(IsNode(*[1], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]"
+  - T: "по"
+  - x: "*[2]"
+
+
+# Recognize the same Leibniz forms as English, using the existing Russian semantic reading.
+# The differential symbol is canonicalized as an operator without an invisible times.
+# Matching orders are essential: d^2 y / dx^3 must remain an ordinary fraction.
+- name: derivative-leibniz-higher-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='ⅆ']]] and
+    *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+    *[1]/*[1]/*[2] = *[2]/*[last()]/*[2] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "производная"
+  - T: "порядка"
+  - x: "*[1]/*[1]/*[2]"
+  - test:
+      if: "not(IsNode(*[1]/*[last()], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]/*[last()]"
+  - T: "по"
+  - x: "*[2]/*[last()]/*[1]"
+
+- name: derivative-leibniz-first-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='d' or .='ⅆ']] and
+    *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "производная"
+  - test:
+      if: "not(IsNode(*[1]/*[last()], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]/*[last()]"
+  - T: "по"
+  - x: "*[2]/*[last()]"
+
+- name: derivative-operator-higher-order
+  tag: mrow
+  match: "count(*)=3 and *[2]='\u2062' and
+    *[1][(self::m:mfrac or self::m:fraction) and count(*)=2 and
+      *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='ⅆ']] and
+      *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+      *[1]/*[2] = *[2]/*[last()]/*[2]] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "производная"
+  - T: "порядка"
+  - x: "*[1]/*[1]/*[2]"
+  - test:
+      if: "not(IsNode(*[3], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[3]"
+  - T: "по"
+  - x: "*[1]/*[2]/*[last()]/*[1]"
+
+- name: derivative-operator-first-order
+  tag: mrow
+  match: "count(*)=3 and *[2]='\u2062' and
+    *[1][(self::m:mfrac or self::m:fraction) and count(*)=2 and
+      *[1][(self::m:mi or self::m:mo) and (.='d' or .='ⅆ')] and
+      *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]]] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "производная"
+  - test:
+      if: "not(IsNode(*[3], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[3]"
+  - T: "по"
+  - x: "*[1]/*[2]/*[last()]"
+
+# Partial Leibniz notation uses the same variable/order pairing as ordinary derivatives.
+- name: partial-derivative-leibniz-higher-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][(self::m:msup or self::m:power) and *[1][.='∂' or .='𝜕']]] and
+    *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='∂' or .='𝜕'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+    *[1]/*[1]/*[2] = *[2]/*[last()]/*[2] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - T: "порядка"
+  - x: "*[1]/*[1]/*[2]"
+  - test:
+      if: "not(IsNode(*[1]/*[last()], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]/*[last()]"
+  - T: "по"
+  - x: "*[2]/*[last()]/*[1]"
+
+- name: partial-derivative-leibniz-first-order
+  tag: fraction
+  match: "count(*)=2 and
+    *[1][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='∂' or .='𝜕']] and
+    *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='∂' or .='𝜕'] and *[last()][self::m:mi]] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - test:
+      if: "not(IsNode(*[1]/*[last()], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]/*[last()]"
+  - T: "по"
+  - x: "*[2]/*[last()]"
+
+- name: partial-derivative-operator-higher-order
+  tag: mrow
+  match: "count(*)=3 and *[2]='\u2062' and
+    *[1][(self::m:mfrac or self::m:fraction) and count(*)=2 and
+      *[1][(self::m:msup or self::m:power) and *[1][.='∂' or .='𝜕']] and
+      *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='∂' or .='𝜕'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
+      *[1]/*[2] = *[2]/*[last()]/*[2]] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - T: "порядка"
+  - x: "*[1]/*[1]/*[2]"
+  - test:
+      if: "not(IsNode(*[3], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[3]"
+  - T: "по"
+  - x: "*[1]/*[2]/*[last()]/*[1]"
+
+- name: partial-derivative-operator-first-order
+  tag: mrow
+  match: "count(*)=3 and *[2]='\u2062' and
+    *[1][(self::m:mfrac or self::m:fraction) and count(*)=2 and
+      *[1][(self::m:mi or self::m:mo) and (.='∂' or .='𝜕')] and
+      *[2][self::m:mrow and ((count(*)=3 and *[2]='\u2062') or count(*)=2) and *[1][.='∂' or .='𝜕'] and *[last()][self::m:mi]]] and
+    not(contains(@data-intent-property, ':silent:')) and
+    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - test:
+      if: "not(IsNode(*[3], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[3]"
+  - T: "по"
+  - x: "*[1]/*[2]/*[last()]"
+
+# The one-argument W3C form names the partial operator applied to a variable.
+
+# A superscript sign denotes a direction only at the endpoint of a limit condition.
+- name: one-sided-limit
+  tag: [say-super, msup, power]
+  match: "count(*)=2 and *[2][self::m:mo and (.='-' or .='−' or .='+')] and
+          preceding-sibling::*[1][.='→'] and not(following-sibling::*) and
+          ancestor::*[self::m:limit or self::m:limit-sup or self::m:limit-inf] and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - x: "*[1]"
+  - test:
+      if: "*[2]='+'"
+      then: [T: "справа"]
+      else: [T: "слева"]
+
+# The one-argument W3C form names the partial operator applied to a variable.
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - x: "*[1]"
+
+- name: core-sum-product
+  tag: [sum, product]
+  match: "count(*)>=1 and count(*)<=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - x: "SpeakIntentName(name(.), $Verbosity, 'function')"
+  - test:
+    - if: "count(*)=2"
+      then: [T: "по", x: "*[1]"]
+    - else_if: "count(*)=3"
+      then: [T: "от", x: "*[1]", T: "до", x: "*[2]"]
+  - test:
+      if: "count(*)>1 or not(IsNode(*[last()], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[last()]"
+  - test:
+      if: "$Impairment='Blindness' and not(IsNode(*[last()], 'simple') or IsBracketed(*[last()], '', ''))"
+      then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'function', 'end')"]
+
+# This covers the English partial-derivative and partial-derivative-verbose rules.
+# Russian names each variable and its order explicitly at every verbosity.
+# Pair each variable with its following order. InsertIndex is supplied by insert;
+# the previous variable's order is at 2*InsertIndex-1 in the full child list.
+
+- name: core-partial-derivative
+  tag: partial-derivative
+  match: "count(*)>=3 and count(*) mod 2=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - test:
+      if: "not(IsNode(*[1], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]"
+  - T: "по"
+  - insert:
+      nodes: "*[position() mod 2=0]"
+      replace:
+      - test:
+          if: "not(*[2*$InsertIndex - 1][self::m:mn and .='1'])"
+          then: [T: "порядка", x: "*[2*$InsertIndex - 1]"]
+      - T: "и по"
+  - test:
+      if: "not(*[last()][self::m:mn and .='1'])"
+      then: [T: "порядка", x: "*[last()]"]
+
 - name: laplacian
   tag: laplacian
   match: "count(*) <= 1"   # can be on ∇^2 or on enclosing mrow

@@ -96,6 +96,54 @@
       - x: "*[3]"
 
 -
+  # Match congruence notation, either "a ≡ b (mod n)" (\pmod) or "a ≡ b mod n" (\mod, \bmod).
+  # Canonicalization makes "mod" an mo. The modulus qualifies the whole relation, but canonicalization puts it in the last operand:
+  #   "(mod n)":  a ≡ [b ⁢ [( [mod n] )]]  (b can be several factors: a ≡ [2 ⁢ x ⁢ (mod 3)])
+  #               The last operator (*[last()-1]) can be any comparison operator, e.g. x = 3 (mod 7) or a = b ≡ c (mod n)
+  #   "mod n":    a ≡ [b mod n]  -- only when *[last()-1] is ≡ or ≢; otherwise (e.g., "a = b mod n") "mod" is the operation
+  # Both become modulo([a ≡ b], [mod n]), so the relation can be spoken "congruent to" and the parens and "times" are not spoken.
+  # Backport the upstream modulo rule for Russian speech on beta-0.7.9.
+  name: russian-modulo
+  tag: mrow
+  variables:
+  - Last: "*[last()]"
+  - ParenMod: "*[last()]/*[last()][IsBracketed(., '(', ')') and
+                                    *[2][self::m:mrow and count(*)=2 and *[1][self::m:mo and (.='mod' or .='mód')]]]"
+  match:
+  - "starts-with($Language, 'ru') and count(*) >= 3 and count(*) mod 2 = 1 and *[last()-1][self::m:mo and IsInDefinition(., 'ComparisonOperators')] and"
+  - "$Last[self::m:mrow and"
+  - "  ( (count(*) >= 3 and *[last()-1][self::m:mo and .='⁢'] and $ParenMod) or"
+  - "    (count(*) = 3 and *[2][self::m:mo and (.='mod' or .='mód')] and ../*[last()-1][.='≡' or .='≢']) ) ]"
+  replace:
+  - intent:
+      name: "modulo"
+      attrs: "data-intent-property='concat(data-intent-property, \":infix:\")'"
+      children:
+      - intent:
+          name: "mrow"
+          attrs: "id='concat(@id, \"-relation\")'"
+          children:
+          - x: "*[position() < last()]"
+          - test:
+              if: "count($Last/*) = 3"
+              then: [x: "$Last/*[1]"]
+              else:
+              # several factors before "(mod n)": a ≡ 2x (mod 3)
+              - intent:
+                  name: "mrow"
+                  attrs: "id='concat(@id, \"-operand\")'"
+                  children: [x: "$Last/*[position() < last()-1]"]
+      # the second child is "mod n", so navigation zooms into "mod n", not just "n"
+      - test:
+          if: "$ParenMod"
+          then: [x: "$ParenMod/*[2]"]
+          else:
+          - intent:
+              name: "mrow"
+              attrs: "id='concat(@id, \"-modulus\")'"
+              children: [x: "$Last/*[position() > 1]"]
+
+-
   # (a,b) has many interpretations; (a, b] (etc) have fewer interpretations.
   # as an interval, it represents a set and hence a clue that it is an interval is that a set operator comes
   #   before or after it. '=' is also common.
@@ -355,11 +403,31 @@
       attrs: "data-intent-property='concat(data-intent-property, \":prefix:\")'"
       children: [x: "*[2]"]
 
+# A decimal followed by a parenthesized digit block denotes a repeating decimal ("0,58(003)") in some
+# languages (ru); elsewhere "2.5(3)" usually means 2.5×3, so this is only done for those languages.
+# Only infer this for the active decimal separator and implicit multiplication;
+# explicit multiplication and author-supplied intents retain their meaning.
+- name: repeating-decimal-parentheses
+  tag: mrow
+  match: "starts-with($Language, 'ru') and count(*)=3 and not(@intent) and
+          *[1][self::m:mn and not(@intent) and
+               translate(., concat('0123456789', $DecimalSeparators, $BlockSeparators), '')=''] and
+          string-length(*[1]) - string-length(translate(*[1], $DecimalSeparators, ''))=1 and
+          *[2][.='\u2062'] and
+          *[3][self::m:mrow and not(@intent) and count(*)=3 and *[1][.='('] and *[3][.=')'] and
+               *[2][self::m:mn and not(@intent) and string-length(.)>0 and translate(., '0123456789', '')='']]"
+  replace:
+  - intent:
+      name: "repeating-decimal"
+      children:
+      - x: "*[1]"
+      - x: "*[3]/*[2]"
+
 - name: repeating-decimal
   tag: mrow
-  match: "count(*)=3 and *[1][self::m:mn] and 
+  match: "count(*)=3 and not(@intent) and *[1][self::m:mn and not(@intent)] and
           *[2][.='\u2062'] and
-          *[3][self::m:mover][*[1][self::m:mn] and *[2][.='\u00AF']]"
+          *[3][self::m:mover and not(@intent)][*[1][self::m:mn] and *[2][.='\u00AF']]"
   replace:
   - intent:
       name: "repeating-decimal"
@@ -456,37 +524,12 @@
       - x: "text()"
 
 -
+  # Confirmed units: author markup, or canonicalize likely→confirm
+  # (data-likely-unit on dictionary tokens, then intent=':unit' when quantity/product/mfrac/equality context confirms).
+  # See mark_likely_unit_leaves / confirm_likely_units in canonicalize.rs; containers get :unit: via mark_unit_containers.
   name: unit
   tag: [mi, mtext]
   match: "@class='MathML-unit' or contains(@data-intent-property, ':unit')"
-  replace:
-  - intent:
-      name: "unit"
-      attrs: "data-intent-property='\":unit:\"'"   # the value ":unit:" needs to be an xpath string, hence the escaped quotes
-      children:
-      - x: "text()"
-
-- # this is attempt to catch units when some has created a non-italic word that matches a unit
-  # other mtext unit cases were caught above.
-  # This has a guard to make sure it is positionally a unit.
-  #   Currently only checking for a simple mrow like "3 s or 3/4 km"
-  #   Other checks would be an mfrac with a unit in both parts (complicated to check) or msup with a unit in the base and that inside an mrow
-  name: mtext-inference-unit
-  tag: [mtext, mi]
-  match: "not(@data-chem-element) and
-          (self::m:mtext or string-length(.) > 1 or @mathvariant='normal') and
-          (parent::*[1][self::m:mrow and count(*)=3 and *[2][.='\u2062'] and
-                        *[1][self::m:mn or (self::m:mfrac and *[1][self::m:mn] and *[2][self::m:mn])]]) and
-          count(preceding-sibling::*) = 2 and 
-          (DefinitionValue(., 'Speech', 'SIUnits') != '' or
-           DefinitionValue(., 'Speech', 'UnitsWithoutPrefixes') != '' or 
-           DefinitionValue(., 'Speech', 'EnglishUnits') != '' or
-           (string-length(.) >= 3 and
-            substring(., 1, 2) = 'da' and 
-            DefinitionValue(substring(., 3), 'Speech', 'SIUnits') != '') or
-           (string-length(.) >= 2 and
-            DefinitionValue(substring(., 1, 1), 'Speech', 'SIPrefixes') != '' and
-            DefinitionValue(substring(., 2), 'Speech', 'SIUnits') != ''))"
   replace:
   - intent:
       name: "unit"
@@ -508,8 +551,8 @@
   name: chemical-arrow-op
   tag: [mo]
   # FIX: this is a duplicate of the list in chemistry.rs. Probably should pull out and add to definitions.yaml
-  # Note: the chars that don't probably display are 0x1f8d2 - 0x1f8d4 (Unicode 17 equilibrium arrows)
-  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥄🣒🣓🣔', '')=''" 
+  # Note: the chars that don't probably display are 0x1f8d1 - 0x1f8d4 (Unicode 17 equilibrium arrows)
+  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥄🣑🣒🣓🣔', '')=''"
   replace:
   - intent:
       name: "chemical-arrow-operator"
@@ -543,7 +586,7 @@
   match:
     - "(@data-chem-formula or @data-chem-equation) and"
     - "IsBracketed(., '(', ')') and"
-    - "*[2][.='s' or .='l' or .='g' or .='aq']"
+    - "*[2][.='s' or .='l' or .='g' or .='aq' or .='ac']"
   replace:
   - intent:
       name: "chemical-state"
@@ -639,7 +682,7 @@
   - "*[2][self::m:mrow][count(*)=2] and"                        # exponent is an mrow with children...
   - "*[2]/*[1][self::m:mo][.='-'] and"                     #   '-'
   - "*[2]/*[2][self::m:mn][.=1] and"                       #  and '1'
-  - "*[1][self::m:mi] and IsInDefinition(*[1], 'TrigFunctionNames') and"        # base is a trig function name (e.g, sin, sinh)
+  - "*[1][self::m:mi] and"                                  # base is a name (a trig function name such as sin, or a function such as f)
   - "following-sibling::*[1][self::m:mo][.='\u2061']"      # and msup is followed by invisible function apply
   replace:
   - intent:
@@ -664,8 +707,10 @@
   name: set
   tag: mrow
   # sets have { }s and should have at least one of ",∈∉|" (vertical bar is "such that") or be the empty set
+  #   "/" can also be "such that" (es, pt, fr) -- canonicalization marks it with data-such-that
   match: "IsBracketed(., '{', '}') and
-          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|:', ''))"
+          (count(*)=2 or (count(*)=3 and IsNode(*[2], 'leaf')) or . != translate(., ',∈∉|:', '') or
+           *[2]/*[2][self::m:mo][.='/' and @data-such-that])"
   replace: 
   - intent:
       name: "set"
@@ -687,17 +732,13 @@
       - x: "*[2]"
 
 -
-  # this adds a :unit property to the fraction if its children are units -- simplifies things downstream
-  # we have to this is the attr calculation because at that point, the children have been replaced so they will be marked as units if there are units
-  # at the point of 'match', the replacement has yet to be done so they may not have inferred units.
-  # this catches s^2 as in m/s^2
+  # ':unit:' is added to the power after the intent tree is built (see mark_unit_containers in infer_intent.rs)
   name: default
   tag: msup
   match: "."
   replace:
   - intent:
       name: "power"
-      attrs: "data-intent-property='IfThenElse(*[1][contains(@data-intent-property, \":unit:\")], \":unit:\", \"\")'"
       children:
       - x: "*[1]"
       - x: "*[2]"
@@ -720,19 +761,13 @@
       - x: "*[3]"
 
 -
-  # this adds a :unit property to the fraction if its children are units -- simplifies things downstream
-  # we have to this is the attr calculation because at that point, the children have been replaced so they will be marked as units if there are units
-  # at the point of 'match', the replacement has yet to be done so they may not have inferred units.
+  # ':unit:' is added to the fraction after the intent tree is built (see mark_unit_containers in infer_intent.rs)
   name: default
   tag: mfrac
   match: "."
   replace:
   - intent:
       name: "fraction"
-      attrs: "data-intent-property='IfThenElse(*[1][contains(@data-intent-property, \":unit:\")] and
-                                               DEBUG(*[2])[contains(@data-intent-property, \":unit:\")],
-                                               \":unit:\",
-                                               \"\")'"
       children:
       - x: "*[1]"
       - x: "*[2]"
@@ -919,7 +954,7 @@
           children: 
           - intent:
               name: "mrow"
-              attrs: "id='*[2]/@id'"
+              attrs: "id='concat(@id, \"-mrow\")'"
               children: [x: "*"]
 
 -

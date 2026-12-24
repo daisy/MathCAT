@@ -59,8 +59,8 @@ fn equation_plus_at_start() -> Result<()> {
     </math>
    ";
    test_ClearSpeak("nb", "ClearSpeak_MultiLineLabel", "Auto", expr, "2 rader; \
-                rad 1; x pluss y er lik 7; \
-                rad 2; 2 x, pluss 3 y, er lik 17")?;
+                rad 1; x pluss y, er lik 7; \
+                rad 2; 2 x pluss 3 y; er lik 17")?;
     return Ok(());
 }
 

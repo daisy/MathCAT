@@ -128,7 +128,6 @@
  - "−": [T: "menos"]                          # 0x2212
  - "∓": [T: "menos ou mais"]                  # 0x2213
  - "∔": [T: "mais com ponto"]                 # 0x2214
- - "∕": [T: "dividido por"]                   # 0x2215
  - "∖": [T: "diferença de conjuntos"]         # 0x2216
  - "∗": [T: "vezes"]                          # 0x2217
  - "∙":                                            # 0x2219
@@ -1437,7 +1436,7 @@
  - "⏤": [T: "retilineidade"]
  - "⏥": [T: "planicidade"]
  - "⏦":
-     - spell: "ac"
+     - spell: "'ac'"
      - T: "corrente"
  - "⏧": [T: "interseção elétrica"]
  - "①-⑨":

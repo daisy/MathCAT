@@ -1,0 +1,281 @@
+//! Translated phrases used by `phrase:` in speech and navigation rules.
+//!
+//! The words are in the `Phrases` map in `definitions.yaml` so that rules can be shared by all languages.
+//! Each value is a template: the text to say, with `{1}`, `{2}`, ... where the rule's `slots` go.
+//! Because the whole phrase is translated, a language can put the slots in whatever order it needs:
+//! ```yaml
+//! - Phrases: {
+//!     "MoveNext": "move right",
+//!     "DigitInColumn": "{1} in the {2} column",
+//!   }
+//! ```
+//!
+//! **Forms:** some languages need a different form of a word depending upon the words around it (e.g., grammatical case).
+//! A template asks for a form with `{1:form}`. This is only meaningful for a slot that is a `lookup`:
+//! if the slot looks up a word in `PartNames`, then `{1:of}` looks it up in `PartNames:of`.
+//! If that map doesn't exist or doesn't have the word, then `PartNames` is used.
+//!
+//! **Exceptions:** a key can be made more specific by adding `:xxx`.
+//! If there is no phrase for the key `out:root index`, then the phrase for `out` is used.
+
+use crate::definitions::SPEECH_DEFINITIONS;
+use crate::errors::{bail, Result};
+
+/// The name of the map in definitions.yaml
+pub const PHRASES: &str = "Phrases";
+
+fn definition(map_name: &str, key: &str) -> Option<String> {
+    return SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        let map = definitions.get_hashmap(map_name)?;
+        return map.get(key).cloned();
+    });
+}
+
+/// Find the template for `key`. If there isn't one, remove the last `:xxx` from the key and try again.
+pub fn find_phrase(key: &str) -> Option<String> {
+    let mut key = key;
+    loop {
+        if let Some(phrase) = definition(PHRASES, key) {
+            return Some(phrase);
+        }
+        key = key.rsplit_once(':')?.0;
+    }
+}
+
+/// Find the word for `key` in `map_name`, using the requested form of the word if there is one.
+/// If there is no word, the key is used (the keys are English words).
+pub fn find_word(map_name: &str, key: &str, form: &str) -> String {
+    if !form.is_empty() &&
+       let Some(word) = definition(&format!("{map_name}:{form}"), key) {
+        return word;
+    }
+    return definition(map_name, key).unwrap_or_else(|| key.to_string());
+}
+
+/// Replace each `{n}` or `{n:form}` in `template` with the result of calling `slot_value(n, form)`, where `n` starts at 1.
+/// Extra spaces that result from an empty slot are removed.
+pub fn fill_template<F>(template: &str, mut slot_value: F) -> Result<String>
+where
+    F: FnMut(usize, &str) -> Result<String>, {
+    let mut result = String::with_capacity(template.len() + 32);
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        let Some(len) = rest[start..].find('}') else {
+            bail!("Missing '}}' in phrase '{}'", template);
+        };
+        append_text(&mut result, &rest[..start]);
+        let (number, form) = split_slot(&rest[start + 1..start + len]);
+        let Ok(number) = number.parse::<usize>() else {
+            bail!("'{{{}}}' in phrase '{}' should be a number or a number:form", number, template);
+        };
+        append_text(&mut result, slot_value(number, form)?.trim());
+        rest = &rest[start + len + 1..];
+    }
+    append_text(&mut result, rest);
+    return Ok(result.trim().to_string());
+
+    fn split_slot(slot: &str) -> (&str, &str) {
+        return slot.split_once(':').unwrap_or((slot, ""));
+    }
+
+    /// An empty slot would otherwise leave two spaces
+    fn append_text(result: &mut String, text: &str) {
+        let text = if result.ends_with(' ') || result.is_empty() {text.trim_start_matches(' ')} else {text};
+        result.push_str(text);
+    }
+}
+
+/// The slot numbers used in a template (used to check a phrase against the rules that use it).
+#[cfg(test)]
+pub fn slot_numbers(template: &str) -> Result<Vec<usize>> {
+    let mut numbers = vec![];
+    fill_template(template, |number, _| {
+        numbers.push(number);
+        return Ok("".to_string());
+    })?;
+    numbers.sort();
+    numbers.dedup();
+    return Ok(numbers);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fill(template: &str, slots: &[&str]) -> Result<String> {
+        return fill_template(template, |number, form| {
+            let word = slots[number - 1];
+            return Ok( if form.is_empty() {word.to_string()} else {format!("{word}({form})")} );
+        });
+    }
+
+    /// Slots can be in any order and can be used with no text around them.
+    #[test]
+    fn slots_in_any_order() -> Result<()> {
+        assert_eq!("move right", fill("move right", &[])?);
+        assert_eq!("2 in the tens column", fill("{1} in the {2} column", &["2", "tens"])?);
+        assert_eq!("十の位に2", fill("{2}の位に{1}", &["2", "十"])?);
+        assert_eq!("2", fill("{1}", &["2"])?);
+        return Ok(());
+    }
+
+    /// A form is passed along to the slot.
+    #[test]
+    fn slot_forms() -> Result<()> {
+        assert_eq!("out of root(of)", fill("out of {1:of}", &["root"])?);
+        return Ok(());
+    }
+
+    /// Empty slots don't leave extra spaces.
+    #[test]
+    fn empty_slots() -> Result<()> {
+        assert_eq!("in", fill("in {1}", &[""])?);
+        assert_eq!("in column", fill("in {1} column", &[""])?);
+        assert_eq!("column", fill("{1} column", &[""])?);
+        return Ok(());
+    }
+
+    /// Mistakes in a template are errors.
+    #[test]
+    fn bad_templates() {
+        assert!(fill("in {1", &["x"]).is_err());
+        assert!(fill("in {}", &["x"]).is_err());
+        assert!(fill("in {part}", &["x"]).is_err());
+    }
+
+    #[cfg(not(feature = "include-zip"))]
+    fn load_english_definitions() {
+        load_definitions("en");
+    }
+
+    #[cfg(not(feature = "include-zip"))]
+    fn load_definitions(language: &str) {
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
+        crate::interface::set_preference("Language", language).unwrap();
+        crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+    }
+
+    /// The languages whose navigation uses the shared navigate.yaml (Rules/Languages/navigate.yaml): the language
+    /// directories (and their regional subdirectories) that have a definitions.yaml but not a navigate.yaml of their own.
+    #[cfg(not(feature = "include-zip"))]
+    fn shared_navigation_languages() -> Vec<String> {
+        let languages_dir = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages");
+        let mut languages = vec![];
+        for entry in std::fs::read_dir(&languages_dir).unwrap() {
+            let dir = entry.unwrap().path();
+            let name = dir.file_name().unwrap().to_string_lossy().to_string();
+            if !dir.is_dir() || dir.join("navigate.yaml").exists() {
+                continue;       // a regional subdirectory uses the navigate.yaml of its language (e.g., zz-aa)
+            }
+            let mut dirs = vec![(dir.clone(), name.clone())];
+            for sub_entry in std::fs::read_dir(&dir).unwrap() {
+                let sub_dir = sub_entry.unwrap().path();
+                if sub_dir.is_dir() && sub_dir.file_name().unwrap() != "SharedRules" {
+                    dirs.push((sub_dir.clone(), format!("{}-{}", name, sub_dir.file_name().unwrap().to_string_lossy())));
+                }
+            }
+            for (dir, language) in dirs {
+                if dir.join("definitions.yaml").exists() && !dir.join("navigate.yaml").exists() {
+                    languages.push(language);
+                }
+            }
+        }
+        return languages;
+    }
+
+    /// Call `visit(key, value)` for every key/value pair in `yaml`
+    #[cfg(not(feature = "include-zip"))]
+    fn visit_pairs(yaml: &yaml_rust::Yaml, visit: &mut dyn FnMut(&str, &yaml_rust::Yaml)) {
+        if let Some(vec) = yaml.as_vec() {
+            for value in vec {
+                visit_pairs(value, visit);
+            }
+        } else if let Some(hash) = yaml.as_hash() {
+            for (key, value) in hash {
+                visit(key.as_str().unwrap_or_default(), value);
+                visit_pairs(value, visit);
+            }
+        }
+    }
+
+    /// The words for navigation should all be in definitions.yaml: the shared navigate.yaml has no words in it.
+    /// For each language that uses it, each phrase that navigate.yaml uses should be in that language's definitions.yaml
+    /// and use the same slots. So should each phrase that English has (a phrase can be used with a computed key).
+    #[test]
+    #[cfg(not(feature = "include-zip"))]
+    fn navigation_phrases_exist() {
+        let path = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages/navigate.yaml");
+        // read it the way the rules are read: when the rules are zipped, another test may be unzipping them at the same time
+        let contents = crate::shim_filesystem::read_to_string_shim(&path).unwrap();
+        let rules = yaml_rust::YamlLoader::load_from_str(&contents).unwrap();
+        load_english_definitions();
+        let english_phrases = english_phrases();
+        let languages = shared_navigation_languages();
+        assert!(languages.len() > 10, "only found {languages:?}");
+        for language in &languages {
+            load_definitions(language);
+            let mut n_phrases = 0;
+            visit_pairs(&rules[0], &mut |key, value| {
+                assert!(!["t", "T", "ct", "CT", "tc", "TC", "ot", "OT"].contains(&key),
+                        "'{}: {:?}' in navigate.yaml should be a phrase in definitions.yaml", key, value);
+                if key != "phrase" {
+                    return;
+                }
+                n_phrases += 1;
+                let Some(phrase_key) = value.as_str().or_else(|| value["key"].as_str()) else {
+                    return;     // computed key
+                };
+                let phrase = find_phrase(phrase_key)
+                    .unwrap_or_else(|| panic!("no phrase '{phrase_key}' in {language}/definitions.yaml"));
+                let n_slots = value["slots"].as_vec().map_or(0, |slots| slots.len());
+                let expected = (1..=n_slots).collect::<Vec<usize>>();
+                assert_eq!(expected, slot_numbers(&phrase).unwrap(), "slots for phrase '{}: {}' in {}", phrase_key, phrase, language);
+            });
+            assert!(n_phrases > 50, "only found {n_phrases} phrases");
+            for (key, english) in &english_phrases {
+                let phrase = definition(PHRASES, key)
+                    .unwrap_or_else(|| panic!("no phrase '{key}' in {language}/definitions.yaml"));
+                assert_eq!(slot_numbers(english).unwrap(), slot_numbers(&phrase).unwrap(),
+                           "slots for phrase '{}: {}' in {}", key, phrase, language);
+            }
+        }
+    }
+
+    #[cfg(not(feature = "include-zip"))]
+    fn english_phrases() -> Vec<(String, String)> {
+        return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+            let definitions = definitions.borrow();
+            let phrases = definitions.get_hashmap(PHRASES).unwrap();
+            return phrases.iter().map(|(key, value)| (key.clone(), value.clone())).collect();
+        });
+    }
+
+    /// A more specific key is used if it exists, otherwise the part before the ':' is used.
+    #[test]
+    #[cfg(not(feature = "include-zip"))]
+    fn specific_keys() {
+        load_english_definitions();
+        assert_eq!(Some("out of row {1}".to_string()), find_phrase("out:row"));
+        assert_eq!(Some("out of {1}".to_string()), find_phrase("out:numerator"));
+        assert_eq!(None, find_phrase("NoSuchPhrase:numerator"));
+    }
+
+    /// If there is no word or no form for a word, fall back to something that can be spoken.
+    #[test]
+    #[cfg(not(feature = "include-zip"))]
+    fn words_fall_back() {
+        load_english_definitions();
+        assert_eq!("tens", find_word("ColumnsPlace", "1", ""));
+        assert_eq!("tens", find_word("ColumnsPlace", "1", "of"));
+        assert_eq!("not a part", find_word("PartNames", "not a part", "of"));
+    }
+
+    /// The slots used by a template
+    #[test]
+    fn template_slot_numbers() -> Result<()> {
+        assert!(slot_numbers("move right")?.is_empty());
+        assert_eq!(vec![1, 2], slot_numbers("{2:of} {1} {2}")?);
+        return Ok(());
+    }
+}
