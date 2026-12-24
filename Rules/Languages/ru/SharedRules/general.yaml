@@ -310,8 +310,6 @@
       then: [T: "выражению"]
   - x: "*[1]"
 
-<<<<<<< Updated upstream
-=======
 # "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
@@ -323,7 +321,6 @@
   - T: "по модулю"         # (en: 'modulo')
   - x: "*[2]/*[2]"
 
->>>>>>> Stashed changes
 - name: evaluated-at-2
   tag: evaluate
   match: "count(*)=2"

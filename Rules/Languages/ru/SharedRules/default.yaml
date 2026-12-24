@@ -1115,6 +1115,27 @@
       else: [pause: long]
 
 
+- name: russian-menclose-bars
+  # In beta-0.7.9 these enclosures are not canonicalized to mover/munder.
+  # Match only bars, so boxes, strikes, and carries retain their own readings.
+  tag: menclose
+  match: "count(*)=1 and not(parent::m:mscarries) and
+          (normalize-space(@notation)='top' or normalize-space(@notation)='bottom' or
+           normalize-space(@notation)='top bottom' or normalize-space(@notation)='bottom top')"
+  replace:
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [T: "выражение"]
+  - x: "*[1]"
+  - test:
+    - if: "contains(@notation, 'top') and contains(@notation, 'bottom')"
+      then: [T: "с чертой снизу и чертой сверху"]
+    - else_if: "contains(@notation, 'bottom')"
+      then: [T: "с чертой снизу"]
+    - else_if: "*[1][self::m:mi]"
+      then: [T: "с чертой"]
+    - else: [T: "с чертой сверху"]
+
 - name: empty-box
   # The ordering below is the order in which words come out when there is more than one value
   # Note: @notation can contain more than one value

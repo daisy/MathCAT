@@ -419,9 +419,7 @@ fn partial_derivative_non_verbose() -> Result<()> {
     // The total order is an ordinal. An order of 1 is left off after its variable.
     let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
     for style in ["ClearSpeak", "SimpleSpeak"] {
-        for verbosity in ["Terse"] {
-            test_prefs("nb", style, vec![("Verbosity", verbosity)], first, "dell f, over, dell x")?;
-        }
+        test_prefs("nb", style, vec![("Verbosity", "Terse")], first, "dell f, over, dell x")?;
     }
 
     // A second-order variable is "squared" after its variable; the total order is still an ordinal.

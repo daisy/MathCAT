@@ -43,11 +43,7 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-<<<<<<< Updated upstream
-    test("ru", "ClearSpeak", expr, "линия сверху, снизу, внутри три вторых конец")?;
-=======
     test("ru", "ClearSpeak", expr, "выражение три вторых с чертой снизу и чертой сверху")?;
->>>>>>> Stashed changes
     return Ok(());
 }
 
@@ -218,9 +214,6 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-<<<<<<< Updated upstream
-    test("ru", "SimpleSpeak", expr, "линия сверху, снизу, внутри три вторых конец")?;
-=======
     test("ru", "SimpleSpeak", expr, "выражение три вторых с чертой снизу и чертой сверху")?;
     return Ok(());
 }
@@ -232,6 +225,5 @@ fn menclose_only_top_or_bottom() -> Result<()> {
         "икс с чертой")?;
     test("ru", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
         "выражение три вторых с чертой снизу")?;
->>>>>>> Stashed changes
     return Ok(());
 }

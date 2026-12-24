@@ -712,8 +712,6 @@ fn literal_intent_property_with_name() -> Result<()> {
   test("ru", "SimpleSpeak", expr, "форсид эф, открывающая круглая скобка икс восклицательный знак, закрывающая круглая скобка")?;
   return Ok(());
 }
-<<<<<<< Updated upstream
-=======
 
 #[test]
 fn bar_annotations_instrumental() -> Result<()> {
@@ -746,4 +744,3 @@ fn congruence_modulo() -> Result<()> {
   test("ru", "ClearSpeak", not_congruent, "ку не сравнимо с 1, по модулю пэ")?;
   return Ok(());
 }
->>>>>>> Stashed changes
