@@ -487,7 +487,14 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: ""]                  	# 	(en: 'is', google translation)
+<<<<<<< Updated upstream
      - T: "тождественно равно"                  	# 	(en: 'identical to')
+=======
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [T: "сравнимо с"]                   # (en: 'congruent to')
+         else: [T: "тождественно равно"]                 # 	(en: 'identical to')
+>>>>>>> Stashed changes
  - "⊂": [T: "строгое подмножество"]
  - "⊃": [T: "строгое надмножество"]
  - "⊄": [T: "не является строгим подмножеством"]

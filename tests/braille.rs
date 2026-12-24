@@ -27,6 +27,7 @@ mod braille {
     }
 
     mod Russian {
+        mod bykov_2009;
         mod russian;
     }
 

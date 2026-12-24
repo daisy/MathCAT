@@ -712,3 +712,38 @@ fn literal_intent_property_with_name() -> Result<()> {
   test("ru", "SimpleSpeak", expr, "форсид эф, открывающая круглая скобка икс восклицательный знак, закрывающая круглая скобка")?;
   return Ok(());
 }
+<<<<<<< Updated upstream
+=======
+
+#[test]
+fn bar_annotations_instrumental() -> Result<()> {
+    // A bar after "с" takes the instrumental case, for either speech style and every verbosity.
+    localized_speech("<math><munder><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo></munder></math>",
+        "выражение три вторых с чертой снизу")?;
+    localized_speech("<math><mover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo></mover></math>",
+        "выражение три вторых с чертой сверху")?;
+    localized_speech("<math><munderover><mfrac><mn>3</mn><mn>2</mn></mfrac><mo>¯</mo><mo>¯</mo></munderover></math>",
+        "выражение три вторых с чертой снизу и чертой сверху")?;
+    return localized_speech("<math><munderover><mfrac><mn>3</mn><mn>2</mn></mfrac><mi>y</mi><mo>¯</mo></munderover></math>",
+        "выражение три вторых с игрек снизу и чертой сверху");
+}
+
+#[test]
+fn congruence_modulo_speech_modes() -> Result<()> {
+    // Negated modular congruence must not acquire an English-style copula in Medium/Verbose speech.
+    localized_speech("<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>",
+        "ку не сравнимо с 1, по модулю пэ")?;
+    return localized_speech("<math><mi>q</mi><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>",
+        "ку сравнимо с 1, по модулю пэ");
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  test("ru", "ClearSpeak", expr, "5 икс плюс 1 сравнимо с 13, по модулю 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  test("ru", "ClearSpeak", not_congruent, "ку не сравнимо с 1, по модулю пэ")?;
+  return Ok(());
+}
+>>>>>>> Stashed changes

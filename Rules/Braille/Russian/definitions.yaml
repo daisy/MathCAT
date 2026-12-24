@@ -15,7 +15,9 @@
     "Re": "\uE119", "re": "\uE119", "ℜ": "\uE119",
     "Im": "\uE11A", "im": "\uE11A", "ℑ": "\uE11A",
     "grad": "\uE11B", "gradient": "\uE11B", "rot": "\uE11C", "div": "\uE11D",
-    "gcd": "\uE11E", "lcm": "\uE11F"
+    "gcd": "\uE11E", "lcm": "\uE11F",
+    # Bykov, section 4, rules 6-7: full spelling of an upright mathematical term.
+    "mod": "\uE120", "𝐦𝐨𝐝": "\uE121"
   }
 
 # Private-use label markers shared by over-, under-, and script-label rules.

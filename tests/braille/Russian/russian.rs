@@ -1368,10 +1368,10 @@ fn source_russian_logic_arrows_05() -> Result<()> {
 
 #[test]
 fn source_less_common_math_symbols_01() -> Result<()> {
-    // The plus-minus sign uses points 235|36 without an initial blank in every context.
-    test_russian_braille(r#"<math><mrow><mn>3</mn><mo>&#xB1;</mo><mn>2</mn></mrow></math>"#, "⠼⠉⠖⠤⠼⠃")?;
+    // Bykov, section 3, rule 1: a binary plus-minus has a blank; a prefix sign does not.
+    test_russian_braille(r#"<math><mrow><mn>3</mn><mo>&#xB1;</mo><mn>2</mn></mrow></math>"#, "⠼⠉⠀⠖⠤⠼⠃")?;
     test_russian_braille(r#"<math><mrow><mo>&#xB1;</mo><mi>x</mi></mrow></math>"#, "⠖⠤⠠⠭")?;
-    return test_russian_braille(r#"<math><mrow><mi>x</mi><mo>&#xB1;</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠖⠤⠽");
+    return test_russian_braille(r#"<math><mrow><mi>x</mi><mo>&#xB1;</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠀⠖⠤⠽");
 }
 
 #[test]
@@ -1774,12 +1774,12 @@ fn source_geometry_matrix_chemistry() -> Result<()> {
 
 #[test]
 fn liblouis_operator_and_fraction_slash_compatibility() -> Result<()> {
-    // These operators distinguish the fraction slash (⁄) from "/" and keep ∓ unspaced.
+    // Bykov, sections 3 and 8: distinguish the fraction bars and space a binary ∓.
     // The division slash (∕, U+2215) is canonicalized to "/", so it is brailled the same as "/".
-    test_russian_braille(r#"<math><mrow><mi>x</mi><mo>∓</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠤⠖⠽")?;
+    test_russian_braille(r#"<math><mrow><mi>x</mi><mo>∓</mo><mi>y</mi></mrow></math>"#, "⠠⠭⠀⠤⠖⠽")?;
     test_russian_braille(r#"<math><mrow><mn>2</mn><mo>/</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠠⠌⠼⠉")?;
     test_russian_braille(r#"<math><mrow><mn>2</mn><mo>⁄</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠳⠼⠉")?;
-    // this needs to be verified: ∕ used to be ⠴ (liblouis); it is now canonicalized to "/" and gets the braille for "/"
+    // Verified: Bykov, section 8's table gives dots 6|34 for the inclined fraction bar, matching "/".
     return test_russian_braille(r#"<math><mrow><mn>2</mn><mo>∕</mo><mn>3</mn></mrow></math>"#, "⠼⠃⠠⠌⠼⠉");
 }
 

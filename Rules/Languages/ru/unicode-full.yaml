@@ -16,7 +16,8 @@
      - test:
         - if: "(parent::m:mover or parent::m:modified-variable) and preceding-sibling::*[1][self::m:mi]"
           then: [T: "с чертой"]
-        - else_if: "parent::m:mover or parent::m:modified-variable"
+        - else_if: "parent::m:mover or parent::m:modified-variable or
+                    (parent::*[self::m:munder or self::m:munderover] and preceding-sibling::*)"
           then: [T: "чертой"]
         - else: [T: "линия"]
  - "²": [T: "два"]                                 # 0xb2
@@ -959,10 +960,21 @@
          then: [T: "является"]
      - T: "тождественно равно"
  - "≢":                                          # 0x2262
+<<<<<<< Updated upstream
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "является"]
      - T: "не тождественно равно"
+=======
+     - test:
+         if: "parent::*/parent::m:modulo"
+         then: [T: "не сравнимо с"]
+         else:
+         - test:
+             if: "$Verbosity!='Terse'"
+             then: [T: "является"]
+         - T: "не тождественно равно"
+>>>>>>> Stashed changes
  - "≣":                                          # 0x2263
      - test: 
          if: "$Verbosity!='Terse'"
