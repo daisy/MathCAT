@@ -6,7 +6,7 @@
 
 MathCAT (Math Capable Assistive Technology) is an open-source Rust library that turns **MathML** into text for speech synthesizers and Unicode braille. It lets readers navigate the structure of an equation, from a whole fraction down to a single digit.
 
-**[Try the browser demo](https://daisy.github.io/MathCATDemo/)** · [Screen reader guide](https://daisy.github.io/MathCAT/users.html) · [Integrate MathCAT](#integrate-mathcat) · [Contribute](#contribute) · [Documentation](https://daisy.github.io/MathCAT/)
+**[Try the browser demo](https://daisy.github.io/MathCATDemo/)** · [Screen reader guide](https://daisy.github.io/MathCAT/users.html) · [Integrate MathCAT](#integrate-mathcat) · [Contribute](#contribute) · [Documentation](https://daisy.github.io/MathCAT/) · [Mailing list](https://www.surveymonkey.com/r/HXTLXGN)
 
 ## What readers can explore
 
@@ -29,9 +29,9 @@ The [user guide](https://daisy.github.io/MathCAT/users.html) covers ClearSpeak a
 
 ### Languages and braille
 
-**Speech and navigation** are available in Chinese (Simplified and Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Japanese, Norwegian, Persian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
+**Speech and navigation** are available in *Chinese (Simplified and Traditional)*, *English*, *Finnish*, *French*, *German*, *Greek*, *Hungarian*, *Indonesian*, *Japanese*, *Norwegian*, *Persian*, *Polish*, *Portuguese*, *Russian*, *Spanish*, *Swedish*, and *Vietnamese*.
 
-**Braille** options include Nemeth, UEB Technical, CMU, French, Russian, Swedish, and Vietnamese. On a refreshable display, dots 7 and 8 can mark the part you’re exploring.
+**Braille** options include *Nemeth*, *UEB Technical*, *CMU*, *French*, *Russian*, *Swedish*, and *Vietnamese*. On a refreshable display, dots 7 and 8 can mark the part you’re exploring.
 
 ## Integrate MathCAT
 
