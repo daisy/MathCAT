@@ -110,7 +110,7 @@
   - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and"
   - "*[1][count(*)=2 and"
   - "  *[1][(self::m:msup or self::m:power) and *[1][.='d' or .='𝑑' or .='ⅆ']] and"
-  - "  *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and"
+  - "  *[2][self::m:mrow and (count(*)=2 or count(*)=3 and *[2]='⁢') and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and"
   - "  *[1]/*[2] = *[2]/*[last()]/*[2]]"
   variables:
   - Orden: "*[1]/*[1]/*[2]"
@@ -131,7 +131,6 @@
       then: [T: "enésima"]      # phrase(la derivada 'enésima' de f respecto de x)
       else: [T: "de orden", x: "$Orden"]      # phrase(la derivada 'de orden' 5 de f respecto de x)
   - T: "de"      # phrase(la derivada segunda 'de' f respecto de x)
-  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - x: "*[3]"
   - T: "respecto de"      # phrase(la derivada segunda de f 'respecto de' x)
   - x: "*[1]/*[2]/*[last()]/*[1]"
@@ -143,18 +142,88 @@
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
   - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and"
   - "*[1][count(*)=2 and"
-  - "  *[1][self::m:mi and (.='d' or .='𝑑' or .='ⅆ')] and"
-  - "  *[2][self::m:mrow and count(*)=3 and *[2]='⁢' and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][self::m:mi]]]"
+  - "  *[1][(self::m:mi or self::m:mo) and (.='d' or .='𝑑' or .='ⅆ')] and"       # "ⅆ" is an mo after canonicalization
+  - "  *[2][self::m:mrow and (count(*)=2 or count(*)=3 and *[2]='⁢') and *[1][.='d' or .='𝑑' or .='ⅆ'] and *[last()][self::m:mi]]]"
   replace:
   - bookmark: "@id"
   - test:
       if: "$Verbosity!='Terse'"
       then: [T: "la"]      # phrase('la' derivada de f respecto de x)
   - T: "derivada de"      # phrase(la 'derivada de' f respecto de x)
-  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - x: "*[3]"
   - T: "respecto de"      # phrase(la derivada de f 'respecto de' x)
   - x: "*[1]/*[2]/*[last()]"
+
+# Forma de operador con ∂, orden 2 o más: ∂²/∂x² seguido de f (f queda fuera de la fracción).
+# Como con d: solo con el producto invisible ("∂²/∂x² + f" es una fracción más f).
+- name: partial-derivative-operator-higher-order
+  tag: mrow
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and"
+  - "*[1][count(*)=2 and"
+  - "  *[1][(self::m:msup or self::m:power) and *[1][.='∂' or .='𝜕']] and"
+  - "  *[2][self::m:mrow and (count(*)=2 or count(*)=3 and *[2]='⁢') and *[1][.='∂' or .='𝜕'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and"
+  - "  *[1]/*[2] = *[2]/*[last()]/*[2]]"
+  variables:
+  - Orden: "*[1]/*[1]/*[2]"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada parcial segunda de f respecto de x)
+  - T: "derivada parcial"      # phrase(la 'derivada parcial' segunda de f respecto de x)
+  - test:
+    - if: "$Orden = 2"
+      then: [T: "segunda"]      # phrase(la derivada parcial 'segunda' de f respecto de x)
+    - else_if: "$Orden = 3"
+      then: [T: "tercera"]      # phrase(la derivada parcial 'tercera' de f respecto de x)
+    - else_if: "$Orden = 4"
+      then: [T: "cuarta"]      # phrase(la derivada parcial 'cuarta' de f respecto de x)
+    - else_if: "$Orden[self::m:mi][.='n' or .='𝑛']"
+      then: [T: "enésima"]      # phrase(la derivada parcial 'enésima' de f respecto de x)
+      else: [T: "de orden", x: "$Orden"]      # phrase(la derivada parcial 'de orden' 5 de f respecto de x)
+  - T: "de"      # phrase(la derivada parcial segunda 'de' f respecto de x)
+  - x: "*[3]"
+  - T: "respecto de"      # phrase(la derivada parcial segunda de f 'respecto de' x)
+  - x: "*[1]/*[2]/*[last()]/*[1]"
+
+# Forma de operador con ∂, orden 1: ∂/∂x seguido de f
+- name: partial-derivative-operator-first-order
+  tag: mrow
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "count(*)=3 and *[1][self::m:mfrac or self::m:fraction] and *[2][self::m:mo and .='\u2062'] and"
+  - "*[1][count(*)=2 and"
+  - "  *[1][.='∂' or .='𝜕'] and"
+  - "  *[2][self::m:mrow and (count(*)=2 or count(*)=3 and *[2]='⁢') and *[1][.='∂' or .='𝜕'] and *[last()][self::m:mi]]]"
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada parcial de f respecto de x)
+  - T: "derivada parcial de"      # phrase(la 'derivada parcial de' f respecto de x)
+  - x: "*[3]"
+  - T: "respecto de"      # phrase(la derivada parcial de f 'respecto de' x)
+  - x: "*[1]/*[2]/*[last()]"
+
+# Subíndice: ∂ₓf, "la derivada parcial de f respecto de x"
+- name: partial-derivative-subscript
+  tag: mrow
+  match:
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "(count(*)=3 and *[2][self::m:mo and .='\u2062'] or"
+  - " count(*)=2 and not(contains(*[2]/@data-intent-property, ':prefix:') or *[2][self::m:mrow and *[1][self::m:mo and (.='±' or .='∓')]])) and"   # no invisible times after msub; "∂ₓ + f" is "∂ₓ" and "+ f"
+  - "*[1][(self::m:msub or self::m:indexed-by) and *[1][.='∂' or .='𝜕'] and *[2][self::m:mi]]"   # msub is "indexed-by" in the intent tree
+  replace:
+  - bookmark: "@id"
+  - test:
+      if: "$Verbosity!='Terse'"
+      then: [T: "la"]      # phrase('la' derivada parcial de f respecto de x)
+  - T: "derivada parcial de"      # phrase(la 'derivada parcial de' f respecto de x)
+  - x: "*[last()]"
+  - T: "respecto de"      # phrase(la derivada parcial de f 'respecto de' x)
+  - x: "*[1]/*[2]"
 
 # Leibniz con ∂ (fracción): ∂f/∂x, ∂²f/∂x²; en no tiene esta regla
 - name: derivada-parcial
