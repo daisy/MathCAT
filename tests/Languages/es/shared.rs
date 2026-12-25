@@ -39,6 +39,22 @@ fn modified_vars() -> Result<()> {
 }
 
 #[test]
+fn implication_between_relations() -> Result<()> {
+  let cases = [
+    ("<math><mi>x</mi><mo>=</mo><mn>1</mn><mo>⇒</mo><mi>y</mi><mo>=</mo><mn>2</mn></math>",
+     "x es igual a 1, implica y es igual a 2"),
+    ("<math><mi>x</mi><mo>&gt;</mo><mn>1</mn><mo>⇔</mo><mi>y</mi><mo>&gt;</mo><mn>2</mn></math>",
+     "x es mayor que 1, si y solo si, y es mayor que 2"),
+    ("<math><mo>¬</mo><mi>p</mi><mo>⇒</mo><mi>q</mi></math>",
+     "no p implica q"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
 fn ordinals() -> Result<()> {
     // ordinales como llegan desde LaTeX (luamml): la letra marca el género, el plural y el apócope
     let cases = [
