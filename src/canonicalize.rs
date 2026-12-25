@@ -4427,6 +4427,9 @@ impl CanonicalizeContext {
 				return None;
 			}
 			let mut text =  as_text(mi).to_string();
+			if !text.chars().next().is_some_and(char::is_alphabetic) {
+				return None;		// not a letter (e.g., '𝜕')
+			}
 			let text_script = Script::from(text.chars().next().unwrap_or('a'));
 			let following_siblings = mi.following_siblings();
 			let mut last_char_is_scripted = None;
@@ -4450,7 +4453,8 @@ impl CanonicalizeContext {
 								let child_ns = as_text(child);
 								let mut child_text = child_ns.chars();
 								let first_char = child_text.next().unwrap_or('a');
-								if child_text.next().is_none() && Script::from(first_char) == text_script {
+								// a word is made of letters: not '𝜕' (e.g., "𝜕𝑥𝜕𝑦")
+								if child_text.next().is_none() && first_char.is_alphabetic() && Script::from(first_char) == text_script {
 									text.push(first_char);
 									is_ok = true;
 								}
@@ -9517,6 +9521,20 @@ mod canonicalize_tests {
 			<mrow data-changed='added'><mo>∂</mo><mi>x</mi></mrow>
 			<mo data-changed='added'>&#x2062;</mo>
 			<mrow data-changed='added'><mo>∂</mo><mi>y</mi></mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    #[test]
+    fn canonical_italic_partial_is_prefix() -> Result<()> {
+        // '𝜕' (math italic, as unicode-math and luamml give it) is like '∂', and "𝜕𝑥𝜕𝑦" is not a word
+        let test_str = "<math><mrow><mi>𝜕</mi><mi>𝑥</mi><mi>𝜕</mi><mi>𝑦</mi></mrow></math>";
+        let target_str = "<math>
+			<mrow>
+			<mrow data-changed='added'><mo>𝜕</mo><mi>𝑥</mi></mrow>
+			<mo data-changed='added'>&#x2062;</mo>
+			<mrow data-changed='added'><mo>𝜕</mo><mi>𝑦</mi></mrow>
 			</mrow>
 		</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])

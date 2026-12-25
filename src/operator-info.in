@@ -248,6 +248,11 @@ phf_map! {
 	"∆" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 690, next: &None },
 	"∇" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },
 	"𝛁" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },
+	"𝛛" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },	// like ∂
+	"𝜕" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },	// like ∂
+	"𝝏" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },	// like ∂
+	"𝞉" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },	// like ∂
+	"𝟃" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },	// like ∂
 	"∈" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 240, next: &None },
 	"∉" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 240, next: &None },
 	"∊" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 240, next: &None },

@@ -911,6 +911,33 @@ fn cmu_2024_additions() -> Result<()> {
 }
 
 #[test]
+fn partial_derivative_mixed() -> Result<()> {
+    // ∂²f/∂x∂y: like the intent partial-derivative(f, x, 1, y, 1)
+    let cases = [
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><mi>x</mi><mo>∂</mo><mi>y</mi></mrow></mfrac></math>", "la derivada parcial segunda de f respecto de x una vez y respecto de y una vez"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><mi>y</mi><mo>∂</mo><mi>x</mi></mrow></mfrac></math>", "la derivada parcial segunda de f respecto de y una vez y respecto de x una vez"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>3</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup><mo>∂</mo><mi>y</mi></mrow></mfrac></math>", "la derivada parcial tercera de f respecto de x dos veces y respecto de y una vez"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>3</mn></msup><mi>u</mi></mrow><mrow><mo>∂</mo><mi>x</mi><mo>∂</mo><mi>y</mi><mo>∂</mo><mi>z</mi></mrow></mfrac></math>", "la derivada parcial tercera de u respecto de x una vez y respecto de y una vez y respecto de z una vez"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>5</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>3</mn></msup><mo>∂</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></mfrac></math>", "la derivada parcial de orden 5 de f respecto de x 3 veces y respecto de y dos veces"),
+        ("<math><mfrac><mrow><msup><mi>𝜕</mi><mn>2</mn></msup><mi>𝑓</mi></mrow><mrow><mi>𝜕</mi><mi>𝑥</mi><mi>𝜕</mi><mi>𝑦</mi></mrow></mfrac></math>", "la derivada parcial segunda de f respecto de x una vez y respecto de y una vez"),
+        // variables with a subscript
+        ("<math><mfrac><mrow><mo>∂</mo><mi>f</mi></mrow><mrow><mo>∂</mo><msub><mi>x</mi><mn>1</mn></msub></mrow></mfrac></math>", "la derivada parcial de f respecto de x sub 1"),
+        ("<math><mfrac><mrow><mo>∂</mo><mi>f</mi></mrow><mrow><mo>∂</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac></math>", "la derivada parcial de f respecto de x sub i"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msub><mi>x</mi><mn>1</mn></msub><mo>∂</mo><msub><mi>x</mi><mn>2</mn></msub></mrow></mfrac></math>", "la derivada parcial segunda de f respecto de x sub 1, una vez y respecto de x sub 2, una vez"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msub><mi>x</mi><mi>i</mi></msub><mo>∂</mo><mi>y</mi></mrow></mfrac></math>", "la derivada parcial segunda de f respecto de x sub i, una vez y respecto de y una vez"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></mrow></mfrac></math>", "la derivada parcial segunda de f respecto de x sub 1"),
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>3</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><mo>∂</mo><msub><mi>x</mi><mn>2</mn></msub></mrow></mfrac></math>", "la derivada parcial tercera de f respecto de x sub 1, dos veces y respecto de x sub 2, una vez"),
+        ("<math><mfrac><mrow><msup><mi>𝜕</mi><mn>2</mn></msup><mi>𝑓</mi></mrow><mrow><mi>𝜕</mi><msub><mi>𝑥</mi><mi>𝑖</mi></msub><mi>𝜕</mi><msub><mi>𝑥</mi><mi>𝑗</mi></msub></mrow></mfrac></math>", "la derivada parcial segunda de f respecto de x sub i, una vez y respecto de x sub j, una vez"),
+        // the order (3) is not the number of variables (2): read as a fraction
+        ("<math><mfrac><mrow><msup><mo>∂</mo><mn>3</mn></msup><mi>f</mi></mrow><mrow><mo>∂</mo><mi>x</mi><mo>∂</mo><mi>y</mi></mrow></mfrac></math>", "la fracción con numerador; derivada parcial al cubo f; y denominador derivada parcial x, derivada parcial y"),
+    ];
+    for (expr, speech) in cases {
+        test("es", "ClearSpeak", expr, speech)?;
+    }
+    return Ok(());
+}
+
+#[test]
 fn time_and_date() -> Result<()> {
     // intent ":time" y ":date": la hora y la fecha en palabras, como las dice la voz del MathCAT Demo
     let cases = [

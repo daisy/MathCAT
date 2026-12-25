@@ -250,7 +250,7 @@ fn bold_greek() -> Result<()> {
 #[test]
 fn bold_greek_others() -> Result<()> {
     let expr = "<math> <mi>𝛛</mi><mo>,</mo><mi>𝛡</mi></math>";
-    test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
+    test("ru", "SimpleSpeak", expr, "жирная частная производная запятая, жирное пи")?;
     // Версии из частной области MathType
     let expr = "<math> <mi></mi><mo>,</mo><mi></mi></math>";
     test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
@@ -274,7 +274,7 @@ fn italic_greek() -> Result<()> {
 #[test]
 fn italic_greek_others() -> Result<()> {
     let expr = "<math> <mi>𝜕</mi><mo>,</mo><mi>𝜛</mi></math>";
-    test("ru", "SimpleSpeak", expr, "частная производная, пи")?;
+    test("ru", "SimpleSpeak", expr, "частная производная запятая, пи")?;
     // Версии из частной области MathType
     let expr = "<math> <mi></mi><mo>,</mo><mi></mi></math>";
     test("ru", "SimpleSpeak", expr, "частная производная, пи")?;
@@ -298,7 +298,7 @@ fn bold_italic_greek() -> Result<()> {
 #[test]
 fn bold_italic_greek_others() -> Result<()> {
     let expr = "<math> <mi>𝝏</mi><mo>,</mo><mi>𝝕</mi></math>";
-    test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
+    test("ru", "SimpleSpeak", expr, "жирная частная производная запятая, жирное пи")?;
     // Версии из частной области MathType
     let expr = "<math> <mi></mi><mo>,</mo><mi></mi></math>";
     test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
@@ -322,7 +322,7 @@ fn sans_serif_bold_greek() -> Result<()> {
 #[test]
 fn sans_serif_bold_greek_others() -> Result<()> {
     let expr = "<math> <mi>𝞉</mi><mo>,</mo><mi>𝞏</mi></math>";
-    test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
+    test("ru", "SimpleSpeak", expr, "жирная частная производная запятая, жирное пи")?;
     // Версии из частной области MathType
     let expr = "<math> <mi></mi><mo>,</mo><mi></mi></math>";
     test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
@@ -346,7 +346,7 @@ fn sans_serif_bold_italic_greek() -> Result<()> {
 #[test]
 fn sans_serif_bold_italic_greek_others() -> Result<()> {
     let expr = "<math> <mi>𝟃</mi><mo>,</mo><mi>𝟉</mi></math>";
-    test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
+    test("ru", "SimpleSpeak", expr, "жирная частная производная запятая, жирное пи")?;
     // Версии из частной области MathType
     let expr = "<math> <mi></mi><mo>,</mo><mi></mi></math>";
     test("ru", "SimpleSpeak", expr, "жирная частная производная, жирное пи")?;
