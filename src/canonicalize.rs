@@ -837,6 +837,11 @@ static IMPLIED_TIMES_CURRENCY: OperatorInfo = OperatorInfo{
 static IMPLIED_SEPARATOR_HIGH_PRIORITY: OperatorInfo = OperatorInfo{
 	op_type: OperatorTypes::INFIX, priority: 901, next: &None
 };
+// MODULO_OF_RELATION -- "(mod n)" (or "mod n") after a relation qualifies all of it: "a ≡ b + 1 (mod n)" is "a ≡ [b + 1] (mod n)".
+// The priority is lower than "+" and higher than "≡"
+static MODULO_OF_RELATION: OperatorInfo = OperatorInfo{
+	op_type: OperatorTypes::INFIX, priority: 270, next: &None
+};
 // IMPLIED_CHEMICAL_BOND -- used for implicit and explicit bonds
 static IMPLIED_CHEMICAL_BOND: OperatorInfo = OperatorInfo{
 	op_type: OperatorTypes::INFIX, priority: 905, next: &None
@@ -7018,6 +7023,10 @@ impl CanonicalizeContext {
 								_phantom: PhantomData,
 					};
 		
+					if is_mod(base_of_child) && current_op.op.is_infix() && is_after_congruence(&parse_stack) {
+						current_op.op = &MODULO_OF_RELATION;
+					}
+
 					// deal with vertical bars which might be infix, open, or close fences
 					// note: mrow shrinks as we iterate through it (removing children from it)
 					current_op.op = self.determine_vertical_bar_op(
@@ -7058,7 +7067,9 @@ impl CanonicalizeContext {
 							continue;
 						}
 						// consecutive operands -- add an invisible operator as appropriate
-						current_op = if likely_function_name == FunctionNameCertainty::True {
+						current_op = if is_parenthesized_mod(&children[i_child..]) {
+									OperatorPair{ ch: op_ch("\u{2062}"), op: &MODULO_OF_RELATION, _phantom: PhantomData }
+								} else if likely_function_name == FunctionNameCertainty::True {
 									OperatorPair{ ch: op_ch("\u{2061}"), op: *INVISIBLE_FUNCTION_APPLICATION, _phantom: PhantomData }
 								} else if self.is_mixed_fraction(previous_child, &children[i_child..])? {
 									OperatorPair{ ch: op_ch("\u{2064}"), op: *IMPLIED_INVISIBLE_PLUS, _phantom: PhantomData }
@@ -7111,7 +7122,9 @@ impl CanonicalizeContext {
 						// will end up with duplicate operands -- need to choose operator associated with prev child
 						// we use the original input here because in this case, we need to look to the right of the ()s to deal with chemical states
 						let likely_function_name = self.is_function_name(as_element(children[i_child-1]), Some(&children[i_child..]));
-						let implied_operator = if likely_function_name== FunctionNameCertainty::True {
+						let implied_operator = if is_parenthesized_mod(&children[i_child..]) {
+								OperatorPair{ ch: op_ch("\u{2062}"), op: &MODULO_OF_RELATION, _phantom: PhantomData }
+							} else if likely_function_name== FunctionNameCertainty::True {
 								OperatorPair{ ch: op_ch("\u{2061}"), op: *INVISIBLE_FUNCTION_APPLICATION, _phantom: PhantomData }
 							} else {
 								OperatorPair{ ch: op_ch("\u{2062}"), op: *IMPLIED_TIMES, _phantom: PhantomData }
@@ -7177,6 +7190,39 @@ impl CanonicalizeContext {
 // ---------------- useful utility functions --------------------
 fn top<'s, 'a:'s, 'op:'a>(vec: &'s[StackInfo<'a, 'op>]) -> &'s StackInfo<'a, 'op> {
 	return &vec[vec.len()-1];
+}
+
+/// Is `el` the operator "mod" (or "mód", as Spanish babel writes it)?
+fn is_mod(el: Element) -> bool {
+	return is_leaf(el) && matches!(as_str!(as_text(el)), "mod" | "mód");
+}
+
+/// Do `children` start with "(mod ...", either as siblings or inside an mrow?
+fn is_parenthesized_mod(children: &[ChildOfElement]) -> bool {
+	let is_open_paren = |el: Element| name(el) == "mo" && as_text(el) == "(";
+	let is_close_paren = |el: Element| name(el) == "mo" && as_text(el) == ")";
+	let first = as_element(children[0]);
+	if is_open_paren(first) {
+		return children.len() > 2 && starts_with_mod(as_element(children[1])) &&
+			   !is_close_paren(as_element(children[2]));		// "(mod)" has no modulus
+	}
+	if name(first) != "mrow" {
+		return false;
+	}
+	let contents = first.children();
+	return contents.len() == 3 && is_open_paren(as_element(contents[0])) &&
+		   name(as_element(contents[1])) == "mrow" && starts_with_mod(as_element(contents[1]));
+
+	fn starts_with_mod(el: Element) -> bool {
+		return is_mod(el) || (name(el) == "mrow" && el.children().first().is_some_and(|&child| is_mod(as_element(child))));
+	}
+}
+
+/// Is there a "≡" or "≢" to the left, inside the same brackets?
+fn is_after_congruence(parse_stack: &[StackInfo]) -> bool {
+	return parse_stack.iter().rev()
+			.take_while(|info| !info.op_pair.op.is_left_fence())
+			.any(|info| matches!(as_str!(info.op_pair.ch), "≡" | "≢"));
 }
 // Replace the attrs of 'mathml' with 'attrs' and keep the global attrs of 'mathml' (i.e, lift 'attrs' to 'mathml' for replacing children)
 pub fn add_attrs<'a>(mathml: Element<'a>, attrs: &[Attribute]) -> Element<'a> {
@@ -9720,6 +9766,31 @@ mod canonicalize_tests {
 	   </math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
+
+	#[test]
+    fn modulo_with_more_than_one_term() -> Result<()> {
+		// "(mod p - 1)" is "(mod [p - 1])", and it qualifies the relation: "a ≡ b + 1 (mod n)" is "a ≡ [b + 1] (mod n)"
+        let test_str = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>+</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>-</mo><mn>1</mn><mo>)</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mi>a</mi><mo>≡</mo>
+			<mrow data-changed='added'>
+				<mrow data-changed='added'><mi>b</mi><mo>+</mo><mn>1</mn></mrow>
+				<mo data-changed='added'>&#x2062;</mo>
+				<mrow data-changed='added'>
+					<mo>(</mo>
+					<mrow data-changed='added'><mo>mod</mo><mrow data-changed='added'><mi>p</mi><mo>-</mo><mn>1</mn></mrow></mrow>
+					<mo>)</mo>
+				</mrow>
+			</mrow>
+		</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        // without a congruence, "mod" binds as before: "17 mod 5 + 1" is "[17 mod 5] + 1"
+        let test_str = "<math><mn>17</mn><mo>mod</mo><mn>5</mn><mo>+</mo><mn>1</mn></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mrow data-changed='added'><mn>17</mn><mo>mod</mo><mn>5</mn></mrow><mo>+</mo><mn>1</mn>
+		</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
 
     #[test]
     fn implied_plus() -> Result<()> {

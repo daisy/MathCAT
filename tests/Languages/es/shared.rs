@@ -1060,6 +1060,26 @@ fn literal_root_index_first() -> Result<()> {
 }
 
 #[test]
+fn congruence_with_more_than_one_term() -> Result<()> {
+  let cases = [
+    ("<math><mi>a</mi><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>-</mo><mn>1</mn><mo>)</mo></math>",
+     "a es congruente con 1, módulo p menos 1"),
+    ("<math><mi>a</mi><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mn>2</mn><mi>n</mi><mo>)</mo></math>",
+     "a es congruente con 1, módulo 2 n"),
+    ("<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>+</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>",
+     "a es congruente con, b más 1, módulo n"),
+    ("<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>+</mo><mn>1</mn><mi>mod</mi><mi>n</mi></math>",
+     "a es congruente con, b más 1, módulo n"),
+    ("<math><mi>a</mi><mo>≡</mo><mi>b</mi><mi>mod</mi><mi>p</mi><mo>-</mo><mn>1</mn></math>",
+     "a es congruente con b, módulo p menos 1"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
 fn mod_operator() -> Result<()> {
   // "a mod n" as an operation (not a congruence) is "a módulo n"; Terse keeps "mod"
   let expr = "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>";
