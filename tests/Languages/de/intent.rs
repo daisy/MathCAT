@@ -4,6 +4,50 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn definite_integral_domain() -> Result<()> {
+    // A single argument identifies the domain of integration.
+    let expr = "
+        <math>
+            <msub intent='definite-integral($domain)'>
+                <mo>∫</mo>
+                <mi arg='domain'>d</mi>
+            </msub>
+        </math>";
+    test("de", "ClearSpeak", expr, "integral über d")?;
+    test("de", "SimpleSpeak", expr, "integral über d")?;
+    return Ok(());
+}
+
+#[test]
+fn definite_integral_bounds() -> Result<()> {
+    // Announce both bounds in order, preserving the sign of a compound lower bound.
+    let finite = "
+        <math>
+            <msubsup intent='definite-integral($lo,$hi)'>
+                <mo>∫</mo>
+                <mn arg='lo'>0</mn>
+                <mn arg='hi'>1</mn>
+            </msubsup>
+        </math>";
+    let infinite = "
+        <math>
+            <msubsup intent='definite-integral($lo,$hi)'>
+                <mo>∫</mo>
+                <mrow arg='lo'>
+                    <mo>−</mo>
+                    <mi>∞</mi>
+                </mrow>
+                <mi arg='hi'>∞</mi>
+            </msubsup>
+        </math>";
+    test("de", "ClearSpeak", finite, "integral von 0 bis 1")?;
+    test("de", "SimpleSpeak", finite, "integral von 0 bis 1")?;
+    test("de", "ClearSpeak", infinite, "integral von minus unendlich bis unendlich")?;
+    test("de", "SimpleSpeak", infinite, "integral von minus unendlich bis unendlich")?;
+    return Ok(());
+}
+
+#[test]
 fn complex_parts_keep_their_operands() -> Result<()> {
     // Explicit function intents must name the part and speak its argument.
     let real = "

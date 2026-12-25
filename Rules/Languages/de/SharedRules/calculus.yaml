@@ -1,5 +1,17 @@
 ---
 
+# A single argument names the domain. Two arguments give the lower and upper bounds.
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "integral"
+  - test:
+      if: "count(*)=1"
+      then: [T: "über", x: "*[1]"]
+      else: [T: "von", x: "*[1]", T: "bis", x: "*[2]"]
+
 - name: laplacian
   tag: laplacian
   match: "count(*) <= 1"   # can be on ∇^2 or on enclosing mrow
