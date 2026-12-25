@@ -1082,3 +1082,20 @@ fn mod_with_accent() -> Result<()> {
   test("es", "ClearSpeak", expr, "a módulo n")?;
   return Ok(());
 }
+
+#[test]
+fn function_mapping() -> Result<()> {
+  // "f: A → B" es "f de A en B" (CMU: "aplicación f de A en B"); a la izquierda puede ir cualquier expresión
+  let expr = "<math><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>B</mi></math>";
+  test("es", "SimpleSpeak", expr, "f de mayúscula a en mayúscula b")?;
+  test("es", "ClearSpeak", expr, "f de mayúscula a en mayúscula b")?;
+  test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "la función f de mayúscula a en mayúscula b")?;
+  let inverse = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>:</mo><mi>B</mi><mo>→</mo><mi>A</mi></math>";
+  test("es", "SimpleSpeak", inverse, "f inversa, de mayúscula b en mayúscula a")?;
+  let composition = "<math><mi>g</mi><mo>∘</mo><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>C</mi></math>";
+  test("es", "SimpleSpeak", composition, "g compuesta con f, de mayúscula a en mayúscula c")?;
+  // "de el" se contrae: "del intervalo", "del dominio"
+  let interval = "<math><mi>f</mi><mo>:</mo><mrow><mo>[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>]</mo></mrow><mo>→</mo><mi>ℝ</mi></math>";
+  test("es", "SimpleSpeak", interval, "f del intervalo cerrado de extremos 0 y 1, en los números reales")?;
+  return Ok(());
+}

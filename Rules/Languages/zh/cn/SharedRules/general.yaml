@@ -1324,3 +1324,18 @@
   match: "."
   replace:
   - x: "*"
+
+# "f: A → B" (see the "mapping" rule in Intent/general.yaml): mapping(f, A, B)
+- name: mapping
+  tag: mapping
+  match: "count(*)=3"
+  replace:
+  - x: "*[1]"
+  - pause: auto
+  - x: "':'"                        # until translated: speak the symbols, as before (en: 'from')
+  - pause: auto
+  - x: "*[2]"
+  - pause: auto
+  - x: "'→'"                        # (en: 'to')
+  - pause: auto
+  - x: "*[3]"
