@@ -4,6 +4,29 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn literal_exclamation_mark() -> Result<()> {
+    // Literal intent reads ! as punctuation even in terse mode. Otherwise it denotes a factorial.
+    let factorial = "
+        <math>
+            <mn>5</mn>
+            <mo>!</mo>
+        </math>";
+    let literal = "
+        <math>
+            <mn>5</mn>
+            <mo intent=':literal'>!</mo>
+        </math>";
+
+    test("de", "ClearSpeak", factorial, "5 fakultät")?;
+    test("de", "SimpleSpeak", factorial, "5 fakultät")?;
+    test("de", "ClearSpeak", literal, "5 ausrufezeichen")?;
+    test("de", "SimpleSpeak", literal, "5 ausrufezeichen")?;
+    test_prefs("de", "ClearSpeak", vec![("Verbosity", "Terse")], literal, "5 ausrufezeichen")?;
+    test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Terse")], literal, "5 ausrufezeichen")?;
+    return Ok(());
+}
+
+#[test]
 fn transpose_uses_grammatical_german_forms() -> Result<()> {
     // A superscript T uses the participle, while a function intent names the transpose.
     let postfix = "<math><msup><mi>A</mi><mi>T</mi></msup></math>";
