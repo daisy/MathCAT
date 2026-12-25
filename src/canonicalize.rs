@@ -824,6 +824,12 @@ static SUCH_THAT_SLASH: LazyLock<&'static OperatorInfo> =
 /// attr set on an "/" that means "such that"
 const SUCH_THAT_ATTR: &str = "data-such-that";
 
+// the "such that" separator of a set ("{x ∣ x ∈ A, x > 0}") has a lower priority than "," (40) and ";" (30),
+// so the condition is all that follows it
+static SUCH_THAT_IN_SET: OperatorInfo = OperatorInfo{
+	op_type: OperatorTypes::INFIX, priority: 25, next: &None
+};
+
 // IMPLIED_TIMES_HIGH_PRIORITY -- used in trig functions for things like sin 2x cos 2x where want > function app priority
 static IMPLIED_TIMES_HIGH_PRIORITY: OperatorInfo = OperatorInfo{
 	op_type: OperatorTypes::INFIX, priority: 851, next: &None
@@ -5957,6 +5963,31 @@ impl CanonicalizeContext {
 		return !found_open || matches!(Self::find_unmatched_bracket(children, i_bar, false, "}", &[]), Some(Some(_)));
 	}
 
+	/// Returns true if the ";" at `children[i_semicolon]` means "such that" (in the languages where "/" can mean it too),
+	/// as in {x ∈ ℝ ; x > 0}. The test is the one for "/", but the "x ∈ ℝ" is needed: {a ; b = 2} is a list.
+	fn is_such_that_semicolon(&self, children: &[ChildOfElement], i_semicolon: usize, is_braced: bool) -> bool {
+		if i_semicolon < 3 {
+			return false;
+		}
+		let relation = as_element(children[i_semicolon-2]);
+		return name(relation) == "mo" && matches!(as_str!(as_text(relation)), "∈" | "∉" | "⊂" | "⊆") &&
+			   self.is_such_that_slash(children, i_semicolon, is_braced);
+	}
+
+	/// Returns true if the "|" or ":" at `children[i_bar]` is the "such that" of a set: the first separator at the top level
+	/// of "{...}" ("{x | x ∈ A, x > 0}", "{x : x ∈ A, x > 0}").
+	/// `children` before `i_bar` have been canonicalized; those after it have not.
+	/// `is_braced` is true if the row is the contents of "{...}" (the "{" is not in `children`).
+	fn is_set_separator(children: &[ChildOfElement], i_bar: usize, is_braced: bool) -> bool {
+		let found_open = match Self::find_unmatched_bracket(children, i_bar, true, "{", &[":", "∣", "|"]) {
+			Some(Some(_)) => true,
+			Some(None) if is_braced => false,
+			_ => return false,
+		};
+		// if the "{" is in this row, the matching "}" must be too
+		return !found_open || matches!(Self::find_unmatched_bracket(children, i_bar, false, "}", &[]), Some(Some(_)));
+	}
+
 	/// Returns true if the "∣" (U+2223, LaTeX's \mid) at `children[i_bar]` is the only top-level bar in "P(...)"
 	/// (conditional probability, "P(A ∣ B)").
 	/// `row` is the mrow being parsed: for "P\left(A ∣ B\right)" the "(" is the row's first child and the "P" comes before the row.
@@ -7033,12 +7064,17 @@ impl CanonicalizeContext {
 					// (so "P(|X| > 1 ∣ Y)" parses).
 					let is_slash = as_str!(current_op.ch) == "/";
 					let is_mid = as_str!(current_op.ch) == "∣";
+					let is_semicolon = as_str!(current_op.ch) == ";";
 					if (is_slash && self.is_such_that_slash(&children, i_child, is_braced)) ||
+					   (is_semicolon && self.is_such_that_semicolon(&children, i_child, is_braced)) ||
 					   (is_mid && Self::is_such_that_mid(&children, i_child, is_braced)) {
-						current_op.op = *SUCH_THAT_SLASH;
+						current_op.op = &SUCH_THAT_IN_SET;
 						base_of_child.set_attribute_value(SUCH_THAT_ATTR, "true");
 					} else if is_mid && Self::is_given_mid(mrow, &children, i_child) {
 						current_op.op = *SUCH_THAT_SLASH;
+					} else if current_op.op.is_infix() && matches!(as_str!(current_op.ch), "|" | ":") &&
+					          Self::is_set_separator(&children, i_child, is_braced) {
+						current_op.op = &SUCH_THAT_IN_SET;
 					}
 				}
 			} else {
@@ -10012,6 +10048,56 @@ mod canonicalize_tests {
 		  <mo>}</mo>
 		</mrow>
 	   </math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+	#[test]
+    fn set_such_that_semicolon() -> Result<()> {
+        // Spanish: {x ∈ ℝ ; x > 0}, but not a list {a ; b = 2} (nor English)
+        fn is_such_that(language: &str, contents: &str) -> bool {
+            crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
+            crate::interface::set_preference("Language", language).unwrap();
+            let mathml = crate::interface::set_mathml(format!("<math><mo>{{</mo>{contents}<mo>}}</mo></math>")).unwrap();
+            return mathml.contains("data-such-that");
+        }
+        let condition = "<mo>;</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn>";
+        let member = "<mi>x</mi><mo>∈</mo><mi>ℝ</mi>";
+        assert!(is_such_that("es", &format!("{member}{condition}")));
+        assert!(!is_such_that("es", "<mi>a</mi><mo>;</mo><mi>b</mi><mo>=</mo><mn>2</mn>"));
+        assert!(!is_such_that("es", "<mn>1</mn><mo>;</mo><mn>2</mn>"));
+        // what is before the ";" need not be a leaf
+        assert!(!is_such_that("es", "<mn>2</mn><mfrac><mi>a</mi><mi>b</mi></mfrac><mi>x</mi><mo>;</mo><mi>x</mi><mo>=</mo><mn>1</mn>"));
+        assert!(!is_such_that("en", &format!("{member}{condition}")));
+        Ok(())
+    }
+
+	#[test]
+    fn set_such_that_before_comma() -> Result<()> {
+        // the "such that" has a lower priority than ",": the condition is all that follows it (#1345)
+        for bar in ["|", ":"] {
+            let test_str = format!("<math>
+				<mo>{{</mo><mi>x</mi><mo>{bar}</mo><mi>x</mi><mo>∈</mo><mi>A</mi><mo>,</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>}}</mo>
+            </math>");
+            let target_str = format!("<math>
+		<mrow data-changed='added'>
+		  <mo>{{</mo>
+		  <mrow data-changed='added'>
+			<mi>x</mi>
+			<mo>{bar}</mo>
+			<mrow data-changed='added'>
+			  <mrow data-changed='added'><mi>x</mi><mo>∈</mo><mi>A</mi></mrow>
+			  <mo>,</mo>
+			  <mrow data-changed='added'><mi>x</mi><mo>&gt;</mo><mn>0</mn></mrow>
+			</mrow>
+		  </mrow>
+		  <mo>}}</mo>
+		</mrow>
+	   </math>");
+            are_strs_canonically_equal_result(&test_str, &target_str, &[])?;
+        }
+        // a list is not changed
+        let test_str = "<math><mo>{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>}</mo></math>";
+        let target_str = "<math><mrow data-changed='added'><mo>{</mo><mrow data-changed='added'><mn>1</mn><mo>,</mo><mn>2</mn></mrow><mo>}</mo></mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 

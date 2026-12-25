@@ -569,3 +569,42 @@ fn number_sets_terse_without_article() -> Result<()> {
     test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "enteros negativos")?;
     return Ok(());
 }
+
+#[test]
+fn set_with_comma_in_condition() -> Result<()> {
+  // la condición es todo lo que sigue al "tal que" (#1345); la coma es solo una pausa
+  let cases = [
+    ("<math><mo>{</mo><mi>x</mi><mo>∣</mo><mi>x</mi><mo>∈</mo><mi>A</mi><mo>,</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>",
+     "el conjunto de todos los x tal que x pertenece a mayúscula a; x es mayor que 0"),
+    ("<math><mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>∈</mo><mi>ℕ</mi><mo>,</mo><mi>x</mi><mo>&lt;</mo><mn>5</mn><mo>}</mo></math>",
+     "el conjunto de todos los x tal que x pertenece a los números naturales; x es menor que 5"),
+    ("<math><mo>{</mo><mi>x</mi><mo>∈</mo><mi>ℝ</mi><mo>|</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>,</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn><mo>}</mo></math>",
+     "el conjunto de todos los x pertenecientes a, los números reales tal que x es mayor que 0; x es menor que 1"),
+    // "pertenecientes" solo para la variable, no en la condición
+    ("<math><mo>{</mo><msup><mi>x</mi><mn>2</mn></msup><mo>:</mo><mi>x</mi><mo>∈</mo><mi>A</mi><mo>}</mo></math>",
+     "el conjunto de todos los x al cuadrado tal que x pertenece a mayúscula a"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
+fn set_with_semicolon() -> Result<()> {
+  // CMU 2024 (p. 67): ";" is one of the signs for "tal que"; in the condition it is only a pause
+  let cases = [
+    ("<math><mo>{</mo><mi>x</mi><mo>∈</mo><mi>ℝ</mi><mo>;</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>",
+     "el conjunto de todos los x pertenecientes a, los números reales tal que x es mayor que 0"),
+    ("<math><mo>{</mo><mi>x</mi><mo>∈</mo><mi>ℝ</mi><mo>;</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>;</mo><mi>x</mi><mo>≠</mo><mn>1</mn><mo>}</mo></math>",
+     "el conjunto de todos los x pertenecientes a, los números reales tal que x es mayor que 0; x es distinto de 1"),
+    ("<math><mo>{</mo><mi>x</mi><mo>:</mo><mi>x</mi><mo>∈</mo><mi>A</mi><mo>;</mo><mi>x</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>",
+     "el conjunto de todos los x tal que x pertenece a mayúscula a; x es mayor que 0"),
+    // a list
+    ("<math><mo>{</mo><mn>1</mn><mo>;</mo><mn>2</mn><mo>}</mo></math>", "abrir llaves, 1 punto y coma 2, cerrar llaves"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
