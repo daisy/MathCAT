@@ -87,7 +87,7 @@
     "binomial": "infix=binomial; wählen; ende binomial",
     "dimension-product": "infix=mal",
     "greatest-common-divisor": "function=gcd| der gcd| der größte gemeinsame teiler",
-    "imaginary-part": "function=imaginärer teil, der imaginäre teil, der imaginäre teil",
+    "imaginary-part": "function=imaginärteil",
     "least-common-multiple": "function=lcm|der lcm|das kleinste gemeinsame vielfache",
     "limit": "prefix=grenzwert bei| der grenzwert bei| der grenzwert bei",
     "lim-sup": "prefix=lim sup bei| der obere grenzwert bei| der obere grenzwert bei",
@@ -96,7 +96,7 @@
     "natural-logarithm": "function=ln| natürlicher logarithmus| natürlicher logarithmus",
     "minus": "infix=minus || prefix=minus",
     "plus": "infix=plus || prefix=plus",
-    "real-part": "function=der reale teil",
+    "real-part": "function=realteil",
     "there-exists-unique": !t "prefix=es gibt genau ein", # "∃!"
     "transpose": "postfix=transponiert || function=die Transponierte",
     "magnitude": "function=; Norm| Norm| Norm; Ende Norm",

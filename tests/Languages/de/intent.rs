@@ -4,6 +4,46 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn complex_parts_keep_their_operands() -> Result<()> {
+    // Explicit function intents must name the part and speak its argument.
+    let real = "
+        <math>
+            <mrow intent='real-part($z)'>
+                <mi arg='z'>z</mi>
+            </mrow>
+        </math>";
+    let imaginary = "
+        <math>
+            <mrow intent='imaginary-part($z)'>
+                <mi arg='z'>z</mi>
+            </mrow>
+        </math>";
+    test("de", "ClearSpeak", real, "realteil von z")?;
+    test("de", "SimpleSpeak", real, "realteil von z")?;
+    test("de", "ClearSpeak", imaginary, "imaginärteil von z")?;
+    test("de", "SimpleSpeak", imaginary, "imaginärteil von z")?;
+    return Ok(());
+}
+
+#[test]
+fn complex_parts_without_operands() -> Result<()> {
+    // A standalone operator should say only its name, without a trailing "von".
+    let real = "
+        <math>
+            <mi intent='real-part'>ℜ</mi>
+        </math>";
+    let imaginary = "
+        <math>
+            <mi intent='imaginary-part'>ℑ</mi>
+        </math>";
+    test("de", "ClearSpeak", real, "realteil")?;
+    test("de", "SimpleSpeak", real, "realteil")?;
+    test("de", "ClearSpeak", imaginary, "imaginärteil")?;
+    test("de", "SimpleSpeak", imaginary, "imaginärteil")?;
+    return Ok(());
+}
+
+#[test]
 fn magnitude_is_localized_as_norm() -> Result<()> {
     // Double bars infer the magnitude intent, which should use the German term "Norm".
     let expr = "<math><mo>‖</mo><mi>x</mi><mo>‖</mo></math>";
