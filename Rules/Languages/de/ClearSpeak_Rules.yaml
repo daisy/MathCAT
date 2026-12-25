@@ -338,9 +338,6 @@
   - x: "*[1]"
   - T: "hoch"
   - x: "*[2]"
-  - test:
-      if: "$ClearSpeak_Exponents != 'Ordinal'"
-      then: [T: "hoch"]
 
 - name: simple-var
   tag: power
