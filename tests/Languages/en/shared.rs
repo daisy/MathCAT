@@ -796,6 +796,26 @@ fn congruence_paren_mod() -> Result<()> {
 }
 
 #[test]
+fn congruence_with_more_than_one_term() -> Result<()> {
+  let cases = [
+    ("<math><mi>a</mi><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>-</mo><mn>1</mn><mo>)</mo></math>",
+     "eigh is congruent to 1, modulo p minus 1"),
+    ("<math><mi>a</mi><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mn>2</mn><mi>n</mi><mo>)</mo></math>",
+     "eigh is congruent to 1, modulo 2 n"),
+    ("<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>+</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>",
+     "eigh is congruent to, b plus 1, modulo n"),
+    ("<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>+</mo><mn>1</mn><mi>mod</mi><mi>n</mi></math>",
+     "eigh is congruent to, b plus 1, modulo n"),
+    ("<math><mi>a</mi><mo>≡</mo><mi>b</mi><mi>mod</mi><mi>p</mi><mo>-</mo><mn>1</mn></math>",
+     "eigh is congruent to b, modulo p minus 1"),
+  ];
+  for (expr, speech) in cases {
+    test("en", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
 fn congruence_infix_mod() -> Result<()> {
   // "a ≡ b mod n" (\mod, \bmod) is the same congruence; with other relations or alone, "mod" is the operation
   let congruence = "<math><mi>x</mi><mo>≡</mo><mn>3</mn><mspace width='1em'/><mi>mod</mi><mspace width='0.333em'/><mn>7</mn></math>";
