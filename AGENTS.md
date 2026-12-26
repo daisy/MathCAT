@@ -57,6 +57,7 @@ but add common mistakes of AI agents here instead.
 - `CONTRIBUTING.md` asks people to write their PR descriptions themselves, with AI-generated text in a labeled block at the end.
 - When you write or update a PR description, end it with a release note, and point it out to the user so that they can check it:
   > **Release note:** "∃!" is read as "there exists a unique" instead of "there exists factorial".
+- After the merge, `.github/scripts/release_notes.py` uses it to update the release notes for `main` (`main.md` on the branch `release-notes`). Don't edit those in the PR.
 - Write one or two short sentences for people who use speech or braille, not for programmers: what is different for them, with a short example if it helps. Name functions or preferences only if programs that call MathCAT have to know about them.
 - Write `none` if nobody who uses or calls MathCAT would notice: refactoring, tests, docs, tools, CI, dependency updates. Also write `none (also in rc-X.Y.Z)` if the same change is made on the current beta or rc branch, because it is then in that release's notes.
 - If the PR extends, changes, or undoes an earlier one, say which: "(extends #1375)", "(undoes #1266)". Then that PR's note can be changed instead of adding a second one.

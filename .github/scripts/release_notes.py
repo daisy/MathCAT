@@ -1,13 +1,17 @@
-"""Preview release notes for main that are kept up to date one merged pull request at a time.
+"""Keep the release notes for main up to date with the pull requests that were merged. Run by .github/workflows/release-notes.yml.
 
-This is a test: it prints its result and changes nothing on GitHub. Run by .github/workflows/preview-release-notes.yml.
+The notes are main.md on the branch "release-notes" (NOTES_BRANCH), which has nothing else but a README. The builds of
+MathCATForPython's main put them in the description of their release. They list what is on main but not in the newest
+release candidate, the rc-X.Y.Z branch with the highest version. The end of the file lists the pull requests that are done.
 
-It starts with an empty list and replays the pull requests merged to main that aren't in the release branch (e.g.,
-rc-0.7.9), oldest first. For each one, the model sees the list so far and the pull request, and answers with changes to
-the list: add an item, extend an item with a detail or update it (e.g., for a follow-up to an earlier pull request), or
+For each pull request that isn't done, oldest first, the model sees the notes and the pull request, and answers with changes
+to the notes: add an item, extend an item with a detail or update it (e.g., for a follow-up to an earlier pull request), or
 remove one (e.g., for a revert). No changes means that the pull request is too minor to mention. Only the items it names
-are changed, so it can't reword the others. A pull request for one language can only change items in "Languages".
-At the end, the model picks the highlights from the finished list.
+are changed, so it can't reword the others, and edits made by hand are kept. A pull request for one language can only change
+items in "Languages". If any items changed, the model then brings the highlights up to date.
+
+If a pull request was added to a release candidate after it was done, e.g., because there is a new rc-X.Y.Z branch, the
+items it is mentioned in are removed. If they mention others that are still new, those pull requests are done again.
 
 The model isn't asked about a pull request if:
   - its description has the line "Release note: none" (see AGENTS.md),
@@ -20,22 +24,29 @@ If the description has a "Release note:" line with a text, the model has to use 
 A pull request can be partly in the release already. If a pull request that was merged to the release branch mentions the
 one on main (e.g., "The fixes in #1443, for rc-0.7.9"), its description is shown to the model too.
 
+If a pull request fails, it isn't marked as done, so the next run tries it again.
+
+Without NOTES_BRANCH, this is a preview: it starts with empty notes, does all the pull requests, and changes nothing on GitHub.
+
 Uses only the Python standard library. Environment:
-  GITHUB_TOKEN         token that can read the repo
+  GITHUB_TOKEN         token that can read the repo, and write to it if there is a NOTES_BRANCH
   GITHUB_REPOSITORY    owner/repo
   GITHUB_STEP_SUMMARY  file for the result (optional; it is always printed)
   OPENAI_API_KEY       key for the OpenAI platform
   MODEL                OpenAI model id (default gpt-6-luna)
-  RELEASE_BRANCH       the notes cover what is on main but not on this branch
-  PR_NUMBERS           replay only these pull requests (space separated), in the order they were merged
+  NOTES_BRANCH         the branch with the notes (optional)
+  RELEASE_BRANCH       the notes cover what is on main but not on this branch (default: the newest rc-X.Y.Z)
+  PR_NUMBERS           only for a preview: just these pull requests (optional, separated by spaces or commas)
 """
 
+import base64
 import json
 import os
 import re
 import sys
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import quote
 
 from github_ai import github, model_answer
@@ -67,6 +78,10 @@ MAX_DETAILS = 15
 MAX_HIGHLIGHTS = 5
 MAX_HIGHLIGHT_CHARS = 100
 MAX_TRIES = 3
+
+NOTES_FILE = "main.md"
+HIGHLIGHTS_TITLE = "User-facing highlights"
+CONTRIBUTORS_TITLE = "Contributors"
 
 SYSTEM_PROMPT = """You maintain the release notes of MathCAT, a library that converts MathML to speech, braille and navigation.
 Screen readers such as NVDA and JAWS use it. The readers are mostly blind users, teachers and braille readers, not programmers.
@@ -125,6 +140,8 @@ Pick the highlights: the few changes that matter to the most users. They are sho
 - Use the areas Speech, Braille, Navigation and Reliability. Leave out an area if it has nothing important.
 - At most {max_highlights} for each area, most important first, each at most {max_chars} characters. Fewer is better.
 - New languages and braille codes always belong in it. Leave out details, small fixes, and what only programmers care about.
+- "current_highlights", if there are any, were written for the notes before "changed_items" changed. Keep them word for word,
+  except for what has to change because of those items. Most changes aren't important enough for a highlight.
 - Simple words, no period at the end. Only say what the notes say. No headings, links, HTML or pull request numbers.
 Answer with JSON only: {{"Speech": ["New language: Uzbek"], "Braille": ["..."]}}"""
 HIGHLIGHT_AREAS = ("Speech", "Braille", "Navigation", "Reliability")
@@ -161,8 +178,19 @@ def commit_titles(message: str) -> set[str]:
     return {plain_title(line) for line in lines[: 2 if is_merge else 1]}
 
 
-def merged_prs(repo: str, release_branch: str) -> tuple[list[dict], set[str]]:
-    """The pull requests on main that aren't in the release branch, oldest first, and the titles of the commits in that branch."""
+def newest_release_branch(repo: str) -> str:
+    """The rc-X.Y.Z branch with the highest version."""
+    refs = try_twice(github, "GET", f"/repos/{repo}/git/matching-refs/heads/rc-")
+    matches = [re.fullmatch(r"refs/heads/rc-(\d+)\.(\d+)\.(\d+)", ref["ref"]) for ref in refs]
+    versions = [tuple(map(int, match.groups())) for match in matches if match]
+    if not versions:
+        sys.exit("There is no rc-X.Y.Z branch")
+    return "rc-" + ".".join(map(str, max(versions)))
+
+
+def merged_prs(repo: str, release_branch: str) -> tuple[list[dict], set[str], list[str]]:
+    """What is on main but not in the release branch: the pull requests, oldest first, and the contributors.
+    Also returns the titles of the commits in the release branch since then."""
     branch = quote(release_branch, safe="")
     ahead = []
     while True:
@@ -172,7 +200,9 @@ def merged_prs(repo: str, release_branch: str) -> tuple[list[dict], set[str]]:
         if len(batch) < 100:
             break
     if not ahead:
-        return [], set()
+        return [], set(), []
+    authors = [commit["author"] for commit in ahead if commit["author"]]    # None if GitHub doesn't know the email address
+    contributors = sorted({author["login"] for author in authors if author["type"] != "Bot"}, key=str.lower)
     messages = {commit["sha"]: commit["commit"]["message"] for commit in ahead}
     start = min(commit["commit"]["committer"]["date"] for commit in ahead)
 
@@ -189,7 +219,7 @@ def merged_prs(repo: str, release_branch: str) -> tuple[list[dict], set[str]]:
     for batch in get_pages(f"/repos/{repo}/commits?sha={branch}&since={start}"):
         for commit in batch:
             released |= commit_titles(commit["commit"]["message"])
-    return sorted(prs, key=lambda pr: pr["merged_at"]), released
+    return sorted(prs, key=lambda pr: pr["merged_at"]), released, contributors
 
 
 def released_prs(repo: str, release_branch: str) -> dict[int, list[dict]]:
@@ -267,10 +297,11 @@ def check_text(text, max_chars: int = MAX_ITEM_CHARS) -> str:
     return text.strip()
 
 
-def check_details(details) -> list[str]:
+def check_details(details, old_details=()) -> list[str]:
+    """Return the details without repeats. The old ones can be written by hand, so they don't have to follow the rules."""
     if not isinstance(details, list) or len(details) > MAX_DETAILS:
         raise ValueError(f"'details' has to be a list of at most {MAX_DETAILS} texts")
-    return list(dict.fromkeys(check_text(detail) for detail in details))
+    return list(dict.fromkeys(detail if detail in old_details else check_text(detail) for detail in details))
 
 
 def apply_changes(items: list[dict], changes, pr_number: int, one_language: bool = False) -> list[dict]:
@@ -316,19 +347,21 @@ def apply_changes(items: list[dict], changes, pr_number: int, one_language: bool
                     if not change.get("details"):
                         raise ValueError("extend: 'details' is missing")
                     # The model sometimes gives the old details too, so leave out the ones that the item already has.
-                    new_details = [detail for detail in check_details(change["details"]) if detail not in item["details"]]
+                    new_details = [
+                        detail for detail in check_details(change["details"], item["details"]) if detail not in item["details"]
+                    ]
                     if not new_details:
                         raise ValueError(f"extend: item {item_id} already has these details")
-                    item["details"] = check_details([*item["details"], *new_details])
-                    if change.get("text") is not None:
+                    item["details"] = check_details([*item["details"], *new_details], item["details"])
+                    if change.get("text") not in (None, item["text"]):
                         item["text"] = check_text(change["text"])
                 else:
                     if change.get("text") is None and change.get("details") is None:
                         raise ValueError("update: 'text' or 'details' is needed")
-                    if change.get("text") is not None:
+                    if change.get("text") not in (None, item["text"]):
                         item["text"] = check_text(change["text"])
                     if change.get("details") is not None:
-                        item["details"] = check_details(change["details"])
+                        item["details"] = check_details(change["details"], item["details"])
         else:
             raise ValueError(f"there is no action {action!r}")
         if one_language and section != "Languages":
@@ -376,20 +409,26 @@ def ask(model: str, items: list[dict], pr: dict, note: str, released: list[dict]
     return ask_until_valid(model, prompt, question, use_answer)
 
 
-def ask_highlights(model: str, items: list[dict]) -> dict[str, list[str]]:
-    """Ask the model for the highlights of each area."""
+def ask_highlights(model: str, items: list[dict], old: dict[str, list[str]], changed: list[str]) -> dict[str, list[str]]:
+    """Ask the model for the highlights of each area. 'changed' has the names of the items that changed since the old ones."""
     prompt = HIGHLIGHTS_PROMPT.format(max_highlights=MAX_HIGHLIGHTS, max_chars=MAX_HIGHLIGHT_CHARS)
     notes = [{key: item[key] for key in ("section", "name", "text", "details")} for item in items if item["section"] != "API"]
+    question = {"notes": notes}
+    if any(old.values()):
+        question |= {"current_highlights": old, "changed_items": changed}
 
     def use_answer(answer: dict) -> dict[str, list[str]]:
+        result = {}
         for area, highlights in answer.items():
             if area not in HIGHLIGHT_AREAS:
                 raise ValueError(f"there is no area {area!r}")
-            if not isinstance(highlights, list) or len(highlights) > MAX_HIGHLIGHTS:
+            old_highlights = old.get(area, [])
+            if not isinstance(highlights, list) or len(highlights) > max(MAX_HIGHLIGHTS, len(old_highlights)):
                 raise ValueError(f"{area} has to be a list of at most {MAX_HIGHLIGHTS} highlights")
-        return {area: [check_text(text, MAX_HIGHLIGHT_CHARS) for text in answer.get(area, [])] for area in HIGHLIGHT_AREAS}
+            result[area] = [text if text in old_highlights else check_text(text, MAX_HIGHLIGHT_CHARS) for text in highlights]
+        return {area: result.get(area, []) for area in HIGHLIGHT_AREAS}
 
-    return ask_until_valid(model, prompt, {"notes": notes}, use_answer)
+    return ask_until_valid(model, prompt, question, use_answer)
 
 
 def one_line(text) -> str:
@@ -420,92 +459,203 @@ def describe(items: list[dict], new_items: list[dict]) -> str:
     return "<br>".join(lines) or "skipped"
 
 
-def render(items: list[dict], highlights: dict[str, list[str]], log: list[tuple[int, str, str, str]], release_branch: str) -> str:
-    """The notes, and what was done for each pull request."""
+def render(notes: dict, release_branch: str) -> str:
+    """The notes as Markdown. parse() reads them back."""
     def escape(text: str) -> str:
         return text.replace("<", "&lt;")
 
-    lines = [f"# Preview: what's new on main since {release_branch}", ""]
-    if any(highlights.values()):
-        lines += ["## User-facing highlights", ""]
-        for area, texts in highlights.items():
+    version = release_branch.removeprefix("rc-")
+    release = f"https://github.com/daisy/MathCATForPython/releases/tag/{release_branch}"
+    lines = [
+        f"## What's changed since {version}",
+        "",
+        f"Everything in [{version}]({release}) is also in this build, so it isn't listed here.",
+        "",
+    ]
+    if any(notes["highlights"].values()):
+        lines += [f"### {HIGHLIGHTS_TITLE}", ""]
+        for area, texts in notes["highlights"].items():
             if texts:
                 lines += [f"* **{area}**", *(f"  * {escape(text)}" for text in texts)]
         lines.append("")
     for section in SECTIONS:
-        in_section = [item for item in items if item["section"] == section]
+        in_section = [item for item in notes["items"] if item["section"] == section]
         if section in ("Languages", "Braille"):
             in_section.sort(key=lambda item: item["name"].lower())
         if in_section:
-            lines += [f"## {section}", ""]
+            lines += [f"### {section}", ""]
             for item in in_section:
                 prs = ", ".join(f"#{number}" for number in dict.fromkeys(item["prs"]))
-                lines.append(f"* **{escape(item['name'])}** — {escape(item['text'])} ({prs})")
+                lines.append(f"* **{escape(item['name'])}** — {escape(item['text'])}" + (f" ({prs})" if prs else ""))
                 lines += [f"  * {escape(detail)}" for detail in item["details"]]
             lines.append("")
-    lines += ["# What was done for each pull request", "", "| PR | Title | Result | Reason |", "| --- | --- | --- | --- |"]
-    lines += [f"| #{number} | {one_line(title)} | {result} | {one_line(reason)} |" for number, title, result, reason in log]
+    if notes["contributors"]:
+        lines += [f"### {CONTRIBUTORS_TITLE}", "", f"Thanks to {', '.join(notes['contributors'])}.", ""]
+    lines.append(f"<!-- Pull requests that are done: {' '.join(map(str, sorted(notes['done'])))} -->")
     return "\n".join(lines) + "\n"
+
+
+def parse(text: str) -> dict:
+    """Read the notes that render() wrote, and that can have been edited by hand. The contributors aren't read."""
+    notes = {"highlights": {area: [] for area in HIGHLIGHT_AREAS}, "items": [], "contributors": [], "done": None}
+    section = ""
+    details = None      # the list that the next line with a detail belongs to
+    for number, full_line in enumerate(text.splitlines(), 1):
+        line = full_line.rstrip().replace("&lt;", "<")
+        if match := re.fullmatch(r"<!-- Pull requests that are done:([\d ]*)-->", line):
+            notes["done"] = set(map(int, match[1].split()))
+        elif match := re.fullmatch(r"### (.+)", line):
+            section, details = match[1], None
+            if section not in (*SECTIONS, HIGHLIGHTS_TITLE, CONTRIBUTORS_TITLE):
+                raise ValueError(f"{NOTES_FILE}, line {number}: there is no section {section!r}")
+        elif not line or section in ("", CONTRIBUTORS_TITLE):
+            continue    # render() makes the start and the contributors
+        elif (match := re.fullmatch(r"\s+[*-] (.+)", line)) and details is not None:
+            details.append(match[1].strip())
+        elif section == HIGHLIGHTS_TITLE and (match := re.fullmatch(r"[*-] \*\*(.+)\*\*", line)) and match[1] in HIGHLIGHT_AREAS:
+            details = notes["highlights"][match[1]]
+        elif section in SECTIONS and (
+            match := re.fullmatch(r"[*-] \*\*(.+?)\*\*\s+(?:—|--?)\s+(.+?)(?:\s+\((#\d+(?:,\s*#\d+)*)\))?", line)
+        ):
+            details = []
+            notes["items"].append(
+                {
+                    "id": len(notes["items"]) + 1,
+                    "section": section,
+                    "name": match[1],
+                    "text": match[2],
+                    "details": details,
+                    "prs": [int(pr) for pr in re.findall(r"\d+", match[3] or "")],
+                }
+            )
+        else:
+            raise ValueError(f"{NOTES_FILE}, line {number}: can't understand {full_line!r}. See the README next to it.")
+    if notes["done"] is None:
+        raise ValueError(f"{NOTES_FILE} doesn't have the line with the pull requests that are done")
+    return notes
+
+
+def drop_released(notes: dict, new_prs: set[int]) -> list[str]:
+    """Remove the items that mention a done pull request that isn't new anymore. Their other pull requests have to be
+    done again. Returns the names of the removed items."""
+    released = notes["done"] - new_prs
+    dropped = [item for item in notes["items"] if released & set(item["prs"])]
+    notes["items"] = [item for item in notes["items"] if item not in dropped]
+    for item in dropped:
+        notes["done"] -= set(item["prs"])
+    return [f"{item['section']}/{item['name']}" for item in dropped]
+
+
+def do_pr(
+    repo: str, model: str, pr: dict, items: list[dict], released: set[str], mentions: list[dict]
+) -> tuple[list[dict], str, str]:
+    """Return the items after this pull request, what was done, and why."""
+    number = pr["number"]
+    files = [file["filename"] for batch in get_pages(f"/repos/{repo}/pulls/{number}/files", 3) for file in batch]
+    body = re.sub(r"<!--.*?-->", "", pr["body"] or "", flags=re.DOTALL)
+    note = release_note(body)
+    if reason := reason_to_skip(pr, note, files, released):
+        return items, "skipped (model not asked)", reason
+    commits = [commit for batch in get_pages(f"/repos/{repo}/pulls/{number}/commits", 3) for commit in batch]
+    question = {
+        "number": number,
+        "title": pr["title"],
+        "description": body[:MAX_BODY_CHARS],
+        "files": files[:MAX_FILES],
+        "commits": [commit["commit"]["message"][:MAX_COMMIT_CHARS] for commit in commits[:MAX_COMMITS]],
+    }
+    new_items, reason = ask(model, items, question, note, mentions)
+    return new_items, describe(items, new_items), reason
+
+
+def update(repo: str, model: str, release_branch: str, notes: dict, chosen: set[int]) -> tuple[list[str], int]:
+    """Bring the notes up to date. Returns lines for the summary that say what was done, and the number of failures."""
+    prs, released, notes["contributors"] = merged_prs(repo, release_branch)
+    old_items = notes["items"]
+    dropped = drop_released(notes, {pr["number"] for pr in prs if not pr["titles"] & released})
+    todo = [pr for pr in prs if pr["number"] not in notes["done"]]
+    if chosen:
+        if missing := chosen - {pr["number"] for pr in todo}:
+            sys.exit(f"Not merged to main, or already in {release_branch}: {', '.join(map(str, sorted(missing)))}")
+        todo = [pr for pr in todo if pr["number"] in chosen]
+    print(f"{len(prs)} pull requests on main are not in {release_branch}; {len(todo)} to do", flush=True)
+
+    log = [f"Removed because it is about something in {release_branch}: {one_line(name)}\n" for name in dropped]
+    log += ["| PR | Title | Result | Reason |", "| --- | --- | --- | --- |"]
+    failures = 0
+    mentioned_in = released_prs(repo, release_branch) if todo else {}
+    for pr in todo:
+        number = pr["number"]
+        try:
+            notes["items"], result, reason = do_pr(repo, model, pr, notes["items"], released, mentioned_in.get(number, []))
+            notes["done"].add(number)
+        except (OSError, ValueError, KeyError, TypeError) as error:     # URLError is an OSError
+            failures += 1
+            result = "**failed**"
+            reason = f"{type(error).__name__}: {error}"
+        log.append(f"| #{number} | {one_line(pr['title'])} | {result} | {one_line(reason)} |")
+        print(f"#{number}: {result} -- {reason}", flush=True)
+    notes["done"] &= {pr["number"] for pr in prs}
+
+    if notes["items"] != old_items:
+        ids = {item["id"] for item in notes["items"]}
+        changed = [f"{item['section']}/{item['name']}" for item in notes["items"] if item not in old_items]
+        changed += [f"{item['section']}/{item['name']} (removed)" for item in old_items if item["id"] not in ids]
+        try:
+            notes["highlights"] = ask_highlights(model, notes["items"], notes["highlights"], changed)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            failures += 1
+            log.append(f"\nThe highlights **failed**: {one_line(error)}")
+            print(f"highlights: **failed** -- {type(error).__name__}: {error}", flush=True)
+    return log, failures
 
 
 def main() -> int:
     repo = os.environ["GITHUB_REPOSITORY"]
     model = os.environ.get("MODEL") or "gpt-6-luna"
-    release_branch = os.environ["RELEASE_BRANCH"]
+    release_branch = os.environ.get("RELEASE_BRANCH") or newest_release_branch(repo)
+    notes_branch = os.environ.get("NOTES_BRANCH")
     chosen = {int(number.lstrip("#")) for number in os.environ.get("PR_NUMBERS", "").replace(",", " ").split()}
+    if notes_branch and chosen:
+        sys.exit("PR_NUMBERS is only for a preview")
 
-    prs, released = merged_prs(repo, release_branch)
-    if chosen:
-        missing = chosen - {pr["number"] for pr in prs}
-        if missing:
-            sys.exit(f"Not merged to main, or already in {release_branch}: {', '.join(map(str, sorted(missing)))}")
-        prs = [pr for pr in prs if pr["number"] in chosen]
-    print(f"{len(prs)} pull requests on main are not in {release_branch}", flush=True)
+    if notes_branch:
+        # If someone else changed the file in the meantime, start again with that version.
+        for tries_left in reversed(range(MAX_TRIES)):
+            file = try_twice(github, "GET", f"/repos/{repo}/contents/{NOTES_FILE}?ref={quote(notes_branch, safe='')}")
+            old_text = base64.b64decode(file["content"]).decode("utf-8")
+            notes = parse(old_text)
+            old_done = set(notes["done"])
+            log, failures = update(repo, model, release_branch, notes, set())
+            text = render(notes, release_branch)
+            if text == old_text:
+                print("Nothing changed")
+                break
+            new = " ".join(f"#{number}" for number in sorted(notes["done"] - old_done))
+            body = {
+                "message": f"Update for {new}" if new else "Update",
+                "content": base64.b64encode(text.encode("utf-8")).decode("ascii"),
+                "branch": notes_branch,
+                "sha": file["sha"],
+            }
+            try:
+                github("PUT", f"/repos/{repo}/contents/{NOTES_FILE}", body)
+                break
+            except HTTPError as error:
+                if error.code != 409 or not tries_left:
+                    raise
+                print(f"{NOTES_FILE} was changed by someone else: starting again", flush=True)
+    else:
+        notes = {"highlights": {}, "items": [], "contributors": [], "done": set()}
+        log, failures = update(repo, model, release_branch, notes, chosen)
+        text = render(notes, release_branch)
 
-    mentioned_in = released_prs(repo, release_branch)
-    items = []
-    highlights = {}
-    log = []
-    failures = 0
-    for pr in prs:
-        number = pr["number"]
-        try:
-            files = [file["filename"] for batch in get_pages(f"/repos/{repo}/pulls/{number}/files", 3) for file in batch]
-            body = re.sub(r"<!--.*?-->", "", pr["body"] or "", flags=re.DOTALL)
-            note = release_note(body)
-            reason = reason_to_skip(pr, note, files, released)
-            result = "skipped (model not asked)"
-            if not reason:
-                commits = [commit for batch in get_pages(f"/repos/{repo}/pulls/{number}/commits", 3) for commit in batch]
-                details = {
-                    "number": number,
-                    "title": pr["title"],
-                    "description": body[:MAX_BODY_CHARS],
-                    "files": files[:MAX_FILES],
-                    "commits": [commit["commit"]["message"][:MAX_COMMIT_CHARS] for commit in commits[:MAX_COMMITS]],
-                }
-                new_items, reason = ask(model, items, details, note, mentioned_in.get(number, []))
-                result = describe(items, new_items)
-                items = new_items
-        except (OSError, ValueError, KeyError, TypeError) as error:     # URLError is an OSError
-            failures += 1
-            result = "**failed**"
-            reason = f"{type(error).__name__}: {error}"
-        log.append((number, pr["title"], result, reason))
-        print(f"#{number}: {result} -- {reason}", flush=True)
-
-    if items:
-        try:
-            highlights = ask_highlights(model, items)
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            failures += 1
-            print(f"highlights: **failed** -- {type(error).__name__}: {error}", flush=True)
-
-    text = render(items, highlights, log, release_branch)
-    print("\n" + text)
-    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
-        with Path(summary).open("a", encoding="utf-8") as file:
-            file.write(text)
+    title = "# The notes" if notes_branch else "# Preview"
+    summary = "\n".join(["# What was done for each pull request", "", *log, "", title, "", text])
+    print("\n" + summary)
+    if summary_file := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with Path(summary_file).open("a", encoding="utf-8") as file:
+            file.write(summary)
     if failures:
         print(f"{failures} request(s) failed", file=sys.stderr)
     return 1 if failures else 0
