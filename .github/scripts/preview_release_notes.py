@@ -82,7 +82,8 @@ Changes (use as few as possible, at most {max_changes}):
   is fixed, and programs that call MathCAT don't have to know about it. Refactoring, comments, logging, tests, tools and
   small internal cleanups are not mentioned. Fixing a tiny detail that few would notice isn't either.
 - extend: an item has the right name for this, but doesn't say it yet. This adds details to it and keeps the rest as it is.
-  This is usually right for another change to the same language or braille code.
+  This is usually right for another change to the same language or braille code. Only give the new details, not the old ones.
+  If the text is now too narrow for all the details, also give a new text that covers them.
 - update: this changes, corrects or extends what an item says. Rewrite its text, its details (all of them), or both.
   Keep everything in it that is still true, also the parts that have nothing to do with this pull request.
 - remove: this undoes what an item says. If only a part is undone, update the item.
@@ -269,7 +270,7 @@ def check_text(text, max_chars: int = MAX_ITEM_CHARS) -> str:
 def check_details(details) -> list[str]:
     if not isinstance(details, list) or len(details) > MAX_DETAILS:
         raise ValueError(f"'details' has to be a list of at most {MAX_DETAILS} texts")
-    return [check_text(detail) for detail in details]
+    return list(dict.fromkeys(check_text(detail) for detail in details))
 
 
 def apply_changes(items: list[dict], changes, pr_number: int, one_language: bool = False) -> list[dict]:
@@ -314,7 +315,13 @@ def apply_changes(items: list[dict], changes, pr_number: int, one_language: bool
                 if action == "extend":
                     if not change.get("details"):
                         raise ValueError("extend: 'details' is missing")
-                    item["details"] = check_details([*item["details"], *check_details(change["details"])])
+                    # The model sometimes gives the old details too, so leave out the ones that the item already has.
+                    new_details = [detail for detail in check_details(change["details"]) if detail not in item["details"]]
+                    if not new_details:
+                        raise ValueError(f"extend: item {item_id} already has these details")
+                    item["details"] = check_details([*item["details"], *new_details])
+                    if change.get("text") is not None:
+                        item["text"] = check_text(change["text"])
                 else:
                     if change.get("text") is None and change.get("details") is None:
                         raise ValueError("update: 'text' or 'details' is needed")
