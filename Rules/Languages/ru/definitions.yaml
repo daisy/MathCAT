@@ -1,5 +1,6 @@
 ---
 - include: "../../definitions.yaml"
+- PluralSystem: ["one_few_many"] 
 
 # Traditional Russian names shared by the grouped Latin alphabet rule.
 - RussianLatinLetterNames: {
@@ -108,17 +109,211 @@
 #   "ratio": "function=ratio : to | the ratio : to | the ratio : to"  # verbosity of name:glue pairs
 #
 - IntentMappings: {
+    # W3C core concept names; explicit intent does not change inferred notation.
+    "adjugate": "function=присоединённая матрица",
+    "and": "infix=и",
+    "angle": "prefix=угол",
+    "angle-measure": "prefix=мера угла",
+    "annotation": "infix=с пояснением",
+    "applied-to": "infix=от",
+    "approximately": "infix=приблизительно равно",
+    "arc-hyperbolic-cosecant": "function=обратная функция гиперболического косеканса",
+    "arc-hyperbolic-cosine": "function=обратная функция гиперболического косинуса",
+    "arc-hyperbolic-cotangent": "function=обратная функция гиперболического котангенса",
+    "arc-hyperbolic-secant": "function=обратная функция гиперболического секанса",
+    "arc-hyperbolic-sine": "function=обратная функция гиперболического синуса",
+    "arc-hyperbolic-tangent": "function=обратная функция гиперболического тангенса",
+    "arccosecant": "function=арккосеканс",
+    "arccosine": "function=арккосинус",
+    "arccotangent": "function=арккотангенс",
+    "arcsecant": "function=арксеканс",
+    "arcsine": "function=арксинус",
+    "arctangent": "function=арктангенс",
+    "area": "function=площадь",
+    "binomial-coefficient": "infix=число сочетаний из; по; конец числа сочетаний",
+    "braced-group": "prefix=; группа; конец группы",
+    "cardinality": "function=мощность",
+    "cartesian-coordinate": "function=декартовы координаты",
+    "cartesian-product": "infix=декартово произведение",
+    "ceiling": "function=округление вверх",
+    "change": "prefix=изменение",
+    "complement": "function=дополнение",
+    "complex-arg": "function=аргумент",
+    "complex-conjugate": "function=комплексное сопряжение",
+    "composed-with": "infix=композиция с",
+    "conditional-probability": "function=вероятность: при условии",
+    "congruent": "infix=конгруэнтно",
+    "constraint": "infix=при условии",
+    "cosecant": "function=косеканс",
+    "cosine": "function=косинус",
+    "cotangent": "function=котангенс",
+    "defined-as": "infix=определяется как",
+    "diameter": "nofix=диаметр || function=диаметр",
+    "differential-d": "nofix=дэ",
+    "dimensional-product": "infix=на",
+    "direct-product": "infix=прямое произведение",
+    "directed-line-segment": "prefix=направленный отрезок",
+    "distance": "nofix=расстояние || function=расстояние",
+    "divided-by": "infix=разделить на",
+    "divides": "infix=делит",
+    "does-not-belong-to": "infix=не принадлежит",
+    "does-not-divide": "infix=не делит",
+    "downwards-diagonal-ellipsis": "infix=диагональное многоточие вниз",
+    "element-of": "infix=принадлежит",
+    "ellipsis": "infix=многоточие",
+    "embellished-name": "infix=с обозначением",
+    "empty-set": "nofix=пустое множество",
+    "equals": "infix=равно",
+    "equivalent-to": "infix=эквивалентно",
+    "evaluated-at": "infix=вычисленное при",
+    "evaluates-to": "infix=вычисляется как",
+    "exponential": "function=экспонента",
+    "exponential-e": "nofix=число е",
+    "factorial": "postfix=факториал",
+    "fenced-group": "prefix=; выражение в скобках; конец выражения в скобках",
+    "floor": "function=округление вниз",
+    "for-all": "prefix=для всех",
+    "fractional-part": "function=дробная часть",
+    "given": "infix=при условии",
+    "golden-ratio": "nofix=золотое сечение",
+    "greater-than": "infix=больше",
+    "greater-than-or-equal-to": "infix=больше или равно",
+    "highlight": "postfix=выделено",
+    "hyperbolic-cosecant": "function=гиперболический косеканс",
+    "hyperbolic-cosine": "function=гиперболический косинус",
+    "hyperbolic-cotangent": "function=гиперболический котангенс",
+    "hyperbolic-secant": "function=гиперболический секанс",
+    "hyperbolic-sine": "function=гиперболический синус",
+    "hyperbolic-tangent": "function=гиперболический тангенс",
+    "identically-equals": "infix=тождественно равно",
+    "identity-matrix": "nofix=единичная матрица",
+    "if-and-only-if": "infix=тогда и только тогда когда",
+    "imaginary-i": "nofix=мнимая единица",
+    "implies": "infix=влечёт",
+    "inner-product": "infix=скалярное произведение",
+    "intersection": "infix=пересечение",
+    "inverse": "function=обратный к || postfix=обратный",
+    "least-common-denominator": "function=наименьший общий знаменатель",
+    "length": "function=длина",
+    "less-than": "infix=меньше",
+    "less-than-or-equal-to": "infix=меньше или равно",
+    "line": "prefix=прямая",
+    "list": "nofix=список || function=список",
+    "list-separator": "infix=запятая",
+    "logarithm": "function=логарифм",
+    "maps-to": "infix=отображается в",
+    "max": "function=максимум",
+    "mean": "function=среднее",
+    "measured-angle": "prefix=измеренный угол",
+    "median": "function=медиана",
+    "member-of": "infix=принадлежит",
+    "min": "function=минимум",
+    "minus-or-plus": "infix=минус плюс",
+    "mixed-fraction": "infix=и",
+    "mode": "function=мода",
+    "not": "prefix=не",
+    "not-equal-to": "infix=не равно",
+    "not-member-of": "infix=не принадлежит",
+    "not-parallel-to": "infix=не параллельно",
+    "not-subset": "infix=не является подмножеством",
+    "not-superset": "infix=не является надмножеством",
+    "number-of": "prefix=число",
+    "obtained-from": "infix=получено из",
+    "or": "infix=или",
+    "ordered-pair": "function=упорядоченная пара: и",
+    "outer-product": "infix=внешнее произведение",
+    "parallel-to": "infix=параллельно",
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (core-partial-derivative).
+    # "partial-derivative": "other=частная производная",
+    "percent": "postfix=процентов",
+    "permutation-cycle": "function=цикл перестановки",
+    "plus-or-minus": "infix=плюс минус",
+    "polar-coordinate": "function=полярные координаты",
+    "precedes": "infix=предшествует",
+    "probability": "nofix=вероятность || function=вероятность",
+    "product": "function=; произведение; конец произведения",
+    "proportional": "infix=пропорционально",
+    "quotient": "function=целая часть частного",
+    "radius": "nofix=радиус || function=радиус",
+    "range-separator": "infix=до",
+    "rate": "infix=на",
+    "ratio": "function=отношение: к",
+    "remainder": "function=остаток",
+    "right-angle": "prefix=прямой угол",
+    "round": "function=округлённое значение",
+    "secant": "function=секанс",
+    "set-difference": "function=разность множеств: и || infix=минус",
+    "set-of-complex-numbers": "nofix=комплексные числа",
+    "set-of-integers": "nofix=целые числа",
+    "set-of-natural-numbers": "nofix=натуральные числа",
+    "set-of-primes": "nofix=простые числа",
+    "set-of-rationals": "nofix=рациональные числа",
+    "set-of-reals": "nofix=действительные числа",
+    "similar": "infix=подобно",
+    "sine": "function=синус",
+    "span": "function=линейная оболочка",
+    "spherical-coordinate": "function=сферические координаты",
+    "square-root-of": "prefix=квадратный корень из",
+    "standard-deviation": "function=стандартное отклонение",
+    "subset": "infix=является подмножеством",
+    "subset-or-equal": "infix=является подмножеством или равно",
+    "succeeds": "infix=следует за",
+    "such-that": "infix=таких что",
+    "sum": "function=; сумма; конец суммы",
+    "superset": "infix=является надмножеством",
+    "superset-or-equal": "infix=является надмножеством или равно",
+    "tangent": "function=тангенс",
+    "tends-to": "infix=стремится к",
+    "tends-to-from-above": "infix=стремится сверху к",
+    "tends-to-from-below": "infix=стремится снизу к",
+    "there-does-not-exist": "prefix=не существует",
+    "there-exists": "prefix=существует",
+    "tilde": "infix=тильда",
+    "time-separator": "infix=",
+    "times": "infix=умножить на",
+    "translation": "function=перенос на",
+    "tuple": "nofix=кортеж || function=кортеж",
+    "union": "infix=объединение",
+    "unit-vector": "prefix=единичный вектор",
+    "upwards-diagonal-ellipsis": "infix=диагональное многоточие вверх",
+    "variance": "function=дисперсия",
+    "vertical-ellipsis": "infix=вертикальное многоточие",
+    "volume": "nofix=объём || function=объём",
+    "xor": "infix=исключающее или",
+    # Speech rules defined elsewhere: SharedRules/general.yaml (blank-intent).
+    # "blank": "nofix=пустое место",
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml (definite-integral-intent, derivative-intent).
+    # "definite-integral": "other=интеграл",
+    # "derivative": "other=производная",
+    # Speech rules defined elsewhere: SharedRules/general.yaml (invisible-operator-intent).
+    # "invisible-separator": "silent=",
+    # "invisible-times": "silent=",
+    # Speech rules defined elsewhere: SharedRules/general.yaml (default-point).
+    # "point": "other=точка",
+    # Speech rules defined elsewhere: SharedRules/general.yaml (permutation).
+    # Keep this mapping to supply the default function fixity required by that rule.
+    "pochhammer": "function=число размещений",
     "indexed-by": "infix= ; с индексом; конец индекса| с индексом| с индексом",
     "modified-variable": "silent= ",
     "say-super": "infix=верхний индекс| верхний индекс| верхний индекс",   # used with 'mo' for superscripts (e.g, "<")
     "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
 
     "absolute-value": "function= ; модуль| модуль| модуль; конец модуля",
+    "domain": "function=область определения",
+    "codomain": "function=целевое множество",
+    "image": "function=образ",
     "binomial": "infix=число сочетаний из; по; конец числа сочетаний",
+    # Speech rules for open-interval, open-closed-interval, closed-interval, and closed-open-interval
+    # are defined elsewhere: SharedRules/general.yaml (intervals, numeric-half-open-interval).
     # "closed-interval": "other=closed-interval; от,до; end closed-interval",
+    # Speech rules defined elsewhere: ClearSpeak_Rules.yaml and SimpleSpeak_Rules.yaml.
+    # "fraction": "function=дробь; делить на; конец дроби",
+    # Speech rules defined elsewhere: SharedRules/general.yaml (repeating-decimal).
+    # "repeating-decimal": "function=период",
     "greatest-common-divisor": "function=нод| нод| наибольший общий делитель",
     "imaginary-part": "function=мнимая часть",
     "least-common-multiple": "function=нок|нок|наименьшее общее кратное",
+    # Speech rules defined elsewhere: SharedRules/general.yaml (bigop-both, bigop-under).
     # "large-op": "infix=над || other=от,до",
     "limit": "prefix=предел при| предел при| предел при",
     "lim-sup": "prefix=верхний предел при| верхний предел при| верхний предел при",
@@ -127,7 +322,6 @@
     "natural-logarithm": "function=эл эн| натуральный логарифм| натуральный логарифм",
     "minus": "infix=минус || prefix=минус",
     "plus": "infix=плюс || prefix=плюс",
-    # "pochhammer": "infix=permutations of",  # arguments are in reverse order, so can't work here
     "real-part": "function=действительная часть",
 
     "transpose": "postfix=транспонирование || function=транспонированная",
@@ -153,36 +347,250 @@
   }
   # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
 
+- RussianGenitiveFunctionSets: {
+    "image": "образа",
+    "domain": "области определения",
+    "codomain": "целевого множества",
+  }
+
+- RussianCoreGenitiveNames: {
+    "adjugate": "присоединённой матрицы",
+    "area": "площади",
+    "cardinality": "мощности",
+    "ceiling": "округления вверх",
+    "complement": "дополнения",
+    "complex-arg": "аргумента",
+    "complex-conjugate": "комплексного сопряжения",
+    "diameter": "диаметра",
+    "distance": "расстояния",
+    "floor": "округления вниз",
+    "fractional-part": "дробной части",
+    "least-common-denominator": "наименьшего общего знаменателя",
+    "length": "длины",
+    "max": "максимума",
+    "mean": "среднего",
+    "median": "медианы",
+    "min": "минимума",
+    "mode": "моды",
+    "probability": "вероятности",
+    "radius": "радиуса",
+    "round": "округлённого значения",
+    "span": "линейной оболочки",
+    "standard-deviation": "стандартного отклонения",
+    "variance": "дисперсии",
+    "volume": "объёма",
+    "list": "списка",
+    "tuple": "кортежа",
+    "permutation-cycle": "цикла перестановки",
+    "cartesian-coordinate": "декартовых координат",
+    "polar-coordinate": "полярных координат",
+    "spherical-coordinate": "сферических координат",
+  }
+
+# Case of a capital-letter right operand of a named relation or operation.
+- RussianGenitiveRightOperandIntents: {
+    "applied-to", "approximately", "composed-with", "congruent", "does-not-belong-to",
+    "element-of", "equals", "equivalent-to", "given", "greater-than", "greater-than-or-equal-to",
+    "identically-equals", "less-than", "less-than-or-equal-to", "member-of", "not-equal-to",
+    "not-member-of", "not-parallel-to", "not-subset", "not-superset", "obtained-from",
+    "parallel-to", "precedes", "proportional", "range-separator", "similar", "subset",
+    "subset-or-equal", "succeeds", "superset", "superset-or-equal", "tends-to",
+    "tends-to-from-above", "tends-to-from-below",
+  }
+- RussianAccusativeRightOperandIntents: {
+    "divided-by", "implies", "maps-to", "rate", "times",
+  }
+
 - TerseFunctionNames: {
     "divergence", "gradient", "curl"
   }
 
-- NavigationParts: {
-    "large-op": "основание; нижний предел; верхний предел",
-    "mfrac": "числитель; знаменатель",
-    "fraction": "числитель; знаменатель",
-    "msqrt": "подкоренное выражение",
-    "square-root": "подкоренное выражение",
-    "mroot": "подкоренное выражение; показатель корня",
-    "root": "подкоренное выражение; показатель корня",
-    "msub": "основание; нижний индекс",
-    "sub": "основание; нижний индекс",
-    "msup": "основание; верхний индекс",
-    "say-super": "основание; верхний индекс",
-    "skip-super": "основание; верхний индекс",
-    "power": "основание; показатель степени",
-    "msubsup": "основание; нижний индекс; верхний индекс",
-    "munder": "основание; нижний предел",
-    "mover": "основание; верхний предел",
-    "munderover": "основание; нижний предел; верхний предел",
+# The words for navigation are here (not in navigate.yaml, which is shared by all languages).
+# !T marks a translation that was verified (most are from the Russian navigate.yaml that this replaces);
+# !t marks a translation that needs to be checked by a Russian speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "в",
-    "out": "из",
-    "out of": "из",
-    "end of": "конец",
-    "start of": "начало",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+# 'в {1}' uses the accusative case, which is the same as the nominative for all of these names.
+- PartNames: {
+    "base": !T "основание",
+    "numerator": !T "числитель",
+    "denominator": !T "знаменатель",
+    "root": !T "подкоренное выражение",
+    "root index": !T "показатель корня",
+    "subscript": !T "нижний индекс",
+    "superscript": !T "верхний индекс",
+    "pre-subscript": !t "левый нижний индекс",
+    "pre-superscript": !t "левый верхний индекс",
+    "exponent": !T "показатель степени",
+    "lower limit": !T "нижний предел",
+    "upper limit": !T "верхний предел",
+    "under limit": !T "нижний предел",
+    "divisor": !t "делитель",                    # the parts of a long division
+    "result": !t "частное",
+    "dividend": !t "делимое",
+  }
+
+# The genitive case (after 'из', 'начало', and 'конец')
+- PartNames:of: {
+    "base": !T "основания",
+    "numerator": !T "числителя",
+    "denominator": !T "знаменателя",
+    "root": !T "подкоренного выражения",
+    "root index": !T "показателя корня",
+    "subscript": !T "нижнего индекса",
+    "superscript": !T "верхнего индекса",
+    "pre-subscript": !t "левого нижнего индекса",
+    "pre-superscript": !t "левого верхнего индекса",
+    "exponent": !t "показателя степени",
+    "lower limit": !t "нижнего предела",
+    "upper limit": !t "верхнего предела",
+    "under limit": !t "нижнего предела",
+    "divisor": !t "делителя",
+    "result": !t "частного",
+    "dividend": !t "делимого",
+  }
+
+# The phrases used by navigate.yaml. {1}, {2}, ... are replaced by the numbers or words described in en/definitions.yaml.
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "переход внутрь",
+    "ZoomOut": !T "переход наружу",
+    "ZoomInAll": !T "переход к максимальной детализации",
+    "ZoomOutAll": !T "переход к выражению целиком",
+    "MoveNext": !T "перемещение вправо",
+    "MovePrevious": !T "перемещение влево",
+    "MoveStart": !T "перемещение в начало выражения",
+    "MoveEnd": !T "перемещение в конец выражения",
+    "MoveLineStart": !T "перемещение в начало строки",
+    "MoveLineEnd": !T "перемещение в конец строки",
+    "MoveCellNext": !T "перемещение вправо",
+    "MoveCellPrevious": !T "перемещение влево",
+    "MoveCellUp": !T "перемещение вверх",
+    "MoveCellDown": !T "перемещение вниз",
+    "ReadNext": !T "чтение вправо",
+    "ReadPrevious": !T "чтение влево",
+    "ReadCurrent": !T "читать текущее",
+    "ReadCellCurrent": !T "прочитать текущую запись",
+    "DescribeNext": !T "описание вправо",
+    "DescribePrevious": !T "описание влево",
+    "DescribeCurrent": !T "описать текущее",
+    "SetPlacemarker": !T "установить заполнитель {1}",
+    "MoveToPlacemarker": !t "перейти к заполнителю {1}",
+    "ReadPlacemarker": !t "прочитать заполнитель {1}",
+    "DescribePlacemarker": !t "описать заполнитель {1}",
+
+    "ZoomedInAll": !T "достигнута максимальная детализация",
+    "ZoomedOutAll": !T "выражение уже показано целиком",
+    "ZoomedToFirstCharacter": !t "переход к первому символу",
+    "ZoomedToCharacter": !t "переход к символу",
+    "ZoomedToColumn": !t "переход к разряду {1:of}",
+    "ZoomedToPowerColumn": !t "переход к разряду десять в степени {1}",
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "отмена перехода внутрь",
+    "UndoZoomOut": !T "отмена перехода наружу",
+    "UndoZoomInAll": !T "отмена перехода к максимальной детализации",
+    "UndoZoomOutAll": !T "отмена перехода к выражению целиком",
+    "UndoMovePrevious": !T "отмена перемещения влево",
+    "UndoMoveNext": !T "отмена перемещения вправо",
+    "UndoNone": !T "нет предыдущей команды",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "в {1}",
+    "out": !T "из {1:of}",
+    "start": !T "начало {1:of}",
+    "end": !T "конец {1:of}",
+    "in:part": !t "в часть {1}",
+    "out:part": !t "из части {1}",
+    "start:part": !t "начало части {1}",
+    "end:part": !t "конец части {1}",
+    "in:row": !t "в строку {1}",
+    "out:row": !t "из строки {1}",
+    "start:row": !t "начало строки {1}",
+    "end:row": !t "конец строки {1}",
+    "start:equation": !t "начало уравнения {1}",
+    "end:equation": !t "конец уравнения {1}",
+    "start:line": !t "начало строки {1}",
+    "end:line": !t "конец строки {1}",
+    "start:case": !t "начало случая {1}",
+    "end:case": !t "конец случая {1}",
+    "in:intent": !t "в {1}",
+    "out:intent": !t "из {1}",
+    "start:intent": !t "начало {1}",
+    "end:intent": !t "конец {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "невозможно перемещение вправо",
+    "CannotMovePrevious": !T "невозможно перемещение влево",
+    "CannotReadNext": !t "невозможно чтение вправо",
+    "CannotDescribeNext": !t "невозможно описание вправо",
+    "CannotReadPrevious": !t "невозможно чтение влево",
+    "CannotDescribePrevious": !t "невозможно описание влево",
+    "CannotMoveCellNext": !T "невозможно перемещение вправо",
+    "CannotMoveCellPrevious": !T "невозможно перемещение влево",
+    "CannotMoveCellUp": !t "невозможно перемещение вверх",
+    "CannotMoveCellDown": !t "невозможно перемещение вниз",
+    "StartOfMath": !T "начало выражения",
+    "EndOfMath": !T "конец выражения",
+
+    # ------ Tables and elementary math -------
+    "Row": !t "строка {1}",
+    "Row:equation": !t "уравнение {1}",                          # a row of a system of equations
+    "Row:line": !t "строка {1}",                                 # a row of lines (e.g., a derivation)
+    "Row:case": !t "случай {1}",                                 # a row of cases (a piecewise function)
+    "Column": !t "столбец {1}",
+    "NotInTable": !T "не в таблице",
+    "NoNextRow": !T "нет следующей строки",
+    "NoPreviousRow": !T "нет предыдущей строки",
+    "NoNextColumn": !T "нет следующего столбца",
+    "NoPreviousColumn": !T "нет предыдущего столбца",
+    "MoveToNextRow": !T "перейти к следующей строке",
+    "MoveToPreviousRow": !T "перейти к предыдущей строке",
+    "MoveToNextColumn": !T "перейти к следующему столбцу",
+    "MoveToPreviousColumn": !T "перейти к предыдущему столбцу",
+
+    # ------ Elementary math: the column is a word from ColumnsPlace; {n:of} uses 'ColumnsPlace:of' (e.g., 'десятков') -------
+    "PlaceColumn": !t "разряд {1:of}",
+    "InPlaceColumn": !t "в разряде {1:of}",
+    "InColumnNumber": !t "в столбце {1}",
+    "DigitInColumn": !t "{1} в разряде {2:of}",
+    "CrossedOutDigitInColumn": !t "зачёркнутая цифра {1} в разряде {2:of}",
+    "CrossedOutDigit": !t "зачёркнутая цифра {1}",
+    "CarryInColumn": !t "перенос {1} в разряде {2:of}",
+    "CrossoutCarryInColumn": !t "зачёркивание и перенос {1} в разряде {2:of}",
+    "NothingInColumn": !t "пусто в разряде {1:of}",
+    "NoCarryInColumn": !t "нет переноса в разряде {1:of}",
+    "CrossoutInColumn": !t "зачёркивание в разряде {1:of}",
+    "NoCrossoutOrCarryInColumn": !t "нет зачёркивания или переноса в разряде {1:of}",
+    "DigitInColumnNumber": !t "{1} в столбце {2}",
+    "CrossedOutDigitInColumnNumber": !t "зачёркнутая цифра {1} в столбце {2}",
+    "CarryInColumnNumber": !t "перенос {1} в столбце {2}",
+    "CrossoutCarryInColumnNumber": !t "зачёркивание и перенос {1} в столбце {2}",
+    "Carry": !t "перенос {1}",
+    "CrossoutCarry": !t "зачёркивание и перенос {1}",
+    "NothingInColumnNumber": !t "пусто в столбце {1}",
+    "Nothing": !t "пусто",
+    "NoCarryInColumnNumber": !t "нет переноса в столбце {1}",
+    "CrossoutInColumnNumber": !t "зачёркивание в столбце {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "нет зачёркивания или переноса в столбце {1}",
+    "EqualsLine": !t "равно",
+    "Divisor": !t "делитель",
+    "Result": !t "частное",
+    "Dividend": !t "делимое",
+    "LongDivDividedBy": !t "разделить на",
+    "LongDivEquals": !t "равно",
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "улучшенный режим",
+    "SimpleMode": !t "простой режим",
+    "CharacterMode": !t "посимвольный режим",
+    "SpeakAfterMove": !T "проговорить выражение после перемещения",
+    "OverviewAfterMove": !T "обзор выражения после перемещения",
+
+    # ------ Where am I -------
+    "Inside": !T "внутри",
+    "InsideNothingMore": !T "больше внутри ничего нет",
   }
 
 - OperatorIntentRenaming: {
@@ -201,11 +609,115 @@
     "Abel", "aery", "ails", "airy", "amps", "cents", "flux", "flow", "knot",
   }
 
+# =============================================================================
+# Units and currency
+# =============================================================================
+# Spoken names for measures come from these maps. Keys are the MathML leaf text
+# (symbol or abbreviation); values are the spoken *singular* base word.
+#
+# Lookup order for a unit token (speech rules / canonicalize):
+#   1. SIUnits
+#   2. UnitsWithoutPrefixes
+#   3. EnglishUnits   (English-only; leave empty in other languages)
+#   4. SIPrefixes + SIUnits  (e.g. "km" → "kilo" + "metre"; "da" is two letters)
+# Currency symbols use CurrencySymbols (e.g. "$" → "dollar").
+#
+# Once the singular base word is known, speech uses UnitNumber(.) to choose
+# singular vs plural (one / few / many), then PluralForms (or PluralDefaultFromEnding /
+# PluralSpellingDefaultSuffix) when it is not "one". For "1" before a unit or currency,
+# languages with gender may also consult UnitGender / OneBeforeUnit (see Gender
+# below). English has no gender agreement, so "1" is spoken normally.
+#
+# --- Singular vs plural (one / few / many) ---
+# PluralSystem (see Rules/definitions.yaml) selects how integers map to one/few/many:
+#   - one_many      — 1 → "one", anything else → "many"   (English default; inherited)
+#   - one_few_many  — 1 → "one"; 2–4 (except 12–14) → "few"; else "many"  (pl, ru, …)
+# UnitNumber(node) returns that value for a unit/currency leaf, then applies compound
+# position from CompoundUnitPlural / NumberlessUnitPlural / VariableBeforeUnitPlural
+# (Rules/definitions.yaml):
+#   - last (default) — last counted-side factor takes the category (en, …)
+#   - first           — first counted-side factor (es, pt)
+#   - all             — every factor, including the "per" side (fr)
+#   - none            — every factor stays "one" after a numeral (hu with a number)
+# NumberlessUnitPlural is used when there is no coefficient at all (bare m/s); "same"
+# (default) reuses CompoundUnitPlural. VariableBeforeUnitPlural covers an identifier
+# coefficient (x m, x_i kg·m/s); "same" (default) reuses CompoundUnitPlural with
+# category "many". Hungarian sets NumberlessUnitPlural to last so a bare head can be
+# plural while counted forms and "x méter" stay singular (CompoundUnitPlural none).
+# Languages that need per-word exceptions (de/nl) or a different case/form without a
+# number (fi partitive vs nominative; pl/ru genitive vs nominative) stay on the
+# defaults — these keys alone cannot express those shifts.
+# A real count of one forces every factor to "one". Per-side factors with no local
+# count stay "one" unless the active policy is all.
+# Speech rules typically:
+#   UnitNumber = "one"  → speak the singular base word from the unit/currency map
+#   otherwise           → PluralForms[base word] if listed, else PluralDefaultFromEnding /
+#                         PluralSpellingDefaultSuffix (English: empty ByFinal + suffix "s")
+# Irregulars and words that stay the same in the plural go in PluralForms below
+# (keyed by the *spoken singular* base word, not the symbol). Languages with
+# one_few_many often also have PluralGenitive (or similar) for "many".
+#
+# Examples (English, PluralSystem one_many):
+#   UnitNumber = "one" (singular base word as spoken):
+#     1 m   → "1 metre"     (SIUnits "m" → "metre")
+#     $1    → "1 dollar"    (CurrencySymbols "$" → "dollar")
+#   UnitNumber ≠ "one" (plural form):
+#     3 m   → "3 metres"    (no PluralForms entry → default append "s")
+#     3 ft  → "3 feet"      (PluralForms "foot" → "feet")
+#
+# --- Gender (numeral–noun agreement for "1") ---
+# Gender attaches to the spoken singular base word (after SIUnits / CurrencySymbols
+# resolution), not to the symbol. Exception lists must only contain base words that
+# already appear as *values* in SIUnits / UnitsWithoutPrefixes / EnglishUnits /
+# CurrencySymbols (or the language’s equivalents)—not a general dictionary.
+#
+# GenderSystem (vec, like PluralSystem) chooses the default policy:
+#   - none            — no gender; UnitGender returns "" (English, zh, ja, …)
+#   - ending          — last letter of the last token via GenderDefaultFromEnding,
+#                       else GenderDefault (es, pt, …)
+#   - neuter_list     — common unless the *symbol* is in NeuterUnits /
+#                       NeuterUnitsWithoutPrefixes / CurrencySymbolsNeuter (nb, sv)
+#   - explicit_only   — GenderDefault unless listed in exception maps (de, fr, …)
+# Omit GenderSystem or use ["none"] when unused. Empty exception maps are fine.
+#
+# Ending map + default (for GenderSystem ending / as fallback for explicit_only):
+#   GenderDefaultFromEnding: { "a": "feminine" }   # final letter → gender
+#   GenderDefault: ["masculine"]
+#
+# Exception lists (spoken base words only), as needed per language:
+#   FeminineUnitWords / MasculineUnitWords / NeuterUnitWords
+#   FeminineCurrencyWords / MasculineCurrencyWords / NeuterCurrencyWords
+# Multiword base words ("degree celsius", "atomic mass unit"): gender uses the last
+# token’s ending unless the full base word is listed as an exception.
+#
+# How to speak "1" before the unit/currency (when gender is used):
+#   OneBeforeUnit: { "masculine": "un", "feminine": "una", "neuter": "ett", "common": "en" }
+# Missing key or GenderSystem none → fall back to normal number speech ("1" / NumbersOnes).
+#
+# Examples (Spanish-style GenderSystem ending + OneBeforeUnit un/una):
+#   Common case (GenderDefaultFromEnding / GenderDefault):
+#     1 m  → "metro" ends in "o" → not in map → GenderDefault masculine → "un metro"
+#     1 cd → "candela" ends in "a" → feminine → "una candela"
+#   Exception (listed override; "día" ends in "a" but is masculine):
+#     MasculineUnitWords includes "día" → "un día"  (not "una día")
+#
+# --- Default plural spelling (when PluralForms has no entry) ---
+#   PluralDefaultFromEnding: { "r": "es", "l": "es" }  # final letter → suffix
+#   PluralSpellingDefaultSuffix: ["s"]               # otherwise append this
+# Example (Spanish): "dólar" → "dólares"; "metro" → "metros"; "gray" → "grays".
+# Irregulars stay in PluralForms ("lumen" → "lúmenes").
+#
+# English: GenderSystem is none; do not add OneBeforeUnit or gender exception lists
+# unless agreement is intentionally introduced later. Plural spelling inherits
+# PluralSpellingDefaultSuffix "s" with an empty PluralDefaultFromEnding map.
+# =============================================================================
+
 - SIPrefixes: {
 "Q": "кветта", "R": "ронна", "Y": "иотта", "Z": "зетта", "E": "экса", "P": "пета", "T": "тера", "G": "гига", "M": "мега", "k": "кило", "h": "гекто", "da": "дека",
     "d": "деци", "c": "санти", "m": "милли", "µ": "микро", "n": "нано", "p": "пико", "f": "фемто", "a": "атто", "z": "зепто", "y": "иокто", "r": "ронто", "q": "квекто"
   }
 
+# Units that accept SI prefixes (symbol → spoken singular base word).
 # this is a list of all units that accept SIPrefixes
 # from www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf
 #   Prefixes may be used with any of the 29 SI units with special names
@@ -263,6 +775,7 @@
   }
 
 
+# Units that do not take SI prefixes (symbol → spoken singular base word).
 - UnitsWithoutPrefixes: {
     # time
     "″": "секунда", "\"": "секунда",
@@ -311,7 +824,7 @@
     "KiB": "кибибайт", "MiB": "мебибайт", "GiB": "гибибайт", "TiB": "тебибайт", "PiB": "пебибайт", "EiB": "эксбибайт", "ZiB": "зебибайт", "YiB": "йобибайт",
   }
 
-  # this will only be used if the language is English, so it can be empty for other countries
+# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
 - EnglishUnits: {
     # length
     "in": "дюйм",
@@ -380,12 +893,33 @@
 # Connector used by functional intent mappings, for example "sine of x".
 - FunctionApplicationWord: ["от"]
 
+# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
 - CurrencySymbols: {
     "$": "доллар", "¢": "цент", "€": "евро", "£": "фунт", "₡": "колон", "₤": "лира", "₨": "рупия",
-    "₩": "вона", "₪": "шекель", "₱": "песо", "₹": "рупия", "₺": "лира", "₿": "биткоин"
+    "₩": "вона", "₪": "шекель", "₱": "песо", "₹": "рупия", "₺": "лира", "₿": "биткоин",
+    "₽": "рубль", "¥": "иена", "₴": "гривна", "₲": "гуарани"
   }
 
+# Irregular or invariant plurals of spoken singular base words (from the maps above).
+# Used when UnitNumber is not "one". Anything omitted gets the language default
+# (English: append "s"). Do not key these by symbol ("m"); key by base word ("metre").
 - PluralForms: {
+    # Currency forms share the unit agreement tables.
+    "доллар": "доллара",
+    "цент": "цента",
+    "евро": "евро",
+    "фунт": "фунта",
+    "колон": "колона",
+    "лира": "лиры",
+    "рупия": "рупии",
+    "вона": "воны",
+    "шекель": "шекеля",
+    "песо": "песо",
+    "биткоин": "биткоина",
+    "рубль": "рубля",
+    "иена": "иены",
+    "гривна": "гривны",
+    "гуарани": "гуарани",
   # FIX: this needs to be flushed out
     "ампер": "ампера",
     "кандела": "канделы",
@@ -470,12 +1004,44 @@
   }
 
 - UnitFractionalForms: {
+    # Currency forms share the unit agreement tables.
+    "доллар": "доллара",
+    "цент": "цента",
+    "евро": "евро",
+    "фунт": "фунта",
+    "колон": "колона",
+    "лира": "лиры",
+    "рупия": "рупии",
+    "вона": "воны",
+    "шекель": "шекеля",
+    "песо": "песо",
+    "биткоин": "биткоина",
+    "рубль": "рубля",
+    "иена": "иены",
+    "гривна": "гривны",
+    "гуарани": "гуарани",
     "атомная единица массы": "атомной единицы массы",
     "угловая секунда": "угловой секунды", "угловая минута": "угловой минуты",
     "астрономическая единица": "астрономической единицы", "световой год": "светового года"
   }
 
 - UnitManyForms: {
+    # Currency forms share the unit agreement tables.
+    "доллар": "долларов",
+    "цент": "центов",
+    "евро": "евро",
+    "фунт": "фунтов",
+    "колон": "колонов",
+    "лира": "лир",
+    "рупия": "рупий",
+    "вона": "вон",
+    "шекель": "шекелей",
+    "песо": "песо",
+    "биткоин": "биткоинов",
+    "рубль": "рублей",
+    "иена": "иен",
+    "гривна": "гривен",
+    "гуарани": "гуарани",
     "ампер": "ампер", "кандела": "кандел", "кельвин": "кельвинов", "грамм": "граммов",
     "метр": "метров", "моль": "молей", "секунда": "секунд", "литр": "литров",
     "тонна": "тонн", "дальтон": "дальтонов", "непер": "неперов",
@@ -625,4 +1191,57 @@
     "Var": "дисперсия",
     "Cauchy": "распределение Коши",
     "maj": "мажоритарная функция",
+  }
+
+# Elementary math column names (see en/definitions.yaml). The phrases use the genitive forms in 'ColumnsPlace:of'.
+- ColumnsPlace: {
+    "operator": !t "знак операции",
+    "separator": !t "разделитель",
+    "0": !t "единицы",
+    "1": !t "десятки",
+    "2": !t "сотни",
+    "3": !t "тысячи",
+    "4": !t "десятки тысяч",
+    "5": !t "сотни тысяч",
+    "6": !t "миллионы",
+    "7": !t "десятки миллионов",
+    "8": !t "сотни миллионов",
+    "9": !t "миллиарды",
+    "-1": !t "десятичная запятая",
+    "-2": !t "десятые",
+    "-3": !t "сотые",
+    "-4": !t "тысячные",
+    "-5": !t "десятитысячные",
+    "-6": !t "стотысячные",
+    "-7": !t "миллионные",
+    "-8": !t "десятимиллионные",
+    "-9": !t "стомиллионные",
+    "-10": !t "миллиардные",
+    "-11": !t "десятимиллиардные",
+  }
+
+- ColumnsPlace:of: {
+    "operator": !t "знака операции",
+    "separator": !t "разделителя",
+    "0": !t "единиц",
+    "1": !t "десятков",
+    "2": !t "сотен",
+    "3": !t "тысяч",
+    "4": !t "десятков тысяч",
+    "5": !t "сотен тысяч",
+    "6": !t "миллионов",
+    "7": !t "десятков миллионов",
+    "8": !t "сотен миллионов",
+    "9": !t "миллиардов",
+    "-1": !t "десятичной запятой",
+    "-2": !t "десятых",
+    "-3": !t "сотых",
+    "-4": !t "тысячных",
+    "-5": !t "десятитысячных",
+    "-6": !t "стотысячных",
+    "-7": !t "миллионных",
+    "-8": !t "десятимиллионных",
+    "-9": !t "стомиллионных",
+    "-10": !t "миллиардных",
+    "-11": !t "десятимиллиардных",
   }

@@ -3,11 +3,11 @@
 #![allow(non_snake_case)]
 #![allow(clippy::needless_return)]
 use std::cell::RefCell;
-use std::sync::LazyLock;
 
 use crate::canonicalize::{as_text, create_mathml_element};
 use crate::errors::*;
 use phf::phf_map;
+use lazy_regex::{lazy_regex, Lazy};
 use regex::{Captures, Regex};
 use sxd_document_no_unsafe::dom::{Element, Document, ChildOfRoot, ChildOfElement, Attribute};
 use sxd_document_no_unsafe::parser;
@@ -25,6 +25,38 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// Maximum depth to prevent stack overflow on deeply nested MathML
 pub const MAX_DEPTH: usize = 512;
+
+// Limits on the speech (or braille) and on the intent tree for an expression, to prevent DoS attacks.
+// Both are relative to the size of the MathML string given to `set_mathml` (not counting whitespace), with a minimum.
+// The minimums cover short expressions, where the ratios vary the most. The per-byte limits only matter for long ones
+//   (over 2,000 bytes for speech, over 500 for intent), where the ratios average out. In MathCAT's tests (all languages
+//   and speech styles), expressions of 500 bytes or more have at most 1.5 bytes of speech and 0.4 intent nodes per byte.
+//   The largest ratios for any expression (4.1 and 0.8) are still under the limits.
+// Going past a limit means some part of the expression is being repeated many times (e.g., nested intervals in
+//   ClearSpeak, or a nested intent such as `_($a,$a)`), which can take time exponential in the size of the MathML.
+/// Most bytes of speech (or braille) per byte of MathML
+pub const SPEECH_BYTES_PER_MATHML_BYTE: usize = 5;
+/// The speech (or braille) limit is never less than this
+pub const MIN_SPEECH_BYTES_LIMIT: usize = 10_000;
+/// Most intent tree nodes per byte of MathML
+pub const INTENT_NODES_PER_MATHML_BYTE: usize = 2;
+/// The intent tree limit is never less than this
+pub const MIN_INTENT_NODES_LIMIT: usize = 1_000;
+
+thread_local! {
+    /// The size of the MathML string given to `set_mathml`, not counting whitespace (used for the limits above)
+    static MATHML_SIZE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The most bytes of speech (or braille) that can be generated for the current MathML
+pub fn speech_bytes_limit() -> usize {
+    return MATHML_SIZE.with(|size| MIN_SPEECH_BYTES_LIMIT.max(SPEECH_BYTES_PER_MATHML_BYTE * size.get()));
+}
+
+/// The most nodes that can be built for the intent tree of the current MathML
+pub fn intent_nodes_limit() -> usize {
+    return MATHML_SIZE.with(|size| MIN_INTENT_NODES_LIMIT.max(INTENT_NODES_PER_MATHML_BYTE * size.get()));
+}
 
 #[cfg(feature = "enable-logs")]
 use std::sync::Once;
@@ -173,13 +205,15 @@ pub fn get_version() -> String {
 pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
     enable_logs();
     // if these are present when resent to MathJaX, MathJaX crashes (https://github.com/mathjax/MathJax/issues/2822)
-    static MATHJAX_V2: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"class *= *['"]MJX-.*?['"]"#).unwrap());
-    static MATHJAX_V3: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"class *= *['"]data-mjx-.*?['"]"#).unwrap());
+    static MATHJAX_V2: Lazy<Regex> = lazy_regex!(r#"class *= *['"]MJX-.*?['"]"#);
+    static MATHJAX_V3: Lazy<Regex> = lazy_regex!(r#"class *= *['"]data-mjx-.*?['"]"#);
 
     // These have some length limits to avoid DOS attacks via long strings
-    static NAMESPACE_DECL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"xmlns:[[:alpha:]]{1,32}"#).unwrap());
-    static PREFIX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(</?)[[:alpha:]]{1,32}:"#).unwrap());
-    static HTML_ENTITIES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"&([a-zA-Z]{2,10});"#).unwrap());
+    static NAMESPACE_DECL: Lazy<Regex> = lazy_regex!(r#"xmlns:[[:alpha:]]{1,32}"#);
+    static PREFIX: Lazy<Regex> = lazy_regex!(r#"(</?)[[:alpha:]]{1,32}:"#);
+    // The longest name in src/entities.in is "CounterClockwiseContourIntegral" (31 letters),
+    // so 32 is used as the upper bound to keep names of any length resolvable.
+    static HTML_ENTITIES: Lazy<Regex> = lazy_regex!(r#"&([a-zA-Z]{2,32});"#);
     let result = catch_unwind(AssertUnwindSafe(|| {
         NAVIGATION_STATE.with(|nav_stack| {
             nav_stack.borrow_mut().reset();
@@ -194,6 +228,7 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
         if mathml_str.len() > 1024 * 1024 {
             bail!("MathML string of size {} bytes exceeds length limit of 1MB", mathml_str.len());
         }
+        MATHML_SIZE.with(|size| size.set(mathml_str.bytes().filter(|b| !b.is_ascii_whitespace()).count()));
 
         return MATHML_INSTANCE.with(|old_package| {
             static HTML_ENTITIES_MAPPING: phf::Map<&str, &str> = include!("entities.in");
@@ -246,35 +281,23 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
 /// Get the spoken text of the MathML that was set.
 /// The speech takes into account any AT or user preferences.
 pub fn get_spoken_text() -> Result<String> {
-    enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            let new_package = Package::new();
-            let intent = crate::speech::intent_from_mathml(mathml, new_package.as_document())?;
-            debug!("Intent tree:\n{}", mml_to_string(intent));
-            let speech = crate::speech::speak_mathml(intent, "", 0)?;
-            return Ok(speech);
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        let new_package = Package::new();
+        let intent = crate::speech::intent_from_mathml(mathml, new_package.as_document())?;
+        debug!("Intent tree:\n{}", mml_to_string(intent));
+        let speech = crate::speech::speak_mathml(intent, "", 0)?;
+        return Ok(speech);
+    });
 }
 
 /// Get the spoken text for an overview of the MathML that was set.
 /// The speech takes into account any AT or user preferences.
 /// Note: this implementation for is currently minimal and should not be used.
 pub fn get_overview_text() -> Result<String> {
-    enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            let speech = crate::speech::overview_mathml(mathml, "", 0)?;
-            return Ok(speech);
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        let speech = crate::speech::overview_mathml(mathml, "", 0)?;
+        return Ok(speech);
+    });
 }
 
 /// Get the value of the named preference.
@@ -395,74 +418,55 @@ fn to_float(name: &str, value: &str) -> Result<f64> {
 /// The braille returned depends upon the preference for the `code` preference (default `Nemeth`).
 /// If 'nav_node_id' is given, it is highlighted based on the value of `BrailleNavHighlight` (default: `EndPoints`)
 pub fn get_braille(nav_node_id: impl AsRef<str>) -> Result<String> {
-    enable_logs();
-    let nav_node_id = nav_node_id.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            let braille = crate::braille::braille_mathml(mathml, &nav_node_id)?.0;
-            return Ok(braille);
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        let braille = crate::braille::braille_mathml(mathml, nav_node_id.as_ref())?.0;
+        return Ok(braille);
+    });
 }
 
 /// Get the braille associated with the current navigation focus of the MathML that was set by [`set_mathml`].
 /// The braille returned depends upon the preference for the `code` preference (default `Nemeth`).
 /// The returned braille is brailled as if the current navigation focus is the entire expression to be brailled.
 pub fn get_navigation_braille() -> Result<String> {
-    enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            let new_package = Package::new(); // used if we need to create a new tree
-            let new_doc = new_package.as_document();
-            let nav_mathml = NAVIGATION_STATE.with(|nav_stack| {
-                return match nav_stack.borrow_mut().get_navigation_mathml(mathml) {
-                    Err(e) => Err(e),
-                    Ok((found, offset)) => {
-                        // get the MathML node and wrap it inside of a <math> element
-                        // if the offset is given, we need to get the character it references
-                        if offset == 0 {
-                            if name(found) == "math" {
-                                Ok(found)
-                            } else {
-                                let new_mathml = create_mathml_element(&new_doc, "math");
-                                new_mathml.append_child(copy_mathml(found, new_doc));
-                                new_doc.root().append_child(new_mathml);
-                                Ok(new_mathml)
-                            }
-                        } else if !is_leaf(found) {
-                            bail!(
-                                "Internal error: non-zero offset '{}' on a non-leaf element '{}'",
-                                offset,
-                                name(found)
-                            );
-                        } else if let Some(ch) = as_text(found).chars().nth(offset) {
-                            let internal_mathml = create_mathml_element(&new_doc, as_str!(name(found)));
-                            internal_mathml.set_text(&ch.to_string());
+    return with_mathml(|mathml| {
+        let new_package = Package::new(); // used if we need to create a new tree
+        let new_doc = new_package.as_document();
+        let nav_mathml = NAVIGATION_STATE.with(|nav_stack| {
+            return match nav_stack.borrow_mut().get_navigation_mathml(mathml) {
+                Err(e) => Err(e),
+                Ok((found, offset)) => {
+                    // get the MathML node and wrap it inside of a <math> element
+                    // if the offset is given, we need to get the character it references
+                    if offset == 0 || !is_leaf(found) {
+                        if name(found) == "math" {
+                            Ok(found)
+                        } else {
                             let new_mathml = create_mathml_element(&new_doc, "math");
-                            new_mathml.append_child(internal_mathml);
+                            new_mathml.append_child(copy_mathml(found, new_doc));
                             new_doc.root().append_child(new_mathml);
                             Ok(new_mathml)
-                        } else {
-                            bail!(
-                                "Internal error: offset '{}' on leaf element '{}' doesn't exist",
-                                offset,
-                                mml_to_string(found)
-                            );
                         }
+                    } else if let Some(ch) = as_text(found).chars().nth(offset) {
+                        let internal_mathml = create_mathml_element(&new_doc, as_str!(name(found)));
+                        internal_mathml.set_text(&ch.to_string());
+                        let new_mathml = create_mathml_element(&new_doc, "math");
+                        new_mathml.append_child(internal_mathml);
+                        new_doc.root().append_child(new_mathml);
+                        Ok(new_mathml)
+                    } else {
+                        bail!(
+                            "Internal error: offset '{}' on leaf element '{}' doesn't exist",
+                            offset,
+                            mml_to_string(found)
+                        );
                     }
-                };
-            })?;
+                }
+            };
+        })?;
 
-            let braille = crate::braille::braille_mathml(nav_mathml, "")?.0;
-            return Ok(braille);
-        })
-    }));
-    return report_any_panic(result);
+        let braille = crate::braille::braille_mathml(nav_mathml, "")?.0;
+        return Ok(braille);
+    });
 }
 
 /// Given a key code along with the modifier keys, the current node is moved accordingly (or value reported in some cases).
@@ -475,15 +479,9 @@ pub fn do_navigate_keypress(
     alt_key: bool,
     meta_key: bool,
 ) -> Result<String> {
-    enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            return do_mathml_navigate_key_press(mathml, key, shift_key, control_key, alt_key, meta_key);
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        return do_mathml_navigate_key_press(mathml, key, shift_key, control_key, alt_key, meta_key);
+    });
 }
 
 /// Given a navigation command, the current node is moved accordingly.
@@ -520,20 +518,12 @@ pub fn do_navigate_keypress(
 ///
 /// When done with Navigation, call with `Exit`
 pub fn do_navigate_command(command: impl AsRef<str>) -> Result<String> {
-    enable_logs();
-    let command = command.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let Some(cmd) = NAV_COMMANDS.get_key(&command) else {   // gets a &'static version of the command.
+    return with_mathml(|mathml| {
+        let Some(cmd) = NAV_COMMANDS.get_key(command.as_ref()) else {   // gets a &'static version of the command.
             bail!("Unknown command in call to DoNavigateCommand()");
         };
-        let cmd = *cmd;
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            return do_navigate_command_string(mathml, cmd);
-        })
-    }));
-    return report_any_panic(result);
+        return do_navigate_command_string(mathml, cmd);
+    });
 }
 
 /// Preferences shared by navigation unit and integration tests.
@@ -561,78 +551,67 @@ pub fn set_navigation_test_preferences(
 /// Given an 'id' and an offset (for tokens), set the navigation node to that id.
 /// An error is returned if the 'id' doesn't exist
 pub fn set_navigation_node(id: impl AsRef<str>, offset: usize) -> Result<()> {
-    enable_logs();
-    let id = id.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            return set_navigation_node_from_id(mathml, &id, offset);
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        return set_navigation_node_from_id(mathml, id.as_ref(), offset);
+    });
 }
 
 /// Return the MathML associated with the current (navigation) node and the offset (0-based) from that mathml (not yet implemented)
 /// The offset is needed for token elements that have multiple characters.
+/// If the node is one that intent added (e.g., the left side of an equation in a system of equations), it isn't in the MathML:
+/// the intent node is returned. Its descendants have the ids of MathML elements (e.g., so they can be highlighted).
 pub fn get_navigation_mathml() -> Result<(String, usize)> {
-    enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            return NAVIGATION_STATE.with(|nav_stack| {
-                return match nav_stack.borrow_mut().get_navigation_mathml(mathml) {
-                    Err(e) => Err(e),
-                    Ok((found, offset)) => Ok((mml_to_string(found), offset)),
-                };
-            });
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        return NAVIGATION_STATE.with(|nav_stack| {
+            let nav_stack = nav_stack.borrow();
+            return match nav_stack.get_navigation_mathml(mathml) {
+                Ok((found, offset)) => Ok((mml_to_string(found), offset)),
+                Err(e) => match nav_stack.get_navigation_intent_mathml(mathml) {
+                    Ok(Some(intent)) => Ok((intent, 0)),
+                    _ => Err(e),
+                },
+            };
+        });
+    });
 }
 
 /// Return the `id` and `offset` (0-based) associated with the current (navigation) node.
 /// `offset` (not yet implemented)
 /// The offset is needed for token elements that have multiple characters.
 pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
-    enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            return Ok(NAVIGATION_STATE.with(|nav_stack| {
-                return nav_stack.borrow().get_navigation_mathml_id(mathml);
-            }));
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        return Ok(NAVIGATION_STATE.with(|nav_stack| {
+            return nav_stack.borrow().get_navigation_mathml_id(mathml);
+        }));
+    });
 }
 
 /// Return the start and end braille character positions associated with the current (navigation) node.
 pub fn get_braille_position() -> Result<(usize, usize)> {
-    enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        MATHML_INSTANCE.with(|package_instance| {
-            let package_instance = package_instance.borrow();
-            let mathml = get_element(&package_instance);
-            let nav_node = get_navigation_mathml_id()?;
-            let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node.0)?;
-            return Ok((start, end));
-        })
-    }));
-    return report_any_panic(result);
+    return with_mathml(|mathml| {
+        let nav_node = get_navigation_mathml_id()?;
+        let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node.0)?;
+        return Ok((start, end));
+    });
 }
 
 /// Given a 0-based braille position, return the smallest MathML node enclosing it.
 /// This node might be a leaf with an offset.
 pub fn get_navigation_node_from_braille_position(position: usize) -> Result<(String, usize)> {
+    return with_mathml(|mathml| {
+        return crate::braille::get_navigation_node_from_braille_position(mathml, position);
+    });
+}
+
+/// Calls `f` with the MathML that was set by [`set_mathml`].
+/// Any panic inside `f` is caught and turned into an error (see [`report_any_panic`]).
+fn with_mathml<T>(f: impl FnOnce(Element) -> Result<T>) -> Result<T> {
     enable_logs();
     let result = catch_unwind(AssertUnwindSafe(|| {
         MATHML_INSTANCE.with(|package_instance| {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
-            return crate::braille::get_navigation_node_from_braille_position(mathml, position);
+            return f(mathml);
         })
     }));
     return report_any_panic(result);
@@ -846,7 +825,7 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
 
     // space, tab, newline, carriage return all get collapsed to a single space
     const WHITESPACE: &[char] = &[' ', '\u{0009}', '\u{000A}','\u{000C}', '\u{000D}'];
-    static WHITESPACE_MATCH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"[ \u{0009}\u{000A}\u{00C}\u{000D}]+"#).unwrap());
+    static WHITESPACE_MATCH: Lazy<Regex> = lazy_regex!(r#"[ \u{0009}\u{000A}\u{00C}\u{000D}]+"#);
 
     if is_leaf(e) && (!allow_structure_in_leaves || IsNode::is_mathml(e)) {
         // Assume it is HTML inside of the leaf -- turn the HTML into a string
@@ -1286,7 +1265,7 @@ mod tests {
             set_mathml("<math><mrow><mo>&#x02212;</mo><mi>&#x1D55E;</mi></mrow></math>")?;
 
         // need to remove unique ids
-        static ID_MATCH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"id='.+?' "#).unwrap());
+        static ID_MATCH: Lazy<Regex> = lazy_regex!(r#"id='.+?' "#);
         let entity_str = ID_MATCH.replace_all(&entity_str, "");
         let converted_str = ID_MATCH.replace_all(&converted_str, "");
         assert_eq!(entity_str, converted_str, "normal entity test failed");
@@ -1376,6 +1355,57 @@ mod tests {
         }
         bad_mathml.push_str("</math>");
         assert_eq!(set_mathml(bad_mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
+        return Ok( () );
+        });
+    }
+
+    #[test]
+    fn speech_size_limit() -> Result<()> {
+        // ClearSpeak says each endpoint of an interval twice, so the speech of nested intervals doubles with each level
+        //   (16 levels used to take seconds). The speech size limit stops it quickly with an error (see #1213).
+        return interface_test(|| {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        set_preference("Language", "en")?;
+        set_preference("SpeechStyle", "ClearSpeak")?;
+        let mut nested = "<mi>x</mi>".to_string();
+        for _ in 0..30 {
+            nested = format!("<mo>[</mo><mn>1</mn><mo>,</mo>{nested}<mo>)</mo>");
+        }
+        set_mathml(format!("<math>{nested}</math>"))?;
+        let start = std::time::Instant::now();
+        let error = errors_to_string(&get_spoken_text().unwrap_err());
+        assert!(start.elapsed() < std::time::Duration::from_secs(2), "took {:?}", start.elapsed());
+        assert!(error.contains("The speech is too long to generate"), "{error}");
+
+        // ordinary intervals are still spoken
+        set_mathml("<math><mo>[</mo><mn>1</mn><mo>,</mo><mi>x</mi><mo>)</mo></math>")?;
+        assert_eq!(get_spoken_text()?, "the interval from 1 to x, including 1 but not including x");
+        return Ok( () );
+        });
+    }
+
+    #[test]
+    fn intent_size_limit() -> Result<()> {
+        // An intent that refers to an argument twice copies it, so nesting it doubles the intent tree with each level
+        //   (10 levels used to take seconds to navigate). The intent size limit stops it quickly with an error.
+        return interface_test(|| {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        set_preference("Language", "en")?;
+        let mut nested = "<mi>x</mi>".to_string();
+        for _ in 0..30 {
+            nested = format!("<mrow intent='_($a,$a)'><mrow arg='a'>{nested}</mrow></mrow>");
+        }
+        set_mathml(format!("<math>{nested}</math>"))?;
+        let start = std::time::Instant::now();
+        let error = errors_to_string(&get_spoken_text().unwrap_err());
+        assert!(error.contains("The intent tree is too large to build"), "{error}");
+        let error = errors_to_string(&do_navigate_command("ZoomIn").unwrap_err());
+        assert!(error.contains("The intent tree is too large to build"), "{error}");
+        assert!(start.elapsed() < std::time::Duration::from_secs(2), "took {:?}", start.elapsed());
+
+        // referring to an argument twice is fine if it isn't nested deeply
+        set_mathml("<math><mrow intent='_($a,$a)'><mi arg='a'>x</mi></mrow></math>")?;
+        assert_eq!(get_spoken_text()?, "x x");
         return Ok( () );
         });
     }

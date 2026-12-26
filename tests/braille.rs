@@ -4,6 +4,7 @@
 mod common;
 
 mod braille {
+    mod elem_math;
     mod Nemeth {
         mod rules;
         mod other;
@@ -26,6 +27,7 @@ mod braille {
     }
 
     mod Russian {
+        mod bykov_2009;
         mod russian;
     }
 

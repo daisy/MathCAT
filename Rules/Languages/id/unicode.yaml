@@ -303,7 +303,7 @@
         if: "($Blind or $Verbosity!='Terse')"
         then: [T: 'huruf besar']
     - T: h
-- "ℎ": [T: planck constant] # 0x210e
+- "ℎ": [spell: "'h'"] # 0x210e
 - "ℓ": [T: script l] # 0x2113
 - "ℕ": # 0x2115
     - T: struck-ganda

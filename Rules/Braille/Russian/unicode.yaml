@@ -1,5 +1,7 @@
 ---
 # Russian mathematical braille characters
+- " ": [t: "⠀"]  # 0x0020 (space)
+- " ": [t: "⠀"]  # 0x00A0 (no-break space)
 - ".": [t: "⠠⠲"]  # 0x002E (full stop)
 - ",": [t: "⠠⠂"]  # 0x002C (comma)
 - "!": [t: "⠠⠖"]  # 0x0021 (exclamation mark)
@@ -29,7 +31,11 @@
 - "%": [t: "⠼⠴"]  # 0x0025 (percent sign)
 - "‰": [t: "⠼⠴⠴"]  # 0x2030 (per mille sign)
 - "÷": [T: "⠀⠲"]  # 0x00F7 (division sign)
-- "±": [T: "⠖⠤"]  # 0x00B1 (plus-minus sign)
+- "±":  # Bykov, section 3, rule 1: a blank for an arithmetic operation, not a prefix sign.
+  - test:
+      if: "not(@form='prefix') and preceding-sibling::*[1][not(self::m:mo) or .=')' or .=']' or .='}' or .='!']"
+      then: [T: "⠀⠖⠤"]
+      else: [T: "⠖⠤"]
 - ";": [t: "⠠⠢"]  # 0x037E (greek question mark)
 - "Ϳ": [t: "⠰⠊"]  # 0x037F (greek capital letter yot)
 - "·": [t: "⠰"]  # 0x0387 (greek ano teleia)
@@ -109,13 +115,16 @@
 - "∉": [t: "⠘⠪"]  # 0x2209 (not an element of)
 - "∋": [t: "⠀⠕⠂⠀"]  # 0x220B (contains as member)
 - "∌": [t: "⠈⠕⠂⠄"]  # 0x220C (does not contain as member)
-- "∎": [t: "⠀⠸⠇⠀"]  # 0x220E (end of proof)
+- "∎": [t: "⠀⠸⠿⠕"]  # Bykov, section 1, rule 11: 456|123456|135.
 - "∏": [t: "⠸⠏"]  # 0x220F (n-ary product)
 - "∑": [t: "⠸⠎"]  # 0x2211 (n-ary summation)
 - "−": [t: "⠀⠤"]  # 0x2212 (minus sign)
-- "∓": [T: "⠤⠖"]  # 0x2213 (minus-or-plus sign)
+- "∓":  # Bykov, section 3, rule 1.
+  - test:
+      if: "not(@form='prefix') and preceding-sibling::*[1][not(self::m:mo) or .=')' or .=']' or .='}' or .='!']"
+      then: [T: "⠀⠤⠖"]
+      else: [T: "⠤⠖"]
 - "∔": [t: "⠈⠖"]  # 0x2214 (dot plus)
-- "∕": [T: "⠴"]  # 0x2215 (division slash)
 - "⁄": [T: "⠳"]  # 0x2044 (fraction slash)
 - "∖": [t: "⠀⠰⠤"]  # 0x2216 (set minus)
 - "∗": [t: "⠔"]  # 0x2217 (asterisk operator)
@@ -123,7 +132,11 @@
 - "×": [t: "⠀⠦"]  # 0x00D7 (multiplication sign)
 - "⋅": [t: "⠄"]  # 0x22C5 (dot operator)
 - "⁡": [t: ""]  # 0x2061 (function application)
-- "⁢": [t: ""]  # 0x2062 (invisible times)
+- "⁢":  # Bykov, section 9, rule 9: multiplication after a root must be written explicitly.
+  - test:
+      if: "preceding-sibling::*[1][self::m:msqrt or self::m:mroot]"
+      then: [t: "⠄"]
+      else: [t: ""]
 - "⁣": [t: ""]  # 0x2063 (invisible separator)
 - "⁤": [t: ""]  # 0x2064 (invisible plus)
 # Function markers from RussianFunctionBraille; # is removed during braille cleanup.
@@ -159,6 +172,8 @@
 - "\uE11D": [t: "⠫⠙⠊⠧#"]
 - "\uE11E": [t: "⠫⠛⠉⠙#"]
 - "\uE11F": [t: "⠫⠇⠉⠍#"]
+- "\uE120": [t: "⠫⠍#"]
+- "\uE121": [t: "⠻⠍#"]
 # Label markers from RussianLabelMarks.
 - "\uE130": [t: "⠔"]
 - "\uE131": [t: "⠆"]

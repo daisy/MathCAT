@@ -93,8 +93,8 @@
     #"open-closed-interval":"function=interval between; and included",
     #"open-interval":"function=open interval between; and",
     "inverse":"function=inverz || postfix=inverz", 
-    "domain": "function= ; domén",
-    "codomain": "function= ; kodomán",
+    "domain": "function= ; értelmezési tartomány",
+    "codomain": "function= ; képhalmaz",
     "image":"function=kép", 
     #"fraction":"function=fraction; over; end fraction", # NOTE: Fails
     "mixed-fraction":"infix=és", # NOTE: in website says function, but follow infix speech pattern.
@@ -105,26 +105,26 @@
     "max":"function=max",
     "min":"function=min",
     "power":"infix=a hatványra",
-    "root":"function=root",
-    "imaginary-part": "function=a képzeletbeli rész| a képzeletbeli rész| a képzeletbeli rész",
+    "root":"function=gyök",
+    "imaginary-part": "function=a képzetes rész| a képzetes rész| a képzetes rész",
     "least-common-multiple": "function=lcm| a legkisebb közös többszörös| a legkisebb közös többszörös",
-    "complex-conjugate":"function=Komplex konjugált",
+    "complex-conjugate":"function=komplex konjugált",
     "complex-arg":"function=argumentum",
     "polar-coordinate":"function=poláris koordináta",
-    "spherical-coordinate":"function=gömb koordináta",
-    "cartesian-coordinate":"function=derékszögű koordináta",
+    "spherical-coordinate":"function=gömbkoordináta",
+    "cartesian-coordinate":"function=Descartes-koordináta",
     "coordinate":"function=koordináta",
-    "floor":"function=lépcső",
-    "ceiling":"function=mennyezet",
+    "floor":"function=alsó egész rész",
+    "ceiling":"function=felső egész rész",
     "round":"function=kerekített érték",
     "fractional-part":"function=tört rész",
     # "large-op": "infix=over || other=from,to",
     "limit": "prefix=határérték| határérték| határérték",
-    "lim-sup": "prefix=lim-sup| a határérték, amely nagyobb, mint| a határérték, amely nagyobb, mint",
-    "lim-inf": "prefix=lim inf mint| az alsó határérték, mint| a határérték alsó határértéke, mint",
+    "lim-sup": "prefix=lim sup| felső határérték| felső határérték",
+    "lim-inf": "prefix=lim inf| alsó határérték| alsó határérték",
     "logarithm-with-base": "prefix=alap logaritmus| alap logaritmus| alap logaritmus",
     # "pochhammer": "infix=permutations of",  # arguments are in reverse order, so can't work here
-    "real-part": "function=az igazi rész",
+    "real-part": "function=a valós rész",
     "trace": "function= ; nyom | nyom| a nyom; nyom vége",
     "dimension": "function=; dimenzió | dimenzió| a dimenzió; dimenzió vége",
     "homomorphism": "function= ; homomorfizmus | homomorfizmus| a homomorfizmus; homomorfizmus vége",
@@ -139,16 +139,16 @@
     "definite-integral":"function=integrál felett || function=integrál innen|; ide|", # Property ???
     "derivative":"function=a deriváltja; mely erre vonatkozik|", # Property ???
     "tends-to":"infix=ehhez tart",
-    "tends-to-from-above":"infix=általában alulról indul",
-    "tends-to-from-below":"infix=alulról indul",
+    "tends-to-from-above":"infix=felülről tart ehhez",
+    "tends-to-from-below":"infix=alulról tart ehhez",
     ### Sets
     "set": "function= ; halmaz| a halmaz",
     "set-difference":"function=különbséghalmaz : és || infix=mínusz",
-    "complement":"function=komplemens",
+    "complement":"function=komplementer",
     "empty-set":"nofix=üres halmaz",
     "cardinality":"function=számosság", # NOTE: does not have a defined speech template in website
     "list":"function=lista",
-    "tuple": "function= ; tuple| a tuple",
+    "tuple": "function= ; rendezett n-es| a rendezett n-es",
     ### Sequence and Series
     "sum": "function=összeg",
     "product":"function=szorzat",
@@ -182,11 +182,11 @@
     "natural-logarithm": "function=l n| természetes alapú logaritmus| természetes alapú logaritmus",
     "logarithm":"function=logaritmus", ##Check arity 2 
     ### Statistics and Probability
-    "mean":"function=jelentése", 
+    "mean":"function=átlag", 
     "standard-deviation":"function=szórás",
-    "variance":"function=variencia",
+    "variance":"function=variancia",
     "median":"function=medián",
-    "mode":"function=mód",
+    "mode":"function=módusz",
     "conditional-probability":"function=valószínűség",
 
 
@@ -195,13 +195,13 @@
     "matrix":"function=mátrix", # NOTE: Failing test, recheck
     "determinant":"function=determináns",
     "adjugate":"function=adjugált",
-    "magnitude":"function=nagyságrend",
-    "norm": "function=; normalizálás| normalizálás| normalizálás; normalizálás vége",
-    "span":"function=fesztávolság",
+    "magnitude":"function=nagyság",
+    "norm": "function=; norma| norma| norma; norma vége",
+    "span":"function=lineáris burok",
 
     "unit-vector":"prefix=egységvektor",
 
-    "identity-matrix":"nofix=identitásmátrix", # NOTE: no function specified
+    "identity-matrix":"nofix=egységmátrix", # NOTE: no function specified
     "transpose":"postfix=transzponált || function=transzponált",
     "dimensional-product":"infix=a(z)", # INFIX
 
@@ -216,7 +216,7 @@
 
 
     ### Geometry
-    "line-segment":"prefix=line segment",
+    "line-segment":"prefix=vonalszakasz",
     "directed-line-segment":"prefix=irányított vonalszakasz", 
     "line":"prefix=vonal",
     "ray":"prefix=sugár",
@@ -232,15 +232,16 @@
 
     ### General Concepts 
     "fenced-group":"function=bekerített csoport", # appears both under general concepts and grouping
+    "braced-group":"function=csoportosított; csoport vége",  # NOTE: not tested, site is missing "of" keyword function introduces
      # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
-    "ordered-pair": "function=a pár : és", # Needs to be tested, test converts "and" to "comma,"
+    "ordered-pair": "function=a rendezett pár : és", # Needs to be tested, test converts "and" to "comma,"
     "highlight":"postfix=kiemelt",
     "least-common-denominator":"function=legkisebb közös nevező",
     "rate":"infix=per",
     "translation":"function=fordítás",
     "constraint":"infix= ; feltétellel; ", 
 
-    "binomial-coefficient":"infix=választ",
+    "binomial-coefficient":"infix=alatt a",
     "pochhammer":"function=permutáció",
     "permutation-cycle":"function=permutációs ciklus",
     "embellished-name":"infix=megjegyzéssel",
@@ -248,13 +249,13 @@
     ### Other
     ## Default fixity function
     "curl": "function=rotáció",
-    "divergence": "function=eltérés|eltérés",
+    "divergence": "function=divergencia|divergencia",
     "gradient": "function=gradiens|gradiens",
     "laplacian": "function=laplaciánus",
 
     ## Default fixity prefix
     "angle": "prefix=szög",
-    "angle-measure": "prefix=szögmérés",
+    "angle-measure": "prefix=szögmérték",
     "change": "prefix=változás",
     "for-all": "prefix=minden",
     "measured-angle": "prefix=mért szög",
@@ -271,10 +272,10 @@
     "and": "infix=és",
     "applied-to": "infix=alkalmazva",
     "approximately": "infix=hozzávetőlegesen",
-    "congruent": "infix=egybeesik",
-    "cartesian-product": "infix=derékszögű szorzat",
+    "congruent": "infix=egybevágó",
+    "cartesian-product": "infix=Descartes-szorzat",
     "composed-with": "infix=komponálva",
-    "cross-product": "infix=kereszt szorzata| kereszt szorzata| kereszt szorzata",
+    "cross-product": "infix=vektoriális szorzat| vektoriális szorzat| vektoriális szorzat",
     "defined-as": "infix=definiálva",
     "divided-by": "infix=osztva",
     "divides": "infix=osztja",
@@ -290,11 +291,11 @@
     "given": "infix=adott",
     "greater-than": "infix=nagyobb, mint",
     "greater-than-or-equal-to": "infix=nagyobb vagy egyenlő, mint",
-    "identically-equals": "infix=teljesen egyenlő",
+    "identically-equals": "infix=azonosan egyenlő",
     "if-and-only-if": "infix=akkor és csak akkor, ha",
-    "implies": "infix=utal",
+    "implies": "infix=implikálja",
     "inner-product": "infix=belső szorzat",
-    "intersection": "infix=keresztezi",
+    "intersection": "infix=metszet",
     "less-than": "infix=kisebb, mint",
     "less-than-or-equal-to": "infix=kisebb vagy egyenlő, mint",
     "list-separator": "infix=vessző",
@@ -308,7 +309,7 @@
     "not-parallel-to": "infix=nem párhuzamos",
     "obtained-from": "infix=innen származik",
     "or": "infix=vagy",
-    "outer-product": "infix=külső szorzata",
+    "outer-product": "infix=külső szorzat",
     "parallel-to": "infix=párhuzamos",
     "perpendicular": "infix=merőleges",
     "plus": "infix=plusz || prefix=pozitív", # Prefix not tested
@@ -317,7 +318,7 @@
     "precedes": "infix=megelőzi",
     "proportional": "infix=arányos",
     "range-separator": "infix=keresztül",
-    "ratio": "infix=arány",
+    "ratio": "function=arány : és | az arány : és | az arány : és || infix=arány",
     "similar": "infix=hasonló",
     "subset": "infix=részhalmaza",
     "subset-or-equal": "infix=részhalmaza vagy egyenlő",
@@ -341,11 +342,12 @@
     "distance":"nofix=távolság; távolság| távolság",
     "probability":"nofix=P| valószínűség || function=valószínűség",
     "radius":"nofix=r| sugár",
-    "volume":"nofix=hangerő| hangerő || function=hangerő",
+    "volume":"nofix=térfogat| térfogat || function=térfogat",
     "exponential-e":"nofix=e",
-    "imaginary-i":"nofix=képzeletbeli én",
+    "imaginary-i":"nofix=i| képzetes egység",
     "differential-d":"nofix=d",
     "golden-ratio":"nofix=aranymetszés",
+    "planck-constant":"nofix=Planck-állandó",
 
 
     ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
@@ -358,36 +360,158 @@
 
   # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
 - TerseFunctionNames: {
-    "divergens", "gradiens", "rotáció"
+    "divergencia", "gradiens", "rotáció"
   }
 
-- NavigationParts: {
+- NavigationParts: { # audit-ignore
     # These are the parts of a formula that can be navigated to
-    "large-op": "alap; alsó határ; felső határ",
-    "mfrac": "számláló; nevező",
-    "fraction": "számláló; nevező",
-    "msqrt": "gyök",
-    "square-root": "gyök",
-    "mroot": "gyök; gyök index",
-    "root": "gyök; gyök index",
-    "msub": "alap; alsó index",
-    "sub": "alap; alsó index",
-    "logarithm-with-base": "alap logaritmus",
-    "indexed-by": "alap; alsó index",
-    "msup": "alap; felső index",
-    "say-super": "alap; felső index",
-    "skip-super": "alap; felső index",
-    "power": "alap; kitevő",
-    "msubsup": "alap; alsó index; felső index",
-    "munder": "alap; határérték alatt",
-    "mover": "alap; határérték felett",
-    "munderover": "alap; határérték alatt; határérték felett",
-
+    "large-op": "base; lower limit; upper limit",
+    "mfrac": "numerator; denominator",
+    "fraction": "numerator; denominator",
+    "msqrt": "root",
+    "square-root": "root",
+    "mroot": "root; root index",
+    "root": "root; root index",
+    "msub": "base; subscript",
+    "sub": "base; subscript",
+    "logarithm-with-base": "log base",
+    "indexed-by": "base; subscript",
+    "msup": "base; superscript",
+    "say-super": "base; superscript",
+    "skip-super": "base; superscript",
+    "power": "base; exponent",
+    "msubsup": "base; subscript; superscript",
+    "munder": "base; under limit",
+    "mover": "base; upper limit",
+    "munderover": "base; under limit; upper limit",
+    "mlongdiv": "divisor; result; dividend",
     # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
     # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "ban/ben",
-    "out": "ki",
+    "in": "in",
+    "out": "out ",
   }
+
+# The spoken names of the parts listed in NavigationParts (and a few that are only used in navigate.yaml).
+# The keys are the English names.
+#
+# Some languages use a different form of the word after some words (e.g., 'out of').
+# In that case, define another map with a name such as 'PartNames:of' and use {1:of} in the phrase.
+# Only the words that are different need to be in that map.
+
+- PartNames: {
+    # Spoken (Hungarian) names of the parts listed in NavigationParts. The keys are the English names used in NavigationParts.
+    "base": "alap",
+    "log base": "alap logaritmus",
+    "numerator": "számláló",
+    "denominator": "nevező",
+    "root": "gyök",
+    "root index": "gyökkitevő",
+    "subscript": "alsó index",
+    "superscript": "felső index",
+    "pre-subscript": "bal alsó index",
+    "pre-superscript": "bal felső index",
+    "exponent": "kitevő",
+    "lower limit": "alsó határ",
+    "upper limit": "felső határ",
+    "under limit": "határérték alatt",
+    "divisor": "osztó",
+    "result": "hányados",
+    "dividend": "osztandó"
+  }
+
+- Phrases: {
+    # Spoken phrases used by navigate.yaml and elem-math.yaml. Placeholders {1}, {2} are replaced by the arguments.
+    # Echo of the command that was executed
+    "ZoomIn": "nagyítás", "ZoomOut": "kicsinyítés",
+    "ZoomInAll": "teljes nagyítás", "ZoomOutAll": "teljes kicsinyítés",
+    "MoveNext": "ugrás jobbra", "MovePrevious": "ugrás balra",
+    "MoveStart": "ugrás a matematikai blokk elejére", "MoveEnd": "ugrás a matematikai blokk végére",
+    "MoveLineStart": "ugrás a sor elejére", "MoveLineEnd": "ugrás a sor végére",
+    "MoveCellNext": "ugrás jobbra", "MoveCellPrevious": "ugrás balra",
+    "MoveCellUp": "ugrás felfelé", "MoveCellDown": "ugrás lefelé",
+    "ReadNext": "olvasás jobbra", "ReadPrevious": "olvasás balra", "ReadCurrent": "az aktuális elem felolvasása",
+    "ReadCellCurrent": "az aktuális elem felolvasása",
+    "DescribeNext": "leírás jobbra", "DescribePrevious": "leírás balra", "DescribeCurrent": "az aktuális elem leírása",
+    "SetPlacemarker": "helyjelző {1} beállítása", "MoveToPlacemarker": "ugrás a helyjelzőre {1}",
+    "ReadPlacemarker": "helyjelző {1} felolvasása", "DescribePlacemarker": "helyjelző {1} leírása",
+
+    # Result of zooming
+    "ZoomedInAll": "teljesen ráközelített", "ZoomedOutAll": "teljesen kicsinyítve",
+    "ZoomedToFirstCharacter": "ráközelített az első karakterre", "ZoomedToCharacter": "ráközelített a karakterre",
+    "ZoomedToColumn": "ráközelített {1} oszlopra", "ZoomedToPowerColumn": "ráközelített a tíz a(z) {1} hatványon oszlopra",
+
+    # Undo
+    "UndoZoomIn": "nagyítás visszavonása", "UndoZoomOut": "kicsinyítés visszavonása",
+    "UndoZoomInAll": "a teljes nagyítás visszavonása", "UndoZoomOutAll": "a teljes kicsinyítés visszavonása",
+    "UndoMovePrevious": "balra mozgás visszavonása", "UndoMoveNext": "jobbra mozgás visszavonása",
+    "UndoNone": "nincs előző parancs",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "{1}",                                          # phrase('in' the denominator)
+    "out": !T "{1} elhagyása",                               # phrase('out of' the denominator)
+    "start": !T "{1} eleje",                                 # phrase('start of' the denominator)
+    "end": !T "{1} vége",                                    # phrase('end of' the denominator)
+    "start:equation": !t "egyenlet {1} eleje",
+    "end:equation": !t "egyenlet {1} vége",
+    "start:line": !t "sor {1} eleje",
+    "end:line": !t "sor {1} vége",
+    "start:case": !t "eset {1} eleje",
+    "end:case": !t "eset {1} vége",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !T "rész {1}",
+    "out:part": !t "rész {1} elhagyása",
+    "start:part": !t "rész {1} eleje",
+    "end:part": !t "rész {1} vége",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !T "sor {1}",
+    "out:row": !t "sor {1} elhagyása",
+    "start:row": !t "sor {1} eleje",
+    "end:row": !t "sor {1} vége",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "{1}",
+    "out:intent": !T "{1} elhagyása",
+    "start:intent": !T "{1} eleje",
+    "end:intent": !T "{1} vége",
+
+    # Cannot do the command
+    "CannotMoveNext": "nem tud jobbra mozogni", "CannotMovePrevious": "nem tud balra mozogni",
+    "CannotReadNext": "nem tud jobbra olvasni", "CannotReadPrevious": "nem tud balra olvasni",
+    "CannotDescribeNext": "nem tud jobbra leírni", "CannotDescribePrevious": "nem tud balra leírni",
+    "CannotMoveCellNext": "nem tud jobbra mozogni", "CannotMoveCellPrevious": "nem tud balra mozogni",
+    "CannotMoveCellUp": "nem tud felfelé mozogni", "CannotMoveCellDown": "nem tud lefelé mozogni",
+    "StartOfMath": "matematikai blokk kezdete", "EndOfMath": "matematikai blokk vége",
+
+    # Tables
+    "Row": "sor {1}", "Column": "oszlop {1}", "NotInTable": "nincs táblázatban",
+    # A sor fajtája szerinti változatok (egyenletrendszer, egymás alatti sorok, szakaszonként definiált függvény)
+    "Row:equation": "egyenlet {1}", "Row:line": "sor {1}", "Row:case": "eset {1}",
+    "NoNextRow": "nincs következő sor", "NoPreviousRow": "nincs előző sor",
+    "NoNextColumn": "nincs következő oszlop", "NoPreviousColumn": "nincs előző oszlop",
+    "MoveToNextRow": "ugrás a következő sorra", "MoveToPreviousRow": "ugrás az előző sorra",
+    "MoveToNextColumn": "ugrás a következő oszlopra", "MoveToPreviousColumn": "ugrás az előző oszlopra",
+
+    # Elementary math (mstack, mlongdiv, ...). {1}/{2} are digits, numbers or a ColumnsPlace name (the names include the article)
+    "PlaceColumn": "{1} oszlopa", "InPlaceColumn": "{1} oszlopában", "InColumnNumber": "oszlop {1}",
+    "DigitInColumn": "{1} {2} oszlopában", "DigitInColumnNumber": "{1} oszlop {2}",
+    "CrossedOutDigitInColumn": "áthúzott {1} {2} oszlopában", "CrossedOutDigitInColumnNumber": "áthúzott {1} oszlop {2}",
+    "CrossedOutDigit": "áthúzott {1}",
+    "CarryInColumn": "továbbvitel {1} {2} oszlopában", "CarryInColumnNumber": "továbbvitel {1} oszlop {2}",
+    "CrossoutCarryInColumn": "áthúzás és továbbvitel {1} {2} oszlopában", "CrossoutCarryInColumnNumber": "áthúzás és továbbvitel {1} oszlop {2}",
+    "Carry": "továbbvitel {1}", "CrossoutCarry": "áthúzás és továbbvitel {1}",
+    "NothingInColumn": "semmi {1} oszlopában", "NothingInColumnNumber": "semmi oszlop {1}", "Nothing": "semmi",
+    "NoCarryInColumn": "nincs továbbvitel {1} oszlopában", "NoCarryInColumnNumber": "nincs továbbvitel oszlop {1}",
+    "CrossoutInColumn": "áthúzás {1} oszlopában", "CrossoutInColumnNumber": "áthúzás oszlop {1}",
+    "NoCrossoutOrCarryInColumn": "nincs áthúzás vagy továbbvitel {1} oszlopában",
+    "NoCrossoutOrCarryInColumnNumber": "nincs áthúzás vagy továbbvitel oszlop {1}",
+    "EqualsLine": "egyenlő", "Divisor": "osztó", "Result": "hányados", "Dividend": "osztandó",
+    "LongDivDividedBy": "osztva", "LongDivEquals": "egyenlő",
+
+    # Navigation modes
+    "EnhancedMode": "továbbfejlesztett mód", "SimpleMode": "egyszerű mód", "CharacterMode": "karakter mód",
+    "SpeakAfterMove": "a kifejezés felolvasása mozgás után", "OverviewAfterMove": "a kifejezés áttekintése mozgás után",
+    "Inside": "belül", "InsideNothingMore": "nincs több belső elem"
+  }
+
 
 - KnownWords: {
     # MathCAT will put together some runs of three or more mi's (a common mistake), but skips those in alphabetical order.
@@ -398,11 +522,115 @@
     "Abel", "fészkelő", "ails", "levegős", "amps", "ceil", "cent", "szelet", "fényáram", "folyik", "csomó", "több"
   }
 
+# =============================================================================
+# Units and currency
+# =============================================================================
+# Spoken names for measures come from these maps. Keys are the MathML leaf text
+# (symbol or abbreviation); values are the spoken *singular* base word.
+#
+# Lookup order for a unit token (speech rules / canonicalize):
+#   1. SIUnits
+#   2. UnitsWithoutPrefixes
+#   3. EnglishUnits   (English-only; leave empty in other languages)
+#   4. SIPrefixes + SIUnits  (e.g. "km" → "kilo" + "metre"; "da" is two letters)
+# Currency symbols use CurrencySymbols (e.g. "$" → "dollar").
+#
+# Once the singular base word is known, speech uses UnitNumber(.) to choose
+# singular vs plural (one / few / many), then PluralForms (or PluralDefaultFromEnding /
+# PluralSpellingDefaultSuffix) when it is not "one". For "1" before a unit or currency,
+# languages with gender may also consult UnitGender / OneBeforeUnit (see Gender
+# below). English has no gender agreement, so "1" is spoken normally.
+#
+# --- Singular vs plural (one / few / many) ---
+# PluralSystem (see Rules/definitions.yaml) selects how integers map to one/few/many:
+#   - one_many      — 1 → "one", anything else → "many"   (English default; inherited)
+#   - one_few_many  — 1 → "one"; 2–4 (except 12–14) → "few"; else "many"  (pl, ru, …)
+# UnitNumber(node) returns that value for a unit/currency leaf, then applies compound
+# position from CompoundUnitPlural / NumberlessUnitPlural / VariableBeforeUnitPlural
+# (Rules/definitions.yaml):
+#   - last (default) — last counted-side factor takes the category (en, …)
+#   - first           — first counted-side factor (es, pt)
+#   - all             — every factor, including the "per" side (fr)
+#   - none            — every factor stays "one" after a numeral (hu with a number)
+# NumberlessUnitPlural is used when there is no coefficient at all (bare m/s); "same"
+# (default) reuses CompoundUnitPlural. VariableBeforeUnitPlural covers an identifier
+# coefficient (x m, x_i kg·m/s); "same" (default) reuses CompoundUnitPlural with
+# category "many". Hungarian sets NumberlessUnitPlural to last so a bare head can be
+# plural while counted forms and "x méter" stay singular (CompoundUnitPlural none).
+# Languages that need per-word exceptions (de/nl) or a different case/form without a
+# number (fi partitive vs nominative; pl/ru genitive vs nominative) stay on the
+# defaults — these keys alone cannot express those shifts.
+# A real count of one forces every factor to "one". Per-side factors with no local
+# count stay "one" unless the active policy is all.
+# Speech rules typically:
+#   UnitNumber = "one"  → speak the singular base word from the unit/currency map
+#   otherwise           → PluralForms[base word] if listed, else PluralDefaultFromEnding /
+#                         PluralSpellingDefaultSuffix (English: empty ByFinal + suffix "s")
+# Irregulars and words that stay the same in the plural go in PluralForms below
+# (keyed by the *spoken singular* base word, not the symbol). Languages with
+# one_few_many often also have PluralGenitive (or similar) for "many".
+#
+# Examples (English, PluralSystem one_many):
+#   UnitNumber = "one" (singular base word as spoken):
+#     1 m   → "1 metre"     (SIUnits "m" → "metre")
+#     $1    → "1 dollar"    (CurrencySymbols "$" → "dollar")
+#   UnitNumber ≠ "one" (plural form):
+#     3 m   → "3 metres"    (no PluralForms entry → default append "s")
+#     3 ft  → "3 feet"      (PluralForms "foot" → "feet")
+#
+# --- Gender (numeral–noun agreement for "1") ---
+# Gender attaches to the spoken singular base word (after SIUnits / CurrencySymbols
+# resolution), not to the symbol. Exception lists must only contain base words that
+# already appear as *values* in SIUnits / UnitsWithoutPrefixes / EnglishUnits /
+# CurrencySymbols (or the language’s equivalents)—not a general dictionary.
+#
+# GenderSystem (vec, like PluralSystem) chooses the default policy:
+#   - none            — no gender; UnitGender returns "" (English, zh, ja, …)
+#   - ending          — last letter of the last token via GenderDefaultFromEnding,
+#                       else GenderDefault (es, pt, …)
+#   - neuter_list     — common unless the *symbol* is in NeuterUnits /
+#                       NeuterUnitsWithoutPrefixes / CurrencySymbolsNeuter (nb, sv)
+#   - explicit_only   — GenderDefault unless listed in exception maps (de, fr, …)
+# Omit GenderSystem or use ["none"] when unused. Empty exception maps are fine.
+#
+# Ending map + default (for GenderSystem ending / as fallback for explicit_only):
+#   GenderDefaultFromEnding: { "a": "feminine" }   # final letter → gender
+#   GenderDefault: ["masculine"]
+#
+# Exception lists (spoken base words only), as needed per language:
+#   FeminineUnitWords / MasculineUnitWords / NeuterUnitWords
+#   FeminineCurrencyWords / MasculineCurrencyWords / NeuterCurrencyWords
+# Multiword base words ("degree celsius", "atomic mass unit"): gender uses the last
+# token’s ending unless the full base word is listed as an exception.
+#
+# How to speak "1" before the unit/currency (when gender is used):
+#   OneBeforeUnit: { "masculine": "un", "feminine": "una", "neuter": "ett", "common": "en" }
+# Missing key or GenderSystem none → fall back to normal number speech ("1" / NumbersOnes).
+#
+# Examples (Spanish-style GenderSystem ending + OneBeforeUnit un/una):
+#   Common case (GenderDefaultFromEnding / GenderDefault):
+#     1 m  → "metro" ends in "o" → not in map → GenderDefault masculine → "un metro"
+#     1 cd → "candela" ends in "a" → feminine → "una candela"
+#   Exception (listed override; "día" ends in "a" but is masculine):
+#     MasculineUnitWords includes "día" → "un día"  (not "una día")
+#
+# --- Default plural spelling (when PluralForms has no entry) ---
+#   PluralDefaultFromEnding: { "r": "es", "l": "es" }  # final letter → suffix
+#   PluralSpellingDefaultSuffix: ["s"]               # otherwise append this
+# Example (Spanish): "dólar" → "dólares"; "metro" → "metros"; "gray" → "grays".
+# Irregulars stay in PluralForms ("lumen" → "lúmenes").
+#
+# English: GenderSystem is none; do not add OneBeforeUnit or gender exception lists
+# unless agreement is intentionally introduced later. Plural spelling inherits
+# PluralSpellingDefaultSuffix "s" with an empty PluralDefaultFromEnding map.
+# =============================================================================
+
 - SIPrefixes: {
     "Q": "quetta", "R": "ronna", "Y": "yotta", "Z": "zetta", "E": "exa", "P": "peta", "T": "tera", "G": "giga", "M": "mega", "k": "kiló", "h": "hektó", "da": "deka",
-    "d": "deci", "c": "centi", "m": "milli", "µ": "mikro", "n": "nano", "p": "pikó", "f": "femto", "a": "atto", "z": "zepto", "y": "yokto", "r": "ronto", "q": "quecto"
+    "d": "deci", "c": "centi", "m": "milli", "µ": "mikro", "μ": "mikro", "n": "nano", "p": "pikó", "f": "femto", "a": "atto", "z": "zepto", "y": "yokto", "r": "ronto", "q": "quecto"
   }
 
+# Units that accept SI prefixes (symbol → spoken singular base word).
 # this is a list of all units that accept SIPrefixes
 # from www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf
 #   Prefixes may be used with any of the 29 SI units with special names
@@ -419,7 +647,7 @@
 
     # derived units
     "Bq": "becquerel",
-    "C": "Coulomb",
+    "C": "coulomb",
     "°C": "Celsius fok", "℃": "Celsius fok", # should only take negative powers
     "F": "farád",
     "Gy": "gray",
@@ -460,6 +688,7 @@
   }
 
 
+# Units that do not take SI prefixes (symbol → spoken singular base word).
 - UnitsWithoutPrefixes: {
     # time
     "″": "másodperc", "\"": "másodperc",
@@ -508,7 +737,7 @@
     "KiB": "kibi-byte", "MiB": "mebi-byte", "GiB": "gibi-byte", "TiB": "tebi-byte", "PiB": "pebi-byte", "EiB": "exbi-byte", "ZiB": "zebi-byte", "YiB": "yobi-byte",
   }
 
-  # this will only be used if the language is English, so it can be empty for other countries
+# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
 - EnglishUnits: {
     # length
     "in": "hüvelyk",
@@ -565,12 +794,21 @@
     "mpg": "mérföld per gallon",
   }
 
+# Hungarian: after a numeral every factor stays singular; without a numeral the last
+# counted-side factor is plural (per side stays singular).
+- CompoundUnitPlural: ["none"]
+- NumberlessUnitPlural: ["last"] # audit-ignore
+
+# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
 - CurrencySymbols: {
     "$": "dollár", "¢": "cent", "€": "euró", "£": "font", "₡": "colón", "₤": "font", "₨": "rúpia",
     "₩": "won", "₪": "sékel", "₱": "pezó", "₹": "rúpia", "₺": "líra", "₿": "bitcoin",
     # could add more currencies...
   }
 
+# Irregular or invariant plurals of spoken singular base words (from the maps above).
+# Used when UnitNumber is not "one". Anything omitted gets the language default
+# (English: append "s"). Do not key these by symbol ("m"); key by base word ("metre").
 - PluralForms: {
   # FIX: this needs to be flushed out
     "inch": "hüvelyk", "square inch": "négyzet hüvelyk", "cubic inch": "köbhüvelyk",
@@ -688,3 +926,31 @@
         "", "ezredek", "milliomodok", "milliárdod", "billiórészek", "kvadrilliószoros",
         "kvintilliószoros", "szextillonrész", "septiliódiumok", "oktilliomodok", "nonilliószoros"
     ]
+
+# Names of the columns in elementary math (mstack/mlongdiv). They include the article so that phrases such as
+# "{1} oszlopában" read correctly: "az egyesek oszlopában", "a tízesek oszlopában".
+- ColumnsPlace: {
+    "operator": "az operátor",       # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": "az elválasztó",    # the column with a block separator in a number, such as the comma in 2,327
+    "0": "az egyesek",
+    "1": "a tízesek",
+    "2": "a százasok",
+    "3": "az ezresek",
+    "4": "a tízezresek",
+    "5": "a százezresek",
+    "6": "a milliósok",
+    "7": "a tízmilliósok",
+    "8": "a százmilliósok",
+    "9": "a milliárdosok",
+    "-1": "a tizedesjel",            # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": "a tizedek",
+    "-3": "a századok",
+    "-4": "az ezredek",
+    "-5": "a tízezredek",
+    "-6": "a százezredek",
+    "-7": "a milliomodok",
+    "-8": "a tízmilliomodok",
+    "-9": "a százmilliomodok",
+    "-10": "a milliárdodok",
+    "-11": "a tízmilliárdodok",
+  }

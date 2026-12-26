@@ -804,7 +804,7 @@
          if: "($Blind or $Verbosity!='Terse')"
          then: [T: huruf besar]
      - T: h
- - "ℎ": [T: konstanta planck]                    # 0x210e
+ - "ℎ": [spell: "'h'"]                    # 0x210e
  - "ℏ":                                          # 0x210f
      - test: 
          if: "($Verbosity='Terse')"
@@ -1266,7 +1266,6 @@
  - "−": [T: kurang]                              # 0x2212
  - "∓": [T: kurang tambah]                       # 0x2213
  - "∔": [T: titik tambah]                        # 0x2214
- - "∕": [T: dibagi dengan]                       # 0x2215
  - "∖": [T: set minus]                           # 0x2216
  - "∗": [T: kali]                                # 0x2217
  - "∘": [T: disusun dengan]                      # 0x2218

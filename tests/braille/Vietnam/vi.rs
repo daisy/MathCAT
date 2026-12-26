@@ -1177,3 +1177,26 @@ fn vi_text42() -> Result<()> {
 
 }
 
+#[test]
+fn script_letters_outside_the_alphabet_block() -> Result<()> {
+    // ℋ and ℊ don't have a ⠁ at the end. A single script letter has one ⠆.
+    test_braille("Vietnam", "<math><mi>ℋ</mi></math>", "⠈⠆⠨⠓")?;
+    test_braille("Vietnam", "<math><mi>ℊ</mi></math>", "⠈⠆⠛")?;
+    test_braille("Vietnam", "<math><mi>𝒳</mi></math>", "⠈⠆⠨⠭")?;
+    test_braille("Vietnam", "<math><mi>𝓍</mi></math>", "⠈⠆⠭")?;
+    test_braille("Vietnam", "<math><mi>𝓐</mi></math>", "⠘⠆⠈⠆⠨⠁")?;
+    // ℬ and ℐ are like the other script letters (they were hex codes).
+    test_braille("Vietnam", "<math><mi>ℬ</mi></math>", "⠈⠆⠨⠃")?;
+    test_braille("Vietnam", "<math><mi>ℐ</mi></math>", "⠈⠆⠨⠊")?;
+    return Ok(());
+}
+
+#[test]
+fn script_words() -> Result<()> {
+    // Script letters in a row have one indicator in front, the same as bold letters do.
+    test_braille("Vietnam", "<math><mi>𝓍</mi><mi>𝓎</mi></math>", "⠈⠭⠽")?;
+    test_braille("Vietnam", "<math><mi>𝐱</mi><mi>𝐲</mi></math>", "⠘⠭⠽")?;
+    test_braille("Vietnam", "<math><mi>𝒳</mi><mi>𝒴</mi></math>", "⠈⠸⠭⠽")?;
+    test_braille("Vietnam", "<math><mi>𝐗</mi><mi>𝐘</mi></math>", "⠘⠸⠭⠽")?;
+    return Ok(());
+}

@@ -90,6 +90,15 @@
     French:
       UseShortForm: false   # Use the short form for trig functions and other abbreviations
 
+    CMU:
+      Abbreviate: false     # Use the abbreviated forms of limits (9.2) and derivatives (9.3)
+      # Typographic variants of letters (1.3): the prefix for lowercase letters followed by the prefix for uppercase letters
+      #   first variant: "⠠⠰" (dots 6 and 56), second variant: "⠬⠩" (dots 346 and 146), "" for no prefix (a plain letter)
+      Fraktur:      "⠠⠰"   # first variant (the book's example for the first variant is Fraktur)
+      DoubleStruck: "⠬⠩"   # second variant
+      Script:       ""     # no prefix (only two variants are defined -- set this if script letters need to be distinguished)
+      Bold:         ""     # no prefix (no example in the CMU book distinguishes bold letters from regular ones)
+
   Other:
     # Note: DecimalSeparator is user-facing (can be Auto), DecimalSeparators is code-facing (always a char)
     DecimalSeparator: "Auto" # Auto, '.', ','

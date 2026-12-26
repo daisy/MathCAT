@@ -162,14 +162,15 @@ cfg_if! {
                 let files = files.borrow();
                 let mut answer = Vec::new();
 
+                // a trailing separator on 'dir' must not make the prefix "dir//"
                 let dir_name = canonicalize_path_separators(dir);
+                let direct_file_prefix = format!("{}/", dir_name.trim_end_matches('/'));
                 for file_name in files.keys() {
-                    if let Some(dir_relative_name) = file_name.strip_prefix(&dir_name) &&
-                       file_name.ends_with(ending)
-                    {
-                        // this could be (e.g.) xxx_Rules.yaml or it could be subdir/xxx_Rules.yaml
-                        let file_name = dir_relative_name.split_once("/").map(|(_, after)| after).unwrap_or(dir_relative_name);
-                        answer.push(file_name.to_string());
+                    // only direct children: a file in a subdirectory (e.g., subdir/xxx_Rules.yaml) is listed from that subdirectory
+                    if let Some(dir_relative_name) = file_name.strip_prefix(&direct_file_prefix) &&
+                       file_name.ends_with(ending) &&
+                       !dir_relative_name.contains('/') {
+                        answer.push(dir_relative_name.to_string());
                     }
                 }
                 // debug!("find_files_in_dir_that_ends_with_shim: in dir '{}' found {:?}", dir.display(), answer);
@@ -342,12 +343,15 @@ cfg_if! {
         }
         
         pub fn find_files_in_dir_that_ends_with_shim(dir: &Path, ending: &str) ->  Vec<String> {
-            let dir_name = get_in_memory_key(dir);
+            // keys are canonical (no trailing separator), so comparing parents matches only direct children
+            let dir_key = get_in_memory_key(dir);
+            let dir_path = Path::new(&dir_key);
             let mut answer = Vec::new();
             if let Some(files) = IN_MEMORY_FILES.read().unwrap().as_ref() {
                 for file_name in files.keys() {
-                    if file_name.starts_with(&dir_name) && file_name.ends_with(ending) {
-                        let name = Path::new(file_name).file_name().unwrap_or_default().to_str().unwrap_or_default();
+                    let file_path = Path::new(file_name);
+                    if file_path.parent() == Some(dir_path) && file_name.ends_with(ending) {
+                        let name = file_path.file_name().unwrap_or_default().to_str().unwrap_or_default();
                         answer.push(name.to_string());
                     }
                 }
@@ -538,6 +542,22 @@ mod tests {
 
         assert_eq!("test-value", read_to_string_shim(&existing_file).unwrap());
         assert!(read_to_string_shim(&test_dir.path().join("does-not-exist.yaml")).is_err());
+    }
+
+    /// Listing a directory in the in-memory file system returns only its direct children. A file in a subdirectory
+    /// (e.g., "zh/cn/Regional_Rules.yaml") or in a sibling directory that shares the name prefix ("zh-x") is not listed,
+    /// and a trailing separator on the directory does not change the result.
+    #[test]
+    fn in_memory_listing_is_direct_children_only() {
+        add_in_memory_file("virtual-listing/zh/ClearSpeak_Rules.yaml", "x: y");
+        add_in_memory_file("virtual-listing/zh/cn/Regional_Rules.yaml", "x: y");
+        add_in_memory_file("virtual-listing/zh-x/Sibling_Rules.yaml", "x: y");
+
+        let found = find_files_in_dir_that_ends_with_shim(Path::new("virtual-listing/zh"), "_Rules.yaml");
+        assert_eq!(found, vec!["ClearSpeak_Rules.yaml".to_string()]);
+
+        let found_with_separator = find_files_in_dir_that_ends_with_shim(Path::new("virtual-listing/zh/"), "_Rules.yaml");
+        assert_eq!(found_with_separator, found);
     }
 
     #[test]

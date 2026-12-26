@@ -346,7 +346,7 @@
  - "ℋℛℓ":                                       	#  0x210b
     - t: "καλλιγραφικό"                   	# 	(en: 'script', google: 'γραφή')
     - spell: "translate('.', 'ℋℛℓ', 'HRl')"
- - "ℎ": [t: "σταθερά του Πλάνκ"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
+ - "ℎ": [spell: "'h'"]               	#  0x210e	(en: 'planck constant', google: 'planck σταθερά')
  - "ℜ":                                         	#  0x211c
     - t: "φράκτουρ"                  	# 	(en: 'fraktur', google: 'fraktur')
     - spell: "'R'"

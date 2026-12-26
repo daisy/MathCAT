@@ -2,7 +2,11 @@
  - "ⅆ": [t: "⠙"]                # 0x2146
  - "ⅇ": [t: "⠑"]                # 0x2147
  - "ⅈ": [t: "⠊"]                # 0x2148
- - "ℭ": [t: "⠸⠕"]               # 0x212D (números de Cailey (octoniones))
+ - "ℭ":                          # 0x212D: Fraktur Capital C (CMU 1.3); with an intent it can be the octonions (CMU 2.6)
+    - test:
+        if: "contains(@intent, 'octonion')"
+        then: [t: "⠸⠕"]
+        else: [t: "DCL⠉"]
 
  - "𝐚-𝐳": # 0x1d41a - 0x1d433
    - tc: "B"
@@ -16,6 +20,8 @@
  - "𝑎-𝑧": # 0x1d44e - 0x1d467
    - tc: ""
    - spell: "translate('.', '𝑎𝑏𝑐𝑑𝑒𝑓𝑔𝑕𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧', 'abcdefghijklmnopqrstuvwxyz')"
+ - "ℎ":    # 0x210e (italic h, as LaTeX writes it; not in the 𝑎-𝑧 block)
+   - spell: "'h'"
 
  - "𝐴-𝑍": # 0x1d434 - 0x1d44d
    - tc: "C"
@@ -33,12 +39,22 @@
    - tc: "Ts"
    - spell: "translate('.', '𝒶𝒷𝒸𝒹𝒺𝒻𝒼𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓄𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏', 'abcdefghijklmnopqrstuvwxyz')"
 
- - "𝒜-𝒵": # 0x1d49c - 0x1d4b5
+ - "𝒜-𝒪": # 0x1d49c - 0x1d4aa
    - tc: "TsC"
-   - spell: "translate('.', '𝒜𝒝𝒞𝒟𝒠𝒡𝒢𝒣𝒤𝒥𝒦𝒧𝒨𝒩𝒪𝒫𝒬𝒭𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵', 'abcdefghijklmnopqrstuvwxyz')"
+   - spell: "translate('.', '𝒜𝒝𝒞𝒟𝒠𝒡𝒢𝒣𝒤𝒥𝒦𝒧𝒨𝒩𝒪', 'abcdefghijklmno')"
+ - "𝒫":                          # 0x1d4ab: the power set has its own sign (CMU 7.4), but 𝒫 is also used for other things (e.g., a perimeter)
+    - test:
+        if: "contains(@intent, 'power-set') or contains(@intent, 'potencia') or contains(@intent, 'partes')"
+        then: [t: "⠼⠏"]
+        else: [tc: "TsC", spell: "'p'"]
+ - "𝒬-𝒵": # 0x1d4ac - 0x1d4b5
+   - tc: "TsC"
+   - spell: "translate('.', '𝒬𝒭𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵', 'qrstuvwxyz')"
 
- - "ℊ": [t: "TL⠛⠁"]             # 0x210a (Script Small G)
- - "ℋ": [t: "TCL⠓⠁"]            # 0x210b (Script Capital H)
+ - "ℊ": [t: "TL⠛"]              # 0x210a (Script Small G)
+ - "ℋ": [t: "TCL⠓"]             # 0x210b (Script Capital H)
+ - "ℬ": [t: "TCL⠃"]             # 0x212c (Script Capital B)
+ - "ℐ": [t: "TCL⠊"]             # 0x2110 (Script Capital I)
  - "ℒ": [t: "TCL⠇"]             # 0x2113 (Script Capital L)
  - "ℓ": [t: "TL⠇"]              # 0x2113 (Script Small L)
  - "℘": [t: "TCL⠏"]             # 0x2118 (Script Capital P)
@@ -74,7 +90,7 @@
 
  - "𝔸-𝕐": # 0x1d538 - 0x1d550 (blackboard bold capitals, excluding special number sets)
    - tc: "𝔹C"
-   - spell: "translate('.', '𝔸𝔹𝔻𝔼𝔽𝔾𝕀𝕁𝕂𝕃𝕄𝕆𝕊𝕋𝕌𝕍𝕎𝕏𝕐', 'abcdefghijklmnopqrst')"
+   - spell: "translate('.', '𝔸𝔹𝔻𝔼𝔽𝔾𝕀𝕁𝕂𝕃𝕄𝕆𝕊𝕋𝕌𝕍𝕎𝕏𝕐', 'abdefgijklmostuvwxy')"
 
  - "ℂ": [t: "⠸⠉"]                # 0x2102 (números complejos)
  - "ℍ": [t: "⠸⠓"]                # 0x210D (cuaterniones)
@@ -135,44 +151,44 @@
  - "𝚤": [t: "L⠊"]               # 0x1d6a4 (dotless i)
  - "𝚥": [t: "L⠚"]               # 0x1d6a5 (dotless j)
  - "𝛂-𝛙": # 0x1d6c2 - 0x1d6d9
-   - tc: "BGL"
-   - spell: "translate('.', '𝛂𝛃𝛄𝛅𝛆𝛇𝛈𝛉𝛊𝛋𝛌𝛍𝛎𝛏𝛐𝛑𝛒𝛓𝛔𝛕𝛖𝛗𝛘𝛙', '𝛂𝛃𝛄𝛅𝛆𝛇𝛈𝛉𝛊𝛋𝛌𝛍𝛎𝛏𝛐𝛑𝛒𝛓𝛔𝛕𝛖𝛗𝛘𝛙')"
+   - tc: "B"
+   - spell: "translate('.', '𝛂𝛃𝛄𝛅𝛆𝛇𝛈𝛉𝛊𝛋𝛌𝛍𝛎𝛏𝛐𝛑𝛒𝛓𝛔𝛕𝛖𝛗𝛘𝛙', 'αβγδεζηθικλμνξοπρςστυφχψ')"
 
  - "𝚨-𝚿": # 0x1d6a8 - 0x1d6bf
-   - tc: "BCGL"
-   - spell: "translate('.', '𝚨𝚩𝚪𝚫𝚬𝚭𝚮𝚯𝚰𝚱𝚲𝚳𝚴𝚵𝚶𝚷𝚸𝚹𝚺𝚻𝚼𝚽𝚾𝚿', '𝚨𝚩𝚪𝚫𝚬𝚭𝚮𝚯𝚰𝚱𝚲𝚳𝚴𝚵𝚶𝚷𝚸𝚹𝚺𝚻𝚼𝚽𝚾𝚿')"
+   - tc: "B"
+   - spell: "translate('.', '𝚨𝚩𝚪𝚫𝚬𝚭𝚮𝚯𝚰𝚱𝚲𝚳𝚴𝚵𝚶𝚷𝚸𝚹𝚺𝚻𝚼𝚽𝚾𝚿', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨ')"
 
  - "𝛼-𝜓": # 0x1d6fc - 0x1d713
-   - tc: "GL"
-   - spell: "translate('.', '𝛼𝛽𝛾𝛿𝜀𝜁𝜂𝜃𝜄𝜅𝜆𝜇𝜈𝜉𝜊𝜋𝜌𝜍𝜎𝜏𝜐𝜑𝜒𝜓', '𝛼𝛽𝛾𝛿𝜀𝜁𝜂𝜃𝜄𝜅𝜆𝜇𝜈𝜉𝜊𝜋𝜌𝜍𝜎𝜏𝜐𝜑𝜒𝜓')"
+   - tc: ""
+   - spell: "translate('.', '𝛼𝛽𝛾𝛿𝜀𝜁𝜂𝜃𝜄𝜅𝜆𝜇𝜈𝜉𝜊𝜋𝜌𝜍𝜎𝜏𝜐𝜑𝜒𝜓', 'αβγδεζηθικλμνξοπρςστυφχψ')"
 
  - "𝛢-𝛹": # 0x1d6e2 - 0x1d6f9
-   - tc: "CGL"
-   - spell: "translate('.', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹')"
+   - tc: ""
+   - spell: "translate('.', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨ')"
 
  - "𝜶-𝝍": # 0x1d736 - 0x1d74d
-   - tc: "BGL"
-   - spell: "translate('.', '𝜶𝜷𝜸𝜹𝜺𝜻𝜼𝜽𝜾𝜿𝝀𝝁𝝂𝝃𝝄𝝅𝝆𝝇𝝈𝝉𝝊𝝋𝝌𝝍', '𝜶𝜷𝜸𝜹𝜺𝜻𝜼𝜽𝜾𝜿𝝀𝝁𝝂𝝃𝝄𝝅𝝆𝝇𝝈𝝉𝝊𝝋𝝌𝝍')"
+   - tc: "B"
+   - spell: "translate('.', '𝜶𝜷𝜸𝜹𝜺𝜻𝜼𝜽𝜾𝜿𝝀𝝁𝝂𝝃𝝄𝝅𝝆𝝇𝝈𝝉𝝊𝝋𝝌𝝍', 'αβγδεζηθικλμνξοπρςστυφχψ')"
 
  - "𝜜-𝜳": # 0x1d71c - 0x1d733
-   - tc: "BCGL"
-   - spell: "translate('.', '𝜜𝜝𝜞𝜟𝜠𝜡𝜢𝜣𝜤𝜥𝜦𝜧𝜨𝜩𝜪𝜫𝜬𝜭𝜮𝜯𝜰𝜱𝜲𝜳', '𝜜𝜝𝜞𝜟𝜠𝜡𝜢𝜣𝜤𝜥𝜦𝜧𝜨𝜩𝜪𝜫𝜬𝜭𝜮𝜯𝜰𝜱𝜲𝜳')"
+   - tc: "B"
+   - spell: "translate('.', '𝜜𝜝𝜞𝜟𝜠𝜡𝜢𝜣𝜤𝜥𝜦𝜧𝜨𝜩𝜪𝜫𝜬𝜭𝜮𝜯𝜰𝜱𝜲𝜳', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨ')"
 
  - "𝝰-𝞇": # 0x1d770 - 0x1d787
-   - tc: "BSGL"
-   - spell: "translate('.', '𝝰𝝱𝝲𝝳𝝴𝝵𝝶𝝷𝝸𝝹𝝺𝝻𝝼𝝽𝝾𝝿𝞀𝞁𝞂𝞃𝞄𝞅𝞆𝞇', '𝝰𝝱𝝲𝝳𝝴𝝵𝝶𝝷𝝸𝝹𝝺𝝻𝝼𝝽𝝾𝝿𝞀𝞁𝞂𝞃𝞄𝞅𝞆𝞇')"
+   - tc: "BS"
+   - spell: "translate('.', '𝝰𝝱𝝲𝝳𝝴𝝵𝝶𝝷𝝸𝝹𝝺𝝻𝝼𝝽𝝾𝝿𝞀𝞁𝞂𝞃𝞄𝞅𝞆𝞇', 'αβγδεζηθικλμνξοπρςστυφχψ')"
 
  - "𝝖-𝝭": # 0x1d756 - 0x1d76d
-   - tc: "BSCGL"
-   - spell: "translate('.', '𝝖𝝗𝝘𝝙𝝚𝝛𝝜𝝝𝝞𝝟𝝠𝝡𝝢𝝣𝝤𝝥𝝦𝝧𝝨𝝩𝝪𝝫𝝬𝝭', '𝝖𝝗𝝘𝝙𝝚𝝛𝝜𝝝𝝞𝝟𝝠𝝡𝝢𝝣𝝤𝝥𝝦𝝧𝝨𝝩𝝪𝝫𝝬𝝭')"
+   - tc: "BS"
+   - spell: "translate('.', '𝝖𝝗𝝘𝝙𝝚𝝛𝝜𝝝𝝞𝝟𝝠𝝡𝝢𝝣𝝤𝝥𝝦𝝧𝝨𝝩𝝪𝝫𝝬𝝭', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨ')"
 
  - "𝞪-𝟁": # 0x1d7aa - 0x1d7c1
-   - tc: "BSGL"
-   - spell: "translate('.', '𝞪𝞫𝞬𝞭𝞮𝞯𝞰𝞱𝞲𝞳𝞴𝞵𝞶𝞷𝞸𝞹𝞺𝞻𝞼𝞽𝞾𝞿𝟀𝟁', '𝞪𝞫𝞬𝞭𝞮𝞯𝞰𝞱𝞲𝞳𝞴𝞵𝞶𝞷𝞸𝞹𝞺𝞻𝞼𝞽𝞾𝞿𝟀𝟁')"
+   - tc: "BS"
+   - spell: "translate('.', '𝞪𝞫𝞬𝞭𝞮𝞯𝞰𝞱𝞲𝞳𝞴𝞵𝞶𝞷𝞸𝞹𝞺𝞻𝞼𝞽𝞾𝞿𝟀𝟁', 'αβγδεζηθικλμνξοπρςστυφχψ')"
 
  - "𝞐-𝞧": # 0x1d790 - 0x1d7a7
-   - tc: "BSCGL"
-   - spell: "translate('.', '𝞐𝞑𝞒𝞓𝞔𝞕𝞖𝞗𝞘𝞙𝞚𝞛𝞜𝞝𝞞𝞟𝞠𝞡𝞢𝞣𝞤𝞥𝞦𝞧', '𝞐𝞑𝞒𝞓𝞔𝞕𝞖𝞗𝞘𝞙𝞚𝞛𝞜𝞝𝞞𝞟𝞠𝞡𝞢𝞣𝞤𝞥𝞦𝞧')"
+   - tc: "BS"
+   - spell: "translate('.', '𝞐𝞑𝞒𝞓𝞔𝞕𝞖𝞗𝞘𝞙𝞚𝞛𝞜𝞝𝞞𝞟𝞠𝞡𝞢𝞣𝞤𝞥𝞦𝞧', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨ')"
 
  - "𝟎-𝟗":    # 0x1d7ce - 0x1d7d7  
     - tc: "BN"

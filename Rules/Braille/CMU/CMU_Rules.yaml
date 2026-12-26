@@ -18,6 +18,26 @@
           then: [t: "𝐖"]
 
 -
+  # CMU appendix 1.1: a blank (non-breaking space) goes between the amount and the unit ("10 km" = #aj km),
+  # even if the print has no space; angle degrees, minutes and seconds (11.5) and currency (appendix 2.3) never have it
+  name: unit-after-number
+  tag: "!*"
+  match:
+  - "not(self::m:math) and not($MatchingWhitespace) and not(@data-previous-space-width >= 0.25) and"
+  - "(@class='MathML-unit' or contains(@intent, ':unit') or BaseNode(.)[@class='MathML-unit' or contains(@intent, ':unit')] or"
+  - " ((self::m:mrow or self::m:mfrac) and descendant::*[not(*)][1][@class='MathML-unit' or contains(@intent, ':unit')])) and"   # compound unit: kg·m/s, km/h
+  - "not(BaseNode(.)[.='°' or .='′' or .='″' or"
+  - "                (string-length(.)=1 and contains('$¢£¤¥€₡₤₦₩₪₫₭₱₲₴₵₸₹₺₼₽₿', .))]) and"   # currency has no blank (appendix 2.3)
+  - "preceding-sibling::*[1][.='\u2062'] and"
+  - "preceding-sibling::*[2][self::m:mn or (self::m:msup and *[1][self::m:mn][.='10'])]"   # also scientific notation: 3·10⁶ kg
+  replace:
+  - with:
+      variables: [MatchingWhitespace: "true()"]
+      replace:
+      - t: "𝐖"
+      - x: "."
+
+-
   name: omissions
   tag: "!*"
   match: "contains(@intent, ':blank')"
@@ -84,10 +104,87 @@
       - x: "*[3]/*[1]"
       - t: "⠔"
 
+# Ordinals (Apéndice 2.1): the number in the lower position followed by the letter: 1.º → #,o; 2.ª → #;a; 1.er → #,r
+# Same written forms as the Spanish speech rule: 1.º, 2.ª, 3.er, 1\text{.\textsuperscript{o}}, 1.^{\text{o}}
+- name: ordinal
+  tag: mn
+  match:
+  - "translate(., '0123456789', '') = '' and string-length(.) >= 1 and ("
+  - "  following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi][contains('|.o|.a|.er|.os|.as|.º|.ª|', concat('|', normalize-space(.), '|'))] or"
+  - "  following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:msup][*[1][self::m:mo][.='.'] and *[2][self::m:mtext or self::m:mi][contains('|o|a|er|os|as|º|ª|𝑜|𝑎|', concat('|', ., '|'))]] or"
+  - "  following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mo][.='.']/following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi][.='º' or .='ª']"
+  - ")"
+  variables:
+  - OrdM: "translate(normalize-space(string(following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi] | following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:msup]/*[2] | following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mo][.='.']/following-sibling::*[not(self::m:mo and .='\u2062')][1])), 'º𝑜ª𝑎.', 'ooaa')"
+  replace:
+  - x: "BrailleChars(translate(., '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'CMU')"
+  - test:
+    - if: "$OrdM = 'o'"
+      then: [t: "⠕"]
+    - else_if: "$OrdM = 'er'"
+      then: [t: "⠗"]
+    - else_if: "$OrdM = 'os'"
+      then: [t: "⠕⠎"]
+    - else_if: "$OrdM = 'as'"
+      then: [t: "⠁⠎"]
+      else: [t: "⠁"]
+
+# the ordinal mark was written with the number
+- name: ordinal-mark
+  tag: [mtext, mi, mo, msup]
+  match:
+  - "preceding-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mn][translate(., '0123456789', '') = '' and string-length(.) >= 1] and ("
+  - "  ((self::m:mtext or self::m:mi) and contains('|.o|.a|.er|.os|.as|.º|.ª|', concat('|', normalize-space(.), '|'))) or"
+  - "  (self::m:msup and *[1][self::m:mo][.='.'] and *[2][self::m:mtext or self::m:mi][contains('|o|a|er|os|as|º|ª|𝑜|𝑎|', concat('|', ., '|'))]) or"
+  - "  (self::m:mo and .='.' and following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi][.='º' or .='ª'])"
+  - ") or"
+  - "(self::m:mtext or self::m:mi) and (.='º' or .='ª') and preceding-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mo][.='.']/preceding-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mn][translate(., '0123456789', '') = '' and string-length(.) >= 1]"
+  replace: []
+
 # Fraction rules
   # The fraction part of a mixed number is always simple
   # They also differ because a two character sequence is needed to bracket the fraction
   # The invisible plus should produce an empty string
+
+-
+  # 9.3: abbreviated derivatives (CMU_Abbreviate). ⠹ (1456), the order if there is one, the variables, ⠱ (156), then the function.
+  #   A partial derivative starts with ⠰ (56). With one variable, its power is the order, so it is left out (d^n f/dx^n is ⠹⠝⠭⠱⠋);
+  #   with more, each variable is followed by its power (∂^(m+n) f/∂x^m ∂y^n is ⠰⠹⠍⠖⠝⠭⠍⠽⠝⠱⠋).
+  name: abbreviated-derivative
+  tag: mfrac
+  match:
+    - "$CMU_Abbreviate and"
+    # the numerator is d or ∂ (or a power of one), alone or followed by the function
+    - "( *[1][self::m:mo[.='∂'] or self::m:mi[.='d'] or self::m:msup[*[1][self::m:mo[.='∂'] or self::m:mi[.='d']]]] or"
+    - "  *[1][self::m:mrow]/*[1][self::m:mo[.='∂'] or self::m:mi[.='d'] or self::m:msup[*[1][self::m:mo[.='∂'] or self::m:mi[.='d']]]]"
+    - ") and"
+    # the denominator is only d's or ∂'s, each followed by a variable (or a power of one)
+    - "count(*[2]/descendant-or-self::*[self::m:mo[.='∂'] or self::m:mi[.='d']]) > 0 and"
+    - "count(*[2]/descendant-or-self::*[self::m:mo[.='∂'] or self::m:mi[.='d']]) ="
+    - "   count(*[2]/descendant::*[self::m:mi or self::m:msup[*[1][self::m:mi]]]"
+    - "                          [preceding-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mo[.='∂'] or self::m:mi[.='d']]]) and"
+    - "not(*[2]/descendant-or-self::*[IsNode(., 'leaf')]"
+    - "                          [not(self::m:mo[.='∂' or .='⁢'] or self::m:mi)][not(parent::m:msup and preceding-sibling::*)])"
+  variables:
+  - Operator: "IfThenElse(child::*[1][self::m:mrow], child::*[1]/*[1], child::*[1])"   # "child::" -- a bare "*" is read as "times" here
+  - Variables: "*[2]/descendant::*[self::m:mi or self::m:msup[*[1][self::m:mi]]]
+                                  [preceding-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mo[.='∂'] or self::m:mi[.='d']]]"
+  replace:
+  - test:
+      if: "$Operator/descendant-or-self::m:mo[.='∂']"
+      then: [t: "⠰"]
+  - t: "⠹"
+  - test:
+      if: "$Operator[self::m:msup]"
+      then: [x: "$Operator/*[2]"]
+  - test:
+      if: "count($Variables) = 1"
+      then: [x: "$Variables/descendant-or-self::*[IsNode(., 'leaf')][1]"]
+      else: [x: "$Variables/descendant-or-self::*[IsNode(., 'leaf')]"]
+  - t: "⠱"
+  - test:
+      if: "*[1][self::m:mrow]"
+      then: [x: "*[1]/*[position() > 1][not(position() = 1 and self::m:mo[.='\u2062'])]"]
 
 -
   name: common-fraction-mixed-number
@@ -148,6 +245,12 @@
       else:
       - x: "*[1]"
   - t: "⠲"
+  - test:
+      # The fraction bar is repeated on the next line when the fraction itself is broken there.
+      if: "@linebreak='newline' and @linebreakstyle='duplicate'"
+      then:
+      - t: "\n"
+      - t: "⠲"
   - test:
       if: "NeedsToBeGrouped(*[2], 'CMU', false())"
       then:
@@ -288,6 +391,22 @@
   - t: "⠜"
   
 -
+  # CMU 11.1: "ángulo aob" is "^:?aob}" -- more than one letter goes in auxiliary parentheses
+  name: angle-prefix
+  tag: mrow
+  match: "count(*)=2 and *[1][self::m:mo and (.='∠' or .='∡')]"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "*[2][IsNode(., 'leaf') and (self::m:mn or string-length(.) = 1)]"
+      then:
+      - x: "*[2]"
+      else:
+      - t: "⠢"
+      - x: "*[2]"
+      - t: "⠔"
+
+-
   name: default
   tag: mrow
   match: "."
@@ -301,6 +420,33 @@
   # for uppercase, need to only have one as uppercase
   - x: "BrailleChars(., 'CMU', 1, 2)"
   - x: "BrailleChars(translate(., 'IVXLCDM', 'ivxlcdm'), 'CMU', 2, string-length(.)+1)"
+
+- # Appendix 2.1: ordinals (1º, 10ª, 1er) are the number sign and the digits in the lower cells, followed by the letter
+  # The indicator is an mi/mtext after the number (º in a superscript is canonicalized to a degree sign)
+  name: ordinal-number
+  tag: mn
+  match:
+  - "translate(., '0123456789', '')='' and"
+  - "following-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mi or self::m:mtext][.='º' or .='ª' or .='er']"
+  replace:
+  # the lowered digits are written as braille cells: going through BrailleChars adds a number sign before each lowered digit
+  - t: "N"
+  - x: "translate(., '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
+
+- # Appendix 2.1: the ordinal indicator after the number (see ordinal-number): "o", "a", or just "r" for "er" (primer, tercer)
+  name: ordinal-indicator
+  tag: [mi, mtext]
+  match:
+  - "(.='º' or .='ª' or .='er') and"
+  - "preceding-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mn][translate(., '0123456789', '')='']"
+  replace:
+  # written as braille cells (not letters) so no ⠐ is added before "a" (the lowered digits can't be confused with letters)
+  - test:
+    - if: ".='º'"
+      then: [t: "⠕"]
+    - else_if: ".='ª'"
+      then: [t: "⠁"]
+    - else: [t: "⠗"]
 
 -
   name: Ln-hack
@@ -337,7 +483,9 @@
   replace:
   - x: "BrailleChars(., 'CMU')"   # also deals with "dot after 'arc'"
   - test:  # Section 12 says strings longer than one should end with dot 3 rather than restricting to just listed functions (don't do this for mtext)
-      if: "string-length(.) > 1 and translate(., 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '') = '' and
+      # function names with accented letters (máx, mín, ínf -- 5.5) also end with dot 3
+      if: "string-length(.) > 1 and
+           (translate(., 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '') = '' or IsInDefinition(., 'Braille', 'CMUFunctionNames')) and
            not(@class='MathML-unit' or contains(@intent, ':unit') )"
       then: [t: "."]
       
@@ -355,6 +503,25 @@
   replace:
   - x: "BrailleChars(concat(substring(.,1,1), translate(substring(., 2), 'abcdefABCDEF',
             '\ue00a\ue00b\ue00c\ue00d\ue00e\ue00f\ue01a\ue01b\ue01c\ue01d\ue01e\ue01f')), 'CMU')"
+
+-
+  # An mo with linebreak='newline' is a forced break. 'duplicate' repeats the operator
+  # at the start of the next line (CMU 14.2). 'after' breaks after it; otherwise the break is before it.
+  name: operator-linebreak
+  tag: mo
+  match: "@linebreak='newline' or @linebreak='indentingnewline'"
+  replace:
+  - test:
+      if: "@linebreakstyle='after' or @linebreakstyle='duplicate'"
+      then: [x: "BrailleChars(., 'CMU')"]
+  # A separator comma that starts the next line does not carry its preceding blank onto that line.
+  - test:
+      if: ".=',' and not(@linebreakstyle='after') and not(@linebreakstyle='duplicate')"
+      then: [t: "\n⠂"]
+      else: [t: "\n"]
+  - test:
+      if: "@linebreakstyle='duplicate' or (not(@linebreakstyle='after') and .!=',')"
+      then: [x: "BrailleChars(., 'CMU')"]
 
 -
   name: default
@@ -647,6 +814,15 @@
       if: "not(*[2][.='°'] and *[1][self::m:mn or @data-chem-element])" 
       then: [t: "⠄"]
 
+-  # 9.2: the abbreviated limit (CMU_Abbreviate) is ⠇ (123), the value the variable tends to, and ⠱ (156)
+  name: abbreviated-limit
+  tag: [munder, msub]
+  match: "$CMU_Abbreviate and *[1][self::m:mi or self::m:mo][.='lim'] and *[2][self::m:mrow and count(*)=3 and *[2][self::m:mo]]"
+  replace:
+  - t: "⠇"
+  - x: "*[2]/*[3]"
+  - t: "⠱"
+
 -  # 9.2 (guessing this applies to limits written with both munder and msub)
   name: known-functions
   tag: [munder, msub]
@@ -764,9 +940,10 @@
      then: [t: "⠄"]
 
 -
-  # This is incredibly messy because it needs to handle all the special cases for scripts, and then repeat them for each pre/postscript
-  # Note: the rules for figuring out the order are in 4.4.1
-  # In particular, some post superscripts like "'" come before the prescripts. This probably only makes sense if they are the first postscript
+  # Arbitrary numbers of pre-/post-scripts via mmultiscripts: (issue #234).
+  # Note: CMU 4.4.1 puts some first post-superscripts (primes, quotes, degree, signs) after the base
+  # and before the prescripts -- emit those from base and suppress them in postscript-super.
+  # process-order is [base, prescripts, postscripts] (unlike most braille, which put prescripts first).
   # FIX: I have very little confidence this is correct when there is more than one prescript or more than one postscript
   name: default
   tag: mmultiscripts
@@ -776,332 +953,144 @@
   - Prescripts: "m:mprescripts/following-sibling::*"
   - NumChildren: "count(*)"       # need to stash this since the count is wrong inside '*[...]' below
   - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
+  # 4.4.1 early first post-superscript (comes before the prescripts)
+  - EarlyFirstPostSuper: "$Postscripts and not($Postscripts[2][self::m:none]) and $Postscripts[2][translate(., \"′″‴⁗'*`+-´°‘’“”‟‵‶‷\",'')='']"
   replace:
-  - x: "*[1]"
-  - test: # special case superscript postscripts that preceed the prescripts
-      if: "$Postscripts and not($Postscripts[2][self::m:none]) and $Postscripts[2][translate(., \"′″‴⁗'*`+-´°‘’“”‟‵‶‷\",'')='']"
-      then:
-      - x: "$Postscripts[2]"
+  - mmultiscripts:
+      process-order: [base, prescripts, postscripts]
+      base:
+      - x: "*[1]"
+      - test: # special case superscript postscripts that precede the prescripts
+          if: "$EarlyFirstPostSuper"
+          then:
+          - x: "$Postscripts[2]"
+          - test:
+              # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
+              if: "translate($Postscripts[2], \"′″‴⁗\", '')!='' and not($Postscripts[2][.='°'] and *[1][self::m:mn or @data-chem-element])"
+              then: [t: "⠄"]
+      prescript-sub:
       - test:
-          # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-          if: "translate($Postscripts[2], \"′″‴⁗\", '')!='' and not($Postscripts[2][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-          then: [t: "⠄"]
-  - test:
-      if: "$Prescripts"
-      then:
-      - test:
-          if: "not($Prescripts[1][self::m:none])"
+          if: "not($Subscript[self::m:none])"
           then:
           - t: "⠠⠌"
           - test:
               - if:
-                - "$Prescripts[1][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                - "count($Prescripts[1]/*) > 3 and string-length($Prescripts[1]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                - "$Prescripts[1][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
+                - "$Subscript[self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
+                - "count($Subscript/*) > 3 and string-length($Subscript/*[1])=1 and"    # at least four mo's, the first of which has a single char
+                - "$Subscript[ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
                 then:
-                - x: "BrailleChars(count($Prescripts[1]/*), 'CMU')"
-                - x: "$Prescripts[1]/*[1]"
+                - x: "BrailleChars(count($Subscript/*), 'CMU')"
+                - x: "$Subscript/*[1]"
                 - test:
-                    # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                    if: "not($Prescripts[1][.='°'] and *[1][self::m:mn or @data-chem-element])" 
+                    if: "not($Subscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Prescripts[1][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+              - else_if: "$Subscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
                 then:
-                - x: "$Prescripts[1]"
+                - x: "$Subscript"
                 - test:
-                    # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                    if: "not($Prescripts[1][.='°'] and *[1][self::m:mn or @data-chem-element])" 
+                    if: "not($Subscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Prescripts[1][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
+              - else_if: "$Subscript[((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
                 then:
                 - t: "⠢"
-                - x: "$Prescripts[1]"
+                - x: "$Subscript"
                 - t: "⠔"
                 else:
-                - x: "$Prescripts[1]"
+                - x: "$Subscript"
+      prescript-super:
       - test:
-          if: "not($Prescripts[2][self::m:none])"
+          if: "not($Superscript[self::m:none])"
           then:
           - t: "⠈⠡"
           - test:
               - if:
-                - "$Prescripts[2][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                - "count($Prescripts[2]/*) > 3 and string-length($Prescripts[2]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                - "$Prescripts[2][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
+                - "$Superscript[self::m:mrow[not(./*[name() != 'mo'])]] and"
+                - "count($Superscript/*) > 3 and string-length($Superscript/*[1])=1 and"
+                - "$Superscript[ not(./*[text()] != *[1][text()]) ]"
                 then:
-                - x: "BrailleChars(count($Prescripts[2]/*), 'CMU')"
-                - x: "$Prescripts[2]/*[1]"
+                - x: "BrailleChars(count($Superscript/*), 'CMU')"
+                - x: "$Superscript/*[1]"
                 - test:
-                    # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                    if: "not($Prescripts[2][.='°'] and *[1][self::m:mn or @data-chem-element])" 
+                    if: "not($Superscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Prescripts[2][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+              - else_if: "$Superscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
                 then:
-                - x: "$Prescripts[2]"
+                - x: "$Superscript"
                 - test:
-                    # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                    if: "not($Prescripts[2][.='°'] and *[1][self::m:mn or @data-chem-element])" 
+                    if: "not($Superscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Prescripts[2][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
+              - else_if: "$Superscript[((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
                 then:
                 - t: "⠢"
-                - x: "$Prescripts[2]"
+                - x: "$Superscript"
                 - t: "⠔"
                 else:
-                - x: "$Prescripts[2]"
+                - x: "$Superscript"
+      postscript-sub:
       - test:
-          if: "count($Prescripts)>2"
+          if: "not($Subscript[self::m:none])"
           then:
           - test:
-              if: "not($Prescripts[3][self::m:none])"
-              then:
-              - t: "⠠⠌"
-              - test:
-                  - if:
-                    - "$Prescripts[3][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                    - "count($Prescripts[3]/*) > 3 and string-length($Prescripts[3]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                    - "$Prescripts[3][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
-                    then:
-                    - x: "BrailleChars(count($Prescripts[3]/*), 'CMU')"
-                    - x: "$Prescripts[3]/*[1]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Prescripts[3][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Prescripts[3][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
-                    then:
-                    - x: "$Prescripts[3]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Prescripts[3][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Prescripts[3][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
-                    then:
-                    - t: "⠢"
-                    - x: "$Prescripts[3]"
-                    - t: "⠔"
-                    else:
-                    - x: "$Prescripts[3]"
-          - test:
-              if: "not($Prescripts[4][self::m:none])"
-              then:
-              - t: "⠈⠡"
-              - test:
-                  - if:
-                    - "$Prescripts[4][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                    - "count($Prescripts[4]/*) > 3 and string-length($Prescripts[4]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                    - "$Prescripts[4][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
-                    then:
-                    - x: "BrailleChars(count($Prescripts[4]/*), 'CMU')"
-                    - x: "$Prescripts[4]/*[1]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Prescripts[4][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Prescripts[4][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
-                    then:
-                    - x: "$Prescripts[4]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Prescripts[4][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Prescripts[4][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
-                    then:
-                    - t: "⠢"
-                    - x: "$Prescripts[4]"
-                    - t: "⠔"
-                    else:
-                    - x: "$Prescripts[4]"
-          - test:
-              if: "count($Prescripts) > 4"   # give up and just dump them out so at least the content is there
-              then: [x: "$Prescripts[position() > 4]"]
-
-  - test:
-      if: "$Postscripts"
-      then:
-      - test:
-          if: "not($Postscripts[1][self::m:none])"
-          then:
-          - t: "⠌"
+              if: "$ScriptIndex=1"
+              then: [t: "⠌"]
+              else: [t: "⠰⠌"]
           - test:
               - if:
-                - "$Postscripts[1][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                - "count($Postscripts[1]/*) > 3 and string-length($Postscripts[1]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                - "$Postscripts[1][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
+                - "$Subscript[self::m:mrow[not(./*[name() != 'mo'])]] and"
+                - "count($Subscript/*) > 3 and string-length($Subscript/*[1])=1 and"
+                - "$Subscript[ not(./*[text()] != *[1][text()]) ]"
                 then:
-                - x: "BrailleChars(count($Postscripts[1]/*), 'CMU')"
-                - x: "$Postscripts[1]/*[1]"
+                - x: "BrailleChars(count($Subscript/*), 'CMU')"
+                - x: "$Subscript/*[1]"
                 - test:
-                    # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                    if: "not($Postscripts[1][.='°'] and *[1][self::m:mn or @data-chem-element])" 
+                    if: "not($Subscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Postscripts[1][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+              - else_if: "$Subscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
                 then:
-                - x: "$Postscripts[1]"
+                - x: "$Subscript"
                 - test:
-                    # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                    if: "not($Postscripts[1][.='°'] and *[1][self::m:mn or @data-chem-element])" 
+                    if: "not($Subscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Postscripts[1][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
+              - else_if: "$Subscript[((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
                 then:
                 - t: "⠢"
-                - x: "$Postscripts[1]"
+                - x: "$Subscript"
                 - t: "⠔"
                 else:
-                - x: "$Postscripts[1]"
+                - x: "$Subscript"
+      postscript-super:
+      # Suppress when already emitted early from base (4.4.1).
       - test:
-          if: "not($Postscripts[2][self::m:none]) and $Postscripts[2][translate(., \"′″‴⁗'*`+-´°‘’“”‟‵‶‷\",'')!='']"
+          if: "not($ScriptIndex=1 and $EarlyFirstPostSuper) and not($Superscript[self::m:none])"
           then:
-          - t: "⠡"
+          - test:
+              if: "$ScriptIndex=1"
+              then: [t: "⠡"]
+              else: [t: "⠘⠡"]
           - test:
               - if:
-                - "$Postscripts[2][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                - "count($Postscripts[2]/*) > 3 and string-length($Postscripts[2]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                - "$Postscripts[2][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
+                - "$Superscript[self::m:mrow[not(./*[name() != 'mo'])]] and"
+                - "count($Superscript/*) > 3 and string-length($Superscript/*[1])=1 and"
+                - "$Superscript[ not(./*[text()] != *[1][text()]) ]"
                 then:
-                - x: "BrailleChars(count($Postscripts[2]/*), 'CMU')"
-                - x: "$Postscripts[2]/*[1]"
+                - x: "BrailleChars(count($Superscript/*), 'CMU')"
+                - x: "$Superscript/*[1]"
                 - test:
-                    # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                    if: "not($Postscripts[2][.='°'] and *[1][self::m:mn or @data-chem-element])" 
+                    if: "not($Superscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Postscripts[2][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
+              - else_if: "$ScriptIndex > 1 and $Superscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+                then:
+                - x: "$Superscript"
+                - test:
+                    if: "not($Superscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
+                    then: [t: "⠄"]
+              - else_if: "$Superscript[((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
                 then:
                 - t: "⠢"
-                - x: "$Postscripts[2]"
+                - x: "$Superscript"
                 - t: "⠔"
                 else:
-                - x: "$Postscripts[2]"
-      - test:
-          if: "count($Postscripts)>2"
-          then:
-          - test:
-              if: "not($Postscripts[3][self::m:none])"
-              then:
-              - t: "⠰⠌"
-              - test:
-                  - if:
-                    - "$Postscripts[3][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                    - "count($Postscripts[3]/*) > 3 and string-length($Postscripts[3]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                    - "$Postscripts[3][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
-                    then:
-                    - x: "BrailleChars(count($Postscripts[3]/*), 'CMU')"
-                    - x: "$Postscripts[3]/*[1]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Postscripts[3][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Postscripts[3][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
-                    then:
-                    - x: "$Postscripts[3]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Postscripts[3][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Postscripts[3][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
-                    then:
-                    - t: "⠢"
-                    - x: "$Postscripts[3]"
-                    - t: "⠔"
-                    else:
-                    - x: "$Postscripts[3]"
-          - test:
-              if: "not($Postscripts[4][self::m:none])"
-              then:
-              - t: "⠘⠡"
-              - test:
-                  - if:
-                    - "$Postscripts[4][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                    - "count($Postscripts[4]/*) > 3 and string-length($Postscripts[4]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                    - "$Postscripts[4][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
-                    then:
-                    - x: "BrailleChars(count($Postscripts[4]/*), 'CMU')"
-                    - x: "$Postscripts[4]/*[1]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Postscripts[4][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Postscripts[4][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
-                    then:
-                    - x: "$Postscripts[4]"
-                    - test:
-                        # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                        if: "not($Postscripts[4][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                        then: [t: "⠄"]
-                  - else_if: "$Postscripts[4][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
-                    then:
-                    - t: "⠢"
-                    - x: "$Postscripts[4]"
-                    - t: "⠔"
-                    else:
-                    - x: "$Postscripts[4]"
-          - test:
-              if: "count($Postscripts)>4"
-              then:
-              - test:
-                  if: "not($Postscripts[5][self::m:none])"
-                  then:
-                  - t: "⠰⠌"
-                  - test:
-                      - if:
-                        - "$Postscripts[5][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                        - "count($Postscripts[5]/*) > 3 and string-length($Postscripts[5]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                        - "$Postscripts[5][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
-                        then:
-                        - x: "BrailleChars(count($Postscripts[5]/*), 'CMU')"
-                        - x: "$Postscripts[5]/*[1]"
-                        - test:
-                            # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                            if: "not($Postscripts[5][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                            then: [t: "⠄"]
-                      - else_if: "$Postscripts[5][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
-                        then:
-                        - x: "$Postscripts[5]"
-                        - test:
-                            # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                            if: "not($Postscripts[5][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                            then: [t: "⠄"]
-                      - else_if: "$Postscripts[5][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
-                        then:
-                        - t: "⠢"
-                        - x: "$Postscripts[5]"
-                        - t: "⠔"
-                        else:
-                        - x: "$Postscripts[5]"
-              - test:
-                  if: "not($Postscripts[6][self::m:none])"
-                  then:
-                  - t: "⠘⠡"
-                  - test:
-                      - if:
-                        - "$Postscripts[6][self::m:mrow[not(./*[name() != 'mo'])]] and" # script consists of all mo's
-                        - "count($Postscripts[6]/*) > 3 and string-length($Postscripts[6]/*[1])=1 and"    # at least four mo's, the first of which has a single char
-                        - "$Postscripts[6][ not(./*[text()] != *[1][text()]) ]" # they are all have the same text (we know it is an mrow)
-                        then:
-                        - x: "BrailleChars(count($Postscripts[6]/*), 'CMU')"
-                        - x: "$Postscripts[6]/*[1]"
-                        - test:
-                            # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                            if: "not($Postscripts[6][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                            then: [t: "⠄"]
-                      - else_if: "$Postscripts[6][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
-                        then:
-                        - x: "$Postscripts[6]"
-                        - test:
-                            # degree doesn't use dot-3 for chemistry, temp, angles -- can't know that so we make a wild guess here
-                            if: "not($Postscripts[6][.='°'] and *[1][self::m:mn or @data-chem-element])" 
-                            then: [t: "⠄"]
-                      - else_if: "$Postscripts[6][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
-                        then:
-                        - t: "⠢"
-                        - x: "$Postscripts[6]"
-                        - t: "⠔"
-                        else:
-                        - x: "$Postscripts[6]"
-              - test:
-                  if: "count($Postscripts) > 6"   # give up and just dump them out so at least the content is there
-                  then: [x: "$Postscripts[position() > 6]"]
-                  
+                - x: "$Superscript"
 
 -
 # Note: @notation can contain more than one value
@@ -1283,6 +1272,9 @@
    match: "."
    replace: 
       - x: "*[1]"             #/ FIX: should prioritize @encoding="MathML-Presentation" and @encoding="application/mathml-presentation+xml"
+
+-
+   include: "../shared_rules.yaml"
 
 -
    name: default-children

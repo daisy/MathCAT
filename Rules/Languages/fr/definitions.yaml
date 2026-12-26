@@ -118,6 +118,13 @@
     "laplacian": "function=laplacien",
 
     "chemistry-concentration": "function= ; concentration| concentration de| la concentration de; fin de concentration",
+
+    "set-of-integers": "nofix=ℤ| ensemble des nombres entiers",
+    "set-of-reals": "nofix=ℝ| ensemble des nombres réels",
+    "set-of-rationals": "nofix=ℚ| ensemble des nombres rationnels",
+    "set-of-natural-numbers": "nofix=ℕ| ensemble des nombres entiers naturels",
+    "set-of-complex-numbers": "nofix=ℂ| ensemble des nombres complexes",
+    "set-of-primes": "nofix=ℙ| ensemble des nombres premiers",
   }
 
 # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
@@ -126,32 +133,283 @@
   }
 
 # These are the parts of a formula that can be navigated to
-- NavigationParts: {
-    "large-op": "base; borne inférieure; borne supérieure",
-    "mfrac": "numérateur; dénominateur",
-    "fraction": "numérateur; dénominateur",
-    "msqrt": "racine",
-    "square-root": "racine",
-    "mroot": "racine; indice de racine",
-    "root": "racine; indice de racine",
-    "msub": "base; indice",
-    "sub": "base; indice",
-    "logarithm-with-base": "base",
-    "indexed-by": "base; indice",
-    "msup": "base; exposant",
-    "say-super": "base; exposant",
-    "skip-super": "base; exposant",
-    "power": "base; exposant",
-    "msubsup": "base; indice; exposant",
-    "munder": "base; borne inférieure",
-    "mover": "base; borne supérieure",
-    "munderover": "base; borne inférieure; borne supérieure",
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a French speaker.
 
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "dans",
-    "out": "hors de",
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "base",                                       # phrase(the 'base' of the power)
+    "numerator": !T "numérateur",
+    "denominator": !T "dénominateur",
+    "root": !T "racine",                                     # phrase(the cube 'root' of x)
+    "root index": !T "indice de racine",                     # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "indice",                                # phrase(x with 'subscript' 2)
+    "superscript": !T "exposant",                            # phrase(x with 'superscript' 2)
+    "pre-subscript": !T "pré-indice",                        # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !T "pré-exposant",                    # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "exposant",
+    "lower limit": !T "borne inférieure",                    # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "borne supérieure",                    # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "borne inférieure",
+    "divisor": !t "diviseur",
+    "result": !t "quotient",                                 # the result of a long division
+    "dividend": !t "dividende",
   }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "zoom avant",
+    "ZoomOut": !T "zoom arrière",
+    "ZoomInAll": !T "zoomé complètement en avant",
+    "ZoomOutAll": !T "zoomé complètement en arrière",
+    "MoveNext": !T "aller à droite",
+    "MovePrevious": !T "aller à gauche",
+    "MoveStart": !T "aller au début de l'expression",
+    "MoveEnd": !T "aller à la fin de l'expression",
+    "MoveLineStart": !T "aller au début de la ligne",
+    "MoveLineEnd": !T "aller à la fin de la ligne",
+    "MoveCellNext": !T "aller à droite",                     # to the next cell in a table
+    "MoveCellPrevious": !T "aller à gauche",                 # to the previous cell in a table
+    "MoveCellUp": !T "aller en haut",                        # to the cell above in a table
+    "MoveCellDown": !T "aller en bas",                       # to the cell below in a table
+    "ReadNext": !t "lire à droite",
+    "ReadPrevious": !T "lire à gauche",
+    "ReadCurrent": !T "lire actuel",
+    "ReadCellCurrent": !T "lire la cellule actuelle",        # in a table
+    "DescribeNext": !t "décrire à droite",
+    "DescribePrevious": !T "décrire à gauche",
+    "DescribeCurrent": !T "décrire actuel",
+    "SetPlacemarker": !T "placer le marqueur {1}",           # {1} is the placeholder's number
+    "MoveToPlacemarker": !T "aller à marqueur {1}",
+    "ReadPlacemarker": !T "lire marqueur {1}",
+    "DescribePlacemarker": !T "décrire marqueur {1}",
+
+    "ZoomedInAll": !T "zoomé complètement en avant",         # can't zoom in any more
+    "ZoomedOutAll": !T "zoomé complètement en arrière",      # can't zoom out any more
+    "ZoomedToFirstCharacter": !T "zoomé sur le premier caractère",
+    "ZoomedToCharacter": !T "zoomé sur le caractère",
+    "ZoomedToColumn": !t "zoomé sur la colonne {1:de}",      # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "zoomé sur la colonne de dix puissance {1}", # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "annuler le zoom avant",
+    "UndoZoomOut": !T "annuler le zoom arrière",
+    "UndoZoomInAll": !T "annuler le zoom avant complet",
+    "UndoZoomOutAll": !T "annuler le zoom arrière complet",
+    "UndoMovePrevious": !T "annuler le déplacement à gauche",
+    "UndoMoveNext": !T "annuler le déplacement à droite",
+    "UndoNone": !T "aucune commande précédente",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "dans {1}",                                     # phrase('in' the denominator)
+    "out": !T "hors de {1}",                                 # phrase('out of' the denominator)
+    "start": !T "début de {1}",                              # phrase('start of' the denominator)
+    "end": !T "fin de {1}",                                  # phrase('end of' the denominator)
+    "start:equation": !t "début de l'équation {1}",
+    "end:equation": !t "fin de l'équation {1}",
+    "start:line": !t "début de ligne {1}",
+    "end:line": !t "fin de ligne {1}",
+    "start:case": !t "début du cas {1}",
+    "end:case": !t "fin du cas {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !T "dans partie {1}",
+    "out:part": !t "hors de partie {1}",
+    "start:part": !t "début de partie {1}",
+    "end:part": !t "fin de partie {1}",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "dans ligne {1}",
+    "out:row": !t "hors de ligne {1}",
+    "start:row": !t "début de ligne {1}",
+    "end:row": !t "fin de ligne {1}",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "dans {1}",
+    "out:intent": !T "hors de {1}",
+    "start:intent": !T "début de {1}",
+    "end:intent": !T "fin de {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "impossible d'aller à droite",
+    "CannotMovePrevious": !T "impossible d'aller à gauche",
+    "CannotReadNext": !T "ne peut pas lire à droite",
+    "CannotDescribeNext": !T "ne peut pas décrire à droite",
+    "CannotReadPrevious": !t "ne peut pas lire à gauche",
+    "CannotDescribePrevious": !t "ne peut pas décrire à gauche",
+    "CannotMoveCellNext": !T "impossible d'aller à droite",
+    "CannotMoveCellPrevious": !T "impossible d'aller à gauche",
+    "CannotMoveCellUp": !t "impossible d'aller en haut",
+    "CannotMoveCellDown": !t "impossible d'aller en bas",
+    "StartOfMath": !T "début de l'expression",
+    "EndOfMath": !T "fin de l'expression",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "ligne {1}",                                   # {1} is a number
+    "Row:equation": !t "équation {1}",                           # a row of a system of equations
+    "Row:line": !t "ligne {1}",                                  # a row of lines (e.g., a derivation)
+    "Row:case": !t "cas {1}",                                    # a row of cases (a piecewise function)
+    "Column": !T "colonne {1}",                              # {1} is a number
+    "NotInTable": !T "pas dans un tableau",
+    "NoNextRow": !T "aucune ligne suivante",
+    "NoPreviousRow": !T "aucune ligne précédente",
+    "NoNextColumn": !T "aucune colonne suivante",
+    "NoPreviousColumn": !T "aucune colonne précédente",
+    "MoveToNextRow": !T "aller à la ligne suivante",
+    "MoveToPreviousRow": !T "aller à la ligne précédente",
+    "MoveToNextColumn": !T "aller à la colonne suivante",
+    "MoveToPreviousColumn": !T "aller à la colonne précédente",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "colonne {1:de}",                      # phrase(the tens 'column')
+    "InPlaceColumn": !t "dans la colonne {1:de}",            # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "dans la colonne {1}",              # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{1} dans la colonne {2:de}",        # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{1} barré dans la colonne {2:de}", # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "{1} barré",
+    "CarryInColumn": !t "retenue {1} dans la colonne {2:de}",
+    "CrossoutCarryInColumn": !t "barré et retenue {1} dans la colonne {2:de}",
+    "NothingInColumn": !t "rien dans la colonne {1:de}",
+    "NoCarryInColumn": !t "pas de retenue dans la colonne {1:de}",
+    "CrossoutInColumn": !t "barré dans la colonne {1:de}",   # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "ni barré ni retenue dans la colonne {1:de}",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "{1} dans la colonne {2}",     # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "{1} barré dans la colonne {2}",
+    "CarryInColumnNumber": !t "retenue {1} dans la colonne {2}",
+    "CrossoutCarryInColumnNumber": !t "barré et retenue {1} dans la colonne {2}",
+    "Carry": !t "retenue {1}",                               # {1} is what is carried
+    "CrossoutCarry": !t "barré et retenue {1}",
+    "NothingInColumnNumber": !t "rien dans la colonne {1}",  # {1} is a number
+    "Nothing": !t "rien",                                    # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "pas de retenue dans la colonne {1}",
+    "CrossoutInColumnNumber": !t "barré dans la colonne {1}",
+    "NoCrossoutOrCarryInColumnNumber": !t "ni barré ni retenue dans la colonne {1}",
+    "EqualsLine": !t "égale",                                # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "diviseur",                                # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "quotient",                                 # the result of a long division
+    "Dividend": !t "dividende",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "divisé par",                     # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "égale",                             # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "mode enrichi",
+    "SimpleMode": !t "mode simple",
+    "CharacterMode": !t "mode caractère",
+    "SpeakAfterMove": !T "lire l'expression après la navigation",
+    "OverviewAfterMove": !T "aperçu de l'expression après la navigation",
+
+    # ------ Where am I -------
+    "Inside": !T "à l'intérieur",                            # phrase('inside' a big expression)
+    "InsideNothingMore": !T "à l'intérieur, rien de plus",
+  }
+
+# =============================================================================
+# Units and currency
+# =============================================================================
+# Spoken names for measures come from these maps. Keys are the MathML leaf text
+# (symbol or abbreviation); values are the spoken *singular* base word.
+#
+# Lookup order for a unit token (speech rules / canonicalize):
+#   1. SIUnits
+#   2. UnitsWithoutPrefixes
+#   3. EnglishUnits   (English-only; leave empty in other languages)
+#   4. SIPrefixes + SIUnits  (e.g. "km" → "kilo" + "metre"; "da" is two letters)
+# Currency symbols use CurrencySymbols (e.g. "$" → "dollar").
+#
+# Once the singular base word is known, speech uses UnitNumber(.) to choose
+# singular vs plural (one / few / many), then PluralForms (or PluralDefaultFromEnding /
+# PluralSpellingDefaultSuffix) when it is not "one". For "1" before a unit or currency,
+# languages with gender may also consult UnitGender / OneBeforeUnit (see Gender
+# below). English has no gender agreement, so "1" is spoken normally.
+#
+# --- Singular vs plural (one / few / many) ---
+# PluralSystem (see Rules/definitions.yaml) selects how integers map to one/few/many:
+#   - one_many      — 1 → "one", anything else → "many"   (English default; inherited)
+#   - one_few_many  — 1 → "one"; 2–4 (except 12–14) → "few"; else "many"  (pl, ru, …)
+# UnitNumber(node) returns that value for a unit/currency leaf, then applies compound
+# position from CompoundUnitPlural / NumberlessUnitPlural / VariableBeforeUnitPlural
+# (Rules/definitions.yaml):
+#   - last (default) — last counted-side factor takes the category (en, …)
+#   - first           — first counted-side factor (es, pt)
+#   - all             — every factor, including the "per" side (fr)
+#   - none            — every factor stays "one" after a numeral (hu with a number)
+# NumberlessUnitPlural is used when there is no coefficient at all (bare m/s); "same"
+# (default) reuses CompoundUnitPlural. VariableBeforeUnitPlural covers an identifier
+# coefficient (x m, x_i kg·m/s); "same" (default) reuses CompoundUnitPlural with
+# category "many". Hungarian sets NumberlessUnitPlural to last so a bare head can be
+# plural while counted forms and "x méter" stay singular (CompoundUnitPlural none).
+# Languages that need per-word exceptions (de/nl) or a different case/form without a
+# number (fi partitive vs nominative; pl/ru genitive vs nominative) stay on the
+# defaults — these keys alone cannot express those shifts.
+# A real count of one forces every factor to "one". Per-side factors with no local
+# count stay "one" unless the active policy is all.
+# Speech rules typically:
+#   UnitNumber = "one"  → speak the singular base word from the unit/currency map
+#   otherwise           → PluralForms[base word] if listed, else PluralDefaultFromEnding /
+#                         PluralSpellingDefaultSuffix (English: empty ByFinal + suffix "s")
+# Irregulars and words that stay the same in the plural go in PluralForms below
+# (keyed by the *spoken singular* base word, not the symbol). Languages with
+# one_few_many often also have PluralGenitive (or similar) for "many".
+#
+# Examples (English, PluralSystem one_many):
+#   UnitNumber = "one" (singular base word as spoken):
+#     1 m   → "1 metre"     (SIUnits "m" → "metre")
+#     $1    → "1 dollar"    (CurrencySymbols "$" → "dollar")
+#   UnitNumber ≠ "one" (plural form):
+#     3 m   → "3 metres"    (no PluralForms entry → default append "s")
+#     3 ft  → "3 feet"      (PluralForms "foot" → "feet")
+#
+# --- Gender (numeral–noun agreement for "1") ---
+# Gender attaches to the spoken singular base word (after SIUnits / CurrencySymbols
+# resolution), not to the symbol. Exception lists must only contain base words that
+# already appear as *values* in SIUnits / UnitsWithoutPrefixes / EnglishUnits /
+# CurrencySymbols (or the language’s equivalents)—not a general dictionary.
+#
+# GenderSystem (vec, like PluralSystem) chooses the default policy:
+#   - none            — no gender; UnitGender returns "" (English, zh, ja, …)
+#   - ending          — last letter of the last token via GenderDefaultFromEnding,
+#                       else GenderDefault (es, pt, …)
+#   - neuter_list     — common unless the *symbol* is in NeuterUnits /
+#                       NeuterUnitsWithoutPrefixes / CurrencySymbolsNeuter (nb, sv)
+#   - explicit_only   — GenderDefault unless listed in exception maps (de, fr, …)
+# Omit GenderSystem or use ["none"] when unused. Empty exception maps are fine.
+#
+# Ending map + default (for GenderSystem ending / as fallback for explicit_only):
+#   GenderDefaultFromEnding: { "a": "feminine" }   # final letter → gender
+#   GenderDefault: ["masculine"]
+#
+# Exception lists (spoken base words only), as needed per language:
+#   FeminineUnitWords / MasculineUnitWords / NeuterUnitWords
+#   FeminineCurrencyWords / MasculineCurrencyWords / NeuterCurrencyWords
+# Multiword base words ("degree celsius", "atomic mass unit"): gender uses the last
+# token’s ending unless the full base word is listed as an exception.
+#
+# How to speak "1" before the unit/currency (when gender is used):
+#   OneBeforeUnit: { "masculine": "un", "feminine": "una", "neuter": "ett", "common": "en" }
+# Missing key or GenderSystem none → fall back to normal number speech ("1" / NumbersOnes).
+#
+# Examples (Spanish-style GenderSystem ending + OneBeforeUnit un/una):
+#   Common case (GenderDefaultFromEnding / GenderDefault):
+#     1 m  → "metro" ends in "o" → not in map → GenderDefault masculine → "un metro"
+#     1 cd → "candela" ends in "a" → feminine → "una candela"
+#   Exception (listed override; "día" ends in "a" but is masculine):
+#     MasculineUnitWords includes "día" → "un día"  (not "una día")
+#
+# --- Default plural spelling (when PluralForms has no entry) ---
+#   PluralDefaultFromEnding: { "r": "es", "l": "es" }  # final letter → suffix
+#   PluralSpellingDefaultSuffix: ["s"]               # otherwise append this
+# Example (Spanish): "dólar" → "dólares"; "metro" → "metros"; "gray" → "grays".
+# Irregulars stay in PluralForms ("lumen" → "lúmenes").
+#
+# English: GenderSystem is none; do not add OneBeforeUnit or gender exception lists
+# unless agreement is intentionally introduced later. Plural spelling inherits
+# PluralSpellingDefaultSuffix "s" with an empty PluralDefaultFromEnding map.
+# =============================================================================
 
 - SIPrefixes: {
     "Q": "quetta", "R": "ronna", "Y": "yotta", "Z": "zetta", "E": "exa", "P": "peta", "T": "tera", "G": "giga",
@@ -159,6 +417,7 @@
     "n": "nano", "p": "pico", "f": "femto", "a": "atto", "z": "zepto", "y": "yocto", "r": "ronto", "q": "quecto"
   }
 
+# Units that accept SI prefixes (symbol → spoken singular base word).
 # this is a list of all units that accept SIPrefixes
 # from www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf
 #   Prefixes may be used with any of the 29 SI units with special names
@@ -215,6 +474,7 @@
     "Bd": "baud",
   }
 
+# Units that do not take SI prefixes (symbol → spoken singular base word).
 - UnitsWithoutPrefixes: {
     "″": "seconde", "\"": "seconde",
     "′": "minute", "'": "minute", "min": "minute",
@@ -257,6 +517,7 @@
     "KiB": "kibi-octet", "MiB": "mebi-octet", "GiB": "gibi-octet", "TiB": "tebi-octet", "PiB": "pebi-octet", "EiB": "exbi-octet", "ZiB": "zebi-octet", "YiB": "yobi-octet",
   }
 
+# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
 - EnglishUnits: {
     "in": "pouce",
     "ft": "pied",
@@ -307,11 +568,33 @@
     "mpg": "mille par gallon",
   }
 
+# French: every factor of a compound unit is plural, including the “per” side.
+- CompoundUnitPlural: ["all"]
+
+# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
+# French gender for “1” before units: explicit lists only (no ending default).
+# Leave OneBeforeUnit empty until FeminineUnitWords / MasculineUnitWords are filled;
+# UnitGender returns listed genders, else GenderDefault.
+- GenderSystem: ["explicit_only"]
+- GenderDefault: ["masculine"]
+- FeminineUnitWords: {
+  }
+- MasculineUnitWords: {
+  }
+- FeminineCurrencyWords: {
+  }
+- MasculineCurrencyWords: {
+  }
+# - OneBeforeUnit: { "masculine": "un", "feminine": "une" }
+
 - CurrencySymbols: {
     "$": "dollar", "¢": "cent", "€": "euro", "£": "livre", "₡": "colón", "₤": "lire", "₨": "roupie",
     "₩": "won", "₪": "shekel", "₱": "peso", "₹": "roupie", "₺": "lire", "₿": "bitcoin"
   }
 
+# Irregular or invariant plurals of spoken singular base words (from the maps above).
+# Used when UnitNumber is not "one". Anything omitted gets the language default
+# (English: append "s"). Do not key these by symbol ("m"); key by base word ("metre").
 - PluralForms: {
     "degré Celsius": "degrés Celsius",
     "degré Fahrenheit": "degrés Fahrenheit",
@@ -422,3 +705,56 @@
         "", "millièmes", "millionièmes", "milliardièmes", "billionièmes", "billiardièmes",
         "trillionièmes", "trilliardièmes", "quadrillionièmes", "quadrilliardièmes", "quintillionièmes"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "opérateur",                              # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "séparateur",                            # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "unités",
+    "1": !t "dizaines",
+    "2": !t "centaines",
+    "3": !t "unités de mille",
+    "4": !t "dizaines de mille",
+    "5": !t "centaines de mille",
+    "6": !t "unités de millions",
+    "7": !t "dizaines de millions",
+    "8": !t "centaines de millions",
+    "9": !t "unités de milliards",
+    "-1": !t "virgule décimale",                             # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "dixièmes",
+    "-3": !t "centièmes",
+    "-4": !t "millièmes",
+    "-5": !t "dix-millièmes",
+    "-6": !t "cent-millièmes",
+    "-7": !t "millionièmes",
+    "-8": !t "dix-millionièmes",
+    "-9": !t "cent-millionièmes",
+    "-10": !t "milliardièmes",
+    "-11": !t "dix-milliardièmes",
+  }
+
+- ColumnsPlace:de: {
+    "operator": !t "de l'opérateur",
+    "separator": !t "du séparateur",
+    "0": !t "des unités",
+    "1": !t "des dizaines",
+    "2": !t "des centaines",
+    "3": !t "des unités de mille",
+    "4": !t "des dizaines de mille",
+    "5": !t "des centaines de mille",
+    "6": !t "des unités de millions",
+    "7": !t "des dizaines de millions",
+    "8": !t "des centaines de millions",
+    "9": !t "des unités de milliards",
+    "-1": !t "de la virgule décimale",
+    "-2": !t "des dixièmes",
+    "-3": !t "des centièmes",
+    "-4": !t "des millièmes",
+    "-5": !t "des dix-millièmes",
+    "-6": !t "des cent-millièmes",
+    "-7": !t "des millionièmes",
+    "-8": !t "des dix-millionièmes",
+    "-9": !t "des cent-millionièmes",
+    "-10": !t "des milliardièmes",
+    "-11": !t "des dix-milliardièmes",
+  }

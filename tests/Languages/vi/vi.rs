@@ -212,3 +212,10 @@ fn overparen() -> Result<()> {
 
 }
 
+#[test]
+fn unit_after_number() -> Result<()> {
+  // PluralForms is empty in vi: an empty map must not stop the unit rule
+  let expr = r#"<math><mn>230</mn><mi intent=":unit">V</mi></math>"#;
+  test("vi", "ClearSpeak", expr, "230 volt")?;
+  return Ok(());
+}

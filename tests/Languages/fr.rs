@@ -30,3 +30,5 @@ mod chemistry;
 mod intent;
 mod mtable;
 mod units;
+mod navigate;
+mod elem_math;

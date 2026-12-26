@@ -60,8 +60,8 @@ fn equation_plus_at_start() -> Result<()> {
     </math>
    ";
    test_ClearSpeak("fr", "ClearSpeak_MultiLineLabel", "Auto", expr, "2 lignes; \
-                ligne 1; x plus y est égal à 7; \
-                ligne 2; 2 x, plus 3 y, est égal à 17")?;
+                ligne 1; x plus y, est égal à 7; \
+                ligne 2; 2 x plus 3 y; est égal à 17")?;
     return Ok(());
 }
 

@@ -8,6 +8,7 @@ use crate::errors::*;
 use crate::pretty_print::mml_to_string;
 use crate::prefs::PreferenceManager;
 use std::cell::Ref;
+use lazy_regex::{lazy_regex, Lazy};
 use regex::{Captures, Regex, RegexSet};
 use phf::{phf_map, phf_set};
 use crate::speech::{BRAILLE_RULES, POSTFIX_CONCAT_INDICATOR, SpeechRulesWithContext, braille_replace_chars, make_quoted_string};
@@ -41,7 +42,8 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
         let braille_string = rules_with_context.match_pattern::<String>(mathml)
                         .context("Pattern match/replacement failure!")?;
         // debug!("braille_mathml: braille string: {}", &braille_string);
-        let braille_string = braille_string.replace(' ', "");
+        // braille from 'tc:' in an 'mo' still has the concat indicator (leaf text does not)
+        let braille_string = braille_string.replace(' ', "").replace(POSTFIX_CONCAT_INDICATOR, "");
         let pref_manager = rules_with_context.get_rules().pref_manager.borrow();
         let highlight_style = pref_manager.pref_to_string("BrailleNavHighlight");
         let braille_code = pref_manager.pref_to_string("BrailleCode");
@@ -667,6 +669,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         "P" => "⠸",     // punctuation
         "𝐏" => "⠸",     // hack for punctuation after a roman numeral -- never removed
         "L" => "",      // letter
+        "A" => "",      // end of a word or abbreviation (no punctuation indicator after it)
         "l" => "",      // letter inside enclosed list
         "M" => "",      // multipurpose indicator
         "m" => "⠐",     // required multipurpose indicator
@@ -686,69 +689,69 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // The green book has a complicated set of cases, but the Nemeth UEB Rule book (May 2020), 4.10 has a much shorter explanation:
     //   punctuation or whitespace on the left and right ignoring open/close chars
     //   https://nfb.org/sites/www.nfb.org/files/files-pdf/braille-certification/lesson-4--provisional-5-9-20.pdf
-    static ADD_ENGLISH_LETTER_INDICATOR: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?P<start>^|W|P.[\u2800-\u28FF]?|,)(?P<open>[\u2800-\u28FF]?⠷)?(?P<letter>C?L.)(?P<close>[\u2800-\u28FF]?⠾)?(?P<end>W|P|,|$)").unwrap()
-    });
+    static ADD_ENGLISH_LETTER_INDICATOR: Lazy<Regex> = lazy_regex!(r"(?P<start>^|W|P.[\u2800-\u28FF]?|,)(?P<open>[\u2800-\u28FF]?⠷)?(?P<letter>C?L.)(?P<close>[\u2800-\u28FF]?⠾)?(?P<end>W|P|,|$)");
         
     // Trim braille spaces before and after braille indicators
     // In order: fraction, /, cancellation, letter, baseline
     // Note: fraction over is not listed due to example 42(4) which shows a space before the "/"
-    static REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: LazyLock<Regex> = 
-        LazyLock::new(|| Regex::new(r"(⠄⠄⠄|⠤⠤⠤⠤)[Ww]+([⠼⠸⠪])").unwrap());
-    static REMOVE_SPACE_AFTER_BRAILLE_INDICATORS: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"([⠹⠻Llb])[Ww]+(⠄⠄⠄|⠤⠤⠤⠤)").unwrap());
+    static REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: Lazy<Regex> = 
+        lazy_regex!(r"(⠄⠄⠄|⠤⠤⠤⠤)[Ww]+([⠼⠸⠪])");
+    static REMOVE_SPACE_AFTER_BRAILLE_INDICATORS: Lazy<Regex> =
+        lazy_regex!(r"([⠹⠻Llb])[Ww]+(⠄⠄⠄|⠤⠤⠤⠤)");
 
     // Hack to convert non-numeric '.' to numeric '.'
     // The problem is that the numbers are hidden inside of mover -- this might be more general than rule 99_2.
-    static DOTS_99_A_2: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"𝑁⠨mN").unwrap());
+    static DOTS_99_A_2: Lazy<Regex> = lazy_regex!(r"𝑁⠨mN");
 
     // Punctuation is one or two chars. There are (currently) only 3 2-char punct chars (—‘’) -- we explicitly list them below
-    static REMOVE_SPACE_BEFORE_PUNCTUATION_151: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"w(P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠾)").unwrap());
-    static REMOVE_SPACE_AFTER_PUNCTUATION_151: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠷)w").unwrap());
+    static REMOVE_SPACE_BEFORE_PUNCTUATION_151: Lazy<Regex> =
+        lazy_regex!(r"w(P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠾)");
+    // The period of an abbreviation ('A' marks its end) isn't punctuation for this rule: a comparison sign after it
+    //   is spaced (Example 10-44: "3 ft. = 1 yd.")
+    static REMOVE_SPACE_AFTER_PUNCTUATION_151: Lazy<Regex> =
+        lazy_regex!(r"(?P<abbr>A?)(?P<punct>P.[⠤⠦⠠]?|[\u2800-\u28FF]?⠷)w");
 
     // Multipurpose indicator insertion
     // 149 -- consecutive comparison operators have no space -- instead a multipurpose indicator is used (doesn't require a regex)
 
     // 177.2 -- add after a letter and before a digit (or decimal pt) -- digits will start with N
-    static MULTI_177_2: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([Ll].)[N𝑁]").unwrap());
+    static MULTI_177_2: Lazy<Regex> = lazy_regex!(r"([Ll].A?)[N𝑁]");
 
     // keep between numeric subscript and digit ('M' added by subscript rule)
-    static MULTI_177_3: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([N𝑁].)M([N𝑁].)").unwrap());
+    static MULTI_177_3: Lazy<Regex> = lazy_regex!(r"([N𝑁].)M([N𝑁].)");
 
     // Add after decimal pt for non-digits except for comma and punctuation
     // Note: since "." can be in the middle of a number, there is not necessarily a "N"
     // Although not mentioned in 177_5, don't add an 'M' before an 'm'
-    static MULTI_177_5: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"([N𝑁]⠨)([^⠂⠆⠒⠲⠢⠖⠶⠦⠔N𝑁,Pm])").unwrap());
+    static MULTI_177_5: Lazy<Regex> =
+        lazy_regex!(r"([N𝑁]⠨)([^⠂⠆⠒⠲⠢⠖⠶⠦⠔N𝑁,Pm])");
 
     // Pattern for rule II.9a (add numeric indicator at start of line or after a space)
     // 1. start of line
-    // 2. optional minus sign (⠤)
+    // 2. optional minus sign (⠤), which might be bold
     // 3. optional typeface indicator
     // 4. number (N)
-    static NUM_IND_9A: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?P<start>^|[,Ww])(?P<minus>⠤?)N").unwrap());
+    static NUM_IND_9A: Lazy<Regex> = lazy_regex!(r"(?P<start>^|[,Ww])(?P<minus>(?:B?⠤)?)N");
+
+    // Needed after the left (enlarged) grouping symbol of a matrix/determinant, and after a minus that follows it (3.3.3)
+    static NUM_IND_9C: Lazy<Regex> = lazy_regex!(r"(⠠⠷|⠠⠳|⠠⠈⠷)(⠤?)N");
 
     // Needed after section mark(§), paragraph mark(¶), #, or *
-    static NUM_IND_9C: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(⠤?)(⠠⠷|⠠⠳|⠠⠈⠷)N").unwrap());
-
-    // Needed after section mark(§), paragraph mark(¶), #, or *
-    static NUM_IND_9D: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(⠈⠠⠎|⠈⠠⠏|⠨⠼|⠈⠼)N").unwrap());
+    static NUM_IND_9D: Lazy<Regex> = lazy_regex!(r"(⠈⠠⠎|⠈⠠⠏|⠨⠼|⠈⠼)N");
 
     // Needed after a typeface change or interior shape modifier indicator
-    static NUM_IND_9E: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?P<face>[SB𝔹TIR]+?)N").unwrap());
-    static NUM_IND_9E_SHAPE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?P<mod>⠸⠫)N").unwrap());
+    static NUM_IND_9E: Lazy<Regex> = lazy_regex!(r"(?P<face>[SB𝔹TIR]+?)N");
+    static NUM_IND_9E_SHAPE: Lazy<Regex> = lazy_regex!(r"(?P<mod>⠸⠫)N");
 
     // Needed after hyphen that follows a word, abbreviation, or punctuation (caution about rule 11d)
     // Note -- hyphen might encode as either "P⠤" or "⠤" depending on the tag used
-    static NUM_IND_9F: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([Ll].[Ll].|P.)(P?⠤)N").unwrap());
+    static NUM_IND_9F: Lazy<Regex> = lazy_regex!(r"(A|P.)(P?⠤)N");
 
     // Enclosed list exception
     // Normally we don't add numeric indicators in enclosed lists (done in get_braille_nemeth_chars).
     // The green book says "at the start" of an item, don't add the numeric indicator.
     // The NFB list exceptions after function abbreviations and angles, but what this really means is "after a space"
-    static NUM_IND_ENCLOSED_LIST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"w([⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴])").unwrap());
+    static NUM_IND_ENCLOSED_LIST: Lazy<Regex> = lazy_regex!(r"w([⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴])");
 
     // Punctuation chars (Rule 38.6 says don't use before ",", "hyphen", "-", "…")
     // Never use punctuation indicator before these (38-6)
@@ -758,23 +761,33 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // Rule II.9b (add numeric indicator after punctuation [optional minus[optional .][digit]
     //  because this is run after the above rule, some cases are already caught, so don't
     //  match if there is already a numeric indicator
-    static NUM_IND_9B: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?P<punct>P..?)(?P<minus>⠤?)N").unwrap());
+    //  Punctuation is one cell or one of the 2-cell ones (— ‘ ’), so a level indicator after it isn't part of it:
+    //  a superscript after an abbreviation's period has no numeric indicator (Example 10-51).
+    static NUM_IND_9B: Lazy<Regex> = lazy_regex!(r"(?P<punct>P(?:⠤⠤|⠠[⠦⠴]|.))(?P<minus>⠤?)N");
+
+    // Rule 10.6.1: a space on each side of an abbreviation. One with a number before it already has the space before it ('W'),
+    //   and 'A' marks its end. Add the space before +, −, or a multiplication dot after it. The abbreviation's period, scripts,
+    //   and closing cancellation indicator come before the space (Examples 10-46, 10-48, and 10-51).
+    //   Rule 10.6.2: no space before a multiplication dot that has an abbreviation with no value after it (`kg⋅m`).
+    //   A "-" followed by letters is a hyphen joining two parts of an abbreviation, not a minus (10-11 "ft.-lbs.", 10-56 "watt-hour").
+    static ABBREVIATION_SPACE_10_6: Lazy<Regex> =
+        lazy_regex!(r"(W⠪?E?(?:C?L.)+A(?:P⠲)?(?:[↑↓][^Wwb]*b)?⠻?)(B?(?:⠬|⠤[^CLE]|⠡[^CLE]))");
 
     // Before 79b (punctuation)
-    static REMOVE_LEVEL_IND_BEFORE_SPACE_COMMA_PUNCT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:[↑↓]+[b𝑏]?|[b𝑏])([Ww,P]|$)").unwrap());
+    static REMOVE_LEVEL_IND_BEFORE_SPACE_COMMA_PUNCT: Lazy<Regex> = lazy_regex!(r"(?:[↑↓]+[b𝑏]?|[b𝑏])([Ww,P]|$)");
 
     // Most commas have a space after them, but not when followed by a close quote (others?)
-    static NO_SPACE_AFTER_COMMA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r",P⠴").unwrap()); // captures both single and double close quote
-    static REMOVE_LEVEL_IND_BEFORE_BASELINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:[↑↓mb𝑏]+)([b𝑏])").unwrap());
+    static NO_SPACE_AFTER_COMMA: Lazy<Regex> = lazy_regex!(r",P⠴"); // captures both single and double close quote
+    static REMOVE_LEVEL_IND_BEFORE_BASELINE: Lazy<Regex> = lazy_regex!(r"(?:[↑↓mb𝑏]+)([b𝑏])");
 
     // Except for the four chars above, the unicode rules always include a punctuation indicator.
     // The cases to remove them (that seem relevant to MathML) are:
     //   Beginning of line or after a space (V 38.1)
-    //   After a word (38.4)
+    //   After a word or abbreviation (38.4) -- 'A' marks the end of one (added by the rules)
     //   2nd or subsequent punctuation (includes, "-", etc) (38.7)
-    static REMOVE_AFTER_PUNCT_IND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(^|[Ww]|[Ll].[Ll].)P(.)").unwrap());
-    static REPLACE_INDICATORS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([SB𝔹TIREDGVHUP𝐏CLlMmb𝑏↑↓Nn𝑁Ww,])").unwrap());
-    static COLLAPSE_SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"⠀⠀+").unwrap());
+    static REMOVE_AFTER_PUNCT_IND: Lazy<Regex> = lazy_regex!(r"(^|[Ww]|A)P(.)");
+    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏CLlAMmb𝑏↑↓Nn𝑁Ww,])");
+    static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
 //   debug!("Before:  \"{}\"", raw_braille);
     // replacements might overlap at boundaries (e.g., whitespace) -- need to repeat
@@ -796,13 +809,19 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 //   debug!("ELIs:    \"{}\"", result);
 
     let result = NUM_IND_ENCLOSED_LIST.replace_all(&result, "wn${1}");
+    let result = ABBREVIATION_SPACE_10_6.replace_all(&result, "${1}W${2}");
 
     // Remove blanks before and after braille indicators
     let result = REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
     let result = REMOVE_SPACE_AFTER_BRAILLE_INDICATORS.replace_all(&result, "$1$2");
 
     let result = REMOVE_SPACE_BEFORE_PUNCTUATION_151.replace_all(&result, "$1");
-    let result = REMOVE_SPACE_AFTER_PUNCTUATION_151.replace_all(&result, "$1");
+    let result = REMOVE_SPACE_AFTER_PUNCTUATION_151.replace_all(&result, |cap: &Captures| {
+        if !cap["abbr"].is_empty() && cap["punct"].starts_with('P') {
+            return cap[0].to_string();
+        }
+        return format!("{}{}", &cap["abbr"], &cap["punct"]);
+    });
 //   debug!("spaces:  \"{}\"", result);
 
     let result = DOTS_99_A_2.replace_all(&result, "N⠨mN");
@@ -923,6 +942,7 @@ static UEB_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     "o" => "",       // flag that what follows is an open indicator (used for standing alone rule)
     "c" => "",       // flag that what follows is an close indicator (used for standing alone rule)
     "b" => "",       // flag that what follows is an open or close indicator (used for standing alone rule)
+    "k" => "",       // contraction break between separate letters (see remove_unneeded_mode_changes_contracting)
     "," => "⠂",     // comma
     "." => "⠲",     // period
     "-" => "-",     // hyphen
@@ -987,8 +1007,8 @@ fn is_letter_prefix(ch: char) -> bool {
 // Note: fraction over is not listed due to example 42(4) which shows a space before the "/"
 // static ref REMOVE_SPACE_BEFORE_BRAILLE_INDICATORS: Regex =
 //     Regex::new(r"(⠄⠄⠄|⠤⠤⠤)W+([⠼⠸⠪])").unwrap();
-static REPLACE_INDICATORS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLAMNW𝐖swe,.-—―#ocb])").unwrap());
-static COLLAPSE_SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"⠀⠀+").unwrap());
+static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLAMNW𝐖swe,.-—―#ocbk])");
+static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀⠀+");
 
 /// Transcriber-defined typeforms pulled from prefs (their braille is configurable), used by the
 /// UEB-family indicator replacement for blackboard `𝔹`, sans-serif `S`, fraktur `D`, Greek variant `V`.
@@ -1077,17 +1097,20 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
         // Capital passage (RUEB §8.5): like word mode's extra 'C' (CC…), passage uses CCC…Ce.
         // Count G1 on the original (with capital markers) so standing-alone letters still force
-        // passage when needed (BANA Ex 5-15), but apply mode changes after stripping C/𝐶 so
-        // Grade 2 contractions are not blocked by cap_word_mode (chem "ch" → ⠡).
+        // passage when needed (BANA Ex 5-15), but apply mode changes after stripping C/𝐶: inside
+        // the passage the letters have no capital indicator, so a-j after a digit needs grade 1.
+        // The passage holds only capitals, whose letters are read separately (chemical elements
+        // in "CH", points in "ST"), so they are not contracted (GTM 16.2; RUEB 10.12.1).
         let had_unit_break = raw_braille.contains('𝐖');
         let raw_braille = raw_braille.replace('𝐖', "W");
         let use_cap_passage = is_cap_passage_mode_good(&raw_braille);
         let stripped_caps = raw_braille.replace(['C', '𝐶'], "");
         let apply_to = if use_cap_passage { stripped_caps.as_str() } else { raw_braille.as_str() };
+        let contract = !use_cap_passage;
         let result = if use_only_grade1 {
-            remove_unneeded_mode_changes(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage)
+            remove_unneeded_mode_changes_contracting(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage, contract)
         } else {
-            gtm_1_7_mode(&raw_braille, apply_to, had_unit_break)
+            gtm_1_7_mode(&raw_braille, apply_to, had_unit_break, contract)
         };
         if use_cap_passage {
             return convert_to_cap_passage_mode(&result);
@@ -1229,13 +1252,13 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
         /// G2 form of a general-fraction sequence when two symbol indicators keep words
         /// contracted (GTM 1.7.5(a)). `None` if more than two G1 symbols would remain.
-        fn g2_two_symbol_form(raw_word: &str) -> Option<String> {
+        fn g2_two_symbol_form(raw_word: &str, contract: bool) -> Option<String> {
             // Only the GTM 1.7.5(a) case: a general fraction whose numerator/denominator
             // contain literary words. Superscripts, radicals, etc. keep 1.7.3 word indicators.
             if !(raw_word.contains('⠷') && raw_word.contains("⠨⠌")) {
                 return None;
             }
-            let g2 = remove_unneeded_mode_changes(raw_word, UEB_Mode::Grade2, UEB_Duration::Symbol);
+            let g2 = remove_unneeded_mode_changes_contracting(raw_word, UEB_Mode::Grade2, UEB_Duration::Symbol, contract);
             let chars: Vec<char> = g2.chars().collect();
             let n_g1 = chars.iter().enumerate()
                 .filter(|&(i, &ch)| ch == '1' && !is_forced_grade1(&chars, i))
@@ -1247,6 +1270,53 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
             }
         }
 
+        /// True if there is a run of 4+ lowercase letters (a word, not a formula such as "HNCO")
+        fn contains_lowercase_word(raw_word: &str) -> bool {
+            let chars: Vec<char> = raw_word.chars().collect();
+            let mut run = 0;
+            for i in 0..chars.len() {
+                if chars[i] == 'L' && !(i > 0 && (chars[i-1] == 'C' || chars[i-1] == '𝐶')) {
+                    run += 1;
+                    if run >= 4 {
+                        return true;
+                    }
+                } else if !(i > 0 && chars[i-1] == 'L') {
+                    run = 0;
+                }
+            }
+            return false;
+        }
+
+        /// GTM 1.7.5(b): if a symbols-sequence starts with a word (4+ letters) that needs no grade 1
+        /// indicator, return the sequence with the word in grade 2 followed by a grade 1 word
+        /// indicator and the rest of the sequence. `None` if the sequence doesn't start that way.
+        fn leading_word_split(count_word: &str, apply_word: &str, contract: bool) -> Option<String> {
+            fn leading_word_end(chars: &[char]) -> Option<usize> {
+                let mut n_letters = 0;
+                let mut i = 0;
+                while i < chars.len() {
+                    match chars[i] {
+                        'C' | '𝐶' => i += 1,
+                        'L' if i + 1 < chars.len() => { n_letters += 1; i += 2; },
+                        _ => break,
+                    }
+                }
+                return if n_letters >= 4 && i < chars.len() { Some(i) } else { None };
+            }
+            let count_chars: Vec<char> = count_word.chars().collect();
+            let apply_chars: Vec<char> = apply_word.chars().collect();
+            let count_end = leading_word_end(&count_chars)?;
+            let apply_end = leading_word_end(&apply_chars)?;
+            let count_word_part: String = count_chars[..count_end].iter().collect();
+            if grade1_count(&count_word_part) != 0 {
+                return None;
+            }
+            let word: String = apply_chars[..apply_end].iter().collect();
+            let rest: String = apply_chars[apply_end..].iter().collect();
+            return Some(remove_unneeded_mode_changes_contracting(&word, UEB_Mode::Grade2, UEB_Duration::Symbol, contract) +
+                        "⠰⠰" + &remove_unneeded_mode_changes_contracting(&rest, UEB_Mode::Grade1, UEB_Duration::Word, contract));
+        }
+
         /// ICEB GTM 1.7 grade 1 indicator placement (per symbols-sequence).
         /// GTM 1.7.3: one grade 1 symbol per sequence, or a word indicator if more than one.
         /// GTM 1.7.5(a): for a sequence containing word(s), allow two grade 1 symbol
@@ -1254,7 +1324,7 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
         /// (e.g. ⠷…⠾ around work/distance). More than two still uses a word indicator.
         /// `count_src` decides passage vs word vs symbol; changes are applied to `apply_to`
         /// (may differ when capital markers were stripped for capital-passage mode).
-        fn gtm_1_7_mode(count_src: &str, apply_to: &str, had_unit_break: bool) -> String {
+        fn gtm_1_7_mode(count_src: &str, apply_to: &str, had_unit_break: bool, contract: bool) -> String {
             let count_words: Vec<&str> = count_src.split('W').collect();
             let apply_words: Vec<&str> = apply_to.split('W').collect();
             assert_eq!(count_words.len(), apply_words.len(),
@@ -1265,19 +1335,22 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 
             // GTM 1.7.3(b) / 1.7.5(c): use a grade 1 passage if three or more sequences
             // each need grade 1. 1.7.5(c) starts the passage at the first such sequence so
-            // preceding words (e.g. "speed") stay contracted. That delayed start is used when
-            // spaced units (𝐖) joined the expression; otherwise a passage wraps the whole
-            // expression (chem, roots, labelled equations).
+            // preceding words (e.g. "speed", "reliability") stay contracted. That delayed start is
+            // used when spaced units (𝐖) joined the expression or a lowercase word comes first;
+            // otherwise a passage wraps the whole expression (chem, roots, labelled equations).
             if n_seq_needing >= 3 {
                 let first = count_words.iter().position(|w| grade1_count(w) >= 1)
                     .expect("n_seq_needing >= 3 implies a sequence that needs grade 1");
-                let delay_start = had_unit_break && first > 0;
+                // GTM 1.7.5(c): also delay the start when a word precedes the first sequence
+                // that needs grade 1, so that word stays contracted.
+                let delay_start = first > 0 &&
+                    (had_unit_break || count_words[..first].iter().any(|w| contains_lowercase_word(w)));
                 if delay_start {
                     let prefix: Vec<String> = apply_words[..first].iter()
-                        .map(|w| remove_unneeded_mode_changes(w, UEB_Mode::Grade2, UEB_Duration::Symbol))
+                        .map(|w| remove_unneeded_mode_changes_contracting(w, UEB_Mode::Grade2, UEB_Duration::Symbol, contract))
                         .collect();
                     let rest = apply_words[first..].join("W");
-                    let passage = remove_unneeded_mode_changes(&rest, UEB_Mode::Grade1, UEB_Duration::Passage);
+                    let passage = remove_unneeded_mode_changes_contracting(&rest, UEB_Mode::Grade1, UEB_Duration::Passage, contract);
                     let mut out = prefix.join("W");
                     if !out.is_empty() {
                         out.push('W');
@@ -1287,7 +1360,7 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
                     out.push_str("⠰⠄");
                     return out;
                 }
-                let grade1_passage = remove_unneeded_mode_changes(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage);
+                let grade1_passage = remove_unneeded_mode_changes_contracting(apply_to, UEB_Mode::Grade1, UEB_Duration::Passage, contract);
                 return "⠰⠰⠰".to_string() + &grade1_passage + "⠰⠄";
             }
 
@@ -1299,14 +1372,18 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
                     if n_g1 >= 2 {
                         // GTM 1.7.5(a): two symbol indicators if that preserves contractions
                         if sequence_contains_word(count_word)
-                            && let Some(g2) = g2_two_symbol_form(apply_word) {
+                            && let Some(g2) = g2_two_symbol_form(apply_word, contract) {
                                 g2
+                            } else if let Some(split) = leading_word_split(count_word, apply_word, contract) {
+                                // GTM 1.7.5(b): the word indicator goes just before the first symbol
+                                // that could be misread, so a leading word stays contracted.
+                                split
                             } else {
-                                "⠰⠰".to_string() + &remove_unneeded_mode_changes(apply_word, UEB_Mode::Grade1, UEB_Duration::Word)
+                                "⠰⠰".to_string() + &remove_unneeded_mode_changes_contracting(apply_word, UEB_Mode::Grade1, UEB_Duration::Word, contract)
                             }
                     } else {
                         // 0 or 1 grade 1 indicators: the grade 2 form leaves a single symbol indicator inline
-                        remove_unneeded_mode_changes(apply_word, UEB_Mode::Grade2, UEB_Duration::Symbol)
+                        remove_unneeded_mode_changes_contracting(apply_word, UEB_Mode::Grade2, UEB_Duration::Symbol, contract)
                     }
                 })
                 .collect::<Vec<String>>();
@@ -1316,7 +1393,7 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 }
 
 fn typeface_to_word_mode(braille: &str) -> String {
-    static HAS_TYPEFACE: LazyLock<Regex> = LazyLock::new(|| Regex::new("[BI𝔹STD]").unwrap());
+    static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!("[BI𝔹STD]");
     // debug!("before typeface fix:  '{}'", braille);
 
     let mut result = "".to_string();
@@ -1646,6 +1723,11 @@ enum Grade1WordIndicator {
 }
 
 fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_duration: UEB_Duration) -> String {
+    return remove_unneeded_mode_changes_contracting(raw_braille, start_mode, start_duration, true);
+}
+
+/// `remove_unneeded_mode_changes`, but grade 2 contractions are only used if `contract` is true.
+fn remove_unneeded_mode_changes_contracting(raw_braille: &str, start_mode: UEB_Mode, start_duration: UEB_Duration, contract: bool) -> String {
     // FIX: need to be smarter about moving on wrt to typeforms/typefaces, caps, bold/italic. [maybe just let them loop through the default?]
     let mut mode = start_mode;
     let mut duration = start_duration;
@@ -1653,7 +1735,20 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
     let mut i_g2_start = None;  // set to 'i' when entering G2 mode; None in other modes. '1' indicator goes here if standing alone
     let mut cap_word_mode = false;     // only set to true in G2 to prevent contractions
     let mut result = String::default();
-    let chars = raw_braille.chars().collect::<Vec<char>>();
+    // 'k' (from invisible times between separate letter variables) ends a run of letters for contractions
+    // without producing any braille (RUEB 10.12.1: "st" in s⁢t is not ⠌). Take it out of 'chars' so nothing
+    // else (standing alone, grade 1 decisions) sees it, and remember where each run must end.
+    // It is also in UEB_INDICATOR_REPLACEMENTS (as "") in case one is left.
+    const CONTRACTION_BREAK: char = 'k';
+    let mut chars = Vec::with_capacity(raw_braille.len());
+    let mut contraction_breaks = Vec::new();
+    for ch in raw_braille.chars() {
+        if ch == CONTRACTION_BREAK {
+            contraction_breaks.push(chars.len());
+        } else {
+            chars.push(ch);
+        }
+    }
     let mut g1_word_indicator = Grade1WordIndicator::NotInChars;        // almost always true (and often irrelevant)
     if mode == UEB_Mode::Grade2 || duration == UEB_Duration::Symbol {
         g1_word_indicator = use_g1_word_mode(&chars);
@@ -1809,8 +1904,8 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
                         // (GTM 11.6). Close any current contraction run, emit the typeform
                         // item on its own, then let following letters start a new word.
                         if let Some(start) = start_g2_letter {
-                            if !cap_word_mode {
-                                result = handle_contractions(&chars, start, i, result);
+                            if contract && !cap_word_mode {
+                                result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                             }
                             cap_word_mode = false;
                             start_g2_letter = None;
@@ -1917,8 +2012,8 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
                         // to increment first, so handle_contractions saw "work1" and the whole-word
                         // patterns `^work$` / `^time$` failed (GTM 1.7.9 work/distance, 1.7.5(a) time).
                         if let Some(start) = start_g2_letter {
-                            if !cap_word_mode {
-                                result = handle_contractions(&chars, start, i, result);
+                            if contract && !cap_word_mode {
+                                result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                             }
                             cap_word_mode = false;
                             start_g2_letter = None;
@@ -1942,8 +2037,8 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
                     },
                     _ => {
                         if let Some(start) = start_g2_letter {
-                            if !cap_word_mode {
-                                result = handle_contractions(&chars, start, i, result);
+                            if contract && !cap_word_mode {
+                                result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                             }
                             cap_word_mode = false;
                             start_g2_letter = None;     // not start of char sequence
@@ -1957,9 +2052,9 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
 
                     }
                 }
-                if mode != UEB_Mode::Grade2 && !cap_word_mode &&
+                if mode != UEB_Mode::Grade2 && contract && !cap_word_mode &&
                    let Some(start) = start_g2_letter {
-                        result = handle_contractions(&chars, start, i, result);
+                        result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
                         start_g2_letter = None;     // not start of char sequence
                     }
             },
@@ -1977,9 +2072,9 @@ fn remove_unneeded_mode_changes(raw_braille: &str, start_mode: UEB_Mode, start_d
             }
         }
     }
-    if mode == UEB_Mode::Grade2 &&
+    if mode == UEB_Mode::Grade2 && contract && !cap_word_mode &&
        let Some(start) = start_g2_letter {
-            result = handle_contractions(&chars, start, i, result);
+            result = contract_letter_run(&chars, start, i, &contraction_breaks, result);
         }
 
     return result;
@@ -2111,6 +2206,29 @@ fn stands_alone(chars: &[char], i: usize) -> (bool, &[char], usize) {
 
 /// Return a modified result if chars can be contracted.
 /// Otherwise, the original string is returned
+/// `handle_contractions` on `chars[start..end]`, contracting each piece between contraction breaks separately.
+/// Like `handle_contractions`, `result` must end with the letters `chars[start..end]`.
+fn contract_letter_run(chars: &[char], start: usize, end: usize, breaks: &[usize], mut result: String) -> String {
+    let inner_breaks: Vec<usize> = breaks.iter().copied().filter(|&i_break| start < i_break && i_break < end).collect();
+    if inner_breaks.is_empty() {
+        return handle_contractions(chars, start, end, result);
+    }
+    // 'handle_contractions' rewrites the end of 'result', so take the run off and put it back one piece at a time
+    let run: String = chars[start..end].iter().collect();
+    if !result.ends_with(&run) {
+        error!("Internal error: contract_letter_run: '{result}' doesn't end with '{run}'");
+        return result;
+    }
+    result.truncate(result.len() - run.len());
+    let mut piece_start = start;
+    for piece_end in inner_breaks.into_iter().chain(std::iter::once(end)) {
+        result.extend(chars[piece_start..piece_end].iter());
+        result = handle_contractions(chars, piece_start, piece_end, result);
+        piece_start = piece_end;
+    }
+    return result;
+}
+
 fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result: String) -> String {
     struct Replacement {
         pattern: String,
@@ -2240,28 +2358,163 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
     if skip > 0 && skip < chars.len() {
         return handle_contractions(full_chars, start + skip, end, result);
     }
-    let mut chars_as_str = chars.iter().collect::<String>();
-    let original_chars_as_str = chars_as_str.clone();
-    // debug!("  handle_contractions: examine '{}'", &chars_as_str);
-    let matches = CONTRACTION_PATTERNS.matches(&chars_as_str);
-    for i in matches.iter() {
-        let element = &CONTRACTIONS[i];
-        if let Some(exceptions) = element.skip_if_word_in
-            && exceptions.contains(&original_chars_as_str) {
+    // Abbreviated function names (definitions.yaml FunctionNames) are spelled out.
+    // Spelled-out names such as "argument" still contract. A capital starts a new
+    // factor in the same letters-sequence ("xSin", "sinA").
+    let tokens = letter_tokens(chars);
+    let any_function = tokens.iter().any(|token| token.is_function);
+    if any_function && tokens.iter().all(|token| token.is_function) {
+        return result;
+    }
+    if any_function {
+        let chars_as_str: String = chars.iter().collect();
+        result.truncate(result.len() - chars_as_str.len());
+        let mut i = 0;
+        for token in &tokens {
+            if token.start > i {
+                let gap = &chars[i..token.start];
+                result.extend(gap.iter().copied());
+                result = apply_contractions(gap, false, result);
+            }
+            let token_chars = &chars[token.start..token.end];
+            result.extend(token_chars.iter().copied());
+            if !token.is_function {
+                result = apply_contractions(token_chars, i == 0 && word_start_ok, result);
+            }
+            i = token.end;
+        }
+        if i < chars.len() {
+            let tail = &chars[i..];
+            result.extend(tail.iter().copied());
+            result = apply_contractions(tail, false, result);
+        }
+        return result;
+    }
+    return apply_contractions(chars, word_start_ok, result);
+
+    /// `result` must already end with `chars`. Contractions are applied in place.
+    fn apply_contractions(chars: &[char], word_start_ok: bool, mut result: String) -> String {
+        let mut chars_as_str: String = chars.iter().collect();
+        let original_chars_as_str = chars_as_str.clone();
+        let matches = CONTRACTION_PATTERNS.matches(&chars_as_str);
+        for i in matches.iter() {
+            let element = &CONTRACTIONS[i];
+            if let Some(exceptions) = element.skip_if_word_in
+                && exceptions.contains(&original_chars_as_str) {
+                    continue;
+                }
+            if element.word_start_only && !word_start_ok {
                 continue;
             }
-        if element.word_start_only && !word_start_ok {
-            continue;
+            result.truncate(result.len() - chars_as_str.len());
+            chars_as_str = CONTRACTION_REGEX[i].replace_all(&chars_as_str, element.replacement).to_string();
+            result.push_str(&chars_as_str);
         }
-        // debug!("  replacing '{}' with '{}' in '{}'", element.pattern, element.replacement, &chars_as_str);
-        result.truncate(result.len() - chars_as_str.len());
-        chars_as_str = CONTRACTION_REGEX[i].replace_all(&chars_as_str, element.replacement).to_string();
-        result.push_str(&chars_as_str);
-        // debug!("  result after replace '{}'", result);
+        result
     }
-    return result;
 
+    struct LetterToken {
+        start: usize,
+        end: usize,
+        is_function: bool,
+    }
 
+    /// Leading English letters, split before each capital after the first letter.
+    /// Stops at the first non-letter (a number indicator, for example).
+    fn letter_tokens(chars: &[char]) -> Vec<LetterToken> {
+        let mut tokens = Vec::new();
+        let mut i = 0;
+        while i < chars.len() {
+            let start = i;
+            let mut word = String::new();
+            loop {
+                if i >= chars.len() {
+                    break;
+                }
+                let capital = chars[i] == 'C' || chars[i] == '𝐶';
+                if capital && !word.is_empty() {
+                    break;
+                }
+                if capital {
+                    i += 1;
+                    if i >= chars.len() || chars[i] != 'L' {
+                        word.clear();
+                        i = start;
+                        break;
+                    }
+                }
+                if i >= chars.len() || chars[i] != 'L' || i + 1 >= chars.len() {
+                    break;
+                }
+                let Some(letter) = cell_to_letter(chars[i + 1]) else {
+                    break;
+                };
+                word.push(if capital { letter.to_ascii_uppercase() } else { letter });
+                i += 2;
+            }
+            if word.is_empty() {
+                break;
+            }
+            tokens.push(LetterToken {
+                start,
+                end: i,
+                is_function: is_abbreviated_function_name(&word),
+            });
+        }
+        tokens
+    }
+
+    fn cell_to_letter(cell: char) -> Option<char> {
+        const LETTERS: &str = "abcdefghijklmnopqrstuvwxyz";
+        for letter in LETTERS.chars() {
+            let idx = (letter.to_ascii_uppercase() as usize) - 32;
+            if ASCII_TO_UNICODE[idx] == cell {
+                return Some(letter);
+            }
+        }
+        None
+    }
+
+    /// True for function-name abbreviations (`sin`, `arctan`), which are not contracted.
+    /// A spelled-out name (`argument`, `sine`) is a `FunctionNames` entry whose longest
+    /// function-name prefix leaves an English ending (`arg` + `ument`, `sin` + `e`).
+    fn is_abbreviated_function_name(word: &str) -> bool {
+        if word.is_empty() || !function_name_defined(word) {
+            return false;
+        }
+        let lower = word.to_ascii_lowercase();
+        let mut prefix_end = 0;
+        for (i, _) in lower.char_indices().skip(1) {
+            if function_name_defined(&lower[..i]) {
+                prefix_end = i;
+            }
+        }
+        if prefix_end == 0 {
+            return true;
+        }
+        let rest = &lower[prefix_end..];
+        if function_name_defined(rest) {
+            return true; // arc+tan, lim+inf: still an abbreviation
+        }
+        let has_vowel = rest.bytes().any(|b| matches!(b, b'a' | b'e' | b'i' | b'o' | b'u' | b'y'));
+        let spelled_out = has_vowel && (rest.len() >= 3 || rest == "e" || rest == "it");
+        !spelled_out
+    }
+
+    fn function_name_defined(word: &str) -> bool {
+        if word.is_empty() {
+            return false;
+        }
+        use crate::xpath_functions::IsInDefinition;
+        if IsInDefinition::is_defined_in(word, &SPEECH_DEFINITIONS, "FunctionNames").unwrap_or(false) {
+            return true;
+        }
+        // "Sin" is the same name as "sin"; definitions.yaml lists the lowercase form.
+        if word.bytes().any(|b| b.is_ascii_uppercase()) {
+            return IsInDefinition::is_defined_in(&word.to_ascii_lowercase(), &SPEECH_DEFINITIONS, "FunctionNames").unwrap_or(false);
+        }
+        false
+    }
 
     fn leading_non_word_letter_len(chars: &[char]) -> usize {
         if chars.is_empty() {
@@ -2343,13 +2596,13 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // See "Vietnamese Uncontracted Braille Update in MathCAT" or maybe https://icanreadvietnamese.com/blog/14-rule-of-tone-mark-placement
     // Note: I don't know how to write (for example) I_E_RULE so that it excludes "qu" and "gi", so I use two rules
     // The first rule rewrites the patterns with "qu" and "gi" to add "!" to prevent a match of the second rule -- "!" is dropped later
-    static QU_GI_RULE_EXCEPTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(L⠟L⠥|L⠛L⠊)").unwrap());
-    static IUOY_E_RULE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"L(⠊|⠥|⠕|⠽)(L[⠔⠰⠢⠤⠠])L(⠑|⠣)").unwrap()); // ie, ue, oe, and ye rule
-    static UO_A_RULE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"L(⠥|⠕)(L[⠔⠰⠢⠤⠠])L(⠁|⠡|⠜)").unwrap()); // ua, oa rule
-    static UU_O_RULE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"L(⠥|⠳)(L[⠔⠰⠢⠤⠠])L(⠪|⠹)").unwrap()); // uo, ưo rule
-    static UYE_RULE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"L⠥L([⠔⠰⠢⠤⠠])L⠽L⠣").unwrap()); // uo, ưo rule
-    static UY_RULE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"L⠥L([⠔⠰⠢⠤⠠])L⠽").unwrap()); // uo, ưo rule
-    static REPLACE_INDICATORS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLMNW𝐖swe,.-—―#ocb!])").unwrap());
+    static QU_GI_RULE_EXCEPTION: Lazy<Regex> = lazy_regex!(r"(L⠟L⠥|L⠛L⠊)");
+    static IUOY_E_RULE: Lazy<Regex> = lazy_regex!(r"L(⠊|⠥|⠕|⠽)(L[⠔⠰⠢⠤⠠])L(⠑|⠣)"); // ie, ue, oe, and ye rule
+    static UO_A_RULE: Lazy<Regex> = lazy_regex!(r"L(⠥|⠕)(L[⠔⠰⠢⠤⠠])L(⠁|⠡|⠜)"); // ua, oa rule
+    static UU_O_RULE: Lazy<Regex> = lazy_regex!(r"L(⠥|⠳)(L[⠔⠰⠢⠤⠠])L(⠪|⠹)"); // uo, ưo rule
+    static UYE_RULE: Lazy<Regex> = lazy_regex!(r"L⠥L([⠔⠰⠢⠤⠠])L⠽L⠣"); // uo, ưo rule
+    static UY_RULE: Lazy<Regex> = lazy_regex!(r"L⠥L([⠔⠰⠢⠤⠠])L⠽"); // uo, ưo rule
+    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1𝟙SB𝔹TIREDGVHP𝐶𝑐CLMNW𝐖swe,.-—―#ocb!])");
     // debug!("vietnam_cleanup: start={}", raw_braille);
     let result = typeface_to_word_mode(&raw_braille);
     let result = capitals_to_word_mode(&result);
@@ -2392,16 +2645,17 @@ fn vietnam_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
 
 static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
-    // "S" => "XXX",    // sans-serif -- from prefs
-    "B" => "⠔",     // bold
-    "𝔹" => "⠬",     // blackboard -- from prefs
-    // "T" => "⠈",     // script
-    "I" => "⠔",     // italic -- used for digits (not math letters); same cell as bold in CMU
+    // Only Fraktur, double-struck, script, and bold are marked (from prefs, handled in cmu_cleanup); other typefaces are not marked
+    "S" => "",      // sans-serif
+    // "B" => "",      // bold -- from prefs (handled in cmu_cleanup)
+    // "𝔹" => "⠬",     // blackboard -- from prefs (handled in cmu_cleanup)
+    // "T" => "⠈",     // script -- from prefs (handled in cmu_cleanup)
+    "I" => "",      // italic -- used for digits (not math letters)
     // "R" => "",      // roman
     // "E" => "⠰",     // English
     "1" => "⠐",     // Grade 1 symbol -- used here for a-j after number
     "L" => "",     // Letter left in to assist in locating letters
-    "D" => "⠠",     // German (Gothic)
+    // "D" => "⠠",     // German (Gothic) -- from prefs (handled in cmu_cleanup)
     "G" => "⠈",     // Greek
     "V" => "⠈⠬",    // Greek Variants
     // "H" => "⠠⠠",    // Hebrew
@@ -2429,22 +2683,33 @@ static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
 };
 
 
-fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
-    static ADD_WHITE_SPACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"𝘄(.)|𝘄$").unwrap());
+fn cmu_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
+    static ADD_WHITE_SPACE: Lazy<Regex> = lazy_regex!(r"𝘄(.)|𝘄$");
 
     // debug!("cmu_cleanup: start={}", raw_braille);
     // let result = typeface_to_word_mode(&raw_braille);
 
     // let result = result.replace("tW", "W");
-    let result = raw_braille.replace("CG", "⠘")
-                                .replace("𝔹C", "⠩")
-                                .replace("DC", "⠰");
+
+    // Fraktur, double-struck, script, and bold letters use the typographic variant prefixes (1.3) from the prefs:
+    //   the pref's first char is the prefix for lowercase letters, the second for uppercase (it replaces the capital indicator)
+    // Other typefaces (italic, sans-serif) are not marked (see CMU_INDICATOR_REPLACEMENTS)
+    let (fraktur_lower, fraktur_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Fraktur"));
+    let (double_struck_lower, double_struck_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_DoubleStruck"));
+    let (script_lower, script_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Script"));
+    let (bold_lower, bold_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Bold"));
+    // bold Fraktur is just Fraktur (CMU 1.3 uses it as the example) and bold script is just script; bold sans-serif is bold
+    let result = raw_braille.replace("BD", "D")
+                                .replace("BTs", "Ts")
+                                .replace("CG", "⠘")
+                                .replace("𝔹C", &double_struck_upper)
+                                .replace("DC", &fraktur_upper)
+                                .replace("TsC", &script_upper)      // script letters in a range have a single char indicator ("s")
+                                .replace("TC", &script_upper)
+                                .replace("BSC", &bold_upper)
+                                .replace("BC", &bold_upper);
     // let result = result.replace("CC", "⠸");
 
-    // these typeforms need to get pulled from user-prefs as they are transcriber-defined
-    // let double_struck = pref_manager.pref_to_string("CMU_DoubleStruck");
-    // let sans_serif = pref_manager.pref_to_string("CMU_SansSerif");
-    // let fraktur = pref_manager.pref_to_string("CMU_Fraktur");
 
     // debug!("Before remove mode changes: '{}'", &result);
     // This reuses the code just for getting rid of unnecessary "L"s and "N"s
@@ -2453,9 +2718,15 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     // debug!(" After remove mode changes: '{}'", &result);
 
     let result = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
-        match CMU_INDICATOR_REPLACEMENTS.get(&cap[0]) {
-            None => {error!("REPLACE_INDICATORS and CMU_INDICATOR_REPLACEMENTS are not in sync"); ""},
-            Some(&ch) => ch,
+        match &cap[0] {
+            "D" => fraktur_lower.as_str(),
+            "𝔹" => double_struck_lower.as_str(),
+            "T" => script_lower.as_str(),
+            "B" => bold_lower.as_str(),
+            indicator => match CMU_INDICATOR_REPLACEMENTS.get(indicator) {
+                None => {error!("REPLACE_INDICATORS and CMU_INDICATOR_REPLACEMENTS are not in sync"); ""},
+                Some(&ch) => ch,
+            },
         }
     });
     let result = ADD_WHITE_SPACE.replace_all(&result, |cap: &Captures| {
@@ -2476,8 +2747,19 @@ fn cmu_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> St
     return result.to_string();
 
     fn has_left_dots(ch: char) -> bool {
-        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc
-        return ( (ch as u32 - 0x2800) >> 4 ) > 0;
+        // Unicode braille is set up so dot 1 is 2^0, dot 2 is 2^1, etc -- the left dots are 1, 2, and 3
+        return ( (ch as u32 - 0x2800) & 0b111 ) > 0;
+    }
+
+    /// Returns the (lowercase, uppercase) prefixes from a typeform pref such as "⠠⠰".
+    /// An empty pref means no prefix: the letter is written as a plain letter (an uppercase letter keeps its capital indicator).
+    fn typeform_prefixes(pref: &str) -> (String, String) {
+        let mut chars = pref.chars();
+        return match (chars.next(), chars.next()) {
+            (None, _) => (String::new(), "C".to_string()),
+            (Some(lower), None) => (lower.to_string(), lower.to_string()),
+            (Some(lower), Some(upper)) => (lower.to_string(), upper.to_string()),
+        };
     }
 }
 
@@ -2564,10 +2846,10 @@ static FINNISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
 };
 
 fn finnish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
-    static REPLACE_INDICATORS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([SB𝔹TIREDGVHUP𝐏C𝐶LlMmb↑↓Nn𝑁WwZ,()])").unwrap());
+    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏C𝐶LlMmb↑↓Nn𝑁WwZ,()])");
     // Numbers need to end with a space, but sometimes there is one there for other reasons
-    static DROP_NUMBER_SEPARATOR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(n.)\)").unwrap());
-    static NUMBER_MATCH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"((N.)+[^WN𝐶#↑↓Z])").unwrap());
+    static DROP_NUMBER_SEPARATOR: Lazy<Regex> = lazy_regex!(r"(n.)\)");
+    static NUMBER_MATCH: Lazy<Regex> = lazy_regex!(r"((N.)+[^WN𝐶#↑↓Z])");
 
     // debug!("finnish_cleanup: start={}", raw_braille);
     let result = DROP_NUMBER_SEPARATOR.replace_all(&raw_braille, |cap: &Captures| {
@@ -2614,14 +2896,11 @@ fn finnish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 fn swedish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     // FIX: need to implement this -- this is just a copy of the Vietnam code
     // Empty bases are ok if they follow whitespace
-    static EMPTY_BASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(^|[W𝐖w])E").unwrap());
+    static EMPTY_BASE: Lazy<Regex> = lazy_regex!(r"(^|[W𝐖w])E");
     // debug!("swedish_cleanup: start={}", raw_braille);
-    let result = typeface_to_word_mode(&raw_braille);
+    // Swedish has the Greek indicator before the capital indicator (math spec 2.2). This is also used for ∑ and ∏ (9.5).
+    let result = typeface_to_word_mode(&raw_braille.replace("CG", "GC"));
     let result = capitals_to_word_mode(&result);
-
-    let result = result.replace("CG", "⠘")
-                                    .replace("𝔹C", "⠩")
-                                    .replace("DC", "⠰");
 
     // debug!("   after typeface/caps={}", &result);
 
@@ -2682,9 +2961,7 @@ fn remove_optional_group_indicators(braille: &str) -> String {
     for (i, &ch) in chars.iter().enumerate() {
         if ch == 'b' {
             stack.push(i);
-        } else if ch == 'e'
-            && let Some(b_idx) = stack.pop()
-        {
+        } else if ch == 'e' && let Some(b_idx) = stack.pop() {
             pairs.push((b_idx, i));
         }
     }
@@ -2816,7 +3093,7 @@ fn letter_or_number_after_b(
 
 fn french_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     // FIX: need to implement this -- this is just a copy of the Vietnam code
-    static REPLACE_INDICATORS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([1SB𝔹TILDGHC𝐶NWscocbe;])").unwrap());
+    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1SB𝔹TILDGHC𝐶NWscocbe;])");
     debug!("french_cleanup: start={}", raw_braille);
     // let result = typeface_to_word_mode(&raw_braille);
     // let result = capitals_to_word_mode(&result);
@@ -2860,11 +3137,9 @@ fn french_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 }
 
 fn russian_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
-    static REPLACE_INDICATORS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([LNW#])").unwrap());
-    static COLLAPSE_SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"⠀+").unwrap());
-    static PERIODIC_DECIMAL_NUM_INDICATOR: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(N[⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]+⠂[⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]*⠣)N([⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]+⠜)").unwrap()
-    });
+    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([LNW#])");
+    static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r"⠀+");
+    static PERIODIC_DECIMAL_NUM_INDICATOR: Lazy<Regex> = lazy_regex!(r"(N[⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]+⠂[⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]*⠣)N([⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊]+⠜)");
 
     let mut raw_braille_without_repeated_number_indicators = String::with_capacity(raw_braille.len());
     let mut previous_char_was_digit = false;
@@ -3032,8 +3307,8 @@ fn russian_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -
 
 #[allow(non_snake_case)]
 fn LaTeX_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
-    static REMOVE_SPACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" ([\^_,;)\]}])").unwrap()); // '^', '_', ',', ';', ')', ']', '}'
-    static COLLAPSE_SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" +").unwrap());
+    static REMOVE_SPACE: Lazy<Regex> = lazy_regex!(r" ([\^_,;)\]}])"); // '^', '_', ',', ';', ')', ']', '}'
+    static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r" +");
     // debug!("LaTeX_cleanup: start={}", raw_braille);
     let result = raw_braille.replace('𝐖', " ").replace(POSTFIX_CONCAT_INDICATOR, "");
     // let result = COLLAPSE_SPACES.replace_all(&raw_braille, "⠀");
@@ -3049,9 +3324,9 @@ fn LaTeX_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> 
 
 #[allow(non_snake_case)]
 fn ASCIIMath_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
-    static REMOVE_SPACE_BEFORE_OP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"([\w\d]) +([^\w\d"]|[\^_,;)\]}])"#).unwrap());
-    static REMOVE_SPACE_AFTER_OP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"([^\^_,;)\]}\w\d"]) +([\w\d])"#).unwrap());
-    static COLLAPSE_SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r" +").unwrap());
+    static REMOVE_SPACE_BEFORE_OP: Lazy<Regex> = lazy_regex!(r#"([\w\d]) +([^\w\d"]|[\^_,;)\]}])"#);
+    static REMOVE_SPACE_AFTER_OP: Lazy<Regex> = lazy_regex!(r#"([^\^_,;)\]}\w\d"]) +([\w\d])"#);
+    static COLLAPSE_SPACES: Lazy<Regex> = lazy_regex!(r" +");
     // debug!("ASCIIMath_cleanup: start={}", raw_braille);
     let result  = raw_braille.replace("|𝐖__|", "|𝐰__|");    // protect the whitespace to prevent misinterpretation as lfloor
     let result = result.replace('𝐖', " ");
@@ -3061,11 +3336,58 @@ fn ASCIIMath_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String)
     let result = REMOVE_SPACE_AFTER_OP.replace_all(&result, "$1$2");
     let result = result.replace('𝐰', " ");     // spaces around relational operators
     let result = COLLAPSE_SPACES.replace_all(&result, " ");
+    // NBSP maps to `\𝐰` (forced space). Inside text(...), that should be a plain space, not `\ `.
+    let result = plain_spaces_inside_asciimath_text(&result);
     // debug!("After remove: {}", &result);
     // let result = result.trim_matches('⠀');
     let result = result.trim_matches(' ');
    
     return result.to_string();
+}
+
+/// Replace `\ ` with ` ` inside `text(...)` arguments only (keep forced spaces elsewhere, e.g. `10\ 000`).
+fn plain_spaces_inside_asciimath_text(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut result = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if i + 5 <= chars.len() &&
+            chars[i] == 't' &&
+            chars[i + 1] == 'e' &&
+            chars[i + 2] == 'x' &&
+            chars[i + 3] == 't' &&
+            chars[i + 4] == '('
+        {
+            result.push_str("text(");
+            i += 5;
+            let mut depth = 1;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '(' {
+                    depth += 1;
+                    result.push('(');
+                    i += 1;
+                } else if chars[i] == ')' {
+                    depth -= 1;
+                    result.push(')');
+                    i += 1;
+                } else if depth == 1 &&
+                    chars[i] == '\\' &&
+                    i + 1 < chars.len() &&
+                    chars[i + 1] == ' '
+                {
+                    result.push(' ');
+                    i += 2;
+                } else {
+                    result.push(chars[i]);
+                    i += 1;
+                }
+            }
+        } else {
+            result.push(chars[i]);
+            i += 1;
+        }
+    }
+    return result;
 }
 
 
@@ -3210,14 +3532,14 @@ impl BrailleChars {
         // Language: E: English, D: German, G: Greek, V: Greek variants, H: Hebrew, U: Russian
         // Indicators: C: capital, L: letter, N: number, P: punctuation, M: multipurpose
         // Italic typeform is used for digits; math letters do not get italic.
-        static PICK_APART_CHAR: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?P<face>[SB𝔹TIR]*)(?P<lang>[EDGVHU]?)(?P<cap>C?)(?P<letter>L?)(?P<num>[N]?)(?P<char>.)").unwrap()
-        });
+        static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<face>[SB𝔹TIR]*)(?P<lang>[EDGVHU]?)(?P<cap>C?)(?P<letter>L?)(?P<num>[N]?)(?P<char>.)");
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         let node_name = as_str!(name(node));
         let italic_ok = BrailleChars::uses_italic_typeform(node_name, &text);
+        // Fraktur is the German alphabet in Nemeth, not a typeform (Rule 7.1 lists six typeforms),
+        // so digits in fraktur are regular type and digits in bold fraktur are bold.
         let  attr_typeface = match math_variant {
             None => "R",
             Some(variant) => match variant {
@@ -3226,9 +3548,12 @@ impl BrailleChars {
                 "bold-italic" => if italic_ok {"BI"} else {"B"},
                 "double-struck" => "𝔹",
                 "script" => "T",
-                "fraktur" => "D",
-                "sans-serif" => "S",
-                _ => "R",       // normal and unknown
+                "bold-script" => "BT",
+                "fraktur" => if italic_ok {"R"} else {"D"},
+                "bold-fraktur" => if italic_ok {"B"} else {"BD"},
+                "sans-serif" | "sans-serif-italic" => "S",
+                "bold-sans-serif" | "sans-serif-bold-italic" => "SB",
+                _ => "R",       // normal, monospace, and unknown
             },
         };
         let braille_chars = braille_replace_chars(&text, node)?;
@@ -3281,11 +3606,79 @@ impl BrailleChars {
             return nemeth_chars;
         });
         // debug!("  result: {}", &result);
+        let result = if node_name == "mtext" || node_name == "ms" {
+            mark_word_ends(&result)
+        } else {
+            result.to_string()
+        };
+        let result = if node_name == "mo" && attr_typeface == "B" {
+            place_bold_sign_indicator(result, &text)
+        } else {
+            result
+        };
         let mut text_chars = text.chars();     // see if more than one char
         if is_all_caps_valid && is_all_caps && text_chars.next().is_some() &&  text_chars.next().is_some() {
             return Ok( "CC".to_string() + &result.replace('C', ""));
         } else {
-            return Ok( result.to_string() );
+            return Ok( result );
+        }
+
+        /// Put the 'B' of a boldface sign where Nemeth has it (Rules 19, 20, and 22.3):
+        /// * after a blank or multipurpose indicator that comes before the sign
+        /// * on both bars of a double bar
+        /// * in an arrow, after the shape and direction indicators (bold → is ⠫⠸⠒⠒⠕, which can't use the contracted form)
+        fn place_bold_sign_indicator(braille: String, text: &str) -> String {
+            static ARROW: Lazy<Regex> = lazy_regex!(r"⠫(?P<direction>[⠣⠩⠘⠰]*)(?P<rest>[^⠫⠐]+)");
+            let Some(sign) = braille.strip_prefix('B') else {
+                return braille;
+            };
+            let unspaced = sign.trim_start_matches(['w', 'm']);
+            let before = &sign[..sign.len() - unspaced.len()];
+            if unspaced == "⠳⠳" {
+                return format!("{before}B⠳B⠳");
+            }
+            // a negated arrow (↛) doesn't start with the shape indicator, and other shapes (□) aren't listed in boldface
+            if !unspaced.starts_with('⠫') || !text.chars().all(|ch| matches!(ch, '←'..='⇿' | '⟰'..='⟿' | '⤀'..='⥿' | '⬀'..='⯿')) {
+                // Rule 7.5.1: only the signs that Rules 19, 20, and 21 list have a boldface form. Any other sign is written as usual.
+                let is_listed = matches!(text, "+" | "-" | "−" | "‒" | "=" | "[" | "]" | "|" | "‖");
+                return if is_listed { format!("{before}B{unspaced}") } else { format!("{before}{unspaced}") };
+            }
+            let arrow = if unspaced == "⠫⠕" { "⠫⠒⠒⠕" } else { unspaced };
+            let bold_arrow = ARROW.replace_all(arrow, |caps: &Captures| {
+                let rest = &caps["rest"];
+                let bold = if rest.starts_with('⠸') { "" } else { "B" };    // some, such as ⇨, are already like bold arrows
+                return format!("⠫{}{bold}{rest}", &caps["direction"]);
+            });
+            return format!("{before}{bold_arrow}");
+        }
+
+        /// Add 'A' after the last letter of each word so that the cleanup code knows not to add a punctuation
+        /// indicator after it (8.3.2). A word has at least two letters: a single letter might be an abbreviation
+        /// (Example 8-28, "c."), but it is usually a letter, which does get a punctuation indicator.
+        /// The indicators that can come between the letters of a word are typeface, language, and capital indicators.
+        fn mark_word_ends(braille: &str) -> String {
+            let chars: Vec<char> = braille.chars().collect();
+            let mut result = String::with_capacity(braille.len() + 4);
+            let mut n_letters = 0;      // letters so far in the current word
+            let mut i = 0;
+            while i < chars.len() {
+                result.push(chars[i]);
+                if (chars[i] == 'L' || chars[i] == 'l') && i + 1 < chars.len() {
+                    i += 1;
+                    result.push(chars[i]);      // the letter
+                    n_letters += 1;
+                    let next_letter = chars[i+1..].iter()
+                        .find(|&&ch| !"SB𝔹TIREDGVHUC".contains(ch));
+                    if !matches!(next_letter, Some('L') | Some('l')) {
+                        if n_letters > 1 {
+                            result.push('A');
+                        }
+                        n_letters = 0;
+                    }
+                }
+                i += 1;
+            }
+            return result;
         }
     }
 
@@ -3294,10 +3687,8 @@ impl BrailleChars {
         //   this routine merely deals with the mathvariant attr.
         // Canonicalize has already transformed all chars it can to math alphanumerics, but not all have bold/italic 
         // The typeform/caps transforms to (potentially) word mode are handled later.
-        static HAS_TYPEFACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(".*?(double-struck|script|fraktur|sans-serif).*").unwrap());
-        static PICK_APART_CHAR: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)").unwrap()
-        });
+        static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!(".*?(double-struck|script|fraktur|sans-serif).*");
+        static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)");
     
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
@@ -3425,10 +3816,8 @@ impl BrailleChars {
         // In CMU, we need to replace spaces used for number blocks with "."
         // For other numbers, we need to add "." to create digit blocks
 
-        static HAS_TYPEFACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(".*?(double-struck|script|fraktur|sans-serif).*").unwrap());
-        static PICK_APART_CHAR: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)").unwrap()
-        });
+        static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!(".*?(double-struck|script|fraktur|sans-serif).*");
+        static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)");
     
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
@@ -3561,7 +3950,12 @@ impl BrailleChars {
         // 5: no relational operator may appear within the list
         // 6: the list must have at least 2 items.
         //       Items are separated by commas, can not have other punctuation (except ellipsis and dash)
-        let mut parent = get_parent(node); // safe since 'math' is always at root
+
+        // BrailleChars() on a string creates a temporary leaf not in the tree (e.g., BrailleMessages text)
+        if node.parent().is_none() {
+            return false;
+        }
+        let mut parent = get_parent(node);
         while name(parent) == "mrow" {
             if IsBracketed::is_bracketed(parent, "", "", true, false) {
                 for child in parent.children() {
@@ -4269,9 +4663,13 @@ mod tests {
     /// Cross-check goldens at https://brailletranslators.com/ (Grade 2 / UEB).
     /// Should contract (225): force, work, time, speed, distance, area, height, weight, power, energy, density, gravity, acceleration, length, width, depth, cost, profit, interest, revenue, clearance, conductance, capacitance, resistance, impedance, reactance, variance, tolerance, luminosity, reliability, velocity, viscosity, precision, tension, efficiency, frequency, valence, stiffness, thickness, displacement, concentration, consumption, duration, elevation, fraction, friction, inflation, iteration, population, position, potential, production, resolution, rotation, charge, chord, pitch, growth, head, heat, reach, shear, margin, salary, offset, income, input, inventory, current, error, leverage, temperature, turnover, accuracy, breadth, strength, spread, discount, count, version, inductance, intensity, interval, perimeter, probability, utility, validity, parity, permeability, proportion, uncertainty, circumference, capacity, deceleration, dilution, enthalpy, entropy, equity, expense, gradient, headroom, inertia, latency, longitude, permittivity, period, principal, sensitivity, stress, throughput, thrust, wavelength, absorption, activation, activity, admittance, affinity, albedo, aperture, attenuation, average, bandwidth, baseline, bearing, benchmark, boiling, boundary, cohesion, compliance, compression, conductivity, coverage, damping, deflection, departure, depreciation, deviation, diffusion, dispersion, dissipation, distortion, divergence, downforce, elasticity, emissivity, emission, erosion, evaporation, expansion, expectation, extent, feedback, fidelity, filament, hardness, humidity, hysteresis, illuminance, incidence, index, inflow, influx, inhibition, injection, irradiance, kinetic, leakage, luminance, maturity, mean, median, melting, minimum, mobility, molarity, moisture, opacity, oscillation, outflow, overlap, parallax, parameter, peak, percentile, percentage, polarization, propagation, purity, quality, quantity, quenching, quotient, radiance, radiation, reaction, reactivity, redshift, reflectance, reflection, refraction, reluctance, remanence, resistivity, resonance, restitution, retardation, rigidity, salinity, saturation, scalar, scattering, separation, shrinkage, similarity, battery, diameter, epoch, gain, jitter, joule, momentum, shift, step, stride, zenith
     /// Should not contract (86): mass, volume, base, rate, drag, drift, gap, lag, loss, pace, radius, range, ratio, risk, run, scale, size, slope, tax, torque, capital, impulse, latitude, magnitude, premium, pressure, response, return, trajectory, voltage, aspect, backlog, curvature, dosage, dose, equilibrium, excess, exposure, fatigue, hydraulic, lifetime, likelihood, maximum, metric, orbit, osmosis, pulse, quanta, quantum, regret, residual, ripple, root, rotor, sag, secant, signal, altitude, amplitude, angle, bias, bitrate, budget, bulk, decay, deficit, degree, delay, duty, lift, limit, load, modulus, payload, phase, price, sample, skew, slack, span, supply, total, value, vector, wage, yield
-    /// Note: arccos (cc exception, partial ar groupsign) is covered in tests/braille/UEB/other.rs contractions_1.
+    /// Note: abbreviated function names are spelled out; spelled-out names still contract. See tests/braille/UEB/other.rs.
     #[test]
     fn ueb_technical_word_contractions() {
+        // Load FunctionNames so abbreviated names in this list are left uncontracted.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
+        crate::interface::set_preference("Language", "en").unwrap();
+        crate::interface::set_mathml("<math><mi>x</mi></math>").unwrap();
         const SHOULD_CONTRACT: &[(&str, &str)] = &[
             ("force", "⠿⠉⠑"),
             ("work", "⠐⠺"),
@@ -4285,6 +4683,7 @@ mod tests {
             ("energy", "⠢⠻⠛⠽"),
             ("density", "⠙⠢⠎⠰⠽"),
             ("gravity", "⠛⠗⠁⠧⠰⠽"),
+            ("gradient", "⠛⠗⠁⠙⠊⠢⠞"),
             ("acceleration", "⠁⠒⠑⠇⠻⠁⠰⠝"),
             ("length", "⠇⠢⠛⠹"),
             ("width", "⠺⠊⠙⠹"),
@@ -4372,7 +4771,6 @@ mod tests {
             ("entropy", "⠢⠞⠗⠕⠏⠽"),
             ("equity", "⠑⠟⠥⠰⠽"),
             ("expense", "⠑⠭⠏⠢⠎⠑"),
-            ("gradient", "⠛⠗⠁⠙⠊⠢⠞"),
             ("headroom", "⠓⠂⠙⠗⠕⠕⠍"),
             ("inertia", "⠔⠻⠞⠊⠁"),
             ("latency", "⠇⠁⠞⠢⠉⠽"),

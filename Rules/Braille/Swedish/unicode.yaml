@@ -41,7 +41,12 @@
  - "@": [t: "⠘⠷"]                # 0x0040 (at)
  - "[": [t: "⠷"]                # 0x005B (left square bracket)
  - "]": [t: "⠾"]                # 0x005D (right square bracket)
- - "^": [t: "⠘⠤"]                # 0x005E (circumflex)
+ - "^": [t: "⠘⠖"]                # 0x005E (circumflex)  math spec 9.6
+ - "\\": [t: "⠘⠌"]               # 0x005C (backslash)  math spec 8.3
+ - "`": [t: "⠘⠢"]                # 0x0060 (grave accent standing alone)  math spec 9.6
+ - "´": [t: "⠘⠔"]                # 0x00B4 (acute accent standing alone)  math spec 9.6
+ - "?": [t: "⠢"]                 # 0x003F (question mark)  Svenska skrivregler 2.1
+ - "&": [t: "⠯"]                 # 0x0026 (ampersand)  Svenska skrivregler 2.4
  - "_": [t: "⠘⠤"]                # 0x005F (low line (underscore))
  - "¯": [t: "⠘⠤"]                # 0x00AF (macron)
 
@@ -60,7 +65,7 @@
  - "½": [t: "⠼⠁⠌⠼⠃"]            # 0x00BD (vulgar fraction one half)
  - "¾": [t: "⠼⠉⠌⠼⠙"]            # 0x00BE (vulgar fraction three quarters)
  - "×": [t: "⠻⠭"]                # 0x00D7 (  multiplication sign)
- - "÷": [t: "⠒⠔"]                # 0x00F7 (division sign ( divided by ))
+ - "÷": [t: "⠌"]                # 0x00F7 (division sign ( divided by )) -- not in the math spec, so treated the same as "/"
  - "ב": [t: "⠻⠘⠃"]                # 0x05D1 (  beth)
  - "ג": [t: "⠻⠘⠛"]                # 0x05D2 (gimel)
  - "ד": [t: "⠻⠘⠙"]                # 0x05D3 (daleth)
@@ -137,8 +142,9 @@
  - "∮": [t: "⠻⠮"]                # 0x222E (integral with superposed circle)
  - "∴": [t: "⠘⠦⠙⠄⠁⠄⠘⠴"]                # 0x2234 (therefore (regular))
  - "∵": [t: "⠘⠦⠁⠡⠘⠴"]                # 0x2235 (since (because))
+ - "∝": [t: "⠘⠒"]                # 0x221D (proportional to)  math spec 9.1
  - "∶": [t: "⠒"]                # 0x2236 (ration sign ( is to ))
- - "∼": [t: "⠒"]                # 0x223C (simple tilde (is related to, is similar))
+ - "∼": [t: "⠘⠒"]               # 0x223C (simple tilde (is related to, is similar))  math spec 9.1
  - "≁": [t: "⠈⠘⠒"]                # 0x2241 (not tilde)
  - "≃": [t: "⠘⠒⠤"]                # 0x2243 (bar under simple tilde (asymptotically equal to))
  - "≅": [t: "⠘⠒⠶"]                # 0x2245 (equals sign under tilde)
@@ -172,6 +178,7 @@
  - "⊙": [t: "⠻⠄⠉"]                # 0x2299 (circle with interior dot)
  - "⊣": [t: "⠈⠻⠁"]                # 0x22A3 (left tack (reverse assertion))
  - "⊥": [t: "⠻⠝"]                # 0x22A5 (is perpendicular to)
+ - "⊢": [t: "⠻⠁"]                # 0x22A2 (right tack (assertion))  math spec 9.2
  - "⊦": [t: "⠻⠁"]                # 0x22A6 (assertion)
  - "⊨": [t: "⠻⠍"]                # 0x22A8 (true (valid))
  - "⊻": [t: "⠘⠦⠭⠕⠗⠘⠴"]                # 0x22BB (bar under logical sum (exclusive or))
@@ -289,143 +296,24 @@
  - "w": [t: "L⠺"]               # 0x77 
  - "x": [t: "L⠭"]               # 0x78 
  - "y": [t: "L⠽"]               # 0x79 
- - "z": [t: "L⠵"]               # 0x7a 
+ - "z": [t: "L⠵"]               # 0x7a
 
- - "đ": [t: "L⠮"]
- - "á": [t: "L⠔L⠁"]
- - "à": [t: "L⠰L⠁"]
- - "ả": [t: "L⠢L⠁"]
- - "ã": [t: "L⠤L⠁"]
- - "ạ": [t: "L⠠L⠁"]
- - "â": [t: "L⠡"]
- - "ấ": [t: "L⠔L⠡"]
- - "ầ": [t: "L⠰L⠡"]
- - "ẩ": [t: "L⠢L⠡"]
- - "ẫ": [t: "L⠤L⠡"]
- - "ậ": [t: "L⠠L⠡"]
- - "ă": [t: "L⠜"]
- - "ắ": [t: "L⠔L⠜"]
- - "ằ": [t: "L⠰L⠜"]
- - "ẳ": [t: "L⠢L⠜"]
- - "ẵ": [t: "L⠤L⠜"]
- - "ặ": [t: "L⠠L⠜"]
- - "é": [t: "L⠔L⠑"]
- - "è": [t: "L⠰L⠑"]
- - "ẻ": [t: "L⠢L⠑"]
- - "ẽ": [t: "L⠤L⠑"]
- - "ẹ": [t: "L⠠L⠑"]
- - "ê": [t: "L⠣"]
- - "ế": [t: "L⠔L⠣"]
- - "ề": [t: "L⠰L⠣"]
- - "ể": [t: "L⠢L⠣"]
- - "ễ": [t: "L⠤L⠣"]
- - "ệ": [t: "L⠠L⠣"]
- - "í": [t: "L⠔L⠊"]
- - "ì": [t: "L⠰L⠊"]
- - "ỉ": [t: "L⠢L⠊"]
- - "ĩ": [t: "L⠤L⠊"]
- - "ị": [t: "L⠠L⠊"]
- - "ó": [t: "L⠔L⠕"]
- - "ò": [t: "L⠰L⠕"]
- - "ỏ": [t: "L⠢L⠕"]
- - "õ": [t: "L⠤L⠕"]
- - "ọ": [t: "L⠠L⠕"]
- - "ô": [t: "L⠹"]
- - "ố": [t: "L⠔L⠹"]
- - "ồ": [t: "L⠰L⠹"]
- - "ổ": [t: "L⠢L⠹"]
- - "ỗ": [t: "L⠤L⠹"]
- - "ộ": [t: "L⠠L⠹"]
- - "ơ": [t: "L⠪"]
- - "ớ": [t: "L⠔L⠪"]
- - "ờ": [t: "L⠰L⠪"]
- - "ở": [t: "L⠢L⠪"]
- - "ỡ": [t: "L⠤L⠪"]
- - "ợ": [t: "L⠠L⠪"]
- - "ú": [t: "L⠔L⠥"]
- - "ù": [t: "L⠰L⠥"]
- - "ủ": [t: "L⠢L⠥"]
- - "ũ": [t: "L⠤L⠥"]
- - "ụ": [t: "L⠠L⠥"]
- - "ư": [t: "L⠳"]
- - "ứ": [t: "L⠔L⠳"]
- - "ừ": [t: "L⠰L⠳"]
- - "ử": [t: "L⠢L⠳"]
- - "ữ": [t: "L⠤L⠳"]
- - "ự": [t: "L⠠L⠳"]
- - "ý": [t: "L⠔L⠽"]
- - "ỳ": [t: "L⠰L⠽"]
- - "ỷ": [t: "L⠢L⠽"]
- - "ỹ": [t: "L⠤L⠽"]
- - "ỵ": [t: "L⠠L⠽"]
+ - "å": [t: "L⠡"]               # 0xe5
+ - "ä": [t: "L⠜"]               # 0xe4
+ - "ö": [t: "L⠪"]               # 0xf6
+ - "Å": [t: "CL⠡"]              # 0xc5
+ - "Ä": [t: "CL⠜"]              # 0xc4
+ - "Ö": [t: "CL⠪"]              # 0xd6
 
- - "Đ": [t: "CL⠮"]
- - "Á": [t: "CL⠔𝑐L⠁"]
- - "À": [t: "CL⠰𝑐L⠁"]
- - "Ả": [t: "CL⠢𝑐L⠁"]
- - "Ã": [t: "CL⠤𝑐L⠁"]
- - "Ạ": [t: "CL⠠𝑐L⠁"]
- - "Â": [t: "CL⠡"]
- - "Ấ": [t: "CL⠔𝑐L⠡"]
- - "Ầ": [t: "CL⠰𝑐L⠡"]
- - "Ẩ": [t: "CL⠢𝑐L⠡"]
- - "Ẫ": [t: "CL⠤𝑐L⠡"]
- - "Ậ": [t: "CL⠠𝑐L⠡"]
- - "Ă": [t: "CL⠜"]
- - "Ắ": [t: "CL⠔𝑐L⠜"]
- - "Ằ": [t: "CL⠰𝑐L⠜"]
- - "Ẳ": [t: "CL⠢𝑐L⠜"]
- - "Ẵ": [t: "CL⠤𝑐L⠜"]
- - "Ặ": [t: "CL⠠𝑐L⠜"]
- - "É": [t: "CL⠔𝑐L⠑"]
- - "È": [t: "CL⠰𝑐L⠑"]
- - "Ẻ": [t: "CL⠢𝑐L⠑"]
- - "Ẽ": [t: "CL⠤𝑐L⠑"]
- - "Ẹ": [t: "CL⠠𝑐L⠑"]
- - "Ê": [t: "CL⠣"]
- - "Ế": [t: "CL⠔𝑐L⠣"]
- - "Ề": [t: "CL⠰𝑐L⠣"]
- - "Ể": [t: "CL⠢𝑐L⠣"]
- - "Ễ": [t: "CL⠤𝑐L⠣"]
- - "Ệ": [t: "CL⠠𝑐L⠣"]
- - "Í": [t: "CL⠔𝑐L⠊"]
- - "Ì": [t: "CL⠰𝑐L⠊"]
- - "Ỉ": [t: "CL⠢𝑐L⠊"]
- - "Ĩ": [t: "CL⠤𝑐L⠊"]
- - "Ị": [t: "CL⠠𝑐L⠊"]
- - "Ó": [t: "CL⠔𝑐L⠕"]
- - "Ò": [t: "CL⠰𝑐L⠕"]
- - "Ỏ": [t: "CL⠢𝑐L⠕"]
- - "Õ": [t: "CL⠤𝑐L⠕"]
- - "Ọ": [t: "CL⠠𝑐L⠕"]
- - "Ô": [t: "CL⠹"]
- - "Ố": [t: "CL⠔𝑐L⠹"]
- - "Ồ": [t: "CL⠰𝑐L⠹"]
- - "Ổ": [t: "CL⠢𝑐L⠹"]
- - "Ỗ": [t: "CL⠤𝑐L⠹"]
- - "Ộ": [t: "CL⠠𝑐L⠹"]
- - "Ơ": [t: "CL⠪"]
- - "Ớ": [t: "CL⠔𝑐L⠪"]
- - "Ờ": [t: "CL⠰𝑐L⠪"]
- - "Ở": [t: "CL⠢𝑐L⠪"]
- - "Ỡ": [t: "CL⠤𝑐L⠪"]
- - "Ợ": [t: "CL⠠𝑐L⠪"]
- - "Ú": [t: "CL⠔𝑐L⠥"]
- - "Ù": [t: "CL⠰𝑐L⠥"]
- - "Ủ": [t: "CL⠢𝑐L⠥"]
- - "Ũ": [t: "CL⠤𝑐L⠥"]
- - "Ụ": [t: "CL⠠𝑐L⠥"]
- - "Ư": [t: "CL⠳"]
- - "Ứ": [t: "CL⠔𝑐L⠳"]
- - "Ừ": [t: "CL⠰𝑐L⠳"]
- - "Ử": [t: "CL⠢𝑐L⠳"]
- - "Ữ": [t: "CL⠤𝑐L⠳"]
- - "Ự": [t: "CL⠠𝑐L⠳"]
- - "Ý": [t: "CL⠔𝑐L⠽"]
- - "Ỳ": [t: "CL⠰𝑐L⠽"]
- - "Ỷ": [t: "CL⠢𝑐L⠽"]
- - "Ỹ": [t: "CL⠤𝑐L⠽"]
- - "Ỵ": [t: "CL⠠𝑐L⠽"]
+ # Accented letters that have their own cell (Svenska skrivregler för punktskrift, 4.1.1)
+ - "à": [t: "L⠷"]               # 0xe0
+ - "é": [t: "L⠿"]               # 0xe9
+ - "è": [t: "L⠮"]               # 0xe8
+ - "ü": [t: "L⠳"]               # 0xfc
+ - "À": [t: "CL⠷"]              # 0xc0
+ - "É": [t: "CL⠿"]              # 0xc9
+ - "È": [t: "CL⠮"]              # 0xc8
+ - "Ü": [t: "CL⠳"]              # 0xdc
 
  # Latin capitals: C + cells from lowercase a-z via spell/translate.
  - "A-Z":                        # 0x41 - 0x5a
