@@ -26,7 +26,7 @@ This is the `rc-0.7.9` branch of MathCAT (version `0.7.9-rc.1`). The NVDA add-on
   * Things that say nothing are skipped
   * Long division and stacked arithmetic can be navigated by digit, row and column
 * **Reliability**
-  * Very large or deeply nested math can no longer make MathCAT hang
+  * Very large or deeply nested math can no longer make MathCAT hang or crash
 
 ### Speech (all languages)
 
@@ -82,7 +82,10 @@ This is the `rc-0.7.9` branch of MathCAT (version `0.7.9-rc.1`). The NVDA add-on
 
 ### Reliability and canonicalization
 
-* Very large or deeply nested math could make MathCAT take an extremely long time. Speech and braille are now limited relative to the size of the MathML, and chemistry recognition no longer slows down on deeply nested math.
+* Very large or deeply nested math could make MathCAT take an extremely long time. Speech and braille are now limited relative to the size of the MathML, and chemistry recognition no longer slows down on deeply nested math. Very long rows are spoken and navigated much faster: one test took about 15 seconds and now takes less than one.
+* Two problems that closed the program using MathCAT, such as NVDA, are fixed. Math that is nested too deeply (more than about 128 levels) now gives an error message, and math that already has MathCAT's own `data-from-mathml` attribute is read correctly.
+* An "f" followed by a group of primes, such as f″, no longer makes MathCAT hang.
+* An intent without arguments inside another intent, and `mprescripts` with nothing after it, no longer cause a crash.
 * "∣" (`\mid`) is read as "|" in set builders and in P(A ∣ B).
 * Function names such as "mcd" are no longer read as Roman numerals; "Fe^{III}" reads "3".
 * A prime with an author intent, a ":" in a time, and "arc" followed by a trig name are handled correctly.
