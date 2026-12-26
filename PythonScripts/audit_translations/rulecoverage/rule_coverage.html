@@ -47,12 +47,14 @@ a file is matched when a rule from it completes its replacement successfully.</p
 <div class="controls"><input id="search" type="search" aria-label="Search files and rules"
 placeholder="Search paths, rule names, or tags">
 <select id="status" aria-label="Filter by coverage"><option value="all">All</option>
-<option value="matched">Matched</option><option value="unmatched">No match</option></select>
+<option value="matched">Matched</option><option value="unmatched">No match</option>
+<option value="english">Potential English matches</option></select>
 <select id="rule-set" aria-label="Filter by language or braille code"><option value="all">All languages and codes</option>
 {% for group, values in rule_sets.items() %}<optgroup label="{{ group }}">
 {% for value in values %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
 </optgroup>{% endfor %}
 </select></div>
+<output id="result-count" for="search status rule-set"></output>
 <div id="files">
 {% for file in files %}
 <details class="file" data-file-search="{{ file.path }}" data-rule-set="{{ file.rule_set }}" data-status="{{ 'matched' if file.matched else 'unmatched' }}">
@@ -61,10 +63,14 @@ placeholder="Search paths, rule names, or tags">
 <p>{{ file.coverage }} active rules matched</p><ul class="rules">
 {% set file_index = loop.index0 %}
 {% for rule in file.rules %}
-<li data-rule-search="{{ rule.name }} {{ rule.tag }}" data-status="{{ 'matched' if rule.matched else 'unmatched' }}" tabindex="0" aria-describedby="rule-tooltip-{{ file_index }}-{{ loop.index0 }}">
+<li data-rule-search="{{ rule.name }} {{ rule.tag }}" data-status="{{ 'matched' if rule.matched else 'unmatched' }}"
+    {% if rule.english_tests %}data-english-match{% endif %} tabindex="0" aria-describedby="rule-tooltip-{{ file_index }}-{{ loop.index0 }}">
 <span class="badge {{ 'matched' if rule.matched else 'unmatched' }}">{{ 'Matched' if rule.matched else 'No match' }}</span>
 <span class="rule-name">{{ rule.name }}</span> <code>{{ rule.tag }}</code> <span class="count">{{ rule.hits }} {{ 'hit' if rule.hits == 1 else 'hits' }}</span>
-<span class="rule-tooltip" id="rule-tooltip-{{ file_index }}-{{ loop.index0 }}" role="tooltip">{{ rule.tooltip }}</span></li>
+{% if rule.english_tests %}<small> · Potential English matches</small>{% endif %}
+<span class="rule-tooltip" id="rule-tooltip-{{ file_index }}-{{ loop.index0 }}" role="tooltip">{{ rule.tooltip }}{% if rule.english_tests %}
+Potential English test examples:
+{{ rule.english_tests | join('\n') }}{% endif %}</span></li>
 {% endfor %}
 </ul>
 </details>
@@ -78,7 +84,7 @@ const ruleSet = document.getElementById('rule-set');
 const files = [...document.querySelectorAll('.file')];
 function filter() {
   const query = search.value.trim().toLocaleLowerCase();
-  let visible = 0;
+  let total = 0;
   for (const file of files) {
     // the text search only narrows files within the chosen language or braille code
     if (ruleSet.value !== 'all' && file.dataset.ruleSet !== ruleSet.value) {
@@ -88,21 +94,23 @@ function filter() {
     const pathMatches = file.dataset.fileSearch.toLocaleLowerCase().includes(query);
     let visibleRules = 0;
     for (const rule of file.querySelectorAll('[data-rule-search]')) {
-      const show = (status.value === 'all' || rule.dataset.status === status.value)
-        && (pathMatches || rule.dataset.ruleSearch.toLocaleLowerCase().includes(query));
+      const statusMatches = status.value === 'english'
+        ? rule.hasAttribute('data-english-match')
+        : status.value === 'all' || rule.dataset.status === status.value;
+      const show = statusMatches && (pathMatches || rule.dataset.ruleSearch.toLocaleLowerCase().includes(query));
       rule.hidden = !show;
       if (show) visibleRules++;
     }
-    const fileStatusMatches = status.value === 'all' || file.dataset.status === status.value;
-    const showFile = (pathMatches && fileStatusMatches) || visibleRules > 0;
-    file.hidden = !showFile;
-    if (showFile) visible++;
+    file.hidden = visibleRules === 0;
+    total += visibleRules;
   }
-  document.getElementById('no-results').hidden = visible > 0;
+  document.getElementById('result-count').textContent = `${total} ${total === 1 ? 'rule' : 'rules'} shown`;
+  document.getElementById('no-results').hidden = total > 0;
 }
 search.addEventListener('input', filter);
 status.addEventListener('change', filter);
 ruleSet.addEventListener('change', filter);
+filter();
 </script>
 </body>
 </html>

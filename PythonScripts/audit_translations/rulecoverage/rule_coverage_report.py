@@ -41,17 +41,26 @@ def render_html(
     """Show file coverage and searchable rule details in a standalone page."""
     rule_files = {path for path, _, _ in defined_rules}
     matched_files = {path for path, _, _ in hits_by_test}
+    rule_set_by_path = {path: rule_set(path) for path in rule_files}
+    english_tests: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for (path, name, tag), hits in hits_by_test.items():
+        if rule_set_by_path.get(path) == ("Speech languages", "en"):
+            english_tests[name, tag].update(hits)
+
     rules_by_path: dict[str, list[dict]] = defaultdict(list)
     for path, name, tag in defined_rules:
         key = (path, name, tag)
         tests = hits_by_test.get(key, {})
         total_hits = sum(tests.values())
+        group, language = rule_set_by_path[path]
+        should_suggest_english_tests = total_hits == 0 and group == "Speech languages" and language != "en"
         rules_by_path[path].append(
             {
                 "name": name,
                 "tag": tag,
                 "matched": key in hits_by_test,
                 "hits": total_hits,
+                "english_tests": sorted(english_tests.get((name, tag), ())) if should_suggest_english_tests else [],
                 "tooltip": "Tests:\n"
                 + "\n".join(f"{test} ({count} {'hit' if count == 1 else 'hits'})" for test, count in sorted(tests.items()))
                 if total_hits
@@ -63,7 +72,7 @@ def render_html(
     rule_sets: dict[str, set[str]] = defaultdict(set)
     for path in sorted(rule_files):
         rules = sorted(rules_by_path.get(path, []), key=lambda rule: (rule["name"], rule["tag"]))
-        group, value = rule_set(path)
+        group, value = rule_set_by_path[path]
         rule_sets[group].add(value)
         files.append(
             {
