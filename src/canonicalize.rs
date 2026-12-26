@@ -9493,6 +9493,23 @@ mod canonicalize_tests {
     }
 
     #[test]
+    fn implication_is_lower_than_relations() -> Result<()> {
+        // "x = 1 ⇒ y = 2" is "[x = 1] ⇒ [y = 2]", and "¬p ⇒ q" is "[¬p] ⇒ q"
+        let test_str = "<math><mi>x</mi><mo>=</mo><mn>1</mn><mo>⇒</mo><mi>y</mi><mo>=</mo><mn>2</mn></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mrow data-changed='added'><mi>x</mi><mo>=</mo><mn>1</mn></mrow>
+			<mo>⇒</mo>
+			<mrow data-changed='added'><mi>y</mi><mo>=</mo><mn>2</mn></mrow>
+		</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><mo>¬</mo><mi>p</mi><mo>⇒</mo><mi>q</mi></math>";
+        let target_str = "<math><mrow data-changed='added'>
+			<mrow data-changed='added'><mo>¬</mo><mi>p</mi></mrow><mo>⇒</mo><mi>q</mi>
+		</mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    #[test]
     fn canonical_prefix_and_infix() -> Result<()> {
         let test_str = "<math><mrow><mo>-</mo><mi>a</mi><mo>-</mo><mi>b</mi></mrow></math>";
         let target_str = "<math>

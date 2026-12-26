@@ -28,6 +28,22 @@ fn modified_vars() -> Result<()> {
 }
 
 #[test]
+fn implication_between_relations() -> Result<()> {
+  let cases = [
+    ("<math><mi>x</mi><mo>=</mo><mn>1</mn><mo>⇒</mo><mi>y</mi><mo>=</mo><mn>2</mn></math>",
+     "x is equal to 1, right double arrow, y is equal to 2"),
+    ("<math><mi>x</mi><mo>&gt;</mo><mn>1</mn><mo>⇔</mo><mi>y</mi><mo>&gt;</mo><mn>2</mn></math>",
+     "x is greater than 1, if and only if, y is greater than 2"),
+    ("<math><mo>¬</mo><mi>p</mi><mo>⇒</mo><mi>q</mi></math>",
+     "not p right double arrow q"),
+  ];
+  for (expr, speech) in cases {
+    test("en", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
 fn limit() -> Result<()> {
     let expr = "<math>
             <munder>
