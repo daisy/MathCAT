@@ -53,6 +53,14 @@ but add common mistakes of AI agents here instead.
 - Tests that come from SRE (`tests/braille/Nemeth/SRE_*.rs`): SRE's braille is buggy. If one contradicts the braille books, delete the test instead of ignoring it or changing MathCAT, and tell the user which rule in the book it contradicts. This is an exception to the rule about goldens.
 - The tests in `augenbit.rs` come from a German site, so "," in a number is the decimal separator. Set `DecimalSeparators` to "," and `BlockSeparators` to ". " in those tests; it isn't a list or a parser bug.
 
+## Pull Requests
+- `CONTRIBUTING.md` asks people to write their PR descriptions themselves, with AI-generated text in a labeled block at the end.
+- When you write or update a PR description, end it with a release note, and point it out to the user so that they can check it:
+  > **Release note:** "∃!" is read as "there exists a unique" instead of "there exists factorial".
+- Write one or two short sentences for people who use speech or braille, not for programmers: what is different for them, with a short example if it helps. Name functions or preferences only if programs that call MathCAT have to know about them.
+- Write `none` if nobody who uses or calls MathCAT would notice: refactoring, tests, docs, tools, CI, dependency updates. Also write `none (also in rc-X.Y.Z)` if the same change is made on the current beta or rc branch, because it is then in that release's notes.
+- If the PR extends, changes, or undoes an earlier one, say which: "(extends #1375)", "(undoes #1266)". Then that PR's note can be changed instead of adding a second one.
+
 ## Fuzzing (`fuzz/` + cargo-fuzz)
 - Install: `cargo install cargo-fuzz`, use a **nightly** toolchain (`rustup run nightly cargo fuzz …`).
 - **Dictionary:** `fuzz/mathml.dict` is passed to libFuzzer as `-dict=mathml.dict` (path relative to the `fuzz/` crate). It lists MathML 4 presentation elements and attributes to improve coverage.
