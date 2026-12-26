@@ -105,6 +105,7 @@ Changes (use as few as possible, at most {max_changes}):
 - add: there is no item with a suitable name. One pull request usually needs one item. Only a large one needs several.
 
 Each change is mentioned once, in the section where users notice it most. If it affects speech and braille, say so in one item.
+If the same thing changes in several languages, that is one item in Speech that names the languages, not one for each language.
 Don't change an item about all languages or codes for something that is only done in one of them: that goes in the item of that
 language or code. For a large pull request, list the main kinds of changes as details instead of summing them up vaguely.
 
@@ -312,6 +313,7 @@ def apply_changes(items: list[dict], changes, pr_number: int, one_language: bool
     result = {item["id"]: dict(item) for item in items}
     next_id = max(result, default=0) + 1
     used = set()
+    new_texts = set()
     for change in changes:
         action = change.get("action") if isinstance(change, dict) else None
         if action == "add":
@@ -364,6 +366,13 @@ def apply_changes(items: list[dict], changes, pr_number: int, one_language: bool
                         item["details"] = check_details(change["details"], item["details"])
         else:
             raise ValueError(f"there is no action {action!r}")
+        if action != "remove":
+            # If the same text is added to several items, it is one change that should have one item.
+            old = old_items.get(change.get("id"), {"text": "", "details": []})
+            texts = {change.get("text"), *(change.get("details") or [])} - {None, old["text"], *old["details"]}
+            if repeated := texts & new_texts:
+                raise ValueError(f"this is in several items, but each change has to be mentioned once: {min(repeated)!r}")
+            new_texts |= texts
         if one_language and section != "Languages":
             raise ValueError(f"this only changes one language, so it belongs in its item in Languages, not in {section}")
     return list(result.values())
