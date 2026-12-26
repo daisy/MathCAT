@@ -7322,7 +7322,13 @@ fn mo_has_infix_form(mo: Element) -> bool {
 	}
 }
 
-/// return 'node' or if it is adorned, return its base (recursive)
+/// Follow the base (first child) of each nested script to the innermost base node.
+///
+/// For example, in `(xᵢ)²`, the base of the superscript is `xᵢ`, and the base
+/// of that subscript is `x`. This function returns the original `<mi>x</mi>` node.
+///
+/// For an embellished operator such as `+₄`, it returns the core operator
+/// `<mo>+</mo>`. A node with no script wrapping it is returned directly.
 pub fn get_possible_embellished_node(node: Element) -> Element {
 	let mut node = node;
 	while IsNode::is_modified(node) {
