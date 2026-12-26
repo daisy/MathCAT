@@ -620,9 +620,8 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
 
             // If no speech happened for some calls, we try the call again (e.g, no speech for invisible times).
             // To prevent an infinite loop, we limit the number of tries.
-            // Every try that says nothing moves (see the end of `apply_navigation_rules`), so the limit only needs to be more
-            // than the number of silent nodes in a row (e.g., an mtext with only a space has an invisible times on both sides).
-            const LOOP_LIMIT: usize = 100;
+            // Don't raise the limit if it is reached: the rules should skip what says nothing (see `IsNode::is_silent`).
+            const LOOP_LIMIT: usize = 3;
             let start_len = nav_state.history.len();
             let mut cumulative_speech = String::with_capacity(120);
             // the intent tree (and the navigated copy of it) is built once, by the first try that needs it (see `apply_navigation_rules`)
@@ -4489,6 +4488,29 @@ mod tests {
                 assert_eq!("move left; 123", test_command("MovePrevious", mathml, "first")?);
                 return Ok::<(), Error>( () );
             })?;
+        }
+        return Ok( () );
+    }
+
+    /// A run of silent letters between two that are spoken is skipped in both directions. Canonicalization puts an invisible times
+    /// between all of them, which Enhanced mode normally stops on, but not when it is next to something silent.
+    #[test]
+    fn move_over_run_of_silent_letters() -> Result<()> {
+        let mathml_str = "<math id='math'><mi id='x'>x</mi><mi intent=':silent'>a</mi><mi intent=':silent'>b</mi>
+                <mi intent=':silent'>c</mi><mi intent=':silent'>d</mi><mi id='y'>y</mi></math>";
+        for language in ["en", "fa"] {      // fa has its own version of the rules
+            for mode in ["Enhanced", "Simple"] {
+                init_default_prefs(mathml_str, mode)?;
+                set_preference("Language", language)?;
+                MATHML_INSTANCE.with(|package_instance| {
+                    let package_instance = package_instance.borrow();
+                    let mathml = get_element(&package_instance);
+                    test_command("ZoomIn", mathml, "x")?;
+                    test_command("MoveNext", mathml, "y")?;
+                    test_command("MovePrevious", mathml, "x")?;
+                    return Ok::<(), Error>( () );
+                })?;
+            }
         }
         return Ok( () );
     }
