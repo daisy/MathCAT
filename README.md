@@ -23,7 +23,7 @@ The [browser demo](https://daisy.github.io/MathCATDemo/) lets you try your own e
 
 ## Use MathCAT with a screen reader
 
-**NVDA and JAWS include MathCAT.** The optional [NVDA add-on](https://addonstore.nvaccess.org/?addonId=MathCAT) can provide newer features and fixes. [Other applications that use MathCAT](https://daisy.github.io/MathCAT/) include Orca and BrailleBlaster.
+**NVDA and JAWS include MathCAT.** The optional [NVDA add-on](https://addonstore.nvaccess.org/?addonId=MathCAT) can provide newer features and fixes. [Other applications that use MathCAT](https://daisy.github.io/MathCAT/) include Orca, BrailleBlaster and Microsoft Narrator.
 
 The [user guide](https://daisy.github.io/MathCAT/users.html) covers ClearSpeak and SimpleSpeak, speech rate, verbosity, and braille settings. The [navigation reference](https://daisy.github.io/MathCAT/nav-commands.html) explains how to explore expressions, matrices, and tables.
 
