@@ -130,6 +130,9 @@ This runs the full Rust test suite independently of a translation audit and open
 Filter by language or braille code (e.g. `zh-tw` for a regional variant) and select **No match** to find untested rules.
 Expand a file to see rule names, tags and hit counts. Focus or hover over a rule to see which tests matched it.
 
+Choose **Potential English matches** to find untested rules whose name and tag match an English rule with test coverage.
+Focus or hover over a rule to see examples from all matching English files. Check that the examples apply to your translation, since rules can behave differently across speech styles.
+
 The report shows counts and percentages for active rules and files containing them. A file counts as matched if at least one rule in it completes its replacement successfully.
 
 ### Testing
