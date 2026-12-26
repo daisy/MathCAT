@@ -32,9 +32,13 @@ pub const MAX_DEPTH: usize = 200;
 /// It is checked separately because canonicalization can nest a flat row: each prefix operator starts an `mrow`.
 ///
 /// A stack overflow can't be caught, so this has to be safe for the smallest stack that is likely: 1MB (the default for a
-/// program on Windows). That is enough for 86 levels of the worst case that was found (nested `mmultiscripts`), and part of
+/// program on Windows). That is enough for 250 levels of the worst case that was found (nested `mmultiscripts`), and part of
 /// the stack is used by the program that calls MathCAT. Real expressions rarely have more than 15 levels.
-pub const MAX_CANONICAL_DEPTH: usize = 64;
+///
+/// The functions in speech.rs that apply the rules call each other several times for each level (about 20 calls for
+/// `mmultiscripts`), so their stack frames need to be small. That is why many functions there are `#[inline(never)]`: if a
+/// function is inlined, what it stores is part of the caller's frame even when it isn't called.
+pub const MAX_CANONICAL_DEPTH: usize = 128;
 
 /// Return an error if there are more than `max_depth` levels of elements in `mathml`
 pub fn assure_depth(mathml: Element, max_depth: usize) -> Result<()> {
@@ -1415,6 +1419,21 @@ mod tests {
             set_mathml(mathml)?;
             assert_eq!(get_spoken_text()?.matches("square root").count(), 30);
             assert!(!get_braille("")?.is_empty());
+            return Ok( () );
+        });
+    }
+
+    /// `mmultiscripts` uses the most stack for each level (see `MAX_CANONICAL_DEPTH`).
+    #[test]
+    fn deepest_mmultiscripts() {
+        run_with_small_stack(|| {
+            set_preference("BrailleCode", "CMU")?;
+            let n = MAX_CANONICAL_DEPTH - 2;        // the other two levels are the 'math' and the 'mi'
+            set_mathml("<math>".to_string() + &"<mmultiscripts><mi>x</mi>".repeat(n) + "<mi>y</mi>" +
+                       &"<none/></mmultiscripts>".repeat(n) + "</math>")?;
+            assert!(!get_spoken_text()?.is_empty());
+            assert!(!get_braille("")?.is_empty());
+            assert!(!do_navigate_command("ZoomInAll")?.is_empty());
             return Ok( () );
         });
     }
