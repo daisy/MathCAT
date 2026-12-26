@@ -23,8 +23,34 @@ use crate::pretty_print::mml_to_string;
 use crate::xpath_functions::{is_leaf, IsNode};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-/// Maximum depth to prevent stack overflow on deeply nested MathML
-pub const MAX_DEPTH: usize = 512;
+/// Maximum depth of the MathML that is given to MathCAT, to prevent stack overflow (a 1MB stack overflowed at about 400 levels).
+/// It is larger than `MAX_CANONICAL_DEPTH` because many of the levels are often `mrow`s, `mstyle`s, etc., that canonicalization removes.
+pub const MAX_DEPTH: usize = 200;
+
+/// Maximum depth of the MathML after it is canonicalized, to prevent stack overflow in what uses it (speech, braille, navigation).
+/// It is also the maximum depth of the intent tree.
+/// It is checked separately because canonicalization can nest a flat row: each prefix operator starts an `mrow`.
+///
+/// A stack overflow can't be caught, so this has to be safe for the smallest stack that is likely: 1MB (the default for a
+/// program on Windows). That is enough for 250 levels of the worst case that was found (nested `mmultiscripts`), and part of
+/// the stack is used by the program that calls MathCAT. Real expressions rarely have more than 15 levels.
+///
+/// The functions in speech.rs that apply the rules call each other several times for each level (about 20 calls for
+/// `mmultiscripts`), so their stack frames need to be small. That is why many functions there are `#[inline(never)]`: if a
+/// function is inlined, what it stores is part of the caller's frame even when it isn't called.
+pub const MAX_CANONICAL_DEPTH: usize = 128;
+
+/// Return an error if there are more than `max_depth` levels of elements in `mathml`
+pub fn assure_depth(mathml: Element, max_depth: usize) -> Result<()> {
+    let mut elements = vec![(mathml, 1)];       // not recursive because the tree might be very deep
+    while let Some((element, depth)) = elements.pop() {
+        if depth > max_depth {
+            bail!("MathML is too deeply nested to process");
+        }
+        elements.extend(element.children().iter().filter_map(|child| child.element()).map(|child| (child, depth + 1)));
+    }
+    return Ok( () );
+}
 
 // Limits on the speech (or braille) and on the intent tree for an expression, to prevent DoS attacks.
 // Both are relative to the size of the MathML string given to `set_mathml` (not counting whitespace), with a minimum.
@@ -171,6 +197,7 @@ fn catch_panics<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
 
 // wrap up some common functionality between the call from 'main' and AT
 fn cleanup_mathml(mathml: Element) -> Result<Element> {
+    assure_depth(mathml, MAX_DEPTH)?;       // must be first: what follows is recursive
     trim_element(mathml, false);
     let mathml = crate::canonicalize::canonicalize(mathml)?;
     let mathml = add_ids(mathml);
@@ -797,7 +824,7 @@ fn add_ids(mathml: Element) -> Element {
 
     fn add_ids_to_all(mathml: Element, id_prefix: &str, count: usize, depth: usize) -> usize {
         // Safety: Prevent stack overflow on deeply nested MathML
-        if depth > 512 {
+        if depth > MAX_DEPTH {
             // Return the element as a leaf if it's too deep to prevent crash
             return count;
         }
@@ -861,7 +888,7 @@ pub fn trim_element(e: Element, allow_structure_in_leaves: bool) {
 
 fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: usize) {
     // Safety: Prevent stack overflow on deeply nested MathML
-    if depth > 512 {
+    if depth > MAX_DEPTH {
         return;
     }
 
@@ -1430,6 +1457,79 @@ mod tests {
         assert_eq!(set_mathml(bad_mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
         return Ok( () );
         });
+    }
+
+    /// Every kind of deep nesting gives an error rather than a stack overflow (which can't be caught, so it would kill the
+    /// program that uses MathCAT). The stack is 1MB, the smallest that is likely, but only in a release build because the
+    /// functions use much more of the stack in a debug build.
+    #[test]
+    fn too_deep_is_an_error() {
+        run_with_small_stack(|| {
+            let nested = |start: &str, end: &str, n: usize| format!("<math>{}<mi>x</mi>{}</math>", start.repeat(n), end.repeat(n));
+            for mathml in [
+                nested("<mrow>", "</mrow>", 10000),
+                nested("<mstyle><mi>a</mi>", "</mstyle>", MAX_DEPTH),
+                nested("<mtext>a", "</mtext>", 10000),                      // a leaf shouldn't have elements in it
+                nested("<msqrt>", "</msqrt>", MAX_CANONICAL_DEPTH),
+                nested("<mo>¬</mo>", "", 1000),                             // not nested, but each prefix operator starts an mrow
+            ] {
+                assert_eq!(set_mathml(mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
+            }
+            return Ok( () );
+        });
+    }
+
+    /// Nesting that isn't too deep still works: `mrow`s that are removed don't count for the canonical depth.
+    #[test]
+    fn deep_but_not_too_deep() {
+        run_with_small_stack(|| {
+            let mathml = "<math>".to_string() + &"<mrow><semantics>".repeat(80) + &"<msqrt>".repeat(30) + "<mi>x</mi>" +
+                         &"</msqrt>".repeat(30) + &"</semantics></mrow>".repeat(80) + "</math>";
+            set_mathml(mathml)?;
+            assert_eq!(get_spoken_text()?.matches("square root").count(), 30);
+            assert!(!get_braille("")?.is_empty());
+            return Ok( () );
+        });
+    }
+
+    /// `mmultiscripts` uses the most stack for each level (see `MAX_CANONICAL_DEPTH`).
+    #[test]
+    fn deepest_mmultiscripts() {
+        run_with_small_stack(|| {
+            set_preference("BrailleCode", "CMU")?;
+            let n = MAX_CANONICAL_DEPTH - 2;        // the other two levels are the 'math' and the 'mi'
+            set_mathml("<math>".to_string() + &"<mmultiscripts><mi>x</mi>".repeat(n) + "<mi>y</mi>" +
+                       &"<none/></mmultiscripts>".repeat(n) + "</math>")?;
+            assert!(!get_spoken_text()?.is_empty());
+            assert!(!get_braille("")?.is_empty());
+            assert!(!do_navigate_command("ZoomInAll")?.is_empty());
+            return Ok( () );
+        });
+    }
+
+    /// An intent that is too deep is handled like other bad intents: it is ignored, so the MathML is spoken.
+    /// "f(x)(x)..." isn't nested, but it makes a tree that is, so the speech is an error.
+    #[test]
+    fn too_deep_intent() {
+        run_with_small_stack(|| {
+            set_preference("IntentErrorRecovery", "IgnoreIntent")?;
+            set_mathml(format!("<math><msqrt intent='{}x{}'><mi>y</mi></msqrt></math>", "f(".repeat(1000), ")".repeat(1000)))?;
+            assert_eq!(get_spoken_text()?, "the square root of y");
+            set_mathml(format!("<math><msqrt intent='f{}'><mi>y</mi></msqrt></math>", "(x)".repeat(1000)))?;
+            assert_eq!(get_spoken_text().unwrap_err().to_string(), "MathML is too deeply nested to process");
+            return Ok( () );
+        });
+    }
+
+    /// Run `f` with English speech in a thread with a 1MB stack (8MB in a debug build)
+    fn run_with_small_stack(f: impl FnOnce() -> Result<()> + Send + 'static) {
+        let stack_size = if cfg!(debug_assertions) {8 << 20} else {1 << 20};
+        std::thread::Builder::new().stack_size(stack_size).spawn(|| {
+            set_rules_dir(super::super::abs_rules_dir_path()).unwrap();
+            set_preference("Language", "en").unwrap();
+            set_preference("SpeechStyle", "ClearSpeak").unwrap();
+            f().unwrap();
+        }).unwrap().join().unwrap();
     }
 
     #[test]

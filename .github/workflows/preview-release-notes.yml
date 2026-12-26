@@ -1,0 +1,48 @@
+name: Preview release notes
+
+# A test, started by hand, of keeping the release notes for main up to date with a model on the OpenAI platform.
+# It replays the merged pull requests that aren't in the release branch and shows the resulting notes, and what was done
+# for each pull request, in the summary of the run. It changes nothing: the token can only read.
+# See .github/scripts/preview_release_notes.py. The key is the OPENAI_API_KEY repo secret.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_branch:
+        description: 'Show what is on main but not on this branch'
+        type: string
+        default: rc-0.7.9
+      prs:
+        description: 'Only these pull request numbers (space separated). Empty for all of them.'
+        type: string
+        default: ''
+      model:
+        description: 'OpenAI model'
+        type: string
+        default: gpt-6-luna
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  preview:
+    if: github.repository == 'daisy/MathCAT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Preview the release notes
+        run: python3 .github/scripts/preview_release_notes.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          RELEASE_BRANCH: ${{ inputs.release_branch }}
+          PR_NUMBERS: ${{ inputs.prs }}

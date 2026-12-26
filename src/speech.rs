@@ -78,6 +78,7 @@ pub fn unquote_string(str: &str) -> &str {
 /// If there is an error, the speech string will indicate an error.
 pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Element<'m>> {
     let intent_tree = intent_rules(&INTENT_RULES, doc, mathml, "")?;
+    crate::interface::assure_depth(intent_tree, crate::interface::MAX_CANONICAL_DEPTH)?;    // an intent can add levels
     normalize_numbers(intent_tree);
     crate::infer_intent::mark_unit_containers(intent_tree);
     crate::infer_intent::parse_equation_rows(intent_tree)?;
@@ -631,7 +632,14 @@ impl InsertChildren {
     // The solution adopted is to find out the number of nodes and build up MyXPaths with each node selected (e.g, "*" => "*[3]")
     //    and put those nodes into a flat ReplacementArray and then do a standard replace on that.
     //    This is slower than the alternatives, but reuses a bunch of code and hence is less complicated.
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+        return self.expand(rules_with_context, mathml)?.replace(rules_with_context, mathml);
+    }
+
+    /// Returns the flat array of replacements described above
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn expand<'c, 's:'c, 'm: 'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<ReplacementArray> {
         let result = self.xpath.evaluate(&rules_with_context.context_stack.base, mathml)
                 .with_context(||format!("in '{}' replacing after pattern match", self.xpath.rc.string) )?;
         match result {
@@ -659,16 +667,18 @@ impl InsertChildren {
                         )
                     );
                 }
-                let replacements = ReplacementArray{ replacements: expanded_result };
-                return replacements.replace(rules_with_context, mathml);
+                return Ok( ReplacementArray{ replacements: expanded_result } );
             },
 
             // FIX: should the options be errors???
-            Value::String(t) => { return T::from_string(rules_with_context.replace_chars(&t, mathml)?, rules_with_context.doc); },
-            Value::Number(num)  => { return T::from_string( num.to_string(), rules_with_context.doc ); },
-            Value::Boolean(b)  => { return T::from_string( b.to_string(), rules_with_context.doc ); },          // FIX: is this right???
+            Value::String(t) => { return Ok( text(rules_with_context.replace_chars(&t, mathml)?) ); },
+            Value::Number(num)  => { return Ok( text(num.to_string()) ); },
+            Value::Boolean(b)  => { return Ok( text(b.to_string()) ); },          // FIX: is this right???
         }
-        
+
+        fn text(string: String) -> ReplacementArray {
+            return ReplacementArray{ replacements: vec![Replacement::Text(string)] };
+        }
     }    
 }
 
@@ -850,6 +860,7 @@ impl MmultiscriptsReplacement {
         return Ok(());
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         let (postscripts, prescripts) = Self::collect_script_pairs(mathml)?;
         let mut expanded = Vec::with_capacity(
@@ -929,6 +940,7 @@ impl Intent {
         } ) );
     }
         
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         let result = self.children.replace::<Element<'m>>(rules_with_context, mathml)
                     .context("replacing inside 'intent'")?;
@@ -1068,6 +1080,7 @@ impl With {
         } ) );
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         rules_with_context.context_stack.push(self.variables.clone(), mathml)?;
         let result = self.replacements.replace(rules_with_context, mathml)
@@ -1103,6 +1116,7 @@ impl SetVariables {
         } ) );
     }
         
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         rules_with_context.context_stack.set_globals(self.variables.clone(), mathml)?;
         return T::from_string( "".to_string(), rules_with_context.doc );
@@ -1130,6 +1144,7 @@ impl TranslateExpression {
         return Ok( TranslateExpression { xpath: MyXPath::build(vars).context("'translate'")? } );
     }
         
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         if self.xpath.rc.string.starts_with('@') {
             let xpath_value = self.xpath.evaluate(rules_with_context.get_context(), mathml)?;
@@ -1247,6 +1262,7 @@ impl Phrase {
         } );
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         let key = self.key.evaluate(rules_with_context.get_context(), mathml)?.string();
         let Some(template) = crate::phrases::find_phrase(&key) else {
@@ -1312,6 +1328,7 @@ impl ReplacementArray {
         return T::replace(self, rules_with_context, mathml);
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     pub fn replace_array_string<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<String> {
         // loop over the replacements and build up a vector of strings, excluding empty ones.
         // * eliminate any redundance
@@ -1326,42 +1343,51 @@ impl ReplacementArray {
                 //   intervals in ClearSpeak), which can take time exponential in the size of the MathML
                 n_bytes += string.len() + 1;
                 if n_bytes > rules_with_context.speech_bytes_limit {
-                    bail!("The speech is too long to generate (over {} bytes): part of the math is probably repeated many times.",
-                          rules_with_context.speech_bytes_limit);
+                    return speech_too_long(rules_with_context.speech_bytes_limit);
                 }
                 replacement_strings.push(string);
             }
         }
 
-        if replacement_strings.is_empty() {
-            return Ok( "".to_string() );
-        }
-        // delete an optional text that is repetitive
-        // we do this by looking for the optional text marker, and if present, check for repetition at end of previous string
-        // if repetitive, we delete the optional string
-        // if not, we leave the markers because the repetition might happen several "levels" up
-        // this could also be done in a final cleanup of the entire string (where we remove any markers),
-        //   but the match is harder (rust regex lacks look behind pattern match) and it is less efficient
-        // Note: we skip the first string since it can't be repetitive of something at this level
-        for i in 1..replacement_strings.len()-1 {
-            if let Some(bytes) = is_repetitive(&replacement_strings[i-1], &replacement_strings[i])  {
-                replacement_strings[i] = bytes.to_string();
-            } 
-        }
-                        
-        for i in 0..replacement_strings.len() {
-            if replacement_strings[i].contains(PAUSE_AUTO_STR) {
-                let before = if i == 0 {""} else {&replacement_strings[i-1]};
-                let after = if i+1 == replacement_strings.len() {""} else {&replacement_strings[i+1]};
-                replacement_strings[i] = replacement_strings[i].replace(
-                    PAUSE_AUTO_STR,
-                    &rules_with_context.speech_rules.pref_manager.borrow().get_tts().compute_auto_pause(&rules_with_context.speech_rules.pref_manager.borrow(), before, after)?);
-            }
+        return join_strings(rules_with_context, replacement_strings);
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn speech_too_long(limit: usize) -> Result<String> {
+            bail!("The speech is too long to generate (over {} bytes): part of the math is probably repeated many times.", limit);
         }
 
-        // join the strings together with spaces in between
-        // concatenation (removal of spaces) is saved for the top level because they otherwise are stripped at the wrong sometimes
-        return Ok( replacement_strings.join(" ") );
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn join_strings(rules_with_context: &SpeechRulesWithContext, mut replacement_strings: Vec<String>) -> Result<String> {
+            if replacement_strings.is_empty() {
+                return Ok( "".to_string() );
+            }
+            // delete an optional text that is repetitive
+            // we do this by looking for the optional text marker, and if present, check for repetition at end of previous string
+            // if repetitive, we delete the optional string
+            // if not, we leave the markers because the repetition might happen several "levels" up
+            // this could also be done in a final cleanup of the entire string (where we remove any markers),
+            //   but the match is harder (rust regex lacks look behind pattern match) and it is less efficient
+            // Note: we skip the first string since it can't be repetitive of something at this level
+            for i in 1..replacement_strings.len()-1 {
+                if let Some(bytes) = is_repetitive(&replacement_strings[i-1], &replacement_strings[i])  {
+                    replacement_strings[i] = bytes.to_string();
+                }
+            }
+
+            for i in 0..replacement_strings.len() {
+                if replacement_strings[i].contains(PAUSE_AUTO_STR) {
+                    let before = if i == 0 {""} else {&replacement_strings[i-1]};
+                    let after = if i+1 == replacement_strings.len() {""} else {&replacement_strings[i+1]};
+                    replacement_strings[i] = replacement_strings[i].replace(
+                        PAUSE_AUTO_STR,
+                        &rules_with_context.speech_rules.pref_manager.borrow().get_tts().compute_auto_pause(&rules_with_context.speech_rules.pref_manager.borrow(), before, after)?);
+                }
+            }
+
+            // join the strings together with spaces in between
+            // concatenation (removal of spaces) is saved for the top level because they otherwise are stripped at the wrong sometimes
+            return Ok( replacement_strings.join(" ") );
+        }
 
         /// delete an optional text (in 'next') that is repetitive at the end of 'prev'
         /// we do this by looking for the optional text marker, and if present, check for repetition at end of previous string
@@ -1401,6 +1427,7 @@ impl ReplacementArray {
         }
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     pub fn replace_array_tree<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<Element<'m>> {
         crate::infer_intent::count_intent_node(rules_with_context)?;
         // shortcut for common case (don't build a new tree node)
@@ -1467,6 +1494,12 @@ thread_local!{
     static XPATH_CACHE: RefCell<HashMap<String, MyXPath>> = RefCell::new( HashMap::with_capacity(2047) );
 }
 // static mut XPATH_CACHE_HITS: usize = 0;
+
+/// The value of an xpath that is used as a replacement
+enum NodesOrString<'c> {
+    Nodes(Vec<Node<'c>>),
+    String(String),
+}
 
 impl MyXPath {
     fn new(xpath: String) -> Result<MyXPath> {
@@ -1630,6 +1663,7 @@ impl MyXPath {
         }
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn is_true(&self, context: &sxd_xpath_no_unsafe::Context, mathml: Element) -> Result<bool> {
         // return true if there is no condition or if the condition evaluates to true
         return Ok(
@@ -1641,11 +1675,21 @@ impl MyXPath {
         )
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     pub fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         if self.rc.string == "process-intent(.)" {
             return T::from_element( infer_intent(rules_with_context, mathml)? );
         }
         
+        return match self.nodes_or_string(rules_with_context, mathml)? {
+            NodesOrString::Nodes(nodes) => rules_with_context.replace_nodes(nodes, mathml),
+            NodesOrString::String(string) => T::from_string(string, rules_with_context.doc),
+        };
+    }
+
+    /// Evaluate the xpath. Any value other than nodes is turned into the string to use for it.
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn nodes_or_string<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<NodesOrString<'c>> {
         let result = self.evaluate(&rules_with_context.context_stack.base, mathml)
                 .with_context(|| format!("in '{}' replacing after pattern match", self.rc.string) )?;
         let string = match result {
@@ -1653,7 +1697,7 @@ impl MyXPath {
                     if nodes.size() == 0 {
                         bail!("During replacement, no matching element found");
                     }
-                    return rules_with_context.replace_nodes(nodes.document_order(), mathml);
+                    return Ok( NodesOrString::Nodes(nodes.document_order()) );
                 },
                 Value::String(s) => s,
                 Value::Number(num) => num.to_string(),
@@ -1661,10 +1705,11 @@ impl MyXPath {
         };
         // Hack!: this test for input that starts with a '$' (defined variable), avoids a double evaluate;
         // We don't need NO_EVAL_QUOTE_CHAR here, but the more general solution of a quoted execute (- xq:) would avoid this hack
-        let result = if self.rc.string.starts_with('$') {string} else {rules_with_context.replace_chars(&string, mathml)?};
-        return T::from_string(result, rules_with_context.doc );
+        let string = if self.rc.string.starts_with('$') {string} else {rules_with_context.replace_chars(&string, mathml)?};
+        return Ok( NodesOrString::String(string) );
     }
-    
+
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     pub fn evaluate<'c>(&self, context: &sxd_xpath_no_unsafe::Context<'c>, mathml: Element<'c>) -> Result<Value<'c>> {
         // debug!("evaluate: {}", self);
         let result = self.rc.xpath.evaluate(context, mathml);
@@ -1892,6 +1937,7 @@ impl TestArray {
         return Ok( TestArray { tests: test_array } );
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         for test in &self.tests {
             if test.is_true(&rules_with_context.context_stack.base, mathml)? {
@@ -1982,6 +2028,7 @@ impl fmt::Display for Test {
 }
 
 impl Test {
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn is_true(&self, context: &sxd_xpath_no_unsafe::Context, mathml: Element) -> Result<bool> {
         return match self.condition.as_ref() {
             None => Ok( false ),     // trivially false -- want to do else part
@@ -2544,6 +2591,7 @@ pub struct SpeechRulesWithContext<'c, 's:'c, 'm:'c> {
     speech_bytes_limit: usize,  // most bytes the speech (or braille) can be (see crate::interface::speech_bytes_limit)
     pub(crate) intent_nodes_limit: usize,  // most nodes the intent tree can have (see crate::interface::intent_nodes_limit)
     pub(crate) intent_nodes_built: usize,  // number of nodes built so far for the intent tree
+    pub(crate) intent_depth: usize,        // how many function calls in intents the current one is inside of
 }
 
 impl<'c, 's:'c, 'm:'c> fmt::Display for SpeechRulesWithContext<'c, 's,'m> {
@@ -2837,6 +2885,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             speech_bytes_limit: crate::interface::speech_bytes_limit(),
             intent_nodes_limit: crate::interface::intent_nodes_limit(),
             intent_nodes_built: 0,
+            intent_depth: 0,
         }
     }
 
@@ -2889,13 +2938,19 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             }
 
         // no rules matched -- poorly written rule file -- let flow through to default error
-        // report error message with file name
-        let speech_manager = self.speech_rules.pref_manager.borrow();
-        let file_name = speech_manager.get_rule_file(&self.speech_rules.name);
-        // FIX: handle error appropriately 
-        bail!("\nNo match found!\nMissing patterns in {} for MathML.\n{}", file_name.to_string_lossy(), mml_to_string(mathml));
+        return Err( no_match_error(self.speech_rules, mathml) );
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn no_match_error(speech_rules: &SpeechRules, mathml: Element) -> Error {
+            // report error message with file name
+            let speech_manager = speech_rules.pref_manager.borrow();
+            let file_name = speech_manager.get_rule_file(&speech_rules.name);
+            // FIX: handle error appropriately 
+            return anyhow!("\nNo match found!\nMissing patterns in {} for MathML.\n{}", file_name.to_string_lossy(), mml_to_string(mathml));
+        }
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn find_match<T:TreeOrString<'c, 'm, T>>(&'r mut self, rule_vector: &[Box<SpeechPattern>], mathml: Element<'c>) -> Result<Option<T>> {
         for pattern in rule_vector {
             // debug!("Pattern name: {}", pattern.pattern_name);
@@ -2904,8 +2959,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             if pattern.match_uses_var_defs {
                 self.context_stack.push(pattern.var_defs.clone(), mathml)?;
             }
-            if pattern.pattern.is_true(&self.context_stack.base, mathml)
-                    .with_context(|| error_string(pattern, mathml) )? {
+            if is_match(pattern, &self.context_stack.base, mathml)? {
                 // debug!("  find_match: FOUND!!!");
                 if !pattern.match_uses_var_defs && pattern.var_defs.len() > 0 { // don't push them on twice
                     self.context_stack.push(pattern.var_defs.clone(), mathml)?;
@@ -2914,15 +2968,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 let result = if self.nav_node_offset > 0 &&
                             self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() && is_leaf(mathml) &&
                             mathml.attribute_value(crate::navigate::ID_OFFSET).is_none() {
-                    // say the character that was written, not the one it was changed to (see `normalize_numbers`)
-                    let text = mathml.attribute_value(WRITTEN_NUMBER).as_deref()
-                                .unwrap_or(as_str!(crate::canonicalize::as_text(mathml))).to_string();
-                    let ch = text.chars().nth(self.nav_node_offset-1).unwrap_or_default();
-                    let ch = self.replace_single_char(ch, mathml)?;
-                    // debug!("find_match: ch={} from '{}'; matched pattern name/tag: {}/{} with nav_node_offset={}",
-                    //     ch, crate::canonicalize::as_text(mathml),
-                    //     pattern.pattern_name, pattern.tag_name, self.nav_node_offset);
-                    T::from_string(ch.to_string(), self.doc)
+                    T::from_string(self.replace_nav_char(mathml)?, self.doc)
                 } else {
                     pattern.replacements.replace(self, mathml)
                 };
@@ -2943,24 +2989,32 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                             Ok ( Some(self.nav_node_adjust(s, mathml)) )
                         }
                     },
-                    Err(e) => Err( e.context(
-                        format!(
-                            "attempting replacement pattern: \"{}\" for \"{}\".\n\
-                            Replacement\n{}\n...due to matching the MathML\n{} with the pattern\n\
-                            {}\n\
-                            The patterns are in {}.\n",
-                            pattern.pattern_name, pattern.tag_name,
-                            pattern.replacements.pretty_print_replacements(),
-                            mml_to_string(mathml), pattern.pattern,
-                            pattern.file_name
-                        )
-                    ))
+                    Err(e) => Err( replacement_error(e, pattern, mathml) ),
                 }
             } else if pattern.match_uses_var_defs {
                 self.context_stack.pop();
             }
         };
         return Ok(None);    // no matches
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn is_match(pattern: &SpeechPattern, context: &sxd_xpath_no_unsafe::Context, mathml: Element) -> Result<bool> {
+            return pattern.pattern.is_true(context, mathml).with_context(|| error_string(pattern, mathml) );
+        }
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn replacement_error(e: Error, pattern: &SpeechPattern, mathml: Element) -> Error {
+            return e.context(format!(
+                "attempting replacement pattern: \"{}\" for \"{}\".\n\
+                Replacement\n{}\n...due to matching the MathML\n{} with the pattern\n\
+                {}\n\
+                The patterns are in {}.\n",
+                pattern.pattern_name, pattern.tag_name,
+                pattern.replacements.pretty_print_replacements(),
+                mml_to_string(mathml), pattern.pattern,
+                pattern.file_name
+            ));
+        }
 
         fn error_string(pattern: &SpeechPattern, mathml: Element) -> String {
             return format!(
@@ -2977,6 +3031,19 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
 
     }
 
+    /// The speech for the character of the leaf `mathml` that is at the navigation offset
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn replace_nav_char(&'r mut self, mathml: Element<'c>) -> Result<String> {
+        // say the character that was written, not the one it was changed to (see `normalize_numbers`)
+        let text = mathml.attribute_value(WRITTEN_NUMBER).as_deref()
+                    .unwrap_or(as_str!(crate::canonicalize::as_text(mathml))).to_string();
+        let ch = text.chars().nth(self.nav_node_offset-1).unwrap_or_default();
+        let ch = self.replace_single_char(ch, mathml)?;
+        // debug!("replace_nav_char: ch={} from '{}' with nav_node_offset={}",
+        //     ch, crate::canonicalize::as_text(mathml), self.nav_node_offset);
+        return Ok(ch);
+    }
+
     /// True if `mathml` is a digit of elementary math that was used to speak the number the digit is in (it isn't the speech for just the digit)
     fn is_speaking_elem_math_number(&self, mathml: Element<'c>) -> bool {
         if name(mathml) != "mn" {
@@ -2986,6 +3053,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         return evaluation.value_of(QName::new("IsReadingElemMathRow")).is_some_and(|value| value.boolean());
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn nav_node_adjust<T:TreeOrString<'c, 'm, T>>(&self, speech: T, mathml: Element<'c>) -> T {
       if let Some(id) = mathml.attribute_value("id") &&
          self.nav_node_id == id &&
@@ -3086,12 +3154,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             match replacement {
                 Replacement::Text(t) => T::from_string(t.clone(), self.doc)?,
                 Replacement::XPath(xpath) => xpath.replace(self, mathml)?,
-                Replacement::TTS(tts) => {
-                    T::from_string(
-                        self.speech_rules.pref_manager.borrow().get_tts().replace(tts, &self.speech_rules.pref_manager.borrow(), self, mathml)?,
-                        self.doc
-                    )?
-                },
+                Replacement::TTS(tts) => self.replace_tts(tts, mathml)?,
                 Replacement::Intent(intent) => {
                     intent.replace(self, mathml)?                     
                 },
@@ -3118,6 +3181,12 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 },
             }
         )
+    }
+
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn replace_tts<T:TreeOrString<'c, 'm, T>>(&'r mut self, tts: &TTSCommandRule, mathml: Element<'c>) -> Result<T> {
+        let speech = self.speech_rules.pref_manager.borrow().get_tts().replace(tts, &self.speech_rules.pref_manager.borrow(), self, mathml)?;
+        return T::from_string(speech, self.doc);
     }
 
     /// Iterate over all the nodes, concatenating the result strings together with a ' ' between them

@@ -1562,6 +1562,7 @@ impl CanonicalizeContext {
 		let mut converted_mathml = self.canonicalize_mrows(mathml)
 				.with_context(|| format!("while processing\n{}", mml_to_string(mathml)))?;
 		// debug!("canonicalize before canonicalize_mrows:\n{}", mml_to_string(converted_mathml));
+		crate::interface::assure_depth(converted_mathml, crate::interface::MAX_CANONICAL_DEPTH)?;		// before anything else is done with it
 		if !crate::chemistry::scan_and_mark_chemistry(converted_mathml) {
 			self.assure_nary_tag_has_one_child(converted_mathml);
 			converted_mathml = self.canonicalize_mrows(mathml)
@@ -1570,6 +1571,7 @@ impl CanonicalizeContext {
 		if self.has_elem_math.get() {
 			converted_mathml = Self::normalize_elem_math(converted_mathml);
 		}
+		crate::interface::assure_depth(converted_mathml, crate::interface::MAX_CANONICAL_DEPTH)?;		// the second parse and elementary math can add levels
 		if mark_likely_unit_leaves(converted_mathml) {
 			confirm_likely_units(converted_mathml);
 		}
@@ -2311,6 +2313,11 @@ impl CanonicalizeContext {
 					CanonicalizeContext::make_roman_numeral(mathml);
 				} else if let Some(result) = split_number_and_units(mathml, !keep_elem_math_wrapper) {
 					return Some(result);
+				} else if matches!(as_str!(text), "-" | "\u{2212}") {
+					// just a minus sign -- don't leave an empty 'mn' after it
+					set_mathml_name(mathml, "mo");
+					mathml.set_text("-");
+					return Some(mathml);
 				} else if matches!(first_char, '-' | '\u{2212}') {
 					let doc = mathml.document();
 					let mo = create_mathml_element(&doc, "mo");
@@ -2638,13 +2645,15 @@ impl CanonicalizeContext {
 				// The compromise is to move the annotations into an attr named data-annotation[-xml]-<encoding-name>
 				// The attribute is put on presentation element root
 				let presentation = get_presentation_element(mathml).1;
+				// This must be done before the cleaning: it might replace the presentation element, which then looks like an annotation
+				let annotations = mathml.children().into_iter().map(as_element).filter(|&child| child != presentation).collect::<Vec<Element>>();
 				let new_presentation = if let Some(presentation) = self.clean_mathml(presentation) {
 					presentation
 				} else {
 					// probably shouldn't happen, but just in case
 					CanonicalizeContext::create_empty_element(&mathml.document())
 				};
-				set_annotation_attrs(new_presentation, mathml);
+				set_annotation_attrs(new_presentation, &annotations);
 				return Some(new_presentation);
 			},
 			_  => {
@@ -2681,17 +2690,7 @@ impl CanonicalizeContext {
 				}
 
 				// FIX: this should be setting children, not mathml
-				let mathml =  if element_name == "mrow" ||
-							(children.len() > 1 && ELEMENTS_WITH_ONE_CHILD.contains(element_name)) {
-					let merged = merge_dots(mathml);	// FIX -- switch to passing in children
-					let merged = merge_primes(merged);
-					let merged = merge_degrees_C_F(merged);
-					let merged = merge_exists_unique(merged);
-					let merged = merge_chars(merged, &IS_UNDERSCORE);
-					handle_pseudo_scripts(merged)
-				} else {
-					mathml
-				};
+				let mut mathml = merge_children(mathml);
 
 				// cleaning children can add or delete subsequent children, so we need to constantly update the children (and mathml)
 				let mut children = mathml.children();
@@ -2732,7 +2731,17 @@ impl CanonicalizeContext {
 									// crate::canonicalize::assure_mathml(get_parent(start_of_change)).unwrap();    // FIX: find a recovery -- we're in deep trouble if this isn't true
 									if start_of_change != child {
 										// debug!("clean_mathml: start_of_change != mathml -- mathml={}", mml_to_string(mathml));
-										return self.clean_mathml(mathml);	// restart cleaning
+										// The change might expose something that should be merged (e.g., a prime that was inside of a 'semantics').
+										// Then continue from the first child that changed: what comes before it is already clean.
+										// Note: don't start over with a recursive call. That is slow and it overflows the stack if a long row
+										//   has many changes. Also, cleaning a space again loses its width.
+										let old_children = mathml.children();
+										mathml = merge_children(mathml);
+										children = mathml.children();
+										i = (0..children.len())
+											.find(|&i| children[i] == ChildOfElement::Element(start_of_change) || old_children.get(i) != Some(&children[i]))
+											.unwrap_or(children.len());
+										continue;
 									}
 								}										
 								i += 1;
@@ -2840,13 +2849,9 @@ impl CanonicalizeContext {
 			}
 		}
 
-		fn 	set_annotation_attrs(new_presentation: Element, semantics: Element) {
-			for child in semantics.children() {
-				let child = as_element(child);
+		fn 	set_annotation_attrs(new_presentation: Element, annotations: &[Element]) {
+			for &child in annotations {
 				let child_name = name(child);
-				if child == new_presentation {
-					continue;
-				}
 				let attr_name = match child.attribute_value("encoding").as_deref() {
 					Some(encoding_name) => format!("data-{}-{}", child_name, encoding_name.replace('/', "_slash_")),
 					None => format!("data-{child_name}"),		// probably shouldn't happen
@@ -4865,6 +4870,21 @@ impl CanonicalizeContext {
 				}
 				i += 1;
 			}
+		}
+
+		/// Merge the children of an 'mrow' (or of an element with an implied 'mrow') that belong together: dots, primes, etc.
+		fn merge_children(mathml: Element) -> Element {
+			let element_name = name(mathml);
+			if element_name == "mrow" ||
+			   (mathml.children().len() > 1 && ELEMENTS_WITH_ONE_CHILD.contains(as_str!(element_name))) {
+				let merged = merge_dots(mathml);	// FIX -- switch to passing in children
+				let merged = merge_primes(merged);
+				let merged = merge_degrees_C_F(merged);
+				let merged = merge_exists_unique(merged);
+				let merged = merge_chars(merged, &IS_UNDERSCORE);
+				return handle_pseudo_scripts(merged);
+			}
+			return mathml;
 		}
 
 		fn merge_dots(mrow: Element) -> Element {
@@ -13557,6 +13577,41 @@ mod canonicalize_tests {
 				<mrow data-changed='added'><mi>b</mi><mo>=</mo><mi>c</mi></mrow>
 			</mrow>
 		</math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
+	}
+
+	/// A prime is moved into a script, which changes the row. Cleaning used to start over after each change, so a long row
+	/// took time proportional to the cube of its length, and it was recursive, so the stack overflowed.
+	#[test]
+    fn many_changes_in_a_row() -> Result<()> {
+		let n = 1000;
+		let test_str = format!("<math>{}<mi>y</mi></math>", "<mi>x'</mi><mo>+</mo>".repeat(n));
+		let target_str = format!("<math><mrow>{}<mi>y</mi></mrow></math>", "<msup><mi>x</mi><mo>′</mo></msup><mo>+</mo>".repeat(n));
+		return are_strs_canonically_equal_result(&test_str, &target_str, &[CHANGED_ATTR]);
+	}
+
+	/// The prime is only next to "x" after the 'semantics' is replaced by what is in it, so the row has to be merged again.
+	#[test]
+    fn merge_after_a_change_in_a_row() -> Result<()> {
+		let test_str = "<math><mi>x</mi><semantics><mo>′</mo></semantics><mo>+</mo><mi>y</mi></math>";
+		let target_str = "<math><mrow><msup><mi>x</mi><mo>′</mo></msup><mo>+</mo><mi>y</mi></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[CHANGED_ATTR]);
+	}
+
+	/// An 'mn' that is only a minus sign is an operator. It used to leave an empty 'mn' next to the "-".
+	#[test]
+    fn minus_sign_alone_in_mn() -> Result<()> {
+		let test_str = "<math><mi>x</mi><mn>−</mn><mn>5</mn></math>";
+		let target_str = "<math><mrow><mi>x</mi><mo>-</mo><mn>5</mn></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[CHANGED_ATTR]);
+	}
+
+	/// The annotation is kept as an attribute, but not the presentation element, even if cleaning replaces it (here, the
+	/// 'mrow' with one child is replaced by the child). For nested 'semantics', that made attributes that grew at each level.
+	#[test]
+    fn presentation_element_is_not_an_annotation() -> Result<()> {
+		let test_str = "<math><semantics><semantics><mrow><mi>x</mi></mrow><annotation encoding='application/x-tex'>x</annotation></semantics></semantics></math>";
+		let target_str = "<math><mi data-annotation-application_slash_x-tex='x'>x</mi></math>";
 		return are_strs_canonically_equal_result(test_str, target_str, &[]);
 	}
 }
