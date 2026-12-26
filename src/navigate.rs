@@ -619,15 +619,21 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             }
 
             // If no speech happened for some calls, we try the call again (e.g, no speech for invisible times).
-            // To prevent to infinite loop, we limit the number of tries
-            const LOOP_LIMIT: usize = 3;
+            // To prevent an infinite loop, we limit the number of tries.
+            // Every try that says nothing moves (see the end of `apply_navigation_rules`), so the limit only needs to be more
+            // than the number of silent nodes in a row (e.g., an mtext with only a space has an invisible times on both sides).
+            const LOOP_LIMIT: usize = 100;
             let start_len = nav_state.history.len();
             let mut cumulative_speech = String::with_capacity(120);
             // the intent tree (and the navigated copy of it) is built once, by the first try that needs it (see `apply_navigation_rules`)
             let mut intent_trees = None;
             for loop_count in 0..LOOP_LIMIT {
                 let (speech, done) = apply_navigation_rules(mathml, nav_package.as_document(), nav_command, &rules, &mut rules_with_context, &mut nav_state, &mut intent_trees, loop_count, start_len)?;
-                cumulative_speech = cumulative_speech + if loop_count==0 {""} else {" "} + speech.trim();
+                let speech = speech.trim();
+                if !cumulative_speech.is_empty() && !speech.is_empty() {
+                    cumulative_speech.push(' ');
+                }
+                cumulative_speech.push_str(speech);
                 if done {
                     let (tts, rate) = {
                         let prefs = rules.pref_manager.borrow();
@@ -4387,6 +4393,104 @@ mod tests {
             assert_eq!(speech, "move right; cap s");
             return Ok( () );
         });
+    }
+
+    /// The base and superscript of an ion (O²⁻) can be reached, and are named as for other scripts.
+    /// Its intent starts with the name of the MathML element ("msup"), which has no id, so navigation must not try to move to it.
+    #[test]
+    fn chem_ion_parts() -> Result<()> {
+        let mathml_str = "<math id='math'>
+            <msup id='ion' data-chem-formula='3'>
+                <mi id='O' data-chem-element='1'>O</mi>
+                <mrow id='charge'><mn id='2'>2</mn><mo id='minus'>-</mo></mrow>
+            </msup>
+        </math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        set_preference("Verbosity", "Medium")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert_eq!("zoom in; in base; cap o", test_command("ZoomIn", mathml, "O")?);
+            assert_eq!("move right; in superscript; 2 minus", test_command("MoveNext", mathml, "charge")?);
+            assert_eq!("move left; in base; cap o", test_command("MovePrevious", mathml, "O")?);
+            assert_eq!("move to end of math; 2 minus", test_command("MoveEnd", mathml, "charge")?);
+            assert_eq!("move to start of math; cap o", test_command("MoveStart", mathml, "O")?);
+            return Ok( () );
+        });
+    }
+
+    /// Zooming in to a subscripted element inside of a formula (the H₂ of H₂SO₄) goes to its base, and moving on goes to
+    /// the subscript and then to the next element of the formula, in the modes that navigate the intent.
+    #[test]
+    fn chem_zoom_in_to_subscripted_element() -> Result<()> {
+        let mathml_str = "<math id='math'>
+            <mrow id='formula' data-chem-formula='5'>
+                <msub id='H2' data-chem-formula='1'><mi id='H' data-chem-element='1'>H</mi><mn id='2'>2</mn></msub>
+                <mo id='times' data-chem-formula-op='0'>&#x2063;</mo>
+                <mi id='S' data-chem-element='1'>S</mi>
+                <mo id='times-2' data-chem-formula-op='0'>&#x2063;</mo>
+                <msub id='O4' data-chem-formula='1'><mi id='O' data-chem-element='1'>O</mi><mn id='4'>4</mn></msub>
+            </mrow>
+        </math>";
+        for mode in ["Enhanced", "Simple"] {
+            init_default_prefs(mathml_str, mode)?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                test_command("ZoomIn", mathml, "H2")?;
+                assert_eq!("zoom in; in base; cap h", test_command("ZoomIn", mathml, "H")?);
+                assert_eq!("move right; in subscript; 2", test_command("MoveNext", mathml, "2")?);
+                // the H₂ that the "2" is inside of is spoken with its "sub"
+                assert_eq!("2; inside; cap h, sub 2", test_command("WhereAmI", mathml, "2")?);
+                assert_eq!("move right; out of subscript; cap s", test_command("MoveNext", mathml, "S")?);
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        return Ok( () );
+    }
+
+    /// mhchem builds an equilibrium arrow from pieces, but it is spoken as one arrow: there is nothing inside of it to zoom into.
+    #[test]
+    fn chem_zoom_in_to_equilibrium_arrow() -> Result<()> {
+        let mathml_str = "<math id='math'>
+            <mrow id='equation'>
+                <msub><mi mathvariant='normal'>N</mi><mn>2</mn></msub>
+                <mover id='arrow'>
+                    <mrow><mo stretchy='false'>↽</mo><mo>−</mo></mrow>
+                    <mrow><mo>−</mo><mo stretchy='false'>⇀</mo></mrow>
+                </mover>
+                <mn id='2'>2</mn><mi id='N' mathvariant='normal'>N</mi>
+            </mrow>
+        </math>";
+        init_default_prefs(mathml_str, "Simple")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("MoveEnd", mathml, "N")?;
+            test_command("MovePrevious", mathml, "2")?;
+            assert_eq!("move left; is in equilibrium with", test_command("MovePrevious", mathml, "arrow")?);
+            assert_eq!("zoomed in all of the way; is in equilibrium with", test_command("ZoomIn", mathml, "arrow")?);
+            return Ok( () );
+        });
+    }
+
+    /// Several nodes in a row that say nothing are skipped in both directions, and add no extra spaces to the speech.
+    /// Here, there are three: an mtext with only a space and an invisible character, and the invisible times on each side of it.
+    #[test]
+    fn move_over_several_silent_nodes() -> Result<()> {
+        let mathml_str = "<math id='math'><mn id='first'>123</mn><mtext id='blank'>&#xA0;&#x2063;</mtext><mn id='last'>456</mn></math>";
+        for mode in ["Enhanced", "Simple", "Character"] {
+            init_default_prefs(mathml_str, mode)?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                test_command("ZoomIn", mathml, "first")?;
+                assert_eq!("move right; 456", test_command("MoveNext", mathml, "last")?);
+                assert_eq!("move left; 123", test_command("MovePrevious", mathml, "first")?);
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        return Ok( () );
     }
 
     #[test]

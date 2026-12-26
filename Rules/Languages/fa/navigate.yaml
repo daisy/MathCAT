@@ -159,7 +159,8 @@
   - with:
       variables:
       - PartNumber: "count($Child2D/preceding-sibling::*)"
-      - PartName: "GetNavigationPartName(name(.), $PartNumber)"
+      # a chemical formula has the parts of the script element it was made from
+      - PartName: "GetNavigationPartName(IfThenElse(self::m:chemical-formula, string(@data-from-mathml), name(.)), $PartNumber)"
       replace:
       - x: "$Move2D"
       - test:
@@ -239,7 +240,8 @@
 # ********* ZoomIn  ***************
 - name: zoom-in-leaf
   tag: "*"
-  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and IsNode(., 'leaf')"
+  # (mhchem's equilibrium arrows have only a character that intent added: it has no id, so it can't be moved to)
+  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and (IsNode(., 'leaf') or (self::m:chemical-arrow-operator and not(*/@id)))"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity != 'Terse')"]

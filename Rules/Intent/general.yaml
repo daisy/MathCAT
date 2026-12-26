@@ -480,7 +480,7 @@
           else: [t: "🣒"]        # new in Unicode 17.0  (<=>>) U+1F8D2
 
 -
-  # need to include the name of the element so the rules know whether to say "sub" or "super"
+  # the speech rules use @data-from-mathml to know whether to say "sub" or "super"
   name: chemistry
   tag: [msub, msup]
   match: "@data-chem-formula"
@@ -488,7 +488,6 @@
   - intent:
       name: "chemical-formula"
       children:       # have to list individual children because "*" results in an internal error (children aren't flat)
-      - x: "name(.)"
       - x: "*[1]"
       - x: "*[2]"
 
