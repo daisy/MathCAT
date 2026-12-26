@@ -423,7 +423,7 @@
     "dividend": !t "dividend",
   }
 
-# The phrases used by navigate.yaml, elem-math.yaml, and derivatives.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
+# The phrases used by navigate.yaml, elem-math.yaml, and calculus.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
 #
 # {1}, {2}, ... are replaced by the numbers or words described in the comment for the phrase.
 # They can be in any order, but all of the ones used in English should be used.
@@ -576,7 +576,7 @@
     "Inside": !t "inside",                                         # phrase('inside' a big expression)
     "InsideNothingMore": !t "inside of nothing more",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for more details) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for more details) -------
     # The key is "kind:order:verbosity" where 'kind' is "derivative" (d/dx) or "partial" (∂/∂x)
     # and 'order' is 1, 2, 3, 4, "number" (5 and above), "n", or "other" (n+1, etc.).
     # You only need the ones that are said differently. For example, for the order 2 and Verbose, the first of these that is here is used:

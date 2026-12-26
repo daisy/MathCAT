@@ -566,7 +566,7 @@
     "Inside": !T "内側",                                       # phrase('inside' a big expression)
     "InsideNothingMore": !T "これ以上内側はありません",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !T "ディー の {3} 乗 {1} バイ ディー {2} の {3} 乗",
     "derivative:1": !T "ディー {1} バイ ディー {2}",

@@ -346,7 +346,7 @@
     "Inside": !T "in",                                       # phrase('inside' a big expression)
     "InsideNothingMore": !T "in nichts mehr",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !t "{4} ableitung von {1} nach {2}",
     "derivative:1": !t "ableitung von {1} nach {2}",

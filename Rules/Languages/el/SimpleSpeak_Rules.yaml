@@ -94,8 +94,8 @@
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
       then: [t: "τέλος ρίζας", pause: medium]  # phrase(start the square root of x 'end of root')
 
-# Derivatives in Leibniz notation (dy/dx, d/dx y, ∂y/∂x, ∂/∂x y) are fractions, so they need to be before the fraction rules.
-- include: "../derivatives.yaml"
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "../calculus.yaml"
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own

@@ -31,6 +31,9 @@
   - T: "med avseende på"
   - x: "*[2]"
 
+# Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
+- include: "../../calculus.yaml"
+
 # One argument is the variable itself: "partial x".
 - name: partial-derivative-variable
   tag: partial-derivative

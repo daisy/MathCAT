@@ -569,7 +569,7 @@
     "Inside": !T "inni",                                     # phrase('inside' a big expression)
     "InsideNothingMore": !T "inni ingenting mer",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !T "den {4} deriverte av {1} {7} med hensyn på {2}",
     "derivative:1": !T "den deriverte av {1} {7} med hensyn på {2}",

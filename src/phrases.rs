@@ -262,7 +262,7 @@ mod tests {
         }
     }
 
-    /// Is this the key of a phrase used by the shared derivatives.yaml ("kind:order:verbosity")?
+    /// Is this the key of a phrase used by the shared calculus.yaml ("kind:order:verbosity")?
     #[cfg(not(feature = "include-zip"))]
     fn is_derivative_key(key: &str) -> bool {
         return DERIVATIVE_KINDS.contains(&key.split(':').next().unwrap());
@@ -271,7 +271,7 @@ mod tests {
     #[cfg(not(feature = "include-zip"))]
     const DERIVATIVE_KINDS: [&str; 2] = ["derivative", "partial"];
 
-    /// Every language needs a phrase for every kind, order, and verbosity that the shared derivatives.yaml uses.
+    /// Every language needs a phrase for every kind, order, and verbosity that the shared calculus.yaml uses.
     /// A language can group orders and verbosities differently than English does, so the keys can differ from the English ones.
     /// However, if some order has a phrase for a verbosity, the others need one also (their own or one for any order: "partial:Verbose").
     /// Otherwise, the phrase that is found for the other orders is the one for a different verbosity.

@@ -49,7 +49,7 @@
 
 
 # Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
-- include: "../../derivatives.yaml"
+- include: "../../calculus.yaml"
 
 # A superscript sign denotes a direction only at the endpoint of a limit condition.
 - name: one-sided-limit

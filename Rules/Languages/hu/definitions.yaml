@@ -512,7 +512,7 @@
     "SpeakAfterMove": "a kifejezés felolvasása mozgás után", "OverviewAfterMove": "a kifejezés áttekintése mozgás után",
     "Inside": "belül", "InsideNothingMore": "nincs több belső elem",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !T "d {4} hatvány {1} per d {2} {4} hatvány",
     "derivative:1": !T "d {1} per d {2}",

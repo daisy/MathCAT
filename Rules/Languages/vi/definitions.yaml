@@ -291,7 +291,7 @@
     "Inside": !T "bên trong",                                # phrase('inside' a big expression)
     "InsideNothingMore": !T "bên trong không còn",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !t "đạo hàm cấp {3} của {1} theo {2}",
     "derivative:1": !t "đạo hàm của {1} theo {2}",

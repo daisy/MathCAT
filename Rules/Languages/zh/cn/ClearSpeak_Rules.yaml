@@ -129,8 +129,8 @@
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 
-# Derivatives in Leibniz notation (dy/dx, d/dx y, ∂y/∂x, ∂/∂x y) are fractions, so they need to be before the fraction rules.
-- include: "../../derivatives.yaml"
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
 
 - name: second-partial-derivative
   tag: fraction
@@ -788,7 +788,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

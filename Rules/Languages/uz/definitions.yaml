@@ -262,7 +262,7 @@
     "Inside": !t "ichida",
     "InsideNothingMore": !t "yuqori darajadagi boshqa ifoda yoʻq",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !t "hosila, funksiya {1} oʻzgaruvchi {2} tartibi {3} hosila oxiri",
     "derivative:1": !t "hosila, funksiya {1} oʻzgaruvchi {2} hosila oxiri",

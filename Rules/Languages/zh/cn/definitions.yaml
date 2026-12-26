@@ -518,7 +518,7 @@
     "Inside": !T "位于",                                       # phrase('inside' a big expression)
     "InsideNothingMore": !T "已在最外层",
 
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !t "{1} 对 {2} 的 {3} 阶导数 {7}",
     "derivative:1": !t "{1} 对 {2} 的导数 {7}",

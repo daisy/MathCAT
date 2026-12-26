@@ -815,7 +815,7 @@
     ]
 
 - Phrases: {
-    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
     # d/dx
     "derivative": !t "مشتق {4} {1} نسبت به {2}",
     "derivative:1": !t "مشتق {1} نسبت به {2}",

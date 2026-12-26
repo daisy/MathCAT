@@ -1,10 +1,13 @@
 ---
+# Rules for calculus that are shared by all languages. A language's SharedRules/calculus.yaml includes this file
+# (el, fa, and fr don't use their SharedRules/calculus.yaml, so their ClearSpeak and SimpleSpeak rules include it).
+#
 # Derivatives in Leibniz notation of one variable: "d" (or ⅆ) and "∂", any order, and both forms:
 #   fraction form: d²y/dx²  and  ∂²y/∂x²
 #   operator form: d²/dx² y  and  ∂²/∂x² y   (what is differentiated is after the fraction)
 #
-# This file is shared by all languages. It must be included before the language's rules for fractions
-# because the fraction form is a fraction. If a language needs a rule of its own for some case, put it before the include.
+# This file must be included before the language's rules for fractions because the fraction form is a fraction.
+# If a language needs a rule of its own for some case, put it before the include of this file.
 # Mixed partial derivatives (∂²f/∂x∂y) and the intents "derivative" and "partial-derivative" are not done here.
 #
 # There are no words in this file. They are in "Phrases" in the language's definitions.yaml.

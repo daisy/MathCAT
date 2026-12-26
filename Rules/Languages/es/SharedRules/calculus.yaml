@@ -48,7 +48,7 @@
   - x: "*[2]"
 
 # Notación de Leibniz: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (y órdenes superiores). Las palabras están en "Phrases" en definitions.yaml.
-- include: "../../derivatives.yaml"
+- include: "../../calculus.yaml"
 
 # partial-derivative con un solo argumento (la variable): "parcial x"
 - name: partial-derivative-variable

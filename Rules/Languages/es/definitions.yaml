@@ -563,7 +563,7 @@
     "Inside": !T "dentro de",
     "InsideNothingMore": !T "no está dentro de nada más",
 
-    # ------ Derivadas en notación de Leibniz: las usa Languages/derivatives.yaml (ver los detalles allí) -------
+    # ------ Derivadas en notación de Leibniz: las usa Languages/calculus.yaml (ver los detalles allí) -------
     # Lectura (CMU): "la derivada segunda de y respecto de x", en todas las verbosidades (en Terse, sin "la").
     # La clave es "tipo:orden:verbosidad": 'tipo' es "derivative" (d/dx) o "partial" (∂/∂x)
     # y 'orden' es 1, 2, 3, 4, "number" (5 o más), "n" u "other" ("n+1", etc.).
