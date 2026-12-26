@@ -4658,11 +4658,14 @@ impl CanonicalizeContext {
 			if mrow.children()[mrow.children().len()-1] != last_child {
 				return false;		// not at end
 			}
-			let parent = mrow.parent().unwrap().element();
-			if let Some(math) = parent
-				&& name(math) != "math" {
-					return false;			// mrow inside something else -- not at end
-				}
+			// the end of the math or the end of a table cell (e.g., "x², if x < 0," in a piecewise function)
+			if name(mrow) != "mtd" {
+				let parent = mrow.parent().unwrap().element();
+				if let Some(parent) = parent
+					&& name(parent) != "math" && name(parent) != "mtd" {
+						return false;			// mrow inside something else -- not at end
+					}
+			}
 
 			let last_child = as_element(last_child);
 			// debug!("ignore_final_punctuation: last child={}", mml_to_string(last_child));
@@ -12115,6 +12118,17 @@ mod canonicalize_tests {
 				<mrow data-changed='added'><mn>1</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>5</mn></mrow><mo>.</mo>
 			</mrow></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	#[test]
+    fn table_cell_with_final_comma() -> Result<()> {
+		// "x², if x < 0," -- the "," at the end of a cell is punctuation, not a decimal separator ("0,")
+        let test_str = "<math><mtable><mtr><mtd><mn>1</mn><mo>,</mo></mtd><mtd><mi>x</mi><mo>&lt;</mo><mn>0</mn><mo>,</mo></mtd></mtr></mtable></math>";
+        let target_str = "<math><mtable><mtr>
+				<mtd><mrow data-changed='added'><mn>1</mn><mo>,</mo></mrow></mtd>
+				<mtd><mrow data-changed='added'><mrow data-changed='added'><mi>x</mi><mo>&lt;</mo><mn>0</mn></mrow><mo>,</mo></mrow></mtd>
+			</mtr></mtable></math>";
+        are_strs_canonically_equal_with_locale(test_str, target_str, &[], ".", ", ")
 	}
 
 	#[test]

@@ -30,7 +30,7 @@ fn case_1() -> Result<()> {
             </mtable></mrow> </mrow></mrow>
         </math>
    ";
-    test("es", "SimpleSpeak", expr, "f de x es igual a; 3 casos; caso 1; menos 1 si x; es menor que 0; caso 2; 0 si x, es igual a 0; caso 3; 1 si x, es mayor que 0")?;
+    test("es", "SimpleSpeak", expr, "f de x es igual a; 3 casos; caso 1; menos 1, si x es menor que 0; caso 2; 0, si x es igual a 0; caso 3; 1, si x es mayor que 0")?;
     return Ok(());
 }
 

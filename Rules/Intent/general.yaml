@@ -969,6 +969,15 @@
               children: [x: "*"]
 
 -
+  # A cell often ends with punctuation for typographic reasons ("x², if x < 0," or "y = 1."): it isn't part of the math
+  name: drop-cell-final-punctuation
+  tag: mrow
+  match: "count(*)=2 and *[2][self::m:mo and (.=',' or .=';' or .='.')] and
+          parent::m:mtd and
+          ($TableProperty = 'piecewise' or $TableProperty = 'system-of-equations' or $TableProperty = 'lines')"
+  replace: [x: "*[1]"]
+
+-
   # We need to preserve any intent properties that are on the mtd (e.g., :pause)
   # Note: at this point "intent" has been processed so we look at @data-intent-property
   name: mtd-to-mrow
