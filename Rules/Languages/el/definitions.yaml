@@ -358,6 +358,18 @@
     # ------ Where am I -------
     "Inside": !t "μέσα σε",                                  # phrase('inside' a big expression)
     "InsideNothingMore": !t "μέσα σε τίποτα περισσότερο",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "{4} παράγωγος του {1} ως προς {2}",
+    "derivative:1": !t "παράγωγος του {1} ως προς {2}",
+    "derivative:n": !t "παράγωγος τάξης {3} του {1} ως προς {2}",
+    "derivative:other": !t "παράγωγος τάξης {3} του {1} ως προς {2}",
+    # ∂/∂x
+    "partial": !t "{4} μερική παράγωγος του {1} ως προς {2}",
+    "partial:1": !t "μερική παράγωγος του {1} ως προς {2}",
+    "partial:n": !t "μερική παράγωγος τάξης {3} του {1} ως προς {2}",
+    "partial:other": !t "μερική παράγωγος τάξης {3} του {1} ως προς {2}",
   }
 
 - KnownWords: {

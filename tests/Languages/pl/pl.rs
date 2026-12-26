@@ -1607,3 +1607,36 @@ fn compound_operator_requires_whole_tokens() -> Result<()> {
     }
     return Ok(());
 }
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("pl", "SimpleSpeak", first, "d y przez d x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", second, "d do kwadratu przez d x do kwadratu, z funkcji y")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("pl", "SimpleSpeak", fifth, "d do potęgi 5 y przez d x do potęgi 5")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", nth, "d do potęgi n przez d x do potęgi n, z funkcji y")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", partial_first, "pochodna cząstkowa funkcji y, względem x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("pl", "SimpleSpeak", partial_second, "pochodna cząstkowa drugiego rzędu funkcji y, względem x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", partial_nth, "pochodna cząstkowa rzędu n funkcji y, względem x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", plus, "ułamek, pochodna cząstkowa przez, pochodna cząstkowa x, koniec ułamka; plus y")?;
+    return Ok(());
+}
+
+/// The words for derivatives depend on the verbosity.
+#[test]
+fn leibniz_derivative_verbosity() -> Result<()> {
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("pl", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "pochodna drugiego rzędu funkcji y względem x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("pl", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "pochodna rzędu n funkcji y względem x")?;
+    return Ok(());
+}

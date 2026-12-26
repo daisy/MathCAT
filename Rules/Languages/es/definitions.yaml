@@ -562,6 +562,38 @@
     # ------ Dónde estoy -------
     "Inside": !T "dentro de",
     "InsideNothingMore": !T "no está dentro de nada más",
+
+    # ------ Derivadas en notación de Leibniz: las usa Languages/derivatives.yaml (ver los detalles allí) -------
+    # Lectura (CMU): "la derivada segunda de y respecto de x", en todas las verbosidades (en Terse, sin "la").
+    # La clave es "tipo:orden:verbosidad": 'tipo' es "derivative" (d/dx) o "partial" (∂/∂x)
+    # y 'orden' es 1, 2, 3, 4, "number" (5 o más), "n" u "other" ("n+1", etc.).
+    # {1} es la función, {2} la variable y {3} el orden.
+    # d/dx
+    "derivative": !T "la derivada de orden {3} de {1} respecto de {2}",
+    "derivative:1": !T "la derivada de {1} respecto de {2}",
+    "derivative:2": !T "la derivada segunda de {1} respecto de {2}",
+    "derivative:3": !T "la derivada tercera de {1} respecto de {2}",
+    "derivative:4": !T "la derivada cuarta de {1} respecto de {2}",
+    "derivative:n": !T "la derivada enésima de {1} respecto de {2}",
+    "derivative:Terse": !T "derivada de orden {3} de {1} respecto de {2}",
+    "derivative:1:Terse": !T "derivada de {1} respecto de {2}",
+    "derivative:2:Terse": !T "derivada segunda de {1} respecto de {2}",
+    "derivative:3:Terse": !T "derivada tercera de {1} respecto de {2}",
+    "derivative:4:Terse": !T "derivada cuarta de {1} respecto de {2}",
+    "derivative:n:Terse": !T "derivada enésima de {1} respecto de {2}",
+    # ∂/∂x
+    "partial": !T "la derivada parcial de orden {3} de {1} respecto de {2}",
+    "partial:1": !T "la derivada parcial de {1} respecto de {2}",
+    "partial:2": !T "la derivada parcial segunda de {1} respecto de {2}",
+    "partial:3": !T "la derivada parcial tercera de {1} respecto de {2}",
+    "partial:4": !T "la derivada parcial cuarta de {1} respecto de {2}",
+    "partial:n": !T "la derivada parcial enésima de {1} respecto de {2}",
+    "partial:Terse": !T "derivada parcial de orden {3} de {1} respecto de {2}",
+    "partial:1:Terse": !T "derivada parcial de {1} respecto de {2}",
+    "partial:2:Terse": !T "derivada parcial segunda de {1} respecto de {2}",
+    "partial:3:Terse": !T "derivada parcial tercera de {1} respecto de {2}",
+    "partial:4:Terse": !T "derivada parcial cuarta de {1} respecto de {2}",
+    "partial:n:Terse": !T "derivada parcial enésima de {1} respecto de {2}",
   }
 
 - KnownWords: {

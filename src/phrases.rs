@@ -17,6 +17,9 @@
 //!
 //! **Exceptions:** a key can be made more specific by adding `:xxx`.
 //! If there is no phrase for the key `out:root index`, then the phrase for `out` is used.
+//!
+//! If a key has three parts, the middle one is less important than the last one. For example, if there is no phrase for
+//! `derivative:2:Verbose`, then `derivative:Verbose`, `derivative:2`, and `derivative` are tried (in that order).
 
 use crate::definitions::SPEECH_DEFINITIONS;
 use crate::errors::{bail, Result};
@@ -33,7 +36,13 @@ fn definition(map_name: &str, key: &str) -> Option<String> {
 }
 
 /// Find the template for `key`. If there isn't one, remove the last `:xxx` from the key and try again.
+/// For a key with three parts, removing the middle part is tried before removing the last part.
 pub fn find_phrase(key: &str) -> Option<String> {
+    if let [first, _, last] = key.split(':').collect::<Vec<&str>>()[..] &&
+       let Some(phrase) = definition(PHRASES, key).or_else(|| definition(PHRASES, &format!("{first}:{last}"))) {
+        return Some(phrase);
+    }
+
     let mut key = key;
     loop {
         if let Some(phrase) = definition(PHRASES, key) {
@@ -161,13 +170,27 @@ mod tests {
     #[cfg(not(feature = "include-zip"))]
     fn shared_navigation_languages() -> Vec<String> {
         let languages_dir = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages");
+        return all_languages().into_iter()
+            .filter(|language| {
+                // a regional subdirectory uses the navigate.yaml of its language (e.g., zz-aa)
+                let language_dir = languages_dir.join(language.split('-').next().unwrap());
+                return !language_dir.join("navigate.yaml").exists() &&
+                       !languages_dir.join(language.replace('-', "/")).join("navigate.yaml").exists();
+            })
+            .collect();
+    }
+
+    /// All of the languages that have a definitions.yaml. A regional one has a "-" in its name (e.g., "zh-tw").
+    #[cfg(not(feature = "include-zip"))]
+    fn all_languages() -> Vec<String> {
+        let languages_dir = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages");
         let mut languages = vec![];
         for entry in std::fs::read_dir(&languages_dir).unwrap() {
             let dir = entry.unwrap().path();
-            let name = dir.file_name().unwrap().to_string_lossy().to_string();
-            if !dir.is_dir() || dir.join("navigate.yaml").exists() {
-                continue;       // a regional subdirectory uses the navigate.yaml of its language (e.g., zz-aa)
+            if !dir.is_dir() {
+                continue;
             }
+            let name = dir.file_name().unwrap().to_string_lossy().to_string();
             let mut dirs = vec![(dir.clone(), name.clone())];
             for sub_entry in std::fs::read_dir(&dir).unwrap() {
                 let sub_dir = sub_entry.unwrap().path();
@@ -175,11 +198,7 @@ mod tests {
                     dirs.push((sub_dir.clone(), format!("{}-{}", name, sub_dir.file_name().unwrap().to_string_lossy())));
                 }
             }
-            for (dir, language) in dirs {
-                if dir.join("definitions.yaml").exists() && !dir.join("navigate.yaml").exists() {
-                    languages.push(language);
-                }
-            }
+            languages.extend(dirs.into_iter().filter(|(dir, _)| dir.join("definitions.yaml").exists()).map(|(_, language)| language));
         }
         return languages;
     }
@@ -201,7 +220,8 @@ mod tests {
 
     /// The words for navigation should all be in definitions.yaml: the shared navigate.yaml has no words in it.
     /// For each language that uses it, each phrase that navigate.yaml uses should be in that language's definitions.yaml
-    /// and use the same slots. So should each phrase that English has (a phrase can be used with a computed key).
+    /// and use the same slots. So should each phrase that English has (a phrase can be used with a computed key),
+    /// except for the phrases for derivatives: see `derivative_phrases_exist`.
     #[test]
     #[cfg(not(feature = "include-zip"))]
     fn navigation_phrases_exist() {
@@ -233,11 +253,53 @@ mod tests {
                 assert_eq!(expected, slot_numbers(&phrase).unwrap(), "slots for phrase '{}: {}' in {}", phrase_key, phrase, language);
             });
             assert!(n_phrases > 50, "only found {n_phrases} phrases");
-            for (key, english) in &english_phrases {
+            for (key, english) in english_phrases.iter().filter(|(key, _)| !is_derivative_key(key)) {
                 let phrase = definition(PHRASES, key)
                     .unwrap_or_else(|| panic!("no phrase '{key}' in {language}/definitions.yaml"));
                 assert_eq!(slot_numbers(english).unwrap(), slot_numbers(&phrase).unwrap(),
                            "slots for phrase '{}: {}' in {}", key, phrase, language);
+            }
+        }
+    }
+
+    /// Is this the key of a phrase used by the shared derivatives.yaml ("kind:order:verbosity")?
+    #[cfg(not(feature = "include-zip"))]
+    fn is_derivative_key(key: &str) -> bool {
+        return DERIVATIVE_KINDS.contains(&key.split(':').next().unwrap());
+    }
+
+    #[cfg(not(feature = "include-zip"))]
+    const DERIVATIVE_KINDS: [&str; 2] = ["derivative", "partial"];
+
+    /// Every language needs a phrase for every kind, order, and verbosity that the shared derivatives.yaml uses.
+    /// A language can group orders and verbosities differently than English does, so the keys can differ from the English ones.
+    /// However, if some order has a phrase for a verbosity, the others need one also (their own or one for any order: "partial:Verbose").
+    /// Otherwise, the phrase that is found for the other orders is the one for a different verbosity.
+    #[test]
+    #[cfg(not(feature = "include-zip"))]
+    fn derivative_phrases_exist() {
+        let languages = all_languages();
+        assert!(languages.len() > 15, "only found {languages:?}");
+        for language in languages.iter().filter(|language| !language.starts_with("zz")) {     // "zz" is just for testing
+            load_definitions(language);
+            for kind in DERIVATIVE_KINDS {
+                for verbosity in ["Terse", "Medium", "Verbose"] {
+                    let orders = ["1", "2", "3", "4", "number", "n", "other"];
+                    let has_verbosity = |order: &&str| definition(PHRASES, &format!("{kind}:{order}:{verbosity}")).is_some();
+                    assert!(definition(PHRASES, &format!("{kind}:{verbosity}")).is_some() ||
+                            orders.iter().all(has_verbosity) || !orders.iter().any(has_verbosity),
+                            "{language}: only some of the orders have a phrase for '{kind}:...:{verbosity}'");
+                    for order in orders {
+                        let key = format!("{kind}:{order}:{verbosity}");
+                        let phrase = find_phrase(&key).unwrap_or_else(|| panic!("no phrase '{key}' in {language}/definitions.yaml"));
+                        let slots = slot_numbers(&phrase).unwrap();
+                        assert!(slots.starts_with(&[1, 2]) && slots.iter().all(|&slot| slot <= 9),
+                                "slots for phrase '{key}: {phrase}' in {language}");
+                        // there is no order to say if it is 1 (3 - 6 are the order)
+                        assert!(order != "1" || !slots.iter().any(|slot| (3..=6).contains(slot)),
+                                "the order is used in phrase '{key}: {phrase}' in {language}, but it is empty");
+                    }
+                }
             }
         }
     }
@@ -259,6 +321,19 @@ mod tests {
         assert_eq!(Some("out of row {1}".to_string()), find_phrase("out:row"));
         assert_eq!(Some("out of {1}".to_string()), find_phrase("out:numerator"));
         assert_eq!(None, find_phrase("NoSuchPhrase:numerator"));
+    }
+
+    /// For a key with three parts, a phrase for the last part is used before a phrase for the middle part.
+    #[test]
+    #[cfg(not(feature = "include-zip"))]
+    fn three_part_keys() {
+        load_english_definitions();
+        let phrase = |key| definition(PHRASES, key);
+        assert_eq!(phrase("partial:2:Verbose"), find_phrase("partial:2:Verbose"));
+        assert_eq!(phrase("partial:Verbose"), find_phrase("partial:3:Verbose"));
+        assert_eq!(phrase("partial:3"), find_phrase("partial:3:Medium"));
+        assert_eq!(phrase("partial"), find_phrase("partial:4:Medium"));
+        assert!(["partial:2:Verbose", "partial:Verbose", "partial:3", "partial"].iter().all(|key| phrase(key).is_some()));
     }
 
     /// If there is no word or no form for a word, fall back to something that can be spoken.

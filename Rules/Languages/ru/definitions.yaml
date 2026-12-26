@@ -592,6 +592,16 @@
     # ------ Where am I -------
     "Inside": !T "внутри",
     "InsideNothingMore": !T "больше внутри ничего нет",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !T "производная порядка {3} {9} {1} по {2}",
+    "derivative:1": !T "производная {9} {1} по {2}",
+    # ∂/∂x
+    "partial": !T "частная производная порядка {3} {9} {1} по {2}",
+    "partial:1": !T "частная производная {9} {1} по {2}",
+    # {9}: said before a function that is not simple
+    "DerivativeOfExpression": !T "выражения",
   }
 
 - OperatorIntentRenaming: {

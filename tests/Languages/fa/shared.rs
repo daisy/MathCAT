@@ -319,3 +319,26 @@ fn menclose_top_and_bottom_lines() -> Result<()> {
         "عبارت 3 دوم با خط پایین و خط بالا")?;
     return Ok(());
 }
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("fa", "SimpleSpeak", first, "مشتق وای نسبت به ایکس")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fa", "SimpleSpeak", second, "مشتق دوم وای نسبت به ایکس")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("fa", "SimpleSpeak", fifth, "مشتق پنجم وای نسبت به ایکس")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fa", "SimpleSpeak", nth, "مشتق مرتبه اِن از وای نسبت به ایکس")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("fa", "SimpleSpeak", partial_first, "مشتق جزئی وای نسبت به ایکس")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("fa", "SimpleSpeak", partial_second, "مشتق جزئی دوم وای نسبت به ایکس")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fa", "SimpleSpeak", partial_nth, "مشتق جزئی مرتبه اِن از وای نسبت به ایکس")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("fa", "SimpleSpeak", plus, "کسر, مشتق جزئی بر, مشتق جزئی ایکس, پایان کسر; به اضافه وای")?;
+    return Ok(());
+}

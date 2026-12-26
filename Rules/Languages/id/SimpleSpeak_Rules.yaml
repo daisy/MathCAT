@@ -62,6 +62,9 @@
       then: [pause: short]
       else: [T: akhir akar, pause: short]
 
+# Derivatives in Leibniz notation (dy/dx, d/dx y, ∂y/∂x, ∂/∂x y) are fractions, so they need to be before the fraction rules.
+- include: "../derivatives.yaml"
+
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 - name: common-fraction

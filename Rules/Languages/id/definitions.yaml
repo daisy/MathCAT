@@ -281,6 +281,18 @@
     # ------ Where am I -------
     "Inside": !T "di dalam",                                 # phrase('inside' a big expression)
     "InsideNothingMore": !T "tidak ada lagi",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "turunan orde {3} dari {1} terhadap {2}",
+    "derivative:1": !t "turunan dari {1} terhadap {2}",
+    "derivative:2": !t "turunan kedua dari {1} terhadap {2}",
+    "derivative:3": !t "turunan ketiga dari {1} terhadap {2}",
+    # ∂/∂x
+    "partial": !t "turunan parsial orde {3} dari {1} terhadap {2}",
+    "partial:1": !t "turunan parsial dari {1} terhadap {2}",
+    "partial:2": !t "turunan parsial kedua dari {1} terhadap {2}",
+    "partial:3": !t "turunan parsial ketiga dari {1} terhadap {2}",
   }
 
 # =============================================================================

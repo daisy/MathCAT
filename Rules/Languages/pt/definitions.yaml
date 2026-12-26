@@ -355,6 +355,20 @@
     # ------ Where am I -------
     "Inside": !T "interior",                                 # phrase('inside' a big expression)
     "InsideNothingMore": !T "não há mais nada dentro",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/derivatives.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "derivada de ordem {3} de {1} em relação a {2}",
+    "derivative:1": !t "derivada de {1} em relação a {2}",
+    "derivative:2": !t "derivada segunda de {1} em relação a {2}",
+    "derivative:3": !t "derivada terceira de {1} em relação a {2}",
+    "derivative:n": !t "derivada enésima de {1} em relação a {2}",
+    # ∂/∂x
+    "partial": !t "derivada parcial de ordem {3} de {1} em relação a {2}",
+    "partial:1": !t "derivada parcial de {1} em relação a {2}",
+    "partial:2": !t "derivada parcial segunda de {1} em relação a {2}",
+    "partial:3": !t "derivada parcial terceira de {1} em relação a {2}",
+    "partial:n": !t "derivada parcial enésima de {1} em relação a {2}",
   }
 
 # =============================================================================
