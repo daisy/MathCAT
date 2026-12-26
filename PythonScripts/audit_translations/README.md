@@ -84,7 +84,7 @@ uv run --project PythonScripts audit-translations --rule-coverage
 * `--rules-dir`: Override the Rules/Languages directory path.
 * `--only`: Filter issue types (comma-separated): `missing`, `untranslated`, `extra`, `diffs`, `all`.
 * `--verbose`: Show detailed output including source/target snippets for rule differences.
-* `--rule-coverage`: Run the full Rust test suite, generate file- and rule-level pattern coverage under `target/rule-coverage/`, and open the HTML report. File coverage includes files with active rules; empty and include-only files are not separate coverage targets. Expand a file to inspect matched and unmatched rules by name and tag, their hit counts, and hover over a rule to see the tests that matched it. Use the language/braille-code filter to limit the report to one rule set (regional variants appear as `lang-region`, e.g. `zh-tw`). Coverage fractions include percentages. This runs independently of a language audit.
+* `--rule-coverage`: See which tests exercise each rule in the [YAML rule coverage report](#yaml-rule-coverage).
 * **Summary Stats:** Provides a statistical summary after every run.
 
 **Examples:**
@@ -121,6 +121,16 @@ uv run --project PythonScripts audit-translations es
 uv run --project PythonScripts audit-translations nb --source sv
 uv run --project PythonScripts audit-translations --list
 ```
+
+### YAML rule coverage
+
+From the repository root, run `uv run --project PythonScripts audit-translations --rule-coverage`.
+This runs the full Rust test suite independently of a translation audit and opens `target/rule-coverage/index.html`.
+
+Filter by language or braille code (e.g. `zh-tw` for a regional variant) and select **No match** to find untested rules.
+Expand a file to see rule names, tags and hit counts. Focus or hover over a rule to see which tests matched it.
+
+The report shows counts and percentages for active rules and files containing them. A file counts as matched if at least one rule in it completes its replacement successfully.
 
 ### Testing
 

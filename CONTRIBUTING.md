@@ -33,6 +33,8 @@ The [Developer Guide](docs/developers.md) has more on testing and coverage.
 - **Add relevant unit tests whenever it makes sense.** A bug fix should usually include
   a test that would have caught it. Trivial changes (e.g. fixing a typo in a comment)
   don't need one.
+  If you're editing YAML rules, the [rule coverage report](PythonScripts/audit_translations/README.md#yaml-rule-coverage)
+  helps you find untested rules and see which tests exercise each rule.
 - Make sure `cargo test` and `cargo clippy` pass. CI runs both and treats warnings as errors.
 - Don't change expected outputs (speech/braille/navigation strings) in existing tests
   unless that change is the point of your PR. If so, explain why in the description.
