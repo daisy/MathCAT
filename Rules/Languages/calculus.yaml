@@ -1,6 +1,6 @@
 ---
-# Rules for calculus that are shared by all languages. A language's SharedRules/calculus.yaml includes this file
-# (el, fa, and fr don't use their SharedRules/calculus.yaml, so their ClearSpeak and SimpleSpeak rules include it).
+# Rules for calculus that are shared by all languages.
+# Each language's SharedRules/calculus.yaml includes this file (pl: calculus-intents.yaml).
 #
 # Derivatives in Leibniz notation of one variable: "d" (or ⅆ) and "∂", any order, and both forms:
 #   fraction form: d²y/dx²  and  ∂²y/∂x²

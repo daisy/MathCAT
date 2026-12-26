@@ -74,7 +74,7 @@
       then: [T: "fin de racine", pause: medium]
 
 # calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
-- include: "../calculus.yaml"
+- include: "SharedRules/calculus.yaml"
 
 - name: common-fraction
   tag: fraction

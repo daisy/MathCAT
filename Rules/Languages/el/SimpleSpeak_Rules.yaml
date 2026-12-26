@@ -95,7 +95,7 @@
       then: [t: "τέλος ρίζας", pause: medium]  # phrase(start the square root of x 'end of root')
 
 # calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
-- include: "../calculus.yaml"
+- include: "SharedRules/calculus.yaml"
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
