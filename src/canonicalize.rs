@@ -1571,7 +1571,7 @@ impl CanonicalizeContext {
 		if self.has_elem_math.get() {
 			converted_mathml = Self::normalize_elem_math(converted_mathml);
 		}
-		crate::interface::assure_depth(converted_mathml, crate::interface::MAX_CANONICAL_DEPTH)?;
+		crate::interface::assure_depth(converted_mathml, crate::interface::MAX_CANONICAL_DEPTH)?;		// the second parse and elementary math can add levels
 		if mark_likely_unit_leaves(converted_mathml) {
 			confirm_likely_units(converted_mathml);
 		}
@@ -2690,18 +2690,6 @@ impl CanonicalizeContext {
 				}
 
 				// FIX: this should be setting children, not mathml
-				let merge_children = |mathml: Element<'a>| -> Element<'a> {
-					if element_name == "mrow" ||
-					   (mathml.children().len() > 1 && ELEMENTS_WITH_ONE_CHILD.contains(element_name)) {
-						let merged = merge_dots(mathml);	// FIX -- switch to passing in children
-						let merged = merge_primes(merged);
-						let merged = merge_degrees_C_F(merged);
-						let merged = merge_exists_unique(merged);
-						let merged = merge_chars(merged, &IS_UNDERSCORE);
-						return handle_pseudo_scripts(merged);
-					}
-					return mathml;
-				};
 				let mut mathml = merge_children(mathml);
 
 				// cleaning children can add or delete subsequent children, so we need to constantly update the children (and mathml)
@@ -4882,6 +4870,21 @@ impl CanonicalizeContext {
 				}
 				i += 1;
 			}
+		}
+
+		/// Merge the children of an 'mrow' (or of an element with an implied 'mrow') that belong together: dots, primes, etc.
+		fn merge_children(mathml: Element) -> Element {
+			let element_name = name(mathml);
+			if element_name == "mrow" ||
+			   (mathml.children().len() > 1 && ELEMENTS_WITH_ONE_CHILD.contains(as_str!(element_name))) {
+				let merged = merge_dots(mathml);	// FIX -- switch to passing in children
+				let merged = merge_primes(merged);
+				let merged = merge_degrees_C_F(merged);
+				let merged = merge_exists_unique(merged);
+				let merged = merge_chars(merged, &IS_UNDERSCORE);
+				return handle_pseudo_scripts(merged);
+			}
+			return mathml;
 		}
 
 		fn merge_dots(mrow: Element) -> Element {
