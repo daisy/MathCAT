@@ -274,14 +274,14 @@ fn no_intent_mi() -> Result<()> {
 
 #[test]
 fn zoom_in_all_accented_limit() -> Result<()> {
-    // babel escribe \lim como "lím"; la navegación tiene que poder llegar a ese nodo
+    // babel escribe \lim como "lím": es el intent "limit", como "lim", y la navegación va igual
     let expr = r#"
       <math>
         <munder><mi mathvariant="normal">lím</mi><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder>
         <mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo>
       </math>
     "#;
-    assert_zoom_in("ZoomInAll", expr, "acercado al máximo; en base; lím")
+    assert_zoom_in("ZoomInAll", expr, "acercado al máximo; x")
 }
 
 #[test]

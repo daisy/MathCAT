@@ -105,6 +105,166 @@ fn min_max_with_condition() -> Result<()> {
 }
 
 #[test]
+fn spoken_function_names() -> Result<()> {
+  // CMU 2024 (p. 62, 70): sup, ínf, Card; también el grado y el argumento principal
+  let cases = [
+    ("<math><mi>sup</mi><mo>⁡</mo><mi>A</mi></math>", "el supremo de mayúscula a"),
+    ("<math><mi>inf</mi><mo>⁡</mo><mi>A</mi></math>", "el ínfimo de mayúscula a"),
+    ("<math><mi>ínf</mi><mi>𝐴</mi></math>", "el ínfimo de mayúscula a"),
+    ("<math><mi>Card</mi><mo>⁡</mo><mi>A</mi></math>", "el cardinal de mayúscula a"),
+    ("<math><mi>gr</mi><mo>(</mo><mi>P</mi><mo>)</mo></math>", "el grado de mayúscula p"),
+    ("<math><mi>deg</mi><mo>⁡</mo><mi>P</mi></math>", "el grado de mayúscula p"),
+    ("<math><mi>Arg</mi><mo>⁡</mo><mi>z</mi></math>", "el argumento principal de z"),
+    ("<math><mi>Ln</mi><mo>⁡</mo><mi>x</mi></math>", "el logaritmo natural de x"),
+    // forma española de las funciones hiperbólicas
+    ("<math><mi>sh</mi><mo>⁡</mo><mi>x</mi></math>", "seno hiperbólico de x"),
+    ("<math><mi>ch</mi><mo>⁡</mo><mi>x</mi></math>", "coseno hiperbólico de x"),
+    ("<math><mi>th</mi><mo>⁡</mo><mi>x</mi></math>", "tangente hiperbólica de x"),
+    ("<math><mi>argsh</mi><mo>⁡</mo><mi>x</mi></math>", "argumento seno hiperbólico de x"),
+    ("<math><mi>argch</mi><mo>⁡</mo><mi>x</mi></math>", "argumento coseno hiperbólico de x"),
+    ("<math><mi>argth</mi><mo>⁡</mo><mi>x</mi></math>", "argumento tangente hiperbólica de x"),
+    // "c h" es un producto, no "ch"
+    ("<math><mi>c</mi><mi>h</mi></math>", "c h"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
+fn limit_and_max_as_subscript() -> Result<()> {
+  // \lim y \max dentro del texto (msub) se leen como en display (munder); "lím" con tilde es "lim"
+  for tag in ["munder", "msub"] {
+    let expr = format!("<math><{tag}><mi>lím</mi><mrow><mi>x</mi><mo>→</mo><msup><mn>0</mn><mo>+</mo></msup></mrow></{tag}><mi>f</mi></math>");
+    test("es", "ClearSpeak", &expr, "el límite cuando x tiende a 0 por la derecha, de f")?;
+    let expr = format!("<math><{tag}><mi>lím sup</mi><mrow><mi>n</mi><mo>→</mo><mi>∞</mi></mrow></{tag}><msub><mi>a</mi><mi>n</mi></msub></math>");
+    test("es", "ClearSpeak", &expr, "el límite superior cuando n tiende a infinito, de a sub n")?;
+    let expr = format!("<math><{tag}><mi>mín</mi><mrow><mi>x</mi><mo>∈</mo><mi>A</mi></mrow></{tag}><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>");
+    test("es", "ClearSpeak", &expr, "el mínimo de f de x, cuando x pertenece a mayúscula a")?;
+    let expr = format!("<math><{tag}><mi>sup</mi><mrow><mi>x</mi><mo>∈</mo><mi>A</mi></mrow></{tag}><mi>f</mi></math>");
+    test("es", "ClearSpeak", &expr, "el supremo de f, cuando x pertenece a mayúscula a")?;
+    // solo un índice: "sobre i", como "la suma sobre i de"
+    let expr = format!("<math><{tag}><mi>máx</mi><mi>i</mi></{tag}><msub><mi>a</mi><mi>i</mi></msub></math>");
+    test("es", "ClearSpeak", &expr, "el máximo sobre i de a sub i")?;
+  }
+  return Ok(());
+}
+
+#[test]
+fn logic_and_set_phrases() -> Result<()> {
+  // "∼p" es la negación; "a ∼ b", "es similar a"
+  test("es", "ClearSpeak", "<math><mo>~</mo><mi>p</mi></math>", "no p")?;
+  test("es", "ClearSpeak", "<math><mi>p</mi><mo>∧</mo><mo>~</mo><mi>q</mi></math>", "p y no q")?;
+  test("es", "ClearSpeak", "<math><mi>a</mi><mo>∼</mo><mi>b</mi></math>", "a es similar a b")?;
+  // "∃₁ x", como "∃! x"
+  test("es", "ClearSpeak", "<math><msub><mo>∃</mo><mn>1</mn></msub><mi>x</mi></math>", "existe un único x")?;
+  // "Aᶜ": el complemento, como "∁A"; "x^c" sigue siendo una potencia
+  test("es", "ClearSpeak", "<math><msup><mi>A</mi><mi>c</mi></msup></math>", "el complemento de mayúscula a")?;
+  test("es", "SimpleSpeak", "<math><msup><mi>𝐴</mi><mi>𝑐</mi></msup></math>", "el complemento de mayúscula a")?;
+  test("es", "ClearSpeak", "<math><msup><mi>x</mi><mi>c</mi></msup></math>", "x elevado a c")?;
+  // "≝", como "≔"
+  test("es", "ClearSpeak", "<math><mi>a</mi><mo>≝</mo><mi>b</mi></math>", "a es igual por definición a b")?;
+  return Ok(());
+}
+
+#[test]
+fn quantifiers() -> Result<()> {
+  // "perteneciente a", como en los conjuntos ("los x pertenecientes a"); la desigualdad, sin "es"
+  let cases = [
+    ("<math><mo>∀</mo><mi>x</mi><mo>∈</mo><mi>A</mi></math>", "para todo x perteneciente a mayúscula a"),
+    ("<math><mo>∃</mo><mi>x</mi><mo>∉</mo><mi>A</mi></math>", "existe x no perteneciente a mayúscula a"),
+    ("<math><mo>∃!</mo><mi>x</mi><mo>∈</mo><mi>A</mi></math>", "existe un único x perteneciente a mayúscula a"),
+    ("<math><msup><mo>∃</mo><mo>!</mo></msup><mi>x</mi></math>", "existe un único x"),
+    ("<math><mo>∀</mo><mi>x</mi><mo>≠</mo><mn>0</mn></math>", "para todo x distinto de 0"),
+    // después de ∀, el ":" o la coma son solo una pausa; después de ∃, "tal que"
+    ("<math><mo>∀</mo><mi>x</mi><mo>∈</mo><mi>ℝ</mi><mo>:</mo><msup><mi>x</mi><mn>2</mn></msup><mo>≥</mo><mn>0</mn></math>",
+     "para todo x perteneciente a los números reales; x al cuadrado es mayor o igual que 0"),
+    ("<math><mo>∀</mo><mi>ε</mi><mo>&gt;</mo><mn>0</mn><mo>,</mo><mo>∃</mo><mi>δ</mi><mo>&gt;</mo><mn>0</mn></math>",
+     "para todo épsilon mayor que 0; existe delta mayor que 0"),
+    ("<math><mo>∃</mo><mi>x</mi><mo>∈</mo><mi>A</mi><mo>:</mo><mi>P</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>",
+     "existe x perteneciente a mayúscula a, tal que mayúscula p de x"),
+    ("<math><mo>∃</mo><mi>x</mi><mo>|</mo><mi>P</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>", "existe x tal que mayúscula p de x"),
+    ("<math><mo>∃</mo><mi>x</mi><mo>/</mo><mi>P</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>", "existe, x tal que mayúscula p de x"),
+    ("<math><mo>∃</mo><mi>x</mi><mo>∣</mo><mi>P</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>", "existe, x tal que mayúscula p de x"),
+    // la condición como subíndice
+    ("<math><msub><mo>∀</mo><mrow><mi>x</mi><mo>∈</mo><mi>A</mi></mrow></msub><mi>P</mi></math>", "para todo x perteneciente a mayúscula a; mayúscula p"),
+    // sin cuantificador no cambia
+    ("<math><mi>a</mi><mo>|</mo><mi>b</mi></math>", "a divide a b"),
+    ("<math><mi>x</mi><mo>/</mo><mn>2</mn></math>", "x dividido por 2"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
+fn quantifier_over_a_list() -> Result<()> {
+  let cases = [
+    // la pertenencia es de todas las variables
+    ("<math><mo>∀</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>∈</mo><mi>A</mi></math>",
+     "para todo x, y pertenecientes a mayúscula a"),
+    ("<math><mo>∀</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>∈</mo><mi>A</mi><mo>:</mo><mi>x</mi><mo>&lt;</mo><mi>y</mi></math>",
+     "para todo x; y pertenecientes a mayúscula a; x es menor que y"),
+    ("<math><mo>∀</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo>∈</mo><mi>ℝ</mi></math>",
+     "para todo x, y, z pertenecientes a los números reales"),
+    ("<math><mo>∃</mo><mi>m</mi><mo>,</mo><mi>n</mi><mo>∈</mo><mi>ℤ</mi><mo>:</mo><mi>m</mi><mo>=</mo><mi>n</mi></math>",
+     "existen m; n pertenecientes a los enteros, tal que m es igual a n"),
+    // no es una lista: "∀x, x ∈ A", "∀x, f(x) ∈ A", o sin cuantificador
+    ("<math><mo>∀</mo><mi>x</mi><mo>,</mo><mi>x</mi><mo>∈</mo><mi>A</mi></math>",
+     "para todo x; x pertenece a mayúscula a"),
+    ("<math><mo>∀</mo><mi>x</mi><mo>,</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>∈</mo><mi>A</mi></math>",
+     "para todo x; f de x pertenece a mayúscula a"),
+    ("<math><mi>x</mi><mo>,</mo><mi>y</mi><mo>∈</mo><mi>A</mi></math>",
+     "x coma; y pertenece a mayúscula a"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
+fn tilde_complement_and_capital_trig() -> Result<()> {
+  let cases = [
+    // "∼" delante de un número no es una negación
+    ("<math><mo>∼</mo><mn>100</mn><mi intent=':unit'>km</mi></math>",
+     "aproximadamente, 100 kilómetros"),
+    ("<math><mi>x</mi><mo>=</mo><mo>~</mo><mn>5</mn></math>",
+     "x es igual a aproximadamente 5"),
+    ("<math><mo>~</mo><mo>(</mo><mi>p</mi><mo>∨</mo><mi>q</mi><mo>)</mo></math>",
+     "no, abrir paréntesis p o q cerrar paréntesis"),
+    // el complemento de una operación entre conjuntos
+    ("<math><mo>(</mo><mi>A</mi><mo>∪</mo><mi>B</mi><msup><mo>)</mo><mi>c</mi></msup></math>",
+     "el complemento de abrir paréntesis, mayúscula a unión mayúscula b; cerrar paréntesis"),
+    ("<math><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><msup><mo>)</mo><mi>c</mi></msup></math>",
+     "abrir paréntesis, a más b, cerrar paréntesis elevado a c"),
+    // Sen, Cos, Tg
+    ("<math><mi>Sen</mi><mi>x</mi></math>",
+     "seno x"),
+    ("<math><mi>Cos</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>",
+     "coseno de x"),
+    ("<math><msup><mi>Tg</mi><mn>2</mn></msup><mi>x</mi></math>",
+     "tangente al cuadrado de x"),
+  ];
+  for (expr, speech) in cases {
+    test("es", "ClearSpeak", expr, speech)?;
+  }
+  return Ok(());
+}
+
+#[test]
+fn literal_exclamation_mark() -> Result<()> {
+  // solo el "!" es literal: no es un factorial ni "existe un único"
+  test("es", "ClearSpeak", "<math><mn>5</mn><mo intent=':literal'>!</mo></math>", "5 signo de exclamación")?;
+  test("es", "SimpleSpeak", "<math><mi>x</mi><mo intent=':literal'>!!</mo></math>", "x doble signo de exclamación")?;
+  test("es", "ClearSpeak", "<math><mo>∃</mo><mo intent=':literal'>!</mo><mi>x</mi></math>", "existe signo de exclamación x")?;
+  test("es", "ClearSpeak", "<math><mn>5</mn><mo>!</mo></math>", "factorial de 5")?;
+  return Ok(());
+}
+
+#[test]
 fn accented_operators_babel() -> Result<()> {
     // babel en español escribe lím, lím sup, lím ínf, mín, máx e ínf con tilde
     let lim = |op: &str| format!("<math><munder><mo>{op}</mo><mrow><mi>n</mi><mo>→</mo><mi>∞</mi></mrow></munder><msub><mi>a</mi><mi>n</mi></msub></math>");
