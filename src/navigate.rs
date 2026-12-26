@@ -4396,7 +4396,7 @@ mod tests {
     }
 
     /// The base and superscript of an ion (O²⁻) can be reached, and are named as for other scripts.
-    /// Its intent starts with the name of the MathML element ("msup"), which has no id, so navigation must not try to move to it.
+    /// Every child of its intent needs an id, because navigation can't move to a node that doesn't have one.
     #[test]
     fn chem_ion_parts() -> Result<()> {
         let mathml_str = "<math id='math'>
