@@ -38,13 +38,13 @@
     # numerator: "d y" or "d² y" ("∂" is a prefix operator, so there might not be an invisible times)
   - "*[1][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
   - "      (*[1] | *[1][self::m:msup or self::m:power]/*[1])[.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕']] and"
-    # denominator: "d x" or "d x²"
+    # denominator: "d x" or "d x²" (the variable can have a subscript)
   - "*[2][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
   - "      *[1][.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕'] and"
-  - "      (*[last()] | *[last()][self::m:msup or self::m:power]/*[1])[self::m:mi]] and"
+  - "      (*[last()] | *[last()][self::m:msup or self::m:power]/*[1])[self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]] and"
     # same order (the string for both 2³ and 23 is "23", so the structure is also checked)
-  - "string(*[1]/*[1]/*[2]) = string(*[2]/*[last()]/*[2]) and"
-  - "local-name(*[1]/*[1]/*[2]) = local-name(*[2]/*[last()]/*[2]) and count(*[1]/*[1]/*[2]//*) = count(*[2]/*[last()]/*[2]//*) and"
+  - "string(*[1]/*[1]/*[2]) = string(*[2]/*[last()][self::m:msup or self::m:power]/*[2]) and"
+  - "local-name(*[1]/*[1]/*[2]) = local-name(*[2]/*[last()][self::m:msup or self::m:power]/*[2]) and count(*[1]/*[1]/*[2]//*) = count(*[2]/*[last()][self::m:msup or self::m:power]/*[2]//*) and"
     # not a mix of "d" and "∂"
   - "contains(*[1]/*[1], '∂') = contains(*[2]/*[1], '∂') and contains(*[1]/*[1], '𝜕') = contains(*[2]/*[1], '𝜕') and"
     # nothing in the notation is marked as literal (what is differentiated can be)
@@ -53,7 +53,7 @@
   variables:
   - Kind: "IfThenElse(*[2]/*[1][.='∂' or .='𝜕'], 'partial', 'derivative')"
   - Function: "*[1]/*[last()]"
-  - Variable: "*[2]/*[last()][self::m:mi] | *[2]/*[last()][not(self::m:mi)]/*[1]"
+  - Variable: "*[2]/*[last()][not(self::m:msup or self::m:power)] | *[2]/*[last()][self::m:msup or self::m:power]/*[1]"
   - Order: "*[1]/*[1]/*[2]"
   replace: &SayDerivative      # used by all of the rules
   - bookmark: "@id"
@@ -99,13 +99,13 @@
   - "*[1][(self::m:mfrac or self::m:fraction) and count(*)=2 and"
     # numerator: "d" or "d²"
   - "  (*[1] | *[1][self::m:msup or self::m:power]/*[1])[.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕'] and"
-    # denominator: "d x" or "d x²"
+    # denominator: "d x" or "d x²" (the variable can have a subscript)
   - "  *[2][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
   - "        *[1][.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕'] and"
-  - "        (*[last()] | *[last()][self::m:msup or self::m:power]/*[1])[self::m:mi]] and"
+  - "        (*[last()] | *[last()][self::m:msup or self::m:power]/*[1])[self::m:mi or self::m:indexed-by[*[1][self::m:mi]]]] and"
     # same order
-  - "  string(*[1]/*[2]) = string(*[2]/*[last()]/*[2]) and"
-  - "  local-name(*[1]/*[2]) = local-name(*[2]/*[last()]/*[2]) and count(*[1]/*[2]//*) = count(*[2]/*[last()]/*[2]//*) and"
+  - "  string(*[1]/*[2]) = string(*[2]/*[last()][self::m:msup or self::m:power]/*[2]) and"
+  - "  local-name(*[1]/*[2]) = local-name(*[2]/*[last()][self::m:msup or self::m:power]/*[2]) and count(*[1]/*[2]//*) = count(*[2]/*[last()][self::m:msup or self::m:power]/*[2]//*) and"
     # not a mix of "d" and "∂"
   - "  contains(*[1], '∂') = contains(*[2]/*[1], '∂') and contains(*[1], '𝜕') = contains(*[2]/*[1], '𝜕')"
   - "] and"
@@ -115,7 +115,7 @@
   variables:
   - Kind: "IfThenElse(*[1]/*[2]/*[1][.='∂' or .='𝜕'], 'partial', 'derivative')"
   - Function: "*[3]"
-  - Variable: "*[1]/*[2]/*[last()][self::m:mi] | *[1]/*[2]/*[last()][not(self::m:mi)]/*[1]"
+  - Variable: "*[1]/*[2]/*[last()][not(self::m:msup or self::m:power)] | *[1]/*[2]/*[last()][self::m:msup or self::m:power]/*[1]"
   - Order: "*[1]/*[1]/*[2]"
   replace: *SayDerivative
 

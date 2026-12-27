@@ -908,6 +908,22 @@ fn partial_derivative_no_intent() -> Result<()> {
     return Ok(());
 }
 
+/// The variable can have a subscript: ∂y/∂x₁, ∂²y/∂x₁², ∂/∂x₁ y, dy/dx₁. The subscript is not the order (∂²y/∂x₂ is a fraction).
+#[test]
+fn derivative_variable_with_subscript() -> Result<()> {
+    let first = "<math><mfrac><mrow><mo>∂</mo><mi>y</mi></mrow><mrow><mo>∂</mo><msub><mi>x</mi><mn>1</mn></msub></mrow></mfrac></math>";
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "the first partial derivative of y with respect to x sub 1, once")?;
+    let second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></mrow></mfrac></math>";
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "the second partial derivative of y with respect to x sub 1, twice")?;
+    let operator = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><msub><mi>x</mi><mn>1</mn></msub></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], operator, "the first partial derivative of y with respect to x sub 1, once")?;
+    let ordinary = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><msub><mi>x</mi><mn>1</mn></msub></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", ordinary, "d y by d x sub 1")?;
+    let mismatch = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msub><mi>x</mi><mn>2</mn></msub></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", mismatch, "fraction, partial derivative squared y, over, partial derivative, x sub 2; end fraction")?;
+    return Ok(());
+}
+
 /// These look like derivatives, but should be read as fractions: a "+" after the fraction, orders that don't match, and a mix of "d" and "∂".
 #[test]
 fn not_leibniz_derivatives() -> Result<()> {
