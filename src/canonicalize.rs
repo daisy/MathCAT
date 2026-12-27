@@ -1755,12 +1755,18 @@ impl CanonicalizeContext {
 					}
 					set_mathml_name(mathml, "mo");
 
+					// a child can't be removed if its position matters (e.g., the base of a script or a numerator)
+					if ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(get_parent(mathml)))) {
+						return Some(mathml);
+					}
+
 					// For at least pandoc, ∇ is an 'mi' and it sometimes adds an invisible times -- remove them
 					let op = OPERATORS.get(as_str!(text)).unwrap();
 					let preceding_siblings = mathml.preceding_siblings();
 					if (op.is_infix() || op.is_postfix()) &&
-					   !preceding_siblings.is_empty() && CanonicalizeContext::is_invisible_char_element(as_element(preceding_siblings[0])) {
-						as_element(preceding_siblings[0]).remove_from_parent();
+					   let Some(&preceding) = preceding_siblings.last() &&		// the closest one
+					   CanonicalizeContext::is_invisible_char_element(as_element(preceding)) {
+						as_element(preceding).remove_from_parent();
 					}
 					let following_siblings = mathml.following_siblings();
 					if (op.is_infix() || op.is_prefix()) &&
@@ -2061,7 +2067,9 @@ impl CanonicalizeContext {
 							Some(new_child) => {
 								// debug!("new_child (i={})\n{}", i, mml_to_string(new_child));
 								let new_child_name = name(new_child);
-								children = mathml.children();				// clean_mathml(child) may have changed following siblings
+								children = mathml.children();				// clean_mathml(child) may have changed siblings
+								// if a preceding sibling was removed, everything shifted left
+								i = children.iter().position(|&c| c == ChildOfElement::Element(child)).unwrap_or(i);
 								children[i] = ChildOfElement::Element(new_child);
 								mathml.replace_children(children);
 								if new_child_name == "mi" || new_child_name == "mtext" {
@@ -9300,6 +9308,37 @@ mod canonicalize_tests {
 			</mrow>
 		</mrow>
 		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    #[test]
+    fn invisible_mi_removes_only_closest_invisible() -> Result<()> {
+        // an 'mi' that is an operator removes an invisible char next to it, not the one at the start of the row
+        let with_mi = "<math><mo>&#x2063;</mo><mi>x</mi><mi>&#x2063;</mi><mo>+</mo><mi>a</mi></math>";
+        let target = "<math><mrow data-changed='added'><mo>&#x2063;</mo><mi>x</mi><mo>&#x2063;</mo><mrow data-changed='added'><mo>+</mo><mi>a</mi></mrow></mrow></math>";
+        are_strs_canonically_equal_result(with_mi, target, &[])?;
+        // used to panic
+        let with_mi = "<math><mo>&#x2063;</mo><mi>x</mi><mi>&#x2063;</mi></math>";
+        let target = "<math><mrow data-changed='added'><mo>&#x2063;</mo><mi>x</mi><mo>&#x2063;</mo></mrow></math>";
+        are_strs_canonically_equal_result(with_mi, target, &[])
+    }
+
+    #[test]
+    fn invisible_before_mi_operator_keeps_next_sibling() -> Result<()> {
+        // when the invisible times is removed, what follows shifts left: 'b' and the 'mstyle' must not be lost or skipped
+        let test_str = "<math><mi>a</mi><mo>&#x2062;</mo><mi>-</mi><mi>b</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>a</mi><mo>-</mo><mi>b</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><mi>a</mi><mo>&#x2062;</mo><mi>=</mi><mo>(</mo><mi>b</mi><mo>)</mo><mstyle><mi>y</mi><mo>+</mo><mi>z</mi></mstyle></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>a</mi><mo>=</mo><mrow data-changed='added'><mrow data-changed='added'><mo>(</mo><mi>b</mi><mo>)</mo></mrow><mo data-changed='added'>&#x2062;</mo><mrow data-changed='added'><mi>y</mi><mo>+</mo><mi>z</mi></mrow></mrow></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    #[test]
+    fn invisible_char_in_fixed_position_is_kept() -> Result<()> {
+        // the numerator can't be removed (used to panic)
+        let test_str = "<math><mfrac><mo>&#x2062;</mo><mi>+</mi></mfrac></math>";
+        let target_str = "<math><mfrac><mo>&#x2062;</mo><mo>+</mo></mfrac></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 
