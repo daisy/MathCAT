@@ -3282,9 +3282,14 @@ fn partial_derivative_intent_non_verbose() -> Result<()> {
 
 #[test]
 fn partial_derivative_intent_verbose() -> Result<()> {
-    // エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数: how many times for each variable, then the total.
+    // エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数: with several variables, how many times for each one, then the total.
     let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
-    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f の x について 1 回 の 1 階 偏導関数")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f の x に関する 1 階 偏導関数")?;
+    // One variable: only the total is said because 2 回 の 2 階 is the same number twice and both are read ニカイ.
+    let second = "<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "f の x に関する 2 階 偏導関数")?;
+    let nth = "<math><mrow intent='partial-derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], nth, "f の x に関する n 階 偏導関数")?;
     let fourth = "<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
     test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], fourth, "f の x について 3 回 y について 1 回 の 4 階 偏導関数")?;
     let symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
@@ -3503,8 +3508,8 @@ fn leibniz_derivative_verbosity() -> Result<()> {
     let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
     test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "y の x に関する n 階 どう関数")?;
     let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
-    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_first, "y の x について 1 回 の 1 階 偏導関数")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_first, "y の x に関する 1 階 偏導関数")?;
     let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
-    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_second, "y の x について 2 回 の 2 階 偏導関数")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_second, "y の x に関する 2 階 偏導関数")?;
     return Ok(());
 }
