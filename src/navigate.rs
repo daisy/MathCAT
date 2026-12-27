@@ -1316,6 +1316,28 @@ mod tests {
         });
     }
 
+    // de mixed-number-half speaks 3 1/2 as "3 einhalb" without visiting the fraction; reading only the fraction must still say "ein halb".
+    #[test]
+    fn read_half_in_mixed_number_de() -> Result<()> {
+        let mathml_str = "<math id='math'><mrow id='mixed'><mn id='whole'>3</mn><mo id='plus'>&#x2064;</mo>
+                <mfrac id='half'><mn id='num'>1</mn><mn id='denom'>2</mn></mfrac></mrow></math>";
+        for style in ["ClearSpeak", "SimpleSpeak"] {
+            init_prefs(mathml_str, "Enhanced", "de")?;
+            set_preference("SpeechStyle", style)?;
+            for (id, expected) in [("mixed", "3 einhalb"), ("whole", "3"), ("half", "ein halb")] {
+                set_navigation_node(id, 0)?;
+                MATHML_INSTANCE.with(|package_instance| {
+                    let package_instance = package_instance.borrow();
+                    let mathml = get_element(&package_instance);
+                    let speech = test_command("ReadCurrent", mathml, id)?;
+                    assert!(speech.ends_with(expected), "{style}, {id}: '{speech}'");
+                    return Ok::<(), Error>( () );
+                })?;
+            }
+        }
+        return Ok( () );
+    }
+
     // Singular amount must visit the mn (OneForUnit via default mn rule) so ZoomIn finds [[...]].
     #[test]
     fn zoom_in_currency_singular_amount() -> Result<()> {

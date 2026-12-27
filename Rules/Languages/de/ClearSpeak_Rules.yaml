@@ -146,6 +146,29 @@
   - t: "pro"      # phrase('5 meters 'per' second)
   - x: "*[2]"
 
+# "1/2" is "ein halb", not "1 Hälfte", so it can't be built from the numerator and the word for the denominator
+- name: common-fraction-half
+  tag: fraction
+  match:
+  - "($ClearSpeak_Fractions='Auto' or $ClearSpeak_Fractions='Ordinal' or $ClearSpeak_Fractions='EndFrac') and"
+  - "*[1][self::m:mn][.='1'] and *[2][self::m:mn][.='2']"
+  replace: [bookmark: "@id", T: "ein halb"]
+
+# "3 1/2" is "dreieinhalb": the invisible plus is not spoken
+# When navigating to one of the parts, leave them to their normal rules (the fraction is then "ein halb")
+- name: mixed-number-half
+  tag: mrow
+  match:
+  - "($ClearSpeak_Fractions='Auto' or $ClearSpeak_Fractions='Ordinal' or $ClearSpeak_Fractions='EndFrac') and"
+  - "not(*[@id=$NavNodeId]) and"
+  - "count(*)=3 and *[1][self::m:mn] and *[2][self::m:mo][.='⁤'] and"
+  - "*[3][self::m:fraction][*[1][self::m:mn][.='1'] and *[2][self::m:mn][.='2']]"
+  replace:
+  - test:
+      if: "*[1][.='1']"
+      then: [bookmark: "@id", T: "eineinhalb"]
+      else: [x: "*[1]", bookmark: "*[3]/@id", T: "einhalb"]
+
 - name: common-fraction
   tag: fraction
   match:
