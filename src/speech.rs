@@ -208,6 +208,7 @@ fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, math
         // debug!("speak_rules:\n{}", mml_to_string(mathml));
         let new_package = Package::new();
         let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), nav_node_id, nav_node_offset);
+        rules_with_context.is_nav_node_made_by_intent = crate::navigate::get_node_made_by_intent(mathml, nav_node_id, nav_node_offset).is_some();
         let speech_string = nestable_speak_rules(& mut rules_with_context, mathml)?;
 
         let speech = rules.pref_manager.borrow().get_tts()
@@ -2586,6 +2587,7 @@ pub struct SpeechRulesWithContext<'c, 's:'c, 'm:'c> {
     doc: Document<'m>,
     nav_node_id: &'m str,
     nav_node_offset: usize,
+    is_nav_node_made_by_intent: bool,   // 'nav_node_offset' is a node that intent made, not a character in a leaf (see `set_id_offsets`)
     pub inside_spell: bool,     // hack to allow 'spell' to avoid infinite loop (see 'spell' implementation in tts.rs)
     pub translate_count: usize, // hack to avoid 'translate' infinite loop (see 'spell' implementation in tts.rs)
     speech_bytes_limit: usize,  // most bytes the speech (or braille) can be (see crate::interface::speech_bytes_limit)
@@ -2880,6 +2882,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             doc,
             nav_node_id,
             nav_node_offset,
+            is_nav_node_made_by_intent: false,
             inside_spell: false,
             translate_count: 0,
             speech_bytes_limit: crate::interface::speech_bytes_limit(),
@@ -2964,13 +2967,9 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 if !pattern.match_uses_var_defs && pattern.var_defs.len() > 0 { // don't push them on twice
                     self.context_stack.push(pattern.var_defs.clone(), mathml)?;
                 }
-                // (a leaf that intent made has an offset that is not a character in it -- see `set_id_offsets`)
-                let result = if self.nav_node_offset > 0 &&
-                            self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() && is_leaf(mathml) &&
-                            mathml.attribute_value(crate::navigate::ID_OFFSET).is_none() {
-                    T::from_string(self.replace_nav_char(mathml)?, self.doc)
-                } else {
-                    pattern.replacements.replace(self, mathml)
+                let result = match self.replace_nav_char(mathml)? {
+                    Some(ch) => T::from_string(ch, self.doc),
+                    None => pattern.replacements.replace(self, mathml),
                 };
                 if pattern.var_defs.len() > 0 {
                     self.context_stack.pop();
@@ -3031,17 +3030,25 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
 
     }
 
-    /// The speech for the character of the leaf `mathml` that is at the navigation offset
+    /// The speech for the character of the leaf `mathml` that is at the navigation offset.
+    /// Returns None if navigation is not on a character of `mathml`. Then all of `mathml` should be spoken.
+    /// An offset is not a character if it is for a node that intent made (see `set_id_offsets`), or if it is past the end of the leaf.
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace_nav_char(&'r mut self, mathml: Element<'c>) -> Result<String> {
+    fn replace_nav_char(&'r mut self, mathml: Element<'c>) -> Result<Option<String>> {
+        if self.nav_node_offset == 0 || self.is_nav_node_made_by_intent ||
+           self.nav_node_id != mathml.attribute_value("id").as_deref().unwrap_or_default() || !is_leaf(mathml) {
+            return Ok(None);
+        }
         // say the character that was written, not the one it was changed to (see `normalize_numbers`)
         let text = mathml.attribute_value(WRITTEN_NUMBER).as_deref()
                     .unwrap_or(as_str!(crate::canonicalize::as_text(mathml))).to_string();
-        let ch = text.chars().nth(self.nav_node_offset-1).unwrap_or_default();
+        let Some(ch) = text.chars().nth(self.nav_node_offset-1) else {
+            return Ok(None);
+        };
         let ch = self.replace_single_char(ch, mathml)?;
         // debug!("replace_nav_char: ch={} from '{}' with nav_node_offset={}",
         //     ch, crate::canonicalize::as_text(mathml), self.nav_node_offset);
-        return Ok(ch);
+        return Ok(Some(ch));
     }
 
     /// True if `mathml` is a digit of elementary math that was used to speak the number the digit is in (it isn't the speech for just the digit)
@@ -3062,7 +3069,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         // Otherwise, a non-zero offset is a character in a leaf.
         let is_nav_node = match mathml.attribute_value(crate::navigate::ID_OFFSET) {
             Some(offset) => offset == self.nav_node_offset.to_string().as_str(),
-            None => is_leaf(mathml) || self.nav_node_offset == 0,
+            None => self.nav_node_offset == 0 || (is_leaf(mathml) && !self.is_nav_node_made_by_intent),
         };
         if is_nav_node {
           if self.speech_rules.name == RulesFor::Braille {

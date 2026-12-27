@@ -404,6 +404,16 @@ fn get_node_by_id<'a>(mathml: Element<'a>, pos: &NavigationPosition) -> Option<E
     }
 }
 
+/// Get the node that intent made with `id` and `offset` (see `set_id_offsets`).
+/// Returns None if there isn't one: then a non-zero `offset` is a character in the leaf with that `id`.
+pub fn get_node_made_by_intent<'a>(mathml: Element<'a>, id: &str, offset: usize) -> Option<Element<'a>> {
+    if offset == 0 {
+        return None;
+    }
+    let pos = NavigationPosition { current_node: id.to_string(), current_node_offset: offset };
+    return get_node_by_id(mathml, &pos).filter(|node| id_offset(*node).is_some());
+}
+
 /// True if `pos` is a node that intent made (see `set_id_offsets`). Its id is the id of the MathML element it came from,
 /// so if that element is a leaf, `pos` could otherwise be mistaken for a character in it.
 /// `mathml` must be the math element that was set. This makes the intent tree, so it is only used when a position comes
@@ -1002,9 +1012,12 @@ fn is_blank_in_elementary_math(element: Element) -> bool {
 /// If that's the case, just the node is spoken. A node that navigation added for an operator is only in `nav_intent`
 /// (see `add_fixity_children`): it is also spoken by itself.
 fn speak(mathml: Element, intent: Element, nav_intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
+    let (id, offset) = (&nav_position.current_node, nav_position.current_node_offset);
     if !literal_speak &&
-       get_node_by_id(intent, nav_position).is_none() &&
-       let Some(node) = get_node_by_id(nav_intent, nav_position) {
+       let Some(node) = get_node_by_id(nav_intent, nav_position) &&
+       // if navigation added the node, the leaf that is found in `intent` has the same id, but it isn't the node
+       (get_node_by_id(intent, nav_position).is_none() ||
+        (get_node_made_by_intent(nav_intent, id, offset).is_some() && get_node_made_by_intent(intent, id, offset).is_none())) {
         return speak_as_part_of_whole(node, node, nav_position, literal_speak, full_read);
     }
     // the intent tree already has its numbers changed, but the MathML is also used for braille, so its numbers are restored
@@ -1028,6 +1041,8 @@ fn speak_node(mathml: Element, intent: Element, nav_position: &NavigationPositio
 }
 
 fn speak_as_part_of_whole(mathml: Element, intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
+    // a node that intent made isn't in the MathML: with the same id, its offset would be taken as a character in the MathML leaf
+    let mathml = get_node_made_by_intent(intent, &nav_position.current_node, nav_position.current_node_offset).unwrap_or(mathml);
     if full_read {
         // In something like x^3, we might be looking for the '3', but it will be "cubed", so we don't find it.
         // Or we might be on a "(" surrounding a matrix and that isn't part of the intent
