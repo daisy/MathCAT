@@ -2387,16 +2387,20 @@ impl CanonicalizeContext {
 					set_mathml_name(mathml, "mo");
 
 					// a child can't be removed if its position matters (e.g., the base of a script or a numerator)
-					if ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(get_parent(mathml)))) {
+					let parent = get_parent(mathml);
+					let parent_name = as_str!(name(parent));
+					if ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(parent_name) || parent_name == "mmultiscripts" {
 						return Some(mathml);
 					}
 
 					// For at least pandoc, ∇ is an 'mi' and it sometimes adds an invisible times -- remove them
+					// Before the operator, only an invisible times is removed. A function apply or a separator changes what the
+					//   operator means: "f(-x)" isn't "f-x", and the subscript "1,-1" isn't "1-1".
 					let op = OPERATORS.get(as_str!(text)).unwrap();
 					let preceding_siblings = mathml.preceding_siblings();
 					if (op.is_infix() || op.is_postfix()) &&
 					   let Some(&preceding) = preceding_siblings.last() &&		// the closest one
-					   CanonicalizeContext::is_invisible_char_element(as_element(preceding)) {
+					   is_leaf(as_element(preceding)) && as_text(as_element(preceding)) == "\u{2062}" {
 						as_element(preceding).remove_from_parent();
 					}
 					let following_siblings = mathml.following_siblings();
@@ -10600,6 +10604,33 @@ mod canonicalize_tests {
         // the numerator can't be removed (used to panic)
         let test_str = "<math><mfrac><mo>&#x2062;</mo><mi>+</mi></mfrac></math>";
         let target_str = "<math><mfrac><mo>&#x2062;</mo><mo>+</mo></mfrac></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// All of the children of an 'mmultiscripts' have a fixed position, so none of them can be removed
+    #[test]
+    fn invisible_char_in_mmultiscripts_is_kept() -> Result<()> {
+        let test_str = "<math><mmultiscripts><mi>x</mi><mo>&#x2062;</mo><mi>+</mi></mmultiscripts></math>";
+        let target_str = "<math><mmultiscripts><mi>x</mi><mo>&#x2062;</mo><mo>+</mo></mmultiscripts></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><mmultiscripts><mi>x</mi><mprescripts/><mo>&#x2062;</mo><mi>+</mi></mmultiscripts></math>";
+        let target_str = "<math><mmultiscripts><mi>x</mi><mprescripts/><mo>&#x2062;</mo><mo>+</mo></mmultiscripts></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// "f(-x)" must not become "f-x" when the "-" is in an 'mi'
+    #[test]
+    fn function_apply_before_mi_operator_is_kept() -> Result<()> {
+        let test_str = "<math><mi>f</mi><mo>&#x2061;</mo><mi>-</mi><mi>x</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>f</mi><mo>&#x2061;</mo><mrow data-changed='added'><mo>-</mo><mi>x</mi></mrow></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// The subscript "1,-1" (with an invisible comma) must not become "1-1" when the "-" is in an 'mi'
+    #[test]
+    fn invisible_separator_before_mi_operator_is_kept() -> Result<()> {
+        let test_str = "<math><msub><mi>a</mi><mrow><mn>1</mn><mo>&#x2063;</mo><mi>-</mi><mn>1</mn></mrow></msub></math>";
+        let target_str = "<math><msub><mi>a</mi><mrow><mn>1</mn><mo>&#x2063;</mo><mrow data-changed='added'><mo>-</mo><mn>1</mn></mrow></mrow></msub></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
     }
 
