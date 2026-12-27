@@ -81,7 +81,8 @@ fn test_simple_fraction() {
 ### Test Coverage
 
 The [YAML rule coverage report](https://github.com/daisy/MathCAT/blob/main/PythonScripts/audit_translations/README.md#yaml-rule-coverage) shows which tests exercise each rule.
-For Rust code coverage, use one of the options below.
+The [Rust coverage report](https://daisy.github.io/MathCAT/llvm-cov/html/) shows which code the tests run. It is updated every week.
+To make one yourself, use one of the options below.
 
 <details>
 <summary>Using grcov on macOS</summary>
