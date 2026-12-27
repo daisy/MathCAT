@@ -1835,6 +1835,13 @@ impl CanonicalizeContext {
 	/// * KaTeX writes no attributes of its own, but it puts the TeX source in `<annotation encoding="application/x-tex">`.
 	///   Temml (when asked to) and LaTeXML do that too, so this is a guess: it is KaTeX if no other converter's marker is found.
 	fn detect_converter(mathml: Element) -> ConversionSoftware {
+		let mut has_tex_annotation = false;
+		return match find_markers(mathml, &mut has_tex_annotation) {
+			Some(converter) => converter,
+			None if has_tex_annotation => ConversionSoftware::KaTeX,
+			None => ConversionSoftware::Unknown,
+		};
+
 		fn find_markers(element: Element, has_tex_annotation: &mut bool) -> Option<ConversionSoftware> {
 			for attr in element.attributes() {
 				let attr_name = attr.name();
@@ -1854,13 +1861,6 @@ impl CanonicalizeContext {
 					.filter_map(|child| child.element())
 					.find_map(|child| find_markers(child, has_tex_annotation));
 		}
-
-		let mut has_tex_annotation = false;
-		return match find_markers(mathml, &mut has_tex_annotation) {
-			Some(converter) => converter,
-			None if has_tex_annotation => ConversionSoftware::KaTeX,
-			None => ConversionSoftware::Unknown,
-		};
 	}
 
 	/// KaTeX splits the accented letters in text into a letter and an accent: `\text{café}` is `<mtext>caf</mtext>` followed by
@@ -2015,15 +2015,15 @@ impl CanonicalizeContext {
 	/// Returns true if `child`, which has nothing in it to speak, is a (blank) column of an elementary math row.
 	/// Operators are outside of the digit columns, so in an 'msrow', an empty or invisible operator isn't a column.
 	fn is_elem_math_column(parent_name: &str, child: Element) -> bool {
-		fn has_operator(el: Element) -> bool {
-			return name(el) == "mo" || (!is_leaf(el) && el.children().iter().any(|&c| c.element().is_some_and(has_operator)));
-		}
-
 		return match parent_name {
 			"mscarries" => !matches!(as_str!(name(child)), "malignmark" | "maligngroup"),
 			"msrow" => matches!(as_str!(name(child)), "mrow" | "mn" | "mi" | "mtext" | "mstyle" | "mpadded" | "mphantom") && !has_operator(child),
 			_ => false,
 		};
+
+		fn has_operator(el: Element) -> bool {
+			return name(el) == "mo" || (!is_leaf(el) && el.children().iter().any(|&c| c.element().is_some_and(has_operator)));
+		}
 	}
 
 	// this should only be called for 2D elements
@@ -2107,103 +2107,6 @@ impl CanonicalizeContext {
 		static IS_UNDERSCORE: Lazy<Regex> = lazy_regex!(r"^[_\u{00A0}]+$");
 
 			
-		fn contains_currency(s: &str) -> bool {
-			let mut buf = [0u8; 4];
-			return s.chars().any(|ch| is_currency_symbol(ch.encode_utf8(&mut buf)));
-		}
-
-		/// If the only notations of `menclose` are 'top' and/or 'bottom', change it to a `mover`, `munder`, or `munderover` with a bar
-		/// so that there is only one representation of a line over/under something. Returns true if it was changed.
-		/// In elementary math, 'bottom' draws a line in a column, so the caller should not call this there.
-		fn convert_menclose_lines(menclose: Element) -> bool {
-			let Some(notation) = menclose.attribute_value("notation") else {
-				return false;
-			};
-			let mut has_top = false;
-			let mut has_bottom = false;
-			for value in as_str!(notation).split_ascii_whitespace() {
-				match value {
-					"top" => has_top = true,
-					"bottom" => has_bottom = true,
-					_ => return false,
-				}
-			}
-			let new_name = match (has_top, has_bottom) {
-				(true, true) => "munderover",
-				(true, false) => "mover",
-				(false, true) => "munder",
-				(false, false) => return false,
-			};
-
-			let doc = menclose.document();
-			let children = menclose.children();
-			let base = if children.len() == 1 {
-				as_element(children[0])
-			} else {
-				let mrow = create_mathml_element(&doc, "mrow");
-				mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-				mrow.append_children(children);
-				mrow
-			};
-			let mut new_children = vec![base];
-			for _ in 0..(has_top as usize + has_bottom as usize) {
-				// not marked as added: an added mo is removed if the mrows are canonicalized again
-				let bar = create_mathml_element(&doc, "mo");
-				bar.set_text("\u{00AF}");
-				new_children.push(bar);
-			}
-			menclose.replace_children(new_children);
-			menclose.remove_attribute("notation");
-			set_mathml_name(menclose, new_name);
-			return true;
-		}
-
-		/// Geometry arc names like AB / ABC: a leaf whose text is 2–3 ASCII capitals.
-		fn is_two_or_three_ascii_capitals(base: Element) -> bool {
-			if !is_leaf(base) {
-				return false;
-			}
-			let text = as_str!(as_text(base));
-			let n = text.chars().count();
-			return (n == 2 || n == 3) && text.chars().all(|c| c.is_ascii_uppercase());
-		}
-
-		/// `mrow` of 2 or 3 capital `<mi>`s, optionally separated by U+2062 / U+2063 `<mo>`s.
-		fn is_mrow_of_two_or_three_cap_identifiers(base: Element) -> bool {
-			if name(base) != "mrow" {
-				return false;
-			}
-			let children = base.children();
-			if children.is_empty() {
-				return false;
-			}
-			let mut n_mi = 0;
-			let mut prev_was_mo = false;
-			for (i, child) in children.iter().enumerate() {
-				let child = as_element(*child);
-				if name(child) == "mi" {
-					let text = as_str!(as_text(child));
-					if !(text.chars().count() == 1 && text.chars().next().unwrap().is_ascii_uppercase()) {
-						return false;
-					}
-					n_mi += 1;
-					prev_was_mo = false;
-				} else if name(child) == "mo" {
-					if i == 0 || prev_was_mo {
-						return false;
-					}
-					let text = as_str!(as_text(child));
-					if text != "\u{2062}" && text != "\u{2063}" {
-						return false;
-					}
-					prev_was_mo = true;
-				} else {
-					return false;
-				}
-			}
-			return !prev_was_mo && (n_mi == 2 || n_mi == 3);
-		}
-		
 		CanonicalizeContext::normalize_zero_lengths(mathml);
 
 		// begin by cleaning up empty elements
@@ -2836,6 +2739,103 @@ impl CanonicalizeContext {
 
 				return Some(mathml);				
 			}
+		}
+
+		fn contains_currency(s: &str) -> bool {
+			let mut buf = [0u8; 4];
+			return s.chars().any(|ch| is_currency_symbol(ch.encode_utf8(&mut buf)));
+		}
+
+		/// If the only notations of `menclose` are 'top' and/or 'bottom', change it to a `mover`, `munder`, or `munderover` with a bar
+		/// so that there is only one representation of a line over/under something. Returns true if it was changed.
+		/// In elementary math, 'bottom' draws a line in a column, so the caller should not call this there.
+		fn convert_menclose_lines(menclose: Element) -> bool {
+			let Some(notation) = menclose.attribute_value("notation") else {
+				return false;
+			};
+			let mut has_top = false;
+			let mut has_bottom = false;
+			for value in as_str!(notation).split_ascii_whitespace() {
+				match value {
+					"top" => has_top = true,
+					"bottom" => has_bottom = true,
+					_ => return false,
+				}
+			}
+			let new_name = match (has_top, has_bottom) {
+				(true, true) => "munderover",
+				(true, false) => "mover",
+				(false, true) => "munder",
+				(false, false) => return false,
+			};
+
+			let doc = menclose.document();
+			let children = menclose.children();
+			let base = if children.len() == 1 {
+				as_element(children[0])
+			} else {
+				let mrow = create_mathml_element(&doc, "mrow");
+				mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+				mrow.append_children(children);
+				mrow
+			};
+			let mut new_children = vec![base];
+			for _ in 0..(has_top as usize + has_bottom as usize) {
+				// not marked as added: an added mo is removed if the mrows are canonicalized again
+				let bar = create_mathml_element(&doc, "mo");
+				bar.set_text("\u{00AF}");
+				new_children.push(bar);
+			}
+			menclose.replace_children(new_children);
+			menclose.remove_attribute("notation");
+			set_mathml_name(menclose, new_name);
+			return true;
+		}
+
+		/// Geometry arc names like AB / ABC: a leaf whose text is 2–3 ASCII capitals.
+		fn is_two_or_three_ascii_capitals(base: Element) -> bool {
+			if !is_leaf(base) {
+				return false;
+			}
+			let text = as_str!(as_text(base));
+			let n = text.chars().count();
+			return (n == 2 || n == 3) && text.chars().all(|c| c.is_ascii_uppercase());
+		}
+
+		/// `mrow` of 2 or 3 capital `<mi>`s, optionally separated by U+2062 / U+2063 `<mo>`s.
+		fn is_mrow_of_two_or_three_cap_identifiers(base: Element) -> bool {
+			if name(base) != "mrow" {
+				return false;
+			}
+			let children = base.children();
+			if children.is_empty() {
+				return false;
+			}
+			let mut n_mi = 0;
+			let mut prev_was_mo = false;
+			for (i, child) in children.iter().enumerate() {
+				let child = as_element(*child);
+				if name(child) == "mi" {
+					let text = as_str!(as_text(child));
+					if !(text.chars().count() == 1 && text.chars().next().unwrap().is_ascii_uppercase()) {
+						return false;
+					}
+					n_mi += 1;
+					prev_was_mo = false;
+				} else if name(child) == "mo" {
+					if i == 0 || prev_was_mo {
+						return false;
+					}
+					let text = as_str!(as_text(child));
+					if text != "\u{2062}" && text != "\u{2063}" {
+						return false;
+					}
+					prev_was_mo = true;
+				} else {
+					return false;
+				}
+			}
+			return !prev_was_mo && (n_mi == 2 || n_mi == 3);
 		}
 
 		/// Returns substitute text if hyphen sequence should be a short or long dash
@@ -4414,16 +4414,6 @@ impl CanonicalizeContext {
 			// It would also be really expensive since we would need a dictionary for each language.
 			// We shouldn't need to worry about trig names like "cos", but people sometimes forget to use "\cos"
 			// Hence, we check against the "FunctionNames" that get read on startup.
-			fn is_vowel(ch: char) -> bool {
-				matches!(ch,
-					'a' | 'e' | 'i' | 'o' | 'u' | 'y' |
-					'à' | 'á' | 'â' | 'ã' | 'ä' | 'è' | 'é' | 'ê' | 'ë' | 'ì' | 'í' | 'î' | 'ï' |
-					'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ú' | 'Ù' | 'û' | 'ü' | 'ý' | 'ÿ' |
-					'ả' | 'ạ' | 'ă' | 'ằ' | 'ẳ' | 'ẵ' | 'ắ' | 'ặ' | 'ầ' | 'ẩ' | 'ẫ' | 'ấ' | 'ậ' | 'ẻ' | 'ẽ' | 'ẹ' | 'ề' | 'ể' | 'ễ' | 'ế' | 'ệ' |
-					'ỉ' | 'ĩ' | 'ị' | 'ỏ' | 'ọ' | 'ồ' | 'ổ' | 'ỗ' | 'ố' | 'ộ' | 'ơ' | 'ờ' | 'ở' | 'ỡ' | 'ớ' | 'ợ' |
-					'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ử' | 'ữ' | 'ứ' | 'ự' | 'ỳ' | 'ỷ' | 'ỹ' | 'ỵ'
-				)
-			}
 			let parent = get_parent(mi);	// not canonicalized into mrows, so parent could be "math"
 			let parent_name = name(parent);
 			// don't merge if more than one char, or if not in an mrow (or implied on since we haven't normalized yet)
@@ -4530,6 +4520,17 @@ impl CanonicalizeContext {
 
 			// FIX: should add more heuristics to rule out words
 			return merge_from_text(mi, &text, &following_mi_siblings);
+
+			fn is_vowel(ch: char) -> bool {
+				matches!(ch,
+					'a' | 'e' | 'i' | 'o' | 'u' | 'y' |
+					'à' | 'á' | 'â' | 'ã' | 'ä' | 'è' | 'é' | 'ê' | 'ë' | 'ì' | 'í' | 'î' | 'ï' |
+					'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ú' | 'Ù' | 'û' | 'ü' | 'ý' | 'ÿ' |
+					'ả' | 'ạ' | 'ă' | 'ằ' | 'ẳ' | 'ẵ' | 'ắ' | 'ặ' | 'ầ' | 'ẩ' | 'ẫ' | 'ấ' | 'ậ' | 'ẻ' | 'ẽ' | 'ẹ' | 'ề' | 'ể' | 'ễ' | 'ế' | 'ệ' |
+					'ỉ' | 'ĩ' | 'ị' | 'ỏ' | 'ọ' | 'ồ' | 'ổ' | 'ỗ' | 'ố' | 'ộ' | 'ơ' | 'ờ' | 'ở' | 'ỡ' | 'ớ' | 'ợ' |
+					'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ử' | 'ữ' | 'ứ' | 'ự' | 'ỳ' | 'ỷ' | 'ỹ' | 'ỵ'
+				)
+			}
 
 			fn merge_from_text<'a>(mi: Element<'a>, text: &str, following_siblings: &[Element<'a>]) -> Option<Element<'a>> {
 				// remove trailing mi's
@@ -8495,17 +8496,6 @@ mod canonicalize_tests {
     /// The columns are: 0 = ones, -1 = decimal point, -2 = tenths.
     #[test]
     fn elem_math_row_position_columns() {
-        fn columns(decimal_pt: &str, first_row: &str, row: &str) -> String {
-            let expr = format!("<math><mstack decimalpoint='{decimal_pt}'><mn>{first_row}</mn>{row}</mstack></math>");
-            let package = parser::parse(&expr).unwrap();
-            let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
-            let mstack = as_element(mathml.children()[0]);
-            return as_element(mstack.children()[1]).children().iter().map(|&cell| as_element(cell))
-                .filter(|&cell| name(cell) != "none")
-                .map(|cell| format!("{}@{}", as_text(cell), cell.attribute_value(DATA_DIGIT_COL_ATTR).unwrap()))
-                .collect::<Vec<String>>().join(" ");
-        }
-
         // positive positions
         assert_eq!("1@0 .@-1 5@-2", columns(".", "1.234", "<mn>1.5</mn>"));
         assert_eq!("1@1 .@0 5@-1", columns(".", "1.234", "<msrow position='1'><mn>1.5</mn></msrow>"));
@@ -8522,6 +8512,17 @@ mod canonicalize_tests {
         assert_eq!("1@0 ,@-1 5@-2", columns(",", "1,234", "<mn>1,5</mn>"));
         assert_eq!("1@3 .@2.5 2@2 3@1 4@0 ,@-1 5@-2", columns(",", "1,234", "<mn>1.234,5</mn>"));
         assert_eq!("9@-2", columns(",", "1,234", "<msrow position='-2'><mn>9</mn></msrow>"));
+
+        fn columns(decimal_pt: &str, first_row: &str, row: &str) -> String {
+            let expr = format!("<math><mstack decimalpoint='{decimal_pt}'><mn>{first_row}</mn>{row}</mstack></math>");
+            let package = parser::parse(&expr).unwrap();
+            let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
+            let mstack = as_element(mathml.children()[0]);
+            return as_element(mstack.children()[1]).children().iter().map(|&cell| as_element(cell))
+                .filter(|&cell| name(cell) != "none")
+                .map(|cell| format!("{}@{}", as_text(cell), cell.attribute_value(DATA_DIGIT_COL_ATTR).unwrap()))
+                .collect::<Vec<String>>().join(" ");
+        }
     }
 
     /// Canonicalize `expr` and describe its mstack/mlongdiv: its `stackalign`, then each child as `name:position:data-position`
@@ -10222,6 +10223,10 @@ mod canonicalize_tests {
     #[test]
     fn slash_such_that_language_auto() {
         // With "Language: Auto", the language that decides whether "/" can mean "such that" is "LanguageAuto"
+        assert!(has_such_that("es"));
+        assert!(has_such_that("fr"));
+        assert!(!has_such_that("en"));
+
         fn has_such_that(language_auto: &str) -> bool {
             use crate::interface::{set_preference, get_element, trim_element};
             crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
@@ -10235,9 +10240,6 @@ mod canonicalize_tests {
             let mathml = canonicalize(mathml).unwrap();
             return crate::pretty_print::mml_to_string(mathml).contains("data-such-that");
         }
-        assert!(has_such_that("es"));
-        assert!(has_such_that("fr"));
-        assert!(!has_such_that("en"));
     }
 
     #[test]
