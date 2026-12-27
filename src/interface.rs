@@ -227,6 +227,7 @@ pub fn get_version() -> String {
 }
 
 /// This will override any previous MathML that was set.
+/// If there is an error, no MathML is set (the previous MathML is not kept).
 /// This returns canonical MathML with 'id's set on any node that doesn't have an id.
 /// The ids can be used for sync highlighting if the `Bookmark` API preference is true.
 pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
@@ -247,6 +248,9 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
         NAVIGATION_STATE.with(|nav_stack| {
             nav_stack.borrow_mut().reset_for_new_expression();
         });
+
+        // Clear the old MathML first so that after any error, API calls do not return the previous user's data (security issue)
+        MATHML_INSTANCE.with(|old_package| old_package.replace(parser::parse("<math></math>").unwrap()));
 
         // We need the main definitions files to be read in so canonicalize can work.
         // This call reads all of them for the current preferences, but that's ok since they will likely be used
@@ -274,13 +278,9 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
                 });
 
             if !error_message.is_empty() {
-                // Clear stale state so subsequent API calls do not return previous user's data (security issue)
-                old_package.replace(parser::parse("<math></math>").unwrap());
                 bail!(error_message);
             }
             if NULL_CHARACTER.is_match(&mathml_str) {
-                // Clear stale state so subsequent API calls do not return previous user's data (security issue)
-                old_package.replace(parser::parse("<math></math>").unwrap());
                 bail!("Invalid MathML input: it contains a null character (e.g., '&#0;')");
             }
             let mathml_str = MATHJAX_V2.replace_all(&mathml_str, "");
@@ -294,8 +294,6 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
 
             let new_package = parser::parse(&mathml_str);
             if let Err(e) = new_package {
-                // Clear stale state so subsequent API calls do not return previous user's data (security issue)
-                old_package.replace(parser::parse("<math></math>").unwrap());
                 bail!("Invalid MathML input:\n{}\nError is: {}", mathml_str, e);
             }
 
@@ -1218,6 +1216,26 @@ mod tests {
             Ok(_) => return true,
             Err(e) => panic!("{}", e),
         }
+    }
+
+    /// After an error in `set_mathml`, the previous MathML must not be spoken or brailled
+    #[test]
+    fn set_mathml_error_clears_previous_mathml() -> Result<()> {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        let too_long = format!("<math>{}</math>", " ".repeat(1024 * 1024));
+        let too_deep = format!("<math>{}{}</math>", "<mrow>".repeat(600), "</mrow>".repeat(600));
+        let bad_mathml = ["", "<math><mi>", "<math>&foo;</math>", "<math><mi>&#0;</mi></math>",
+                          "<math><mfrac><mi>x</mi></mfrac></math>",
+                          &too_long, &too_deep];
+        for mathml in bad_mathml {
+            set_mathml("<math><mi>s</mi><mo>+</mo><mn>7</mn></math>")?;
+            assert!(get_spoken_text()?.contains('7'));
+            assert!(set_mathml(mathml).is_err());
+            assert_eq!(get_spoken_text().unwrap_or_default(), "");
+            assert_eq!(get_braille("").unwrap_or_default(), "");
+            assert!(!get_navigation_mathml().unwrap_or_default().0.contains('7'));
+        }
+        return Ok( () );
     }
 
     #[test]
