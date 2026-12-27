@@ -687,7 +687,7 @@ fn literal_speak_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#;
-  test("en", "LiteralSpeak", expr, "forced f, left paren x exclamation point, right paren")?;
+  test("en", "LiteralSpeak", expr, "forced f of, left paren x exclamation point, right paren")?;
   return Ok(());
 
 }
@@ -708,7 +708,7 @@ fn literal_speak_with_property() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("en", "LiteralSpeak", expr, "f, left paren x exclamation point, right paren")?;
+  test("en", "LiteralSpeak", expr, "f of, left paren x exclamation point, right paren")?;
   return Ok(());
 
 }
@@ -749,7 +749,7 @@ fn literal_intent_property_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("en", "SimpleSpeak", expr, "forced f, open paren x exclamation point, close paren")?;
+  test("en", "SimpleSpeak", expr, "forced f of, open paren x exclamation point, close paren")?;
   return Ok(());
 
 }

@@ -682,7 +682,7 @@ fn literal_speak_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#;
-  test("es", "LiteralSpeak", expr, "forzado f, abrir paréntesis, x signo de exclamación, cerrar paréntesis")?;
+  test("es", "LiteralSpeak", expr, "forzado f de, abrir paréntesis, x signo de exclamación, cerrar paréntesis")?;
   return Ok(());
 
 }
@@ -703,7 +703,7 @@ fn literal_speak_with_property() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("es", "LiteralSpeak", expr, "f, abrir paréntesis, x signo de exclamación, cerrar paréntesis")?;
+  test("es", "LiteralSpeak", expr, "f de, abrir paréntesis, x signo de exclamación, cerrar paréntesis")?;
   return Ok(());
 
 }
@@ -744,7 +744,7 @@ fn literal_intent_property_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("es", "SimpleSpeak", expr, "forzado f, abrir paréntesis, x signo de exclamación, cerrar paréntesis")?;
+  test("es", "SimpleSpeak", expr, "forzado f de, abrir paréntesis, x signo de exclamación, cerrar paréntesis")?;
   return Ok(());
 
 }

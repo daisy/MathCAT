@@ -178,8 +178,8 @@ fn cross_product_hat() -> Result<()> {
   </mrow>
  </math>"#;
   let intent = r#" <math data-from-mathml='math'>
-      <mrow data-from-mathml='mrow' data-changed='added'>
-        <mrow data-from-mathml='mrow' data-changed='added'>
+      <mrow data-from-mathml='mrow'>
+        <mrow data-from-mathml='mrow'>
           <modified-variable data-from-mathml='mover' data-intent-property=':silent:' data-latex='\hat{x}'>
             <mi data-from-mathml='mi' data-latex='x'>x</mi>
             <mo data-from-mathml='mo' stretchy='false'>^</mo>
@@ -226,20 +226,20 @@ fn magnetic_flux_dot_product() -> Result<()> {
       </mrow>
     </math>"#;
   let intent = r#" <math data-from-mathml='math'>
-      <mrow data-from-mathml='mrow' data-changed='added'>
+      <mrow data-from-mathml='mrow'>
         <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='\Phi_B'>
           <mi data-from-mathml='mi' data-latex='\Phi' mathvariant='normal'>Φ</mi>
           <mi data-from-mathml='mi' data-latex='B'>B</mi>
         </indexed-by>
         <mo data-from-mathml='mo' data-latex='='>=</mo>
-        <mrow data-from-mathml='mrow' data-changed='added'>
+        <mrow data-from-mathml='mrow'>
           <mo data-from-mathml='mo' data-latex='\oint'>∮</mo>
-          <mrow data-from-mathml='mrow' data-changed='added'>
+          <mrow data-from-mathml='mrow'>
             <mi data-from-mathml='mi' data-latex='B' mathvariant='bold'>𝐁</mi>
             <dot-product data-from-mathml='mo' data-latex='\cdot'></dot-product>
-            <mrow data-from-mathml='mrow' data-changed='added'>
+            <mrow data-from-mathml='mrow'>
               <mi data-from-mathml='mi' data-latex='d'>d</mi>
-              <mo data-from-mathml='mo' data-changed='added'>&#x2062;</mo>
+              <mo data-from-mathml='mo'>&#x2062;</mo>
               <mi data-from-mathml='mi' data-latex='A' mathvariant='bold'>𝐀</mi>
             </mrow>
           </mrow>
@@ -342,14 +342,14 @@ fn magnetic_field_cross_product() -> Result<()> {
       </mrow>
     </math>"#;
   let intent = r#" <math data-from-mathml='math'>
-      <mrow data-from-mathml='mrow' data-changed='added'>
-        <mrow data-from-mathml='mrow' data-changed='added'>
+      <mrow data-from-mathml='mrow'>
+        <mrow data-from-mathml='mrow'>
           <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='\mathbf B_2'>
             <mi data-from-mathml='mi' data-latex='B' mathvariant='bold'>𝐁</mi>
             <mn data-from-mathml='mn' data-latex='2'>2</mn>
           </indexed-by>
-          <mo data-from-mathml='mo' data-changed='added'>&#x2061;</mo>
-          <mrow data-from-mathml='mrow' data-changed='added'>
+          <mo data-from-mathml='mo'>&#x2061;</mo>
+          <mrow data-from-mathml='mrow'>
             <mo data-from-mathml='mo' data-latex='(' stretchy='false'>(</mo>
             <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='\mathbf r_1'>
               <mi data-from-mathml='mi' data-latex='r' mathvariant='bold'>𝐫</mi>
@@ -359,7 +359,7 @@ fn magnetic_field_cross_product() -> Result<()> {
           </mrow>
         </mrow>
         <mo data-from-mathml='mo' data-latex='='>=</mo>
-        <mrow data-from-mathml='mrow' data-changed='added'>
+        <mrow data-from-mathml='mrow'>
           <fraction data-from-mathml='mfrac' data-latex='\frac{\mu_0}{4\pi}'>
             <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='\mu_0 '>
               <mi data-from-mathml='mi' data-latex='\mu'>μ</mi>
@@ -367,12 +367,12 @@ fn magnetic_field_cross_product() -> Result<()> {
             </indexed-by>
             <mrow data-from-mathml='mrow' data-latex='4\pi'>
               <mn data-from-mathml='mn' data-latex='4'>4</mn>
-              <mo data-from-mathml='mo' data-changed='added'>&#x2062;</mo>
+              <mo data-from-mathml='mo'>&#x2062;</mo>
               <mi data-from-mathml='mi' data-latex='\pi'>π</mi>
             </mrow>
           </fraction>
-          <mo data-from-mathml='mo' data-changed='added'>&#x2062;</mo>
-          <mrow data-from-mathml='mrow' data-changed='added'>
+          <mo data-from-mathml='mo'>&#x2062;</mo>
+          <mrow data-from-mathml='mrow'>
             <large-op data-from-mathml='munder' data-latex='\limits_{C_2}'>
               <mo data-from-mathml='mo' data-latex='\limits'>∮</mo>
               <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='C_2'>
@@ -380,14 +380,14 @@ fn magnetic_field_cross_product() -> Result<()> {
                 <mn data-from-mathml='mn' data-latex='2'>2</mn>
               </indexed-by>
             </large-op>
-            <mrow data-from-mathml='mrow' data-changed='added'>
+            <mrow data-from-mathml='mrow'>
               <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='I_2'>
                 <mi data-from-mathml='mi' data-latex='I'>I</mi>
                 <mn data-from-mathml='mn' data-latex='2'>2</mn>
               </indexed-by>
-              <mo data-from-mathml='mo' data-changed='added'>&#x2062;</mo>
+              <mo data-from-mathml='mo'>&#x2062;</mo>
               <mi data-from-mathml='mi' data-latex='d'>d</mi>
-              <mo data-from-mathml='mo' data-changed='added'>&#x2062;</mo>
+              <mo data-from-mathml='mo'>&#x2062;</mo>
               <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='\mathbf s_2'>
                 <mi data-from-mathml='mi' data-latex='s' mathvariant='bold'>𝐬</mi>
                 <mn data-from-mathml='mn' data-latex='2'>2</mn>
@@ -406,8 +406,8 @@ fn magnetic_field_cross_product() -> Result<()> {
                   </indexed-by>
                 </mrow>
                 <power data-from-mathml='msup' data-latex='|\mathbf r_1  - \mathbf r_2 |^3 '>
-                  <absolute-value data-from-mathml='mrow' data-intent-property=':function:' data-changed='added'>
-                    <mrow data-from-mathml='mrow' data-changed='added'>
+                  <absolute-value data-from-mathml='mrow' data-intent-property=':function:'>
+                    <mrow data-from-mathml='mrow'>
                       <indexed-by data-from-mathml='msub' data-intent-property=':infix:' data-latex='\mathbf r_1'>
                         <mi data-from-mathml='mi' data-latex='r' mathvariant='bold'>𝐫</mi>
                         <mn data-from-mathml='mn' data-latex='1'>1</mn>
