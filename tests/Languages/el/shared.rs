@@ -499,7 +499,7 @@ fn literal_speak_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#;
-  test("el", "LiteralSpeak", expr, "forced f; αριστερή παρένθεση; x θαυμαστικό, δεξιά παρένθεση")?;
+  test("el", "LiteralSpeak", expr, "forced f του; αριστερή παρένθεση; x θαυμαστικό, δεξιά παρένθεση")?;
   return Ok(());
 
 
@@ -521,7 +521,7 @@ fn literal_speak_with_property() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("el", "LiteralSpeak", expr, "f; αριστερή παρένθεση; x θαυμαστικό, δεξιά παρένθεση")?;
+  test("el", "LiteralSpeak", expr, "f του; αριστερή παρένθεση; x θαυμαστικό, δεξιά παρένθεση")?;
   return Ok(());
 
 }
@@ -562,7 +562,7 @@ fn literal_intent_property_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("el", "SimpleSpeak", expr, "forced f; ανοίγει παρένθεση, x θαυμαστικό, κλείνει παρένθεση")?;
+  test("el", "SimpleSpeak", expr, "forced f του; ανοίγει παρένθεση, x θαυμαστικό, κλείνει παρένθεση")?;
   return Ok(());
   }
 

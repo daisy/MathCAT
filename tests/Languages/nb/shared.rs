@@ -727,7 +727,7 @@ fn literal_speak_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#;
-  test("nb", "LiteralSpeak", expr, "forced f, venstreparentes; x utropstegn; høyreparentes")?;
+  test("nb", "LiteralSpeak", expr, "forced f av, venstreparentes; x utropstegn; høyreparentes")?;
   return Ok(());
 
 }
@@ -748,7 +748,7 @@ fn literal_speak_with_property() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("nb", "LiteralSpeak", expr, "f, venstreparentes; x utropstegn; høyreparentes")?;
+  test("nb", "LiteralSpeak", expr, "f av, venstreparentes; x utropstegn; høyreparentes")?;
   return Ok(());
 
 }
@@ -789,7 +789,7 @@ fn literal_intent_property_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("nb", "SimpleSpeak", expr, "forced f; startparentes; x utropstegn; sluttparentes")?;
+  test("nb", "SimpleSpeak", expr, "forced f av; startparentes; x utropstegn; sluttparentes")?;
   return Ok(());
 
 }

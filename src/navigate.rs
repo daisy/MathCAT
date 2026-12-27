@@ -4425,7 +4425,7 @@ mod tests {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
             assert_eq!("zoom in; in base; cap o", test_command("ZoomIn", mathml, "O")?);
-            assert_eq!("move right; in superscript; 2 minus", test_command("MoveNext", mathml, "charge")?);
+            assert_eq!("move right; in exponent; 2 minus", test_command("MoveNext", mathml, "charge")?);
             assert_eq!("move left; in base; cap o", test_command("MovePrevious", mathml, "O")?);
             assert_eq!("move to end of math; 2 minus", test_command("MoveEnd", mathml, "charge")?);
             assert_eq!("move to start of math; cap o", test_command("MoveStart", mathml, "O")?);

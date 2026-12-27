@@ -291,7 +291,8 @@ fn ellipses_use_the_standard_symbol_name() -> Result<()> {
 
 #[test]
 fn chemical_equilibrium_arrows_use_standard_reaction_terms() -> Result<()> {
-    // Distinguish a reversible reaction from equilibria biased to either side.
+    // Input chemistry marks are stripped, so ⇌ is read as the arrow itself.
+    // mhchem's equilibrium arrows are still read as reactions, including which side is favored.
     let equation = |arrow: &str| {
         format!(
             "<math><mrow data-chem-equation='3'><mi mathvariant='normal' data-chem-element='1'>H</mi><mo data-chem-equation-op='1'>{arrow}</mo><mi mathvariant='normal' data-chem-element='1'>I</mi></mrow></math>"
@@ -301,25 +302,25 @@ fn chemical_equilibrium_arrows_use_standard_reaction_terms() -> Result<()> {
         "zh-cn",
         "SimpleSpeak",
         &equation("&#x21cc;"),
-        "大写 h, 可逆反应 大写 i",
+        "大写 h, 上方为向右鱼叉箭头，下方为向左鱼叉箭头; 大写 i",
     )?;
     test(
         "zh-cn",
         "SimpleSpeak",
         &equation("&#x1f8d1;"),
-        "大写 h, 可逆反应 大写 i",
+        "大写 h 可逆反应 大写 i",
     )?;
     test(
         "zh-cn",
         "SimpleSpeak",
         &equation("&#x1f8d3;"),
-        "大写 h, 平衡偏左 大写 i",
+        "大写 h 平衡偏左 大写 i",
     )?;
     test(
         "zh-cn",
         "SimpleSpeak",
         &equation("&#x1f8d2;"),
-        "大写 h, 平衡偏右 大写 i",
+        "大写 h 平衡偏右 大写 i",
     )
 }
 

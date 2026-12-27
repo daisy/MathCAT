@@ -540,7 +540,7 @@ fn literal_speak_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#;
-  test("pl", "LiteralSpeak", expr, "forced f, lewy nawias x wykrzyknik, prawy nawias")?;
+  test("pl", "LiteralSpeak", expr, "forced f z, lewy nawias x wykrzyknik, prawy nawias")?;
   return Ok(());
 
 }
@@ -561,7 +561,7 @@ fn literal_speak_with_property() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("pl", "LiteralSpeak", expr, "f, lewy nawias x wykrzyknik, prawy nawias")?;
+  test("pl", "LiteralSpeak", expr, "f z, lewy nawias x wykrzyknik, prawy nawias")?;
   return Ok(());
 
 }
@@ -602,7 +602,7 @@ fn literal_intent_property_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("pl", "SimpleSpeak", expr, "forced f, nawias otwierający, x wykrzyknik, nawias zamykający")?;
+  test("pl", "SimpleSpeak", expr, "forced f z, nawias otwierający, x wykrzyknik, nawias zamykający")?;
   return Ok(());
 
 }

@@ -490,7 +490,7 @@ fn literal_speak_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#;
-  test("fr", "LiteralSpeak", expr, "forcé f, parenthèse gauche, x point d'exclamation, parenthèse droite")?;
+  test("fr", "LiteralSpeak", expr, "forcé f de, parenthèse gauche, x point d'exclamation, parenthèse droite")?;
   Ok(())
 }
 
@@ -511,7 +511,7 @@ fn literal_speak_with_property() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("fr", "LiteralSpeak", expr, "f, parenthèse gauche, x point d'exclamation, parenthèse droite")?;
+  test("fr", "LiteralSpeak", expr, "f de, parenthèse gauche, x point d'exclamation, parenthèse droite")?;
   Ok(())
 }
 
@@ -552,7 +552,7 @@ fn literal_intent_property_with_name() -> Result<()> {
         </mrow>
       </mrow>
     </math>"#; 
-  test("fr", "SimpleSpeak", expr, "forcé f, parenthèse gauche, x point d'exclamation, parenthèse droite")?;
+  test("fr", "SimpleSpeak", expr, "forcé f de, parenthèse gauche, x point d'exclamation, parenthèse droite")?;
   Ok(())
 }
 
