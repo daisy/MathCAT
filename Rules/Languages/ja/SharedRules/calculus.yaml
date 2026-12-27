@@ -95,8 +95,10 @@
 
 # Verbose partial derivative: エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数
 # (the fourth partial derivative of f with respect to x three times and y once).
+# With one variable, the count is the same as the total, and 回 and 階 sound the same (カイ), so only the total is said:
+# エフ の エックス に関する 2 階 偏導関数. The Leibniz form (∂²f/∂x²) is said the same way: see "Phrases" in definitions.yaml.
 # A symbolic total is spoken as the sum of the orders: エム プラス エヌ 階.
-- name: partial-derivative-verbose   # audit-ignore: Japanese gives the count for each variable before the total N 階 偏導関数
+- name: partial-derivative-verbose   # audit-ignore: with several variables, Japanese gives the count for each one before the total N 階 偏導関数
   tag: partial-derivative
   match: "$Verbosity = 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
   replace:
@@ -106,27 +108,31 @@
       if: "not(IsNode(*[1], 'leaf'))"
       then: [pause: short]
   - T: "の"      # phrase(partial derivative 'of' f)
-  - insert:
-      nodes: "*[position() >= 2 and position() mod 2 = 0]"
-      replace:
-      - T: "について"      # phrase(with respect to x)
-      - x: "*[2 * $InsertIndex - 1]"
-      - T: "回"      # phrase(x three 'times')
-  - T: "について"      # phrase(with respect to y)
-  - x: "*[last()]"
-  - T: "回 の"      # phrase(y once, 'the' fourth partial derivative)
   - test:
-      # The orders are added up only when every order is a plain number (an order such as 2^3 is not 23, and 𝟐 does not convert).
-      if: "not(*[position() > 1 and position() mod 2 = 1][not(self::m:mn and number(.) = number(.))])"
-      then: [x: "sum(*[position() > 1 and position() mod 2 = 1])"]
+      if: "count(*) = 3"
+      then:
+      - x: "*[2]"
+      - T: "に関する"      # phrase(partial derivative 'with respect to' x)
+      - x: "*[3]"
       else:
+      - insert:
+          nodes: "*[position() >= 2 and position() mod 2 = 0]"
+          replace:
+          - T: "について"      # phrase(with respect to x)
+          - x: "*[2 * $InsertIndex - 1]"
+          - T: "回"      # phrase(x three 'times')
+      - T: "について"      # phrase(with respect to y)
+      - x: "*[last()]"
+      - T: "回 の"      # phrase(y once, 'the' fourth partial derivative)
       - test:
+          # The orders are added up only when every order is a plain number (an order such as 2^3 is not 23, and 𝟐 does not convert).
+          if: "not(*[position() > 1 and position() mod 2 = 1][not(self::m:mn and number(.) = number(.))])"
+          then: [x: "sum(*[position() > 1 and position() mod 2 = 1])"]
+          else:
           # Orders before the last are joined with プラス.
-          if: "count(*) > 3"
-          then:
           - insert:
               nodes: "*[position() >= 3 and position() mod 2 = 1 and position() != last()]"
               replace: [T: "プラス"]      # phrase(m 'plus' n)
           - T: "プラス"      # phrase(m 'plus' n)
-      - x: "*[last()]"
+          - x: "*[last()]"
   - T: "階 偏導関数"      # phrase(the fourth 'partial derivative')
