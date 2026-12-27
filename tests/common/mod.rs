@@ -330,6 +330,8 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
         }
     }));
 
+    return report_any_panic(result);
+
     fn collect_text_only_elements<'a>(mathml: Element<'a>, out: &mut Vec<(Element<'a>, String)>) {
         let children = mathml.children();
         if children.iter().any(|child| child.element().is_some()) {
@@ -362,8 +364,6 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
         }
         mathml
     }
-
-    report_any_panic(result)
 }
 
 /// This is a prototype function to test whether 'from_braille' (or whatever gets called) is cannonically the same as 'mathml'

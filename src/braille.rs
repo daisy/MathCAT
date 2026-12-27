@@ -156,9 +156,6 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
 
 /// Given a position in a Nemeth string, what is the position character that starts it (e.g, the prev char for capital letter)
 fn i_start_nemeth(braille_prefix: &str, first_ch: char) -> usize {
-    fn is_nemeth_number(ch: char) -> bool {
-        matches!(ch, '⠂' | '⠆' | '⠒' | '⠲' | '⠢' | '⠖' | '⠶' | '⠦' | '⠔' | '⠴' | '⠨')
-    }
     let mut n_chars = 0;
     let prefix = &mut braille_prefix.chars().rev().peekable();
     if prefix.peek() == Some(&'⠠') ||  // cap indicator
@@ -182,6 +179,10 @@ fn i_start_nemeth(braille_prefix: &str, first_ch: char) -> usize {
         }
     };
     return n_chars;
+
+    fn is_nemeth_number(ch: char) -> bool {
+        matches!(ch, '⠂' | '⠆' | '⠒' | '⠲' | '⠢' | '⠖' | '⠶' | '⠦' | '⠔' | '⠴' | '⠨')
+    }
 }
 
 /// Given a position in a UEB string, what is the position character that starts it (e.g, the prev char for capital letter)
@@ -207,10 +208,6 @@ fn i_start_ueb(braille_prefix: &str) -> usize {
 
 
 fn check_for_typeform(prefix: &mut dyn std::iter::Iterator<Item=char>) -> usize {
-    fn is_ueb_typeform_prefix(ch: char) -> bool {
-        matches!(ch, '⠈' | '⠘' | '⠸' | '⠨')
-    }
-
     if let Some(typeform_indicator) = prefix.next() {
         if is_ueb_typeform_prefix(typeform_indicator) {
             return 2;
@@ -221,6 +218,10 @@ fn check_for_typeform(prefix: &mut dyn std::iter::Iterator<Item=char>) -> usize 
                 }
     }
     return 0;
+
+    fn is_ueb_typeform_prefix(ch: char) -> bool {
+        matches!(ch, '⠈' | '⠘' | '⠸' | '⠨')
+    }
 }
 
 /// A braille code (Nemeth, UEB, ...).
@@ -1344,18 +1345,6 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
         /// indicator, return the sequence with the word in grade 2 followed by a grade 1 word
         /// indicator and the rest of the sequence. `None` if the sequence doesn't start that way.
         fn leading_word_split(count_word: &str, apply_word: &str, contract: bool) -> Option<String> {
-            fn leading_word_end(chars: &[char]) -> Option<usize> {
-                let mut n_letters = 0;
-                let mut i = 0;
-                while i < chars.len() {
-                    match chars[i] {
-                        'C' | '𝐶' => i += 1,
-                        'L' if i + 1 < chars.len() => { n_letters += 1; i += 2; },
-                        _ => break,
-                    }
-                }
-                return if n_letters >= 4 && i < chars.len() { Some(i) } else { None };
-            }
             let count_chars: Vec<char> = count_word.chars().collect();
             let apply_chars: Vec<char> = apply_word.chars().collect();
             let count_end = leading_word_end(&count_chars)?;
@@ -1368,6 +1357,19 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
             let rest: String = apply_chars[apply_end..].iter().collect();
             return Some(remove_unneeded_mode_changes_contracting(&word, UEB_Mode::Grade2, UEB_Duration::Symbol, contract) +
                         "⠰⠰" + &remove_unneeded_mode_changes_contracting(&rest, UEB_Mode::Grade1, UEB_Duration::Word, contract));
+
+            fn leading_word_end(chars: &[char]) -> Option<usize> {
+                let mut n_letters = 0;
+                let mut i = 0;
+                while i < chars.len() {
+                    match chars[i] {
+                        'C' | '𝐶' => i += 1,
+                        'L' if i + 1 < chars.len() => { n_letters += 1; i += 2; },
+                        _ => break,
+                    }
+                }
+                return if n_letters >= 4 && i < chars.len() { Some(i) } else { None };
+            }
         }
 
         /// ICEB GTM 1.7 grade 1 indicator placement (per symbols-sequence).
@@ -2216,10 +2218,6 @@ fn stands_alone(chars: &[char], i: usize) -> (bool, &[char], usize) {
 
     // chars after character we are testing
     fn right_side_stands_alone(chars: &[char]) -> (bool, usize, usize) {
-        // see RUEB 2.6.3
-        fn is_right_intervening_char(ch: char) -> bool {
-            matches!(ch, 'B' | 'I' | '𝔹' | 'S' | 'T' | 'D' | 'C' | '𝐶' | 's' | 'w' | 'e')
-        }
         // scan forward to skip letters and intervening chars
         // once we hit an intervening char, only intervening chars are allowed if standing alone ('c' and 'b' are part of them)
         let mut intervening_chars_mode = false; // true when we are on the final stretch
@@ -2253,6 +2251,11 @@ fn stands_alone(chars: &[char], i: usize) -> (bool, &[char], usize) {
         }
 
         return (true, n_letters, chars.len());
+
+        // see RUEB 2.6.3
+        fn is_right_intervening_char(ch: char) -> bool {
+            matches!(ch, 'B' | 'I' | '𝔹' | 'S' | 'T' | 'D' | 'C' | '𝐶' | 's' | 'w' | 'e')
+        }
     }
 }
 
@@ -2296,15 +2299,6 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
         '⠈', '⠁', '⠃', '⠉', '⠙', '⠑', '⠋', '⠛', '⠓', '⠊', '⠚', '⠅', '⠇', '⠍', '⠝', '⠕',
         '⠏', '⠟', '⠗', '⠎', '⠞', '⠥', '⠧', '⠺', '⠭', '⠽', '⠵', '⠪', '⠳', '⠻', '⠘', '⠸',
     ];
-
-    fn to_unicode_braille(ascii: &str) -> String {
-        let mut unicode = String::with_capacity(4*ascii.len());   // 'L' + 3 bytes for braille char
-        for ch in ascii.as_bytes() {
-            unicode.push('L');
-            unicode.push(ASCII_TO_UNICODE[(ch.to_ascii_uppercase() - 32) as usize])
-        }
-        return unicode;
-    }
 
     // Whole words where the lower groupsign 'cc' must not apply (10.11.1 compound/function names).
     static CC_EXCEPTION_WORDS: phf::Set<&str> = phf_set! {
@@ -2444,6 +2438,15 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
         return result;
     }
     return apply_contractions(chars, word_start_ok, result);
+
+    fn to_unicode_braille(ascii: &str) -> String {
+        let mut unicode = String::with_capacity(4*ascii.len());   // 'L' + 3 bytes for braille char
+        for ch in ascii.as_bytes() {
+            unicode.push('L');
+            unicode.push(ASCII_TO_UNICODE[(ch.to_ascii_uppercase() - 32) as usize])
+        }
+        return unicode;
+    }
 
     /// `result` must already end with `chars`. Contractions are applied in place.
     fn apply_contractions(chars: &[char], word_start_ok: bool, mut result: String) -> String {

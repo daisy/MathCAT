@@ -2989,13 +2989,6 @@ fn caret_23_3() -> Result<()> {
 fn shapes_of_all_sizes() -> Result<()> {
     // Nemeth has one sign for each kind of shape, so chars that differ only in size, or in being vertical, have the same braille.
     // They are also spaced the same between two operands (17.10.2).
-    fn test_shapes(shapes: &str, braille: &str) -> Result<()> {
-        for shape in shapes.chars() {
-            let expr = format!("<math><mi>x</mi><mo>{shape}</mo><mi>y</mi></math>");
-            test_braille("Nemeth", &expr, &format!("⠭⠀{braille}⠀⠽"))?;
-        }
-        return Ok(());
-    }
     test_shapes("○◯⚪⚬⭘⭕", "⠫⠉")?;
     test_shapes("●⬤⚫", "⠫⠸⠉")?;
     test_shapes("△▵", "⠫⠞")?;
@@ -3017,6 +3010,14 @@ fn shapes_of_all_sizes() -> Result<()> {
     test_shapes("⬭⬯", "⠫⠑")?;
     test_shapes("⬬⬮", "⠫⠸⠑")?;
     return Ok(());
+
+    fn test_shapes(shapes: &str, braille: &str) -> Result<()> {
+        for shape in shapes.chars() {
+            let expr = format!("<math><mi>x</mi><mo>{shape}</mo><mi>y</mi></math>");
+            test_braille("Nemeth", &expr, &format!("⠭⠀{braille}⠀⠽"))?;
+        }
+        return Ok(());
+    }
 }
 
 #[test]
