@@ -1125,6 +1125,10 @@ fn get_properties(lex_state: &mut LexState) -> Result<String> {
     }
 }
 
+/// Maximum depth of the function calls in intents, to prevent stack overflow. It includes the calls that an argument is
+/// inside of: "f(g($a))" is two deep, and so is "f($a)" if the intent of the 'a' argument is "g(x)".
+const MAX_INTENT_DEPTH: usize = 32;
+
 /// Build a function 'f(...)' where '...' can be empty
 ///
 /// Also handles nested functions like f(...)(...)
@@ -1148,7 +1152,13 @@ fn build_function<'b, 'r, 'c, 's:'c, 'm:'c>(
             // grammar requires at least one argument
             bail!("Illegal 'intent' syntax: missing argument for intent name '{}'", name(function_name));
         }
-        let children = build_arguments(rules_with_context, lex_state, mathml)?;
+        if rules_with_context.intent_depth >= MAX_INTENT_DEPTH {
+            bail!("Intent is too deeply nested to process");
+        }
+        rules_with_context.intent_depth += 1;
+        let children = build_arguments(rules_with_context, lex_state, mathml);
+        rules_with_context.intent_depth -= 1;       // also if there was an error because the error might be recovered from
+        let children = children?;
         function = lift_function_name(rules_with_context.get_document(), function, children);
 
         if !lex_state.is_terminal(")") {

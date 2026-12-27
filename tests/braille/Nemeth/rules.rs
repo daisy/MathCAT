@@ -1925,6 +1925,100 @@ fn menclose_17_17() -> Result<()> {
 }
 
 #[test]
+fn letter_touching_both_grouping_signs() -> Result<()> {
+    // 6.4.8: a letter that touches both its left and right signs of grouping has no English-letter indicator (6-43 "[x]").
+    let expr = "<math><mo>(</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠭⠾")?;
+    // 6.4.9: with only one sign of grouping, it is used as if the sign weren't there
+    let expr = "<math><mo>(</mo><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠷⠰⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn chemical_element_single_letter() -> Result<()> {
+    // 6.4.12: the symbol of a chemical element has no English-letter indicator (6-53). A single letter is known to be one
+    // only if the author says so; otherwise it is a variable and has the indicator.
+    let expr = "<math><mi mathvariant='normal' intent=':chemical-element'>H</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠓")?;
+    let expr = "<math><mi mathvariant='normal'>H</mi></math>";
+    test_braille("Nemeth", expr, "⠰⠠⠓")?;
+    return Ok(());
+}
+
+#[test]
+fn exists_uniquely_one() -> Result<()> {
+    // 23.17: the exclamation point in "∃!" is transcribed as a vertical bar (23-48). Any other one is still a factorial.
+    let expr = "<math><mo>∃</mo><mo>!</mo><mi>n</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠿⠳⠝")?;
+    let expr = "<math><mo>∃!</mo><mi>n</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠿⠳⠝")?;
+    let expr = "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>";
+    test_braille("Nemeth", expr, "⠈⠿⠝⠯")?;
+    return Ok(());
+}
+
+#[test]
+fn ratios_in_list_4_53() -> Result<()> {
+    // A ":" between two numbers is a ratio, also when it is an item of a list (Nemeth 2022 Example 4-53).
+    let expr = "<math><mn>15</mn><mo>:</mo><mn>9</mn><mo>,</mo><mn>10</mn><mo>:</mo><mn>6</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠢⠀⠐⠂⠀⠼⠔⠠⠀⠼⠂⠴⠀⠐⠂⠀⠼⠖")?;
+    return Ok(());
+}
+
+#[test]
+fn complex_fraction_with_linear_fractions_13_25() -> Result<()> {
+    // A fraction that contains a linear fraction is a complex fraction (Nemeth 2022 Example 13-25).
+    let expr = "<math><mfrac><mrow><mn>2</mn><mo>/</mo><mn>3</mn></mrow><mrow><mn>3</mn><mo>/</mo><mn>2</mn></mrow></mfrac></math>";
+    test_braille("Nemeth", expr, "⠠⠹⠆⠸⠌⠒⠠⠌⠒⠸⠌⠆⠠⠼")?;
+    // 13.5: it isn't one if the only linear fraction is in a script.
+    let expr = "<math><mfrac><msup><mi>x</mi><mrow><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msup><mi>y</mi></mfrac></math>";
+    test_braille("Nemeth", expr, "⠹⠭⠘⠂⠸⠌⠆⠐⠌⠽⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn mixed_number_with_shape_17_50() -> Result<()> {
+    // A shape that stands for an omitted number can be part of a mixed number (Nemeth 2022 Example 17-50).
+    let expr = "<math><mn>6</mn><mfrac><mi>△</mi><mn>3</mn></mfrac></math>";
+    test_braille("Nemeth", expr, "⠼⠖⠸⠹⠫⠞⠌⠒⠸⠼")?;
+    let expr = "<math><mn>6</mn><mfrac><mn>2</mn><mi>△</mi></mfrac></math>";
+    test_braille("Nemeth", expr, "⠼⠖⠸⠹⠆⠌⠫⠞⠸⠼")?;
+    // A letter doesn't stand for a number, so this isn't a mixed number (13-22).
+    let expr = "<math><mn>3</mn><mfrac><mn>1</mn><mi>y</mi></mfrac></math>";
+    test_braille("Nemeth", expr, "⠼⠒⠹⠂⠌⠽⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn period_after_last_number_23_10() -> Result<()> {
+    // A period after a number that ends the math is punctuation (Nemeth 2022 Example 23-10).
+    let expr = "<math><mi>b</mi><mo>=</mo><mn>0.</mn></math>";
+    test_braille("Nemeth", expr, "⠃⠀⠨⠅⠀⠼⠴⠸⠲")?;
+    // It is a decimal point if something follows the number, or if the number is all there is.
+    let expr = "<math><mn>3.</mn><mo>+</mo><mn>.4</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠒⠨⠐⠬⠨⠲")?;
+    let expr = "<math><mn>3.</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠒⠨")?;
+    return Ok(());
+}
+
+#[test]
+fn enclosed_letter_chars_17_17() -> Result<()> {
+    // A circled letter character has the same braille as the letter in a circle (Nemeth 2022 Example 17-17).
+    // The other enclosed capital letters also have just one capitalization indicator.
+    let expr = "<math><mi>Ⓐ</mi></math>";
+    test_braille("Nemeth", expr, "⠫⠉⠸⠫⠠⠁⠻")?;
+    let expr = "<math><mi>ⓑ</mi></math>";
+    test_braille("Nemeth", expr, "⠫⠉⠸⠫⠃⠻")?;
+    let expr = "<math><mi>🅰</mi></math>";
+    test_braille("Nemeth", expr, "⠫⠸⠲⠸⠫⠠⠁⠻")?;
+    let expr = "<math><mi>🄐</mi></math>";       // same as "(A)" (no ⠰: 6.4.8)
+    test_braille("Nemeth", expr, "⠷⠠⠁⠾")?;
+    return Ok(());
+}
+
+#[test]
 fn shape_17_36() -> Result<()> {
     // Nemeth 2022 Example 17-36 (also Example 3-23); was shape_115_a_1 (1972 code 115.a.1)
     let expr = "<math><mo>∠</mo><mn>1</mn></math>";
@@ -2094,6 +2188,34 @@ fn vertical_bar_145_4() -> Result<()> {
     // the 2022 code doesn't space a bar that means "given" (Example 23-57 "P(purple | yellow)")
     let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>|</mo><mi>B</mi><mo>)</mo></math>";
     test_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠳⠠⠃⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn given_bar_before_comparison() -> Result<()> {
+    // The bar means "given", so it is unspaced (23-57 "P(purple | yellow)"), even though a comparison follows it,
+    // which usually is a sign of "such that" (21-18 "Choose x | x = y²").
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>|</mo><mi>X</mi><mo>=</mo><mn>2</mn><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠳⠠⠭⠀⠨⠅⠀⠼⠆⠾")?;
+    // an expected value is written with brackets
+    let expr = "<math><mi>E</mi><mo>[</mo><mi>X</mi><mo>|</mo><mi>Y</mi><mo>=</mo><mn>2</mn><mo>]</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠑⠈⠷⠠⠭⠳⠠⠽⠀⠨⠅⠀⠼⠆⠈⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn given_bar_between_comparisons() -> Result<()> {
+    // P, Y, and X can be chemical symbols, but this is a probability, so the bar means "given" and is unspaced (23-57).
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>Y</mi><mo>=</mo><mn>1</mn><mo>|</mo><mi>X</mi><mo>=</mo><mn>2</mn><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠽⠀⠨⠅⠀⠼⠂⠳⠠⠭⠀⠨⠅⠀⠼⠆⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn such_that_set_in_function_argument() -> Result<()> {
+    // The bar is in the braces of a set that is the argument of a function, so it means "such that" and is spaced (21.7).
+    let expr = "<math><mi>P</mi><mo>(</mo><mo>{</mo><mi>x</mi><mo>|</mo><mi>x</mi><mo>=</mo><mn>2</mn><mo>}</mo><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠨⠷⠭⠀⠳⠀⠭⠀⠨⠅⠀⠼⠆⠨⠾⠾")?;
     return Ok(());
 }
 
@@ -2336,6 +2458,66 @@ fn multipurpose_24_20() -> Result<()> {
     // Nemeth 2022 Example 24-20; was multipurpose_177_7_2 (1972 code 177.7.2)
     let expr = "<math><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mrow><mo>‖</mo><mi>y</mi><mo>‖</mo></mrow></math>";
     test_braille("Nemeth", expr, "⠳⠳⠭⠳⠳⠐⠳⠳⠽⠳⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn double_bars_around_absolute_value() -> Result<()> {
+    // 24.1.i: a multipurpose indicator goes between two bars that are grouping symbols of different sizes (24-21).
+    // The first bar doesn't touch the double bar here ("‖2|x|‖"), so only the last two have the indicator.
+    let expr = "<math><mo>‖</mo><mn>2</mn><mo>|</mo><mi>x</mi><mo>|</mo><mo>‖</mo></math>";
+    test_braille("Nemeth", expr, "⠳⠳⠆⠳⠭⠳⠐⠳⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_double_bars_around_absolute_value() -> Result<()> {
+    // The multipurpose indicator (24.1.i) goes before the boldface indicator, and both bars of "‖" are boldface (19-25).
+    let expr = "<math><mo mathvariant='bold'>‖</mo><mo>|</mo><mi>x</mi><mo>|</mo><mo mathvariant='bold'>‖</mo></math>";
+    test_braille("Nemeth", expr, "⠸⠳⠸⠳⠐⠳⠭⠳⠐⠸⠳⠸⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn absolute_values_with_script() -> Result<()> {
+    // The left bar of the second absolute value is inside the base of a script, but it is still next to a right bar (24.1.i).
+    let expr = "<math><mo>|</mo><mi>x</mi><mo>|</mo>
+        <msup><mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow><mn>2</mn></msup></math>";
+    test_braille("Nemeth", expr, "⠳⠭⠳⠐⠳⠽⠳⠘⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn absolute_values_not_adjacent() -> Result<()> {
+    // The opening fraction indicator is between the bars, so there is no multipurpose indicator.
+    let expr = "<math><mo>|</mo><mi>x</mi><mo>|</mo>
+        <mfrac><mrow><mo>|</mo><mi>y</mi><mo>|</mo></mrow><mn>2</mn></mfrac></math>";
+    test_braille("Nemeth", expr, "⠳⠭⠳⠹⠳⠽⠳⠌⠆⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn such_that_before_absolute_value() -> Result<()> {
+    // The first bar means "such that". It is a sign of comparison, not a grouping symbol, so it only has spaces (21-19).
+    let expr = "<math><mo>{</mo><mi>x</mi><mo>|</mo><mo>‖</mo><mi>x</mi><mo>‖</mo><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠭⠀⠳⠀⠳⠳⠭⠳⠳⠀⠨⠂⠀⠼⠴⠨⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn absolute_value_of_comparison() -> Result<()> {
+    // A bar before a comparison means "such that" (23-45), but not when a closing bar follows the comparison.
+    let expr = "<math><mi>a</mi><mo>|</mo><mi>x</mi><mo>=</mo><mi>y</mi><mo>|</mo></math>";
+    test_braille("Nemeth", expr, "⠁⠳⠭⠀⠨⠅⠀⠽⠳")?;
+    return Ok(());
+}
+
+#[test]
+fn long_division_default_menclose() -> Result<()> {
+    // 25.5.1: a division with only a divisor and a dividend has the division sign between them, and the dividend has
+    // no numeric indicator (25-32). An menclose without a notation is a long division.
+    let expr = "<math><mn>6</mn><menclose><mn>48</mn></menclose></math>";
+    test_braille("Nemeth", expr, "⠼⠖⠕⠲⠦")?;
     return Ok(());
 }
 
@@ -2804,9 +2986,71 @@ fn caret_23_3() -> Result<()> {
 }
 
 #[test]
-fn extended_tilde_21_17() -> Result<()> {
-    // 〰 is a comparison sign, so it is spaced.
-    // Nemeth 2022 Example 21-17: Extended Tilde
+fn shapes_of_all_sizes() -> Result<()> {
+    // Nemeth has one sign for each kind of shape, so chars that differ only in size, or in being vertical, have the same braille.
+    // They are also spaced the same between two operands (17.10.2).
+    test_shapes("○◯⚪⚬⭘⭕", "⠫⠉")?;
+    test_shapes("●⬤⚫", "⠫⠸⠉")?;
+    test_shapes("△▵", "⠫⠞")?;
+    test_shapes("▲▴", "⠫⠸⠞")?;
+    test_shapes("▽▿", "⠨⠫")?;
+    test_shapes("▼▾", "⠸⠨⠫")?;
+    test_shapes("□▫◻◽⬜⬞", "⠫⠲")?;
+    test_shapes("■▪◼◾⬛⬝", "⠫⠸⠲")?;
+    test_shapes("▭▯", "⠫⠗")?;
+    test_shapes("▬▮", "⠫⠸⠗")?;
+    test_shapes("◇◊⬦⬨⬫", "⠫⠙")?;
+    test_shapes("◆⬥⬩⧫⬧⬪", "⠫⠸⠙")?;
+    test_shapes("⏢", "⠫⠵")?;
+    test_shapes("⬟", "⠫⠸⠢")?;
+    test_shapes("⬠", "⠫⠢")?;
+    test_shapes("⬡", "⠫⠖")?;
+    test_shapes("⬢⬣", "⠫⠸⠖")?;
+    test_shapes("⯃⯄", "⠫⠸⠦")?;
+    test_shapes("⬭⬯", "⠫⠑")?;
+    test_shapes("⬬⬮", "⠫⠸⠑")?;
+    return Ok(());
+
+    fn test_shapes(shapes: &str, braille: &str) -> Result<()> {
+        for shape in shapes.chars() {
+            let expr = format!("<math><mi>x</mi><mo>{shape}</mo><mi>y</mi></math>");
+            test_braille("Nemeth", &expr, &format!("⠭⠀{braille}⠀⠽"))?;
+        }
+        return Ok(());
+    }
+}
+
+#[test]
+fn stars_20_30() -> Result<()> {
+    // Nemeth 2022 Example 20-30 (✩) uses a star as an operation sign, so it isn't spaced. The other stars are the same.
+    for star in "☆✩⭐⭒".chars() {
+        test_braille("Nemeth", &format!("<math><mi>x</mi><mo>{star}</mo><mi>y</mi></math>"), "⠭⠫⠎⠽")?;
+    }
+    for star in "★⭑".chars() {
+        test_braille("Nemeth", &format!("<math><mi>x</mi><mo>{star}</mo><mi>y</mi></math>"), "⠭⠫⠸⠎⠽")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn circular_arrows_22_17() -> Result<()> {
+    // Unicode has several counterclockwise and clockwise arrows; those in each direction have the same braille.
+    // Nemeth 2022 Example 22-17: Counterclockwise Arrow
+    test_braille("Nemeth", "<math><mo>↺</mo></math>", "⠫⠢⠔⠕")?;
+    test_braille("Nemeth", "<math><mo>↶</mo></math>", "⠫⠢⠔⠕")?;
+    test_braille("Nemeth", "<math><mo>⟲</mo></math>", "⠫⠢⠔⠕")?;
+    // Nemeth 2022 Example 22-18: Clockwise Arrow
+    test_braille("Nemeth", "<math><mo>↻</mo></math>", "⠫⠪⠢⠔")?;
+    test_braille("Nemeth", "<math><mo>↷</mo></math>", "⠫⠪⠢⠔")?;
+    test_braille("Nemeth", "<math><mo>⟳</mo></math>", "⠫⠪⠢⠔")?;
+    return Ok(());
+}
+
+#[test]
+fn wavy_dash_is_a_comparison_sign() -> Result<()> {
+    // 〰 (U+3030) is a comparison sign, so it is spaced.
+    // Nemeth 2022 Example 21-17 (Extended Tilde) isn't tested: Unicode has no extended tilde, and a tilde only stretches in an
+    //   munder, mover, or munderover.
     let expr = r#"<math><mi>x</mi><mo>〰</mo><mi>y</mi></math>"#;
     test_braille("Nemeth", expr, "⠭⠀⠈⠠⠱⠀⠽")?;
     return Ok(());
@@ -3055,6 +3299,30 @@ fn limit_symbols() -> Result<()> {
 }
 
 #[test]
+fn bar_over_function_name_is_a_modifier_18_3() -> Result<()> {
+    // 15.13.3, 18.3: only a bar over or under "limit" or "lim" is part of the symbol. With any other function name, the bar
+    //   is a modifier, so it is brailled with the five-step rule.
+    let expr = "<math><mover><mi>sin</mi><mo>¯</mo></mover><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠐⠎⠊⠝⠣⠱⠻⠀⠭")?;
+    let expr = "<math><munder><mi>log</mi><mo>¯</mo></munder><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠐⠇⠕⠛⠩⠱⠻⠀⠭")?;
+    let expr = "<math><munder><mi>limit</mi><mo>¯</mo></munder><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠐⠩⠇⠊⠍⠊⠞⠀⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn unit_that_is_a_function_name_10_6_1() -> Result<()> {
+    // 10.6.1: "min" and "sec" are also function names, but when they are marked as units they are abbreviations: they have
+    //   a space on both sides, and a script is part of the abbreviation.
+    let expr = "<math><mn>5</mn><mi intent=':unit'>min</mi><mo>+</mo><mn>3</mn><mi intent=':unit'>sec</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠢⠀⠍⠊⠝⠀⠬⠒⠀⠎⠑⠉")?;
+    let expr = "<math><mn>5</mn><msup><mi intent=':unit'>min</mi><mn>2</mn></msup></math>";
+    test_braille("Nemeth", expr, "⠼⠢⠀⠍⠊⠝⠘⠆")?;
+    return Ok(());
+}
+
+#[test]
 fn centered_ellipsis_8_65() -> Result<()> {
     // Nemeth 2022 Example 8-65 (Period Applies to the Ellipsis), with a centered ellipsis (U+22EF):
     // Nemeth treats it like a baseline ellipsis, so it has a space after the plus sign (issue #1258).
@@ -3174,8 +3442,10 @@ fn negated_comparison_overlay_21_2() -> Result<()> {
 
 #[test]
 fn negated_comparison_overlay_21_6() -> Result<()> {
-    // 21.1: the combining long solidus (U+0338) is dropped and the negation sign goes before the comparison sign.
+    // 21.1: the combining overlay (U+20D2 or U+0338) is dropped and the negation sign goes before the comparison sign.
     // Nemeth 2022 Example 21-6: Vertical Negated Greater Than Equals To
+    let expr = "<math><mo>≧⃒</mo></math>";       // the print has a vertical line
+    test_braille("Nemeth", expr, "⠌⠨⠂⠨⠅")?;
     let expr = "<math><mo>≧̸</mo></math>";
     test_braille("Nemeth", expr, "⠌⠨⠂⠨⠅")?;
     return Ok(());
@@ -3209,10 +3479,10 @@ fn variation_selector_ignored_17_59() -> Result<()> {
 }
 
 #[test]
+#[ignore = "a shape between two operands: nothing in the MathML says whether it is an operation or a comparison sign (as for 20-13)"]
 fn solid_square_as_operation_17_60() -> Result<()> {
-    // ∎ between two operands is the solid square as an omitted operation sign, not the end of proof icon.
-    // Nemeth 2022 Example 17-60: Solid Square as Omitted Operation Sign
-    let expr = "<math><mrow><mi>x</mi><mo>∎</mo><mi>y</mi></mrow></math>";
+    // Nemeth 2022 Example 17-60: Solid Square as Omitted Operation Sign (unspaced; 6-19 has spaces around the square)
+    let expr = "<math><mrow><mi>x</mi><mo>■</mo><mi>y</mi></mrow></math>";
     test_braille("Nemeth", expr, "⠭⠫⠸⠲⠽")?;
     return Ok(());
 }
@@ -3254,8 +3524,52 @@ fn triple_bar_modifier_15_42() -> Result<()> {
 #[test]
 fn equals_over_comparison_stays_equals() -> Result<()> {
     // 15.5 only applies to bars over something other than a comparison sign: "=" over "<" is still the equals sign.
+    // Rule 21 list, NFB lesson 5.8.4: "equals sign over less than" is a comparison sign compounded vertically (21.9).
     let expr = "<math><mi>a</mi><mover><mo>&lt;</mo><mo>=</mo></mover><mi>b</mi></math>";
-    test_braille("Nemeth", expr, "⠁⠀⠐⠐⠅⠣⠨⠅⠻⠀⠃")?;
+    test_braille("Nemeth", expr, "⠁⠀⠨⠅⠐⠅⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn comparison_signs_compounded_vertically_21_9() -> Result<()> {
+    // 21.9: comparison signs over one another are brailled from top to bottom, unspaced, the same as the single character (≲).
+    let expr = "<math><mi>a</mi><munder><mo>&lt;</mo><mo>∼</mo></munder><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠅⠈⠱⠀⠃")?;
+    test_braille("Nemeth", "<math><mi>a</mi><mo>≲</mo><mi>b</mi></math>", "⠁⠀⠐⠅⠈⠱⠀⠃")?;
+    let expr = "<math><mi>a</mi><mover><mo>∼</mo><mo>&lt;</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠅⠈⠱⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn arrow_over_comparison_sign_15_12() -> Result<()> {
+    // 15.12: an arrow over a comparison sign isn't a modifier; it is part of a sign compounded vertically, so it isn't contracted.
+    // Nemeth 2022 Example 21-22 (Arrows Compounded Vertically), put between two letters.
+    let expr = "<math><mi>a</mi><mover><mo>←</mo><mo>→</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠒⠒⠕⠫⠪⠒⠒⠀⠃")?;
+    let expr = "<math><mi>a</mi><mover><mo>=</mo><mo>→</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠫⠒⠒⠕⠨⠅⠀⠃")?;
+    // 15.12: over a letter, it is still a (contracted) modifier
+    test_braille("Nemeth", "<math><mover><mi>x</mi><mo>→</mo></mover></math>", "⠐⠭⠣⠫⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn modified_comparison_sign_spacing() -> Result<()> {
+    // 21.13: a comparison sign with modifiers both under and over it is spaced like one with a single modifier,
+    // and there are no spaces inside of it, even if the MathML has nested elements.
+    let expr = "<math><mi>a</mi><munderover><mo>=</mo><mi>k</mi><mi>n</mi></munderover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠨⠅⠩⠅⠣⠝⠻⠀⠃")?;
+    let expr = "<math><mi>a</mi><munder><mover><mo>=</mo><mi>n</mi></mover><mi>k</mi></munder><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠨⠅⠣⠝⠩⠅⠻⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn tilde_over_union_is_modifier() -> Result<()> {
+    // 15.19, 20.4: only a bar turns ∪ into a comparison sign; a tilde over it is still a modifier.
+    let expr = "<math><mi>a</mi><mover><mo>∪</mo><mo>∼</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠐⠨⠬⠣⠈⠱⠻⠃")?;
     return Ok(());
 }
 
@@ -3364,7 +3678,8 @@ fn prime_after_asterisk_in_superscript_14_136() -> Result<()> {
 fn prime_after_asterisk_in_simultaneous_superscript_14_137() -> Result<()> {
     // 14.12.2: a prime that does not begin the superscript of simultaneous scripts keeps its print position.
     // Nemeth 2022 Example 14-137: Simultaneous Sub and Superscript with Prime
-    let expr = "<math><msubsup><mi>A</mi><mrow><mi>u</mi><mi>e</mi></mrow><mrow><mo>∗</mo><mo>′</mo></mrow></msubsup></math>";
+    let expr = "<math><msubsup><mi>A</mi><mrow><mi>u</mi><mi>e</mi></mrow><mrow><mo>∗</mo><mo>′</mo></mrow></msubsup>
+        </math>";
     test_braille("Nemeth", expr, "⠠⠁⠰⠥⠑⠘⠈⠼⠄")?;
     return Ok(());
 }
@@ -3408,5 +3723,400 @@ fn level_restated_before_each_word_in_script() -> Result<()> {
     //   (like Nemeth 2022 Example 14-107 "△ sub regular polygon", but with three words).
     let expr = "<math><msub><mi>x</mi><mtext>regular convex polygon</mtext></msub></math>";
     test_braille("Nemeth", expr, "⠭⠰⠗⠑⠛⠥⠇⠁⠗⠀⠰⠉⠕⠝⠧⠑⠭⠀⠰⠏⠕⠇⠽⠛⠕⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn shape_as_comparison_sign_6_19() -> Result<()> {
+    // 17.10.2: a shape between two operands with no comparison sign in the row is spaced as a comparison sign, and the letters
+    //   next to it have no English-letter indicator (6.4.3). It is the same when intent="blank" says it is an omission.
+    // Nemeth 2022 Examples 21-25: Square as Comparison Sign, and 6-19: Shape as Sign of Omission
+    let expr = "<math><mi>x</mi><mo>□</mo><mi>y</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠀⠫⠲⠀⠽")?;
+    let expr = "<math><mi>x</mi><mo intent='blank'>□</mo><mi>y</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠀⠫⠲⠀⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn shape_naming_letters_is_not_an_operator() -> Result<()> {
+    // A shape followed by an uppercase letter names something, even when it is an mo with something before it.
+    let expr = "<math><mi>m</mi><mo>△</mo><mi>A</mi><mi>B</mi><mi>C</mi></math>";
+    test_braille("Nemeth", expr, "⠍⠫⠞⠀⠠⠁⠠⠃⠠⠉")?;
+    return Ok(());
+}
+
+#[test]
+fn plural_shapes_6_20() -> Result<()> {
+    // 17.10.1, 6.4.3: a space after the plural of a shape, and an English-letter indicator for the single letter after it.
+    // Nemeth 2022 Examples 6-20 and 17-40. Examples 6-26 and 8-41 are printed with the "s" inside the shape (⧌ and ⦞).
+    let expr = "<math><mrow><mo>∠</mo><mtext>s</mtext></mrow><mi>C</mi></math>";
+    test_braille("Nemeth", expr, "⠫⠪⠎⠀⠰⠠⠉")?;
+    let expr = "<math><mrow><mo>△</mo><mtext>s</mtext></mrow><mi>A</mi><mi>B</mi><mi>C</mi></math>";
+    test_braille("Nemeth", expr, "⠫⠞⠎⠀⠠⠁⠠⠃⠠⠉")?;
+    let expr = "<math><mi>⧌</mi><mi>U</mi><mi>V</mi><mi>W</mi></math>";
+    test_braille("Nemeth", expr, "⠫⠞⠎⠀⠠⠥⠠⠧⠠⠺")?;
+    let expr = "<math><mi>⦞</mi><mn>1</mn></math>";
+    test_braille("Nemeth", expr, "⠫⠪⠎⠀⠼⠂")?;
+    return Ok(());
+}
+
+#[test]
+fn comparison_sign_next_to_quoted_letters_6_41() -> Result<()> {
+    // 21.13: quotation marks that apply to the letters, not to the comparison sign, don't remove the space around the sign.
+    // Nemeth 2022 Example 6-41: Letter Not Next to a Comparison Sign
+    let expr = "<math><mtext>“</mtext><mi>x</mi><mtext>”</mtext><mo>=</mo><mtext>“</mtext><mi>y</mi>
+        <mtext>”</mtext></math>";
+    test_braille("Nemeth", expr, "⠦⠰⠭⠸⠴⠀⠨⠅⠀⠦⠰⠽⠸⠴")?;
+    return Ok(());
+}
+
+#[test]
+fn cancelled_abbreviation_12_6() -> Result<()> {
+    // 12.1.2: the space before an abbreviation goes before the opening cancellation indicator, and the one after it goes after
+    //   the closing cancellation indicator.
+    // Based on Nemeth 2022 Example 12-6: Cancellation of Abbreviations
+    let expr = "<math><mn>7888</mn>
+        <menclose notation='updiagonalstrike'><msup><mtext>in.</mtext><mn>3</mn></msup></menclose><mo>⋅</mo>
+        <mn>2</mn></math>";
+    test_braille("Nemeth", expr, "⠼⠶⠦⠦⠦⠀⠪⠊⠝⠲⠘⠒⠐⠻⠀⠡⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn not_parallel_17_58() -> Result<()> {
+    // 17.10.3: 'is not parallel to' is a comparison sign, so it is spaced.
+    // Nemeth 2022 Example 17-58: Parallel Negation is a Sign of Comparison
+    let expr = "<math><mi>A</mi><mi>B</mi><mo>∦</mo><mi>C</mi><mi>D</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠁⠠⠃⠀⠌⠫⠇⠀⠠⠉⠠⠙")?;
+    return Ok(());
+}
+
+#[test]
+fn function_names_without_arguments_18_20() -> Result<()> {
+    // 18.4.1: a space after a function name even when an operation sign follows, but not before a fraction indicator (18-21).
+    // The first is like MathJax (no invisible function apply), the second is like Temml and KaTeX.
+    // Nemeth 2022 Examples 18-20 and 18-21
+    let expr = "<math><mn>1</mn><mo>/</mo><mi>cos</mi><mo>−</mo><mi>cos</mi><mo>=</mo><mi>tan</mi><mo>⋅</mo>
+        <mi>sin</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠂⠸⠌⠉⠕⠎⠀⠤⠉⠕⠎⠀⠨⠅⠀⠞⠁⠝⠀⠡⠎⠊⠝")?;
+    let expr = "<math><mfrac><mn>1</mn><mrow><mi>cos</mi><mo>&#x2061;</mo></mrow></mfrac><mo>−</mo><mi>cos</mi>
+        <mo>&#x2061;</mo><mo>=</mo><mi>tan</mi><mo>&#x2061;</mo><mo>⋅</mo><mi>sin</mi><mo>&#x2061;</mo></math>";
+    test_braille("Nemeth", expr, "⠹⠂⠌⠉⠕⠎⠼⠤⠉⠕⠎⠀⠨⠅⠀⠞⠁⠝⠀⠡⠎⠊⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn scripted_function_names_without_arguments() -> Result<()> {
+    // 18.4.1: if a function name has scripts or modifiers, the space goes after them. "sin² − cos²" is like "sin − cos":
+    //   the base says that it is a function name. No invisible function apply is needed (MathJax doesn't generate one).
+    // There is no space when the base isn't a function name.
+    let expr = "<math><msup><mi>sin</mi><mn>2</mn></msup><mo>−</mo><msup><mi>cos</mi><mn>2</mn></msup></math>";
+    test_braille("Nemeth", expr, "⠎⠊⠝⠘⠆⠀⠤⠉⠕⠎⠘⠆")?;
+    let expr = "<math><msub><mi>log</mi><mn>2</mn></msub><mo>−</mo><msub><mi>log</mi><mn>3</mn></msub></math>";
+    test_braille("Nemeth", expr, "⠇⠕⠛⠆⠀⠤⠇⠕⠛⠒")?;
+    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><msup><mi>y</mi><mn>2</mn></msup></math>";
+    test_braille("Nemeth", expr, "⠭⠘⠆⠐⠤⠽⠘⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn blank_between_braces_19_45() -> Result<()> {
+    // 19.9.2: a space between grouping symbols that have only a blank between them in print, and none if there is no blank.
+    // Nemeth 2022 Example 19-45: Empty Set
+    let expr = "<math><mo>{</mo><mspace width='0.2778em'/><mo>}</mo></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠀⠨⠾")?;
+    let expr = "<math><mo>{</mo><mo>}</mo></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠨⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn letter_as_relation_21_14() -> Result<()> {
+    // 21.5: a letter between two expressions that shows they are related is a comparison sign (the second is from MathJax).
+    // Nemeth 2022 Examples 21-14 and 21-15
+    let expr = "<math><mi>a</mi><mo>R</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠠⠗⠀⠃")?;
+    let expr = "<math><mi>a</mi><mrow data-mjx-texclass='REL'><mi>θ</mi></mrow><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠨⠹⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn differential_d_as_mo_is_not_a_relation() -> Result<()> {
+    // Some editors make the 'd' of a differential an mo -- it isn't a letter used as a relation (21.5).
+    let expr = "<math><mo>∫</mo><mi>x</mi><mo>d</mo><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠮⠭⠙⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn spaced_at_since_and_therefore_23_2() -> Result<()> {
+    // 23.2, 23.18: a space on both sides of the at, since, and therefore signs, except next to grouping symbols.
+    // Nemeth 2022 Examples 23-2, 23-49, and 23-50 (the last one isn't from the book)
+    let expr = "<math><mo>@</mo><mn>27</mn><mi>¢</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠁⠀⠼⠆⠶⠈⠉")?;
+    let expr = "<math><mo>∵</mo><mi>A</mi><mi>B</mi><mo>=</mo><mi>A</mi><mi>C</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠌⠀⠠⠁⠠⠃⠀⠨⠅⠀⠠⠁⠠⠉")?;
+    let expr = "<math><mo>∴</mo><mi>A</mi><mi>B</mi><mo>=</mo><mi>A</mi><mi>C</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠡⠀⠠⠁⠠⠃⠀⠨⠅⠀⠠⠁⠠⠉")?;
+    let expr = "<math><mo>(</mo><mo>∴</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠠⠡⠀⠭⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn accented_letters_in_words() -> Result<()> {
+    // Any accent is ⠈ before the letter, and the capital indicator is before that: "č" and "š" are like "é", and "Č" is like "É".
+    let expr = r#"<math><mtext>Čebyšev</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠠⠈⠉⠑⠃⠽⠈⠎⠑⠧")?;
+    let expr = r#"<math><mtext>é</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠈⠑")?;
+    return Ok(());
+}
+
+#[test]
+fn letters_with_two_accents_or_a_stroke() -> Result<()> {
+    // There is only one ⠈ for a letter with two accents (Vietnamese "ấ"). A stroke ("ł") is the same as an accent, as it is for "ø".
+    let expr = r#"<math><mtext>ất</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠈⠁⠞")?;
+    let expr = r#"<math><mtext>Łódź</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠠⠈⠇⠈⠕⠙⠈⠵")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_word_7_3_2() -> Result<()> {
+    // 7.3.2: one typeform indicator before a word, and no English-letter indicators. A single letter in text is a letter (7.2.1).
+    let expr = r#"<math><mtext mathvariant="bold">if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></math>"#;
+    test_braille("Nemeth", expr, "⠸⠊⠋⠀⠭⠀⠨⠂⠀⠼⠴")?;
+    let expr = r#"<math><mtext mathvariant="bold">v</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠸⠰⠧")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_phrase_inside_text_7_3_4() -> Result<()> {
+    // 7.3.4: two or more bold words are between opening and closing indicators. The words around them are regular type.
+    let expr = r#"<math><mtext>the 𝐧𝐮𝐥𝐥 𝐯𝐞𝐜𝐭𝐨𝐫 is</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠞⠓⠑⠀⠠⠄⠸⠀⠝⠥⠇⠇⠀⠧⠑⠉⠞⠕⠗⠀⠸⠠⠄⠀⠊⠎")?;
+    return Ok(());
+}
+
+#[test]
+fn italic_phrase_from_katex() -> Result<()> {
+    // KaTeX splits "\textit{pieces per person}" at the spaces. It is still one phrase.
+    let expr = r#"<math><semantics><mrow><mtext mathvariant="italic">pieces</mtext><mtext>&#xA0;</mtext>
+        <mtext mathvariant="italic">per</mtext><mtext>&#xA0;</mtext><mtext mathvariant="italic">person</mtext></mrow>
+        <annotation encoding="application/x-tex">\textit{pieces per person}</annotation></semantics></math>"#;
+    test_braille("Nemeth", expr, "⠠⠄⠨⠀⠏⠊⠑⠉⠑⠎⠀⠏⠑⠗⠀⠏⠑⠗⠎⠕⠝⠀⠨⠠⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn hyphenated_word_changes_typeform_7_3_3() -> Result<()> {
+    // 7.3.3: a change to regular type after the hyphen needs the terminator before it; a change to bold needs only the indicator.
+    let expr = r#"<math><mtext>𝐧𝐨𝐧-zero</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠸⠝⠕⠝⠠⠄⠤⠵⠑⠗⠕")?;
+    let expr = r#"<math><mtext>non-𝐳𝐞𝐫𝐨</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠝⠕⠝⠤⠸⠵⠑⠗⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_digit_chars_with_decimal_point_7_2_2() -> Result<()> {
+    // Temml writes "\mathbf{4.5}" with bold digit characters. The decimal point doesn't end the typeform.
+    let expr = r#"<math><mn>𝟒.𝟓</mn></math>"#;
+    test_braille("Nemeth", expr, "⠸⠼⠲⠨⠢")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_letters_in_one_mi_7_2_1() -> Result<()> {
+    // 7.2.1: each letter has its own typeform indicator. MathJax puts the letters of "\mathbf{AB}" in one mi (6-12).
+    let expr = r#"<math><mi mathvariant="bold">AB</mi></math>"#;
+    test_braille("Nemeth", expr, "⠸⠰⠠⠁⠸⠰⠠⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_italic_plus() -> Result<()> {
+    // KaTeX makes the "+" of "\boldsymbol{a+b}" bold italic. Signs only have a boldface form (7.5.1).
+    let expr = r#"<math><mi>a</mi><mo mathvariant="bold-italic">+</mo><mi>b</mi></math>"#;
+    test_braille("Nemeth", expr, "⠁⠸⠬⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn explicit_italic_letter_7_2_1() -> Result<()> {
+    // 7.4.3: the default italic of an mi isn't indicated, but one that someone asked for is (MathJax's "\mathit{t}+x").
+    let expr = r#"<math><mi mathvariant="italic">t</mi><mo>+</mo><mi>x</mi></math>"#;
+    test_braille("Nemeth", expr, "⠨⠰⠞⠬⠭")?;
+    let expr = r#"<math><mtext mathvariant="italic">t</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠨⠰⠞")?;
+    return Ok(());
+}
+
+#[test]
+fn italic_math_alphanumerics_7_4_3() -> Result<()> {
+    // 7.4.3: italic is indicated only if it distinguishes letters. It does if "𝑥" is used with a plain "x",
+    //   but not if all of the letters are italic characters.
+    let expr = "<math><mi>𝑥</mi><mo>+</mo><mi>x</mi></math>";
+    test_braille("Nemeth", expr, "⠨⠰⠭⠬⠭")?;
+    let expr = "<math><mi>𝑥</mi><mo>+</mo><mi>𝑦</mi></math>";
+    test_braille("Nemeth", expr, "⠭⠬⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn italic_name_with_several_letters_7_4_3() -> Result<()> {
+    // Names are usually set in italic, so the italic of an mi with several letters isn't indicated (Nemeth 2022 Example 8-9
+    //   and Example 11-25 of the NFB lessons, "P(A and B)"). It is for a word in an mtext (Example 7-13).
+    let expr = r#"<math><msub><mi>ε</mi><mi mathvariant="italic">mach</mi></msub></math>"#;
+    test_braille("Nemeth", expr, "⠨⠑⠰⠍⠁⠉⠓")?;
+    let expr = "<math><msub><mi>ε</mi><mi>𝑚𝑎𝑐ℎ</mi></msub></math>";
+    test_braille("Nemeth", expr, "⠨⠑⠰⠍⠁⠉⠓")?;
+    let expr = r#"<math><mi>P</mi><mo>(</mo><mi>A</mi><mtext>&#xA0;</mtext><mi mathvariant="italic">and</mi><mtext>&#xA0;</mtext>
+        <mi>B</mi><mo>)</mo></math>"#;
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠀⠁⠝⠙⠀⠰⠠⠃⠾")?;
+    let expr = r#"<math><mi>P</mi><mo>(</mo><mi>A</mi><mtext mathvariant="italic">&#xA0;and&#xA0;</mtext><mi>B</mi><mo>)</mo></math>"#;
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠁⠀⠨⠁⠝⠙⠀⠰⠠⠃⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_expression_7_3_5() -> Result<()> {
+    // 7.3.5: a bold expression with numbers and symbols has opening and closing indicators, and its parts don't have any.
+    let expr = r#"<math><mn mathvariant="bold">2</mn><mo mathvariant="bold">+</mo><mn mathvariant="bold">3</mn></math>"#;
+    test_braille("Nemeth", expr, "⠠⠄⠸⠀⠼⠆⠬⠒⠀⠸⠠⠄")?;
+    let expr = r#"<math><mtext mathvariant="bold">59%</mtext></math>"#;
+    test_braille("Nemeth", expr, "⠠⠄⠸⠀⠼⠢⠔⠈⠴⠀⠸⠠⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn bold_letters_in_expression_7_2_1() -> Result<()> {
+    // Bold letters are probably vectors, so they have their own indicators (7.2.1, 7.5.2), even if the sign is bold too.
+    let expr = r#"<math><mi mathvariant="bold">a</mi><mo mathvariant="bold">+</mo><mi mathvariant="bold">b</mi></math>"#;
+    test_braille("Nemeth", expr, "⠸⠰⠁⠸⠬⠸⠰⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn bar_or_equals_with_union_and_logical_signs_21_10() -> Result<()> {
+    // 20.5, 21.9, 21.10, NFB lessons 5.8.5, 5.8.6, 5.8.9: with a bar or an equals sign over or under them, ∪, ∧, and ∨ are
+    // comparison signs. They are spaced, and the signs are written from top to bottom without modifier indicators.
+    let expr = "<math><mi>A</mi><munder><mo>∪</mo><mo>¯</mo></munder><mi>B</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠁⠀⠨⠬⠱⠀⠠⠃")?;
+    let expr = "<math><mo>{</mo><mi>A</mi><mo>}</mo><munder><mo>∧</mo><mo>=</mo></munder><mi>K</mi></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠠⠁⠨⠾⠀⠈⠩⠨⠅⠀⠠⠅")?;
+    let expr = "<math><mi>P</mi><mo>(</mo><mi>E</mi><munder><mo>∨</mo><mo>¯</mo></munder><mi>F</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠠⠏⠷⠠⠑⠀⠈⠬⠱⠀⠠⠋⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn bar_and_equals_with_logical_sign_21_9() -> Result<()> {
+    // Rule 21 list: "equals sign over and bar under logical sum" is ⠨⠅⠈⠬⠱, written as a munderover or as nested elements.
+    let expr = "<math><mi>p</mi><munderover><mo>∨</mo><mo>¯</mo><mo>=</mo></munderover><mi>q</mi></math>";
+    test_braille("Nemeth", expr, "⠏⠀⠨⠅⠈⠬⠱⠀⠟")?;
+    let expr = "<math><mi>p</mi><mover><munder><mo>∨</mo><mo>¯</mo></munder><mo>=</mo></mover><mi>q</mi></math>";
+    test_braille("Nemeth", expr, "⠏⠀⠨⠅⠈⠬⠱⠀⠟")?;
+    return Ok(());
+}
+
+#[test]
+fn bar_or_equals_with_inclusion_21_9() -> Result<()> {
+    // NFB lesson 5.8.2: a bar or an equals sign over an inclusion sign is part of one comparison sign, not a modifier.
+    let expr = "<math><mi>C</mi><mover><mo>⊂</mo><mo>¯</mo></mover><msup><mi>B</mi><mo>′</mo></msup></math>";
+    test_braille("Nemeth", expr, "⠠⠉⠀⠱⠸⠐⠅⠀⠠⠃⠄")?;
+    let expr = "<math><mi>C</mi><mover><mo>⊂</mo><mo>=</mo></mover><msup><mi>B</mi><mo>′</mo></msup></math>";
+    test_braille("Nemeth", expr, "⠠⠉⠀⠨⠅⠸⠐⠅⠀⠠⠃⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn menclose_bar_under_union_21_23() -> Result<()> {
+    // 21.10, 21-23: ∪ with a bar under it is a comparison sign. A menclose with a line on the bottom is the same as a munder.
+    let expr = "<math><mi>a</mi><menclose notation='bottom'><mo>∪</mo></menclose><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠨⠬⠱⠀⠃")?;
+    test_braille("Nemeth", "<math><menclose notation='bottom'><mo>∪</mo></menclose></math>", "⠨⠬⠱")?;
+    return Ok(());
+}
+
+#[test]
+fn enclosed_list_with_boxed_omission() -> Result<()> {
+    // Rule 10: an omission can be an item in an enclosed list, so "x" doesn't get an English-letter indicator.
+    // It doesn't matter whether the omission is "?", an underlined "?", or a boxed "?" (11-5).
+    test_braille("Nemeth", "<math><mo>(</mo><mo>?</mo><mo>,</mo><mi>x</mi><mo>)</mo></math>", "⠷⠿⠠⠀⠭⠾")?;
+    let expr = "<math><mo>(</mo><menclose notation='bottom'><mo>?</mo></menclose><mo>,</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠿⠠⠀⠭⠾")?;
+    let expr = "<math><mo>(</mo><menclose notation='box'><mo>?</mo></menclose><mo>,</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠿⠠⠀⠭⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn characters_with_bar_or_equals_21_10() -> Result<()> {
+    // NFB lessons 5.8.5 and 5.8.6: a single character for "∧" or "∨" with a bar or an equals sign over or under it is a spaced
+    // comparison sign, the same as when it is written with a munder or mover.
+    let expr = "<math><mo>{</mo><mi>A</mi><mo>}</mo><mo>⩠</mo><mi>K</mi></math>";
+    test_braille("Nemeth", expr, "⠨⠷⠠⠁⠨⠾⠀⠈⠩⠨⠅⠀⠠⠅")?;
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mo>⊽</mo><mi>D</mi></math>";
+    test_braille("Nemeth", expr, "⠠⠁⠠⠃⠠⠉⠀⠱⠈⠬⠀⠠⠙")?;
+    let expr = "<math><mi>p</mi><mo>⩟</mo><mi>q</mi></math>";
+    test_braille("Nemeth", expr, "⠏⠀⠈⠩⠱⠀⠟")?;
+    return Ok(());
+}
+
+#[test]
+fn small_less_than_over_equals_is_caret_15_73() -> Result<()> {
+    // 15-73: "<" over "=" is a left-pointing caret. "≦" is still "less than" over "equals".
+    let expr = "<math><mi>a</mi><mover><mo>=</mo><mo>&lt;</mo></mover><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠨⠅⠣⠰⠣⠻⠀⠃")?;
+    let expr = "<math><mi>a</mi><mo>≦</mo><mi>b</mi></math>";
+    test_braille("Nemeth", expr, "⠁⠀⠐⠅⠨⠅⠀⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn accented_greek_letters() -> Result<()> {
+    // Like an accented Latin letter, an accented Greek letter has ⠈ for the accent. The accent is before the Greek-letter indicator,
+    // the same as in the crossed lambda (Nemeth 2022 Example 23-5), because ⠨⠈ is the indicator for an alternative letter (6.1.5).
+    test_braille("Nemeth", "<math><mtext>γων&#x3AF;α</mtext></math>", "⠨⠛⠨⠺⠨⠝⠈⠨⠊⠨⠁")?;
+    test_braille("Nemeth", "<math><mtext>γωνι&#x301;α</mtext></math>", "⠨⠛⠨⠺⠨⠝⠈⠨⠊⠨⠁")?;   // with a combining accent
+    test_braille("Nemeth", "<math><mi>&#x386;</mi><mo>+</mo><mi>ᾧ</mi></math>", "⠈⠨⠠⠁⠬⠈⠨⠺")?;
+    test_braille("Nemeth", "<math><mi>ƛ</mi></math>", "⠈⠨⠇")?;
+    // 6.1.5: the alternative form of beta isn't an accented letter
+    test_braille("Nemeth", "<math><mi>ϐ</mi></math>", "⠨⠈⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn crossed_d_and_h() -> Result<()> {
+    // NFB lesson 13.1.2: "đQ = dU − đW" and "2πħv"
+    let expr = "<math><mi>đ</mi><mi>Q</mi><mo>=</mo><mi>d</mi><mi>U</mi><mo>-</mo><mi>đ</mi><mi>W</mi></math>";
+    test_braille("Nemeth", expr, "⠈⠫⠠⠟⠀⠨⠅⠀⠙⠠⠥⠤⠈⠫⠠⠺")?;
+    let expr = "<math><mn>2</mn><mi>π</mi><mi>ħ</mi><mi>v</mi></math>";
+    test_braille("Nemeth", expr, "⠼⠆⠨⠏⠈⠓⠧")?;
+    return Ok(());
+}
+
+#[test]
+fn dotless_i_and_j() -> Result<()> {
+    // The dot is only missing to make room for the accent, so these are the same as "i" and "j" with a caret or an arrow over them.
+    test_braille("Nemeth", r#"<math><mover accent="true"><mi>ı</mi><mo>^</mo></mover></math>"#, "⠐⠊⠣⠸⠣⠻")?;
+    test_braille("Nemeth", r#"<math><mover accent="true"><mi>i</mi><mo>^</mo></mover></math>"#, "⠐⠊⠣⠸⠣⠻")?;
+    test_braille("Nemeth", r#"<math><mover accent="true"><mi>ȷ</mi><mo>→</mo></mover></math>"#, "⠐⠚⠣⠫⠕⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn ligatures_and_other_letters() -> Result<()> {
+    // The Nemeth books don't cover these letters. They are written with the letters that usually replace them ("Strasse").
+    test_braille("Nemeth", "<math><mtext>Straße</mtext></math>", "⠠⠎⠞⠗⠁⠎⠎⠑")?;
+    test_braille("Nemeth", "<math><mtext>Cæsar</mtext></math>", "⠠⠉⠁⠑⠎⠁⠗")?;
+    test_braille("Nemeth", "<math><mtext>œuvre</mtext></math>", "⠕⠑⠥⠧⠗⠑")?;
+    test_braille("Nemeth", "<math><mtext>Þór</mtext></math>", "⠠⠞⠓⠈⠕⠗")?;
     return Ok(());
 }

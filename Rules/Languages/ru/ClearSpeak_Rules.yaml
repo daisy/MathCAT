@@ -1186,6 +1186,7 @@
   - "     (preceding-sibling::*[1][.='⁢'] or following-sibling::*[1][.='⁢']) ) and "
   - "IsNode(*[2], 'simple') and"
   - "not(preceding-sibling::*[1][self::m:mi]) and"
+  - "not(parent::m:chemical-formula[@data-from-mathml='msub' or @data-from-mathml='msup'] and not(preceding-sibling::*)) and"
   - "not(preceding-sibling::*[1][.='\u2062' and @data-function-guess]) and"
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
   replace:
@@ -1196,7 +1197,8 @@
   match: "IsBracketed(., '(', ')') or IsBracketed(., '[', ']')"
   replace:
   - test:
-      if: "preceding-sibling::*[1][self::m:mi] or preceding-sibling::*[1][.='⁢' and @data-function-guess and $ClearSpeak_Functions='None']"
+      if: "preceding-sibling::*[1][self::m:mi] or (parent::m:chemical-formula[@data-from-mathml='msub' or @data-from-mathml='msup'] and not(preceding-sibling::*)) or
+           preceding-sibling::*[1][.='⁢' and @data-function-guess and $ClearSpeak_Functions='None']"
       then: [pause: short]
   - test:
       if: "IsBracketed(., '[', ']')"

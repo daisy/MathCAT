@@ -1,0 +1,58 @@
+name: Release notes
+
+# Keeps the release notes for main (main.md on the branch "release-notes") up to date with a model on the OpenAI platform.
+# trigger-downstream.yml calls this after each merge to main, before it starts the build of MathCATForPython that shows them.
+# See .github/scripts/release_notes.py. The key is the OPENAI_API_KEY repo secret.
+#
+# Started by hand, "update" does the same, e.g., after a failure. "preview" makes the notes again from nothing, shows them in
+# the summary of the run, and changes nothing.
+
+on:
+  workflow_call:
+    secrets:
+      OPENAI_API_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Update the notes, or only show what they would be if they were made again from nothing'
+        type: choice
+        options: [preview, update]
+        default: preview
+      prs:
+        description: 'For a preview: only these pull request numbers (space separated). Empty for all of them.'
+        type: string
+        default: ''
+      model:
+        description: 'OpenAI model'
+        type: string
+        default: gpt-6-luna
+
+permissions: {}
+
+jobs:
+  release-notes:
+    name: Release notes
+    if: github.repository == 'daisy/MathCAT'
+    runs-on: ubuntu-latest
+    # an update normally does one pull request, and the builds wait for it
+    timeout-minutes: ${{ inputs.mode == 'preview' && 45 || 15 }}
+    permissions:
+      contents: write       # to commit to the branch release-notes
+      pull-requests: read
+    steps:
+      - name: Checkout script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Update the release notes
+        run: python3 .github/scripts/release_notes.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          NOTES_BRANCH: ${{ inputs.mode != 'preview' && 'release-notes' || '' }}
+          PR_NUMBERS: ${{ inputs.prs }}

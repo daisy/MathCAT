@@ -411,35 +411,6 @@
       # else do nothing -- no content
 
 -
-  # FIX: what should be output
-  name: mhchem-hack
-  # this captures the output for the mhchem's "<=>", "<<=>", and "<=>>" output (there are no Unicode arrows for them)
-  # this isn't a perfect match, but should be good enough and allows merging all three (see github.com/daisy/MathCAT/issues/60)
-  tag: mover
-  match:
-  -    "*[1][substring(., 1, 1)='↽'] and"
-  -    "*[2][substring(., string-length(), 1)='⇀']"
-  replace:
-  - t: "𝐖"
-  - test:
-      if: "$InChemistry"
-      then_test:
-        if: "*[1][self::m:mrow]"
-        then_test:
-            if: "*[2][self::m:mrow]"
-            then: [t: "<=>"]
-            else: [t: "<<=>"]
-        else: [t: "<=>>"]
-      else_test:
-       if: "*[1][self::m:mrow]"
-       then_test:
-          if: "*[2][self::m:mrow]"
-          then: [t: "🣑"]    # U+1F8D1 (<=>): both harpoons long
-          else: [t: "🣓"]    # U+1F8D3 (<<=>): the lower (leftwards) harpoon long
-       else: [t: "🣒"]        # U+1F8D2 (<=>>): the upper (rightwards) harpoon long
-  - t: "𝐖"
-
--
   name: "accents"
   tag: mover
   match: "*[2][IsInDefinition(., 'Braille', 'Accents')]"
@@ -460,6 +431,19 @@
   - t: "{"
   - x: "*[1]"
   - t: "}𝐖"
+
+-
+  name: "bars-over-and-under"
+  tag: munderover
+  match: "*[2][.='¯'] and *[3][.='¯']"
+  replace:
+  - test:
+      if: "$LaTeX_UseShortName"
+      then: [t: "\\ol{"]
+      else: [t: "\\overline{"]
+  - t: "\\underline{"
+  - x: "*[1]"
+  - t: "}}"
 
 -
   name: "bar"
@@ -558,11 +542,14 @@
   replace:
   - test:
       if: "self::m:munderover"
-      then: [t: "𝐖\\overset{"]
-  - test:
-      if: "self::m:munder or self::m:undermover"
-      then: [t: "𝐖\\underset{"]
-      else: [t: "𝐖\\overset{"]
+      then:
+      - t: "𝐖\\overset{"
+      - x: "*[3]"
+      - t: "}{\\underset{"
+      else_test:
+        if: "self::m:munder"
+        then: [t: "𝐖\\underset{"]
+        else: [t: "𝐖\\overset{"]
   - x: "*[2]"
   - t: "}{"
   - x: "*[1]"

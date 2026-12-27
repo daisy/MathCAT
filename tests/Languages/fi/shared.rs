@@ -1309,3 +1309,37 @@ fn congruence_modulo() -> Result<()> {
   test("fi", "ClearSpeak", not_congruent, "q on epäkongruentti 1, modulo p")?;
   return Ok(());
 }
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("fi", "SimpleSpeak", first, "derivaatta funktiosta y muuttujan x suhteen")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fi", "SimpleSpeak", second, "toinen derivaatta funktiosta y muuttujan x suhteen")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("fi", "SimpleSpeak", fifth, "viides derivaatta funktiosta y muuttujan x suhteen")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fi", "SimpleSpeak", nth, "kertaluvun n derivaatta funktiosta y muuttujan x suhteen")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("fi", "SimpleSpeak", partial_first, "osittaisderivaatta funktiosta y muuttujan x suhteen")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("fi", "SimpleSpeak", partial_second, "toinen osittaisderivaatta funktiosta y muuttujan x suhteen")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fi", "SimpleSpeak", partial_nth, "kertaluvun n osittaisderivaatta funktiosta y muuttujan x suhteen")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("fi", "SimpleSpeak", plus, "murtoluku, osittaisderivaatta per, osittaisderivaatta x, loppu murtoluku; plus y")?;
+    return Ok(());
+}
+
+/// Gradient, divergence, and curl are said in Finnish (they were in English). The words are in definitions.yaml.
+#[test]
+fn vector_calculus() -> Result<()> {
+    let gradient = "<math><mo>∇</mo><mi>f</mi></math>";
+    test("fi", "SimpleSpeak", gradient, "gradientti f")?;
+    test_prefs("fi", "SimpleSpeak", vec![("Verbosity", "Terse")], gradient, "grad f")?;
+    test("fi", "SimpleSpeak", "<math><mo>∇</mo><mo>⋅</mo><mi mathvariant='normal'>F</mi></math>", "divergenssi iso f")?;
+    test("fi", "SimpleSpeak", "<math><mo>∇</mo><mo>×</mo><mi mathvariant='normal'>F</mi></math>", "roottori iso f")?;
+    return Ok(());
+}

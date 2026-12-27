@@ -141,6 +141,8 @@ cargo test Languages::pt
 
 The first time, many tests will probably fail. That is normal.
 
+To find untested rules, filter the [YAML rule coverage report](https://github.com/daisy/MathCAT/blob/main/PythonScripts/audit_translations/README.md#yaml-rule-coverage) by your language and select **No match**.
+
 ### Understanding test failures
 
 A typical failure report will show something like this:
@@ -507,6 +509,8 @@ The Swedish work also showed that source standards are not always strict enough 
 ### Testing Braille
 
 The basic idea is similar to TTS testing, but the tests check Braille Unicode instead of speech strings.
+
+The [YAML rule coverage report](https://github.com/daisy/MathCAT/blob/main/PythonScripts/audit_translations/README.md#yaml-rule-coverage) also lets you filter by braille code.
 
 A practical way to work is to write Rust tests with expected Braille output taken from the national standard or from agreed examples. Then run the tests, inspect failures, and refine the rules until the output matches.
 

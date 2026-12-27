@@ -116,6 +116,9 @@
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
+
 # Units (e.g., meters per second)
 # SWEDISH: Added rule for t="timme"
 - name: per-fraction  # audit-ignore
@@ -827,7 +830,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

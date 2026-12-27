@@ -1,21 +1,20 @@
 # Weekly LLVM source-based coverage for the whole workspace (`cargo llvm-cov`).
-# Produces an HTML report (artifact + optional commit to main/docs/llvm-cov/), and (on main)
-# commits HTML under docs/llvm-cov/ on branch main so GitHub Pages (main + /docs) serves
-# https://<org>.github.io/<repo>/llvm-cov/
+# Produces an HTML report (an artifact), and (on main) puts it in html/ on the branch gh-pages.
+# pages.yml then publishes it together with the docs: https://daisy.github.io/MathCAT/llvm-cov/html/
 name: Test coverage
 
 on:
   schedule:
     # Monday 07:30 UTC — weekly; adjust if you want a different window.
     - cron: "30 7 * * 1"
-  # Manual runs: same as schedule — artifact + push llvm-cov/ on main (see publish job `if`).
+  # Manual runs: same as schedule — artifact + push to gh-pages (see publish job `if`).
   workflow_dispatch:
 
 concurrency:
   group: coverage-${{ github.workflow }}
   cancel-in-progress: false
 
-# Pushes commits to main (docs/llvm-cov/ only); [skip ci] avoids re-triggering this workflow.
+# Pushes commits to the branch gh-pages.
 permissions:
   contents: write
 
@@ -37,9 +36,13 @@ jobs:
         with:
           tool: cargo-llvm-cov
 
+      # main.rs and mathml2text.rs are only for trying things out by hand, so no test runs them.
+      # Without the unstable option --branch, the report has no data about branches, only an empty column.
       - name: Generate coverage (HTML report)
+        env:
+          LLVM_COV_FLAGS: --show-branch-summary=false
         run: |
-          cargo llvm-cov --workspace --html --output-dir llvm-cov-html
+          cargo llvm-cov --workspace --html --output-dir llvm-cov-html --ignore-filename-regex '/src/(main|bin/mathml2text)\.rs$'
 
       - name: Upload HTML report artifact
         uses: actions/upload-artifact@v7
@@ -60,12 +63,12 @@ jobs:
             echo ""
             echo "**This run:** [artifacts and logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) — download **llvm-cov-html**, unzip, open \`index.html\`."
             echo ""
-            echo "**Browsable site:** Pages must use branch **main** and folder **/docs**; coverage is then at **\`/llvm-cov/\`** (see repo README)."
+            echo "**Published report:** <https://daisy.github.io/MathCAT/llvm-cov/html/> (updated after each run on main)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Commits only under docs/llvm-cov/ on main (keep_files preserves the rest of the branch).
-  publish-llvm-cov-to-main:
-    name: Publish HTML to main (docs/llvm-cov/)
+  # When this workflow is done, pages.yml publishes what is on gh-pages.
+  publish-llvm-cov:
+    name: Publish HTML to gh-pages
     needs: llvm-cov
     # Same as schedule: on main for cron and workflow_dispatch (manual runs).
     if: >-
@@ -78,14 +81,12 @@ jobs:
           name: llvm-cov-html
           path: llvm-cov-html
 
-      - name: Commit docs/llvm-cov/ on main for Pages
+      - name: Commit the report to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: ./llvm-cov-html
-          keep_files: files
           user_name: github-actions
           user_email: github-actions@github.com
-          # Avoid push → workflow → push loops when workflows trigger on push to main.
           commit_message: "chore: refresh llvm-cov HTML report [skip ci]"

@@ -70,13 +70,16 @@
   replace:
   - T: "pierwiastek kwadratowy"      # phrase(the 'square root' of x)
   - test:
-      if: "$Verbosity!='Terse'"
+    - if: "$Verbosity!='Terse' and *[1][self::m:mo and not(*) and .='→']"
+      then: [T: "ze"]
+    - else_if: "$Verbosity!='Terse'"
       then: [T: "z"]   # phrase(the square root 'of' x)
       else: [pause: short]
   - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
+      if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness' and
+           not(*[1][self::m:mrow and count(*)=2 and count(*[self::m:mo and not(*) and .='¯'])=2])"
       then: [T: "koniec pierwiastka", pause: medium]  # phrase(start the square root of x 'end of root')
 
 - name: default

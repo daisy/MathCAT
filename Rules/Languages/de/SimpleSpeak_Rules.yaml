@@ -78,6 +78,9 @@
       then: [pause: short]
       else: [T: "ende der wurzel", pause: short]      # phrase(start the fifth root of x 'end of root')
 
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
+
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
 - name: common-fraction

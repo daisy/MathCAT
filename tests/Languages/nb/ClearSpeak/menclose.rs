@@ -46,7 +46,8 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("nb", "ClearSpeak", expr, "linje over, under, omslutter 3 halve, slutt omslutning")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("nb", "ClearSpeak", expr, "uttrykk 3 halve med strek under og strek over")?;
     return Ok(());
 
 }
@@ -236,7 +237,20 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("nb", "SimpleSpeak", expr, "linje over, under, omslutter 3 halve, slutt omslutning")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("nb", "SimpleSpeak", expr, "uttrykk 3 halve med strek under og strek over")?;
     return Ok(());
 
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    // NEEDS VERIFICATION by a Norwegian speaker
+    test("nb", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x bar")?;
+    // NEEDS VERIFICATION by a Norwegian speaker
+    test("nb", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "uttrykk 3 halve, med strek under")?;
+    return Ok(());
 }

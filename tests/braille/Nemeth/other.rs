@@ -279,11 +279,11 @@ fn bold_script_and_sans_serif_digits() -> Result<()> {
 }
 
 #[test]
-fn math_italic_letters_are_regular() -> Result<()> {
-    // Italic letters for variables are transcribed as regular type (Nemeth 7.4.3), so 𝑎𝑏 is
-    // the same as ab, with no English-letter indicator.
-    test_braille("Nemeth", "<math><mrow><mi>𝑎</mi><mi>b</mi></mrow></math>", "⠁⠃")?;
-    test_braille("Nemeth", "<math><mrow><mi>𝐴</mi><mi>b</mi></mrow></math>", "⠠⠁⠃")?;
+fn math_italic_letter_next_to_regular_letter() -> Result<()> {
+    // Italic is indicated when it distinguishes letters (Nemeth 7.4.3): "𝑎" is an italic character, but "b" is a regular one.
+    // A letter with a typeform indicator also has the English-letter indicator (Nemeth 6.3.4).
+    test_braille("Nemeth", "<math><mrow><mi>𝑎</mi><mi>b</mi></mrow></math>", "⠨⠰⠁⠃")?;
+    test_braille("Nemeth", "<math><mrow><mi>𝐴</mi><mi>b</mi></mrow></math>", "⠨⠰⠠⠁⠃")?;
     return Ok(());
 }
 

@@ -28,9 +28,11 @@ fn the_differential_closes_the_additive_integrand() -> Result<()> {
 }
 
 #[test]
-fn authored_product_stays_a_product_in_a_fraction() -> Result<()> {
+fn authored_invisible_times_in_a_derivative() -> Result<()> {
+    // An author can write the invisible times in dy/dx, so this is still a derivative and not a fraction with products.
+    // NEEDS VERIFICATION by an Uzbek speaker: this was read as a fraction, now it is read as a derivative
     return test("uz", "SimpleSpeak", "<math><mfrac><mrow><mi>d</mi><mo>⁢</mo><mi>y</mi></mrow><mrow><mi>d</mi><mo>⁢</mo><mi>x</mi></mrow></mfrac></math>",
-        "kasr, surati de koʻpaytirish igrek maxraji de koʻpaytirish iks kasr oxiri");
+        "hosila, funksiya igrek oʻzgaruvchi iks hosila oxiri");
 }
 
 #[test]

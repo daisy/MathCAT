@@ -931,6 +931,18 @@ fn currency_per_unit() -> Result<()> {
     return Ok(());
 }
 
+/// A number and its unit or currency symbol in one 'mn' are spoken as a quantity.
+#[test]
+fn unit_and_currency_in_mn() -> Result<()> {
+    test("en", "SimpleSpeak", "<math><mn>1 €</mn></math>", "1 euro")?;
+    test("en", "SimpleSpeak", "<math><mn>$ 5</mn></math>", "5 dollars")?;
+    test("en", "SimpleSpeak", "<math><mn>−$5</mn></math>", "negative 5 dollars")?;
+    test("en", "SimpleSpeak", "<math><mn>1 m</mn></math>", "1 metre")?;
+    test("en", "SimpleSpeak", "<math><mn>20dB</mn></math>", "20 decibels")?;
+    test("en", "SimpleSpeak", "<math><mn>5 kg</mn><mo>+</mo><mn>3 kg</mn></math>", "5 kilo-grams, plus 3 kilo-grams")?;
+    return Ok(());
+}
+
 /// F = kg⁻¹ · m⁻² · s⁴ · A².
 #[test]
 fn derived_unit_farad_base_expansion() -> Result<()> {

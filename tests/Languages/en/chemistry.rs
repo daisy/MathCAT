@@ -695,7 +695,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "cap h, 2, gas; plus; cap i, 2, gas; is in equilibrium with, 2, cap h, cap i, gas")?;
+      expr, "cap h, 2, gas; plus; cap i, 2, gas; is in equilibrium with; 2, cap h, cap i, gas")?;
       return Ok(());
 
 }
@@ -803,7 +803,7 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, cap s, cap o, 2; plus; cap o, 2 is in equilibrium with, 2, cap s, cap o, 3")?;
+      expr, "2, cap s, cap o, 2; plus cap o, 2; is in equilibrium with; 2, cap s, cap o, 3")?;
       return Ok(());
 
 }
@@ -822,9 +822,9 @@ const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mp
 #[test]
 fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
   // <=> is U+1F8D1 (both harpoons long), <=>> U+1F8D2 (the upper, rightwards one long), <<=> U+1F8D3 (the lower one long)
-  test("en", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "cap n, sub 2 plus; 3 cap h, sub 2 is in equilibrium with, 2, cap n, cap h, sub 3")?;
+  test("en", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "cap n, sub 2 plus 3 cap h, sub 2; is in equilibrium with; 2, cap n, cap h, sub 3")?;
   test("en", "SimpleSpeak", &ammonia_with(BIASED_RIGHT), "cap n, sub 2 plus 3 cap h, sub 2; is in equilibrium biased to the right with; 2, cap n, cap h, sub 3")?;
-  test("en", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "cap n, sub 2 plus; 3 cap h, sub 2, is in equilibrium biased to the left with, 2, cap n, cap h, sub 3")?;
+  test("en", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "cap n, sub 2 plus 3 cap h, sub 2; is in equilibrium biased to the left with; 2, cap n, cap h, sub 3")?;
   return Ok(());
 }
 

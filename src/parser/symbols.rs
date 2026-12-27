@@ -460,7 +460,8 @@ pub(crate) fn insert_ranked(
 /// Read `(print character, raw template)` pairs from one unicode YAML file.
 ///
 /// Single-character keys contribute every `t:` / `tc:` / `ot:` string.
-/// Multi-character keys (alphabet ranges) are expanded only when `range_letters`
+/// Other multi-character keys (e.g., `"□▫◻"`) do the same for each character that isn't a letter.
+/// Alphabet ranges (`"a-z"`) are expanded only when `range_letters`
 /// is the second `translate()` capture, for example `"[a-zA-Z0-9]+"`.
 /// `range_template(glyph, letter, yaml_prefix)` builds the template those pairs use.
 pub(crate) fn collect_templates(
@@ -506,6 +507,17 @@ pub(crate) fn collect_templates(
         let Some(translate_re) = translate_re.as_ref() else {
             continue;
         };
+        let is_range = key_str.chars().count() == 3 && key_str.chars().nth(1) == Some('-');
+        if !is_range {
+            // Several characters have the same braille (e.g., "□▫◻"). When characters
+            // rank the same, the last pair wins, so go backwards: the first is the usual one.
+            // Accented letters are left out: the braille (e.g., "⠈⠁" for "ā" and "ă")
+            // doesn't say which accent it is.
+            for ch in key_str.chars().rev().filter(|ch| !ch.is_alphabetic()) {
+                collect_text_templates(value, &ch.to_string(), &mut pairs);
+            }
+            continue;
+        }
         let prefix = first_text_prefix(value).unwrap_or_default();
         let value_str = yaml_to_flat_string(value);
         for caps in translate_re.captures_iter(&value_str) {

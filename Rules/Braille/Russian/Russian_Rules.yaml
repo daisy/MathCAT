@@ -644,15 +644,6 @@
   replace: [x: "*"]
 
 -
-  name: chemistry-mhchem-equilibrium-arrow
-  tag: mover
-  match:
-  - "*[1][substring(., 1, 1)='↽'] and"
-  - "*[2][substring(., string-length(), 1)='⇀']"
-  replace:
-  - t: "⠀⠒⠕⠀⠦⠶"
-
--
   name: chemistry-reaction-arrow-above
   tag: mover
   match:

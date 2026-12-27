@@ -1385,7 +1385,7 @@ fn above_and_below_15_37() -> Result<()> {
 
 #[test]
 fn menclose_top_bottom_15_36() -> Result<()> {
-    // equivalent: the bars are made with menclose in the output test. The braille is the same as for bar_above_and_below_15_36.
+    // The bars are made with menclose in the output test. The braille is the same as for bar_above_and_below_15_36.
     let expr = "<math><munderover>
             <mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow>
             <mo>&#xAF;</mo>
@@ -2240,7 +2240,7 @@ fn empty_set_in_script() -> Result<()> {
 /// Two cells of dots 36 before a numeric indicator are a dash, not two minus signs.
 #[test]
 fn short_dash_8_37() -> Result<()> {
-    // input only: Example 8-37 has no output test.
+    // equivalent: the output test (ex_8_37) has an en dash. The short dash has the same cells for both dashes.
     let expr = "<math><mn>6.5</mn><mo>&#x2014;</mo><mn>7.5</mn></math>";
     test_from_braille("Nemeth", expr, "⠼⠖⠨⠢⠤⠤⠼⠶⠨⠢")?;
     return Ok(());
@@ -2249,7 +2249,8 @@ fn short_dash_8_37() -> Result<()> {
 /// A decimal point can be by itself before a long dash.
 #[test]
 fn decimal_point_before_long_dash_8_61() -> Result<()> {
-    // input only: Example 8-61 has no output test. The period at its end is literary.
+    // equivalent: the output test (ex_8_61) has an underlined space for the long dash. The character for a long dash has the same cells.
+    // The period at its end is literary.
     let expr = "<math><mn>4</mn><mo>%</mo><mo>=</mo><mo>.</mo><mo>&#x2015;</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠲⠈⠴⠀⠨⠅⠀⠨⠐⠤⠤⠤⠤")?;
     return Ok(());
@@ -2386,10 +2387,10 @@ fn unit_with_periods_10_9() -> Result<()> {
 /// The first word of a unit is an abbreviation too, with and without a blank after it (Examples 10-52 and 10-53).
 #[test]
 fn unit_with_two_words_10_52() -> Result<()> {
-    // input only: no output test has abbreviations like those in Rule 10.
+    // equivalent: the abbreviations are one mtext in the output test (ex_10_52). Braille does not show that.
     let expr = "<math><mn>1.2</mn><mo>&#xA0;</mo><mi>sq</mi><mo>.</mo><mo>&#xA0;</mo><mi>ft</mi><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠨⠆⠀⠎⠟⠲⠀⠋⠞⠲")?;
-    // input only: no output test has abbreviations like those in Rule 10.
+    // Example 10-53. The abbreviations are one mtext in the output test, which is the same after canonicalization.
     let expr = "<math><mn>1.2</mn><mo>&#xA0;</mo><mi>sq</mi><mo>.</mo><mi>ft</mi><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠨⠆⠀⠎⠟⠲⠋⠞⠲")?;
     return Ok(());
@@ -3079,7 +3080,7 @@ fn variation_selector_ignored_17_59() -> Result<()> {
 fn solid_square_as_operation_17_60() -> Result<()> {
     // ∎ between two operands is the solid square as an omitted operation sign, not the end of proof icon.
     // Nemeth 2022 Example 17-60: Solid Square as Omitted Operation Sign
-    // equivalent: ∎ and ■ have the same cells here. The square is where an operation sign is, so it stands for an omitted one.
+    // The square is where an operation sign is, so it stands for an omitted one.
     let expr = "<math><mrow><mi>x</mi><mo intent='blank'>■</mo><mi>y</mi></mrow></math>";
     test_from_braille("Nemeth", expr, "⠭⠫⠸⠲⠽")?;
     return Ok(());
@@ -3105,6 +3106,9 @@ fn low_asterisk_before_numeral() -> Result<()> {
 #[test]
 fn equals_over_comparison_stays_equals() -> Result<()> {
     // 15.5 only applies to bars over something other than a comparison sign: "=" over "<" is still the equals sign.
+    // equivalent: the output test has "=" in an mover over "<". The character ⪙ (double-line equal to or less-than) has the same cells.
+    test_from_braille("Nemeth", "<math><mi>a</mi><mo>⪙</mo><mi>b</mi></math>", "⠁⠀⠨⠅⠐⠅⠀⠃")?;
+    // other braille: the sign with "=" as a modifier over it instead of a compound sign (21.9).
     let expr = "<math><mi>a</mi><mover><mo>&lt;</mo><mo>=</mo></mover><mi>b</mi></math>";
     test_from_braille("Nemeth", expr, "⠁⠀⠐⠐⠅⠣⠨⠅⠻⠀⠃")?;
     return Ok(());

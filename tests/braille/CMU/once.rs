@@ -3550,3 +3550,24 @@ fn digamma_1_2() -> Result<()> {
     test_braille("CMU", "<math><mi>Ϝ</mi></math>", "⠸⠧")?;
     return Ok(());
 }
+
+#[test]
+fn equilibrium_arrows_chemistry_6_3() -> Result<()> {
+    // "Signografía braille para química lineal" (B 6-1): 6.3 is the equilibrium arrow, and 6.4 has the arrows with one longer half.
+    // Norma 6.ª: there is a blank before and after the arrow.
+    test_braille("CMU", "<math><mi>A</mi><mo>⇌</mo><mi>B</mi></math>", "⠨⠁⠀⠺⠒⠗⠀⠨⠃")?;
+    test_braille("CMU", "<math><mi>A</mi><mo>&#x1F8D1;</mo><mi>B</mi></math>", "⠨⠁⠀⠺⠒⠗⠀⠨⠃")?;
+    // longer to the right
+    test_braille("CMU", "<math><mi>A</mi><mo>&#x1F8D2;</mo><mi>B</mi></math>", "⠨⠁⠀⠲⠒⠗⠀⠨⠃")?;
+    // longer to the left
+    test_braille("CMU", "<math><mi>A</mi><mo>&#x1F8D3;</mo><mi>B</mi></math>", "⠨⠁⠀⠺⠒⠖⠀⠨⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn mhchem_equilibrium_arrow_chemistry_6_4() -> Result<()> {
+    // mhchem builds "<=>>" from two harpoons, one above the other: it is the arrow that is longer to the right
+    let expr = "<math><mi>A</mi><mover><mrow><mo>↽</mo></mrow><mrow><mo>−</mo><mo>⇀</mo></mrow></mover><mi>B</mi></math>";
+    test_braille("CMU", expr, "⠨⠁⠀⠲⠒⠗⠀⠨⠃")?;
+    return Ok(());
+}

@@ -206,11 +206,11 @@ fn bold_script_and_sans_serif_digits() -> Result<()> {
 }
 
 #[test]
-fn math_italic_letters_are_regular() -> Result<()> {
-    // Italic letters for variables are transcribed as regular type (Nemeth 7.4.3), so 𝑎𝑏 is
-    // the same as ab, with no English-letter indicator.
-    test_from_braille("Nemeth", "<math><mrow><mi>𝑎</mi><mi>b</mi></mrow></math>", "⠁⠃")?;
-    test_from_braille("Nemeth", "<math><mrow><mi>𝐴</mi><mi>b</mi></mrow></math>", "⠠⠁⠃")?;
+fn math_italic_letter_next_to_regular_letter() -> Result<()> {
+    // Italic is indicated when it distinguishes letters (Nemeth 7.4.3): "𝑎" is an italic character, but "b" is a regular one.
+    // A letter with a typeform indicator also has the English-letter indicator (Nemeth 6.3.4).
+    test_from_braille("Nemeth", "<math><mrow><mi>𝑎</mi><mi>b</mi></mrow></math>", "⠨⠰⠁⠃")?;
+    test_from_braille("Nemeth", "<math><mrow><mi>𝐴</mi><mi>b</mi></mrow></math>", "⠨⠰⠠⠁⠃")?;
     return Ok(());
 }
 
@@ -254,10 +254,12 @@ fn literary_punctuation_after_words() -> Result<()> {
     // input only: Example 10-45. "p.e." is letters with periods, not p₄e₄.
     let expr = "<math><msub><mi>Q</mi><mn>1</mn></msub><mo>=</mo><msub><mi>U</mi><mn>1</mn></msub><mo>-</mo><mtext>&#xA0;</mtext><mi>p.e.</mi></math>";
     test_from_braille("Nemeth", expr, "⠠⠟⠂⠀⠨⠅⠀⠠⠥⠂⠤⠀⠏⠲⠑⠲")?;
-    // input only: Example 20-46. The period of "sec." after a slash.
+    // equivalent: the words are mtext in the output test. Braille does not show if they are an mtext or an mi.
+    // Example 20-46. The period of "sec." after a slash.
     let expr = "<math><mn>1</mn><mtext>&#xA0;</mtext><mi>watt</mi><mo>=</mo><mn>1</mn><mtext>&#xA0;</mtext><mi>joule</mi><mo>/</mo><mi>sec</mi><mo>.</mo></math>";
     test_from_braille("Nemeth", expr, "⠼⠂⠀⠺⠁⠞⠞⠀⠨⠅⠀⠼⠂⠀⠚⠕⠥⠇⠑⠸⠌⠎⠑⠉⠲")?;
-    // input only: Example 3-28. A period and then a closing quotation mark.
+    // equivalent: the quotation marks, "oz", and the period are mtext in the output test. Braille does not show that.
+    // Example 3-28. A period and then a closing quotation mark.
     let expr = "<math><mo>“</mo><mn>.5</mn><mtext>&#xA0;</mtext><mi>oz</mi><mo>.</mo><mo>”</mo></math>";
     test_from_braille("Nemeth", expr, "⠦⠼⠨⠢⠀⠕⠵⠲⠴")?;
     return Ok(());
@@ -284,7 +286,8 @@ fn script_level_kept_across_blanks() -> Result<()> {
     // input only: Nemeth 2022 Example 14-81. The blank after a function name keeps the superscript level (14.8.4).
     let expr = "<math><msup><mi>e</mi><mrow><mi>sin</mi><mtext>&#xA0;</mtext><mi>x</mi><mo>+</mo><mi>i</mi><mi>cos</mi><mtext>&#xA0;</mtext><mi>x</mi></mrow></msup></math>";
     test_from_braille("Nemeth", expr, "⠑⠘⠎⠊⠝⠀⠭⠬⠊⠉⠕⠎⠀⠭")?;
-    // input only: Example 10-37. The level is restated after the blank between the parts of a phrase (14.8.3).
+    // equivalent: the words are one mtext in the output test. Braille does not show that.
+    // Example 10-37. The level is restated after the blank between the parts of a phrase (14.8.3).
     let expr = "<math><msub><mi>S</mi><mrow><mi>part</mi><mo>.</mo><mtext>&#xA0;</mtext><mi>sum</mi></mrow></msub></math>";
     test_from_braille("Nemeth", expr, "⠠⠎⠰⠏⠁⠗⠞⠲⠀⠰⠎⠥⠍")?;
     // input only: Example 14-114. The level restated before an ellipsis, and the blank after it, keep it in the script (14.8.6).
@@ -311,7 +314,8 @@ fn modifiers_of_higher_order() -> Result<()> {
     // Nemeth 2022 Example 15-35. Each modifier is under the one before it: ⠩, then ⠩⠩, then ⠩⠩⠩.
     let expr = "<math><munder><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><munder><mo>¯</mo><munder><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow><mrow><mi>b</mi><mo>=</mo><mn>2</mn></mrow></munder></munder></munder></math>";
     test_from_braille("Nemeth", expr, "⠐⠭⠬⠽⠩⠱⠩⠩⠁⠀⠨⠅⠀⠼⠒⠩⠩⠩⠃⠀⠨⠅⠀⠼⠆⠻")?;
-    // input only: Example 15-41. Two bars under and one over. The two bars are stacked, so each is under the one before it.
+    // equivalent: the double bar is = in the output test. Braille has the same cells for two bars.
+    // Example 15-41. Two bars under and one over. The two bars are stacked, so each is under the one before it.
     let expr = r#"<math><munder accentunder="true"><munder accentunder="true"><mover accent="true"><mi>x</mi><mo>¯</mo></mover><mo>¯</mo></munder><mo>¯</mo></munder></math>"#;
     test_from_braille("Nemeth", expr, "⠐⠭⠩⠱⠱⠣⠱⠻")?;
     // Example 15-72. The inverted caret under x.
@@ -337,10 +341,12 @@ fn literary_punctuation_in_set_notation() -> Result<()> {
     // mathematical comma.
     let expr = "<math><mo>{</mo><mi>Minnesota</mi><mo>,</mo><mtext>&#xA0;</mtext><mi>Wisconsin</mi><mo>,</mo><mtext>&#xA0;</mtext><mi>Iowa</mi><mo>}</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠷⠠⠍⠊⠝⠝⠑⠎⠕⠞⠁⠂⠀⠠⠺⠊⠎⠉⠕⠝⠎⠊⠝⠂⠀⠠⠊⠕⠺⠁⠨⠾")?;
-    // input only: Example 8-30. A literary period and comma after each abbreviation; the period before } has no comma.
+    // equivalent: each abbreviation and its period are one mtext in the output test. Braille does not show that.
+    // Example 8-30. A literary period and comma after each abbreviation; the period before } has no comma.
     let expr = "<math><mo>{</mo><mi>Wed</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Thurs</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Fri</mi><mo>.</mo><mo>}</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠷⠠⠺⠑⠙⠲⠂⠀⠠⠞⠓⠥⠗⠎⠲⠂⠀⠠⠋⠗⠊⠲⠨⠾")?;
-    // input only: Example 10-34. The same with other abbreviations.
+    // equivalent: each abbreviation and its period are one mtext in the output test. Braille does not show that.
+    // Example 10-34. The same with other abbreviations.
     let expr = "<math><mo>{</mo><mi>Ariz</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Ark</mi><mo>.</mo><mo>,</mo><mtext>&#xA0;</mtext><mi>Conn</mi><mo>.</mo><mo>}</mo></math>";
     test_from_braille("Nemeth", expr, "⠨⠷⠠⠁⠗⠊⠵⠲⠂⠀⠠⠁⠗⠅⠲⠂⠀⠠⠉⠕⠝⠝⠲⠨⠾")?;
     return Ok(());

@@ -59,7 +59,7 @@
 // Equation heuristics (likely_chem_equation / sanity check)
 // --------------------------------------------------------
 // * Ops: + = - · ℃ ° ‡ ∆ ×; reaction/equilibrium/resonance arrows (incl. Unicode 17 and MathJax PUA)
-// * Arrows may be under/over-scripted; mhchem missing-arrow mover ↽/⇀ hack
+// * Arrows may be under/over-scripted (canonicalization has changed mhchem's built-up ↽/⇀ arrows to real ones)
 // * Equilibrium constant K / K_… and following mfrac get credit
 // * States (g)/(aq)/… and concentrations [formula] in equation context
 // * Sanity: non-empty chem elements; for LHS op RHS with =/arrow, element sets should match unless
@@ -169,19 +169,54 @@ pub fn mhchem_arrow(latex: &str) -> Option<&'static str> {
     return Some(arrow);
 }
 
-// Returns true if the 'property' (should have ":") is in the intent
-fn has_chem_intent(mathml: Element, property: &str) -> bool {
-    if let Some(intent) = mathml.attribute_value(INTENT_ATTR).as_deref() {
-        let head = intent.split('(').next().unwrap();
-        return head.contains(property);
+/// If `mathml` is an equilibrium arrow that mhchem built out of harpoons and "-"s (a mover), return the Unicode arrow for it.
+/// The pieces can be inside of any number of mrows, mpaddeds, mstyles, etc., and have (negative) spaces between them.
+/// See github.com/daisy/MathCAT/issues/60 for what mhchem generates.
+pub fn built_up_equilibrium_arrow(mathml: Element) -> Option<&'static str> {
+    if name(mathml) != "mover" || mathml.attribute("intent").is_some() {
+        return None;
     }
-    return false;
+    let children = mathml.children();
+    if children.len() != 2 {
+        return None;
+    }
+    let mut lower = String::new();
+    add_leaf_text(as_element(children[0]), &mut lower);
+    if !lower.starts_with('↽') {
+        return None;
+    }
+    let mut upper = String::new();
+    add_leaf_text(as_element(children[1]), &mut upper);
+    return match (lower.as_str(), upper.as_str()) {
+        ("↽-", "-⇀") => Some("\u{1F8D1}"),   // "<=>"
+        ("↽",  "-⇀") => Some("\u{1F8D2}"),   // "<=>>"
+        ("↽-", "⇀")  => Some("\u{1F8D3}"),   // "<<=>"
+        ("↽",  "⇀")  => Some("⇌"),
+        _ => None,
+    };
+
+    /// Add the text of the leaves without spaces, and with a minus sign as "-".
+    /// Stops once there is too much text for an arrow, so big expressions aren't traversed.
+    fn add_leaf_text(mathml: Element, text: &mut String) {
+        const MAX_LEN: usize = 8;   // bytes; the longest one is "↽-"
+        if name(mathml) == "mphantom" || text.len() > MAX_LEN {
+            return;     // (mhchem's "<<=>" has a hidden "-" next to the short harpoon)
+        }
+        if is_leaf(mathml) {
+            text.extend(as_text(mathml).chars().filter(|ch| !ch.is_whitespace()).map(|ch| if ch == '−' {'-'} else {ch}));
+        } else {
+            for child in mathml.children() {
+                add_leaf_text(as_element(child), text);
+            }
+        }
+    }
 }
 
+/// Returns true if the intent of `mathml` or one of its ancestors has `property` (with its ":", see [`has_intent`]).
 fn has_inherited_property(mathml: Element, property: &str) -> bool {
     let mut current = mathml;
     loop {
-        if has_chem_intent(current, property) {
+        if has_intent(current, property) {
             return true;
         }
         // chem might not be temp node without a 'math' parent
@@ -208,17 +243,7 @@ fn literal_suppresses_chemical_equation(mathml: Element) -> bool {
     if pref_manager.borrow().pref_to_string("SpeechStyle") == "LiteralSpeak" {
         return true;
     }
-    let mut current = mathml;
-    loop {
-        if has_chem_intent(current, ":literal") {
-            return true;
-        }
-        if name(current) == "math" || current.parent().is_none() {
-            break;
-        }
-        current = get_parent(current);
-    }
-    return false;
+    return has_inherited_property(mathml, ":literal");
 }
 
 /// A `data-latex` value that starts with `\ce` is the same as `intent=":chemical-equation"`.
@@ -254,8 +279,8 @@ fn mhchem_ce_as_chemical_equation(mathml: Element) -> bool {
 
 pub fn is_chemistry_off(mathml: Element) -> bool {
     // Also applies mhchem `\ce` → `:chemical-equation` when present on this element.
-    if has_chem_intent(mathml, ":chemical-formula") ||
-       has_chem_intent(mathml, ":chemical-equation") ||
+    if has_intent(mathml, ":chemical-formula") ||
+       has_intent(mathml, ":chemical-equation") ||
        mhchem_ce_as_chemical_equation(mathml) {
         return false;
     }
@@ -337,7 +362,7 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
                     let preceding = child.preceding_siblings();
                     let following = child.following_siblings();
                     if !preceding.is_empty() &&
-                       ( has_inherited_property(child, "chemical-formula") ||
+                       ( has_inherited_property(child, ":chemical-formula") ||
                          preceding.iter().all(|&child| {
                             let child = as_element(child);
                             name(child)=="mn" || child.attribute(MAYBE_CHEMISTRY).is_some()}) &&
@@ -630,8 +655,8 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     // debug!("scan_and_mark_chemistry:\n{}", mml_to_string(child));
     assert_eq!(name(mathml), "math");
     // The intent can be on the one child of `math`, which is all of the expression (the LaTeX parser's `\ce` puts it there)
-    let is_formula = has_chem_intent(mathml, ":chemical-formula") || has_chem_intent(child, ":chemical-formula");
-    let is_equation = has_chem_intent(mathml, ":chemical-equation") || has_chem_intent(child, ":chemical-equation");
+    let is_formula = has_intent(mathml, ":chemical-formula") || has_intent(child, ":chemical-formula");
+    let is_equation = has_intent(mathml, ":chemical-equation") || has_intent(child, ":chemical-equation");
     let is_chemistry = is_formula || is_equation;
 
     if is_chemistry || is_chemistry_sanity_check(mathml) {
@@ -1001,7 +1026,10 @@ fn is_chemistry_sanity_check(mathml: Element) -> bool {
                 return false;
             },
             "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover" => {
-                gather_chemical_elements(get_possible_embellished_node(mathml), chem_elements);
+                // Start with the base: 'get_possible_embellished_node' looks at MathCAT's own "data-from-mathml" attribute. If the input
+                //   already has that attribute, 'mathml' itself could be returned and this would recurse until the stack overflowed.
+                let base = as_element(mathml.children()[0]);
+                gather_chemical_elements(get_possible_embellished_node(base), chem_elements);
                 return name(mathml) == "mmultiscripts" &&  has_numerical_prescripts(mathml);
             },
             "semantics" => {
@@ -1751,14 +1779,10 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
         "-", "\u{2212}", "⋅", ":", "=", "∷", "≡", ":::", "≣", "::::", // bond symbols (need both 2212 and minus because maybe not canonicalized)
         "⋮", // lewis dots, part of "⋮⋮" - triple bond (see Nemeth chem guide 2.5.4)
     };
-    fn is_chem_formula_ok(ch: char) -> bool {
-        matches!(ch, '(' | ')' | '[' | ']' | '\u{2062}' | '\u{2063}')
-    }
-
     assert_eq!(name(mathml), "mo");
     let leaf_text = as_text(mathml);
     if CHEM_FORMULA_OPERATORS.contains(as_str!(leaf_text)) &&
-       (has_inherited_property(mathml, "chemical-formula") ||
+       (has_inherited_property(mathml, ":chemical-formula") ||
         ( !(leaf_text == "=" || leaf_text == "∷" ) || is_legal_bond(mathml, BondType::DoubleBond) )  &&
         ( !(leaf_text == "≡" || leaf_text == ":::" ) || is_legal_bond(mathml, BondType::TripleBond) )
        )  {
@@ -1769,6 +1793,10 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
         return 0;  // not much info
     } else {
         return -3; // still a small chance;
+    }
+
+    fn is_chem_formula_ok(ch: char) -> bool {
+        matches!(ch, '(' | ')' | '[' | ']' | '\u{2062}' | '\u{2063}')
     }
 
     fn is_legal_bond(mathml: Element, bond_type: BondType) -> bool {
@@ -1832,10 +1860,6 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
 /// This assumes canonicalization of characters has happened
 fn likely_chem_equation_operator(mathml: Element) -> i32 {
 
-    fn is_chem_equation_operator(ch: char) -> bool {
-        matches!(ch, '+' | '=' | '-' | '·' | '℃' | '°' | '‡' | '∆' | '×' | '\u{2062}')
-    }
-
     let elem_name = name(mathml);
     if elem_name == "munder" || elem_name == "mover" || elem_name == "munderover" {
         let base = as_element(mathml.children()[0]);
@@ -1843,8 +1867,6 @@ fn likely_chem_equation_operator(mathml: Element) -> i32 {
             base.set_attribute_value(MAYBE_CHEMISTRY, "1");
             base.set_attribute_value(CHEM_EQUATION_OPERATOR, "1");
             return 1;
-        } else if elem_name == "mover" && is_hack_for_missing_arrows(mathml) {
-            return 2;
         } else {
             return NOT_CHEMISTRY;
         }    
@@ -1863,27 +1885,9 @@ fn likely_chem_equation_operator(mathml: Element) -> i32 {
     }
     return -3;  // there is still a chance
 
-    /// Detects output of mhchem for some equilibrium arrows that currently (11/22) don't have Unicode points
-    /// See github.com/daisy/MathCAT/issues/60 for the patterns being matched
-    fn is_hack_for_missing_arrows(mover: Element) -> bool {
-        assert_eq!(name(mover), "mover");
-        let children = mover.children();
-        let base = as_element(children[0]);
-        let mo_base = if name(base) == "mrow" && base.children().len() == 2 {
-            as_element(base.children()[0])
-        } else {
-            base
-        };
-        let upper = as_element(children[1]);
-        let mo_upper = if name(upper) == "mrow" && upper.children().len() == 2 {
-            as_element(upper.children()[1])
-        } else {
-            upper
-        };
-        // slightly sloppy match, but almost certainly good enough
-        return name(mo_base) == "mo" && name(mo_upper) == "mo" && 
-                as_text(mo_base) == "↽" && as_text(mo_upper) == "⇀";
-        }
+    fn is_chem_equation_operator(ch: char) -> bool {
+        matches!(ch, '+' | '=' | '-' | '·' | '℃' | '°' | '‡' | '∆' | '×' | '\u{2062}')
+    }
 }
 
 fn is_equilibrium_constant(mut mathml: Element) -> bool {
@@ -2097,8 +2101,8 @@ pub fn is_chemical_element(node: Element) -> bool {
 
 	let text = as_text(node);
 	return is_known_chemical_symbol(as_str!(text)) ||
-           has_chem_intent(node, "chemical-element") ||
-           has_inherited_property(node, "chemical-formula");
+           has_intent(node, ":chemical-element") ||
+           has_inherited_property(node, ":chemical-formula");
 }
 
 
@@ -3819,6 +3823,22 @@ mod chem_tests {
             crate::interface::set_mathml(format!("<math>{tower}</math>"))?;
             let elapsed = start.elapsed();
             assert!(elapsed < std::time::Duration::from_secs(2), "{script} tower took {elapsed:?}");
+        }
+        return Ok( () );
+    }
+
+    #[test]
+    fn from_mathml_attr_in_input() -> Result<()> {
+        // If the input has MathCAT's own "data-from-mathml" attribute, looking for chemical elements used to recurse until
+        //   the stack overflowed, which ends the program. These should just return some canonical form.
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for expr in [
+            "<math><msup data-from-mathml='mrow'><mi>x</mi><mn>2</mn></msup></math>",
+            "<math><msubsup data-from-mathml='mrow'><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>",
+            "<math><mover data-from-mathml='mrow'><mi>x</mi><mo>^</mo></mover></math>",
+            "<math><mn data-from-mathml='mrow'>12°</mn></math>",
+        ] {
+            crate::interface::set_mathml(expr)?;
         }
         return Ok( () );
     }

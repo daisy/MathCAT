@@ -2099,3 +2099,13 @@ fn script_letters_outside_the_alphabet_block() -> Result<()> {
     test_braille("Russian", "<math><mi>ℐ</mi></math>", "⠸⠨⠊⠸")?;
     return Ok(());
 }
+
+#[test]
+fn mhchem_equilibrium_arrow() -> Result<()> {
+    // mhchem's "<=>" is the same braille whether it is built out of pieces (MathJax 3) or one character (MathJax 4)
+    for arrow in ["<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>", "<mo>&#x1F8D1;</mo>"] {
+        let expr = format!("<math><mi>x</mi>{arrow}<mi>y</mi></math>");
+        test_braille("Russian", &expr, "⠠⠭⠀⠒⠕⠀⠦⠶⠽")?;
+    }
+    return Ok(());
+}

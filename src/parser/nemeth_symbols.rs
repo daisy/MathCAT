@@ -296,6 +296,11 @@ fn raw_template_for_translated_glyph(
     }
     let is_cap = letter.is_ascii_uppercase();
     let mut prefix = yaml_prefix.to_string();
+    if prefix == "I" {
+        // The YAML file leaves the English-letter indicator out for italic letters because `braille.rs` adds it
+        // (Nemeth 6.3.4). Without it, an italic a would look like α.
+        prefix.push('E');
+    }
     if is_cap && !prefix.contains('C') {
         prefix.push('C');
     }
