@@ -383,3 +383,18 @@ fn placemarker_cleared_by_new_expression() -> Result<()> {
     return assert_nav_sequence("en", "<math><mi>a</mi><mo>-</mo><mi>b</mi></math>",
         &["MoveTo0", "MoveNext"], &["move to placeholder 0", "cannot move right; end of math"]);
 }
+
+/// A program can set an offset that is past the end of a leaf. There is no character there, so all of the leaf should be spoken.
+/// It used to be a null character, which C programs can't handle.
+#[test]
+fn offset_past_end_reads_leaf() -> Result<()> {
+    set_rules_dir(abs_rules_dir_path())?;
+    set_preference("Language", "en")?;
+    set_preference("NavVerbosity", "Medium")?;
+    set_mathml("<math><mi>x</mi><mo>+</mo><mn id='n'>123</mn></math>")?;
+    for (offset, speech) in [(0, "123"), (1, "1"), (3, "3"), (4, "123"), (100, "123")] {
+        set_navigation_node("n", offset)?;
+        assert_eq!(do_navigate_command("ReadCurrent")?, speech, "offset {offset}");
+    }
+    return Ok(());
+}
