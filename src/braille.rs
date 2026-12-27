@@ -598,6 +598,9 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
         } );
     }
 
+    /// True if the spaces around the operator `node` are part of its braille.
+    /// The rules that add the spaces use the same list. A code that doesn't have the list (e.g., CMU) doesn't add spaces to
+    /// comparison operators: a space next to one is from something else (e.g., the end of a fraction).
     fn is_operator_that_adds_whitespace(node: Element) -> bool {
         use crate::definitions::BRAILLE_DEFINITIONS;
         if PreferenceManager::get().borrow().pref_to_string("UseSpacesAroundAllOperators") == "true" {
@@ -606,8 +609,8 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
 
         return BRAILLE_DEFINITIONS.with(|definitions| {
             let definitions = definitions.borrow();
-            let comparison_operators = definitions.get_hashset("ComparisonOperators").unwrap();
-            return comparison_operators.contains(as_str!(as_text(node)));
+            return definitions.get_hashset("NemethComparisonOperators")
+                        .is_some_and(|comparison_operators| comparison_operators.contains(as_str!(as_text(node))));
         });        
     }
 
@@ -4960,18 +4963,44 @@ mod tests {
 
     #[test]
     /// The second cell of "∝" has dots 1-6. It should be found when it is highlighted, so both cells of "∝" should give the operator.
+    /// The spaces around it should also give the operator because Nemeth adds them for a comparison operator.
     fn find_mathml_from_full_cell() -> Result<()> {
         return braille_test(|| {
-        init_braille_mathml("<math id='math'><mrow id='row'><mi id='x'>x</mi><mo id='op'>∝</mo><mi id='y'>y</mi></mrow></math>")?;
+        return check_ids("Nemeth", "<mi id='x'>x</mi><mo id='op'>∝</mo><mi id='y'>y</mi>", "⠭⠀⠸⠿⠀⠽", &["x", "op", "op", "op", "op", "y"]);
+        });
+    }
+
+    #[test]
+    /// The rules add spaces around an arrow, so the spaces should give the arrow.
+    fn find_mathml_from_space_by_arrow() -> Result<()> {
+        return braille_test(|| {
+        check_ids("Nemeth", "<mi id='x'>x</mi><mo id='op'>→</mo><mi id='y'>y</mi>", "⠭⠀⠫⠕⠀⠽", &["x", "op", "op", "op", "op", "y"])?;
+        return check_ids("UEB", "<mn id='2'>2</mn><mo id='op'>→</mo><mn id='3'>3</mn>", "⠼⠃⠀⠰⠳⠕⠀⠼⠉",
+                         &["2", "2", "op", "op", "op", "op", "op", "3", "3"]);
+        });
+    }
+
+    #[test]
+    /// CMU has no list of comparison operators because it doesn't add spaces around them. Looking for the MathML at a space
+    /// next to an operator used to fail because of that. The space is not part of the operator, so it should give the row.
+    fn find_mathml_from_space_in_cmu() -> Result<()> {
+        return braille_test(|| {
+        return check_ids("CMU", "<mi id='a'>a</mi><mo id='op'>|</mo><mi id='b'>b</mi>", "⠁⠸⠀⠃", &["a", "op", "row", "b"]);
+        });
+    }
+
+    /// Check the braille of a row with the contents `mathml`, and the id that is found for each cell of it.
+    fn check_ids(code: &str, mathml: &str, braille: &str, ids: &[&str]) -> Result<()> {
+        init_braille_mathml(&format!("<math id='math'><mrow id='row'>{mathml}</mrow></math>"))?;
         set_preference("BrailleNavHighlight", "Off")?;
-        set_preference("BrailleCode", "Nemeth")?;
-        assert_eq!("⠭⠀⠸⠿⠀⠽", get_braille("")?);
-        for (position, answer) in ["x", "row", "op", "op", "row", "y"].iter().enumerate() {
+        set_preference("BrailleCode", code)?;
+        assert_eq!(braille, get_braille("")?, "{code}");
+        assert_eq!(braille.chars().count(), ids.len());
+        for (position, answer) in ids.iter().enumerate() {
             let (id, _offset) = crate::interface::get_navigation_node_from_braille_position(position)?;
-            assert_eq!(*answer, id, "\nposition={position}");
+            assert_eq!(*answer, id, "\n{code}, position={position}");
         }
         return Ok( () );
-        });
     }
 
     #[test]
