@@ -53,12 +53,13 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * A literal "!" is "Ausrufezeichen".
   * Bold symbols, arrows and quotation marks have correct names.
 * **Hungarian** — Fixed the wording for something above and below an expression. (#1409)
-* **Japanese** — Names and word order are more natural. (#1364, #1365, #1367, #1410)
+* **Japanese** — Names and word order are more natural. (#1364, #1365, #1367, #1410, #1459)
   * Function names such as max, min, sup, inf and det have Japanese names instead of being spelled out.
   * ft², in³ and similar units use 平方 and 立方.
   * Roots read literally say the index first.
   * The word order for something above or below an expression is natural.
   * Words that the Open JTalk voice misread are fixed.
+  * In Verbose, partial derivatives with one variable say the order only once: ∂²y/∂x² is “y の x に関する 2 階 偏導関数”.
 * **Polish** — Accents, bars, arrows, and things above or below an expression are read with the right position and grammar. Boxes and partial borders are read better. (#1412, #1414)
 * **Spanish** — Several expressions and many names of symbols are read better. (#1347, #1355, #1394, #1395, #1398)
   * A chain of relations is read as "0 es menor o igual que x, que es menor que 1".
@@ -118,4 +119,4 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 
 Thanks to DanielMSK1202, hammera, jay23606, michaldziwisz, moritz-gross, NSoiffer, opetron, pablgonz, yasumorishima.
 
-<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1441 1443 1446 1448 1449 1450 1453 1457 1458 1460 -->
+<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1455 1457 1458 1459 1460 -->
