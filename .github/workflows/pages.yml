@@ -1,0 +1,85 @@
+# Publishes https://daisy.github.io/MathCAT/: the pages in docs/, with the newest Rust coverage report at llvm-cov/html/.
+# coverage.yml puts that report on the branch gh-pages every week, and this workflow runs again after it.
+# In the repo settings, the source of GitHub Pages has to be "GitHub Actions".
+name: Documentation site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  # only checks that the site can be built
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: ["Test coverage"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the site
+    if: >
+      github.repository == 'daisy/MathCAT' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout docs
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Checkout the newest coverage report
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: coverage-report
+          persist-credentials: false
+
+      # the same build that GitHub Pages does for a branch
+      - name: Build docs with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+
+      - name: Add the coverage report
+        run: |
+          # Jekyll runs in a container, so root owns _site
+          sudo mkdir -p _site/llvm-cov
+          sudo cp -r coverage-report/html _site/llvm-cov/html
+          test -f _site/index.html
+          test -f _site/llvm-cov/html/index.html
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./_site
+
+  deploy:
+    name: Publish the site
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Finish a deployment that has started, instead of cancelling it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
