@@ -1569,7 +1569,7 @@ impl CanonicalizeContext {
 				.with_context(|| format!("while processing\n{}", mml_to_string(mathml)))?;
 		}
 		if self.has_elem_math.get() {
-			converted_mathml = Self::normalize_elem_math(converted_mathml);
+			converted_mathml = Self::normalize_elem_math(converted_mathml)?;
 		}
 		crate::interface::assure_depth(converted_mathml, crate::interface::MAX_CANONICAL_DEPTH)?;		// the second parse and elementary math can add levels
 		if mark_likely_unit_leaves(converted_mathml) {
@@ -7374,22 +7374,28 @@ pub fn get_possible_embellished_node(node: Element) -> Element {
 ///   `data-separator` (a block separator such as a comma); and `data-operator-column` or `data-separator-column` (a column
 ///   that has an operator or a separator but no digit).
 impl CanonicalizeContext {
-	fn normalize_elem_math(mathml: Element) -> Element {
-		Self::normalize_elem_math_recursive(mathml);
-		return mathml;
+	/// Most columns in the grid of an `mstack` or `mlongdiv`. Every row is padded to the width of the grid, so without a limit,
+	/// a short expression (e.g., an `msrow` with position="1000000") can use all of the memory, which ends the program.
+	const MAX_ELEM_MATH_COLUMNS: usize = 100;
+
+	/// An error is returned if the elementary math has more than `MAX_ELEM_MATH_COLUMNS` columns.
+	fn normalize_elem_math(mathml: Element) -> Result<Element> {
+		Self::normalize_elem_math_recursive(mathml)?;
+		return Ok(mathml);
 	}
 
-	fn normalize_elem_math_recursive(mathml: Element) {
+	fn normalize_elem_math_recursive(mathml: Element) -> Result<()> {
 		for child in mathml.children() {
 			if let ChildOfElement::Element(child) = child {
-				Self::normalize_elem_math_recursive(child);
+				Self::normalize_elem_math_recursive(child)?;
 			}
 		}
 		let element_name = name(mathml);
 		if element_name == "mstack" || element_name == "mlongdiv" {
 			let decimal_pt = Self::elem_math_decimal_point(mathml);
-			Self::normalize_elem_math_container(mathml, &decimal_pt);
+			Self::normalize_elem_math_container(mathml, &decimal_pt)?;
 		}
+		return Ok( () );
 	}
 
 	/// The decimal point of an `mstack` or `mlongdiv`: MathML 4's `decimalcharacter` or MathML 3's `decimalpoint`, on the
@@ -7412,7 +7418,7 @@ impl CanonicalizeContext {
 	}
 
 	/// Annotate an `mstack` or `mlongdiv` and turn its rows into a grid (see the comment on this `impl`).
-	fn normalize_elem_math_container(container: Element, decimal_pt: &str) {
+	fn normalize_elem_math_container(container: Element, decimal_pt: &str) -> Result<()> {
 		// Set container's decimal point metadata for future speech/braille logic
 		container.set_attribute_value("data-decimalpoint", decimal_pt);
 
@@ -7424,10 +7430,9 @@ impl CanonicalizeContext {
 		// `mstack` grids every child. `mlongdiv` grids the dividend and the rows under it, and its result when that is drawn
 		// on top of the stack; the divisor stays as written.
 		if name(container) == "mstack" {
-			Self::build_mstack_grid(container, decimal_pt);
-			return;
+			return Self::build_mstack_grid(container, decimal_pt);
 		}
-		Self::build_mlongdiv_grid(container, decimal_pt);
+		return Self::build_mlongdiv_grid(container, decimal_pt);
 	}
 
 	/// Determines the row's absolute position for mstack processing from its attributes or the given start position.
@@ -7436,7 +7441,7 @@ impl CanonicalizeContext {
 			return p;
 		}
 		if let Some(pos) = row.attribute_value("position") && let Ok(p) = pos.parse::<i32>() {
-			return start_position + p;
+			return start_position.saturating_add(p);
 		}
 		return start_position
 	}
@@ -7566,17 +7571,17 @@ impl CanonicalizeContext {
 	/// - Digit cells split from `<mn id="X">…</mn>` get ids `X-1`, `X-2`, … (the decimal mark is numbered like a digit), and
 	///   separator cells get ids `X-sep1`, `X-sep2`, …
 	/// - Padding `<none/>` cells get ids `{rowId}-none-{c}` where `c` is the col (negatives use `_2` for -2 etc).
-	fn build_mstack_grid(container: Element, decimal_pt: &str) {
+	fn build_mstack_grid(container: Element, decimal_pt: &str) -> Result<()> {
 		let raw_children = container.children().to_vec();
 		let repeat_digit_row = Self::repeating_decimal_number_row_index(container, &raw_children, 0);
-		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children, decimal_pt, repeat_digit_row);
+		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children, decimal_pt, repeat_digit_row)?;
 		Self::replace_with_grid(container, &[], &grid_rows);
-		return;
+		return Ok( () );
 	}
 
 	/// Grid the dividend and the rows under it. When the result is drawn on top of the stack (e.g., the US style), it is a row
 	/// of the grid too. The divisor and a result that is beside the stack (the first two children) stay as written.
-	fn build_mlongdiv_grid(container: Element, decimal_pt: &str) {
+	fn build_mlongdiv_grid(container: Element, decimal_pt: &str) -> Result<()> {
 		let raw_children = container.children().to_vec();
 		let leading_count = 2.min(raw_children.len());
 		let layout = LongDivLayout::of(container);
@@ -7592,7 +7597,7 @@ impl CanonicalizeContext {
 		let is_result_in_stack = leading_count == 2 && matches!(layout, LongDivLayout::ResultOnTop{..}) &&
 			raw_children[1].element().is_some_and(|result| matches!(as_str!(name(result)), "mn" | "msrow"));
 		let leading_count = if is_result_in_stack {1} else {leading_count};
-		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children[leading_count..], decimal_pt, None);
+		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children[leading_count..], decimal_pt, None)?;
 		// the divisor and a result beside the stack aren't split into cells, but they are read the same way as the other rows
 		for leading in &raw_children[..leading_count] {
 			if let Some(row) = leading.element() && name(row) == "msrow" {
@@ -7600,7 +7605,7 @@ impl CanonicalizeContext {
 			}
 		}
 		Self::replace_with_grid(container, &raw_children[..leading_count], &grid_rows);
-		return;
+		return Ok( () );
 	}
 
 	/// Flatten, digit-split, and pad `children` into one column grid.
@@ -7610,13 +7615,17 @@ impl CanonicalizeContext {
 		children: &[ChildOfElement<'a>],
 		decimal_pt: &str,
 		repeat_digit_row: Option<usize>,
-	) -> Vec<Element<'a>> {
+	) -> Result<Vec<Element<'a>>> {
 		let mut grid_rows: Vec<Element> = Vec::new();
 		for (i, child) in children.iter().enumerate() {
 			if let ChildOfElement::Element(row) = child {
 				let split_repeating = repeat_digit_row == Some(i);
 				Self::grid_collect_rows(*row, 0, decimal_pt, split_repeating, &mut grid_rows);
 			}
+		}
+		// This is checked before the layout so that huge values aren't used there
+		if grid_rows.iter().any(|&row| Self::is_too_wide_for_grid(row)) {
+			bail!("Elementary math has more than {} columns", Self::MAX_ELEM_MATH_COLUMNS);
 		}
 		// whether a row of an mstack is after a line, for working out how its numbers are read (see is_block_separated_partial)
 		let is_mstack = name(container) == "mstack";
@@ -7639,8 +7648,11 @@ impl CanonicalizeContext {
 		let dec_ch = decimal_pt.chars().next().unwrap_or('.');
 		let layout = Self::grid_layout(&grid_rows, StackAlign::of(container), dec_ch);
 		let Some((left_col, right_col)) = layout.extent else {
-			return grid_rows;		// no row is padded (e.g., there are only lines)
+			return Ok(grid_rows);		// no row is padded (e.g., there are only lines)
 		};
+		if left_col.abs_diff(right_col) as usize >= Self::MAX_ELEM_MATH_COLUMNS {
+			bail!("Elementary math has more than {} columns", Self::MAX_ELEM_MATH_COLUMNS);
+		}
 		for (&row, cols) in grid_rows.iter().zip(&layout.row_cols) {
 			if Self::is_padded_grid_row(row) {
 				Self::grid_assign_columns_and_pad(row, cols, left_col, right_col);
@@ -7650,7 +7662,18 @@ impl CanonicalizeContext {
 		Self::grid_number_separator_columns(&grid_rows, layout.is_place_value);
 		Self::grid_mark_crossouts(&grid_rows);
 		Self::grid_set_export_alignment(container, &grid_rows, &layout);
-		return grid_rows;
+		return Ok(grid_rows);
+	}
+
+	/// True if `row` is shifted by more columns than are allowed, or is a line that is longer than that.
+	fn is_too_wide_for_grid(row: Element) -> bool {
+		return Self::elem_math_row_position(row, 0).unsigned_abs() as usize > Self::MAX_ELEM_MATH_COLUMNS ||
+			(name(row) == "msline" && Self::msline_length(row) > Self::MAX_ELEM_MATH_COLUMNS);
+	}
+
+	/// The number of columns the `msline` spans, or 0 if it doesn't have a (legal) length.
+	fn msline_length(msline: Element) -> usize {
+		return msline.attribute_value("length").and_then(|length| length.trim().parse::<usize>().ok()).unwrap_or(0);
 	}
 
 	/// Mark the digits that are crossed out, and the carries that cross them out (`data-crossout`), as the W3C polyfill draws
@@ -7875,7 +7898,7 @@ impl CanonicalizeContext {
 			let children = Self::elem_math_direct_row_children(row);
 			for (i, child) in children.into_iter().enumerate() {
 				row.remove_child(child);
-				let child_pos = group_position + (i as i32) * shift;
+				let child_pos = group_position.saturating_add((i as i32).saturating_mul(shift));
 				let split_rep = if i == 0 { split_repeating } else { false };
 				Self::grid_collect_rows(child, child_pos, decimal_pt, split_rep, out);
 			}
@@ -8110,7 +8133,7 @@ impl CanonicalizeContext {
 			let position = Self::elem_math_row_position(row, 0);
 			return match as_str!(name(row)) {
 				"msline" => {
-					let length = row.attribute_value("length").and_then(|l| l.trim().parse::<usize>().ok()).unwrap_or(0);
+					let length = Self::msline_length(row);
 					Self::grid_cols(length, align.anchor(length, length), position)
 				},
 				"mscarries" => Vec::new(),		// done below because they can depend on the following row
@@ -8745,6 +8768,34 @@ mod canonicalize_tests {
                 <msrow><none/><mn>2</mn><mn>7</mn><mn>6</mn></msrow><msrow><mo>-</mo><mn>2</mn><mn>4</mn><none/></msrow><msline/>\
                 <msrow><none/><none/><mn>3</mn><mn>6</mn></msrow></mlongdiv></math>"),
             "right/- place | mn 12 | mn 23 | msrow _@3 2@2 7@1 6@0 | msrow -@3 2@2 4@1 _@0 | msline | msrow _@3 _@2 3@1 6@0");
+    }
+
+    /// The grid can have 100 columns. Anything wider is an error: padding every row to a huge width used all of the memory.
+    #[test]
+    fn elem_math_width_is_limited() -> Result<()> {
+        use crate::interface::{set_mathml, set_rules_dir};
+        set_rules_dir(abs_rules_dir_path())?;
+        let digits = |n: usize| format!("<mn>{}</mn>", "1".repeat(n));
+        let position = |n: i64| format!("<mn>5</mn><msrow position='{n}'><mn>2</mn></msrow>");
+        let shift = |n: i64| format!("<msgroup shift='{n}'><mn>5</mn><mn>2</mn><mn>3</mn></msgroup>");
+        let line = |n: i64| format!("<mn>5</mn><msline length='{n}'/>");
+
+        // the digit in position 99 is in the 100th column
+        for ok in [digits(100), position(99), position(-99), shift(49), line(100)] {
+            set_mathml(format!("<math><mstack>{ok}</mstack></math>"))?;
+        }
+        let mut too_wide = vec![digits(101), position(100), position(-100), shift(50), line(101)];
+        for n in [1_000_000, i32::MAX as i64, i32::MIN as i64] {
+            too_wide.extend([position(n), shift(n), line(n.abs())]);
+        }
+        for rows in too_wide {
+            for mathml in [format!("<math><mstack>{rows}</mstack></math>"),
+                           format!("<math><mlongdiv><mn>3</mn><mn>4</mn>{rows}</mlongdiv></math>")] {
+                let error = set_mathml(&mathml).expect_err(&mathml);
+                assert!(error.to_string().contains("more than 100 columns"), "{error} for {mathml}");
+            }
+        }
+        return Ok( () );
     }
 
     /// The decimal point is MathML 4's `decimalcharacter` or MathML 3's `decimalpoint`, on the stack or inherited from an
@@ -10869,7 +10920,7 @@ mod canonicalize_tests {
 	/// Returns an error if the two expressions don't have the same canonical form.
 	/// Used to check that a number and unit in one 'mn' is the same as the number, space, and unit in separate elements.
 	fn assert_same_canonical_form(test_str: &str, separate_elements: &str) -> Result<()> {
-		crate::interface::set_rules_dir(super::super::abs_rules_dir_path())?;
+		crate::interface::set_rules_dir(abs_rules_dir_path())?;
 		crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files())?;
         let package = &parser::parse(separate_elements).expect("Failed to parse test input");
 		let mathml = crate::interface::get_element(package);
