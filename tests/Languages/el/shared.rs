@@ -593,3 +593,26 @@ fn menclose_top_and_bottom_lines() -> Result<()> {
         "παράσταση 3 δεύτερα με γραμμή από κάτω και γραμμή από πάνω")?;
     return Ok(());
 }
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("el", "SimpleSpeak", first, "παράγωγος του y ως προς x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", second, "δεύτερη παράγωγος του y ως προς x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("el", "SimpleSpeak", fifth, "πέμπτη παράγωγος του y ως προς x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", nth, "παράγωγος τάξης n του y ως προς x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", partial_first, "μερική παράγωγος του y ως προς x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("el", "SimpleSpeak", partial_second, "δεύτερη μερική παράγωγος του y ως προς x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", partial_nth, "μερική παράγωγος τάξης n του y ως προς x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("el", "SimpleSpeak", plus, "κλάσμα, μερικό διαφορικό προς, μερικό διαφορικό x, τέλος κλάσματος; συν y")?;
+    return Ok(());
+}

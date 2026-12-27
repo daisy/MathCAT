@@ -880,3 +880,64 @@ fn decimal_mark_from_another_locale() -> Result<()> {
     test("de", "SimpleSpeak", "<math><mn>1.234</mn></math>", "1234")?;
     return Ok(());
 }
+
+/// "∂" with no intent is a partial derivative in both the operator form (∂/∂x y) and the fraction form (∂y/∂x), for any order.
+#[test]
+fn partial_derivative_no_intent() -> Result<()> {
+    let first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", first, "partial first y partial x")?;
+    test("en", "ClearSpeak", first, "partial first y partial x")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], first, "partial first y partial x")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "the first partial derivative of y with respect to x once")?;
+
+    let first_fraction = "<math><mfrac><mrow><mo>∂</mo><mi>y</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", first_fraction, "partial first y partial x")?;
+    test("en", "ClearSpeak", first_fraction, "partial first y partial x")?;
+
+    let second = "<math><mfrac><msup><mo>∂</mo><mn>2</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", second, "partial second y partial x squared")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "the second partial derivative of y with respect to x twice")?;
+
+    let fourth_fraction = "<math><mfrac><mrow><msup><mo>∂</mo><mn>4</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", fourth_fraction, "partial fourth y partial x to the fourth")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], fourth_fraction, "the fourth partial derivative of y with respect to x four times")?;
+
+    let nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", nth, "partial n-th y partial x to the n")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "the n-th partial derivative of y with respect to x n times")?;
+    return Ok(());
+}
+
+/// These look like derivatives, but should be read as fractions: a "+" after the fraction, orders that don't match, and a mix of "d" and "∂".
+#[test]
+fn not_leibniz_derivatives() -> Result<()> {
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("en", "SimpleSpeak", plus, "fraction, partial derivative over, partial derivative x, end fraction; plus y")?;
+    let mismatch = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", mismatch, "fraction, partial derivative squared y, over, partial derivative x cubed, end fraction")?;
+    let mix = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", mix, "fraction, d y, over, partial derivative x, end fraction")?;
+    return Ok(());
+}
+
+/// The "-th" of an n-th derivative is in a phrase in definitions.yaml, but the speech engine should still be told how to pronounce it.
+#[test]
+fn nth_derivative_pronunciation() -> Result<()> {
+    let nth = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose"), ("TTS", "SAPI5")], nth,
+        "the <spell>n</spell> <pron sym='th'>-th</pron> derivative of <spell>y</spell> with respect to <spell>x</spell>")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose"), ("TTS", "SSML")], nth,
+        "the <say-as interpret-as='characters'>n</say-as> <phoneme alphabet='ipa' ph='θ'>-th</phoneme> derivative of \
+         <say-as interpret-as='characters'>y</say-as> with respect to <say-as interpret-as='characters'>x</say-as>")?;
+    return Ok(());
+}
+
+/// "ⅆ" is read the same as "d" is.
+#[test]
+fn derivative_double_struck_d() -> Result<()> {
+    let fraction = "<math><mfrac><mrow><mi>ⅆ</mi><mi>y</mi></mrow><mrow><mi>ⅆ</mi><mi>x</mi></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", fraction, "d y by d x")?;
+    let operator = "<math><mfrac><mi>ⅆ</mi><mrow><mi>ⅆ</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", operator, "d y by d x")?;
+    return Ok(());
+}

@@ -565,6 +565,18 @@
     # ------ Where am I -------
     "Inside": !T "内側",                                       # phrase('inside' a big expression)
     "InsideNothingMore": !T "これ以上内側はありません",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !T "ディー の {3} 乗 {1} バイ ディー {2} の {3} 乗",
+    "derivative:1": !T "ディー {1} バイ ディー {2}",
+    "derivative:Verbose": !T "{1} {8} の {2} に関する {3} 階 どう関数",
+    "derivative:1:Verbose": !T "{1} {8} の {2} に関する 1 階 どう関数",
+    # ∂/∂x
+    "partial": !T "偏微分 の {3} 乗 {1} バイ 偏微分 {2} の {3} 乗",
+    "partial:1": !T "偏微分 {1} バイ 偏微分 {2}",
+    "partial:Verbose": !T "{1} {8} の {2} について {3} 回 の {3} 階 偏導関数",
+    "partial:1:Verbose": !T "{1} {8} の {2} について 1 回 の 1 階 偏導関数",
   }
 
 - KnownWords: {"Abel"}

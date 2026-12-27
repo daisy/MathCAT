@@ -308,6 +308,27 @@
     # ------ Where am I -------
     "Inside": !T "inne i",                                   # phrase('inside' a big expression)
     "InsideNothingMore": !T "inne i inget mer",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !T "d upphöjt till {3} {7} {1} {7} d {2} upphöjt till {3}",
+    "derivative:1": !T "d {1} d {2}",
+    "derivative:2": !T "d i kvadrat {7} {1} {7} d {2} i kvadrat",
+    "derivative:3": !T "d i kubik {7} {1} {7} d {2} i kubik",
+    "derivative:Verbose": !T "{4} derivatan av {1} {7} med avseende på {2}",
+    "derivative:1:Verbose": !T "första derivatan av {1} {7} med avseende på {2}",
+    "derivative:n:Verbose": !T "derivatan av grad {3} av {1} {7} med avseende på {2}",
+    "derivative:other:Verbose": !T "derivatan av grad {3} av {1} {7} med avseende på {2}",
+    # ∂/∂x
+    "partial": !T "dell upphöjt till {3} {1} dell {2} upphöjt till {3}",
+    "partial:1": !t "dell {1} dell {2}",
+    "partial:2": !T "dell upphöjt till {3} {1} dell {2} i kvadrat",
+    "partial:3": !T "dell upphöjt till {3} {1} dell {2} i kubik",
+    "partial:Verbose": !T "{4} partiella derivatan av {1} med avseende på {2} {3} gånger",
+    "partial:1:Verbose": !T "första partiella derivatan av {1} med avseende på {2} en gång",
+    "partial:2:Verbose": !T "{4} partiella derivatan av {1} med avseende på {2} två gånger",
+    "partial:n:Verbose": !T "partiella derivatan av grad {3} av {1} med avseende på {2} {3} gånger",
+    "partial:other:Verbose": !T "partiella derivatan av grad {3} av {1} med avseende på {2} {3} gånger",
   }
 
 - KnownWords: {

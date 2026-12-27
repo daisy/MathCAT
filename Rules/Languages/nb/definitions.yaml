@@ -568,6 +568,26 @@
     # ------ Where am I -------
     "Inside": !T "inni",                                     # phrase('inside' a big expression)
     "InsideNothingMore": !T "inni ingenting mer",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !T "den {4} deriverte av {1} {7} med hensyn på {2}",
+    "derivative:1": !T "den deriverte av {1} {7} med hensyn på {2}",
+    "derivative:n": !T "den deriverte av orden {3} {7} av {1} {7} med hensyn på {2}",
+    "derivative:other": !T "den deriverte av orden {3} {7} av {1} {7} med hensyn på {2}",
+    "derivative:Terse": !T "d i {4} {7} {1} {7} over d {2} i {4}",
+    "derivative:1:Terse": !T "d {1} over d {2}",
+    "derivative:n:Terse": !T "d opphøyd i {3} {7} {1} {7} over d {2} opphøyd i {3}",
+    "derivative:other:Terse": !T "d opphøyd i {3} {7} {1} {7} over d {2} opphøyd i {3}",
+    # ∂/∂x
+    "partial": !T "{4}ordens partiellderivert av {1} med hensyn på {2}",
+    "partial:1": !T "partiellderivert av {1} med hensyn på {2}",
+    "partial:n": !T "partiellderivert av {1} {7} av orden {3} med hensyn på {2}",
+    "partial:other": !T "partiellderivert av {1} {7} av orden {3} med hensyn på {2}",
+    "partial:Terse": !T "dell i {4} {1} {7} over {7} dell {2} i {4}",
+    "partial:1:Terse": !T "dell {1} {7} over {7} dell {2}",
+    "partial:n:Terse": !T "dell opphøyd i {3} {7} {1} {7} over {7} dell {2} opphøyd i {3}",
+    "partial:other:Terse": !T "dell opphøyd i {3} {7} {1} {7} over {7} dell {2} opphøyd i {3}",
   }
 
 # =============================================================================

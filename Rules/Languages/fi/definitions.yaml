@@ -345,6 +345,18 @@
     # ------ Where am I -------
     "Inside": !T "sisällä",                                  # phrase('inside' a big expression)
     "InsideNothingMore": !T "ei mitään muuta",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "{4} derivaatta funktiosta {1} muuttujan {2} suhteen",
+    "derivative:1": !t "derivaatta funktiosta {1} muuttujan {2} suhteen",
+    "derivative:n": !t "kertaluvun {3} derivaatta funktiosta {1} muuttujan {2} suhteen",
+    "derivative:other": !t "kertaluvun {3} derivaatta funktiosta {1} muuttujan {2} suhteen",
+    # ∂/∂x
+    "partial": !t "{4} osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
+    "partial:1": !t "osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
+    "partial:n": !t "kertaluvun {3} osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
+    "partial:other": !t "kertaluvun {3} osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
   }
 
 # =============================================================================
