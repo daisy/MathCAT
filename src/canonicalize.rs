@@ -4204,7 +4204,7 @@ impl CanonicalizeContext {
 			// If we find a comma that is not part of a number, don't form a number
 			//   (see https://github.com/daisy/MathCAT/issues/271)
 			// Unfortunately, we can't do this in the loop below because we might discover the "not part of a number" after a number has been formed
-			let do_not_merge_comma = is_comma_not_part_of_a_number(children);
+			let do_not_merge_comma = is_comma_not_part_of_a_number(context, children);
 			let mut i = 0;
 			while i < children.len() {		// length might change after a merge
 				// {
@@ -4338,8 +4338,11 @@ impl CanonicalizeContext {
 			return false;
 		}
 
-		/// Return true if we find a comma that doesn't have an <mn> on both sides
-		fn is_comma_not_part_of_a_number(children: &[ChildOfElement])-> bool {
+		/// Return true if we find a comma that doesn't have an <mn> on both sides,
+		/// or that is next to an <mn> that already has a decimal comma (e.g., the list "1,5" "," "3")
+		fn is_comma_not_part_of_a_number(context: &CanonicalizeContext, children: &[ChildOfElement])-> bool {
+			let uses_decimal_comma = context.patterns.decimal_separator.is_match(",");
+			let can_be_next_to_comma = |el: Element| name(el) == "mn" && (!uses_decimal_comma || !as_text(el).contains(','));
 			let n_children = children.len();
 			if n_children == 0 {
 				return false;
@@ -4348,7 +4351,7 @@ impl CanonicalizeContext {
 			for i in 1..n_children {
 				let child = as_element(children[i]);
 				if name(child) == "mo" && as_text(child) == "," && i+1 < n_children &&
-				   (name(previous_child) != "mn" || name(as_element(children[i+1])) != "mn") {
+				   !(can_be_next_to_comma(previous_child) && can_be_next_to_comma(as_element(children[i+1]))) {
 					return true;
 				}
 				previous_child = child;
@@ -12554,6 +12557,18 @@ mod canonicalize_tests {
 			<mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn>
 			</mrow></math>";
 		are_strs_canonically_equal_with_locale(test_str, target_str, &[], " .", ",")
+	}
+
+	/// A comma next to a number that already has a decimal comma separates two numbers: it isn't the start or end of a number.
+	#[test]
+	fn comma_next_to_number_with_decimal_comma() -> Result<()> {
+		let test_str = "<math><mn>1,5</mn><mo>,</mo><mn>3</mn></math>";
+		let target_str = "<math><mrow data-changed='added'><mn>1,5</mn><mo>,</mo><mn>3</mn></mrow></math>";
+		are_strs_canonically_equal_with_locale(test_str, target_str, &[], ". ", ",")?;
+
+		let test_str = "<math><mn>3</mn><mo>,</mo><mn>1,5</mn></math>";
+		let target_str = "<math><mrow data-changed='added'><mn>3</mn><mo>,</mo><mn>1,5</mn></mrow></math>";
+		return are_strs_canonically_equal_with_locale(test_str, target_str, &[], ". ", ",");
 	}
 
 	#[test]
