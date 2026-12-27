@@ -7381,22 +7381,35 @@ impl CanonicalizeContext {
 	/// Most rows in the grid of an `mstack` or `mlongdiv`, including lines and carries.
 	const MAX_ELEM_MATH_ROWS: usize = 100;
 
-	/// An error is returned if the elementary math has more than `MAX_ELEM_MATH_COLUMNS` columns or `MAX_ELEM_MATH_ROWS` rows.
+	/// Most cells in all of the grids of an expression, including the cells that pad the rows.
+	/// Without it, an expression that has many `mstack`s could still use all of the memory.
+	const MAX_ELEM_MATH_CELLS: usize = 10_000;
+
+	/// An error is returned if a grid has more than `MAX_ELEM_MATH_COLUMNS` columns or `MAX_ELEM_MATH_ROWS` rows,
+	/// or if all of the grids together have more than `MAX_ELEM_MATH_CELLS` cells.
 	fn normalize_elem_math(mathml: Element) -> Result<Element> {
-		Self::normalize_elem_math_recursive(mathml)?;
+		let mut n_cells = 0;
+		Self::normalize_elem_math_recursive(mathml, &mut n_cells)?;
 		return Ok(mathml);
 	}
 
-	fn normalize_elem_math_recursive(mathml: Element) -> Result<()> {
+	/// `n_cells` is the number of cells in the grids that have been built so far.
+	fn normalize_elem_math_recursive(mathml: Element, n_cells: &mut usize) -> Result<()> {
 		for child in mathml.children() {
 			if let ChildOfElement::Element(child) = child {
-				Self::normalize_elem_math_recursive(child)?;
+				Self::normalize_elem_math_recursive(child, n_cells)?;
 			}
 		}
 		let element_name = name(mathml);
 		if element_name == "mstack" || element_name == "mlongdiv" {
 			let decimal_pt = Self::elem_math_decimal_point(mathml);
 			Self::normalize_elem_math_container(mathml, &decimal_pt)?;
+			// the size of each grid is limited, so it is safe to check this after the grid is built
+			*n_cells += Self::elem_math_direct_row_children(mathml).into_iter()
+				.map(|row| Self::elem_math_direct_row_children(row).len()).sum::<usize>();
+			if *n_cells > Self::MAX_ELEM_MATH_CELLS {
+				bail!("Elementary math has more than {} cells", Self::MAX_ELEM_MATH_CELLS);
+			}
 		}
 		return Ok( () );
 	}
@@ -8821,6 +8834,24 @@ mod canonicalize_tests {
                 set_mathml(mathml(100))?;
                 let error = set_mathml(mathml(101)).expect_err("101 rows");
                 assert!(error.to_string().contains("more than 100 rows"), "{error}");
+            }
+        }
+        return Ok( () );
+    }
+
+    /// All of the grids in an expression can have a total of 10,000 cells, including padding. More than that is an error.
+    #[test]
+    fn elem_math_cells_are_limited() -> Result<()> {
+        use crate::interface::{set_mathml, set_rules_dir};
+        set_rules_dir(abs_rules_dir_path())?;
+        // only the first row has a digit in every column; the others are padded
+        let mstack = |n: usize| format!("<mstack><mn>{}</mn>{}</mstack>", "1".repeat(n), "<mn>1</mn>".repeat(n - 1));
+        let one_cell = "<mstack><mn>1</mn></mstack>";
+        for stacks in [mstack(100), mstack(50).repeat(4)] {
+            set_mathml(format!("<math>{stacks}</math>"))?;
+            for mathml in [format!("<math>{stacks}{one_cell}</math>"), format!("<math><msqrt>{one_cell}</msqrt><mo>+</mo>{stacks}</math>")] {
+                let error = set_mathml(mathml).expect_err("10,001 cells");
+                assert!(error.to_string().contains("more than 10000 cells"), "{error}");
             }
         }
         return Ok( () );
