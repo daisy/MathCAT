@@ -2917,11 +2917,9 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 if !pattern.match_uses_var_defs && pattern.var_defs.len() > 0 { // don't push them on twice
                     self.context_stack.push(pattern.var_defs.clone(), mathml)?;
                 }
-                let result = if self.nav_node_offset > 0 &&
-                            self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() && is_leaf(mathml) {
-                    T::from_string(self.replace_nav_char(mathml)?, self.doc)
-                } else {
-                    pattern.replacements.replace(self, mathml)
+                let result = match self.replace_nav_char(mathml)? {
+                    Some(ch) => T::from_string(ch, self.doc),
+                    None => pattern.replacements.replace(self, mathml),
                 };
                 if pattern.var_defs.len() > 0 {
                     self.context_stack.pop();
@@ -2982,14 +2980,21 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
 
     }
 
-    /// The speech for the character of the leaf `mathml` that is at the navigation offset
+    /// The speech for the character of the leaf `mathml` that is at the navigation offset.
+    /// Returns None if navigation is not on a character of `mathml` (or the offset is past its end). Then all of `mathml` should be spoken.
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace_nav_char(&'r mut self, mathml: Element<'c>) -> Result<String> {
-        let ch = crate::canonicalize::as_text(mathml).chars().nth(self.nav_node_offset-1).unwrap_or_default();
+    fn replace_nav_char(&'r mut self, mathml: Element<'c>) -> Result<Option<String>> {
+        if self.nav_node_offset == 0 ||
+           self.nav_node_id != mathml.attribute_value("id").as_deref().unwrap_or_default() || !is_leaf(mathml) {
+            return Ok(None);
+        }
+        let Some(ch) = crate::canonicalize::as_text(mathml).chars().nth(self.nav_node_offset-1) else {
+            return Ok(None);
+        };
         let ch = self.replace_single_char(ch, mathml)?;
         // debug!("replace_nav_char: ch={} from '{}' with nav_node_offset={}",
         //     ch, crate::canonicalize::as_text(mathml), self.nav_node_offset);
-        return Ok(ch);
+        return Ok(Some(ch));
     }
 
     /// True if `mathml` is a digit of elementary math that was used to speak the number the digit is in (it isn't the speech for just the digit)
