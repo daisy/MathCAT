@@ -403,6 +403,39 @@
           else: [x: "*[3]"]
 
 -
+  # Chemical equilibrium annotations: ⠸⠻(LTR;RTL) with empty zone = ⠐⠂ (chem spec §III.5)
+  # Note: the "over" comes first: in all of these arrows, the right arrow is above the left arrow (not so for 🣔 and 🣕)
+  # This must be before the rules that match any munder or mover
+  name: chemical-equilibrium-zones
+  tag: [munderover, munder, mover]
+  match: "*[1][string-length(.)=1 and contains('⇌⇄⥂⥄🣐🣑🣒🣓', .)]"
+  replace:
+  - x: "*[1]"
+  - t: "⠦"
+  - test:
+    - if: "self::m:munder"
+      then:
+      - t: "⠐⠂⠆"
+      - x: "*[2]"
+    - else_if: "self::m:mover"
+      then:
+      - x: "*[2]"
+      - t: "⠆⠐⠂"
+    - else_if: "*[2][self::m:mtext and .=' ']"
+      then:
+      - x: "*[3]"
+      - t: "⠆⠐⠂"
+    - else_if: "*[3][self::m:mtext and .=' ']"
+      then: 
+      - t: "⠐⠂⠆"
+      - x: "*[2]"
+      else:
+      - x: "*[3]"
+      - t: "⠆"
+      - x: "*[2]"
+  - t: "⠴"
+
+-
   name: single-char-exceptions 
   tag: [mover]
   match: "*[2][translate(., \"⌒⌢⏜^→⇀¯⌣◌̌~\",'')='']"
@@ -487,38 +520,6 @@
   replace:
   - x: "*[1]"
   - t: "⠰⠣⠙⠆"
-
--
-  # Chemical equilibrium annotations: ⠸⠻(LTR;RTL) with empty zone = ⠐⠂ (chem spec §III.5)
-  # Note: the "over" comes first
-  name: chemical-equilibrium-zones
-  tag: [munderover, munder, mover]
-  match: "*[1][.='⇌' or .='⇄']"
-  replace:
-  - x: "*[1]"
-  - t: "⠦"
-  - test:
-    - if: "self::m:munder"
-      then:
-      - t: "⠐⠂⠆"
-      - x: "*[2]"
-    - else_if: "self::m:mover"
-      then:
-      - x: "*[2]"
-      - t: "⠆⠐⠂"
-    - else_if: "*[2][self::m:mtext and .=' ']"
-      then:
-      - x: "*[3]"
-      - t: "⠆⠐⠂"
-    - else_if: "*[3][self::m:mtext and .=' ']"
-      then: 
-      - t: "⠐⠂⠆"
-      - x: "*[2]"
-      else:
-      - x: "*[3]"
-      - t: "⠆"
-      - x: "*[2]"
-  - t: "⠴"
 
 -
   name: msubsup_default_mmultiscripts_equiv

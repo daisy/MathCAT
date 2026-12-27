@@ -275,6 +275,40 @@ fn equilibrium_III_5_4() -> Result<()> {
     return Ok(());
 }
 
+#[test]
+fn equilibrium_one_label_III_5() -> Result<()> {
+    // Same as III.5.4 (hν above the arrow), but with an mover: the zone for the other direction is ⠐⠂
+    let expr = r#"<math>
+        <mi mathvariant="normal">A</mi>
+        <mover><mo>&#x21CC;</mo><mrow><mi>h</mi><mi>ν</mi></mrow></mover>
+        <mi mathvariant="normal">B</mi>
+    </math>"#;
+    test_braille("French", expr, "⠨⠁⠸⠻⠦⠓⠘⠝⠆⠐⠂⠴⠨⠃")?;
+    // the label is below, so it is for the reaction from right to left, which is the second zone
+    let expr = r#"<math>
+        <mi mathvariant="normal">A</mi>
+        <munder><mo>&#x21CC;</mo><mrow><mi>h</mi><mi>ν</mi></mrow></munder>
+        <mi mathvariant="normal">B</mi>
+    </math>"#;
+    test_braille("French", expr, "⠨⠁⠸⠻⠦⠐⠂⠆⠓⠘⠝⠴⠨⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn mhchem_equilibrium_labels_III_5() -> Result<()> {
+    // Like III.5.2, but with mhchem's arrow, which is built out of harpoons: the labels are written as for ⇌
+    let expr = r#"<math>
+        <mi mathvariant="normal">A</mi>
+        <munderover>
+            <mrow><mover><mrow><mo>↽</mo><mo>−</mo></mrow><mrow><mo>−</mo><mo>⇀</mo></mrow></mover></mrow>
+            <mn>2</mn><mn>1</mn>
+        </munderover>
+        <mi mathvariant="normal">B</mi>
+    </math>"#;
+    test_braille("French", expr, "⠨⠁⠸⠻⠦⠡⠆⠣⠴⠨⠃")?;
+    return Ok(());
+}
+
 // --- IV. Some notes (redox pairs / mesomerism) ---
 
 #[test]
