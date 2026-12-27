@@ -6101,7 +6101,10 @@ impl CanonicalizeContext {
 	/// a short expression (e.g., an `msrow` with position="1000000") can use all of the memory, which ends the program.
 	const MAX_ELEM_MATH_COLUMNS: usize = 100;
 
-	/// An error is returned if the elementary math has more than `MAX_ELEM_MATH_COLUMNS` columns.
+	/// Most rows in the grid of an `mstack` or `mlongdiv`, including lines and carries.
+	const MAX_ELEM_MATH_ROWS: usize = 100;
+
+	/// An error is returned if the elementary math has more than `MAX_ELEM_MATH_COLUMNS` columns or `MAX_ELEM_MATH_ROWS` rows.
 	fn normalize_elem_math(mathml: Element) -> Result<Element> {
 		Self::normalize_elem_math_recursive(mathml)?;
 		return Ok(mathml);
@@ -6345,6 +6348,9 @@ impl CanonicalizeContext {
 				let split_repeating = repeat_digit_row == Some(i);
 				Self::grid_collect_rows(*row, 0, decimal_pt, split_repeating, &mut grid_rows);
 			}
+		}
+		if grid_rows.len() > Self::MAX_ELEM_MATH_ROWS {
+			bail!("Elementary math has more than {} rows", Self::MAX_ELEM_MATH_ROWS);
 		}
 		// This is checked before the layout so that huge values aren't used there
 		if grid_rows.iter().any(|&row| Self::is_too_wide_for_grid(row)) {
@@ -7516,6 +7522,28 @@ mod canonicalize_tests {
                            format!("<math><mlongdiv><mn>3</mn><mn>4</mn>{rows}</mlongdiv></math>")] {
                 let error = set_mathml(&mathml).expect_err(&mathml);
                 assert!(error.to_string().contains("more than 100 columns"), "{error} for {mathml}");
+            }
+        }
+        return Ok( () );
+    }
+
+    /// The grid can have 100 rows, including lines and the rows in an `msgroup`. More than that is an error.
+    #[test]
+    fn elem_math_height_is_limited() -> Result<()> {
+        use crate::interface::{set_mathml, set_rules_dir};
+        set_rules_dir(abs_rules_dir_path())?;
+        let numbers = |n: usize| "<mn>1</mn>".repeat(n);
+        let with_line = |n: usize| format!("{}<msline/>", numbers(n - 1));
+        let group = |n: usize| format!("<mn>1</mn><msgroup>{}</msgroup>", numbers(n - 1));
+
+        for rows in [&numbers as &dyn Fn(usize) -> String, &with_line, &group] {
+            // the first two children of an mlongdiv are the divisor and the result; here, neither is a row of the grid
+            let mstack = |n: usize| format!("<math><mstack>{}</mstack></math>", rows(n));
+            let mlongdiv = |n: usize| format!("<math><mlongdiv longdivstyle='stackedrightright'><mn>1</mn><mn>1</mn>{}</mlongdiv></math>", rows(n));
+            for mathml in [&mstack as &dyn Fn(usize) -> String, &mlongdiv] {
+                set_mathml(mathml(100))?;
+                let error = set_mathml(mathml(101)).expect_err("101 rows");
+                assert!(error.to_string().contains("more than 100 rows"), "{error}");
             }
         }
         return Ok( () );
