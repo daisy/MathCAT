@@ -1892,11 +1892,14 @@ impl TestArray {
 
         // each entry in 'tests' should be a dictionary with keys if/then/then_test/else/else_test
         // a valid entry is one of:
-        //   if:/else_if:, then:/then_test: and optional else:/else_test:
+        //   if:/else_if:, then:/then_test: and optional else:/else_test: -- if there is an else, it should be the last entry in 'tests'
         //   else:/else_test: -- if this case, it should be the last entry in 'tests'
         // 'if:' should only be the first entry in the array; 'else_if' should never be the first entry. Otherwise, they are the same
-        let mut test_array = vec![];
+        let mut test_array: Vec<Test> = vec![];
         for test in tests {
+            if test_array.last().is_some_and(|previous| previous.else_part.is_some()) {
+                bail!("'else'/'else_test' is not in the last entry of 'test:', so this entry would never be used:\n{}", yaml_to_string(test, 2));
+            }
             let Some(test_hash) = test.as_hash() else {
                 bail!("Value for array entry in 'test:' must be a dictionary/contain keys");
             };
@@ -1922,11 +1925,6 @@ impl TestArray {
                 test_array.push(
                     Test { condition: None, then_part: None, else_part }
                 );
-                
-                // there shouldn't be any trailing tests
-                if test_array.len() < test.as_hash().unwrap().len() {
-                    bail!("'else'/'else_test' key is not last key in 'test:'");
-                }
             }
         };
 
@@ -3596,6 +3594,9 @@ mod tests {
             ("test: {if: a, then: [t: x], then_test: [t: x]}", "Only one of 'then' or 'then_test' is allowed as part of 'test'."),
             ("test: {if: a, foo: b, then: [t: x]}", "was found in the 'then' clause of 'test'"),
             ("test: [{if: a, then: [t: x]}, {else: [t: x], foo: b}]", "was found the 'else' clause of 'test'"),
+            ("test: [{if: a, then: [t: x]}, {else: [t: y]}, {else_if: b, then: [t: z]}]", "'else'/'else_test' is not in the last entry of 'test:'"),
+            ("test: [{if: a, then: [t: x], else: [t: y]}, {else_if: b, then: [t: z]}]", "'else'/'else_test' is not in the last entry of 'test:'"),
+            ("test: [{if: a, then: [t: x]}, {else_test: {if: b, then: [t: y]}}, {else: [t: z]}]", "'else'/'else_test' is not in the last entry of 'test:'"),
         ]);
     }
 
