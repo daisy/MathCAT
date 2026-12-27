@@ -941,3 +941,29 @@ fn derivative_double_struck_d() -> Result<()> {
     test("en", "SimpleSpeak", operator, "d y by d x")?;
     return Ok(());
 }
+
+/// "∂" with the variable as a subscript (∂ₓ f, ∂ₓ² f) is a partial derivative and has the same words as ∂f/∂x.
+#[test]
+fn partial_derivative_subscript() -> Result<()> {
+    let first = "<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>";
+    test("en", "SimpleSpeak", first, "partial first f partial x")?;
+    test("en", "ClearSpeak", first, "partial first f partial x")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "the first partial derivative of f with respect to x once")?;
+    test("en", "SimpleSpeak", "<math><msub><mi>𝜕</mi><mi>𝑥</mi></msub><mi>f</mi></math>", "partial first f partial x")?;
+
+    let second = "<math><msubsup><mo>∂</mo><mi>x</mi><mn>2</mn></msubsup><mi>f</mi></math>";
+    test("en", "SimpleSpeak", second, "partial second f partial x squared")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "the second partial derivative of f with respect to x twice")?;
+    return Ok(());
+}
+
+/// These have "∂" with a subscript, but aren't a derivative of one variable: nothing to differentiate, an inverse,
+/// more than one variable (a mixed partial), and literal.
+#[test]
+fn not_partial_derivative_subscript() -> Result<()> {
+    test("en", "SimpleSpeak", "<math><msub><mo>∂</mo><mi>x</mi></msub><mo>+</mo><mi>f</mi></math>", "partial derivative sub x; positive f")?;
+    test("en", "SimpleSpeak", "<math><msup><msub><mo>∂</mo><mi>x</mi></msub><mrow><mo>-</mo><mn>1</mn></mrow></msup><mi>f</mi></math>", "partial derivative sub x, to the negative 1 f")?;
+    test("en", "SimpleSpeak", "<math><msub><mo>∂</mo><mrow><mi>x</mi><mi>x</mi></mrow></msub><mi>f</mi></math>", "partial derivative sub x x, f")?;
+    test("en", "SimpleSpeak", "<math><mrow intent=':literal'><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></mrow></math>", "partial derivative sub x f")?;
+    return Ok(());
+}

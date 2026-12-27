@@ -1108,3 +1108,16 @@ fn derivative_invisible_times_not_spoken() -> Result<()> {
     test("es", "SimpleSpeak", n_plus_1, "la derivada de orden n más 1 de y respecto de x")?;
     return Ok(());
 }
+
+/// "∂" con la variable como subíndice: ∂ₓf y ∂ₓ²f. Con un "+" después no hay nada que derivar.
+#[test]
+fn partial_derivative_subscript() -> Result<()> {
+    let first = "<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>";
+    test("es", "SimpleSpeak", first, "la derivada parcial de f respecto de x")?;
+    test("es", "ClearSpeak", first, "la derivada parcial de f respecto de x")?;
+    test("es", "SimpleSpeak", "<math><msubsup><mo>∂</mo><mi>x</mi><mn>2</mn></msubsup><mi>f</mi></math>", "la derivada parcial segunda de f respecto de x")?;
+    let plus = "<math><msub><mo>∂</mo><mi>x</mi></msub><mo>+</mo><mi>f</mi></math>";
+    test("es", "SimpleSpeak", plus, "derivada parcial sub x; más f")?;
+    test("es", "ClearSpeak", plus, "derivada parcial sub x; más f")?;
+    return Ok(());
+}

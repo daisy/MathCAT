@@ -2,9 +2,10 @@
 # Rules for calculus that are shared by all languages.
 # Each language's SharedRules/calculus.yaml includes this file (pl: calculus-intents.yaml).
 #
-# Derivatives in Leibniz notation of one variable: "d" (or ⅆ) and "∂", any order, and both forms:
+# Derivatives of one variable: "d" (or ⅆ) and "∂", any order, and these forms:
 #   fraction form: d²y/dx²  and  ∂²y/∂x²
 #   operator form: d²/dx² y  and  ∂²/∂x² y   (what is differentiated is after the fraction)
+#   subscript form: ∂ₓ y  and  ∂ₓ² y
 #
 # This file must be included before the language's rules for fractions because the fraction form is a fraction.
 # If a language needs a rule of its own for some case, put it before the include of this file.
@@ -54,7 +55,7 @@
   - Function: "*[1]/*[last()]"
   - Variable: "*[2]/*[last()][self::m:mi] | *[2]/*[last()][not(self::m:mi)]/*[1]"
   - Order: "*[1]/*[1]/*[2]"
-  replace: &SayDerivative      # used by both rules
+  replace: &SayDerivative      # used by all of the rules
   - bookmark: "@id"
   - with:
       variables:
@@ -116,4 +117,27 @@
   - Function: "*[3]"
   - Variable: "*[1]/*[2]/*[last()][self::m:mi] | *[1]/*[2]/*[last()][not(self::m:mi)]/*[1]"
   - Order: "*[1]/*[1]/*[2]"
+  replace: *SayDerivative
+
+# The mrow is "∂ₓ" (or "∂ₓ²") and what is differentiated. There is usually no invisible times because "∂" is a prefix operator.
+- name: derivative-subscript
+  tag: mrow
+  match:
+  - "(count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
+    # "∂ₓ" or "∂ₓ²": the subscript is "indexed-by" in the intent tree. Several letters are several variables (mixed partial) or a word.
+  - "(*[1] | *[1][self::m:msup or self::m:power]/*[1])[(self::m:msub or self::m:indexed-by) and count(*)=2 and"
+  - "      *[1][.='∂' or .='𝜕'] and *[2][self::m:mi and string-length(.)=1]] and"
+    # an order, not an inverse (∂ₓ⁻¹) or an adjoint (∂ₓ*)
+  - "(not(*[1][self::m:msup or self::m:power]) or *[1]/*[2][self::m:mn or self::m:mi or self::m:mrow]) and"
+    # there is something to differentiate: "∂ₓ + f" is "∂ₓ" and "+ f"
+  - "not(*[last()][self::m:mo or self::m:plus or self::m:minus or"
+  - "              self::m:mrow[*[1][self::m:mo and translate(., '+-−±∓∘·⋅×\u2061', '')='']]]) and"
+    # nothing in the notation is marked as literal (what is differentiated can be)
+  - "not((*[1] | *[1]/* | *[1]/*/*)[contains(@data-intent-property, ':literal:')]) and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  - Kind: "'partial'"
+  - Function: "*[last()]"
+  - Variable: "(*[1] | *[1][self::m:msup or self::m:power]/*[1])[self::m:msub or self::m:indexed-by]/*[2]"
+  - Order: "*[1][self::m:msup or self::m:power]/*[2]"
   replace: *SayDerivative
