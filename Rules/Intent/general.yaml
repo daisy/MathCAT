@@ -460,26 +460,6 @@
 
 
 -
-   # this captures the output for the mhchem's "<=>", "<<=>", and "<=>>" output (there are no Unicode arrows for them)
-   # this isn't a perfect match, but should be good enough and allows merging all three (see github.com/daisy/MathCAT/issues/60)
-   name: chemistry-mhchem-equilibrium-arrow
-   tag: mover
-   match:
-   -    "*[1][substring(., 1, 1)='↽'] and"
-   -    "*[2][substring(., string-length(), 1)='⇀']"
-   replace:
-   - intent:
-      name: "chemical-arrow-operator"
-      children:
-      - test:
-          if: "*[1][self::m:mrow]"
-          then_test:
-              if: "*[2][self::m:mrow]"
-              then: [t: "🣑"]    # new in Unicode 17.0 (<=>) U+1F8D1
-              else: [t: "🣓"]    # new in Unicode 17.0  (<<=>) U+1F8D3
-          else: [t: "🣒"]        # new in Unicode 17.0  (<=>>) U+1F8D2
-
--
   # the speech rules use @data-from-mathml to know whether to say "sub" or "super"
   name: chemistry
   tag: [msub, msup]
@@ -561,7 +541,10 @@
   tag: [mo]
   # FIX: this is a duplicate of the list in chemistry.rs. Probably should pull out and add to definitions.yaml
   # Note: the chars that don't probably display are 0x1f8d1 - 0x1f8d4 (Unicode 17 equilibrium arrows)
-  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌⇄⇆↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥃⥄🣑🣒🣓🣔', '')=''"
+  # mhchem's equilibrium arrows (0x1f8d1 - 0x1f8d3) are only used for chemistry, so they don't need to be in a chemical equation
+  # (if one is all there is, the character is described)
+  match: "(@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌⇄⇆↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥃⥄🣑🣒🣓🣔', '')='') or
+          ((.='🣑' or .='🣒' or .='🣓') and not(parent::m:math))"
   replace:
   - intent:
       name: "chemical-arrow-operator"

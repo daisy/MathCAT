@@ -650,7 +650,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("pl", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "wielka h, 2; gaz; plus; wielka i, 2; gaz; jest w równowadze z, 2, wielka h, wielka i, gaz")?;
+      expr, "wielka h, 2; gaz; plus; wielka i, 2; gaz; jest w równowadze z; 2, wielka h, wielka i, gaz")?;
       return Ok(());
 
 }
@@ -758,7 +758,7 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("pl", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, wielka s, wielka o, 2; plus; wielka o, 2 jest w równowadze z, 2, wielka s, wielka o, 3")?;
+      expr, "2, wielka s, wielka o, 2; plus wielka o, 2; jest w równowadze z; 2, wielka s, wielka o, 3")?;
       return Ok(());
 
 }

@@ -240,8 +240,7 @@
 # ********* ZoomIn  ***************
 - name: zoom-in-leaf
   tag: "*"
-  # (mhchem's equilibrium arrows have only a character that intent added: it has no id, so it can't be moved to)
-  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and (IsNode(., 'leaf') or (self::m:chemical-arrow-operator and not(*/@id)))"
+  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and IsNode(., 'leaf')"
   replace:
   - with:
       variables: [SayCommand: "string($NavVerbosity != 'Terse')"]

@@ -4448,7 +4448,7 @@ mod tests {
         return Ok( () );
     }
 
-    /// mhchem builds an equilibrium arrow from pieces, but it is spoken as one arrow: there is nothing inside of it to zoom into.
+    /// mhchem builds an equilibrium arrow from pieces, but canonicalization changes it to one character: there is nothing to zoom into.
     #[test]
     fn chem_zoom_in_to_equilibrium_arrow() -> Result<()> {
         let mathml_str = "<math id='math'>

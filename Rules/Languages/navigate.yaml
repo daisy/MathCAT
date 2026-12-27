@@ -571,10 +571,8 @@
 
 # There is nothing inside to zoom into
 - name: zoom-in-empty
-  # (mhchem's equilibrium arrows have only a character that intent added: it has no id, so it can't be moved to)
-  tag: [mtable, mtr, mlabeledtr, mstack, mlongdiv, msgroup, msrow, mscarries, chemical-arrow-operator]
-  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and
-          (not(*) or ((self::m:mtr or self::m:mlabeledtr) and not(*/*)) or (self::m:chemical-arrow-operator and not(*/@id)))"
+  tag: [mtable, mtr, mlabeledtr, mstack, mlongdiv, msgroup, msrow, mscarries]
+  match: "($NavCommand = 'ZoomIn' or $NavCommand = 'ZoomInAll') and (not(*) or ((self::m:mtr or self::m:mlabeledtr) and not(*/*)))"
   replace:
   - test:
       if: "$MatchCounter = 0 and $NavVerbosity != 'Terse'"

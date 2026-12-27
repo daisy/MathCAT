@@ -653,7 +653,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("el", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "κεφαλαίο h, 2; αέριο; συν; κεφαλαίο i, 2; αέριο; είναι σε ισορροπία με, 2; κεφαλαίο h; κεφαλαίο i; αέριο")?;
+      expr, "κεφαλαίο h, 2; αέριο; συν; κεφαλαίο i, 2; αέριο; είναι σε ισορροπία με; 2; κεφαλαίο h; κεφαλαίο i; αέριο")?;
       return Ok(());
 
 }
@@ -761,7 +761,7 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("el", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, κεφαλαίο s; κεφαλαίο o, 2; συν; κεφαλαίο o, 2; είναι σε ισορροπία με, 2, κεφαλαίο s; κεφαλαίο o, 3")?;
+      expr, "2, κεφαλαίο s; κεφαλαίο o, 2; συν κεφαλαίο o, 2; είναι σε ισορροπία με; 2, κεφαλαίο s; κεφαλαίο o, 3")?;
       return Ok(());
 
 }
@@ -780,8 +780,8 @@ const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mp
 #[test]
 fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
   // equilibrium, biased to the right (U+1F8D2), and biased to the left (U+1F8D3) each have their own words
-  test("el", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "κεφαλαίο n, κάτω 2, συν; 3 κεφαλαίο h, κάτω 2; είναι σε ισορροπία με, 2, κεφαλαίο n; κεφαλαίο h, κάτω 3")?;
+  test("el", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "κεφαλαίο n, κάτω 2, συν, 3 κεφαλαίο h, κάτω 2; είναι σε ισορροπία με; 2, κεφαλαίο n; κεφαλαίο h, κάτω 3")?;
   test("el", "SimpleSpeak", &ammonia_with(BIASED_RIGHT), "κεφαλαίο n, κάτω 2, συν, 3 κεφαλαίο h, κάτω 2; είναι σε ισορροπία μετατοπισμένη προς τα δεξιά με το; 2, κεφαλαίο n; κεφαλαίο h, κάτω 3")?;
-  test("el", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "κεφαλαίο n, κάτω 2, συν; 3 κεφαλαίο h, κάτω 2; είναι σε ισορροπία μετατοπισμένη προς τα αριστερά με το; 2, κεφαλαίο n; κεφαλαίο h, κάτω 3")?;
+  test("el", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "κεφαλαίο n, κάτω 2, συν, 3 κεφαλαίο h, κάτω 2; είναι σε ισορροπία μετατοπισμένη προς τα αριστερά με το; 2, κεφαλαίο n; κεφαλαίο h, κάτω 3")?;
   return Ok(());
 }
