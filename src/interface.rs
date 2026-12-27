@@ -241,6 +241,8 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
     // The longest name in src/entities.in is "CounterClockwiseContourIntegral" (31 letters),
     // so 32 is used as the upper bound to keep names of any length resolvable.
     static HTML_ENTITIES: Lazy<Regex> = lazy_regex!(r#"&([a-zA-Z]{2,32});"#);
+    // XML doesn't allow a null character, but the parser accepts a reference to it
+    static NULL_CHARACTER: Lazy<Regex> = lazy_regex!(r#"\x00|&#x?0+;"#);
     let result = catch_unwind(AssertUnwindSafe(|| {
         NAVIGATION_STATE.with(|nav_stack| {
             nav_stack.borrow_mut().reset_for_new_expression();
@@ -275,6 +277,11 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
                 // Clear stale state so subsequent API calls do not return previous user's data (security issue)
                 old_package.replace(parser::parse("<math></math>").unwrap());
                 bail!(error_message);
+            }
+            if NULL_CHARACTER.is_match(&mathml_str) {
+                // Clear stale state so subsequent API calls do not return previous user's data (security issue)
+                old_package.replace(parser::parse("<math></math>").unwrap());
+                bail!("Invalid MathML input: it contains a null character (e.g., '&#0;')");
             }
             let mathml_str = MATHJAX_V2.replace_all(&mathml_str, "");
             let mathml_str = MATHJAX_V3.replace_all(&mathml_str, "");

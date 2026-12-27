@@ -388,7 +388,7 @@ impl BrailleCode for AsciiMath {
 //   they would need to be unshifted for the external world
 fn is_highlighted(ch: char) -> bool {
     let ch_as_u32 = ch as u32;
-    return (0x28C0..0x28FF).contains(&ch_as_u32) || ch == '𝑏';           // 0x28C0..0x28FF all have dots 7 & 8 on
+    return (0x28C0..=0x28FF).contains(&ch_as_u32) || ch == '𝑏';           // 0x28C0..0x28FF all have dots 7 & 8 on
 }
 
 fn highlight(ch: char) -> char {
@@ -398,7 +398,7 @@ fn highlight(ch: char) -> char {
 
 fn unhighlight(ch: char) -> char {
     let ch_as_u32 = ch as u32;
-    if (0x28C0..0x28FF).contains(&ch_as_u32) {              // 0x28C0..0x28FF all have dots 7 & 8 on
+    if (0x28C0..=0x28FF).contains(&ch_as_u32) {              // 0x28C0..0x28FF all have dots 7 & 8 on
         return unsafe{char::from_u32_unchecked(ch_as_u32 & 0x283F)};  // safe because we have checked the range
     } else {
         return ch;
@@ -423,6 +423,7 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
         LookInParent,       // look up a level for exact match
         LookLeft,           // went too far, backup
         LookRight,          // continue searching right
+        NotInBraille,       // nothing is highlighted (e.g., invisible times), so this doesn't tell where to look
         Found,
     }
 
@@ -447,7 +448,7 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
     // we know the attr value exists because it was found internally
     // FIX: what should be done if we never did the search?
     match search_state.status {
-        SearchStatus::Found | SearchStatus::LookInParent => {
+        SearchStatus::Found | SearchStatus::LookInParent | SearchStatus::NotInBraille => {
             return Ok( (search_state.node.attribute_value("id").unwrap().to_string(), search_state.highlight_start) )
         },
         _ => {
@@ -469,13 +470,14 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
         };
         N_PROBES.with(|n| {*n.borrow_mut() += 1});
         let (braille, char_start, char_end) = braille_mathml(mathml, node_id)?;
+        // without a highlight, the range is all of the braille
+        let is_in_braille = braille.starts_with(is_highlighted) || char_start > 0 || char_end < braille.len()/3;
         let mut status = None;
         // debug!("find_navigation_node ({}, id={}): highlight=[{}, {});  target={}", name(node), node_id, char_start, char_end, target_position);
         if is_leaf(node) {
-            if char_start == 0 && char_end == braille.len()/3 {
-                // nothing highlighted -- probably invisible char not represented in braille -- continue looking to the right
+            if !is_in_braille {
                 // debug!("  return due invisible char (?)' ");
-                status = Some(SearchStatus::LookRight);
+                status = Some(SearchStatus::NotInBraille);
             } else if char_start <= target_position && target_position < char_end {
                 // FIX: need to handle multi-char leaves and set the offset (char_start) appropriately
                 // debug!("  return due to target_position inside leaf: {} <= {} < {}", char_start, target_position, char_end);
@@ -523,9 +525,23 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
         let mut i_right_child = children.len();           // exclusive
         let mut call_start = char_start;
         let mut guess_fn: Box<dyn Fn(usize, usize, usize, usize) -> usize> = Box::new(|i_left, i_right, start, target: usize| guess_child_node_ltr(&children, i_left, i_right, start, target));
+        let mut n_guesses = 0;
         while i_left_child < i_right_child {
-            let i_guess_child = guess_fn(i_left_child, i_right_child, call_start, target_position);
-            let status = find_navigation_node(mathml, as_element(children[i_guess_child]), target_position)?;
+            // The estimates can be far off (e.g., "=" is 4 cells in Nemeth, not 2), and then the guesses can go back and forth
+            //   between the two ends, which eliminates only one child each time. Trying the middle every other time avoids that.
+            n_guesses += 1;
+            let i_guess_child = if n_guesses > 2 && n_guesses % 2 == 1 {
+                (i_left_child + i_right_child) / 2
+            } else {
+                guess_fn(i_left_child, i_right_child, call_start, target_position)
+            };
+            // if the child isn't in the braille, use the next one that is
+            let mut i_visible_child = i_guess_child;
+            let mut status = find_navigation_node(mathml, as_element(children[i_visible_child]), target_position)?;
+            while matches!(status.status, SearchStatus::NotInBraille) && i_visible_child + 1 < i_right_child {
+                i_visible_child += 1;
+                status = find_navigation_node(mathml, as_element(children[i_visible_child]), target_position)?;
+            }
             // debug!("  in {} loop: status: {}, child: left/guess/right {}/({},{})/{}; highlight=[{}, {})", 
             //         name(node), status.status,
             //         i_left_child, i_guess_child, name(as_element(children[i_guess_child])),i_right_child,
@@ -548,13 +564,16 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
                     }
                     return Ok(status);  // look up a level
                 },
+                SearchStatus::NotInBraille => {
+                    i_right_child = i_guess_child;
+                },
                 SearchStatus::LookLeft => {
                     i_right_child = if i_guess_child == 0 {0} else {i_guess_child};         // exclusive
                     call_start = status.highlight_start-1;
                     guess_fn = Box::new(|i_left, i_right, start, target| guess_child_node_rtl(&children, i_left, i_right, start, target));
                 },
                 SearchStatus::LookRight => {
-                    i_left_child = i_guess_child+1;
+                    i_left_child = i_visible_child+1;
                     call_start = status.highlight_end+1;
                     guess_fn = Box::new(|i_left, i_right, start, target| guess_child_node_ltr(&children, i_left, i_right, start, target));
                 },
@@ -565,7 +584,9 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
         // if we get here, we didn't find it in the children
         // debug!("..end of loop: look in parent of {} has start/end={}/{}", name(node), char_start, char_end);
         return Ok( SearchState{
-            status: if char_start <= target_position && target_position <= char_end {SearchStatus::Found} else {SearchStatus::LookInParent},
+            status: if !is_in_braille {SearchStatus::NotInBraille}
+                    else if char_start <= target_position && target_position <= char_end {SearchStatus::Found}
+                    else {SearchStatus::LookInParent},
             node,
             highlight_start: 0,
             highlight_end: 0,
@@ -605,7 +626,7 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
         let mut estimated_position = start;
         let n_number_indicator = if PreferenceManager::get().borrow().pref_to_string("BrailleCode") == "Nemeth" {0} else {1};   // Nemeth doesn't typically need number or letter indicators
         for i in (i_left..i_right).rev() {
-            estimated_position -= estimate_braille_chars(children[i], n_number_indicator);
+            estimated_position = estimated_position.saturating_sub(estimate_braille_chars(children[i], n_number_indicator));
             if estimated_position <= target {
                 return i;
             }
@@ -4650,6 +4671,45 @@ mod tests {
         });
     }
     
+    #[test]
+    /// The estimated length of "C=" is half of its real length. The search used to eliminate one child at a time because of that,
+    /// and each time, all of the expression was translated to braille. It should only take a few tries, and find the right child.
+    fn find_mathml_in_long_row() -> Result<()> {
+        return braille_test(|| {
+        const N_REPEATS: usize = 60;
+        let row = (0..N_REPEATS).map(|i| format!("<mi id='c{i}'>C</mi><mo id='eq{i}'>=</mo>")).collect::<String>();
+        init_braille_mathml(&format!("<math id='math'><mrow id='row'>{row}<mi id='last'>C</mi></mrow></math>"))?;
+        set_preference("BrailleNavHighlight", "Off")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        let braille = get_braille("")?;
+        let letters = braille.chars().enumerate().filter(|(_, ch)| *ch == '⠉').map(|(i, _)| i).collect::<Vec<usize>>();
+        assert_eq!(N_REPEATS + 1, letters.len(), "one 'C' for each repeat in '{braille}'");
+        for i in [0, 1, N_REPEATS/4, N_REPEATS/2, 3*N_REPEATS/4, N_REPEATS - 1] {
+            let (id, _offset) = crate::interface::get_navigation_node_from_braille_position(letters[i])?;
+            assert_eq!(format!("c{i}"), id, "\nposition={}", letters[i]);
+            let n_probes = N_PROBES.with(|n| *n.borrow());
+            assert!(n_probes <= 20, "{n_probes} probes to find 'c{i}'");
+        }
+        return Ok( () );
+        });
+    }
+
+    #[test]
+    /// The second cell of "∝" has dots 1-6. It should be found when it is highlighted, so both cells of "∝" should give the operator.
+    fn find_mathml_from_full_cell() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='math'><mrow id='row'><mi id='x'>x</mi><mo id='op'>∝</mo><mi id='y'>y</mi></mrow></math>")?;
+        set_preference("BrailleNavHighlight", "Off")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        assert_eq!("⠭⠀⠸⠿⠀⠽", get_braille("")?);
+        for (position, answer) in ["x", "row", "op", "op", "row", "y"].iter().enumerate() {
+            let (id, _offset) = crate::interface::get_navigation_node_from_braille_position(position)?;
+            assert_eq!(*answer, id, "\nposition={position}");
+        }
+        return Ok( () );
+        });
+    }
+
     #[test]
     #[allow(non_snake_case)]
     fn test_UEB_start_mode() -> Result<()> {

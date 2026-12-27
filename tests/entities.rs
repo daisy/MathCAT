@@ -95,3 +95,26 @@ fn unknown_entity_name_is_still_rejected() {
         "an unknown entity name must still be an error"
     );
 }
+
+/// XML doesn't allow a null character, and C programs can't get speech or braille that contains one.
+/// `set_mathml()` should reject it, however it is written, and not keep the previous expression.
+#[test]
+fn null_character_is_rejected() {
+    init();
+    for null in ["&#0;", "&#000;", "&#x0;", "&#x0000;", "\0"] {
+        for mathml in [format!("<math><mi>x{null}</mi></math>"), format!("<math><mi intent='{null}'>x</mi></math>")] {
+            parse_ok("<math><mi>y</mi></math>");
+            let error = set_mathml(&mathml).expect_err(&format!("{mathml:?} should be rejected"));
+            assert!(errors_to_string(&error).contains("null character"), "error for {mathml:?}: {}", errors_to_string(&error));
+            assert!(!get_spoken_text().unwrap_or_default().contains('y'), "the previous expression is still there after {mathml:?}");
+        }
+    }
+}
+
+/// Character references that only start or end with zeros are not null characters.
+#[test]
+fn character_references_with_zeros_still_work() {
+    init();
+    let speech = spoken_text("<math><mi>x</mi><mo>=</mo><mn>&#x0030;</mn><mo>+</mo><mn>&#0050;</mn></math>");
+    assert_eq!("x is equal to 0 plus 2", speech);
+}
