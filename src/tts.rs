@@ -76,6 +76,7 @@ use crate::speech::{RulesFor, SpeechRulesWithContext, MyXPath, TreeOrString};
 use std::string::ToString;
 use std::str::FromStr;
 use strum::{Display, EnumString};
+use log::warn;
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use sxd_xpath_no_unsafe::Value;
@@ -119,13 +120,26 @@ pub struct Pronounce {
 
 
 impl Pronounce {
+    /// The pronunciation for `name` in the `Pronunciations` map of definitions.yaml, if there is one. For example:
+    /// `- Pronunciations: { "OrdinalSuffix": {text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"} }`
+    fn from_definitions(name: &str) -> Result<Option<Pronounce>> {
+        use crate::definitions::{PRONUNCIATIONS, SPEECH_DEFINITIONS};
+        return SPEECH_DEFINITIONS.with(|definitions| {
+            let definitions = definitions.borrow();
+            let Some(values) = definitions.get_hashmap(&format!("{PRONUNCIATIONS}:{name}")) else {
+                return Ok(None);
+            };
+            let values = values.iter().map(|(key, value)| (key.as_str(), value.as_str()));
+            return Ok( Some( Pronounce::from_key_values(values)
+                        .with_context(|| format!("in '{name}' in 'Pronunciations' in definitions.yaml"))? ) );
+        });
+    }
+
     fn build(values: &Yaml) -> Result<Pronounce> {
         use crate::speech::{as_str_checked, yaml_to_type};
         use crate::pretty_print::yaml_to_string;
 
-        let mut text = "";
-        let mut ipa = "";
-        let mut sapi5 = "";
+        let mut key_values = Vec::with_capacity(4);
         // values should be an array with potential values for Pronounce
         let values = values.as_vec().ok_or_else(||
                                         anyhow!("'pronounce' value '{}' is not an array", yaml_to_type(values)))?;
@@ -137,13 +151,23 @@ impl Pronounce {
             }
         
             for (key, value) in key_value_hash {
-                match as_str_checked(key)? {
-                    "text" => text = as_str_checked(value)?,
-                    "ipa" => ipa = as_str_checked(value)?,
-                    "sapi5" => sapi5 = as_str_checked(value)?,
-                    "eloquence" => { as_str_checked(value)?; },
-                    _ => bail!("unknown pronounce type: {} with value {}", yaml_to_string(key, 0), yaml_to_string(value, 0)),
-                }
+                key_values.push( (as_str_checked(key)?, as_str_checked(value)?) );
+            }
+        }
+        return Pronounce::from_key_values(key_values.into_iter());
+    }
+
+    fn from_key_values<'a>(key_values: impl Iterator<Item = (&'a str, &'a str)>) -> Result<Pronounce> {
+        let mut text = "";
+        let mut ipa = "";
+        let mut sapi5 = "";
+        for (key, value) in key_values {
+            match key {
+                "text" => text = value,
+                "ipa" => ipa = value,
+                "sapi5" => sapi5 = value,
+                "eloquence" => (),
+                _ => bail!("unknown pronounce type: {} with value {}", key, value),
             }
         }
         if text.is_empty() {
@@ -166,6 +190,7 @@ pub enum TTSCommandValue {
     String(String),
     XPath(MyXPath),
     Pronounce(Box<Pronounce>),
+    PronounceName(String),      // a key in 'Pronunciations' in definitions.yaml
 }
 
 impl TTSCommandValue {
@@ -206,6 +231,7 @@ impl fmt::Display for TTSCommandRule {
             TTSCommandValue::Number(f) => f.to_string(),
             TTSCommandValue::XPath(p) => p.to_string(),
             TTSCommandValue::Pronounce(p) => format!("{p:?}"),
+            TTSCommandValue::PronounceName(name) => name.to_string(),
         };
         if self.command == TTSCommand::Pause {
             return write!(f, "pause: {value}");
@@ -300,7 +326,10 @@ impl TTS {
                 )
             },
             TTSCommand::Pronounce => {
-                TTSCommandValue::Pronounce( Box::new( Pronounce::build(values)? ) )
+                match values.as_str() {
+                    Some(name) => TTSCommandValue::PronounceName(name.to_string()),
+                    None => TTSCommandValue::Pronounce( Box::new( Pronounce::build(values)? ) ),
+                }
             },
             _ => {
                 TTSCommandValue::String(tts_str_value.to_string())
@@ -405,6 +434,16 @@ impl TTS {
                     let rate_from_context = crate::navigate::context_get_variable(rules_with_context.get_context(), "MathRate", mathml)?.parse::<usize>().unwrap_or(100);
                     command.value = TTSCommandValue::Number(rate_from_context as f64);
                 }
+
+        if let TTSCommandValue::PronounceName(name) = &command.value {
+            // looked up now (not when the rules are read) because the definitions might be read after the rules
+            let Some(pronounce) = Pronounce::from_definitions(name)? else {
+                // like a missing phrase, this is likely an incomplete translation, so it isn't an error
+                warn!("No pronunciation '{name}' in 'Pronunciations' in definitions.yaml");
+                return Ok("".to_string());
+            };
+            command.value = TTSCommandValue::Pronounce( Box::new(pronounce) );
+        }
 
         // evaluate any xpath value now to simplify later code
         if let TTSCommandValue::XPath(xpath) = command.value {
@@ -669,6 +708,23 @@ mod tests {
             rule.to_string(),
             "pronounce: Pronounce { text: \"bli bla blub\", ipa: \"a\", sapi5: \"b\" }\n"
         );
+    }
+
+    /// `pronounce: "Name"` uses the pronunciation in definitions.yaml. There is no pronunciation for a name that isn't there.
+    #[test]
+    #[cfg(not(feature = "include-zip"))]
+    fn pronounce_from_definitions() {
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
+        crate::interface::set_preference("Language", "en").unwrap();
+        crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+
+        let yaml = YamlLoader::load_from_str("\"OrdinalSuffix\"").unwrap();
+        let rule = TTS::build("pronounce", &yaml[0]).unwrap();
+        assert_eq!(rule.to_string(), "pronounce: OrdinalSuffix\n");
+
+        let pronounce = Pronounce::from_definitions("OrdinalSuffix").unwrap().unwrap();
+        assert_eq!( ("-th", "θ", "th"), (pronounce.text.as_str(), pronounce.ipa.as_str(), pronounce.sapi5.as_str()) );
+        assert!(Pronounce::from_definitions("NoSuchName").unwrap().is_none());
     }
 
     #[test]

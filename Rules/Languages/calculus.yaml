@@ -1,0 +1,119 @@
+---
+# Rules for calculus that are shared by all languages.
+# Each language's SharedRules/calculus.yaml includes this file (pl: calculus-intents.yaml).
+#
+# Derivatives in Leibniz notation of one variable: "d" (or ⅆ) and "∂", any order, and both forms:
+#   fraction form: d²y/dx²  and  ∂²y/∂x²
+#   operator form: d²/dx² y  and  ∂²/∂x² y   (what is differentiated is after the fraction)
+#
+# This file must be included before the language's rules for fractions because the fraction form is a fraction.
+# If a language needs a rule of its own for some case, put it before the include of this file.
+# Mixed partial derivatives (∂²f/∂x∂y) and the intents "derivative" and "partial-derivative" are not done here.
+#
+# There are no words in this file. They are in "Phrases" in the language's definitions.yaml.
+# The key for a phrase is "kind:order:verbosity" (e.g., "derivative:2:Verbose"), where
+# * kind is "derivative" or "partial"
+# * order is 1, 2, 3, 4, "number" (5 and above), "n", or "other" (n+1, k, etc.)
+# * verbosity is Terse, Medium, or Verbose
+# Most of these don't need a phrase: if "derivative:2:Verbose" isn't there, then the first one of these that exists is used:
+#   "derivative:Verbose", "derivative:2", "derivative"
+#
+# A phrase can use:
+#   {1} what is differentiated (the function)
+#   {2} the variable
+#   {3} the order as written        (2, 5, n, n plus 1)
+#   {4} the order as an ordinal     (second, fifth, n-th, n plus 1-th): uses "OrdinalSuffix" in "Pronunciations"
+#   {5} the same, but no suffix     (second, fifth, n, n plus 1)
+#   {6} the order as a cardinal     (two, five, n, n plus 1)
+#   {7} a short pause
+#   {8} a short pause if the function is more than a single number, variable, etc.
+#   {9} the phrase "DerivativeOfExpression" if the function isn't simple (e.g., Russian "выражения")
+# {3} - {6} are empty if the order is 1 (i.e., it isn't written).
+
+- name: derivative-fraction
+  tag: fraction
+  match:
+  - "count(*)=2 and"
+    # numerator: "d y" or "d² y" ("∂" is a prefix operator, so there might not be an invisible times)
+  - "*[1][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
+  - "      (*[1] | *[1][self::m:msup or self::m:power]/*[1])[.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕']] and"
+    # denominator: "d x" or "d x²"
+  - "*[2][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
+  - "      *[1][.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕'] and"
+  - "      (*[last()] | *[last()][self::m:msup or self::m:power]/*[1])[self::m:mi]] and"
+    # same order (the string for both 2³ and 23 is "23", so the structure is also checked)
+  - "string(*[1]/*[1]/*[2]) = string(*[2]/*[last()]/*[2]) and"
+  - "local-name(*[1]/*[1]/*[2]) = local-name(*[2]/*[last()]/*[2]) and count(*[1]/*[1]/*[2]//*) = count(*[2]/*[last()]/*[2]//*) and"
+    # not a mix of "d" and "∂"
+  - "contains(*[1]/*[1], '∂') = contains(*[2]/*[1], '∂') and contains(*[1]/*[1], '𝜕') = contains(*[2]/*[1], '𝜕') and"
+    # nothing in the notation is marked as literal (what is differentiated can be)
+  - "not((* | */*[1] | *[2]/*)[contains(@data-intent-property, ':literal:')]) and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  - Kind: "IfThenElse(*[2]/*[1][.='∂' or .='𝜕'], 'partial', 'derivative')"
+  - Function: "*[1]/*[last()]"
+  - Variable: "*[2]/*[last()][self::m:mi] | *[2]/*[last()][not(self::m:mi)]/*[1]"
+  - Order: "*[1]/*[1]/*[2]"
+  replace: &SayDerivative      # used by both rules
+  - bookmark: "@id"
+  - with:
+      variables:
+      - OrderIsNumber: "$Order[self::m:mn] and string-length($Order) > 0 and translate($Order, '0123456789', '') = ''"
+      - OrderKey: "IfThenElse(string-length($Order) = 0, '1',
+                   IfThenElse($OrderIsNumber, IfThenElse(string-length($Order) = 1 and contains('1234', $Order), string($Order), 'number'),
+                   IfThenElse($Order = 'n' or $Order = '𝑛', 'n', 'other')))"
+      replace:
+      - phrase:
+          xpath-key: "concat($Kind, ':', $OrderKey, ':', $Verbosity)"
+          slots:
+          - x: "$Function"
+          - x: "$Variable"
+          - x: "$Order"
+          - test:
+              if: "$OrderIsNumber"
+              then: [x: "ToOrdinal($Order)"]
+              else: [x: "$Order", pronounce: "OrdinalSuffix"]
+          - test:
+              if: "$OrderIsNumber"
+              then: [x: "ToOrdinal($Order)"]
+              else: [x: "$Order"]
+          - test:
+              if: "$OrderIsNumber"
+              then: [x: "ToCardinal($Order)"]
+              else: [x: "$Order"]
+          - pause: short
+          - test:
+              if: "not(IsNode($Function, 'leaf'))"
+              then: [pause: short]
+          - test:
+              if: "not(IsNode($Function, 'simple'))"
+              then: [phrase: "DerivativeOfExpression"]
+
+# The mrow is the fraction, an invisible times (or an invisible function application), and what is differentiated.
+# The invisible operator is needed: "d/dx + y" is a fraction plus y.
+- name: derivative-operator
+  tag: mrow
+  match:
+  - "count(*)=3 and *[2][self::m:mo and (.='\u2062' or .='\u2061')] and"
+  - "*[1][(self::m:mfrac or self::m:fraction) and count(*)=2 and"
+    # numerator: "d" or "d²"
+  - "  (*[1] | *[1][self::m:msup or self::m:power]/*[1])[.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕'] and"
+    # denominator: "d x" or "d x²"
+  - "  *[2][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
+  - "        *[1][.='d' or .='𝑑' or .='ⅆ' or .='∂' or .='𝜕'] and"
+  - "        (*[last()] | *[last()][self::m:msup or self::m:power]/*[1])[self::m:mi]] and"
+    # same order
+  - "  string(*[1]/*[2]) = string(*[2]/*[last()]/*[2]) and"
+  - "  local-name(*[1]/*[2]) = local-name(*[2]/*[last()]/*[2]) and count(*[1]/*[2]//*) = count(*[2]/*[last()]/*[2]//*) and"
+    # not a mix of "d" and "∂"
+  - "  contains(*[1], '∂') = contains(*[2]/*[1], '∂') and contains(*[1], '𝜕') = contains(*[2]/*[1], '𝜕')"
+  - "] and"
+    # nothing in the notation is marked as literal (what is differentiated can be)
+  - "not((*[1] | *[1]/* | *[1]/*[2]/*)[contains(@data-intent-property, ':literal:')]) and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  - Kind: "IfThenElse(*[1]/*[2]/*[1][.='∂' or .='𝜕'], 'partial', 'derivative')"
+  - Function: "*[3]"
+  - Variable: "*[1]/*[2]/*[last()][self::m:mi] | *[1]/*[2]/*[last()][not(self::m:mi)]/*[1]"
+  - Order: "*[1]/*[1]/*[2]"
+  replace: *SayDerivative

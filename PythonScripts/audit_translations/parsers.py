@@ -147,6 +147,12 @@ def _definition_kind(value: Any, file_path: Path, name: str, line_number: int) -
             return DefinitionKind.MAP
         if any(entry is None for entry in values) and any(isinstance(entry, str) for entry in values):
             raise invalid("mixed set/map values are not supported")
+        if name == "Pronunciations" and all(isinstance(entry, dict) for entry in values):
+            # the only definition that is a map of maps (see src/definitions.rs)
+            for key, entry in value.items():
+                if _definition_kind(entry, file_path, f"{name}:{key}", line_number) is not DefinitionKind.MAP:
+                    raise invalid(f"the value for '{key}' must be a map of strings")
+            return DefinitionKind.MAP
         raise invalid("mapping values must be all null (set) or all strings (map)")
 
     raise invalid("value must be a non-empty sequence or mapping")

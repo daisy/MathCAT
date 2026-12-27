@@ -510,7 +510,30 @@
     # Navigation modes
     "EnhancedMode": "továbbfejlesztett mód", "SimpleMode": "egyszerű mód", "CharacterMode": "karakter mód",
     "SpeakAfterMove": "a kifejezés felolvasása mozgás után", "OverviewAfterMove": "a kifejezés áttekintése mozgás után",
-    "Inside": "belül", "InsideNothingMore": "nincs több belső elem"
+    "Inside": "belül", "InsideNothingMore": "nincs több belső elem",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !T "d {4} hatvány {1} per d {2} {4} hatvány",
+    "derivative:1": !T "d {1} per d {2}",
+    "derivative:2": !T "d négyzet {1} per d {2} négyzet",
+    "derivative:3": !T "d köb {1} per d {2} köb",
+    "derivative:Verbose": !T "{1} {2} szerinti {4} deriváltja",
+    "derivative:1:Verbose": !T "{1} {2} szerinti első deriváltja",
+    # ∂/∂x
+    "partial": !T "parciális {4} {1} parciális {2} {4} hatvány",
+    "partial:1": !T "parciális első {1} parciális {2}",
+    "partial:2": !T "parciális {4} {1} parciális {2} négyzet",
+    "partial:3": !T "parciális {4} {1} parciális {2} köb",
+    "partial:Verbose": !T "{1} {4} parciális deriváltja {2} szerint {6} alkalommal",
+    "partial:1:Verbose": !T "{1} első parciális deriváltja {2} szerint egyszer",
+    "partial:2:Verbose": !T "{1} {4} parciális deriváltja {2} szerint kétszer",
+  }
+
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
+# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+- Pronunciations: {
+    "OrdinalSuffix": {text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"},
   }
 
 

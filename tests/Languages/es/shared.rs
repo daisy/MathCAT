@@ -1082,3 +1082,29 @@ fn mod_with_accent() -> Result<()> {
   test("es", "ClearSpeak", expr, "a módulo n")?;
   return Ok(());
 }
+
+/// "∂" sin intent, en forma de operador: ∂/∂x y. Con un "+" después de la fracción no es una derivada.
+#[test]
+fn partial_derivative_operator_no_intent() -> Result<()> {
+    let first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("es", "SimpleSpeak", first, "la derivada parcial de y respecto de x")?;
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], first, "derivada parcial de y respecto de x")?;
+    let second = "<math><mfrac><msup><mo>∂</mo><mn>2</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("es", "SimpleSpeak", second, "la derivada parcial segunda de y respecto de x")?;
+    let fifth = "<math><mfrac><msup><mo>∂</mo><mn>5</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("es", "SimpleSpeak", fifth, "la derivada parcial de orden 5 de y respecto de x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("es", "SimpleSpeak", plus, "fracción, derivada parcial partido por, derivada parcial x, fin de fracción; más y")?;
+    return Ok(());
+}
+
+/// El producto invisible de una derivada no se dice ("la derivada de por abrir paréntesis…", "respecto de por x").
+#[test]
+fn derivative_invisible_times_not_spoken() -> Result<()> {
+    let parens = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", parens, "la derivada de abrir paréntesis, x al cuadrado más 1, cerrar paréntesis respecto de x")?;
+    let n_plus_1 = "<math><mfrac><mrow><msup><mi>d</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup><mi>y</mi></mrow>\
+                          <mrow><mi>d</mi><msup><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow></mfrac></math>";
+    test("es", "SimpleSpeak", n_plus_1, "la derivada de orden n más 1 de y respecto de x")?;
+    return Ok(());
+}
