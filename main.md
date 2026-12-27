@@ -32,7 +32,7 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 * **Probability** — "P(Y = 1 | X = 2)" is no longer mistaken for chemistry, so the bar is read as "given" instead of "divides". (#1401)
 * **Bars** — A line drawn above or below an expression with `menclose` is read the same way as a bar over or under it. (#1407)
 * **Chains of relations** — "x &lt; y = z" is treated as one chain, as "x = y = z" already was, so there are fewer pauses. (#1413)
-* **Derivatives** — Expressions written with d, ∂, or ⅆ are read as derivatives in all languages, including higher-order forms such as ∂ₓ f. (#1411, #1448)
+* **Derivatives** — Expressions written with d, ∂, or ⅆ are read as derivatives in all languages. ∂ₓ y and ∂ₓ² y use the same wording as ∂y/∂x and ∂²y/∂x². (#1411, #1448, #1453)
   * This includes forms such as dy/dx, d/dx y, ∂y/∂x, and ∂²/∂x² y, with or without an expression after the derivative.
   * d/dx + y is not mistaken for the derivative of y in English, Spanish, Hungarian, Norwegian and Swedish.
   * Spanish no longer says an extra “por” in expressions such as d/dx (x² + 1).
@@ -111,4 +111,4 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 
 Thanks to DanielMSK1202, hammera, jay23606, michaldziwisz, moritz-gross, NSoiffer, opetron, pablgonz, yasumorishima.
 
-<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1441 1443 1446 1448 1449 1450 -->
+<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1441 1443 1446 1448 1449 1450 1453 -->
