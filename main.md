@@ -12,9 +12,11 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * Expressions written with d, ∂, or ⅆ are read as derivatives in all languages
 * **Braille**
   * A large Nemeth update, tested with the examples in the 2022 Nemeth code book
+  * Equilibrium arrows have spaces around them in several braille codes
 * **Navigation**
   * Move to the first or last cell of a table column
   * The minus sign of a negative number can be reached
+  * Zoom into chemical formulas and move past silent items
 * **Reliability**
   * Math from KaTeX, Temml and MathJax is understood better
   * Braille is generated faster
@@ -39,6 +41,7 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * Finnish uses Finnish words for gradient, divergence and curl.
 * **Ratios** — ":" is read as a ratio in lists such as "15:9, 10:6". (#1408)
 * **Long division** — A problem with no quotient no longer says "none". (#1371)
+* **Chemical equilibrium arrows** — Equilibrium arrows have their chemical names in all languages, including outside chemical equations. They are treated as relations, giving expressions such as “3 H₂ ⇌ 2 NH₃” clearer pauses. (#1457)
 
 ### Languages
 
@@ -72,9 +75,13 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 * **Undo** — Undoing the last move also goes back to the same character. (#1298)
 * **Leaving navigation** — Forgets where you were but keeps your placemarkers. (#1298)
 * **Reading to a place** — Ctrl+Shift+Home and Ctrl+Shift+End, which are not implemented yet, give an error message instead of crashing. (#1298)
+* **Chemical formulas and silent items** — You can zoom in to chemical formulas such as “O²⁻” and move past several silent items in a row without an error. (#1457)
+  * In chemical formulas, navigation says “in base” and “in superscript” instead of “in part 1”.
 
 ### Braille
 
+* **Chemical equilibrium arrows** — Equilibrium arrows have spaces around them, as for ⇌, in UEB, Nemeth, Swedish and LaTeX. CMU has braille signs for the arrows, and Russian has entries for them. (#1457)
+  * In French braille, labels on equilibrium arrows are written in the two zones used by the chemistry code, including when there is only one label.
 * **LaTeX and ASCIIMath** — When something is both above and below an expression, the part above is no longer left out. (#1407)
 * **Nemeth** — Checked against more than 1,000 examples from the 2022 Nemeth code book, using the MathML that Temml, MathJax and KaTeX each make for them. A few examples do not pass, mostly because the MathML does not say enough or the code is unclear. (#1375, #1376, #1408)
   * **Numbers**: numbers grouped with spaces, numerals that use letters as digits, and typeform changes inside a number
@@ -111,4 +118,4 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 
 Thanks to DanielMSK1202, hammera, jay23606, michaldziwisz, moritz-gross, NSoiffer, opetron, pablgonz, yasumorishima.
 
-<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1441 1443 1446 1448 1449 1450 1453 1458 -->
+<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1441 1443 1446 1448 1449 1450 1453 1457 1458 1460 -->
