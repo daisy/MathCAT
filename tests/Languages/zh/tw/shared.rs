@@ -618,3 +618,10 @@ fn leibniz_derivatives() -> Result<()> {
     test("zh-tw", "SimpleSpeak", plus, "分數 偏微分 x, 分之 偏微分 結束分數; 加 y")?;
     return Ok(());
 }
+
+/// The Laplacian is said with the word in definitions.yaml, not with a spelling meant to change how it sounds ("LahPlahsian").
+#[test]
+fn laplacian() -> Result<()> {
+    test("zh-tw", "SimpleSpeak", "<math><msup><mo>∇</mo><mn>2</mn></msup><mi>f</mi></math>", "laplacian f")?;
+    return Ok(());
+}

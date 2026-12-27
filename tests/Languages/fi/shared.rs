@@ -1332,3 +1332,14 @@ fn leibniz_derivatives() -> Result<()> {
     test("fi", "SimpleSpeak", plus, "murtoluku, osittaisderivaatta per, osittaisderivaatta x, loppu murtoluku; plus y")?;
     return Ok(());
 }
+
+/// Gradient, divergence, and curl are said in Finnish (they were in English). The words are in definitions.yaml.
+#[test]
+fn vector_calculus() -> Result<()> {
+    let gradient = "<math><mo>∇</mo><mi>f</mi></math>";
+    test("fi", "SimpleSpeak", gradient, "gradientti f")?;
+    test_prefs("fi", "SimpleSpeak", vec![("Verbosity", "Terse")], gradient, "grad f")?;
+    test("fi", "SimpleSpeak", "<math><mo>∇</mo><mo>⋅</mo><mi mathvariant='normal'>F</mi></math>", "divergenssi iso f")?;
+    test("fi", "SimpleSpeak", "<math><mo>∇</mo><mo>×</mo><mi mathvariant='normal'>F</mi></math>", "roottori iso f")?;
+    return Ok(());
+}
