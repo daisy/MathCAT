@@ -413,7 +413,6 @@
 #  - "⇃": [t: "1⠳⠠⠗⠩"]            # 0x21C3 (Downwards harpoon with barb leftwards)
 #  - "⇄": [t: "1⠳⠕⠻⠳⠪"]           # 0x21C4 (Rightwards arrow over leftwards arrow)
 #  - "⇅": [t: "1⠳⠬⠿⠳⠩"]           # 0x21C5 (Upwards arrow left of Downwards arrow)
-#  - "⇌": [t: "⠘⠸⠶"]              # 0x21CC (Rightwards harpoon over leftwards harpoon (equilibrium))
 #  - "⇑": [t: "1⠳⠶⠬"]             # 0x21D1 (Upwards double arrow)
 #  - "⇓": [t: "1⠳⠶⠩"]             # 0x21D3 (Downwards double arrow)
 #  - "⇕": [t: "1⠳⠺⠶⠗⠬"]           # 0x21D5 (Up down double arrow)
@@ -537,6 +536,23 @@
  - "⇔": [t: "⠪⠒⠕"]                # 0x21D4 (LEFT RIGHT DOUBLE ARROW)
  - "⇐": [t: "⠪⠒"]                # 0x21D0 (LEFTWARDS DOUBLE ARROW)
  - "⇒": [t: "⠒⠕"]                # 0x21D2 (RIGHTWARDS DOUBLE ARROW)
+ # Equilibrium arrows: "Signografía braille para química lineal" (Documento técnico B 6-1), 6.3 and 6.4.
+ # There is a blank before and after them (norma 6.ª). If the arrow has a label, the label comes right after the arrow.
+ - "⇌🣑":                          # 0x21CC, 0x1F8D1 (equilibrio químico)
+    - t: "⠀⠺⠒⠗"
+    - test:
+        if: "not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "⠀"]
+ - "🣒":                           # 0x1F8D2 (equilibrio químico, desplazamiento hacia la derecha)
+    - t: "⠀⠲⠒⠗"
+    - test:
+        if: "not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "⠀"]
+ - "🣓":                           # 0x1F8D3 (equilibrio químico, desplazamiento hacia la izquierda)
+    - t: "⠀⠺⠒⠖"
+    - test:
+        if: "not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "⠀"]
  - "⤡": [t: "⠐⠡⠂"]                # 0x2921 (flecha abajo-derecha y arriba izquierda)
  - "⤢": [t: "⠐⠌⠂"]                # 0x2922 (flecha abajo-izquierda y arriba derecha)
  - "⌋": [t: "⠠⠾"]                # 0x230B (cerrar suelo)
