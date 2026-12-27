@@ -853,16 +853,16 @@
 
 - name: chemistry-msub
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [t: "subscript"]      # phrase(H 'subscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [t: "sub"]      # phrase(H 'sub' 2)
-  - x: "*[3]"
+  - x: "*[2]"
 
 - name: dimension-by
   tag: mrow
@@ -874,16 +874,16 @@
 
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "count(*)=3 and *[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [t: "superscript"]      # phrase(H 'superscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [t: "super"]      # phrase(H 'super' 2)
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]

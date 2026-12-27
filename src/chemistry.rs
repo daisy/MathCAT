@@ -59,7 +59,7 @@
 // Equation heuristics (likely_chem_equation / sanity check)
 // --------------------------------------------------------
 // * Ops: + = - · ℃ ° ‡ ∆ ×; reaction/equilibrium/resonance arrows (incl. Unicode 17 and MathJax PUA)
-// * Arrows may be under/over-scripted; mhchem missing-arrow mover ↽/⇀ hack
+// * Arrows may be under/over-scripted (canonicalization has changed mhchem's built-up ↽/⇀ arrows to real ones)
 // * Equilibrium constant K / K_… and following mfrac get credit
 // * States (g)/(aq)/… and concentrations [formula] in equation context
 // * Sanity: non-empty chem elements; for LHS op RHS with =/arrow, element sets should match unless
@@ -167,6 +167,49 @@ pub fn mhchem_arrow(latex: &str) -> Option<&'static str> {
         _ => return None,
     };
     return Some(arrow);
+}
+
+/// If `mathml` is an equilibrium arrow that mhchem built out of harpoons and "-"s (a mover), return the Unicode arrow for it.
+/// The pieces can be inside of any number of mrows, mpaddeds, mstyles, etc., and have (negative) spaces between them.
+/// See github.com/daisy/MathCAT/issues/60 for what mhchem generates.
+pub fn built_up_equilibrium_arrow(mathml: Element) -> Option<&'static str> {
+    if name(mathml) != "mover" || mathml.attribute("intent").is_some() {
+        return None;
+    }
+    let children = mathml.children();
+    if children.len() != 2 {
+        return None;
+    }
+    let mut lower = String::new();
+    add_leaf_text(as_element(children[0]), &mut lower);
+    if !lower.starts_with('↽') {
+        return None;
+    }
+    let mut upper = String::new();
+    add_leaf_text(as_element(children[1]), &mut upper);
+    return match (lower.as_str(), upper.as_str()) {
+        ("↽-", "-⇀") => Some("\u{1F8D1}"),   // "<=>"
+        ("↽",  "-⇀") => Some("\u{1F8D2}"),   // "<=>>"
+        ("↽-", "⇀")  => Some("\u{1F8D3}"),   // "<<=>"
+        ("↽",  "⇀")  => Some("⇌"),
+        _ => None,
+    };
+
+    /// Add the text of the leaves without spaces, and with a minus sign as "-".
+    /// Stops once there is too much text for an arrow, so big expressions aren't traversed.
+    fn add_leaf_text(mathml: Element, text: &mut String) {
+        const MAX_LEN: usize = 8;   // bytes; the longest one is "↽-"
+        if name(mathml) == "mphantom" || text.len() > MAX_LEN {
+            return;     // (mhchem's "<<=>" has a hidden "-" next to the short harpoon)
+        }
+        if is_leaf(mathml) {
+            text.extend(as_text(mathml).chars().filter(|ch| !ch.is_whitespace()).map(|ch| if ch == '−' {'-'} else {ch}));
+        } else {
+            for child in mathml.children() {
+                add_leaf_text(as_element(child), text);
+            }
+        }
+    }
 }
 
 /// Returns true if the intent of `mathml` or one of its ancestors has `property` (with its ":", see [`has_intent`]).
@@ -1828,8 +1871,6 @@ fn likely_chem_equation_operator(mathml: Element) -> i32 {
             base.set_attribute_value(MAYBE_CHEMISTRY, "1");
             base.set_attribute_value(CHEM_EQUATION_OPERATOR, "1");
             return 1;
-        } else if elem_name == "mover" && is_hack_for_missing_arrows(mathml) {
-            return 2;
         } else {
             return NOT_CHEMISTRY;
         }    
@@ -1847,28 +1888,6 @@ fn likely_chem_equation_operator(mathml: Element) -> i32 {
         }
     }
     return -3;  // there is still a chance
-
-    /// Detects output of mhchem for some equilibrium arrows that currently (11/22) don't have Unicode points
-    /// See github.com/daisy/MathCAT/issues/60 for the patterns being matched
-    fn is_hack_for_missing_arrows(mover: Element) -> bool {
-        assert_eq!(name(mover), "mover");
-        let children = mover.children();
-        let base = as_element(children[0]);
-        let mo_base = if name(base) == "mrow" && base.children().len() == 2 {
-            as_element(base.children()[0])
-        } else {
-            base
-        };
-        let upper = as_element(children[1]);
-        let mo_upper = if name(upper) == "mrow" && upper.children().len() == 2 {
-            as_element(upper.children()[1])
-        } else {
-            upper
-        };
-        // slightly sloppy match, but almost certainly good enough
-        return name(mo_base) == "mo" && name(mo_upper) == "mo" && 
-                as_text(mo_base) == "↽" && as_text(mo_upper) == "⇀";
-        }
 }
 
 fn is_equilibrium_constant(mut mathml: Element) -> bool {

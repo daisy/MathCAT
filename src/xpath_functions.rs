@@ -294,14 +294,17 @@ impl IsNode {
         return children.iter().all(|child| child.element().is_none_or(IsNode::is_silent));    // not an element: whitespace
     }
 
-    /// True if the element is an `mo` with only invisible operators (U+2061-U+2064) in it
+    /// True if the element is an `mo` with only invisible operators (U+2061-U+2064) in it, or an `mtext` with those and spaces
+    /// (but not one with only spaces: that can be spoken, e.g., as an "empty" base)
     fn is_invisible_operator(elem: Element) -> bool {
-        if name(elem) != "mo" {
+        let is_mtext = name(elem) == "mtext";
+        if !is_mtext && name(elem) != "mo" {
             return false;
         }
         let leaf_text = crate::canonicalize::as_text(elem);       // only called on leaves
         let text = as_str!(leaf_text);
-        return !text.is_empty() && text.chars().all(|ch| ('\u{2061}'..='\u{2064}').contains(&ch));
+        let is_invisible = |ch: char| ('\u{2061}'..='\u{2064}').contains(&ch);
+        return text.contains(is_invisible) && text.chars().all(|ch| is_invisible(ch) || (is_mtext && ch.is_whitespace()));
     }
     }
 

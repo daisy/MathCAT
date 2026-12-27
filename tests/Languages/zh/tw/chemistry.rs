@@ -653,7 +653,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("zh-tw", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "大寫 h, 2; 氣體; 加; 大寫 i, 2; 氣體; 左右平衡 2, 大寫 h, 大寫 i, 氣體")?;
+      expr, "大寫 h, 2; 氣體; 加; 大寫 i, 2; 氣體; 左右平衡; 2, 大寫 h, 大寫 i, 氣體")?;
       return Ok(());
 
 }
@@ -761,7 +761,7 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("zh-tw", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, 大寫 s, 大寫 o, 2; 加; 大寫 o, 2 左右平衡 2, 大寫 s, 大寫 o, 3")?;
+      expr, "2, 大寫 s, 大寫 o, 2; 加 大寫 o, 2; 左右平衡, 2, 大寫 s, 大寫 o, 3")?;
       return Ok(());
 
 }

@@ -2293,8 +2293,8 @@ impl CanonicalizeContext {
 		}
 
 		// mhchem's arrows: MathJax 3 builds some out of harpoons and "-"s, MathJax 4 uses private-use chars -- use the real arrow
-		if let Some(latex) = mathml.attribute_value("data-latex").as_deref() &&
-		   let Some(arrow) = mhchem_arrow(latex) &&
+		// (if there is no "data-latex", recognize the harpoons and "-"s)
+		if let Some(arrow) = mathml.attribute_value("data-latex").as_deref().and_then(mhchem_arrow).or_else(|| built_up_equilibrium_arrow(mathml)) &&
 		   (element_name == "mo" || element_name == "mover" ||
 		    (element_name == "mrow" && mathml.children().len() > 1)) {   // a one-child mrow goes away later
 			set_mathml_name(mathml, "mo");
@@ -12924,6 +12924,36 @@ mod canonicalize_tests {
         let test_str = r#"<math><mrow><msub><mo>(</mo><mn>2</mn></msub><mo>)</mo></mrow></math>"#;
     	let target_str = "<math><mrow><msub><mo>(</mo><mn>2</mn></msub><mo>)</mo></mrow></math>";
 		are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	/// mhchem builds "<=>", "<=>>", "<<=>" out of harpoons and "-"s. They become one character that is a relation, whatever
+	/// elements the pieces are in (see issue #60) and whether or not there is a "data-latex".
+	#[test]
+	fn mhchem_built_up_equilibrium_arrows() -> Result<()> {
+		let with_arrow = |arrow: &str| format!("<math><mrow><mn>3</mn><mi>x</mi>{arrow}<mn>2</mn><mi>y</mi></mrow></math>");
+		let is_canonicalized_to = |built_up: &str, arrow: &str| {
+			let target = format!("<math><mrow>
+						<mrow data-changed='added'><mn>3</mn><mo data-changed='added'>&#x2062;</mo><mi>x</mi></mrow>
+						<mo stretchy='true'>{arrow}</mo>
+						<mrow data-changed='added'><mn>2</mn><mo data-changed='added'>&#x2062;</mo><mi>y</mi></mrow></mrow></math>");
+			return are_strs_canonically_equal_result(&with_arrow(built_up), &target, &[]);
+		};
+		is_canonicalized_to("<mover><mrow><mo>↽</mo><mo>−</mo></mrow><mrow><mo>−</mo><mo>⇀</mo></mrow></mover>", "\u{1F8D1}")?;
+		is_canonicalized_to("<mover><mo>↽</mo><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>", "\u{1F8D2}")?;
+		// the short harpoon has a hidden "-"
+		is_canonicalized_to("<mover><mrow><mo>↽</mo><mo>-</mo></mrow>
+				<mrow><mpadded width='0'><mphantom><mo>-</mo></mphantom></mpadded><mo>⇀</mo></mrow></mover>", "\u{1F8D3}")?;
+		// other wrappers, with negative spaces between the pieces
+		is_canonicalized_to("<mrow><mover><mpadded height='0' depth='0'><mo>↽</mo><mspace width='-0.167em'/><mo>−</mo></mpadded>
+				<mstyle displaystyle='false'><mo>−</mo><mspace width='-0.167em'/><mo>⇀</mo></mstyle></mover></mrow>", "\u{1F8D1}")?;
+		return Ok( () );
+	}
+
+	/// A harpoon with something else over it isn't mhchem's equilibrium arrow, so it isn't changed.
+	#[test]
+	fn harpoon_with_label_is_not_equilibrium_arrow() -> Result<()> {
+		let test_str = "<math><mrow><mi>x</mi><mover><mo>↽</mo><mi>k</mi></mover><mi>y</mi></mrow></math>";
+		return are_strs_canonically_equal_result(test_str, test_str, &[]);
 	}
 
 	#[test]
