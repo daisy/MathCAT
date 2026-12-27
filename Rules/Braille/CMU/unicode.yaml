@@ -336,7 +336,11 @@
 #  - "∤": [t: "⠸⠳⠈⠱"]             # 0x2224 (Does not divide)
  - "←":                            # 0x2190 (Leftwards arrow)
     - test:  # this is a guess as to when to use each
-        - if: "@data-chem-equation-op"
+        - if:
+          - "@data-chem-equation-op and ancestor::*[@data-chem-formula or @data-chem-equation][1][@data-chem-formula] and"
+          - "not(parent::m:math) and not(parent::*[@data-chem-formula][parent::m:math])"
+          then: [t: "⠠⠆"]        # B 6-1, 8.1.1: dative bond to the left (dots 6-23)
+        - else_if: "@data-chem-equation-op"
           then:                    # B 6-1, 6.2: a reaction arrow has a blank on both sides (norma 6)
           - t: "W⠺⠒"
           - test: {if: "following-sibling::*", then: [t: "W"]}
@@ -358,7 +362,11 @@
           else: [t: "⠐⠒"]   # 9.2
  - "→":                          # 0x2192 (Rightwards arrow)
     - test:  # this is a guess as to when to use each
-        - if: "@data-chem-equation-op"
+        - if:                    # a reaction arrow separates the two sides; a dative bond is inside the formula
+          - "@data-chem-equation-op and ancestor::*[@data-chem-formula or @data-chem-equation][1][@data-chem-formula] and"
+          - "not(parent::m:math) and not(parent::*[@data-chem-formula][parent::m:math])"
+          then: [t: "⠰⠄"]        # B 6-1, 8.1.1: dative bond to the right
+        - else_if: "@data-chem-equation-op"
           then:                    # B 6-1, 6.1: a reaction arrow has a blank on both sides (norma 6)
           - t: "W⠒⠗"
           - test: {if: "following-sibling::*", then: [t: "W"]}
@@ -517,9 +525,14 @@
           else: [t: "W"]
  - ",":                        # 0x2c (Comma)
      - test:
-        if: "self::m:mn"
-        then: [t: "N⠂"]
-        else: [t: "W⠂"]
+        - if:                    # B 6-1, 10.1: a comma between sublevels is a blank
+          - "ancestor::*[@data-chem-formula] and"
+          - "preceding-sibling::*[1][descendant::m:msup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and *[2][self::m:mn]]] and"
+          - "following-sibling::*[1][self::m:mn or (self::m:mrow and *[1][self::m:mn])]"
+          then: [t: "W"]
+        - else_if: "self::m:mn"
+          then: [t: "N⠂"]
+          else: [t: "W⠂"]
  - ".":                        # 0x2e (Period) -- 2.3 says that if this is acting like a decimal separator, it should be brailled like "," 
      - test:
         if: "self::m:mn"
@@ -566,8 +579,16 @@
  - "↖": [t: "⠐⠡"]                # 0x2196 (flecha oblicua arriba-izquierda)
  - "↙": [t: "⠐⠌"]                # 0x2199 (flecha abajo-izquierda)
  - "↓": [t: "⠸⠄"]                # 0x2193 (flecha hacia abajo)
- - "↘": [t: "⠡⠂"]                # 0x2198 (flecha oblicua abajo-derecha)
- - "↗": [t: "⠌⠂"]                # 0x2197 (flecha arriba-derecha)
+ - "↘":                         # 0x2198 (flecha oblicua abajo-derecha)
+    - test:                    # B 6-1, 6.6: in a formula, the diagonal arrow is a precipitate, like ↓
+        if: "ancestor::*[@data-chem-formula or @data-chem-equation]"
+        then: [t: "⠸⠄"]
+        else: [t: "⠡⠂"]
+ - "↗":                         # 0x2197 (flecha arriba-derecha)
+    - test:                    # B 6-1, 6.5: in a formula, the diagonal arrow is a gas, like ↑
+        if: "ancestor::*[@data-chem-formula or @data-chem-equation]"
+        then: [t: "⠸⠁"]
+        else: [t: "⠌⠂"]
  - "↑": [t: "⠸⠁"]                # 0x2191 (flecha hacia arriba)
  - "△": [t: "⠠⠾"]               # 0x25B3 (Triangle)
  - "▭": [t: "⠯⠽"]                # 0x25AD (rectángulo)

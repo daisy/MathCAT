@@ -960,6 +960,23 @@ fn formulas_on_arrows() -> Result<()> {
 }
 
 #[test]
+fn labeled_equilibrium_arrow() -> Result<()> {
+  // The equilibrium phrase already ends with "with", and the label is spoken as "with ... above".
+  // A label must not make that "with with". The same is true under the arrow, and for an arrow biased to one side.
+  let expr = "<math><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub>
+    <mover><mo>⇌</mo><mi>Pt</mi></mover><mn>2</mn><mi>H</mi><mi>I</mi></math>";
+  test("en", "SimpleSpeak", expr, "cap h, sub 2 plus cap i, sub 2; is in equilibrium with cap p t, above; 2, cap h, cap i")?;
+  let expr = "<math intent=':chemical-equation'><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub>
+    <munder><mo>⇌</mo><mi>Pt</mi></munder><mn>2</mn><mi>H</mi><mi>I</mi></math>";
+  test("en", "SimpleSpeak", expr, "cap h, sub 2 plus cap i, sub 2; is in equilibrium with cap p t, below; 2, cap h, cap i")?;
+  let expr = "<math><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub>
+    <mover><mo>⥂</mo><mi>Pt</mi></mover><mn>2</mn><mi>H</mi><mi>I</mi></math>";
+  test("en", "SimpleSpeak", expr,
+    "cap h, sub 2 plus cap i, sub 2; is in equilibrium biased to the right with cap p t, above; 2, cap h, cap i")?;
+  return Ok(());
+}
+
+#[test]
 fn msubsup_in_formula() -> Result<()> {
   // A superscript in a formula is a charge or an oxidation number, not a power ("raised to the 2 minus power")
   let expr = "<math intent=':chemical-formula'><mi>S</mi><msubsup><mi>O</mi><mn>4</mn><mrow><mn>2</mn><mo>-</mo></mrow></msubsup></math>";

@@ -1647,11 +1647,20 @@
         then: [T: "da"]      # phrase(hidrógeno más oxígeno 'da' agua)
         else: [T: "produce"]      # phrase(hidrógeno más oxígeno 'produce' agua) (SEP, EcuRed)
     - else_if: ".='⇌' or .='⇋' or .='🣑' or .='⇄' or .='⇆'" # U+01F8D1; ⇄ ⇆ también son equilibrio (ONCE B 6-1, 6.3)
-      then: [T: "está en equilibrio con"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está en equilibrio"]
+        else: [T: "está en equilibrio con"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "está en equilibrio desplazado a la izquierda con"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está en equilibrio desplazado a la izquierda"]
+        else: [T: "está en equilibrio desplazado a la izquierda con"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "está en equilibrio desplazado a la derecha con"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está en equilibrio desplazado a la derecha"]
+        else: [T: "está en equilibrio desplazado a la derecha con"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

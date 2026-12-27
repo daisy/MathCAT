@@ -74,6 +74,40 @@
   - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
 
 -
+  # 10.1: the number of electrons is a lowered number with no superscript sign: 1s² is ⠼⠁⠎⠆
+  # This has to come before the charge rule, which would otherwise write the number as a superscript.
+  name: chemical-electron-count
+  tag: msup
+  match:
+  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
+  - "*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and"
+  - "*[2][self::m:mn][translate(., '0123456789', '')='']"
+  replace:
+  - x: "*[1]"
+  - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
+
+-
+  # 5.2: a word after a formula keeps its parentheses, with a blank before them: C (grafito) is ⠨⠉⠀⠣⠛⠗⠁⠋⠊⠞⠕⠜
+  # The space in the print is kept on the parenthesis. A state, such as (s), is written without the parentheses.
+  name: chemical-specification
+  tag: mo
+  match: ".='(' and @data-previous-space-width >= 0.25 and ancestor::*[@data-chem-formula] and parent::m:mrow[*[2][self::m:mtext]]"
+  replace:
+  - t: "W"
+  - t: "⠣"
+
+-
+  # 10.1: a space between sublevels is kept as a blank. The space is left on the level number, and the number rules add the number sign.
+  name: chemical-configuration-space
+  tag: mn
+  match:
+  - "@data-previous-space-width >= 0.25 and ancestor::*[@data-chem-formula] and"
+  - "following-sibling::*[1][self::m:mo and .='\u2062']/following-sibling::*[1][self::m:msup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']]]"
+  replace:
+  - t: "W"
+  - x: "BrailleChars(., 'CMU')"
+
+-
   # 4.1, 4.2: a charge or oxidation number always has the superscript sign and doesn't end with dot 3: K⁺ is ⠨⠅⠡⠖
   # Primes (R′) are the same as in math.
   # A charge can also be over the element or formula; the braille is the same. A single minus sign there is the same character as an overbar.
