@@ -52,6 +52,139 @@
         else: [t: "⠰⠤⠆"]
   - t: ""
 
+# Chemistry rules. The section numbers are from the ONCE guide for linear chemistry (B 6-1), not from the math guide.
+# They come first so that they are found before the math rules for the same tags.
+# Bonds, "+", "=", and arrows depend only on the character and its marks, so they are in unicode.yaml.
+-
+  # 2.1: the symbol of an element is not an abbreviation, so it doesn't end with dot 3 (Na is ⠨⠝⠁)
+  name: chemical-element
+  tag: mi
+  match: "@data-chem-element"
+  replace:
+  - x: "BrailleChars(., 'CMU')"
+
+-
+  # 2.2 a, 2.4: a numeric subscript is a lowered number without indicators: H₂O is ⠨⠓⠆⠨⠕, (OH)₃ is ⠣⠨⠕⠨⠓⠜⠒
+  # Other subscripts (2.2 b) are the same as in math.
+  name: chemical-numeric-subscript
+  tag: msub
+  match: "(@data-chem-formula or @data-chem-equation) and *[2][self::m:mn][translate(., '0123456789', '')='']"
+  replace:
+  - x: "*[1]"
+  - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
+
+-
+  # 4.1, 4.2: a charge or oxidation number always has the superscript sign and doesn't end with dot 3: K⁺ is ⠨⠅⠡⠖
+  # Primes (R′) are the same as in math.
+  # A charge can also be over the element or formula; the braille is the same. A single minus sign there is the same character as an overbar.
+  name: chemical-superscript
+  tag: [msup, mover]
+  match: "(@data-chem-formula or @data-chem-equation) and not(*[2][translate(., '′″‴⁗', '')=''])"
+  replace:
+  - x: "*[1]"
+  - t: "⠡"
+  - test:
+      if: "self::m:mover and *[2][.='¯']"
+      then: [t: "⠤"]
+      else: [x: "*[2]"]
+
+-
+  # 3.3, 4.1: number of atoms, then the charge: SO₄²⁻ is ⠨⠎⠨⠕⠲⠡⠼⠃⠤
+  # mhchem uses mmultiscripts for these, with 'none' for a missing script. With prescripts, there are more than three children.
+  name: chemical-subscript-and-superscript
+  tag: [msubsup, mmultiscripts]
+  match:
+  - "(@data-chem-formula or @data-chem-equation) and count(*)=3 and"
+  - "*[2][self::m:none or (self::m:mn and translate(., '0123456789', '')='')]"
+  replace:
+  - x: "*[1]"
+  - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"      # nothing if it is 'none'
+  - test:
+      if: "not(*[3][self::m:none])"
+      then:
+      - t: "⠡"
+      - x: "*[3]"
+
+-
+  # 4.2: the Roman number of an oxidation number has no capital sign: Fe with II is ⠨⠋⠑⠡⠊⠊
+  name: chemical-oxidation-number
+  tag: mn
+  match: "@data-roman-numeral and parent::*[self::m:msup or self::m:msubsup or self::m:mmultiscripts][@data-chem-formula]"
+  replace:
+  - x: "BrailleChars(translate(., 'IVX', 'ivx'), 'CMU')"
+
+-
+  # 5.1: dot 6 is before a state of matter, without the parentheses: (ac) is ⠠⠁⠉
+  name: chemical-state
+  tag: mrow
+  match: "(@data-chem-formula or @data-chem-equation) and IsBracketed(., '(', ')') and *[2][contains('|s|l|g|ac|aq|', concat('|', ., '|'))]"
+  replace:
+  - t: "⠠"
+  - x: "BrailleChars(*[2], 'CMU')"      # it isn't an abbreviation, so it doesn't end with dot 3
+
+-
+  # 5.1: a state is often printed as a subscript, but the braille is the same as for a state on the baseline.
+  # The subscript is either just the state or a number and the state: O with "2(g)" is ⠨⠕⠆⠠⠛ ('*[3]' skips the invisible times)
+  # A charge comes before the state, as it does if the state is on the baseline.
+  name: chemical-state-in-subscript
+  tag: [msub, msubsup]
+  variables: [State: "*[2]/descendant-or-self::m:mrow[@data-chem-formula or @data-chem-equation]"]
+  match:
+  - "(@data-chem-formula or @data-chem-equation) and"
+  - "*[2][self::m:mrow][((@data-chem-formula or @data-chem-equation) and IsBracketed(., '(', ')')) or"
+  - "  (count(*)=3 and *[1][self::m:mn][translate(., '0123456789', '')=''] and"
+  - "   *[3][self::m:mrow][(@data-chem-formula or @data-chem-equation) and IsBracketed(., '(', ')')])]"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "*[2]/*[1][self::m:mn]"
+      then: [x: "translate(*[2]/*[1], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"]
+  - test:
+      if: "self::m:msubsup"
+      then:
+      - t: "⠡"
+      - x: "*[3]"
+  - x: "$State"
+
+-
+  # Same as above if the state has its own (empty) base, as in mhchem. That is canonicalized to a pair of scripts for each subscript.
+  name: chemical-state-in-multiscripts
+  tag: mmultiscripts
+  match:
+  - "(@data-chem-formula or @data-chem-equation) and not(m:mprescripts) and"
+  - "*[last()-1][self::m:mrow][(@data-chem-formula or @data-chem-equation) and IsBracketed(., '(', ')')] and"
+  - "(count(*)=3 or (count(*)=5 and *[2][self::m:none or (self::m:mn and translate(., '0123456789', '')='')]))"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "count(*)=5"
+      then:
+      - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"      # nothing if it is 'none'
+      - test:
+          if: "not(*[3][self::m:none])"
+          then:
+          - t: "⠡"
+          - x: "*[3]"
+  - test:
+      if: "not(*[last()][self::m:none])"
+      then:
+      - t: "⠡"
+      - x: "*[last()]"
+  - x: "*[last()-1]"
+
+-
+  # 2.5: no blank between a numeric fraction and the molecule: 3/2 H₂O is ⠼⠉⠆⠨⠓⠆⠨⠕ ('2' skips the invisible times)
+  name: chemical-fraction-coefficient
+  tag: mfrac
+  match:
+  - "*[1][self::m:mn][translate(., '0123456789', '')=''] and *[2][self::m:mn][translate(., '0123456789', '')=''] and"
+  - "following-sibling::*[2]/descendant-or-self::*[@data-chem-element]"
+  replace:
+  - t: "#"   # start a new number if there is a digit before the fraction (otherwise, cmu_cleanup removes it)
+  - x: "*[1]"
+  - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
+
+# End of the chemistry rules
 
 -
   name: default
@@ -117,7 +250,8 @@
   variables:
   - OrdM: "translate(normalize-space(string(following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mtext or self::m:mi] | following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:msup]/*[2] | following-sibling::*[not(self::m:mo and .='\u2062')][1][self::m:mo][.='.']/following-sibling::*[not(self::m:mo and .='\u2062')][1])), 'º𝑜ª𝑎.', 'ooaa')"
   replace:
-  - x: "BrailleChars(translate(., '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'CMU')"
+  - t: "N"
+  - x: "translate(., '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
   - test:
     - if: "$OrdM = 'o'"
       then: [t: "⠕"]
@@ -191,38 +325,40 @@
   tag: mfrac
   match:
     - "preceding-sibling::*[1][self::m:mo][.='\u2064'] and" # preceding element is invisible plus
-    - "*[1][self::m:mn][not(contains(., '.,'))]   and" 
-    - "*[2][self::m:mn][not(contains(., '.,'))]"
+    - "*[1][self::m:mn][translate(., '0123456789', '')='']   and" 
+    - "*[2][self::m:mn][translate(., '0123456789', '')='']"
   replace: 
   - t: "#"   # need to force a number sign between the numbers
   - x: "*[1]"
-  - x: "BrailleChars(translate(*[2], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'CMU')"   # drop numbers for the numerator
+  - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"   # drop numbers for the denominator
   - t: "W"
 
 -
   name: numeric-slash  (includes -1/2, etc)
   tag: mrow
   match:
-  - "(  *[1][self::m:mn][not(contains(., '.,'))] or"
-  - "   *[1][self::m:mrow][*[1][self::m:mo][.='-'] and *[2][self::m:mn][not(contains(., '.,'))]]"
+  - "(  *[1][self::m:mn][translate(., '0123456789', '')=''] or"
+  - "   *[1][self::m:mrow][*[1][self::m:mo][.='-'] and *[2][self::m:mn][translate(., '0123456789', '')='']]"
   - ") and"
   - "*[2][self::m:mo][translate(., '/:÷', '')='']  and"
-  - "*[3][self::m:mn][not(contains(., '.,'))]"
+  - "*[3][self::m:mn][translate(., '0123456789', '')='']"
   replace:
+  - t: "#"   # start a new number if there is a digit before the fraction (otherwise, cmu_cleanup removes it)
   - test:
       if: "*[1][self::m:mn]"
       then: [x: "*[1]"]
       else: [x: "*[1]/*[1]", x: "*[1]/*[2]"]
   # '/' not used
-  - x: "BrailleChars(translate(*[3], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'CMU')"   # drop numbers for the numerator
+  - x: "translate(*[3], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"   # drop numbers for the denominator
   - t: "W"
 -
   name: simple-number
   tag: mfrac
-  match: "*[1][self::m:mn][not(contains(., '.,'))] and *[2][self::m:mn][not(contains(., '.,'))]"
+  match: "*[1][self::m:mn][translate(., '0123456789', '')=''] and *[2][self::m:mn][translate(., '0123456789', '')='']"
   replace:
+  - t: "#"   # start a new number if there is a digit before the fraction (otherwise, cmu_cleanup removes it)
   - x: "*[1]"
-  - x: "BrailleChars(translate(*[2], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'CMU')"   # drop numbers for the numerator
+  - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"   # drop numbers for the denominator
   - t: "W"
 
 -
@@ -231,6 +367,7 @@
   match: "."
   variables: [AddGrouping: "preceding-sibling::*[2][self::m:mi][IsInDefinition(., 'Braille', 'CMUFunctionNames')]"] # '2' skip invis function apply
   replace: 
+  - t: "#"   # start a new number if there is a digit before the fraction (otherwise, cmu_cleanup removes it)
   # Inferring from the examples 7.5.2(11) and 7.7(2) fractions are bracketed after log/trig functions
   # FIX: try to find exact rule
   - test:
@@ -429,7 +566,6 @@
   - "translate(., '0123456789', '')='' and"
   - "following-sibling::*[not(self::m:mo[.='\u2062'])][1][self::m:mi or self::m:mtext][.='º' or .='ª' or .='er']"
   replace:
-  # the lowered digits are written as braille cells: going through BrailleChars adds a number sign before each lowered digit
   - t: "N"
   - x: "translate(., '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
 
@@ -847,11 +983,11 @@
   # tag: msub
   # match:
   # - "*[1][self::m:mi] and"
-  # - "*[2][self::m:mn][not(contains(., '.,'))] and ..[1][not(IsNode(., 'modified'))]"
+  # - "*[2][self::m:mn][translate(., '0123456789', '')=''] and ..[1][not(IsNode(., 'modified'))]"
   # replace:
   # - x: "*[1]"
   # - t: "𝑁"    # don't add numeric indicator
-  # - x: "BrailleChars(translate(*[2], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'CMU')"   # drop numbers for the subscript
+  # - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"   # drop numbers for the subscript
 
 -
   name: nested-scripts    # this case likely should have been written as mmultiscripts, but people will use this (4.4.2)

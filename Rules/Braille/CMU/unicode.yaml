@@ -26,18 +26,6 @@
  - "8": [t: "N⠓"]               # 0x38 
  - "9": [t: "N⠊"]               # 0x39 
 
-# we stick the drop numbers into the private use area for consistency
- - "\ue000": [t: "N⠴"]               # 0 
- - "\ue001": [t: "N⠂"]               # 1 
- - "\ue002": [t: "N⠆"]               # 2 
- - "\ue003": [t: "N⠒"]               # 3 
- - "\ue004": [t: "N⠲"]               # 4 
- - "\ue005": [t: "N⠢"]               # 5 
- - "\ue006": [t: "N⠖"]               # 6 
- - "\ue007": [t: "N⠶"]               # 7 
- - "\ue008": [t: "N⠦"]               # 8 
- - "\ue009": [t: "N⠔"]               # 9 
-
 # we stick hex digits into the private use area for consistency
 # these are used when we don't want to add a numeric indicator for subsequent digits (3.3)
  - "\ue00A": [t: "N⠐N⠁"]               # A 
@@ -217,7 +205,11 @@
 #  - "≢": [t: "⠸⠿⠈⠱"]             # 0x2262 (Not identical to)
 #  - "∈": [t: "⠘⠑"]               # 0x2208 (Element of (member of))
 #  - "∉": [t: "⠘⠑⠈⠱"]            # 0x2209 (Not Element of)
- - "+": [t: "⠖"]               # 0x002B (Plus sign)
+ - "+":                         # 0x002B (Plus sign)
+    - test:
+        if: "@data-chem-equation-op"
+        then: [t: "W⠖W"]         # B 6-1, 2.3 (norma 1): blanks between molecules because "⠖" is also a lowered 6
+        else: [t: "⠖"]
 #  - "∋": [t: "⠈⠘⠑"]              # 0x220B (Contains)
 #  - "⊂": [t: "⠘⠣"]              # 0x2282 (Subset of)
 #  - "⊃": [t: "⠘⠜"]              # 0x2283 (Superset of)
@@ -234,7 +226,20 @@
 #  - "⊢": [t: "⠸⠒"]               # 0x22a2 (Right tack)
 #  - "⊣": [t: "⠈⠸⠒"]              # 0x22a3 (Left tack)
  - "−": [t: "⠐⠤"]               # 0x2212 (Minus sign)
- - "·": [t: "⠠𝘄"]               # 0x00B7 (Multiplication dot (times))
+ - "·":                         # 0x00B7 (Multiplication dot (times))
+    - test:
+        - if:                    # an "H" (not "H₂") directly on both sides
+          - "@data-chem-equation-op and"
+          - "preceding-sibling::*[1]/descendant-or-self::*[not(*)][last()][self::m:mi and .='H'] and"
+          - "following-sibling::*[1]/descendant-or-self::*[not(*)][1][self::m:mi and .='H' and not(parent::m:msub)]"
+          then: [t: "⠐⠐"]        # B 6-1, 8.2.1: hydrogen bond (FH·HF)
+        - else_if: "not(preceding-sibling::*) and (@data-chem-equation-op or @data-chem-formula-op or following-sibling::*[1][@data-chem-formula or @data-chem-element])"
+          then: [t: "⠐⠂"]        # B 6-1, 8.2.3: free radical at the start (·OH)
+        - else_if: "@data-chem-equation-op and following-sibling::*"
+          then: [t: "⠄"]         # B 6-1, 8.2.2: hydration or addition (Na₂SO₄·5H₂O)
+        - else_if: "@data-chem-equation-op"
+          then: [t: "⠐⠂"]        # B 6-1, 8.2.3: free radical at the end (H·)
+          else: [t: "⠠𝘄"]
 #  - "∗": [t: "⠐⠔"]               # 0x2217 (Asterisk operator)
  - "∘": [t: "⠠⠆"]               # 0x2218 (Ring operator)  value based on last row in 5.1 (probably what they should have used)
  - "◦": [t: "⠠⠆"]               # 0x25E6 (White bullet) (value based on 2218)
@@ -323,40 +328,56 @@
 #  - "∤": [t: "⠸⠳⠈⠱"]             # 0x2224 (Does not divide)
  - "←":                            # 0x2190 (Leftwards arrow)
     - test:  # this is a guess as to when to use each
-        if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
-        - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
-        - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
-        then: [t: "⠐⠒⠒"]  # 9.1
-        else: [t: "⠐⠒"]   # 9.2
+        - if: "@data-chem-equation-op"
+          then:                    # B 6-1, 6.2: a reaction arrow has a blank on both sides (norma 6)
+          - t: "W⠺⠒"
+          - test: {if: "following-sibling::*", then: [t: "W"]}
+        - else_if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
+          - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
+          - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
+          then: [t: "⠐⠒⠒"]  # 9.1
+          else: [t: "⠐⠒"]   # 9.2
  - "⟵":                         # 0x27F5 (Long leftwards arrow)
     - test:  # this is a guess as to when to use each
-        if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
-        - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
-        - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
-        then: [t: "⠐⠒⠒"]  # 9.1
-        else: [t: "⠐⠒"]   # 9.2
+        - if: "@data-chem-equation-op"
+          then:                    # B 6-1, 6.2: a reaction arrow has a blank on both sides (norma 6)
+          - t: "W⠺⠒"
+          - test: {if: "following-sibling::*", then: [t: "W"]}
+        - else_if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
+          - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
+          - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
+          then: [t: "⠐⠒⠒"]  # 9.1
+          else: [t: "⠐⠒"]   # 9.2
  - "→":                          # 0x2192 (Rightwards arrow)
     - test:  # this is a guess as to when to use each
-        if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow), but rule out limit
-        - "("
-        - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
-        - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
-        - ") and"
-        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
-        - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
-        then: [t: "⠒⠒⠂"]  # 9.1
-        else: [t: "⠒⠂"]   # 9.2
+        - if: "@data-chem-equation-op"
+          then:                    # B 6-1, 6.1: a reaction arrow has a blank on both sides (norma 6)
+          - t: "W⠒⠗"
+          - test: {if: "following-sibling::*", then: [t: "W"]}
+        - else_if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow), but rule out limit
+          - "("
+          - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
+          - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
+          - ") and"
+          - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
+          - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
+          then: [t: "⠒⠒⠂"]  # 9.1
+          else: [t: "⠒⠂"]   # 9.2
  - "⟶":                       # 0x27F6 (Long rightwards arrow)
     - test:  # this is a guess as to when to use each
-        if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow), but rule out limit
-        - "("
-        - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
-        - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
-        - ") and"
-        - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
-        - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
-        then: [t: "⠒⠒⠂"]  # 9.1
-        else: [t: "⠒⠂"]   # 9.2
+        - if: "@data-chem-equation-op"
+          then:                    # B 6-1, 6.1: a reaction arrow has a blank on both sides (norma 6)
+          - t: "W⠒⠗"
+          - test: {if: "following-sibling::*", then: [t: "W"]}
+        - else_if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow), but rule out limit
+          - "("
+          - "  (..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
+          - "  (..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
+          - ") and"
+          - "not(../..[self::m:munder or self::m:msub][*[1][self::m:mi and starts-with(., 'lim')]]) and"
+          - "not(preceding-sibling::*[1][self::m:mi and string-length(.)=1 and translate(., 'abcdefghijklmnopqrstuvwxyz', '')=''])"   # x → c: "tiende a" (9.2), not a map between sets
+          then: [t: "⠒⠒⠂"]  # 9.1
+          else: [t: "⠒⠂"]   # 9.2
  - "⇀":                       # 0x21C0 (RIGHTWARDS HARPOON WITH BARB UPWARDS)  [not mentioned in spec]
     - test:  # this is a guess as to when to use each
         if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow), but rule out limit
@@ -411,7 +432,6 @@
 #  - "⇁": [t: "1⠳⠠⠗⠕"]            # 0x21C1 (Rightwards harpoon with barb downwards)
 #  - "⇂": [t: "1⠳⠈⠗⠩"]            # 0x21C2 (Downwards harpoon with barb rightwards)
 #  - "⇃": [t: "1⠳⠠⠗⠩"]            # 0x21C3 (Downwards harpoon with barb leftwards)
-#  - "⇄": [t: "1⠳⠕⠻⠳⠪"]           # 0x21C4 (Rightwards arrow over leftwards arrow)
 #  - "⇅": [t: "1⠳⠬⠿⠳⠩"]           # 0x21C5 (Upwards arrow left of Downwards arrow)
 #  - "⇑": [t: "1⠳⠶⠬"]             # 0x21D1 (Upwards double arrow)
 #  - "⇓": [t: "1⠳⠶⠩"]             # 0x21D3 (Downwards double arrow)
@@ -420,8 +440,6 @@
 #  - "⇡": [t: "1⠳⠂⠬"]             # 0x21E1 (Upwards dashed arrow)
 #  - "⇢": [t: "1⠳⠂⠕"]             # 0x21E2 (Rightwards dashed arrow)
 #  - "⇣": [t: "1⠳⠂⠩"]             # 0x21E3 (Downwards dashed arrow)
-#  - "⥂": [t: "⠸⠶"]               # 0x2942 (Rightwards arrow above short leftwards arrow (equilibrium, trend to the right))
-#  - "⥄": [t: "⠈⠸⠶"]              # 0x2944 (Short rightwards arrow above leftwards arrow (equilibrium, trend to the left))
 #  - "▤": [t: "⠨⠫⠼⠙t"]            # 0x25A4 (Square with horizontal fill)
 #  - "▥": [t: "⠨⠫⠼⠙t"]            # 0x25A5 (Square with vertical fill)
 #  - "▦": [t: "⠨⠫⠼⠙t"]            # 0x25A6 (Square with orthogonal crosshatch fill)
@@ -503,9 +521,17 @@
                 else: [t: "N⠂"]   # treat as decimal separator
         else: [t: "W⠄"]
  - ":": [t: "⠐⠂"]              # 0x003A (Colon)
- - "-": [t: "⠤"]              # 0x2d (Minus sign or hyphen)
+ - "-":                       # 0x2d (Minus sign or hyphen)
+    - test:                    # B 6-1, 8.1.1: single bond. "n-1" in a subscript is also marked as a bond, but a number never follows one
+        if: "@data-chemical-bond and not(following-sibling::*[1][self::m:mn])"
+        then: [t: "⠐⠂"]
+        else: [t: "⠤"]
  - "⁡": [t: ""]                # 0x2061⁡ (invisible function apply)
- - "⁢": [t: ""]                # 0x2062 (invisible times)
+ - "⁢":                         # 0x2062 (invisible times)
+    - test:
+        if: "preceding-sibling::*[1][contains(@intent, ':blank')] or following-sibling::*[1][contains(@intent, ':blank')]"
+        then: [t: ""]            # 14.5: a blank can be for digits in the same number ("1_ _")
+        else: [t: "#"]           # start a new number if there are digits on both sides (cmu_cleanup removes extra "#"s)
  - "⁣": [t: ""]                 # 0x2063⁡ (invisible separator)
  - "⁤": [t: ""]                 # 0x2064 (invisible plus)
 
@@ -538,21 +564,31 @@
  - "⇒": [t: "⠒⠕"]                # 0x21D2 (RIGHTWARDS DOUBLE ARROW)
  # Equilibrium arrows: "Signografía braille para química lineal" (Documento técnico B 6-1), 6.3 and 6.4.
  # There is a blank before and after them (norma 6.ª). If the arrow has a label, the label comes right after the arrow.
- - "⇌🣑":                          # 0x21CC, 0x1F8D1 (equilibrio químico)
-    - t: "⠀⠺⠒⠗"
+ - "⇌⇋⇄⇆🣑":                      # 0x21CC, 0x21CB, 0x21C4, 0x21C6, 0x1F8D1 (equilibrio químico)
+    - t: "W⠺⠒⠗"
     - test:
-        if: "not(parent::m:mover or parent::m:munder or parent::m:munderover)"
-        then: [t: "⠀"]
- - "🣒":                           # 0x1F8D2 (equilibrio químico, desplazamiento hacia la derecha)
-    - t: "⠀⠲⠒⠗"
+        if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "W"]
+ - "⥂🣒":                         # 0x2942, 0x1F8D2 (equilibrio químico, desplazamiento hacia la derecha)
+    - t: "W⠲⠒⠗"
     - test:
-        if: "not(parent::m:mover or parent::m:munder or parent::m:munderover)"
-        then: [t: "⠀"]
- - "🣓":                           # 0x1F8D3 (equilibrio químico, desplazamiento hacia la izquierda)
-    - t: "⠀⠺⠒⠖"
+        if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "W"]
+ - "⥄🣓":                         # 0x2944, 0x1F8D3 (equilibrio químico, desplazamiento hacia la izquierda)
+    - t: "W⠺⠒⠖"
     - test:
-        if: "not(parent::m:mover or parent::m:munder or parent::m:munderover)"
-        then: [t: "⠀"]
+        if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "W"]
+ - "⇸":                          # 0x21F8 (rayo de energía o ruptura de enlace químico; B 6-1, 7.4.1)
+    - t: "W⠒⠳⠒⠗"
+    - test:
+        if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "W"]
+ - "⥇🣖":                         # 0x2947, 0x1F8D6 (flecha tachada, no reacción química; B 6-1, 7.4.2)
+    - t: "W⠒⠘⠒⠗⠒"
+    - test:
+        if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
+        then: [t: "W"]
  - "⤡": [t: "⠐⠡⠂"]                # 0x2921 (flecha abajo-derecha y arriba izquierda)
  - "⤢": [t: "⠐⠌⠂"]                # 0x2922 (flecha abajo-izquierda y arriba derecha)
  - "⌋": [t: "⠠⠾"]                # 0x230B (cerrar suelo)
@@ -658,7 +694,13 @@
  - "⊁": [t: "⠘⠕⠂"]                # 0x2281 (no es posterior a)
  - "≻": [t: "⠕⠂"]                # 0x227B (sigue a; posterior a)
  - "≯": [t: "⠘⠕"]                # 0x226F (no mayor que)
- - "=": [t: "⠶"]                # 0x003D (igual a)
+ - "=":                         # 0x003D (igual a)
+    - test:
+        - if: "@data-chemical-bond"
+          then: [t: "⠰⠆"]        # B 6-1, 8.1.2: double bond
+        - else_if: "@data-chem-equation-op"
+          then: [t: "W⠶W"]       # B 6-1, 2.3 (norma 1)
+          else: [t: "⠶"]
  - "≠": [t: "⠘⠶"]                # 0x2260 (distinto de)
  - "⊀": [t: "⠘⠐⠪"]                # 0x2280 (no es anterior a)
  - "⪼": [t: "⠕⠕⠂"]                # 0x2ABC (muy posterior a)
@@ -703,7 +745,12 @@
  - "≟": [t: "⠶⠢⠀"]                # 0x225F (cuestionado que sea igual a)
  - "≔": [t: "⠰⠶"]                # 0x2254 (igual por definición)
  - "≙": [t: "⠰⠒⠶"]                # 0x2259 (corresponde a)
- - "≡": [t: "⠶⠶"]                # 0x2261 (idéntico a; congruente con)
+ - "≡":                         # 0x2261 (idéntico a; congruente con)
+    - test:
+        if: "@data-chemical-bond"
+        then: [t: "⠸⠇"]          # B 6-1, 8.1.3: triple bond
+        else: [t: "⠶⠶"]
+ - "≣": [t: "⠼⠧"]                # 0x2263 (enlace cuádruple; B 6-1, 8.1.4)
  - "≢": [t: "⠘⠶⠶"]               # 0x2262 (no idéntico a; no congruente con; CMU 6.2: 45 + the relation)
 
  - "∥": [t: "⠸⠇"]                # 0x2225 (es paralela a)
