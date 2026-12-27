@@ -605,7 +605,7 @@ impl InsertChildren {
     fn build(insert: &Yaml) -> Result<Box<InsertChildren>> {
         // 'insert:' -- 'nodes': xxx 'replace': xxx
         if insert.as_hash().is_none() {
-            bail!("")
+            bail!("'insert' value should be a dictionary with keys 'nodes' and 'replace'. Found {}", yaml_to_string(insert, 0));
         }
         let nodes = &insert["nodes"];
         if nodes.is_badvalue() { 
@@ -1554,10 +1554,10 @@ impl MyXPath {
         
         fn more_details(xpath: &str) -> String {
             // try to give a better error message by counting [], (), 's, and "s
-            if xpath.is_empty() {
-                return "xpath is empty string".to_string();
-            }
             let as_bytes = xpath.trim().as_bytes();
+            if as_bytes.is_empty() {
+                return "\nxpath is empty string".to_string();
+            }
             if as_bytes[0] == b'\'' && as_bytes[as_bytes.len()-1] != b'\'' {
                 return "\nmissing \"'\"".to_string();
             }
@@ -1767,6 +1767,10 @@ impl SpeechPattern  {
             return Ok( Some(process_include(file, include_file_name, do_include_fn)?) );
         }
 
+        if dict.is_null() {
+            bail!("Expected a rule, found an empty value (two consecutive '-'s?)");
+        }
+
         let pattern_name = find_str(dict, "name");
 
         // tag_named can be either a string (most common) or an array of strings
@@ -1796,11 +1800,7 @@ impl SpeechPattern  {
         }
 
         if pattern_name.is_none() {
-            if dict.is_null() {
-                bail!("Error trying to find 'name': empty value (two consecutive '-'s?");
-            } else {
-                bail!("Errors trying to find 'name' in:\n{}", yaml_to_string(dict, 1));
-            };
+            bail!("Errors trying to find 'name' in:\n{}", yaml_to_string(dict, 1));
         };
         let pattern_name = pattern_name.unwrap().to_string();
 
@@ -2327,7 +2327,7 @@ impl UnicodeDef {
         };
         if let Some(str) = ch.as_str() {
             if str.is_empty() {
-                bail!("Empty character definition. Replacement is {}", replacements.as_str().unwrap());
+                bail!("Empty character definition. Replacement is {}", yaml_to_string(replacements, 0));
             }
             let mut chars = str.chars();
             let first_ch = chars.next().unwrap();       // non-empty string, so a char exists
@@ -3457,6 +3457,194 @@ mod tests {
         assert!(!match_uses_var_defs("."));
         assert!(!match_uses_var_defs("$Verbosity='Terse'"));
         assert!(!match_uses_var_defs("$CountOfRows=1 and $Text-2='x'"));
+    }
+
+    /// Checks that each rule, written in YAML, can't be built, and that the error message has the expected text.
+    fn check_rule_errors(rules_and_errors: &[(&str, &str)]) {
+        for (yaml, expected) in rules_and_errors {
+            let doc = YamlLoader::load_from_str(yaml).unwrap();
+            let mut rules = SpeechRules::new(RulesFor::Speech, true);
+            match SpeechPattern::build(&doc[0], Path::new("testing"), &mut rules) {
+                Ok(_) => panic!("There should be an error in the rule: {yaml}"),
+                Err(e) => check_message(yaml, &crate::errors_to_string(&e), expected),
+            }
+        }
+    }
+
+    /// The same as `check_rule_errors`, but only the contents of the rule's 'replace' is given.
+    fn check_replace_errors(replacements_and_errors: &[(&str, &str)]) {
+        for (replacement, expected) in replacements_and_errors {
+            let rule = format!("{{name: a-name, tag: mi, match: '.', replace: [{replacement}]}}");
+            check_rule_errors(&[(&rule, "value for 'replace' in rule (mi: a-name)"), (&rule, expected)]);
+        }
+    }
+
+    fn check_message(input: &str, message: &str, expected: &str) {
+        assert!(message.contains(expected), "\nInput: {input}\nExpected in the message: {expected}\nMessage: {message}");
+    }
+
+    #[test]
+    fn rule_errors() {
+        // A rule with a missing or bad part should say which part it is.
+        check_rule_errors(&[
+            ("~", "Expected a rule, found an empty value (two consecutive '-'s?)"),
+            ("{tag: mi, match: '.', replace: [t: x]}", "Errors trying to find 'name' in:"),
+            ("{name: a, match: '.', replace: [t: x]}", "Errors trying to find 'tag' in:"),
+            ("{name: a, tag: [mi, 1], match: '.', replace: [t: x]}", "tag name '1' is not a string in:"),
+            ("{name: a, tag: mi, replace: [t: x]}", "Did not find 'match' in"),
+            ("{name: a, tag: mi, match: '.'}", "Did not find 'replace' in"),
+            ("{name: a, tag: mi, match: {b: c}, replace: [t: x]}", "value for 'match' in rule (mi: a)"),
+            ("{name: a, tag: mi, match: {b: c}, replace: [t: x]}", "Bad value when trying to create an xpath:"),
+        ]);
+    }
+
+    #[test]
+    fn rule_variables_errors() {
+        // Errors in 'variables' should name the rule and say what is wrong with the definition.
+        check_rule_errors(&[
+            ("{name: a, tag: mi, match: '.', variables: 3, replace: [t: x]}", "value for 'variables' in rule (mi: a)"),
+            ("{name: a, tag: mi, match: '.', variables: 3, replace: [t: x]}", "'variables' is not an array of {name: xpath-value} definitions."),
+            ("{name: a, tag: mi, match: '.', variables: [3], replace: [t: x]}", "definition is not a key/value pair. Found   3"),
+            ("{name: a, tag: mi, match: '.', variables: [{B: '1', C: '2'}], replace: [t: x]}", "definition is not a key/value pair. Found   B:"),
+            ("{name: a, tag: mi, match: '.', variables: [{3: '1'}], replace: [t: x]}", "definition name is not a string:   3"),
+            ("{name: a, tag: mi, match: '.', variables: [{B: [1]}], replace: [t: x]}", "definition value is not a string, boolean, or number. Found   [1]"),
+        ]);
+    }
+
+    #[test]
+    fn replacement_errors() {
+        // Each entry of 'replace' should be one known command with a value.
+        check_replace_errors(&[
+            ("3", "expected a key/value pair. Found 3."),
+            ("{}", "No key/value pairs found for key 'replace'."),
+            ("{t: x, x: y}", "Should only be one key/value pair for the replacement."),
+            ("3: x", "replacement key(e.g, 't') is not a string"),
+            ("foo: x", "Unknown 'replace' command (foo) with value: x"),
+            ("t: x, foo: x", "replacement #2 of 2"),
+        ]);
+    }
+
+    #[test]
+    fn wrong_type_errors() {
+        // If something should be a string, the message should say what was found instead.
+        check_replace_errors(&[
+            ("t: 3", "Expected string, found integer='3'"),
+            ("t: 1.5", "Expected string, found real='1.5'"),
+            ("t: true", "Expected string, found boolean='true'"),
+            ("t: ~", "Expected string, found Null"),
+            ("t: []", "Expected string, found array with no entries"),
+            ("t: [a]", "Expected string, found array with the entry: string='a'"),
+            ("t: [a, b]", "Expected string, found array with 2 entries. First entry: string='a'"),
+            ("t: {}", "Expected string, found dictionary with 0 pairs. A pair: no pairs"),
+            ("t: {a: b}", "Expected string, found dictionary with 1 pair. A pair: (string='a', string='b')"),
+        ]);
+    }
+
+    #[test]
+    fn insert_intent_with_errors() {
+        // Commands that need a dictionary should say which key is missing.
+        check_replace_errors(&[
+            ("insert: ''", "'insert' value should be a dictionary with keys 'nodes' and 'replace'. Found \"\""),
+            ("insert: {replace: [t: x]}", "Missing 'nodes' as part of 'insert'."),
+            ("insert: {nodes: '*'}", "Missing 'replace' as part of 'insert'."),
+            ("intent: [a]", "Array found for contents of 'intent'"),
+            ("intent: {children: [t: x]}", "Missing 'name' or 'xpath-name' as part of 'intent'."),
+            ("intent: {name: a}", "Missing 'children' as part of 'intent'."),
+            ("with: [a]", "Array found for contents of 'with'"),
+            ("with: {replace: [t: x]}", "Missing 'variables' as part of 'with'."),
+            ("with: {variables: [A: '1']}", "Missing 'replace' as part of 'with'."),
+            ("set_variables: ''", "'set_variables' -- should be an array of variable name, xpath value"),
+        ]);
+    }
+
+    #[test]
+    fn phrase_errors() {
+        // A phrase needs exactly one key, and a quote mark in it would end the XPath string that is made from it.
+        check_replace_errors(&[
+            ("phrase: ~", "Should be the key for a phrase or a dictionary with 'key' (or 'xpath-key') and 'slots'. Found ~"),
+            ("phrase: {slots: [t: x]}", "Missing 'key' or 'xpath-key'"),
+            ("phrase: {key: a, xpath-key: b}", "Only one of 'key' and 'xpath-key' can be used"),
+            ("phrase: \"a'b\"", "The key \"a'b\" for a phrase can't contain a quote mark"),
+        ]);
+    }
+
+    #[test]
+    fn mmultiscripts_errors() {
+        // 'process-order' has to list each of the three phases once.
+        check_replace_errors(&[
+            ("mmultiscripts: ''", "'mmultiscripts' value should be a dictionary with keys 'process-order', 'base',"),
+            ("mmultiscripts: {base: [t: x]}", "mmultiscripts requires 'process-order: [base, prescripts, postscripts]'"),
+            ("mmultiscripts: {process-order: base}", "must be an array of three phase names (base, prescripts, postscripts); found base"),
+            ("mmultiscripts: {process-order: [base]}", "must list exactly three phases; found 1"),
+            ("mmultiscripts: {process-order: [base, 2, prescripts]}", "mmultiscripts 'process-order' entry #2"),
+            ("mmultiscripts: {process-order: [base, foo, prescripts]}", "unknown phase 'foo'; expected base, prescripts, or postscripts"),
+            ("mmultiscripts: {process-order: [base, base, prescripts]}", "lists 'base' more than once"),
+            ("mmultiscripts: {process-order: [prescripts, prescripts, base]}", "lists 'prescripts' more than once"),
+            ("mmultiscripts: {process-order: [postscripts, postscripts, base]}", "lists 'postscripts' more than once"),
+        ]);
+    }
+
+    #[test]
+    fn test_command_errors() {
+        // 'test' should say which key is missing or not allowed.
+        check_replace_errors(&[
+            ("test: 3", "Value for 'test:' is neither a dictionary or an array."),
+            ("test: [3]", "Value for array entry in 'test:' must be a dictionary/contain keys"),
+            ("test: []", "No entries for 'test:'"),
+            ("test: {if: a}", "Missing one of 'then'/'then_test:' as part of 'test:'"),
+            ("test: {foo: a}", "Missing one of 'else'/'else_test:' as part of 'test:'"),
+            ("test: {if: a, then: [t: x], then_test: [t: x]}", "Only one of 'then' or 'then_test' is allowed as part of 'test'."),
+            ("test: {if: a, foo: b, then: [t: x]}", "was found in the 'then' clause of 'test'"),
+            ("test: [{if: a, then: [t: x]}, {else: [t: x], foo: b}]", "was found the 'else' clause of 'test'"),
+        ]);
+    }
+
+    #[test]
+    fn unicode_definition_errors() {
+        // An entry in a unicode file should be one character, characters, or a range, with replacements that can be built.
+        let definitions_and_errors = [
+            ("3", "Expected a unicode definition (e.g, '+':[t: \"plus\"]'), found 3"),
+            ("{a: [t: x], b: [t: x]}", "Expected a unicode definition (e.g, '+':[t: \"plus\"]'), found a: [t: x]"),
+            ("{'': [t: x]}", "Empty character definition. Replacement is [t: x]"),
+            ("{'a-c-e': [t: x]}", "Character range definition has more than one '-': 'a-c-e'"),
+            ("{'a-c': [foo: x]}", "In definition of char: 'a-c'"),
+            ("{'abc': [foo: x]}", "In definition of char: 'abc'"),
+            ("{'a': [foo: x]}", "In definition of char: 'a' (0x"),
+            ("{[a]: [t: x]}", "Unicode character '[a]' can't be converted to an code point"),
+        ];
+        for (yaml, expected) in definitions_and_errors {
+            let doc = YamlLoader::load_from_str(yaml).unwrap();
+            let rules = SpeechRules::new(RulesFor::Speech, true);
+            match UnicodeDef::build(&doc[0], Path::new("testing"), &rules, true) {
+                Ok(_) => panic!("There should be an error in the definition: {yaml}"),
+                Err(e) => check_message(yaml, &crate::errors_to_string(&e), expected),
+            }
+        }
+    }
+
+    #[test]
+    fn xpath_errors() {
+        // A bad XPath should say what doesn't match, not just that it couldn't be compiled.
+        let xpaths_and_errors = [
+            ("", "\nxpath is empty string"),
+            (" ", "\nxpath is empty string"),
+            ("'a", "\nmissing \"'\""),
+            ("\"a", "\nmissing '\"'"),
+            ("a\"", "\nmissing '\"'"),
+            ("π)", "\nExtra ')' found after 'π'"),
+            ("a]", "\nExtra ']' found after 'a'"),
+            ("(a[b)", "\nUnclosed brackets found at '(a[b'"),
+            ("[a(b]", "\nUnclosed parens found at '[a(b'"),
+            ("(a", "Could not compile XPath for pattern:\n(a"),
+            ("DEBUG(a", "didn't find matching closing paren"),
+            ("DEBUG(a\\", "last char is escape char"),
+        ];
+        for (xpath, expected) in xpaths_and_errors {
+            match MyXPath::new(xpath.to_string()) {
+                Ok(_) => panic!("There should be an error in the XPath: {xpath}"),
+                Err(e) => check_message(xpath, &crate::errors_to_string(&e), expected),
+            }
+        }
     }
 
     #[test]
