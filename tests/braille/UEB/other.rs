@@ -405,9 +405,9 @@ fn mathjax4_private_use_equilibrium_arrow() -> Result<()> {
     let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn>
         <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn>
         <mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
-    test_braille("UEB", expr, "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
+    test_braille("UEB", expr, "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠀⠘⠸⠶⠀⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
     // the same braille as the real character
-    test_braille("UEB", &expr.replace("&#xE408;", "🣑"), "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
+    test_braille("UEB", &expr.replace("&#xE408;", "🣑"), "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠀⠘⠸⠶⠀⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
     return Ok(());
 }
 
