@@ -971,3 +971,24 @@ fn msubsup_in_formula() -> Result<()> {
   test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap f e, sub cap p, super cap v")?;
   return Ok(());
 }
+
+#[test]
+fn bonds_with_labeled_arrow() -> Result<()> {
+  // "-" and "=" are bonds in an equation even if its arrow has something over it, and "=" is a double bond after "CH" as it is after "CH₂".
+  let expr = "<math><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub><mo>-</mo><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub>
+    <mover><mo>→</mo><mi>Pt</mi></mover><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub><mo>-</mo><mi>C</mi><mi>H</mi><mo>=</mo>
+    <mi>C</mi><msub><mi>H</mi><mn>2</mn></msub></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap c, cap h, sub 3 single bond cap c, cap h, sub 3; reacts to form with cap p t, above; cap c, cap h, sub 3 single bond cap c, cap h, double bond cap c, cap h, sub 2")?;
+  return Ok(());
+}
+
+#[test]
+fn unmarked_operators_in_equation() -> Result<()> {
+  // The intent says that this is a chemical equation, so "→" is a reaction arrow even though the letters in the scripts aren't numbers.
+  let expr = "<math intent=':chemical-equation'><mmultiscripts><mi mathvariant='normal'>X</mi><mprescripts/><mi>Z</mi><mi>A</mi></mmultiscripts>
+    <mo>→</mo><mmultiscripts><mi mathvariant='normal'>Y</mi><mprescripts/><mi>Z</mi><mi>A</mi></mmultiscripts></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap x pre sub cap z and pre super cap eigh; reacts to form, cap y pre sub cap z and pre super cap eigh")?;
+  return Ok(());
+}

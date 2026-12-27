@@ -370,10 +370,10 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
                        ( is_in_formula ||
                          preceding.iter().all(|&child| {
                             let child = as_element(child);
-                            name(child)=="mn" || child.attribute(MAYBE_CHEMISTRY).is_some()}) &&
+                            name(child)=="mn" || is_marked_or_labeled_arrow(child)}) &&
                             !following.is_empty() && following.iter().all(|&child| {
                                 let child = as_element(child);
-                                name(child)=="mo" || name(child)=="mn" || child.attribute(MAYBE_CHEMISTRY).is_some()
+                                name(child)=="mo" || name(child)=="mn" || is_marked_or_labeled_arrow(child)
                             })) {
                         // "=", etc., should be treated as high priority separators
                         // debug!("clean_mrow_children_restructure: child = {}", mml_to_string(child));
@@ -396,6 +396,11 @@ fn clean_mrow_children_restructure_pass<'a>(old_children: &[Element<'a>]) -> Opt
 
     return if changed {Some(new_children)} else {None};
     
+
+    /// Returns true if `child` is marked as possible chemistry or is a reaction arrow with something over or under it (those aren't marked yet)
+    fn is_marked_or_labeled_arrow(child: Element) -> bool {
+        return child.attribute(MAYBE_CHEMISTRY).is_some() || is_labeled_equation_arrow(child);
+    }
 
     /// if it looks like we have ChemFormula ( a q ), merge the 'a' and 'q' together into an 'mi'
     /// if not already true, structure '( aq )' into a single mrow (might be other elements on either side)
@@ -688,6 +693,9 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
         }
         if is_formula || child.attribute(CHEM_FORMULA).is_some() {
             mark_remaining_elements(child);
+        } else if is_equation {
+            mark_remaining_equation_operators(child);
+            remove_maybe_chemistry(child);
         }
     }
     // debug!("...after marking:\n{}", mml_to_string(child));
@@ -738,6 +746,28 @@ fn mark_remaining_elements(mathml: Element) {
     }
 }
 
+/// Marks the operators in a chemical equation that `set_marked_chemistry_attr` doesn't get to because something before them isn't
+/// scored as chemistry (e.g., "X" with "Z" and "A" as its atomic and mass numbers) or because there is nothing but a labeled arrow.
+fn mark_remaining_equation_operators(mathml: Element) {
+    match as_str!(name(mathml)) {
+        "mrow" => {
+            for child in mathml_element_children(mathml) {
+                mark_remaining_equation_operators(child);
+            }
+        },
+        "mo" | "munder" | "mover" | "munderover" => {
+            let operator = if is_leaf(mathml) {mathml} else {as_element(mathml.children()[0])};
+            if operator.attribute(CHEM_FORMULA_OPERATOR).is_none() && operator.attribute(CHEM_EQUATION_OPERATOR).is_none() &&
+               (is_equation_arrow(operator) || (is_leaf(mathml) && as_text(mathml) == "+")) {
+                let likelihood = likely_chem_equation_operator(mathml);
+                mathml.set_attribute_value(MAYBE_CHEMISTRY, &likelihood.to_string());
+                set_marked_chemistry_attr(mathml, CHEM_EQUATION);
+            }
+        },
+        _ => (),
+    }
+}
+
 /// Marks what is over or under a reaction arrow if it is a formula or has formulas in it (e.g., "H₂O" or "Pt, heat").
 /// A single letter is not marked: "P" is probably pressure and "C" is probably part of "°C".
 fn mark_arrow_annotation(annotation: Element) {
@@ -754,6 +784,11 @@ fn mark_arrow_annotation(annotation: Element) {
 /// Returns true if 'mathml' is an `mo` that is a reaction arrow
 fn is_equation_arrow(mathml: Element) -> bool {
     return name(mathml) == "mo" && is_single_char_matching(as_str!(as_text(mathml)), is_chem_equation_arrow);
+}
+
+/// Returns true if 'mathml' is a reaction arrow with something over and/or under it
+fn is_labeled_equation_arrow(mathml: Element) -> bool {
+    return matches!(as_str!(name(mathml)), "munder" | "mover" | "munderover") && is_equation_arrow(as_element(mathml.children()[0]));
 }
 
 /// Removes MAYBE_CHEMISTRY from this element and everything in it
@@ -2052,9 +2087,13 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
         }
 
         let mut preceding_element = as_element(preceding[preceding.len()-1]);
-        // special check for CH_2 -- double bond is really with C
-        if bond_type == BondType::DoubleBond && name(preceding_element) == "msub" &&
-           preceding.len() > 1 &&  &convert_to_short_form(preceding_element).unwrap_or_default() == "H_2" {
+        // special check for CH_2 and CH -- double bond is really with C
+        let is_after_hydrogen = match as_str!(name(preceding_element)) {
+            "msub" => convert_to_short_form(preceding_element).unwrap_or_default() == "H_2",
+            "mi" | "mtext" => as_text(preceding_element) == "H",
+            _ => false,
+        };
+        if bond_type == BondType::DoubleBond && preceding.len() > 1 && is_after_hydrogen {
             preceding_element = as_element(preceding[preceding.len()-2]);
             if !is_leaf(preceding_element) || as_text(preceding_element) != "C" {
                 return false;

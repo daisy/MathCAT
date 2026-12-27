@@ -234,11 +234,24 @@
  - "↉": [t: "#N⠚N⠒"]          # 0x2189 (Vulgar Fraction Zero Thirds)
 
  - "̊": [t: "⠈⠴"]               # 0x030A (Ring)
- - "ˇ": [t: "⠰⠒"]               # 0x02C7 (Caron)
+ - "˚": [t: "⠈⠴"]               # 0x02DA (Ring Above)
+ - "ˇ": [t: "⠰⠤"]               # 0x02C7 (Caron)
  - "⌢": [T: "⠈⠒"]             #  0x2322
  - "⌣": [T: "⠠⠒"]           	#  0x2323
  - "⏜": [T: "⠈⠒"]             #  0x232DC
  - "⏝": [T: "⠠⠒"]           	#  0x23DD
+
+ - "∁": [t: "⠰⠉"]                # 0x2201 (complementario; CMU 7.2)
+ - "⨛":                           # 0x2A1B (integral superior; CMU 9.4)
+    - t: "⠈⠉⠯"
+    - test:
+        if: "not(IsNode(.., 'modified'))"
+        then: [t: "⠱"]
+ - "⨜":                           # 0x2A1C (integral inferior; CMU 9.4)
+    - t: "⠠⠤⠯"
+    - test:
+        if: "not(IsNode(.., 'modified'))"
+        then: [t: "⠱"]
 
  - "∟": [t: "⠸⠤"]                # 0x221F (ángulo recto)
  - "⦜": [t: "⠸⠤"]                # 0x299C (ángulo recto)

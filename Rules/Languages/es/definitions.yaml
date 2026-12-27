@@ -22,6 +22,7 @@
 - AdditionalFunctionNames: {
     # copia de Rules/definitions.yaml (mantener al día) + nombres en español
     "arcsen", "arcsenh", "arctg", "arccotg", "argsenh", "argcosh", "argtgh", "máx", "mín", "lím", "líminf", "límsup", "lím inf", "lím sup", "mcd", "mcm", "sig", "dom", "rec", "adj", "var",  # español (se buscan en minúscula)
+    "iqr", "cov",  # estadística (CMU, capítulo 12); sin "ic", "va", etc.: el producto de dos variables "v a" se leería como función
     # the arcXXX functions aren't really trig functions (they are inverse functions)
     "arccos", "arccosec", "arccosech", "arccosh",
     "arccot", "arccotan", "arccotanh", "arccoth",

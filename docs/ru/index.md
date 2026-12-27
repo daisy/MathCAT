@@ -191,6 +191,11 @@ Rust достаточно эффективен. На компьютере с Cor
 
 * [MathBrailleCodes Repository](https://access.uoa.gr/mathbraille/index.php/en/), Speech and Accessibility Lab, National and Kapodistrian University of Athens, Greece: P. Riga, T. Antonakopoulou, D. Kouvaras, S. Lentas and G. Kouroupetroglou (2021) “[The BrailleMathCodes Repository](https://access.uoa.gr/mathbraille/index.php/en/)”, Proceedings of the 4th International Workshop on “[Digitization and e-Inclusion in Mathematics and Science 2021](https://workshop.sciaccess.net/deims2021/DEIMS2021_Proceedings.zip)” DEIMS2021, February 18-19, 2021, Tokyo, pp. 105-114.
 
+Чтобы проверить правильность вывода MathCAT в Брайле, в тестах используются некоторые примеры из официальных документов по системам записи Брайля ([полный список на английском языке](../index.md#acknowledgements)). Для CMU (Código Matemático Unificado, используется для испанского и португальского языков) это, в частности:
+
+* [Código Matemático Unificado para Iberoamérica](https://www.once.es/servicios-sociales/braille/consejo-iberoamericano/codigo-matematico-unificado-para-iberoamerica/@@download/file/C%C3%B3digo%20matem%C3%A1tico%20unificado%20para%20Iberoam%C3%A9rica%20V2%20fuente%20gu%C3%ADa%20enmarcada.pdf) (Consejo Iberoamericano del Braille, 2-е издание, 2024)
+* [Signografía braille para química lineal (B 6-1)](https://www.once.es/servicios-sociales/braille/comision-braille-espanola/documentos-tecnicos/documentos-tecnicos-relacionados-con-el-braille/documentos/b6-1-signografia-para-quimica-lineal/download) (ONCE, Comisión Braille Española, 2014)
+
 Спасибо всем участникам!
 
 # Обо мне

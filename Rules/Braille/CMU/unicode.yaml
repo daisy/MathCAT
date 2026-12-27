@@ -35,13 +35,21 @@
  - "\ue00E": [t: "N⠐N⠑"]               # E 
  - "\ue00F": [t: "N⠐N⠋"]               # F 
 
-# leave room for the rest of the alphabet
  - "\ue01A": [t: "N⠨N⠁"]               # A 
  - "\ue01B": [t: "N⠨N⠃"]               # B 
  - "\ue01C": [t: "N⠨N⠉"]               # C 
  - "\ue01D": [t: "N⠨N⠙"]               # D 
  - "\ue01E": [t: "N⠨N⠑"]               # E 
  - "\ue01F": [t: "N⠨N⠋"]               # F 
+
+# The rest of the alphabet, for the same reason. Only "a" - "j" are the same cells as digits, so the other small letters have no prefix.
+ - "\ue030\ue031\ue032\ue033": [t: "N⠐N", x: "translate('.', '\ue030\ue031\ue032\ue033', '⠛⠓⠊⠚')"]     # g - j
+ - "\ue034\ue035\ue036\ue037\ue038\ue039\ue03a\ue03b\ue03c\ue03d\ue03e\ue03f\ue040\ue041\ue042\ue043":           # k - z
+    - t: "N"
+    - x: "translate('.', '\ue034\ue035\ue036\ue037\ue038\ue039\ue03a\ue03b\ue03c\ue03d\ue03e\ue03f\ue040\ue041\ue042\ue043', '⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵')"
+ - "\ue050\ue051\ue052\ue053\ue054\ue055\ue056\ue057\ue058\ue059\ue05a\ue05b\ue05c\ue05d\ue05e\ue05f\ue060\ue061\ue062\ue063":     # G - Z
+    - t: "N⠨N"
+    - x: "translate('.', '\ue050\ue051\ue052\ue053\ue054\ue055\ue056\ue057\ue058\ue059\ue05a\ue05b\ue05c\ue05d\ue05e\ue05f\ue060\ue061\ue062\ue063', '⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵')"
 
 # Omission char -- there isn't a specific code point, so we use a private use area
  - "\ue020": [t: "⠰"]        # omission (three dot 5s with letter indicator) 
@@ -390,18 +398,26 @@
         else: [t: "⠒⠂"]   # 9.2
  - "↔":                     # 0x2194 (Left right arrow)
     - test:  # this is a guess as to when to use each
-        if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
-        - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
-        - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
-        then: [t: "⠐⠒⠒⠂"]  # 9.1
-        else: [t: "⠐⠒⠂"]   # 9.2
+        - if: "@data-chem-equation-op"
+          then:                    # B 6-1, 6.3: a reaction arrow has a blank on both sides (norma 6)
+          - t: "W⠺⠒⠗"
+          - test: {if: "following-sibling::*", then: [t: "W"]}
+        - else_if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
+          - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
+          - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
+          then: [t: "⠐⠒⠒⠂"]  # 9.1
+          else: [t: "⠐⠒⠂"]   # 9.2
  - "⟷":                 # 0x27F7 (Long Left right arrow)
     - test:  # this is a guess as to when to use each
-        if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
-        - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
-        - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
-        then: [t: "⠐⠒⠒⠂"]  # 9.1
-        else: [t: "⠐⠒⠂"]   # 9.2
+        - if: "@data-chem-equation-op"
+          then:                    # B 6-1, 6.3: a reaction arrow has a blank on both sides (norma 6)
+          - t: "W⠺⠒⠗"
+          - test: {if: "following-sibling::*", then: [t: "W"]}
+        - else_if:  # mi on either side or if parent is mover, mi on either side of the parent (e.g., A⟶B or labeled arrow)
+          - "(..[self::m:mrow] and preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]) or "
+          - "(..[self::m:mover][ ..[self::m:mrow][preceding-sibling::*[1][self::m:mi] and following-sibling::*[1][self::m:mi]] ])"
+          then: [t: "⠐⠒⠒⠂"]  # 9.1
+          else: [t: "⠐⠒⠂"]   # 9.2
 #  - "↚": [t: "1⠳⠪⠈⠱"]            # 0x219A (Leftwards arrow with stroke)
 #  - "↛": [t: "1⠳⠕⠈⠱"]            # 0x219B (Rightwards arrow with stroke)
 #  - "↜": [t: "1⠳⠔⠢⠪"]            # 0x219C (Leftwards wave arrow)

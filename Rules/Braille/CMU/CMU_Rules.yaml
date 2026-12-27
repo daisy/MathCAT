@@ -100,7 +100,10 @@
   - x: "*[1]"
   - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"      # nothing if it is 'none'
   - test:
-      if: "not(*[3][self::m:none])"
+    - if: "*[1][@data-chem-element] and *[2][self::m:mn] and *[3][self::m:mn][translate(., '0123456789', '')=''] and
+           (*[3] > *[2] or (*[1]='H' and *[3]=*[2]))"
+      then: [x: "translate(*[3], '0123456789', '⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊')"]   # 3.1: the atomic and mass numbers, not the number of atoms and a charge
+    - else_if: "not(*[3][self::m:none])"
       then:
       - t: "⠡"
       - x: "*[3]"
@@ -183,6 +186,67 @@
   - t: "#"   # start a new number if there is a digit before the fraction (otherwise, cmu_cleanup removes it)
   - x: "*[1]"
   - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
+
+-
+  # 3.1: the atomic number is a lowered number and the mass number is a number without the number sign, both after the symbol:
+  #   Cl with 17 and 35 is ⠨⠉⠇⠂⠶⠉⠑. The braille is the same if the numbers are printed after the symbol.
+  # 3.2: the number of atoms and the charge come after them: S with 16 and 32, 2 atoms, and charge -2 is ⠨⠎⠂⠖⠉⠃⠆⠡⠤⠼⠃
+  # 3.4: if one of the two is missing or isn't a number, the braille could be read as something else, so the math rules are used.
+  name: chemical-atomic-and-mass-numbers
+  tag: mmultiscripts
+  match:
+  - "(@data-chem-formula or ancestor::*[@data-chem-equation]) and"
+  - "*[last()-2][self::m:mprescripts] and"
+  - "*[last()-1][self::m:mn][translate(., '0123456789', '')=''] and *[last()][self::m:mn][translate(., '0123456789', '')=''] and"
+  - "(count(*)=4 or (count(*)=6 and *[2][self::m:none or (self::m:mn and translate(., '0123456789', '')='')]))"
+  replace:
+  - x: "*[1]"
+  - x: "translate(*[last()-1], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
+  - x: "translate(*[last()], '0123456789', '⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊')"
+  - test:
+      if: "count(*)=6"
+      then:
+      - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"      # nothing if it is 'none'
+      - test:
+          if: "not(*[3][self::m:none])"
+          then:
+          - t: "⠡"
+          - x: "*[3]"
+
+-
+  # 7.1, 7.2, 7.3: what is over or under a reaction arrow is inside the arrow. Each one is followed by dots 25: → with Pt over it is ⠒⠨⠏⠞⠐⠒⠗
+  # What is over the arrow comes first. For a double arrow, what is next to the arrow to the left comes first.
+  # As for the arrows in unicode.yaml, there is a blank on both sides (norma 6).
+  name: chemical-labeled-arrow
+  tag: [mover, munder, munderover]
+  variables:
+  - IsUnderFirst: "self::m:munderover and *[1][translate(., '⇌⇄🣑⥂🣒⥄🣓', '')='']"      # the arrow to the left is the lower one
+  - First: "*[position()=2 and ($IsUnderFirst or not(parent::m:munderover)) or position()=3 and not($IsUnderFirst)][translate(., ' \u00A0', '')!='']"
+  - Second: "*[position()=3 and $IsUnderFirst or position()=2 and parent::m:munderover and not($IsUnderFirst)][translate(., ' \u00A0', '')!='']"
+  match: "@data-chem-equation-op and *[1][self::m:mo][translate(., '→⟶←⟵↔⟷⇌⇋⇄⇆🣑⥂🣒⥄🣓', '')='']"
+  replace:
+  - test:
+    - if: "*[1][.='→' or .='⟶']"
+      then: [t: "W⠒"]
+    - else_if: "*[1][.='⥂' or .='🣒']"
+      then: [t: "W⠲⠒"]
+      else: [t: "W⠺⠒"]
+  - test:      # $Second and $First are empty if there is nothing over or nothing under the arrow
+      if: "$First"
+      then:
+      - x: "$First"
+      - t: "⠐⠒"
+  - test:
+      if: "$Second"
+      then:
+      - x: "$Second"
+      - t: "⠐⠒"
+  - test:
+    - if: "*[1][.='⥄' or .='🣓']"
+      then: [t: "⠖"]
+    - else_if: "not(*[1][.='←' or .='⟵'])"
+      then: [t: "⠗"]
+  - test: {if: "following-sibling::*", then: [t: "W"]}
 
 # End of the chemistry rules
 
@@ -531,9 +595,13 @@
   # CMU 11.1: "ángulo aob" is "^:?aob}" -- more than one letter goes in auxiliary parentheses
   name: angle-prefix
   tag: mrow
-  match: "count(*)=2 and *[1][self::m:mo and (.='∠' or .='∡')]"
+  # The arc of the angle abc is written the same way. The sign is ᴗ, but "⌣" looks like it.
+  match: "count(*)=2 and *[1][self::m:mo and (.='∠' or .='∡' or .='ᴗ' or .='⌣')]"
   replace:
-  - x: "*[1]"
+  - test:
+      if: "*[1][.='⌣']"
+      then: [t: "⠢⠜"]
+      else: [x: "*[1]"]
   - test:
       if: "*[2][IsNode(., 'leaf') and (self::m:mn or string-length(.) = 1)]"
       then:
@@ -592,6 +660,18 @@
   - t: "L⠇L⠝."
 
 -
+  # 13: the periods in an abbreviation are left out, and it ends with dot 3: T.A.E. is ⠨⠞⠨⠁⠨⠑⠄
+  # There is a period after every letter.
+  name: abbreviation-with-periods
+  tag: mi
+  match:
+  - "string-length(.) >= 4 and string-length(.) = 2*string-length(translate(., '.', '')) and"
+  - "substring(., 2, 1)='.' and substring(., string-length(.))='.' and not(contains(., '..'))"
+  replace:
+  - x: "BrailleChars(translate(., '.', ''), 'CMU')"
+  - t: "."
+
+-
   name: bolívar
   tag: [mi, mtext]
   match: ".='Bs'"
@@ -601,9 +681,9 @@
 -
   name: real
   tag: [mi, mtext]
-  match: ".='R$'"
+  match: ".='R$'"      # appendix 2.3: unlike the others, it doesn't start with ⠸
   replace:
-  - t: "L⠸L⠗"
+  - t: "CL⠗"
 
 -
   name: remarco-alemánal
@@ -627,11 +707,22 @@
       
 
 -
+  # 2.5b: a number with letters as digits only has the number sign at the start, even if it starts with a letter: b1d4 is ⠼⠐⠃⠁⠐⠙⠙
+  name: number-with-letters
+  tag: mn
+  match:
+  - "translate(., '0123456789', '')!='' and translate(., '0123456789', '')!=. and"
+  - "translate(., '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', '')=''"
+  replace:
+  - x: "BrailleChars(translate(., 'abcdefABCDEFghijklmnopqrstuvwxyzGHIJKLMNOPQRSTUVWXYZ',
+            '\ue00a\ue00b\ue00c\ue00d\ue00e\ue00f\ue01a\ue01b\ue01c\ue01d\ue01e\ue01f\ue030\ue031\ue032\ue033\ue034\ue035\ue036\ue037\ue038\ue039\ue03a\ue03b\ue03c\ue03d\ue03e\ue03f\ue040\ue041\ue042\ue043\ue050\ue051\ue052\ue053\ue054\ue055\ue056\ue057\ue058\ue059\ue05a\ue05b\ue05c\ue05d\ue05e\ue05f\ue060\ue061\ue062\ue063'), 'CMU')"
+
+-
   # 2.5b says that hex-like numbers don't reuse a numeric indicator after a letter -- here we try to catch that case.
   # Match if: 1) has a digit, 2) has A-F after first char, 3) only has digits and A-F
   # FIX: the rule doesn't restrict itself to hex digits, but in practice, that probably covers almost all cases
   name: hex-number
-  tag: [mn, mtext]
+  tag: mtext
   match:
   - "string-length(translate(., '0123456789', '')) <string-length(.) and "
   - "string-length(translate(substring(., 2), 'abcdefABCDEF', '')) <string-length(.) and "
@@ -730,8 +821,8 @@
 
 -
   name: shortforms  
-  tag: mover
-  match: "*[2][self::m:mo and string-length(.) = 1 and translate(., '_¯═→⟶↔⟷←⟵.˙~^ˇ̊ ⌢⌣⏜⏝','')='']"
+  tag: mover    # "⤻" and "↷" are for axial vectors (11.2)
+  match: "*[2][self::m:mo and string-length(.) = 1 and translate(., '_¯═→⟶↔⟷←⟵.˙~^ˇ̊˚ ⌢⌣⏜⏝⤻↷','')='']"
   replace: 
   - test:
       if: "*[2][.='=']"  # in case someone uses this for a double bar
@@ -838,6 +929,19 @@
       - t: "⠢"
       - x: "*[1]"
       - t: "⠔"
+
+-
+  # 9.1: the abbreviated inverse function (CMU_Abbreviate) is ⠬⠄: f⁻¹ is ⠋⠬⠄
+  # Other letters are likely a reciprocal (x⁻¹) or an inverse matrix (A⁻¹).
+  name: abbreviated-inverse-function
+  tag: msup
+  match:
+  - "$CMU_Abbreviate and"
+  - "*[1][self::m:mi][.='f' or .='g' or .='h' or (string-length(.)=1 and ../following-sibling::*[1][self::m:mo and .='\u2061'])] and"
+  - "*[2][self::m:mrow and count(*)=2 and *[1][.='-'] and *[2][.='1']]"
+  replace:
+  - x: "*[1]"
+  - t: "⠬⠄"
 
 -
   name: prime-exception    # 4.3.1
@@ -956,10 +1060,27 @@
   - x: "*[2]"
   - t: "⠱"
 
+-
+  # 7.2: the complement of A is the sign and the set, without the sign for a subscript: ∁ with the subscript A is ⠰⠉⠨⠁
+  # If a set follows, the subscript is what it is the complement in, so the subscript is needed.
+  name: complement
+  tag: msub
+  match: "*[1][self::m:mo and .='∁'] and not(following-sibling::*[1][not(self::m:mo) or .='\u2061' or .='\u2062'])"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[2], 'CMU', false())"
+      then:
+      - t: "⠢"
+      - x: "*[2]"
+      - t: "⠔"
+      else:
+      - x: "*[2]"
+
 -  # 9.4
   name: integral-sum-product
   tag: [msub, munder, msubsup, munderover]
-  match: "*[1][self::m:mo][translate(., '∫∬∭∮∑∏∐⋃⋂⋁⋀', '')='']"
+  match: "*[1][self::m:mo][translate(., '∫∬∭∮⨛⨜∑∏∐⋃⋂⋁⋀', '')='']"
   replace:
   - x: "*[1]"
   - test:   # removed parens/brackets per 5.5.1 (etc)

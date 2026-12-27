@@ -439,6 +439,14 @@ fn letter_number_2_5_b_5() -> Result<()> {
 }
 
 #[test]
+fn letter_number_all_letters() -> Result<()> {
+    // Not from the book: letters after "f" follow the same rule. Only "a" - "j" need ⠐ and a capital always has ⠨.
+    test_braille("CMU", "<math><mn>2k7Zg</mn><mo>+</mo><mn>12</mn></math>", "⠼⠃⠅⠛⠨⠵⠐⠛⠖⠼⠁⠃")?;
+    test_braille("CMU", "<math><mn>0x1F</mn></math>", "⠼⠚⠭⠁⠨⠋")?;
+    return Ok(());
+}
+
+#[test]
 #[ignore]  // really requires a transcriber's note
 fn color_2_5_c_2() -> Result<()> {
     let expr = "<math><mn>3</mn><mn mathcolor='#FF0000'>4</mn><mn>2</mn><mn mathcolor='#00FF00'>9</mn></math>";
@@ -2293,6 +2301,17 @@ fn complement_operator_7_2() -> Result<()> {
 }
 
 #[test]
+fn complement_operator_variants() -> Result<()> {
+    // Not from the book: "∁" before the set, a set with an operator, and the complement of A in U (the subscript is U, so it is needed).
+    test_braille("CMU", "<math><mo>∁</mo><mi>A</mi></math>", "⠰⠉⠨⠁")?;
+    let expr = "<math><msub><mo>∁</mo><mrow><mi>A</mi><mo>∪</mo><mi>B</mi></mrow></msub></math>";
+    test_braille("CMU", expr, "⠰⠉⠢⠨⠁⠸⠜⠨⠃⠔")?;
+    let expr = "<math><msub><mo>∁</mo><mi>U</mi></msub><mi>A</mi></math>";
+    test_braille("CMU", expr, "⠰⠉⠌⠨⠥⠨⠁")?;
+    return Ok(());
+}
+
+#[test]
 fn complement_prime_7_2() -> Result<()> {
     // 7.2: complement of A, written as A′
     let expr = "<math><msup><mi>A</mi><mo>′</mo></msup></math>";
@@ -2392,6 +2411,14 @@ fn inverse_function_9_1_abbreviated() -> Result<()> {
     // 9.1, abbreviated form (CMU_Abbreviate): inverse function of f
     let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>";
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠋⠬⠄")?;
+    return Ok(());
+}
+
+#[test]
+fn reciprocal_is_not_abbreviated() -> Result<()> {
+    // Not from the book: x⁻¹ and A⁻¹ aren't inverse functions, so CMU_Abbreviate doesn't change them.
+    let expr = "<math><msup><mi>x</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>+</mo><msup><mi>A</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup></math>";
+    test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠭⠡⠤⠼⠁⠖⠨⠁⠡⠤⠼⠁")?;
     return Ok(());
 }
 
@@ -4537,6 +4564,20 @@ fn chem_isotope_3_1() -> Result<()> {
 }
 
 #[test]
+fn chem_isotope_or_charge() -> Result<()> {
+    // Not from the book: with only one of the two numbers, the short form in 3.1 can't be used because the mass number would be read as letters.
+    let expr = "<math intent=':chemical-formula'><mmultiscripts><mi mathvariant='normal'>C</mi><mprescripts/><none/><mn>14</mn></mmultiscripts></math>";
+    test_braille("CMU", expr, "⠨⠉⠈⠡⠼⠁⠙")?;
+    // For hydrogen, both numbers can be 1.
+    let expr = "<math intent=':chemical-formula'><msubsup><mi mathvariant='normal'>H</mi><mn>1</mn><mn>1</mn></msubsup></math>";
+    test_braille("CMU", expr, "⠨⠓⠂⠁")?;
+    // A charge isn't a mass number.
+    let expr = "<math intent=':chemical-formula'><msubsup><mi>Hg</mi><mn>2</mn><mrow><mn>2</mn><mo>+</mo></mrow></msubsup></math>";
+    test_braille("CMU", expr, "⠨⠓⠛⠆⠡⠼⠃⠖")?;
+    return Ok(());
+}
+
+#[test]
 fn chem_four_indices_3_2() -> Result<()> {
     // 3.2: S with atomic number 16, mass number 32, 2 atoms and charge -2
     let expr = "<math intent=':chemical-formula'><mmultiscripts><mi mathvariant='normal'>S</mi><mn>2</mn>
@@ -5129,6 +5170,22 @@ fn chem_double_arrow_7_3_2() -> Result<()> {
     let expr = "<math intent=':chemical-equation'><munderover><mo>⥂</mo><mtext>calor</mtext>
         <mtext>presión</mtext></munderover></math>";
     test_braille("CMU", expr, "⠲⠒⠉⠁⠇⠕⠗⠐⠒⠏⠗⠑⠎⠊⠬⠝⠐⠒⠗")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_labeled_arrow_variants() -> Result<()> {
+    // Not from the book: labels on the other arrows follow the same pattern as 7.1 - 7.3, using the arrow signs from 6.2 - 6.4.
+    // A label is on the inside of the arrow whether it is over or under it, and an empty label is ignored.
+    let expr = "<math intent=':chemical-equation'><msub><mi>N</mi><mn>2</mn></msub><mover><mo>←</mo><mi>Pt</mi></mover><mi>Na</mi></math>";
+    test_braille("CMU", expr, "⠨⠝⠆⠀⠺⠒⠨⠏⠞⠐⠒⠀⠨⠝⠁")?;
+    let expr = "<math intent=':chemical-equation'><msub><mi>N</mi><mn>2</mn></msub><munder><mo>⥄</mo><mi>Pt</mi></munder><mi>Na</mi></math>";
+    test_braille("CMU", expr, "⠨⠝⠆⠀⠺⠒⠨⠏⠞⠐⠒⠖⠀⠨⠝⠁")?;
+    let expr = "<math intent=':chemical-equation'><msub><mi>N</mi><mn>2</mn></msub><munderover><mo>→</mo><mrow/><mi>Pt</mi></munderover><mi>Na</mi></math>";
+    test_braille("CMU", expr, "⠨⠝⠆⠀⠒⠨⠏⠞⠐⠒⠗⠀⠨⠝⠁")?;
+    // In math, the label is between the two cells of the arrow (9.1)
+    let expr = "<math><mi>A</mi><mover><mo>→</mo><mi>f</mi></mover><mi>B</mi></math>";
+    test_braille("CMU", expr, "⠨⠁⠒⠋⠒⠂⠨⠃")?;
     return Ok(());
 }
 
