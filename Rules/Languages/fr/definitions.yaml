@@ -102,6 +102,7 @@
     "plus": "infix=plus || prefix=positif",
     "real-part": "function=la partie réelle",
 
+    "there-exists-unique": !t "prefix=il existe un unique", # "∃!"
     "transpose": "postfix=transposée || function=transposée",
     "norm": "function= ; norme| norme| la norme de; fin de norme",
     "trace": "function= ; trace | trace| la trace de; fin de trace",
@@ -342,6 +343,24 @@
     # ------ Where am I -------
     "Inside": !T "à l'intérieur",                            # phrase('inside' a big expression)
     "InsideNothingMore": !T "à l'intérieur, rien de plus",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "dérivée {4} de {1} par rapport à {2}",
+    "derivative:1": !t "dérivée de {1} par rapport à {2}",
+    "derivative:2": !t "dérivée seconde de {1} par rapport à {2}",
+    "derivative:other": !t "dérivée d'ordre {3} de {1} par rapport à {2}",
+    # ∂/∂x
+    "partial": !t "dérivée partielle {4} de {1} par rapport à {2}",
+    "partial:1": !t "dérivée partielle de {1} par rapport à {2}",
+    "partial:2": !t "dérivée partielle seconde de {1} par rapport à {2}",
+    "partial:other": !t "dérivée partielle d'ordre {3} de {1} par rapport à {2}",
+  }
+
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
+# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+- Pronunciations: {
+    "OrdinalSuffix": {text: "-ième", ipa: "jɛm", sapi5: "ieme", eloquence: "ieme"},
   }
 
 # =============================================================================

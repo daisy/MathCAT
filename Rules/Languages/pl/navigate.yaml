@@ -48,7 +48,8 @@
   - with:
       variables:
       - PartNumber: "count($Child2D/preceding-sibling::*)"
-      - PartName: "GetNavigationPartName(name(.), $PartNumber)"
+      # a chemical formula has the parts of the script element it was made from
+      - PartName: "GetNavigationPartName(IfThenElse(self::m:chemical-formula, string(@data-from-mathml), name(.)), $PartNumber)"
       replace:
       - test:
         - if: "$PartName != ''"

@@ -73,6 +73,7 @@ fn set_default_speech_prefs() {
         let rules = rules.borrow_mut();
         let mut prefs = rules.pref_manager.borrow_mut();
         prefs.set_user_prefs("DecimalSeparator", "Auto").unwrap();
+        prefs.set_user_prefs("DigitGrouping", "Auto").unwrap();
         prefs.set_user_prefs("SpeechOverrides_CapitalLetters", "").unwrap();         // makes testing simpler
         prefs.set_user_prefs("MathRate", "100").unwrap();                            // makes testing simpler
         prefs.set_user_prefs("PauseFactor", "100").unwrap();                         // makes testing simpler
@@ -374,6 +375,8 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
         }
     }));
 
+    return report_any_panic(result);
+
     fn collect_text_only_elements<'a>(mathml: Element<'a>, out: &mut Vec<(Element<'a>, String)>) {
         let children = mathml.children();
         if children.iter().any(|child| child.element().is_some()) {
@@ -394,6 +397,7 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
     fn clean_attrs<'a>(mathml: Element<'a>) -> Element<'a> {
         mathml.remove_attribute("id");
         mathml.remove_attribute("data-id-added");
+        mathml.remove_attribute("data-id-offset");      // goes with 'id' (see set_id_offsets)
 
         let children = mathml.children();
         if children.is_empty() || (children.len() == 1 && children[0].element().is_none()) {
@@ -405,8 +409,6 @@ pub fn test_intent(mathml: &str, target: &str, test_prefs: Vec<(&str, &str)>) ->
         }
         mathml
     }
-
-    report_any_panic(result)
 }
 
 /// This is a prototype function to test whether 'from_braille' (or whatever gets called) is cannonically the same as 'mathml'

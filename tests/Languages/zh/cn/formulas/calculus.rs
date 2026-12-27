@@ -25,12 +25,14 @@ fn calculus_formulas_cover_limits_derivatives_and_improper_integrals() -> Result
         (
             "first-derivative",
             "<math><mfrac><mrow><mo>d</mo><mi>y</mi></mrow><mrow><mo>d</mo><mi>x</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mi>x</mi></math>",
-            "分数, d x, 分之, d y, 结束分数; 等于 2 x",
+            // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+            "y 对 x 的导数; 等于 2 x",
         ),
         (
             "second-derivative",
             "<math><mfrac><mrow><msup><mo>d</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>",
-            "分数, d x 平方, 分之, d 平方 y, 结束分数",
+            // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+            "y 对 x 的二阶导数",
         ),
         (
             "improper-integral",
@@ -139,12 +141,14 @@ fn calculus_and_operator_cases_keep_high_risk_order() -> Result<()> {
         "zh-cn",
         "SimpleSpeak",
         "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>u</mi></mrow></mfrac><mfrac><mrow><mi>d</mi><mi>u</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>",
-        "分数, d x, 分之, d y, 结束分数; 等于; 分数, d u, 分之, d y, 结束分数; 分数, d x, 分之, d u, 结束分数",
+        // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+        "y 对 x 的导数; 等于, y 对 u 的导数; u 对 x 的导数",
     )?;
     test(
         "zh-cn",
         "ClearSpeak",
         "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>u</mi></mrow></mfrac><mfrac><mrow><mi>d</mi><mi>u</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>",
-        "d x 分之 d y, 等于; d u 分之 d y; d x 分之 d u",
+        // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+        "y 对 x 的导数; 等于, y 对 u 的导数; u 对 x 的导数",
     )
 }

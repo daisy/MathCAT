@@ -33,7 +33,7 @@ use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
-use crate::canonicalize::{as_element, name, get_parent, MATHML_FROM_NAME_ATTR, LongDivLayout};
+use crate::canonicalize::{as_element, name, get_parent, get_possible_embellished_node, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
 // useful utility functions
 // note: child of an element is a ChildOfElement, so sometimes it is useful to have parallel functions,
@@ -296,14 +296,17 @@ impl IsNode {
         return children.iter().all(|child| child.element().is_none_or(IsNode::is_silent));    // not an element: whitespace
     }
 
-    /// True if the element is an `mo` with only invisible operators (U+2061-U+2064) in it
+    /// True if the element is an `mo` with only invisible operators (U+2061-U+2064) in it, or an `mtext` with those and spaces
+    /// (but not one with only spaces: that can be spoken, e.g., as an "empty" base)
     fn is_invisible_operator(elem: Element) -> bool {
-        if name(elem) != "mo" {
+        let is_mtext = name(elem) == "mtext";
+        if !is_mtext && name(elem) != "mo" {
             return false;
         }
         let leaf_text = crate::canonicalize::as_text(elem);       // only called on leaves
         let text = as_str!(leaf_text);
-        return !text.is_empty() && text.chars().all(|ch| ('\u{2061}'..='\u{2064}').contains(&ch));
+        let is_invisible = |ch: char| ('\u{2061}'..='\u{2064}').contains(&ch);
+        return text.contains(is_invisible) && text.chars().all(|ch| is_invisible(ch) || (is_mtext && ch.is_whitespace()));
     }
     }
 
@@ -764,16 +767,6 @@ struct BaseNode;
  * Returns the base of a scripted element (msub, msup, munder, ...), looking through nested scripts
  * @param(node)     -- the node whose base is wanted
  */
- impl BaseNode {
-    /// Find the base node by following the first child of scripted elements
-    /// The base node of a non scripted element is the element itself
-    fn base_node(mut node: Element) -> Element {
-        while IsNode::is_modified(node) {
-            node = as_element(node.children()[0]);
-        }
-        return node;
-    }
- }
  impl Function for BaseNode {
 
     fn evaluate<'d>(&self,
@@ -786,7 +779,7 @@ struct BaseNode;
         let node = validate_one_node(args.pop_nodeset()?, "BaseNode")?;
         if let Node::Element(e) = node {
             let mut node_set = Nodeset::new();
-            node_set.add(BaseNode::base_node(e));
+            node_set.add(get_possible_embellished_node(e));
             return Ok( Value::Nodeset(node_set) );
         } else {
             // xpath is something besides an element, so no match
@@ -1035,13 +1028,22 @@ pub struct DefinitionValue;
 impl DefinitionValue {
     /// Returns the value associated with `key` in `set_name`. If `key` is not in `set_name`, an empty string is returned
     /// Returns an error if `set_name` is not defined
+    ///
+    /// An abbreviation keeps its periods in its text ("yd.", "m.p.h."; see canonicalize), so if `key` isn't found
+    /// and ends with a period, it is looked up again without its periods.
     pub fn definition_value(key: &str, defs: &'static LocalKey<RefCell<Definitions>>, set_name: &str) -> Result<String, Error> {
         return defs.with(|definitions| {
             if let Some(map) = definitions.borrow().get_hashmap(set_name) {
-                return Ok( match map.get(key) {
-                    None => "".to_string(),
-                    Some(str) => str.clone(),
-                });
+                if let Some(str) = map.get(key) {
+                    return Ok( str.clone() );
+                }
+                if key.len() > 1 && let Some(stripped) = key.strip_suffix('.') {
+                    let without_periods = stripped.replace('.', "");        // deal with "m.p.h."
+                    if !without_periods.is_empty() && let Some(str) = map.get(&without_periods) {
+                        return Ok( str.clone() );
+                    }
+                }
+                return Ok( "".to_string() );
             }
             // an empty dictionary in definitions.yaml is stored as an empty set: it has no values, so there is nothing to find
             if definitions.borrow().get_hashset(set_name).is_some_and(|set| set.is_empty()) {

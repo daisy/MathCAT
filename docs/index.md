@@ -28,13 +28,15 @@ MathCAT is written in Rust and can be built to interface with many languages. To
 
 MathCAT uses a number of heuristics that try to repair poor MathML and put it in a recommended format. For example, TeX converters and WYSIWYG editors will take "1,234+1" and break the number "1,234" apart at the comma. MathCAT recognizes that and folds the number into a single `mn`. Other repairs are structural such as creating `mrow`s based on information from MathML's operator dictionary and adding invisible function application, multiplication, addition (mixed fractions), and separators (e.g., between the $i$ and $j$ in $a\_{ij}$) when it seems appropriate. This simplifies speech and Nemeth generation and may be useful to other apps. Currently the cleanup is not exposed in an API, but potentially it could be another service of MathCAT. In general, MathCAT is somewhat conservative in its repair. However, it likely will do the wrong thing in some cases, but the hope is it does the right thing much, much more frequently. Finding common mistakes of translators to MathML and patching up the poor MathML is an ongoing project.
 
-## Current Status (updated 11/14/26)
+## Current Status (updated 12/19/26)
 
 MathCAT is under active development. DAISY is actively participating in the development effort, and contributions are welcome. MathCAT is open source, and the [GitHub repository is available here](https://github.com/daisy/MathCAT). [NVDA-specific problems with the MathCAT add-on can be reported here](https://github.com/daisy/MathCATForPython/issues).
 
 * MathCAT currently supports speech and navigation for
-English, German, Spanish, Finnish, French, Hungarian, Indonesian, Japanese, Norwegian, Polish, Portuguese, Russian, Swedish, Vietnamese, and Chinese (Traditional).
+Chinese (Simplified and Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Japanese, Norwegian, Persian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
+  * Speech languages in development include Arabic, Catalan, Italian, Tamil, Telugu, Turkish, Urdu, and Uzbek.
 * MathCAT's braille support includes Nemeth, UEB, CMU, French, Russian, Swedish, Vietnamese, German/Austrian LaTeX and ASCIIMath.
+  * Finnish braille is in development.
 * MathCAT is used in many screen readers and other AT. It is built into NVDA. An [NVDA add-on](https://addons.nvda-project.org/addons/MathCAT.en.html) is built more often than the version builtin into NVDA and can be used by those who need the latest bug fixes, languages, and braille codes.
 
 MathCAT's Nemeth braille is substantially better than that provided by MathPlayer and other MathML → Nemeth translators. It also includes integration with navigation (uses dots 7 and 8 to indicate the navigation node) along with braille cursor routing during navigation. Because of the high quality braille output, [BrailleBlaster](https://www.brailleblaster.org/) uses MathCAT for Nemeth and UEB braille generation from MathML.
@@ -62,7 +64,7 @@ Future work includes:
 
   If you can bring together the required elements to help out, please create an issue in the [MathCAT GitHub repo](https://github.com/daisy/MathCAT/issues).
 * Conversion _from_ braille _to_ MathML, with support for partially typed braille. Experimental support for UEB and Nemeth has been developed, as has support for (partially typed) ASCIIMath and LaTeX input. For example, `a+1/` and `a+\frac{1}` both will display and speak the partial fraction.
-* Work on 2D versions of the braille codes for use on multiline refreshable braille displays such as the Monarch and Canute 360.
+* Work on 2D versions of the braille codes for use on multiline refreshable braille displays such as the Monarch, Dot Pad X and Cadence braille displays. Initial support has begun for Nemeth and UEB and prototypes built on some of the hardware that use it.
 
 
 ## Why MathCAT?
@@ -219,16 +221,16 @@ To determine whether MathCAT's braille generation is accurate, some examples fro
 
 Thanks to everyone who volunteered!
 
-# About me
+# About Neil
 
-This was originally developed by Neil Soiffer. In the fall of 2025, the DAISY organization joined on and now there are lots of people improving MathCAT. What follows is historical and is out of date because it does not include all the help that I have gotten from the large number of people who are now part of the MathCAT team.
+MathCAT was originally developed by Neil Soiffer. In the fall of 2025, DAISY joined the project, and many people are now improving MathCAT. What follows is a historical account that predates much of the help Neil has received from the people who are now part of the MathCAT team.
 
-I've been working on math accessibility since 2002. At the time, I worked on Mathematica's WYSIWYG math editor and other UI features. Prof. John Gardner, who had lost his sight 15 years earlier, asked whether I could make the Mathematica frontend accessible. I maybe got 80% of the way there, but the company wasn't interested in pursuing this and ultimately I left the company and the company removed the code. That was the start of my accessibility journey: one step forward, one step back, and then forward again because allowing _everyone_ to have a chance to find the joy of math and science has given purpose to my life.
+Neil has worked on math accessibility since 2002, when he was developing Mathematica's WYSIWYG math editor and other UI features. Prof. John Gardner, who had lost his sight 15 years earlier, asked Neil whether he could make the Mathematica frontend accessible. Neil estimates that he got about 80% of the way there before the company decided against pursuing the work. He eventually left, and the company removed the code. The experience began his work in accessibility, driven by the belief that _everyone_ should have the chance to discover the joy of math and science.
 
-I then joined Design Science, Inc (DSI) which had an interest in making math accessible. At the time, DSI had recently developed MathPlayer, a plugin for IE6 that displayed MathML. I worked on adding features to that and with the company's support, applied for and received an NSF grant to make MathPlayer accessible. That work was quite successful and in subsequent years I continued to add features to it. However, for security reasons, Internet Explorer removed the interface that MathPlayer depended upon. It's tempting to say that is what doomed IE... After that, MathPlayer became an accessibility-only NVDA add-on. Further work through an IES grant with ETS refined MathPlayer's capabilities; valuable insight was gained via user-studies funded by the grant.
+Neil then joined Design Science, Inc. (DSI), which had recently developed MathPlayer, a plugin for IE6 that displayed MathML. He added features to MathPlayer and, with the company's support, applied for and received an NSF grant to make it accessible. He continued to add features in subsequent years. Internet Explorer eventually dropped support for the interface MathPlayer used, citing security concerns. MathPlayer then became an NVDA add-on focused on accessibility. Further work with ETS under an IES grant refined MathPlayer's capabilities, drawing on insights from user studies funded by the grant.
 
 For more information about what happened to MathPlayer and how MathCAT came to be, see the [Why MathCAT?](#why-mathcat) section.
 
-All along, I've been pushing to make math work on the web and make it accessible. While at Wolfram Research, I helped launch the W3C MathML effort and have been involved with the working group ever since. I currently co-chair the W3C Math Working Group. I've been a member on several other committees over the years pushing strongly to make sure they incorporated math accessibility into their standards. Some of these groups include NIMAS, EPUB, and PDF/UA.
+Throughout his career, Neil has worked to make math accessible on the web. While at Wolfram Research, he helped launch the W3C MathML effort. He has been involved with the working group ever since and currently co-chairs the W3C Math Working Group. He has also served on committees for NIMAS, EPUB, and PDF/UA, where he advocated for incorporating math accessibility into their standards.
 
-I'm very honored that in 2023, the National Federation of the Blind gave me the <span>$</span>25,000 Jacob Bolotin award. I donated <span>$</span>15,000 of that to the _open collective_ to improve MathML support in browsers. [Click this link for how you can help improve MathML support in browsers](https://opencollective.com/mathml-core-support).
+In 2023, the National Federation of the Blind presented Neil with a <span>$</span>25,000 Jacob Bolotin Award. He donated <span>$</span>15,000 of the award to the [MathML Core Support project on Open Collective](https://opencollective.com/mathml-core-support) to improve MathML support in browsers.

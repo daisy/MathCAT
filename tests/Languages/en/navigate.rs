@@ -115,7 +115,7 @@ fn parts_silent_skip_super() -> Result<()> {
 
 #[test]
 fn no_parts_prefix_unary_minus() -> Result<()> {
-    // minus:prefix (Intent/general.yaml positive-or-negative) — silent "in"
+    // minus:prefix (Intent/general.yaml positive-or-negative) drops the "-": zoom in lands on it (issue #997)
     let expr = r#"
       <math>
         <mrow id="neg">
@@ -124,7 +124,7 @@ fn no_parts_prefix_unary_minus() -> Result<()> {
         </mrow>
       </math>
     "#;
-    assert_zoom_in("ZoomIn", expr, "zoom in; b")
+    assert_zoom_in("ZoomIn", expr, "zoom in; negative")
 }
 
 #[test]
@@ -550,4 +550,213 @@ fn placemarker_cleared_by_new_expression() -> Result<()> {
         &["ZoomIn", "SetPlacemarker0"], &["zoom in; x", "set placeholder 0; x"])?;
     return assert_nav_sequence("en", "<math><mi>a</mi><mo>-</mo><mi>b</mi></math>",
         &["MoveTo0", "MoveNext"], &["move to placeholder 0", "cannot move right; end of math"]);
+}
+
+// --- Nodes that intent makes (not in the MathML) ---
+
+/// Run `test` and report an assert that fails in it (MathCAT's panic handler would otherwise hide it).
+fn run_nav_test(test: impl FnOnce() -> Result<()>) -> Result<()> {
+    init_panic_handler();
+    return report_any_panic(std::panic::catch_unwind(std::panic::AssertUnwindSafe(test)));
+}
+
+/// Run `command` and check the speech and the navigation position (id and offset).
+fn assert_nav_position(command: &str, speech: &str, id: &str, offset: usize) -> Result<()> {
+    let heard = do_navigate_command(command)?;
+    assert_eq!(speech, heard.trim_end_matches([' ', ',', ';']), "command '{command}'");
+    assert_eq!(get_navigation_mathml_id()?, (id.to_string(), offset), "command '{command}': {heard}");
+    return Ok(());
+}
+
+/// A node that intent makes has the id of the MathML element it came from and a data-id-offset (1, 2, ...) to tell
+/// them apart: msubsup is power(indexed-by(v, 0), x), so the base v₀ (indexed-by) has the msubsup's id and offset 1.
+/// Its braille is the msubsup's (that's the MathML element with the id), and moving on from it doesn't keep the offset.
+#[test]
+fn intent_made_node_has_source_id() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><msubsup id='s'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        assert_nav_position("ZoomIn", "zoom in; in base; v sub 0", "s", 1)?;
+        assert_eq!(get_navigation_braille()?, "⠧⠴⠘⠭");
+        assert_eq!(get_braille_position()?, (0, 4));
+        // the MathML for it is the intent node: there isn't any in the MathML
+        let (nav_mathml, _) = get_navigation_mathml()?;
+        assert!(nav_mathml.contains("indexed-by") && nav_mathml.contains("data-id-offset='1'"), "{nav_mathml}");
+        assert_nav_position("SetPlacemarker1", "set placeholder 1; v sub 0", "s", 1)?;
+        assert_nav_position("MoveNext", "move right; in exponent; x", "x", 0)?;
+        assert_nav_position("MoveTo1", "move to placeholder 1; v sub 0", "s", 1)?;
+        assert_nav_position("ZoomOut", "zoom out; out of base; v sub 0, to the x-th", "s", 0)?;
+        return Ok(());
+    });
+}
+
+/// In the intent tree, nodes that intent made from the same element have the same id. get_navigation_mathml returns the
+/// intent node for a node that intent made: an id is used only once in it, so it doesn't have duplicate ids.
+/// Here g(h(a)) and h(a) are both made from the msup: g(h(a)) keeps the id and offset, and h(a) has no id.
+/// The offset returned with the string is the node's offset (the same as its data-id-offset).
+#[test]
+fn intent_made_node_mathml_has_no_duplicate_ids() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><msup id='s' intent='f(g(h($a)))'><mi id='a' arg='a'>a</mi><mn id='t'>2</mn></msup></math>")?;
+        assert_nav_position("ZoomIn", "zoom in; in f; g of h of eigh", "s", 1)?;
+        let (nav_mathml, offset) = get_navigation_mathml()?;
+        assert_eq!(offset, 1);
+        let ids: Vec<&str> = nav_mathml.split(" id='").skip(1).map(|rest| rest.split('\'').next().unwrap()).collect();
+        assert_eq!(ids, ["s", "a"], "{nav_mathml}");
+        assert!(nav_mathml.contains("<g id='s'") && nav_mathml.contains("data-id-offset='1'") &&
+                !nav_mathml.contains("data-id-offset='2'"), "{nav_mathml}");
+        // h(a) by itself keeps its id and offset
+        assert_nav_position("ZoomIn", "zoom in; in g; h of eigh", "s", 2)?;
+        let (nav_mathml, offset) = get_navigation_mathml()?;
+        assert_eq!(offset, 2);
+        assert!(nav_mathml.contains("<h id='s'") && nav_mathml.contains("data-id-offset='2'"), "{nav_mathml}");
+        return Ok(());
+    });
+}
+
+/// Set the navigation node to `id` and `offset`, and check the ids to highlight and the character to highlight.
+fn assert_highlight(id: &str, offset: usize, highlight_ids: &[&str], character: usize) -> Result<()> {
+    set_navigation_node(id, offset)?;
+    let expected = (highlight_ids.iter().map(|id| id.to_string()).collect::<Vec<String>>(), character);
+    assert_eq!(get_navigation_highlight_ids()?, expected, "navigation node '{id}' (offset {offset})");
+    return Ok(());
+}
+
+/// A MathML element is highlighted by its id, and a character in a leaf by the leaf's id and the character.
+/// Before navigation starts, the whole math is highlighted.
+#[test]
+fn highlight_mathml_element() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><mn id='n'>1234</mn><mo id='plus'>+</mo><mi id='x'>x</mi></math>")?;
+        assert_eq!(get_navigation_highlight_ids()?, (vec!["m".to_string()], 0));
+        assert_highlight("plus", 0, &["plus"], 0)?;
+        assert_highlight("n", 0, &["n"], 0)?;
+        assert_highlight("n", 3, &["n"], 3)?;
+        return Ok(());
+    });
+}
+
+/// v₀ in v₀ˣ is a node that intent made (power(indexed-by(v, 0), x)): it isn't displayed, so v and 0 are highlighted
+/// (not all of the msubsup, which is the element whose id it has).
+#[test]
+fn highlight_intent_made_node() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><msubsup id='s'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>")?;
+        assert_highlight("s", 1, &["v", "zero"], 0)?;
+        assert_highlight("s", 0, &["s"], 0)?;
+        // the msubsup isn't a leaf, and intent didn't make a node with offset 9
+        assert!(set_navigation_node("s", 9).is_err());
+        return Ok(());
+    });
+}
+
+/// In f(g(h($a), 123), first), intent makes g, h, 123, and first (offsets 1-4 on the msup's id).
+/// Only a is displayed in g and h. 123 and first have nothing displayed, so the msup (the element they came from) is highlighted,
+/// and there is no character even though 123 is a leaf.
+#[test]
+fn highlight_intent_made_nodes_and_literals() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><msup id='s' intent='f(g(h($a), 123), first)'><mi id='a' arg='a'>a</mi><mn id='t'>2</mn></msup></math>")?;
+        assert_highlight("s", 1, &["a"], 0)?;
+        assert_highlight("s", 2, &["a"], 0)?;
+        assert_highlight("s", 3, &["s"], 0)?;
+        assert_highlight("s", 4, &["s"], 0)?;
+        return Ok(());
+    });
+}
+
+/// In f($a, g($b, $a)), the a in g is a second copy of a (so it has an offset), but it is displayed.
+/// The ids are in document order (a before b), not in the order of the intent's arguments.
+#[test]
+fn highlight_reordered_and_copied_arguments() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><msup id='s' intent='f($a, g($b, $a))'><mi id='a' arg='a'>a</mi><mi id='b' arg='b'>b</mi></msup></math>")?;
+        assert_highlight("s", 1, &["a", "b"], 0)?;
+        return Ok(());
+    });
+}
+
+/// The literals in an intent (here "first" and "second") are nodes that intent makes, so they have the id of the element
+/// the intent is on (with offsets 1 and 2). They are not in the MathML, so navigation can't move by character in them,
+/// and Character mode (which navigates the MathML) starts at the element they came from.
+#[test]
+fn intent_made_leaf_has_source_id() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><mi id='f' intent='foo(first, second)'>f</mi></math>")?;
+        assert_nav_position("ZoomIn", "zoom in; in part 1; first", "f", 1)?;
+        assert_nav_position("ZoomIn", "zoomed in all of the way; first", "f", 1)?;
+        assert_nav_position("MoveNext", "move right; in part 2; second", "f", 2)?;
+        assert_nav_position("ZoomOut", "zoom out; out of part 2; foo of first comma, second", "f", 0)?;
+        assert_nav_position("ZoomIn", "zoom in; in part 1; first", "f", 1)?;
+        // a toggle doesn't move (the position is kept until the next move), but the speech is for the MathML element
+        assert_nav_position("ToggleZoomLockUp", "character mode; f", "f", 1)?;
+        assert_nav_position("MoveNext", "cannot move right; end of math", "f", 0)?;
+        return Ok(());
+    });
+}
+
+/// Intent drops the sign of "−13" (it is minus:prefix(13), spoken "negative 13"). Navigation adds a node for it with the
+/// id of the mo, so zooming in lands on the sign, which is spoken as in the whole expression ("negative"), and the
+/// braille is just the sign. The same is true of "+x" (plus:prefix(x), "positive x").
+#[test]
+fn prefix_sign_is_reachable() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("en", "<math id='m'><mrow id='neg'><mo id='minus'>-</mo><mn id='n'>13</mn></mrow></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        assert_nav_position("ZoomIn", "zoom in; negative", "minus", 0)?;
+        assert_eq!(get_navigation_braille()?, "⠤");
+        assert_nav_position("MoveNext", "move right; 13", "n", 0)?;
+        assert_nav_position("MovePrevious", "move left; negative", "minus", 0)?;
+        assert_nav_position("ZoomOut", "zoom out; negative 13", "neg", 0)?;
+
+        init_nav("en", "<math id='m'><mrow id='plus'><mo id='p'>+</mo><mi id='x'>x</mi></mrow><mo id='eq'>=</mo><mn id='one'>1</mn></math>")?;
+        assert_nav_position("ZoomIn", "zoom in; positive x", "plus", 0)?;
+        assert_nav_position("ZoomIn", "zoom in; positive", "p", 0)?;
+        assert_nav_position("MoveNext", "move right; x", "x", 0)?;
+        return Ok(());
+    });
+}
+
+/// The second and third "$a" in an intent have the same id as the first one and an offset (1, 2). The offset is not a character in "123".
+/// So each of them should be spoken as "123". They used to be "1" and "2" (and a null character after the last digit).
+#[test]
+fn repeated_intent_argument_reads_whole_leaf() -> Result<()> {
+    init_nav("en", "<math><mrow intent='f($a,$a,$a,$a,$a)'><mn arg='a' id='n'>123</mn></mrow></math>")?;
+    set_preference("NavMode", "Enhanced")?;
+    do_navigate_command("ZoomInAll")?;
+    for offset in 1..=4 {
+        let speech = do_navigate_command("MoveNext")?;
+        assert_eq!(get_navigation_mathml_id()?, ("n".to_string(), offset));
+        assert!(speech.ends_with("123"), "offset {offset}: '{speech}'");
+        assert!(do_navigate_command("ReadCurrent")?.ends_with("123"), "ReadCurrent, offset {offset}");
+        assert!(do_navigate_command("DescribeCurrent")?.ends_with("123"), "DescribeCurrent, offset {offset}");
+    }
+    return Ok(());
+}
+
+/// Navigation adds nodes for an intent that is not valid. They are only for navigation and have no speech of their own.
+/// Their offsets used to be taken as characters in "sin".
+#[test]
+fn invalid_intent_reads_no_character() -> Result<()> {
+    init_nav("en", "<math><mi intent='$'>sin</mi></math>")?;
+    set_preference("NavMode", "Enhanced")?;
+    for command in ["ZoomIn", "MoveNext", "ReadCurrent", "MovePrevious"] {
+        let speech = do_navigate_command(command)?;
+        assert!(!speech.contains('\0'), "{command}: {speech:?}");
+        assert!(!speech.ends_with("; s") && !speech.ends_with("; n"), "{command}: {speech:?}");
+    }
+    return Ok(());
+}
+
+/// A program can set an offset that is past the end of a leaf. There is no character there, so all of the leaf should be spoken.
+/// It used to be a null character, which C programs can't handle.
+#[test]
+fn offset_past_end_reads_leaf() -> Result<()> {
+    init_nav("en", "<math><mi>x</mi><mo>+</mo><mn id='n'>123</mn></math>")?;
+    set_preference("NavVerbosity", "Medium")?;
+    for (offset, speech) in [(0, "123"), (1, "1"), (3, "3"), (4, "123"), (100, "123")] {
+        set_navigation_node("n", offset)?;
+        assert_eq!(do_navigate_command("ReadCurrent")?, speech, "offset {offset}");
+    }
+    return Ok(());
 }

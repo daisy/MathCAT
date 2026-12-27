@@ -105,6 +105,13 @@ def test_parse_definitions_rejects_nested_mapping_value() -> None:
     assert_invalid("- Foo:\n    nested:\n      object: value\n", "all strings")
 
 
+def test_parse_pronunciations() -> None:
+    """Pronunciations is a map of maps; the inner maps must have string values."""
+    definitions = parse('- Pronunciations: {"OrdinalSuffix": {text: "-th", ipa: "θ"}}\n')
+    assert definitions["Pronunciations"].kind is DefinitionKind.MAP
+    assert_invalid('- Pronunciations: {"OrdinalSuffix": {text: 2}}\n', "all strings")
+
+
 def test_parse_definitions_rejects_mixed_set_and_map_values() -> None:
     """A mapping containing both null and string values is rejected."""
     assert_invalid('- Foo:\n    a:\n    b: "value"\n', "mixed set/map")

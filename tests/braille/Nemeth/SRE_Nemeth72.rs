@@ -52,7 +52,8 @@ fn test_005() -> Result<()> {
 #[test]
 fn test_006() -> Result<()> {
     // modified to add space as in number_list_8_b_2
-    let expr = "<math><mn>100</mn><mo>,</mo><mtext>&#xA0;</mtext><mn>200</mn><mo>,</mo><mtext>&#xA0;</mtext><mn>300</mn></math>";
+    let expr = "<math><mn>100</mn><mo>,</mo><mtext>&#xA0;</mtext><mn>200</mn><mo>,</mo><mtext>&#xA0;</mtext>
+        <mn>300</mn></math>";
     test_braille("Nemeth", expr, "⠼⠂⠴⠴⠠⠀⠼⠆⠴⠴⠠⠀⠼⠒⠴⠴")?;
     return Ok(());
 
@@ -77,7 +78,8 @@ fn test_008() -> Result<()> {
 
 #[test]
 fn test_009() -> Result<()> {
-    let expr = "<math><mn>.2</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><msub><mi>a</mi><mn>3</mn></msub></math>";
+    let expr = "<math><mn>.2</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub>
+        <msub><mi>a</mi><mn>3</mn></msub></math>";
     test_braille("Nemeth", expr, "⠼⠨⠆⠁⠂⠁⠆⠁⠒")?;
     return Ok(());
 
@@ -85,7 +87,8 @@ fn test_009() -> Result<()> {
 
 #[test]
 fn test_010() -> Result<()> {
-    let expr = "<math><mn>.</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><msub><mi>a</mi><mn>3</mn></msub></math>";
+    let expr = "<math><mn>.</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub>
+        <msub><mi>a</mi><mn>3</mn></msub></math>";
     test_braille("Nemeth", expr, "⠨⠐⠁⠂⠁⠆⠁⠒")?;
     return Ok(());
 
@@ -350,20 +353,15 @@ fn test_038() -> Result<()> {
 
 #[test]
 fn test_039() -> Result<()> {
-    let expr = "<math>
-        <mfrac>
-        <mfrac>
-        <mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy=\"false\">)</mo>
-        <mfrac><mi>d</mi><mi>dx</mi></mfrac><mo stretchy=\"false\">(</mo><mn>2</mn><mi>x</mi><mo stretchy=\"false\">)</mo><mo>−</mo><mn>2</mn><mi>x</mi>
-        <mfrac><mi>d</mi><mi>dx</mi></mfrac><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy=\"false\">)</mo></mrow>
+    let expr = "<math><mfrac><mfrac><mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>x</mi>
+        <mo stretchy=\"false\">)</mo><mfrac><mi>d</mi><mi>dx</mi></mfrac><mo stretchy=\"false\">(</mo><mn>2</mn>
+        <mi>x</mi><mo stretchy=\"false\">)</mo><mo>−</mo><mn>2</mn><mi>x</mi><mfrac><mi>d</mi><mi>dx</mi></mfrac>
+        <mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy=\"false\">)</mo></mrow>
         <mrow><mo stretchy=\"false\">(</mo><mn>1</mn><mo>−</mo><mi>x</mi>
-        <msup><mo stretchy=\"false\">)</mo><mn>2</mn></msup></mrow></mfrac>
-        <mrow><mn>1</mn><mo>+</mo>
-        <msup>
-        <mrow><mo>(</mo>
-        <mfrac>
-        <mrow><mn>2</mn><mi>x</mi></mrow>
-        <mrow><mn>1</mn><mo>−</mo><mi>x</mi></mrow></mfrac><mo>)</mo></mrow><mn>2</mn></msup></mrow></mfrac></math>";
+        <msup><mo stretchy=\"false\">)</mo><mn>2</mn></msup></mrow></mfrac><mrow><mn>1</mn><mo>+</mo>
+        <msup><mrow><mo>(</mo>
+        <mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mrow><mn>1</mn><mo>−</mo><mi>x</mi></mrow></mfrac><mo>)</mo></mrow>
+        <mn>2</mn></msup></mrow></mfrac></math>";
     test_braille("Nemeth", expr, "⠠⠠⠹⠠⠹⠷⠂⠤⠭⠾⠹⠙⠌⠙⠭⠼⠷⠆⠭⠾⠤⠆⠭⠹⠙⠌⠙⠭⠼⠷⠂⠤⠭⠾⠠⠌⠷⠂⠤⠭⠾⠘⠆⠐⠠⠼⠠⠠⠌⠂⠬⠷⠹⠆⠭⠌⠂⠤⠭⠼⠾⠘⠆⠐⠠⠠⠼")?;
     return Ok(());
 

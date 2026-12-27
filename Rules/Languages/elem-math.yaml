@@ -227,11 +227,12 @@
   - test:
     # the key is "DecimalMark:" followed by what the decimal mark is and what the user's decimal separator is ('period' or
     #   'comma'). A language says the decimal mark ("DecimalMark:period") unless it has a phrase for the decimal separator
-    #   when that is different (e.g., "DecimalMark:period:comma").
+    #   when that is different (e.g., "DecimalMark:period:separator-comma").
+    #   "separator-" is there because the middle part of a key can be left out: "DecimalMark:period:comma" would find "DecimalMark:comma".
     - if: "(.='.' and $DecPt='.') or (.=',' and $DecPt=',')"
       then:
       - phrase:
-          xpath-key: "concat('DecimalMark:', IfThenElse(.=',', 'comma', 'period'), ':', IfThenElse($DecimalSeparators=',', 'comma', 'period'))"
+          xpath-key: "concat('DecimalMark:', IfThenElse(.=',', 'comma', 'period'), ':separator-', IfThenElse($DecimalSeparators=',', 'comma', 'period'))"
     - else_if: ".=' '"
       then: [phrase: "Space:repeating"]
     - else: [x: "translate(., $BlockSeparators, '')"]
@@ -559,7 +560,7 @@
 # A digit can be crossed out by the carry above it (data-crossout): "CrossedOutCell" says that (e.g., "crossed out {1}").
 # The decimal point is said with "DecimalPointCell" ("{1}" is the character). The key also has what the decimal point is
 #   and what the user's decimal separator is (see elem-math-repeating-decimal-mn), so that a language can say the decimal
-#   separator instead (e.g., "DecimalPointCell:period:comma").
+#   separator instead (e.g., "DecimalPointCell:period:separator-comma").
 - name: elem-math-mn-digit
   tag: mn
   match: "parent::m:msrow and (ancestor::m:mstack or ancestor::m:mlongdiv) and @data-col"
@@ -574,7 +575,7 @@
         - if: ". = $DecimalPoint"
           then:
           - phrase:
-              xpath-key: "concat('DecimalPointCell:', IfThenElse(.=',', 'comma', 'period'), ':', IfThenElse($DecimalSeparators=',', 'comma', 'period'))"
+              xpath-key: "concat('DecimalPointCell:', IfThenElse(.=',', 'comma', 'period'), ':separator-', IfThenElse($DecimalSeparators=',', 'comma', 'period'))"
               slots: [x: "string(.)"]
         - else_if: ". = ','"
           then: [phrase: "Comma"]

@@ -35,23 +35,6 @@
   - x: "*[3]"
 
 - include: "SharedRules/calculus-intents.yaml"
-# Polska wymowa operatorow arg max / arg min / ess sup. Operator (mo, mi lub mrow[arg,max])
-# jest emitowany przez x: w regule named-under-operator (SharedRules/default.yaml) - emisja
-# czyni go nawigowalnym; tutaj nadajemy mu wlasciwa nazwe PL zamiast doslownego "arg max".
-- name: op-arg-max-min-ess-sup
-  tag: [mo, mi, mrow]
-  match:
-    - "( (self::m:mo or self::m:mi) or"
-    - "  (self::m:mrow and parent::*[self::m:munder or self::m:munderover or self::m:msub]) ) and"
-    - "( (contains(., 'arg') and (contains(., 'max') or contains(., 'min'))) or (contains(., 'ess') and contains(., 'sup')) )"
-  replace:
-  - test:
-    - if: "contains(., 'arg') and contains(., 'max')"
-      then: [T: "arg maksimum"]
-    - else_if: "contains(., 'arg') and contains(., 'min')"
-      then: [T: "arg minimum"]
-    - else:
-      - T: "supremum istotne"
 
 - name: pause
   tag: "!*"
@@ -89,14 +72,20 @@
   - test:
       if: "$ClearSpeak_Roots = 'PosNegSqRoot' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
-      - bookmark: "*[1]/@id"
+      # A standalone mark already announces its own bookmark after the preposition.
+      - test:
+          if: "*[1][self::m:mo and not(*) and (.='→' or .='⇀' or .='¯' or .='¯¯' or .='^')]"
+          then: [bookmark: "@id"]
+          else: [bookmark: "*[1]/@id"]
       - test:
           if: "parent::*[self::m:minus and count(*)=1]"
           then: [T: "minus"]      # phrase(minus 4 is a 'negative' number)
           else: [T: "plus"]      # phrase(10 is a 'positive' number)
   - T: "pierwiastek kwadratowy"      # phrase(8 is the 'square root' of 64)
   - test:
-      if: "$Verbosity!='Terse'"
+    - if: "$Verbosity!='Terse' and *[1][self::m:mo and not(*) and .='→']"
+      then: [T: "ze"]
+    - else_if: "$Verbosity!='Terse'"
       then: [T: "z"]      # phrase(the square root 'of' 5)
       else: [pause: short]
   - x: "*[1]"

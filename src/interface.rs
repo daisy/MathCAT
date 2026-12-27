@@ -15,7 +15,7 @@ use sxd_document_no_unsafe::Package;
 use sxd_document_no_unsafe::{as_str, as_qname};
 
 use crate::canonicalize::{as_element, name};
-use crate::shim_filesystem::{find_all_dirs_shim, find_files_in_dir_that_ends_with_shim};
+use crate::shim_filesystem::{find_all_dirs_shim, find_files_in_dir_that_ends_with_shim, is_dir_shim};
 use log::{debug, error};
 
 use crate::navigate::*;
@@ -23,8 +23,34 @@ use crate::pretty_print::mml_to_string;
 use crate::xpath_functions::{is_leaf, IsNode};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-/// Maximum depth to prevent stack overflow on deeply nested MathML
-pub const MAX_DEPTH: usize = 512;
+/// Maximum depth of the MathML that is given to MathCAT, to prevent stack overflow (a 1MB stack overflowed at about 400 levels).
+/// It is larger than `MAX_CANONICAL_DEPTH` because many of the levels are often `mrow`s, `mstyle`s, etc., that canonicalization removes.
+pub const MAX_DEPTH: usize = 200;
+
+/// Maximum depth of the MathML after it is canonicalized, to prevent stack overflow in what uses it (speech, braille, navigation).
+/// It is also the maximum depth of the intent tree.
+/// It is checked separately because canonicalization can nest a flat row: each prefix operator starts an `mrow`.
+///
+/// A stack overflow can't be caught, so this has to be safe for the smallest stack that is likely: 1MB (the default for a
+/// program on Windows). That is enough for 250 levels of the worst case that was found (nested `mmultiscripts`), and part of
+/// the stack is used by the program that calls MathCAT. Real expressions rarely have more than 15 levels.
+///
+/// The functions in speech.rs that apply the rules call each other several times for each level (about 20 calls for
+/// `mmultiscripts`), so their stack frames need to be small. That is why many functions there are `#[inline(never)]`: if a
+/// function is inlined, what it stores is part of the caller's frame even when it isn't called.
+pub const MAX_CANONICAL_DEPTH: usize = 128;
+
+/// Return an error if there are more than `max_depth` levels of elements in `mathml`
+pub fn assure_depth(mathml: Element, max_depth: usize) -> Result<()> {
+    let mut elements = vec![(mathml, 1)];       // not recursive because the tree might be very deep
+    while let Some((element, depth)) = elements.pop() {
+        if depth > max_depth {
+            bail!("MathML is too deeply nested to process");
+        }
+        elements.extend(element.children().iter().filter_map(|child| child.element()).map(|child| (child, depth + 1)));
+    }
+    return Ok( () );
+}
 
 // Limits on the speech (or braille) and on the intent tree for an expression, to prevent DoS attacks.
 // Both are relative to the size of the MathML string given to `set_mathml` (not counting whitespace), with a minimum.
@@ -85,12 +111,16 @@ fn enable_logs() {
 thread_local! {
     // Stores (Message, File, Line)
     static PANIC_INFO: RefCell<Option<(String, String, u32)>> = const { RefCell::new(None) };
+    /// The number of MathCAT calls on this thread that are catching panics (see [`catch_panics`]).
+    static CATCHING_PANICS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Initialize the panic handler to catch panics and store the message, file, and line number in `PANIC_INFO`.
 ///
-/// Installed once. Under `#[cfg(test)]` the previous hook (cargo's) is chained so assert failures
-/// still print normally; production stays silent and relies on [`report_any_panic`].
+/// Installed once. A panic inside a MathCAT call (see [`catch_panics`]) is returned to the caller as an error
+/// (see [`report_any_panic`]), so it isn't printed, except under `#[cfg(test)]`.
+/// Any other panic (e.g., a failed assert in a test, or a panic in the program that uses MathCAT)
+/// is passed on to the previous hook, which prints it.
 pub fn init_panic_handler() {
     use std::panic;
     use std::sync::Once;
@@ -99,9 +129,9 @@ pub fn init_panic_handler() {
     INSTALL.call_once(|| {
         let previous = panic::take_hook();
         panic::set_hook(Box::new(move |info| {
-            let location = info.location()
-                .map(|l| format!("{}:{}", l.file(), l.line()))
-                .unwrap_or_else(|| "unknown".to_string());
+            let (file, line) = info.location()
+                .map(|l| (l.file().to_string(), l.line()))
+                .unwrap_or_else(|| ("unknown".to_string(), 0));
 
             let payload = info.payload();
             let msg = if let Some(s) = payload.downcast_ref::<&'static str>() {
@@ -115,12 +145,13 @@ pub fn init_panic_handler() {
             // Use try_with/try_borrow_mut to ensure the hook never panics itself
             let _ = PANIC_INFO.try_with(|cell| {
                 if let Ok(mut slot) = cell.try_borrow_mut() {
-                    *slot = Some((msg, location, 0));
+                    *slot = Some((msg, file, line));
                 }
             });
 
-            // cargo test (and other previous hooks) still print; production ATs do not want that spam.
-            if cfg!(test) {
+            // A panic in a MathCAT call becomes an error, so ATs don't want it printed too; other panics are not MathCAT's.
+            let caught_by_mathcat = CATCHING_PANICS.try_with(|n| n.get() > 0).unwrap_or(false);
+            if cfg!(test) || !caught_by_mathcat {
                 previous(info);
             }
         }));
@@ -154,8 +185,19 @@ pub fn report_any_panic<T>(result: Result<Result<T, Error>, Box<dyn std::any::An
     }
 } 
 
+/// Calls `f`, returning any panic in it as an error (see [`report_any_panic`]).
+/// MathCAT's panic hook doesn't print such a panic (see [`init_panic_handler`]).
+fn catch_panics<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
+    init_panic_handler();
+    CATCHING_PANICS.with(|n| n.set(n.get() + 1));
+    let result = catch_unwind(AssertUnwindSafe(f));
+    CATCHING_PANICS.with(|n| n.set(n.get() - 1));
+    return report_any_panic(result);
+}
+
 // wrap up some common functionality between the call from 'main' and AT
 fn cleanup_mathml(mathml: Element) -> Result<Element> {
+    assure_depth(mathml, MAX_DEPTH)?;       // must be first: what follows is recursive
     trim_element(mathml, false);
     let mathml = crate::canonicalize::canonicalize(mathml)?;
     let mathml = add_ids(mathml);
@@ -177,9 +219,8 @@ fn init_mathml_instance() -> RefCell<Package> {
 /// IMPORTANT: this should be the very first call to MathCAT. If 'dir' is an empty string, the environment var 'MathCATRulesDir' is tried.
 pub fn set_rules_dir(dir: impl AsRef<str>) -> Result<()> {
     enable_logs();
-    init_panic_handler();
     let dir = dir.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    return catch_panics(|| {
         use std::path::PathBuf;
         let dir_os = if dir.is_empty() {
             std::env::var_os("MathCATRulesDir").unwrap_or_default()
@@ -188,8 +229,7 @@ pub fn set_rules_dir(dir: impl AsRef<str>) -> Result<()> {
         };
         let pref_manager = crate::prefs::PreferenceManager::get();
         pref_manager.borrow_mut().initialize(PathBuf::from(dir_os))
-    }));
-    return report_any_panic(result);
+    });
 }
 
 /// Returns the version number (from Cargo.toml) of the build
@@ -214,7 +254,9 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
     // The longest name in src/entities.in is "CounterClockwiseContourIntegral" (31 letters),
     // so 32 is used as the upper bound to keep names of any length resolvable.
     static HTML_ENTITIES: Lazy<Regex> = lazy_regex!(r#"&([a-zA-Z]{2,32});"#);
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    // XML doesn't allow a null character, but the parser accepts a reference to it
+    static NULL_CHARACTER: Lazy<Regex> = lazy_regex!(r#"\x00|&#x?0+;"#);
+    return catch_panics(|| {
         NAVIGATION_STATE.with(|nav_stack| {
             nav_stack.borrow_mut().reset_for_new_expression();
         });
@@ -249,6 +291,11 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
                 old_package.replace(parser::parse("<math></math>").unwrap());
                 bail!(error_message);
             }
+            if NULL_CHARACTER.is_match(&mathml_str) {
+                // Clear stale state so subsequent API calls do not return previous user's data (security issue)
+                old_package.replace(parser::parse("<math></math>").unwrap());
+                bail!("Invalid MathML input: it contains a null character (e.g., '&#0;')");
+            }
             let mathml_str = MATHJAX_V2.replace_all(&mathml_str, "");
             let mathml_str = MATHJAX_V3.replace_all(&mathml_str, "");
 
@@ -273,9 +320,7 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
 
             return Ok(mathml_string);
         });
-    }));
-
-    return report_any_panic(result);
+    });
 }
 
 /// Get the spoken text of the MathML that was set.
@@ -305,7 +350,7 @@ pub fn get_overview_text() -> Result<String> {
 pub fn get_preference(name: impl AsRef<str>) -> Result<String> {
     enable_logs();
     let name = name.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    return catch_panics(|| {
         use crate::prefs::NO_PREFERENCE;
         crate::speech::SPEECH_RULES.with(|rules| {
             let rules = rules.borrow();
@@ -317,8 +362,7 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String> {
                 return Ok(value);
             }
         })
-    }));
-    return report_any_panic(result);
+    });
 }
 
 /// Set a MathCAT preference. The preference name should be a known preference name.
@@ -345,10 +389,7 @@ pub fn set_preference(name: impl AsRef<str>, value: impl AsRef<str>) -> Result<(
     enable_logs();
     let name = name.as_ref().to_string();
     let value = value.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        set_preference_impl(&name, &value)
-    }));
-    return report_any_panic(result);
+    return catch_panics(|| set_preference_impl(&name, &value));
 }
 
 fn set_preference_impl(name: &str, value: &str) -> Result<()> {
@@ -428,9 +469,8 @@ fn to_float(name: &str, value: &str) -> Result<f64> {
 /// the lines of braille are separated by '\n'.
 pub fn get_braille(nav_node_id: impl AsRef<str>) -> Result<String> {
     return with_mathml(|mathml| {
-        // a node that intent made is not in the MathML: highlight its nearest ancestor that is
-        let nav_node_id = get_mathml_id_or_ancestor_id(mathml, nav_node_id.as_ref())?;
-        let braille = crate::braille::braille_mathml(mathml, &nav_node_id)?.0;
+        // (a node that intent made has the id of the MathML element it came from, so that element is highlighted)
+        let braille = crate::braille::braille_mathml(mathml, nav_node_id.as_ref())?.0;
         return Ok(braille_lines_to_newlines(braille));
     });
 }
@@ -452,8 +492,8 @@ pub fn get_navigation_braille() -> Result<String> {
         let new_package = Package::new(); // used if we need to create a new tree
         let new_doc = new_package.as_document();
         let nav_mathml = NAVIGATION_STATE.with(|nav_stack| {
-            // a node that intent made is not in the MathML: braille its nearest ancestor that is
-            return match nav_stack.borrow_mut().get_navigation_mathml_or_ancestor(mathml) {
+            // a node that intent made is not in the MathML: braille the MathML element it came from
+            return match nav_stack.borrow_mut().get_navigation_mathml_or_source(mathml) {
                 Err(e) => Err(e),
                 Ok((found, offset)) => {
                     // get the MathML node and wrap it inside of a <math> element
@@ -569,7 +609,10 @@ pub fn set_navigation_test_preferences(
     return Ok(());
 }
 
-/// Given an 'id' and an offset (for tokens), set the navigation node to that id.
+/// Given an 'id' and an offset, set the navigation node to that id.
+/// The offset is usually 0. For a leaf, it can be the character in the leaf (starting at 1).
+/// For a node that intent made, it is the offset that [`get_navigation_mathml_id`] returned for that node
+/// (the node has the id of the MathML element it came from, and the offset tells it apart from that element).
 /// An error is returned if the 'id' doesn't exist
 pub fn set_navigation_node(id: impl AsRef<str>, offset: usize) -> Result<()> {
     return with_mathml(|mathml| {
@@ -577,10 +620,11 @@ pub fn set_navigation_node(id: impl AsRef<str>, offset: usize) -> Result<()> {
     });
 }
 
-/// Return the MathML associated with the current (navigation) node and the offset (0-based) from that mathml (not yet implemented)
-/// The offset is needed for token elements that have multiple characters.
+/// Return the MathML associated with the current (navigation) node and the offset (see [`get_navigation_mathml_id`]).
 /// If the node is one that intent added (e.g., the left side of an equation in a system of equations), it isn't in the MathML:
-/// the intent node is returned. Its descendants have the ids of MathML elements (e.g., so they can be highlighted).
+/// the intent node is returned. It has the id of the MathML element it came from and a `data-id-offset` attribute.
+/// Its descendants have the ids of MathML elements (e.g., so they can be highlighted). An id is used only once in it:
+/// a descendant that intent also made, from the same element, has no id.
 pub fn get_navigation_mathml() -> Result<(String, usize)> {
     return with_mathml(|mathml| {
         return NAVIGATION_STATE.with(|nav_stack| {
@@ -588,7 +632,7 @@ pub fn get_navigation_mathml() -> Result<(String, usize)> {
             return match nav_stack.get_navigation_mathml(mathml) {
                 Ok((found, offset)) => Ok((mml_to_string(found), offset)),
                 Err(e) => match nav_stack.get_navigation_intent_mathml(mathml) {
-                    Ok(Some(intent)) => Ok((intent, 0)),
+                    Ok(Some(intent_and_offset)) => Ok(intent_and_offset),
                     _ => Err(e),
                 },
             };
@@ -596,14 +640,31 @@ pub fn get_navigation_mathml() -> Result<(String, usize)> {
     });
 }
 
-/// Return the `id` and `offset` (0-based) associated with the current (navigation) node.
-/// `offset` (not yet implemented)
-/// The offset is needed for token elements that have multiple characters.
+/// Return the `id` and `offset` associated with the current (navigation) node.
+/// The offset is usually 0. For a leaf, it can be the character in the leaf (starting at 1).
+/// A node that intent made (one that is not in the MathML, e.g., `v₀` in `v₀²`) has the `id` of the MathML element it came
+/// from, and the offset (1, 2, ...) tells it apart from that element.
 pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
     return with_mathml(|mathml| {
+        check_mathml_was_set(mathml)?;
         return Ok(NAVIGATION_STATE.with(|nav_stack| {
             return nav_stack.borrow().get_navigation_mathml_id(mathml);
         }));
+    });
+}
+
+/// Return the ids of the MathML elements to highlight for the current (navigation) node, and the character to highlight.
+/// The character (starting at 1) is only given when there is one id and it is a leaf: 0 means all of the elements.
+/// The navigation node is usually a MathML element, and then its id is returned.
+/// A node that intent made (e.g., `v₀` in `v₀²`) is not displayed: the MathML elements in it are returned (`v` and `0`),
+/// in document order. If there are none (e.g., a literal in an intent), the id of the element it came from is returned.
+/// Unless intent made the navigation node, this is the same as [`get_navigation_mathml_id`] with the id in a list
+/// (always when its offset is 0; for a non-zero offset, the node is a character in a leaf or a node that intent made).
+pub fn get_navigation_highlight_ids() -> Result<(Vec<String>, usize)> {
+    return with_mathml(|mathml| {
+        return NAVIGATION_STATE.with(|nav_stack| {
+            return nav_stack.borrow().get_navigation_highlight_ids(mathml);
+        });
     });
 }
 
@@ -612,8 +673,7 @@ pub fn get_navigation_mathml_id() -> Result<(String, usize)> {
 pub fn get_braille_position() -> Result<(usize, usize)> {
     return with_mathml(|mathml| {
         let nav_node = get_navigation_mathml_id()?;
-        let nav_node_id = get_mathml_id_or_ancestor_id(mathml, &nav_node.0)?;
-        let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node_id)?;
+        let (_, start, end) = crate::braille::braille_mathml(mathml, &nav_node.0)?;
         return Ok((start, end));
     });
 }
@@ -622,29 +682,37 @@ pub fn get_braille_position() -> Result<(usize, usize)> {
 /// This node might be a leaf with an offset.
 pub fn get_navigation_node_from_braille_position(position: usize) -> Result<(String, usize)> {
     return with_mathml(|mathml| {
+        check_mathml_was_set(mathml)?;
         return crate::braille::get_navigation_node_from_braille_position(mathml, position);
     });
+}
+
+/// Returns an error if no MathML was set: [`set_mathml`] wasn't called or it failed.
+/// [`set_mathml`] gives the `math` element an id, but the MathML before (or after a failure) is `<math></math>`.
+fn check_mathml_was_set(mathml: Element) -> Result<()> {
+    if mathml.attribute_value("id").is_none() {
+        bail!("No MathML has been set: call SetMathML() first (or it failed)");
+    }
+    return Ok(());
 }
 
 /// Calls `f` with the MathML that was set by [`set_mathml`].
 /// Any panic inside `f` is caught and turned into an error (see [`report_any_panic`]).
 fn with_mathml<T>(f: impl FnOnce(Element) -> Result<T>) -> Result<T> {
     enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
+    return catch_panics(|| {
         MATHML_INSTANCE.with(|package_instance| {
             let package_instance = package_instance.borrow();
             let mathml = get_element(&package_instance);
             return f(mathml);
         })
-    }));
-    return report_any_panic(result);
+    });
 }
 
 pub fn get_supported_braille_codes() -> Result<Vec<String>> {
     enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let braille_dir = rules_dir.join("Braille");
+    return catch_panics(|| {
+        let braille_dir = get_rules_subdir("Braille")?;
         let mut braille_code_paths = Vec::new();
 
         find_all_dirs_shim(&braille_dir, &mut braille_code_paths);
@@ -655,16 +723,14 @@ pub fn get_supported_braille_codes() -> Result<Vec<String>> {
         braille_code_paths.sort();
 
         Ok(braille_code_paths)
-    }));
-    return report_any_panic(result);
+    });
  }
 
 /// Returns a Vec of all supported languages ("en", "es", ...)
 pub fn get_supported_languages() -> Result<Vec<String>> {
     enable_logs();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let lang_dir = rules_dir.join("Languages");
+    return catch_panics(|| {
+        let lang_dir = get_rules_subdir("Languages")?;
         let mut lang_paths = Vec::new();
 
         find_all_dirs_shim(&lang_dir, &mut lang_paths);
@@ -681,16 +747,14 @@ pub fn get_supported_languages() -> Result<Vec<String>> {
         language_paths.retain(|s| !s.starts_with("zz"));
         language_paths.sort();
         Ok(language_paths)
-    }));
-    return report_any_panic(result);
+    });
  }
 
  pub fn get_supported_speech_styles(lang: impl AsRef<str>) -> Result<Vec<String>> {
     enable_logs();
     let lang = lang.as_ref().to_string();
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
-        let lang_dir = rules_dir.join("Languages").join(&lang);
+    return catch_panics(|| {
+        let lang_dir = get_rules_subdir("Languages")?.join(&lang);
         let mut speech_styles = find_files_in_dir_that_ends_with_shim(&lang_dir, "_Rules.yaml");
         for file_name in &mut speech_styles {
             file_name.truncate(file_name.len() - "_Rules.yaml".len())
@@ -698,9 +762,20 @@ pub fn get_supported_languages() -> Result<Vec<String>> {
         speech_styles.sort();
         speech_styles.dedup(); // remove duplicates -- shouldn't be any, but just in case
         Ok(speech_styles)
-    }));
-    return report_any_panic(result);
+    });
  }
+
+/// Returns the directory `name` (e.g., "Languages") in the Rules directory.
+/// An error is returned if it doesn't exist (e.g., [`set_rules_dir`] wasn't called or it failed).
+fn get_rules_subdir(name: &str) -> Result<std::path::PathBuf> {
+    let rules_dir = crate::prefs::PreferenceManager::get().borrow().get_rules_dir();
+    let dir = rules_dir.join(name);
+    if !is_dir_shim(&dir) {
+        bail!("Unable to find the '{}' directory in the Rules directory '{}' (did SetRulesDir() fail?)",
+              name, rules_dir.display());
+    }
+    return Ok(dir);
+}
 
 // utility functions
 
@@ -775,7 +850,7 @@ fn add_ids(mathml: Element) -> Element {
 
     fn add_ids_to_all(mathml: Element, id_prefix: &str, count: usize, depth: usize) -> usize {
         // Safety: Prevent stack overflow on deeply nested MathML
-        if depth > 512 {
+        if depth > MAX_DEPTH {
             // Return the element as a leaf if it's too deep to prevent crash
             return count;
         }
@@ -839,7 +914,7 @@ pub fn trim_element(e: Element, allow_structure_in_leaves: bool) {
 
 fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: usize) {
     // Safety: Prevent stack overflow on deeply nested MathML
-    if depth > 512 {
+    if depth > MAX_DEPTH {
         return;
     }
 
@@ -947,14 +1022,19 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
         }
     }
 
+    /// A leaf whose element children are all MathML (other than 'mglyph' and 'malignmark', which can be in a leaf)
+    ///   becomes an mrow: runs of text become leaves with the leaf's name, a 'math' child is replaced by its children,
+    ///   and other elements are kept. Returns false (and changes nothing) for any other leaf.
+    /// Examples: <mtext>if <math>...</math> is real</mtext> (issue #382) and KaTeX's "\overset{a}{x}",
+    ///   <mi><mover><mo><mi>x</mi></mo><mi>a</mi></mover></mi> (invalid MathML, but the structure is what is meant).
     fn rewrite_and_flatten_embedded_mathml(mathml_leaf: Element) -> bool {
         // first see if it can or needs to be rewritten
         // this is likely rare, so we do a check and if true, to a second pass building the result
         let mut needs_rewrite = false;
         for child in mathml_leaf.children() {
             if let Some(element) = child.element() {
-                if name(element) != "math" {
-                    return false; // something other than MathML as a child -- can't rewrite
+                if !IsNode::is_mathml(element) || matches!(as_str!(name(element)), "mglyph" | "malignmark") {
+                    return false; // something other than MathML (e.g., HTML) as a child -- can't rewrite
                 }
                 needs_rewrite = true;
             }
@@ -968,11 +1048,16 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
         let leaf_name = name(mathml_leaf);
         let doc = mathml_leaf.document();
         let mut new_children = Vec::new();
+        let mut text_leaves = Vec::new();   // the leaves made from text
         let mut is_last_mtext = false;
         for child in mathml_leaf.children() {
             if let Some(element) = child.element() {
                 trim_element(element, true);
-                new_children.append(&mut element.children());   // don't want 'math' wrapper
+                if name(element) == "math" {
+                    new_children.append(&mut element.children());   // don't want 'math' wrapper
+                } else {
+                    new_children.push(child);
+                }
                 is_last_mtext = false;
             } else if let Some(text) = child.text() {
                 // combine adjacent text nodes into single nodes
@@ -984,6 +1069,7 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
                     let new_leaf_node = create_mathml_element(&doc, as_str!(leaf_name));
                     new_leaf_node.set_text(as_str!(text.text()));
                     new_children.push(ChildOfElement::Element(new_leaf_node));
+                    text_leaves.push(new_leaf_node);
                     is_last_mtext = true;
                 }
             }
@@ -997,7 +1083,10 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
                 element.set_text(&cleaned_text);
             }
         }
-        
+        // text that was only whitespace (e.g., the indentation around an element) isn't kept
+        new_children.retain(|child| !child.element().is_some_and(|element|
+                                text_leaves.contains(&element) && as_text(element).is_empty()));
+
         crate::canonicalize::set_mathml_name(mathml_leaf, "mrow");
         mathml_leaf.clear_children();
         mathml_leaf.append_children(new_children);
@@ -1260,6 +1349,20 @@ mod tests {
     }
 
     #[test]
+    fn mathml_in_leaf_becomes_mrow() {
+        // KaTeX writes "\overset{a=3}{x}" as MathML inside leaves (<mi><mover><mo>x</mo>...</mover></mi>).
+        // The structure is kept: those leaves become mrows. Text in a leaf with an element (HTML) is still gathered up.
+        // Text next to MathML elements in a leaf becomes leaves of the same kind (as for <math> in a leaf).
+        let leaf_str = "<math><mi> <mover><mo><mi>x</mi></mo><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover> </mi>
+                <mtext>a <b>bold</b> word</mtext>
+                <mtext>if <msup><mi>n</mi><mn>2</mn></msup> is real</mtext></math>";
+        let result_str = "<math><mrow><mover><mrow><mi>x</mi></mrow><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover></mrow>
+                <mtext>a bold word</mtext>
+                <mrow><mtext>if</mtext><msup><mi>n</mi><mn>2</mn></msup><mtext>is real</mtext></mrow></math>";
+        assert!(are_parsed_strs_equal(leaf_str, result_str));
+    }
+
+    #[test]
     fn trim_differs() {
         let whitespace_str = "<math> <mrow ><mo>-</mo><mi> a </mi></mrow ></math>";
         let different_str = "<math> <mrow ><mo>-</mo><mi> b </mi></mrow ></math>";
@@ -1380,6 +1483,79 @@ mod tests {
         assert_eq!(set_mathml(bad_mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
         return Ok( () );
         });
+    }
+
+    /// Every kind of deep nesting gives an error rather than a stack overflow (which can't be caught, so it would kill the
+    /// program that uses MathCAT). The stack is 1MB, the smallest that is likely, but only in a release build because the
+    /// functions use much more of the stack in a debug build.
+    #[test]
+    fn too_deep_is_an_error() {
+        run_with_small_stack(|| {
+            let nested = |start: &str, end: &str, n: usize| format!("<math>{}<mi>x</mi>{}</math>", start.repeat(n), end.repeat(n));
+            for mathml in [
+                nested("<mrow>", "</mrow>", 10000),
+                nested("<mstyle><mi>a</mi>", "</mstyle>", MAX_DEPTH),
+                nested("<mtext>a", "</mtext>", 10000),                      // a leaf shouldn't have elements in it
+                nested("<msqrt>", "</msqrt>", MAX_CANONICAL_DEPTH),
+                nested("<mo>¬</mo>", "", 1000),                             // not nested, but each prefix operator starts an mrow
+            ] {
+                assert_eq!(set_mathml(mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
+            }
+            return Ok( () );
+        });
+    }
+
+    /// Nesting that isn't too deep still works: `mrow`s that are removed don't count for the canonical depth.
+    #[test]
+    fn deep_but_not_too_deep() {
+        run_with_small_stack(|| {
+            let mathml = "<math>".to_string() + &"<mrow><semantics>".repeat(80) + &"<msqrt>".repeat(30) + "<mi>x</mi>" +
+                         &"</msqrt>".repeat(30) + &"</semantics></mrow>".repeat(80) + "</math>";
+            set_mathml(mathml)?;
+            assert_eq!(get_spoken_text()?.matches("square root").count(), 30);
+            assert!(!get_braille("")?.is_empty());
+            return Ok( () );
+        });
+    }
+
+    /// `mmultiscripts` uses the most stack for each level (see `MAX_CANONICAL_DEPTH`).
+    #[test]
+    fn deepest_mmultiscripts() {
+        run_with_small_stack(|| {
+            set_preference("BrailleCode", "CMU")?;
+            let n = MAX_CANONICAL_DEPTH - 2;        // the other two levels are the 'math' and the 'mi'
+            set_mathml("<math>".to_string() + &"<mmultiscripts><mi>x</mi>".repeat(n) + "<mi>y</mi>" +
+                       &"<none/></mmultiscripts>".repeat(n) + "</math>")?;
+            assert!(!get_spoken_text()?.is_empty());
+            assert!(!get_braille("")?.is_empty());
+            assert!(!do_navigate_command("ZoomInAll")?.is_empty());
+            return Ok( () );
+        });
+    }
+
+    /// An intent that is too deep is handled like other bad intents: it is ignored, so the MathML is spoken.
+    /// "f(x)(x)..." isn't nested, but it makes a tree that is, so the speech is an error.
+    #[test]
+    fn too_deep_intent() {
+        run_with_small_stack(|| {
+            set_preference("IntentErrorRecovery", "IgnoreIntent")?;
+            set_mathml(format!("<math><msqrt intent='{}x{}'><mi>y</mi></msqrt></math>", "f(".repeat(1000), ")".repeat(1000)))?;
+            assert_eq!(get_spoken_text()?, "the square root of y");
+            set_mathml(format!("<math><msqrt intent='f{}'><mi>y</mi></msqrt></math>", "(x)".repeat(1000)))?;
+            assert_eq!(get_spoken_text().unwrap_err().to_string(), "MathML is too deeply nested to process");
+            return Ok( () );
+        });
+    }
+
+    /// Run `f` with English speech in a thread with a 1MB stack (8MB in a debug build)
+    fn run_with_small_stack(f: impl FnOnce() -> Result<()> + Send + 'static) {
+        let stack_size = if cfg!(debug_assertions) {8 << 20} else {1 << 20};
+        std::thread::Builder::new().stack_size(stack_size).spawn(|| {
+            set_rules_dir(super::super::abs_rules_dir_path()).unwrap();
+            set_preference("Language", "en").unwrap();
+            set_preference("SpeechStyle", "ClearSpeak").unwrap();
+            f().unwrap();
+        }).unwrap().join().unwrap();
     }
 
     #[test]

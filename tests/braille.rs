@@ -15,6 +15,9 @@ mod braille {
         mod AataNemeth;
         mod spatial;
         mod spatial_sre;
+        mod nemeth_2022;
+        mod nemeth_2022_mathjax;
+        mod nemeth_2022_katex;
     }
     mod UEB {
         mod iceb;

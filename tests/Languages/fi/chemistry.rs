@@ -650,7 +650,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("fi", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "iso h, 2, kaasu; plus; iso i, 2, kaasu; on tasapainossa 2, iso h, iso i, kaasu")?;
+      expr, "iso h, 2, kaasu; plus; iso i, 2, kaasu; on tasapainossa; 2, iso h, iso i, kaasu")?;
       return Ok(());
 
 }

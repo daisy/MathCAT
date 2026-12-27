@@ -2,8 +2,10 @@
 - include: "../definitions.yaml"
 
 
+# Symbols before a long dash or an ellipsis that apply to it, so no space separates them (Nemeth 2022 8.8.2e)
 - NemethCurrencyBeforeSymbols: {
-    "$", "¢", "€", "£", "₡", "₤", "₨", "₩", "₪", "₱", "₹", "₺", "₿" # 42(iv) could add more currencies...
+    "$", "¢", "€", "£", "₡", "₤", "₨", "₩", "₪", "₱", "₹", "₺", "₿", # 42(iv) could add more currencies...
+    "." # hack: a decimal point (8-61 "4% = .____")
   }
 
 - NemethCurrencyAfterSymbols: {

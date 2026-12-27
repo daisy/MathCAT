@@ -359,23 +359,6 @@
       # else do nothing -- no content
 
 -
-  # this captures the output for the mhchem's "<=>", "<<=>", and "<=>>" output (there are no Unicode arrows for them)
-  # this isn't a perfect match, but should be good enough and allows merging all three (see github.com/daisy/MathCAT/issues/60)
-  name: chemistry-mhchem-equilibrium-arrow
-  tag: mover
-  match:
-  -    "*[1][substring(., 1, 1)='↽'] and"
-  -    "*[2][substring(., string-length(), 1)='⇀']"
-  replace:
-  - test:
-      if: "*[1][self::m:mrow]"
-      then_test:
-          if: "*[2][self::m:mrow]"
-          then: [x: "'🣑'"]    # \u1f8d1 this is currently unassigned and may get used by UTC at some point (<=>)
-          else: [x: "'🣓'"]    # \u1f8d3 this is currently unassigned and may get used by UTC at some point (<<=>)
-      else: [x: "'🣒'"]        # \u1f8d2 this is currently unassigned and may get used by UTC at some point (<==>>)
-
--
   name: angle   # angles need a shape indicator -- not sure this is the best test (three letters in base, have invisible separators)
   tag: mover
   match: "*[2][.='^'] and *[1][

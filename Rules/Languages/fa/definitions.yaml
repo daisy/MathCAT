@@ -282,6 +282,7 @@
     "square-root-of": "prefix=جذر",
     "there-does-not-exist": "prefix=وجود ندارد",
     "there-exists": "prefix=وجود دارد",
+    "there-exists-unique": !t "prefix=وجود دارد دقیقاً یک", # "∃!"
 
 
     ## Default fixity infix
@@ -812,3 +813,17 @@
 - NumbersOrdinalPluralLarge: [
         "", "هزارم", "میلیونم", "میلیاردم", "تریلیونم", "کوادریلیونم", "کوینتیلیونم", "سکستیلیونم", "سپتیلیونم", "اکتیلیونم", "نونیلیونم"
     ]
+
+- Phrases: {
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "مشتق {4} {1} نسبت به {2}",
+    "derivative:1": !t "مشتق {1} نسبت به {2}",
+    "derivative:n": !t "مشتق مرتبه {3} از {1} نسبت به {2}",
+    "derivative:other": !t "مشتق مرتبه {3} از {1} نسبت به {2}",
+    # ∂/∂x
+    "partial": !t "مشتق جزئی {4} {1} نسبت به {2}",
+    "partial:1": !t "مشتق جزئی {1} نسبت به {2}",
+    "partial:n": !t "مشتق جزئی مرتبه {3} از {1} نسبت به {2}",
+    "partial:other": !t "مشتق جزئی مرتبه {3} از {1} نسبت به {2}",
+  }

@@ -87,7 +87,7 @@
     "binomial": "infix=binomial; wählen; ende binomial",
     "dimension-product": "infix=mal",
     "greatest-common-divisor": "function=gcd| der gcd| der größte gemeinsame teiler",
-    "imaginary-part": "function=imaginärer teil, der imaginäre teil, der imaginäre teil",
+    "imaginary-part": "function=imaginärteil",
     "least-common-multiple": "function=lcm|der lcm|das kleinste gemeinsame vielfache",
     "limit": "prefix=grenzwert bei| der grenzwert bei| der grenzwert bei",
     "lim-sup": "prefix=lim sup bei| der obere grenzwert bei| der obere grenzwert bei",
@@ -96,7 +96,8 @@
     "natural-logarithm": "function=ln| natürlicher logarithmus| natürlicher logarithmus",
     "minus": "infix=minus || prefix=minus",
     "plus": "infix=plus || prefix=plus",
-    "real-part": "function=der reale teil",
+    "real-part": "function=realteil",
+    "there-exists-unique": !t "prefix=es gibt genau ein", # "∃!"
     "transpose": "postfix=transponiert || function=die Transponierte",
     "magnitude": "function=; Norm| Norm| Norm; Ende Norm",
     "norm": "function=; norm| norm| norm; ende norm",
@@ -380,6 +381,22 @@
     # ------ Where am I -------
     "Inside": !T "in",                                       # phrase('inside' a big expression)
     "InsideNothingMore": !T "in nichts mehr",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "{4} ableitung von {1} nach {2}",
+    "derivative:1": !t "ableitung von {1} nach {2}",
+    "derivative:other": !t "ableitung der ordnung {3} von {1} nach {2}",
+    # ∂/∂x
+    "partial": !t "{4} partielle ableitung von {1} nach {2}",
+    "partial:1": !t "partielle ableitung von {1} nach {2}",
+    "partial:other": !t "partielle ableitung der ordnung {3} von {1} nach {2}",
+  }
+
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
+# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+- Pronunciations: {
+    "OrdinalSuffix": {text: "-te", ipa: "te", sapi5: "te", eloquence: "T"},
   }
 
 # =============================================================================

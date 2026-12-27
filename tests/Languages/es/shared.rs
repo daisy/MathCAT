@@ -409,7 +409,7 @@ fn ignore_period() -> Result<()> {
       </annotation-xml>
     </semantics>  
   </math>";
-    test("es", "SimpleSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a y mayúscula b; cerrar paréntesis; es igual a; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; es igual a; mayúscula p de mayúscula a; mayúscula p de mayúscula b")?;
+    test("es", "SimpleSpeak", expr, "mayúscula p; abrir paréntesis, mayúscula a y mayúscula b; cerrar paréntesis; es igual a; mayúscula p; abrir paréntesis, mayúscula a intersección mayúscula b; cerrar paréntesis; que es igual a; mayúscula p de mayúscula a; mayúscula p de mayúscula b")?;
     return Ok(());
 
 }
@@ -594,6 +594,29 @@ fn decimal_separator_as_word() -> Result<()> {
   test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", ", ")], expr, "1 punto 5")?;
   let expr = "<math><mn>1234</mn></math>";
   test_prefs("es", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "1234")?;
+  return Ok(());
+}
+
+#[test]
+fn relation_chain() -> Result<()> {
+  // "0 ≤ x < 1": la cadena se lee "0 es menor o igual que x, que es menor que 1"
+  let expr = "<math><mn>0</mn><mo>≤</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn></math>";
+  test("es", "ClearSpeak", expr, "0 es menor o igual que x, que es menor que 1")?;
+  test("es", "SimpleSpeak", expr, "0 es menor o igual que x, que es menor que 1")?;
+  let expr = "<math><mo>-</mo><mn>2</mn><mo>&lt;</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≤</mo><mn>5</mn></math>";
+  test("es", "ClearSpeak", expr, "menos 2 es menor que, 2 x más 1, que es menor o igual que 5")?;
+  let expr = "<math><mi>a</mi><mo>&gt;</mo><mi>b</mi><mo>≥</mo><mi>c</mi><mo>&gt;</mo><mi>d</mi></math>";
+  test("es", "ClearSpeak", expr, "a es mayor que b, que es mayor o igual que c, que es mayor que d")?;
+  // en sentidos opuestos: el "que" une "es mayor que c" con b
+  let expr = "<math><mi>a</mi><mo>&lt;</mo><mi>b</mi><mo>&gt;</mo><mi>c</mi></math>";
+  test("es", "ClearSpeak", expr, "a es menor que b, que es mayor que c")?;
+  // cualquier relación, no solo las desigualdades
+  let expr = "<math><mi>a</mi><mo>=</mo><mi>b</mi><mo>≤</mo><mi>c</mi><mo>&lt;</mo><mi>d</mi></math>";
+  test("es", "ClearSpeak", expr, "a es igual a b, que es menor o igual que c, que es menor que d")?;
+  let expr = "<math><mi>x</mi><mo>∈</mo><mi>A</mi><mo>⊂</mo><mi>B</mi></math>";
+  test("es", "ClearSpeak", expr, "x pertenece a mayúscula a, que está incluido en mayúscula b")?;
+  let expr = "<math><mi>x</mi><mo>≈</mo><mi>y</mi><mo>=</mo><mn>3</mn></math>";
+  test("es", "SimpleSpeak", expr, "x es casi igual a y, que es igual a 3")?;
   return Ok(());
 }
 
@@ -925,6 +948,15 @@ fn time_and_date() -> Result<()> {
     return Ok(());
 }
 
+#[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+    // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+    // fraction is not read as a derivative operator and the plus is spoken.
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("es", "SimpleSpeak", expr, "fracción, d partido por, d x, fin de fracción; más y")?;
+    return Ok(());
+}
+
 /// Cálculo (#938): Leibniz, forma de operador, primas y partial-derivative con intent
 #[test]
 fn calculus_derivatives() -> Result<()> {
@@ -1005,6 +1037,29 @@ fn congruence_modulo() -> Result<()> {
 }
 
 #[test]
+fn gcd_lcm_verbosity() -> Result<()> {
+  // como el nombre escrito ("mcd(2, 3)"), el intent dice la forma larga; la abreviatura queda solo en Terse
+  let gcd = "<math><mrow intent='greatest-common-divisor($a,$b)'><mi>mcd</mi><mo>(</mo><mn arg='a'>2</mn><mo>,</mo><mn arg='b'>3</mn><mo>)</mo></mrow></math>";
+  test("es", "ClearSpeak", gcd, "el máximo común divisor de 2 coma, 3")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Terse")], gcd, "mcd 2 coma, 3")?;
+  let lcm = "<math><mrow intent='least-common-multiple($a,$b)'><mi>mcm</mi><mo>(</mo><mn arg='a'>4</mn><mo>,</mo><mn arg='b'>6</mn><mo>)</mo></mrow></math>";
+  test("es", "SimpleSpeak", lcm, "el mínimo común múltiplo de 4 coma, 6")?;
+  test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], lcm, "mcm 4 coma, 6")?;
+  return Ok(());
+}
+
+#[test]
+fn literal_root_index_first() -> Result<()> {
+  // con ":literal" (y en LiteralSpeak) se dice primero el índice (el segundo hijo de mroot) y después el radicando
+  let expr = "<math intent=':literal'><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></math>";
+  test("es", "ClearSpeak", expr, "la raíz con índice 3, de x más 1, fin de raíz")?;
+  test("es", "SimpleSpeak", expr, "la raíz con índice 3, de x más 1, fin de raíz")?;
+  let expr = "<math><mroot><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mroot></math>";
+  test("es", "LiteralSpeak", expr, "la raíz con índice n más 1, de x")?;
+  return Ok(());
+}
+
+#[test]
 fn mod_operator() -> Result<()> {
   // "a mod n" as an operation (not a congruence) is "a módulo n"; Terse keeps "mod"
   let expr = "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>";
@@ -1026,4 +1081,43 @@ fn mod_with_accent() -> Result<()> {
   let expr = "<math><mi>a</mi><mi>mód</mi><mi>n</mi></math>";
   test("es", "ClearSpeak", expr, "a módulo n")?;
   return Ok(());
+}
+
+/// "∂" sin intent, en forma de operador: ∂/∂x y. Con un "+" después de la fracción no es una derivada.
+#[test]
+fn partial_derivative_operator_no_intent() -> Result<()> {
+    let first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("es", "SimpleSpeak", first, "la derivada parcial de y respecto de x")?;
+    test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")], first, "derivada parcial de y respecto de x")?;
+    let second = "<math><mfrac><msup><mo>∂</mo><mn>2</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("es", "SimpleSpeak", second, "la derivada parcial segunda de y respecto de x")?;
+    let fifth = "<math><mfrac><msup><mo>∂</mo><mn>5</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("es", "SimpleSpeak", fifth, "la derivada parcial de orden 5 de y respecto de x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("es", "SimpleSpeak", plus, "fracción, derivada parcial partido por, derivada parcial x, fin de fracción; más y")?;
+    return Ok(());
+}
+
+/// El producto invisible de una derivada no se dice ("la derivada de por abrir paréntesis…", "respecto de por x").
+#[test]
+fn derivative_invisible_times_not_spoken() -> Result<()> {
+    let parens = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mo>(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo>)</mo></mrow></math>";
+    test("es", "SimpleSpeak", parens, "la derivada de abrir paréntesis, x al cuadrado más 1, cerrar paréntesis respecto de x")?;
+    let n_plus_1 = "<math><mfrac><mrow><msup><mi>d</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup><mi>y</mi></mrow>\
+                          <mrow><mi>d</mi><msup><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow></mfrac></math>";
+    test("es", "SimpleSpeak", n_plus_1, "la derivada de orden n más 1 de y respecto de x")?;
+    return Ok(());
+}
+
+/// "∂" con la variable como subíndice: ∂ₓf y ∂ₓ²f. Con un "+" después no hay nada que derivar.
+#[test]
+fn partial_derivative_subscript() -> Result<()> {
+    let first = "<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>";
+    test("es", "SimpleSpeak", first, "la derivada parcial de f respecto de x")?;
+    test("es", "ClearSpeak", first, "la derivada parcial de f respecto de x")?;
+    test("es", "SimpleSpeak", "<math><msubsup><mo>∂</mo><mi>x</mi><mn>2</mn></msubsup><mi>f</mi></math>", "la derivada parcial segunda de f respecto de x")?;
+    let plus = "<math><msub><mo>∂</mo><mi>x</mi></msub><mo>+</mo><mi>f</mi></math>";
+    test("es", "SimpleSpeak", plus, "derivada parcial sub x; más f")?;
+    test("es", "ClearSpeak", plus, "derivada parcial sub x; más f")?;
+    return Ok(());
 }

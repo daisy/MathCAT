@@ -283,6 +283,7 @@
     "square-root-of": "prefix=square root of",
     "there-does-not-exist": "prefix=there does not exist",
     "there-exists": "prefix=there exists",
+    "there-exists-unique": "prefix=there exists a unique", # "∃!"
 
 
     ## Default fixity infix
@@ -422,7 +423,7 @@
     "dividend": !t "dividend",
   }
 
-# The phrases used by navigate.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
+# The phrases used by navigate.yaml, elem-math.yaml, and calculus.yaml. The words for navigation are here (not in navigate.yaml) so that only one place needs to be translated.
 #
 # {1}, {2}, ... are replaced by the numbers or words described in the comment for the phrase.
 # They can be in any order, but all of the ones used in English should be used.
@@ -610,6 +611,36 @@
     # ------ Where am I -------
     "Inside": !t "inside",                                         # phrase('inside' a big expression)
     "InsideNothingMore": !t "inside of nothing more",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for more details) -------
+    # The key is "kind:order:verbosity" where 'kind' is "derivative" (d/dx) or "partial" (∂/∂x)
+    # and 'order' is 1, 2, 3, 4, "number" (5 and above), "n", or "other" (n+1, etc.).
+    # You only need the ones that are said differently. For example, for the order 2 and Verbose, the first of these that is here is used:
+    #   "derivative:2:Verbose", "derivative:Verbose", "derivative:2", "derivative"
+    # {1} is the function, {2} is the variable, and {3} - {6} are the order: {3} as written ("5", "n"),
+    # {4} an ordinal ("fifth", "n-th"), {5} an ordinal with no suffix ("fifth", "n"), {6} a cardinal ("five", "n").
+    # {7} is a short pause.
+    # d/dx
+    "derivative": !t "d to the {5} {1} by d {2} to the {5}",
+    "derivative:1": !t "d {1} by d {2}",
+    "derivative:2": !t "d squared {1} by d {2} squared",
+    "derivative:3": !t "d cubed {1} by d {2} cubed",
+    "derivative:Verbose": !t "the {4} derivative of {1} with respect to {2}",
+    "derivative:1:Verbose": !t "the first derivative of {1} with respect to {2}",
+    # ∂/∂x
+    "partial": !t "partial {4} {1} partial {2} to the {5}",
+    "partial:1": !t "partial first {1} partial {2}",
+    "partial:2": !t "partial second {1} partial {2} squared",
+    "partial:3": !t "partial third {1} partial {2} cubed",
+    "partial:Verbose": !t "the {4} partial derivative of {1} with respect to {2} {6} times",
+    "partial:1:Verbose": !t "the first partial derivative of {1} with respect to {2} once",
+    "partial:2:Verbose": !t "the second partial derivative of {1} with respect to {2} twice",
+  }
+
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
+# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+- Pronunciations: {
+    "OrdinalSuffix": {text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"},      # phrase(the n'-th' derivative of y)
   }
 
 - KnownWords: {
