@@ -68,7 +68,7 @@ fn clearspeak_absolute_value_and_equivalence() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "wartość bezwzględna z x minus 3; wtedy i tylko wtedy 1; jest mniejsze niż x jest mniejsze niż 5",
+        "wartość bezwzględna z x minus 3; wtedy i tylko wtedy; 1 jest mniejsze niż x jest mniejsze niż 5",
     )?;
     Ok(())
 }
@@ -406,7 +406,7 @@ fn clearspeak_precedence_relation_implies() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "a poprzedza lub jest równe, b i b, poprzedza lub jest równe, c implikuje a, poprzedza lub jest równe c",
+        "a poprzedza lub jest równe, b i b, poprzedza lub jest równe c; implikuje, a poprzedza lub jest równe c",
     )?;
     Ok(())
 }
