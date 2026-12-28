@@ -391,12 +391,12 @@
      - test:
         if: "$SpeechStyle != 'ClearSpeak'"
         then_test:
-            if: "ancestor::*[self::m:set]"
+            if: "../../self::m:set or (../../../self::m:set and ../following-sibling::*[1][self::m:mo][.=':' or .='|' or .='∣' or .='/' or .=';' and @data-such-that])"   # the variable of a set ("los x pertenecientes a ℝ tal que…"), not its condition
             then: [T: "pertenecientes a"]      # 	el conjunto de todos los x perteneciente a...
             else: [T: "pertenece a"]      # 	(en: 'is an element of')
         # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
         else_test:
-            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            if: "../../self::m:set or (../../../self::m:set and ../following-sibling::*[1][self::m:mo][.=':' or .='|' or .='∣' or .='/' or .=';' and @data-such-that])" # the variable of a set, not its condition
             then_test:
               - if: $ClearSpeak_SetMemberSymbol = 'In'
                 then: [T: "en"]      # 	(en: 'in')
@@ -418,12 +418,12 @@
      - test:
         if: "$SpeechStyle != 'ClearSpeak'"
         then_test:
-            if: "ancestor::*[self::m:set]"
+            if: "../../self::m:set or (../../../self::m:set and ../following-sibling::*[1][self::m:mo][.=':' or .='|' or .='∣' or .='/' or .=';' and @data-such-that])"   # the variable of a set ("los x pertenecientes a ℝ tal que…"), not its condition
             then: [T: "no pertenecientes a"]      # 	el conjunto de todos los x perteneciente a...
             else: [T: "no pertenece a"]      # 	(en: 'is not an element of')
         # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
         else_test:
-            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            if: "../../self::m:set or (../../../self::m:set and ../following-sibling::*[1][self::m:mo][.=':' or .='|' or .='∣' or .='/' or .=';' and @data-such-that])" # the variable of a set, not its condition
             then_test:
               - if: $ClearSpeak_SetMemberSymbol = 'In'
                 then: [T: "no en"]      # 	(en: 'not in')
@@ -445,12 +445,12 @@
      - test:
         if: "$SpeechStyle != 'ClearSpeak'"
         then_test:
-            if: "ancestor::*[self::m:set]"
+            if: "../../self::m:set or (../../../self::m:set and ../following-sibling::*[1][self::m:mo][.=':' or .='|' or .='∣' or .='/' or .=';' and @data-such-that])"   # the variable of a set ("los x pertenecientes a ℝ tal que…"), not its condition
             then: [T: "pertenecientes a"]      # 	el conjunto de todos los x perteneciente a...
             else: [T: "pertenece a"]      # 	(en: 'is an element of')
         # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
         else_test:
-            if: "../../self::m:set or ../../../self::m:set" # inside a set
+            if: "../../self::m:set or (../../../self::m:set and ../following-sibling::*[1][self::m:mo][.=':' or .='|' or .='∣' or .='/' or .=';' and @data-such-that])" # the variable of a set, not its condition
             then_test:
               - if: $ClearSpeak_SetMemberSymbol = 'In'
                 then: [T: "en"]      # 	(en: 'in')

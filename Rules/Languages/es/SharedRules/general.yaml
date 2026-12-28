@@ -991,6 +991,15 @@
   - T: "doble factorial de"      # phrase('doble factorial de' n)
   - x: "*[1]"
 
+# "{x ∣ x ∈ A, x > 0}": en la condición del conjunto, la coma (o ";") es "y": solo una pausa
+- name: coma-en-condicion-de-conjunto
+  tag: mo
+  match: "(.=',' or .=';') and parent::m:mrow[preceding-sibling::*[1][self::m:mo][.=':' or .='|' or .='∣' or .='/' or .=';' and @data-such-that] and
+          not(following-sibling::*) and parent::m:mrow[count(*)=3]/parent::m:set] and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - pause: short
+
 - name: max-min
   # propia del español: "máx", "mcd", "det"... se leen enteros ("el máximo de a coma b"); el sintetizador diría "max"
   # los nombres y su lectura están en SpokenFunctionNames (definitions.yaml); «la» para FeminineFunctionNames
