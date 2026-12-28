@@ -860,9 +860,9 @@
   - test:
       if: "*[2][@data-chem-state]"
       then:   # add the parens -- I didn't see this case in the chemistry guidelines, but this follows their idea
-      - t: "("
+      - t: "⠷"
       - x: "*[2]"
-      - t: ")"
+      - t: "⠾"
       else:
       - x: "*[2]"
 
