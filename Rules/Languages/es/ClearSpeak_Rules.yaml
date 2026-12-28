@@ -276,7 +276,7 @@
       - x: "*[1]"
       - bookmark: "*[2]/@id"
       - test:
-          if: "*[1][.='sin' or .='sen' or .='cos' or .='sinh' or .='senh' or .='cosh' or .='log' or .='ln']"
+          if: "*[1][.='sin' or .='sen' or .='Sen' or .='cos' or .='Cos' or .='sinh' or .='senh' or .='cosh' or .='log' or .='ln']"
           then: [T: "inverso"]     # phrase(seno 'inverso')
           else: [T: "inversa"]     # phrase(tangente 'inversa')
 

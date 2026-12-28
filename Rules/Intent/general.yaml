@@ -395,10 +395,13 @@
   name: limit
   tag: [msub, munder]
   variables: [NoSpacesBase: "translate(*[1], ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u2061','')"]   # Sometimes these have spaces or an invisible function-application character in them
-  match: "*[1][$NoSpacesBase='lim' or $NoSpacesBase='limsup' or $NoSpacesBase='liminf']"
+  # "lím", "lím sup", "lím inf"/"lím ínf" are the Spanish spellings (with an accent)
+  match: "*[1][$NoSpacesBase='lim' or $NoSpacesBase='limsup' or $NoSpacesBase='liminf' or
+               $NoSpacesBase='lím' or $NoSpacesBase='límsup' or $NoSpacesBase='líminf' or $NoSpacesBase='límínf']"
   replace: 
   - intent:
-      xpath-name: "IfThenElse($NoSpacesBase='lim', 'limit', IfThenElse($NoSpacesBase='limsup', 'limit-sup', 'limit-inf'))"
+      xpath-name: "IfThenElse($NoSpacesBase='lim' or $NoSpacesBase='lím', 'limit',
+                     IfThenElse($NoSpacesBase='limsup' or $NoSpacesBase='límsup', 'limit-sup', 'limit-inf'))"
       attrs: "data-intent-property='concat(data-intent-property, \":prefix:\")'"
       children: [x: "*[2]"]
 

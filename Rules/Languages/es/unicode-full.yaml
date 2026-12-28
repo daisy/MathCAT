@@ -872,7 +872,11 @@
      - T: "equiángulo con"                     	# 	(en: 'equiangular to')
  - "≛": [T: "igual con estrella"]               	#  0x225b	(en: 'star equals')
  - "≜": [T: "delta igual a"]                  	#  0x225c	(en: 'delta equals')
- - "≝": [T: "igual por definición a"]           	#  0x225d	(en: 'is defined to be')
+ - "≝":                                         	#  0x225d	(en: 'is defined to be')
+     - test:
+         if: "$Verbosity!='Terse'"
+         then: [T: "es igual por definición a"]   # como "≔"
+         else: [T: "igual por definición a"]
  - "≞":                                         	#  0x225e
      - test: 
          if: "$Verbosity!='Terse'"
