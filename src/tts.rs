@@ -179,14 +179,15 @@ impl Pronounce {
     /// The phonemes depend on the language, and a SAPI5 voice refuses to speak anything if one of them isn't in its language.
     /// Only the ones for English are known here, so in other languages, the plain text has to be used.
     fn sapi5_phonemes(&self, language: &str) -> Option<String> {
-        // From "American English Phoneme Representation" in the SAPI 5.4 documentation. Those with two characters must be first.
+        // A US voice and a British voice use different phoneme sets, and MathCAT doesn't know which one will be used.
+        // Therefore, this has only the phonemes that are the same in both (e.g., not "y", which is the vowel in the French "tu" in the
+        // set for British voices). If something else is needed, the plain text is used.
         const PHONEMES: &[(&str, &str)] = &[
-            ("aʊ", "aw"), ("aɪ", "ay"), ("eɪ", "ey"), ("oʊ", "ow"), ("ɔɪ", "oy"), ("tʃ", "ch"), ("dʒ", "jh"),
-            ("ɑ", "aa"), ("æ", "ae"), ("ʌ", "ah"), ("ɔ", "ao"), ("ə", "ax"), ("ɛ", "eh"), ("ɝ", "er"), ("ɚ", "er"),
-            ("ɪ", "ih"), ("i", "iy"), ("ʊ", "uh"), ("u", "uw"),
+            ("tʃ", "ch"), ("dʒ", "jh"),         // must be before "t" and "d"
+            ("ɑ", "aa"), ("æ", "ae"), ("ʌ", "ah"), ("ɔ", "ao"), ("ə", "ax"), ("ɛ", "eh"), ("ɪ", "ih"), ("ʊ", "uh"),
             ("b", "b"), ("d", "d"), ("ð", "dh"), ("f", "f"), ("ɡ", "g"), ("g", "g"), ("h", "h"), ("k", "k"), ("l", "l"), ("m", "m"),
-            ("n", "n"), ("ŋ", "ng"), ("p", "p"), ("ɹ", "r"), ("r", "r"), ("s", "s"), ("ʃ", "sh"), ("t", "t"), ("θ", "th"),
-            ("v", "v"), ("w", "w"), ("j", "y"), ("z", "z"), ("ʒ", "zh"),
+            ("n", "n"), ("ŋ", "ng"), ("p", "p"), ("s", "s"), ("ʃ", "sh"), ("t", "t"), ("θ", "th"), ("v", "v"), ("w", "w"),
+            ("z", "z"), ("ʒ", "zh"),
             ("ˈ", ""), ("ˌ", ""), ("ː", ""), (".", ""), (" ", ""),       // stress, length, and syllables aren't needed
         ];
 
@@ -766,7 +767,8 @@ mod tests {
     fn sapi5_phonemes() {
         let phonemes = |ipa: &str, language: &str| Pronounce{ text: "x".to_string(), ipa: ipa.to_string() }.sapi5_phonemes(language);
         assert_eq!(phonemes("θ", "en").as_deref(), Some("th"));
-        assert_eq!(phonemes("tʃaɪ", "en-gb").as_deref(), Some("ch ay"));
+        assert_eq!(phonemes("tʃɪn", "en-gb").as_deref(), Some("ch ih n"));
+        assert_eq!(phonemes("jɛs", "en"), None);      // US and British voices have different names for "j"
         assert_eq!(phonemes("jɛm", "fr"), None);
         assert_eq!(phonemes("ʁ", "en"), None);
         assert_eq!(phonemes("", "en"), None);

@@ -322,7 +322,8 @@
   }
 
 # How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed and 'ipa' (optional) is how it is
-# pronounced. If there is no 'ipa' or the speech engine can't use it, 'text' is spoken. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+# pronounced. Some speech engines can't use the IPA and speak 'text' instead, so 'text' must also sound acceptable.
+# In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
 - Pronunciations: {
     "OrdinalSuffix": {text: "-ième", ipa: "jɛm"},
   }
