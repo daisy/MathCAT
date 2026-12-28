@@ -299,7 +299,7 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 		}
 	
 		fn is_paren_group(el: Element<'_>) -> bool {
-			let children: Vec<Element<'_>> = el.children().iter().filter_map(|child| child.element()).collect();
+			let children = mathml_element_children(el);
 			if children.len() < 2 {
 				return false;
 			}
@@ -7756,7 +7756,7 @@ impl CanonicalizeContext {
 	/// - `data-number` on the last digit of each number (digits that aren't separated by another cell): the digits of that
 	///   number, or the row's digits if the number is all of the row's digits.
 	fn annotate_elem_math_numbers(row: Element) {
-		let cells: Vec<Element> = row.children().iter().filter_map(|child| child.element()).collect();
+		let cells = mathml_element_children(row);
 		let n_digits = cells.iter().filter(|&&cell| name(cell) == "mn").count();
 		if n_digits == 0 {
 			return;
@@ -8945,7 +8945,7 @@ mod canonicalize_tests {
         let mathml = canonicalize(mathml).expect("canonicalize");
         let mlongdiv = as_element(mathml.children()[0]);
         assert_eq!(name(mlongdiv), "mlongdiv");
-        let children: Vec<Element> = mlongdiv.children().iter().filter_map(|c| c.element()).collect();
+        let children = mathml_element_children(mlongdiv);
         let names: Vec<String> = children.iter().map(|c| name(*c).to_string()).collect();
         assert_eq!(names, vec!["mn", "msrow", "msrow", "msrow", "msline", "msrow"]);
         assert_eq!(as_text(children[0]), "3");

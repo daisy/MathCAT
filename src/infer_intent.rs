@@ -221,7 +221,7 @@ static UNIT_JOINING_OPERATORS: phf::Set<&str> = phf_set! {
 /// This runs bottom-up on the finished intent tree so that explicit (`intent=':unit'`) and
 /// canonicalize-inferred unit leaves produce the same tree.
 pub fn mark_unit_containers(intent: Element) -> bool {
-    let children: Vec<Element> = intent.children().iter().filter_map(|child| child.element()).collect();
+    let children = mathml_element_children(intent);
     let child_is_unit: Vec<bool> = children.iter().map(|&child| mark_unit_containers(child)).collect();
     let raw_properties = intent.attribute_value(INTENT_PROPERTY);
     let properties = raw_properties.as_deref().unwrap_or_default();

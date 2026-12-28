@@ -1250,7 +1250,7 @@ impl LongDivNeighbor {
     /// to right. The divisor is child 0, the result child 1, and the dividend child 2. The other children are each on their
     /// own line, except for the first row under the dividend when the result is beside the stack.
     fn lines(mlongdiv: Element, layout: LongDivLayout) -> Vec<Vec<usize>> {
-        let children: Vec<Element> = mlongdiv.children().iter().filter_map(|child| child.element()).collect();
+        let children = mathml_element_children(mlongdiv);
         if children.len() < 3 {
             return (0..children.len()).map(|i| vec![i]).collect();
         }
@@ -1286,7 +1286,7 @@ impl LongDivNeighbor {
         if name(parent) != "mlongdiv" {
             return None;
         }
-        let children: Vec<Element> = parent.children().iter().filter_map(|child| child.element()).collect();
+        let children = mathml_element_children(parent);
         let index = children.iter().position(|&child| child == node)?;
         let layout = LongDivLayout::of(parent);
         let neighbor_index = match direction {
