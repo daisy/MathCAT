@@ -6,7 +6,7 @@ use std::cell::RefCell;
 
 use crate::canonicalize::{as_text, create_mathml_element};
 use crate::errors::*;
-use phf::phf_map;
+use phf::{phf_map, phf_set};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::{Captures, Regex};
 use sxd_document_no_unsafe::dom::{Element, Document, ChildOfRoot, ChildOfElement, Attribute};
@@ -195,9 +195,139 @@ fn catch_panics<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
     return report_any_panic(result);
 }
 
+/// Attributes MathCAT writes while it works on an expression. If the input already has one,
+/// later code can treat the caller's tree as MathCAT's own and crash or loop
+/// (for example `data-from-mathml` made chemistry detection recurse until the stack overflowed).
+/// Names that start with `data-annotation` are also MathCAT's: canonicalization copies
+/// `<annotation>` and `<annotation-xml>` onto those attributes.
+/// Kept, because MathCAT reads them from the input:
+/// * `data-latex` and `data-mjx-...` (MathJax, including mhchem)
+/// * `data-braille-typeform` (Russian braille layout)
+/// * `data-unicode` (a braille override some codes honor)
+///
+/// These are MathCAT's own, but they are also kept. MathCAT's output might be given back to it, and what they say about
+/// the author's MathML isn't anywhere else in that output:
+/// * `data-previous-space-width` and `data-following-space-width` (the spaces that were next to a token; braille needs them)
+/// * `data-added` (something is missing)
+/// * `data-acts_as_operator` ("∇×" and "∇⋅")
+/// * `data-stackalign` (how elementary math was aligned)
+/// * the marks on an invisible operator that MathCAT added -- see `is_kept_on_invisible_operator`
+static MATHCAT_DATA_ATTRS: phf::Set<&str> = phf_set! {
+    "data-changed",
+    "data-chem-element",
+    "data-chem-equation",
+    "data-chem-equation-op",
+    "data-chem-formula",
+    "data-chem-formula-op",
+    "data-chemical-bond",
+    "data-chem-state",
+    "data-chem-table-scanned",
+    "data-crossout",
+    "data-decimalpoint",
+    "data-digit-col",
+    "data-elem-carry-terminator",
+    "data-empty-in-2D",
+    "data-from-mathml",
+    "data-function-guess",
+    "data-function-likelihood",
+    "data-grid-skip",
+    "data-id-added",
+    "data-id-offset",
+    "data-intent-overlay-name",
+    "data-intent-overlay-text",
+    "data-intent-property",
+    "data-intent-type",
+    "data-likely-unit",
+    "data-longdiv-layout",
+    "data-longdiv-separator",
+    "data-maybe-chemistry",
+    "data-merged",
+    "data-nemeth-frac-level",
+    "data-not-place-value",
+    "data-number",
+    "data-operator",
+    "data-operator-column",
+    "data-position",
+    "data-repeating-decimal",
+    "data-repeating-decimal-digit",
+    "data-roman-numeral",
+    "data-row-digits",
+    "data-separator",
+    "data-separator-column",
+    "data-space-after",
+    "data-split",
+    "data-such-that",
+    "data-unit-grouping",
+    "data-width",
+    "data-written-number",
+};
+
+fn is_mathcat_data_attr(name: &str) -> bool {
+    return MATHCAT_DATA_ATTRS.contains(name) ||
+           name == "data-annotation" ||
+           name.starts_with("data-annotation-");
+}
+
+/// Remove MathCAT's own `data-*` attributes from the parsed tree before canonicalization.
+fn strip_mathcat_attributes(mathml: Element, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+
+    let could_be_added_operator = could_be_added_operator(mathml);
+    let mut to_remove = Vec::new();
+    for attr in mathml.attributes() {
+        let attr_name = attr.name();
+        let qname = as_qname!(attr_name);
+        let local = as_str!(qname.local_part());
+        if is_mathcat_data_attr(local) && !(could_be_added_operator && is_kept_on_invisible_operator(local, as_str!(attr.value()))) {
+            let namespace = qname.namespace_uri().map(|uri| as_str!(uri).to_string());
+            to_remove.push((namespace, local.to_string()));
+        }
+    }
+    for (namespace, local) in to_remove {
+        if let Some(namespace) = namespace {
+            mathml.remove_attribute((namespace.as_str(), local.as_str()));
+        } else {
+            mathml.remove_attribute(local.as_str());
+        }
+    }
+
+    for child in mathml.children() {
+        if let ChildOfElement::Element(child) = child {
+            strip_mathcat_attributes(child, depth + 1);
+        }
+    }
+    return;
+
+    /// Is it an "mo" with one of the characters U+2061 - U+2064 in a place where MathCAT adds them?
+    /// Anywhere else (e.g., in an "mfrac"), the marks are not MathCAT's and can cause a crash.
+    fn could_be_added_operator(element: Element) -> bool {
+        use crate::canonicalize::name;
+        if as_str!(name(element)) != "mo" ||
+           !element.parent().and_then(|parent| parent.element()).is_some_and(|parent| matches!(as_str!(name(parent)), "mrow" | "math")) {
+            return false;
+        }
+        // 'as_text' can't be used because the input might have elements inside of the "mo"
+        let children = element.children();
+        return children.len() == 1 &&
+               children[0].text().is_some_and(|text| matches!(as_str!(text.text()).trim(), "\u{2061}" | "\u{2062}" | "\u{2063}" | "\u{2064}"));
+    }
+
+    /// Without `data-changed='added'`, an operator that MathCAT added would look like it is the author's, and those are
+    /// spoken differently (e.g., the U+2061 in "f(x)" is "of" in LiteralSpeak only if it is the author's).
+    /// `data-function-guess` says that "times" might be "of".
+    fn is_kept_on_invisible_operator(attr_name: &str, value: &str) -> bool {
+        use crate::canonicalize::{ADDED_ATTR_VALUE, CHANGED_ATTR};
+        return (attr_name == CHANGED_ATTR && value == ADDED_ATTR_VALUE) ||
+               (attr_name == "data-function-guess" && value == "true");
+    }
+}
+
 // wrap up some common functionality between the call from 'main' and AT
 fn cleanup_mathml(mathml: Element) -> Result<Element> {
     assure_depth(mathml, MAX_DEPTH)?;       // must be first: what follows is recursive
+    strip_mathcat_attributes(mathml, 0);
     trim_element(mathml, false);
     let mathml = crate::canonicalize::canonicalize(mathml)?;
     let mathml = add_ids(mathml);
@@ -1751,6 +1881,78 @@ mod tests {
 
             assert_eq!(get_navigation_braille()?, "x");
             Ok(())
+        });
+    }
+
+    #[test]
+    /// MathCAT's own `data-*` attributes on the input are removed before processing.
+    /// A forged `data-from-mathml` used to make chemistry detection recurse until the stack overflowed.
+    /// They can also be used to create crashes.
+    /// Attributes that are real input (`data-latex`, `data-braille-typeform`) stay.
+    fn mathcat_data_attributes_are_stripped_from_input() -> Result<()> {
+        return interface_test(|| {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+
+        static ID_MATCH: Lazy<Regex> = lazy_regex!(r#"id='.+?' "#);
+        let plain = set_mathml("<math><msup><mi>x</mi><mn>2</mn></msup></math>")?;
+        let marked = set_mathml(
+            "<math><msup data-from-mathml='mrow' data-changed='added' data-chem-element='1'><mi data-annotation-application_slash_x-tex='x'>x</mi><mn>2</mn></msup></math>",
+        )?;
+        let plain = ID_MATCH.replace_all(&plain, "");
+        let marked = ID_MATCH.replace_all(&marked, "");
+        assert_eq!(plain, marked, "MathCAT data attributes on the input should not change the canonical MathML");
+
+        // The chemistry scan that used to overflow on this input should finish and speak.
+        set_mathml("<math><msup data-from-mathml='mrow'><mi>x</mi><mn>2</mn></msup></math>")?;
+        let speech = get_spoken_text()?;
+        assert!(speech.contains('x') || speech.contains('X'), "expected speech for x squared, got {speech}");
+
+        let latex = set_mathml(r#"<math data-latex="\ce{H2O}"><mi>H</mi><mn>2</mn><mi>O</mi></math>"#)?;
+        assert!(latex.contains("data-latex"), "data-latex is MathJax input and should be kept: {latex}");
+
+        let typeform = set_mathml(r#"<math><mrow data-braille-typeform="small"><mi>x</mi></mrow></math>"#)?;
+        assert!(typeform.contains("data-braille-typeform"), "data-braille-typeform is an input mark and should be kept: {typeform}");
+
+        // these are a record of the author's MathML, so they should be kept
+        let spaces = set_mathml("<math><mn>2</mn><mi data-previous-space-width='0.7' data-following-space-width='0.7'>ft</mi></math>")?;
+        assert!(spaces.contains("data-previous-space-width") && spaces.contains("data-following-space-width"),
+                "the widths of the author's spaces should be kept: {spaces}");
+
+        // MathCAT only adds invisible operators to an mrow, so this mark isn't MathCAT's (it caused a crash in braille)
+        set_mathml("<math><mfrac><mrow/><mo data-changed='added'>&#x2061;</mo></mfrac></math>")?;
+        get_braille("")?;
+
+        let other = set_mathml("<math data-ssml-attack='keep'><mn>1</mn></math>")?;
+        assert!(other.contains("data-ssml-attack"), "a data attribute MathCAT does not use should be kept: {other}");
+        return Ok(());
+        });
+    }
+
+    #[test]
+    /// The MathML that `set_mathml` returns can be given back to it: the speech and braille are the same.
+    /// Each of these depends on a mark that is in the MathML that is returned.
+    fn output_can_be_input() -> Result<()> {
+        return interface_test(|| {
+            set_rules_dir(super::super::abs_rules_dir_path())?;
+            set_preference("Language", "en")?;
+            set_preference("TTS", "None")?;
+            set_preference("BrailleCode", "UEB")?;
+            for mathml in [
+                "<math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>",                          // U+2061 is added
+                "<math><mi>a</mi><mo>(</mo><mi>b</mi><mo>-</mo><mi>c</mi><mo>)</mo></math>",      // U+2062 is added, but it might be a function: "times" isn't spoken
+                "<math><mn>2</mn><mtext>&#xA0;ft.</mtext></math>",                                // space before "ft"
+                "<math><mo>∇</mo><mo>×</mo><mi>F</mi></math>",                                    // curl
+                "<math><mstack stackalign='left'><mn>424</mn><msrow><mo>+</mo><mn>33</mn></msrow><msline/><mn>457</mn></mstack></math>",
+            ] {
+                for style in ["SimpleSpeak", "ClearSpeak", "LiteralSpeak"] {
+                    set_preference("SpeechStyle", style)?;
+                    let output = set_mathml(mathml)?;
+                    let expected = (get_spoken_text()?, get_braille("")?);
+                    set_mathml(&output)?;
+                    assert_eq!(expected, (get_spoken_text()?, get_braille("")?), "{style}: {mathml}\n{output}");
+                }
+            }
+            return Ok(());
         });
     }
 }
