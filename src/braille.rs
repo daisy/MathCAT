@@ -4992,7 +4992,7 @@ impl NeedsToBeGrouped {
             "mn" | "mfrac" | "msub" => return false,
             "mi" | "mo" | "mtext" => {
                 // Japanese words are always enclosed (p. 6), and the points of a figure are one element (p. 39)
-                let text = half_width(&as_text(mathml));
+                let text = half_width(as_str!(as_text(mathml)));
                 return text.chars().count() > 1 && !text.chars().all(|ch| ch.is_ascii_uppercase()) &&
                        (!text.chars().any(is_japanese_char) || text.chars().any(is_operator_in_japanese));
             },
