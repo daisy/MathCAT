@@ -5582,7 +5582,9 @@ impl CanonicalizeContext {
 				let children = mrow.children();
 				let base_of_first_child = get_possible_embellished_node(as_element(children[0]));
 				// debug!("looking for left fence: len={}, {:#?}", children.len(), CanonicalizeContext::find_operator(Some(self), base_of_first_child, None, Some(as_element(children[0])), Some(mrow)));
-				if children.len() == 2 &&
+				// a left fence always causes a push, so there wasn't one if nothing is left on the stack
+				if parse_stack.is_empty() ||
+				   children.len() == 2 &&
 				   (name(base_of_first_child) != "mo" ||
 				    !CanonicalizeContext::find_operator(Some(self), base_of_first_child, None,
 														Some(as_element(children[0])), Some(mrow)).is_left_fence()) {
@@ -8352,6 +8354,45 @@ mod canonicalize_tests {
         let target_str = "<math><mrow data-changed='added'>
 				<mi>x</mi><mo data-changed='added'>&#x2062;</mo>
 				<mrow intent='blank'><mtext data-added='missing-content' data-width='0'>&#xA0;</mtext></mrow>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// Something under an empty base is added to the row without an operator. An unmatched ")" after it was a crash.
+    /// The row before the ")" must be its own mrow, the same as in "a+b)".
+    #[test]
+    fn unmatched_right_fence_after_empty_base() -> Result<()> {
+        let test_str = "<math><mi>a</mi><munder><mrow/><mi>x</mi></munder><mo>)</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mi>a</mi>
+					<munder>
+						<mo data-changed='empty_content' data-width='0' data-empty-in-2D='true' data-function-likelihood='false'>&#xA0;</mo>
+						<mi>x</mi>
+					</munder>
+				</mrow>
+				<mo>)</mo>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// The same as `unmatched_right_fence_after_empty_base`, but there is more after the fence. All of it must be kept.
+    #[test]
+    fn unmatched_right_fence_in_middle_after_empty_base() -> Result<()> {
+        let test_str = "<math><mi>a</mi><mover><mrow/><mi>x</mi></mover><mo>]</mo><mo>+</mo><mi>b</mi></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mrow data-changed='added'>
+						<mi>a</mi>
+						<mover>
+							<mo data-changed='empty_content' data-width='0' data-empty-in-2D='true' data-function-likelihood='false'>&#xA0;</mo>
+							<mi>x</mi>
+						</mover>
+					</mrow>
+					<mo>]</mo>
+				</mrow>
+				<mo>+</mo>
+				<mi>b</mi>
 			</mrow></math>";
         return are_strs_canonically_equal_result(test_str, target_str, &[]);
     }
