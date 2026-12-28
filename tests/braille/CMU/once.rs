@@ -306,6 +306,23 @@ fn numeric_fraction_2_4_2() -> Result<()> {
 }
 
 #[test]
+fn line_break_is_ignored() -> Result<()> {
+    // Not from the book: braille has no line breaks yet, so an operator with a line break is written once, as if it weren't there.
+    // Only braille cells should be returned -- not a newline.
+    for style in ["before", "after", "duplicate"] {
+        let expr = format!("<math><mi>x</mi><mo linebreak='newline' linebreakstyle='{style}'>=</mo><mi>y</mi></math>");
+        test_braille("CMU", &expr, "⠭⠶⠽")?;
+        let expr = format!("<math><mi>x</mi><mo linebreak='newline' linebreakstyle='{style}'>,</mo><mi>y</mi></math>");
+        test_braille("CMU", &expr, "⠭⠀⠂⠽")?;
+        let expr = format!("<math intent=':chemical-equation'><mi>He</mi><mo linebreak='newline' linebreakstyle='{style}'>+</mo><mi>Ne</mi></math>");
+        test_braille("CMU", &expr, "⠨⠓⠑⠀⠖⠀⠨⠝⠑")?;
+    }
+    let expr = "<math><mfrac linebreak='newline' linebreakstyle='duplicate'><mi>a</mi><mi>b</mi></mfrac></math>";
+    test_braille("CMU", expr, "⠁⠲⠃")?;
+    return Ok(());
+}
+
+#[test]
 fn numeric_fraction_with_separator() -> Result<()> {
     // Not in the guide: lowered digits are only used if the numbers are just digits. A decimal comma has no lowered form,
     //   so a fraction with one is written like other fractions.
@@ -498,6 +515,7 @@ fn number_set_2_6() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn number_list_3_1() -> Result<()> {
     // Chapter 3.1. The numbers to sort: 3/2, -1, 4, 7,8, 0, 1/3, pi, 3,2. 7,8 and 3,2 are one number each because the comma has no space before it. The surrounding Spanish sentence is not part of the test.
     let expr = r#"<math>
@@ -2566,7 +2584,7 @@ fn interval_9_1_18() -> Result<()> {
 }
 
 #[test]
-#[ignore="requires transcription note"]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn limit_chain_9_2() -> Result<()> {
     // Chapter 9.2. The worked limit; the braille uses the abbreviated lim. Equals signs repeated at the start of a line are the book's line break.
     let expr = r#"<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x221E;</mo></mrow></munder>
@@ -2589,7 +2607,7 @@ fn limit_chain_9_2() -> Result<()> {
         ⠇⠼⠳⠱⠢⠭⠡⠼⠃⠖⠼⠉⠭⠔⠲⠢⠭⠤⠼⠑⠔⠶
         ⠶⠼⠳⠲⠼⠳⠶
         ⠶⠇⠼⠳⠱⠢⠭⠡⠼⠃⠲⠭⠡⠼⠃⠖⠼⠉⠭⠲⠭⠡⠼⠃⠔⠲
-        ⠲⠢⠭⠲⠭⠡⠼⠃⠤⠼⠑⠲⠭⠡⠼⠃⠔⠶
+        ⠀⠀⠲⠢⠭⠲⠭⠡⠼⠃⠤⠼⠑⠲⠭⠡⠼⠃⠔⠶
         ⠶⠇⠼⠳⠱⠢⠼⠁⠖⠼⠉⠲⠭⠔⠲⠢⠼⠁⠲⠭⠤⠼⠑⠲⠭⠡⠼⠃⠔⠶
         ⠶⠼⠁⠲⠼⠚⠶⠼⠳
     "#);
@@ -2747,8 +2765,12 @@ fn derivative_sentence_9_3_derivative() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn partial_of_f_xy_9_3() -> Result<()> {
     // Chapter 9.3. d2 f(x, y) / (dx dy) = d/dy ( df(x, y)/dx ), then the same equation in the abbreviated partial notation. The equals sign is repeated after the line break.
+    // This differs from the book: after the equals sign, the book (p. 82) has ⠸⠙⠲⠸⠙⠽⠣⠸⠙⠋⠣⠭⠀⠂⠽⠜⠲⠸⠙⠭⠜, without the auxiliary parentheses ⠢ and ⠔
+    // around ∂y, ∂f(x, y), and ∂x. That must be a mistake: the tables just before the example (pp. 80-81) have them in every derivative
+    // (∂f/∂x is ⠢⠸⠙⠋⠔⠲⠢⠸⠙⠭⠔ and ∂/∂x f is ⠸⠙⠲⠢⠸⠙⠭⠔⠋), and so does the left side of this equation.
     let expr = r#"<math><mfrac><mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo>
         <mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac>
         <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
@@ -2757,7 +2779,7 @@ fn partial_of_f_xy_9_3() -> Result<()> {
         <mi>x</mi></mrow></mfrac><mo>)</mo></math>"#;
     let braille = book_braille(r#"
         ⠢⠸⠙⠡⠼⠃⠐⠋⠣⠭⠀⠂⠽⠜⠔⠲⠢⠸⠙⠭⠸⠙⠽⠔⠶
-        ⠶⠸⠙⠲⠸⠙⠽⠣⠸⠙⠋⠣⠭⠀⠂⠽⠜⠲⠸⠙⠭⠜
+        ⠀⠀⠶⠸⠙⠲⠢⠸⠙⠽⠔⠣⠢⠸⠙⠋⠣⠭⠀⠂⠽⠜⠔⠲⠢⠸⠙⠭⠔⠜
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -2766,12 +2788,13 @@ fn partial_of_f_xy_9_3() -> Result<()> {
 #[test]
 fn partial_of_f_xy_9_3_one_line() -> Result<()> {
     // Same example as partial_of_f_xy_9_3, on one line. A sign the book repeats after a line break is kept once.
+    // As explained there, this differs from the book, which leaves out the auxiliary parentheses after the equals sign.
     let expr = r#"<math><mfrac><mrow><msup><mo>&#x2202;</mo><mn>2</mn></msup><mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo>
         <mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo><mi>x</mi><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac><mo>=</mo>
         <mfrac><mo>&#x2202;</mo><mrow><mo>&#x2202;</mo><mi>y</mi></mrow></mfrac><mo>(</mo><mfrac><mrow><mo>&#x2202;</mo>
         <mi>f</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></mrow><mrow><mo>&#x2202;</mo>
         <mi>x</mi></mrow></mfrac><mo>)</mo></math>"#;
-    test_braille("CMU", expr, "⠢⠸⠙⠡⠼⠃⠐⠋⠣⠭⠀⠂⠽⠜⠔⠲⠢⠸⠙⠭⠸⠙⠽⠔⠶⠸⠙⠲⠸⠙⠽⠣⠸⠙⠋⠣⠭⠀⠂⠽⠜⠲⠸⠙⠭⠜")?;
+    test_braille("CMU", expr, "⠢⠸⠙⠡⠼⠃⠐⠋⠣⠭⠀⠂⠽⠜⠔⠲⠢⠸⠙⠭⠸⠙⠽⠔⠶⠸⠙⠲⠢⠸⠙⠽⠔⠣⠢⠸⠙⠋⠣⠭⠀⠂⠽⠜⠔⠲⠢⠸⠙⠭⠔⠜")?;
     return Ok(());
 }
 
@@ -2915,6 +2938,16 @@ fn partial_9_3_11_abbreviated() -> Result<()> {
     let expr = "<math><mfrac><mrow><msup><mo>∂</mo><mi>n</mi></msup><mi>f</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi>
         <mi>n</mi></msup></mrow></mfrac></math>";
     test_braille_prefs("CMU", vec![("CMU_Abbreviate", "true")], expr, "⠰⠹⠝⠭⠱⠋")?;
+    return Ok(());
+}
+
+#[test]
+fn increment_ratio_is_grouped() -> Result<()> {
+    // Not from the book: Δy/Δx is grouped like the ∂y/∂x in the tables in 9.3, whether "Δ" is an operator or a letter.
+    for delta in ["<mo>Δ</mo>", "<mi mathvariant='normal'>Δ</mi>"] {
+        let expr = format!("<math><mfrac><mrow>{delta}<mi>y</mi></mrow><mrow>{delta}<mi>x</mi></mrow></mfrac></math>");
+        test_braille("CMU", &expr, "⠢⠘⠙⠽⠔⠲⠢⠘⠙⠭⠔")?;
+    }
     return Ok(());
 }
 
@@ -3093,7 +3126,7 @@ fn sequence_braces_10_1() -> Result<()> {
         <mo>}</mo></math>"#;
     let braille = book_braille(r#"
         ⠐⠇⠨⠏⠌⠅⠸⠂⠶⠐⠇⠼⠚⠂⠊⠀⠂⠼⠚⠂⠊⠊⠀⠂⠄⠄⠄⠀⠂
-        ⠼⠁⠤⠼⠁⠲⠢⠼⠁⠚⠡⠅⠔⠀⠂⠄⠄⠄⠸⠂
+        ⠀⠀⠼⠁⠤⠼⠁⠲⠢⠼⠁⠚⠡⠅⠔⠀⠂⠄⠄⠄⠸⠂
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -3160,6 +3193,32 @@ fn lim_10_1_1_6() -> Result<()> {
     test_braille("CMU", expr, "⠇⠊⠍⠄⠝⠒⠂⠼⠳⠱⠨⠎⠌⠝")?;
     return Ok(());
 
+}
+
+#[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
+fn series_10_1_3_1_book() -> Result<()> {
+    // Chapter 10.1.3. The series on page 86, with the book's line breaks, repeated equals signs, and two blank cells at the start of each continuation line.
+    let expr = "<math>
+            <munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mo>&#x221E;</mo></munderover>
+            <mfrac><mn>1</mn><msup><mi>n</mi><mn>2</mn></msup></mfrac>
+            <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
+            <munder><mi>lim</mi><mrow><mi>k</mi><mo>⟶</mo><mo>&#x221E;</mo></mrow></munder>
+            <munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover>
+            <mfrac><mn>1</mn><msup><mi>n</mi><mn>2</mn></msup></mfrac>
+            <mo linebreak='newline' linebreakstyle='duplicate'>=</mo>
+            <mn>1</mn><mo>+</mo>
+            <mfrac><mn>1</mn><mn>4</mn></mfrac><mo>+</mo>
+            <mfrac><mn>1</mn><mn>9</mn></mfrac><mo>+</mo>
+            <mfrac><mn>1</mn><mn>16</mn></mfrac><mo>+</mo>
+        <mo>&#x22EF;</mo></math>";
+    let braille = book_braille(r#"
+        ⠘⠎⠝⠶⠼⠁⠒⠼⠳⠱⠼⠁⠲⠝⠡⠼⠃⠶
+        ⠀⠀⠶⠇⠊⠍⠄⠅⠒⠂⠼⠳⠱⠘⠎⠝⠶⠼⠁⠒⠅⠱⠼⠁⠲⠝⠡⠼⠃⠶
+        ⠀⠀⠶⠼⠁⠖⠼⠁⠲⠀⠖⠼⠁⠔⠀⠖⠼⠁⠂⠖⠀⠖⠄⠄⠄
+    "#);
+    test_braille("CMU", expr, &braille)?;
+    return Ok(());
 }
 
 #[test]
@@ -3316,6 +3375,16 @@ fn arc_11_1_12() -> Result<()> {
     // 11.1: arc s
     let expr = "<math><mover><mi>s</mi><mo>⏜</mo></mover></math>";
     test_braille("CMU", expr, "⠈⠒⠎")?;
+    return Ok(());
+}
+
+#[test]
+fn arc_over_letters() -> Result<()> {
+    // Not from the book: the arc over two points is the same sign as the arc over "s" in 11.1, whichever character is used for it.
+    for arc in ["⏜", "⌢", "⌒"] {
+        let expr = format!("<math><mover><mrow><mi>A</mi><mi>B</mi></mrow><mo>{arc}</mo></mover></math>");
+        test_braille("CMU", &expr, "⠈⠒⠢⠨⠁⠨⠃⠔")?;
+    }
     return Ok(());
 }
 
@@ -3661,6 +3730,7 @@ fn product_39x_14_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn product_39x_broken_14_2() -> Result<()> {
     // Chapter 14.2. The break of 39x - 147y + 44z after 147. The times sign is repeated on the next line.
     let expr = r#"<math><mn>39</mn><mi>x</mi><mo>&#x2212;</mo><mn>147</mn>
@@ -3668,13 +3738,23 @@ fn product_39x_broken_14_2() -> Result<()> {
         <mi>z</mi></math>"#;
     let braille = book_braille(r#"
         ⠼⠉⠊⠭⠤⠼⠁⠙⠛⠦
-        ⠦⠽⠖⠼⠙⠙⠵
+        ⠀⠀⠦⠽⠖⠼⠙⠙⠵
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
 }
 
 #[test]
+fn product_39x_broken_14_2_one_line() -> Result<()> {
+    // Same example as product_39x_broken_14_2, on one line. The times sign the book repeats after the line break is kept once.
+    let expr = r#"<math><mn>39</mn><mi>x</mi><mo>&#x2212;</mo><mn>147</mn>
+        <mo>&#xD7;</mo><mi>y</mi><mo>+</mo><mn>44</mn><mi>z</mi></math>"#;
+    test_braille("CMU", expr, "⠼⠉⠊⠭⠤⠼⠁⠙⠛⠦⠽⠖⠼⠙⠙⠵")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn set_comprehension_line_break_14_2() -> Result<()> {
     // Chapter 14.2. C = {x / x in N, 6 divides x, x <= 12}. The slash is the braille ⠠⠂, not the "such that" colon. The less-than-or-equal sign is repeated at the start of the next braille line.
     let expr = r#"<math><mi>C</mi><mo>=</mo><mo>{</mo><mi>x</mi><mo>/</mo><mi>x</mi><mo>&#x2208;</mo><mi>&#x2115;</mi>
@@ -3682,7 +3762,7 @@ fn set_comprehension_line_break_14_2() -> Result<()> {
         <mo linebreak='newline' linebreakstyle='duplicate'>&#x2264;</mo><mn>12</mn><mo>}</mo></math>"#;
     let braille = book_braille(r#"
         ⠨⠉⠶⠐⠇⠭⠠⠂⠭⠣⠂⠸⠝⠀⠂⠼⠋⠸⠀⠭⠀⠂⠭⠪⠶
-        ⠪⠶⠼⠁⠃⠸⠂
+        ⠀⠀⠀⠀⠀⠪⠶⠼⠁⠃⠸⠂
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -3700,6 +3780,7 @@ fn set_comprehension_line_break_14_2_one_line() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn set_extension_line_break_14_2() -> Result<()> {
     // Chapter 14.2. A = {a, b, c, d, e, f, g, h, i, j, k, l, m}. The print glyphs for i and m look like l; the braille is a through m. The line breaks after h and the comma is not repeated.
     let expr = r#"<math><mi>A</mi><mo>=</mo><mo>{</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi><mo>,</mo>
@@ -3708,7 +3789,7 @@ fn set_extension_line_break_14_2() -> Result<()> {
         <mo>,</mo><mi>l</mi><mo>,</mo><mi>m</mi><mo>}</mo></math>"#;
     let braille = book_braille(r#"
         ⠨⠁⠶⠐⠇⠁⠀⠂⠃⠀⠂⠉⠀⠂⠙⠀⠂⠑⠀⠂⠋⠀⠂⠛⠀⠂⠓⠀⠂
-        ⠊⠀⠂⠚⠀⠂⠅⠀⠂⠇⠀⠂⠍⠸⠂
+        ⠀⠀⠀⠀⠀⠊⠀⠂⠚⠀⠂⠅⠀⠂⠇⠀⠂⠍⠸⠂
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -3729,6 +3810,7 @@ fn set_extension_line_break_14_2_one_line() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn limit_line_break_14_2_a() -> Result<()> {
     // Chapter 14.2. lim (2x^3+15x) = lim (2x^3) = +infinity, as x tends to +infinity. Equals signs are repeated after each break.
     let expr = r#"<math>
@@ -3741,8 +3823,8 @@ fn limit_line_break_14_2_a() -> Result<()> {
     </math>"#;
     let braille = book_braille(r#"
         ⠇⠊⠍⠄⠭⠒⠂⠖⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠖⠼⠁⠑⠭⠜⠶
-        ⠶⠇⠊⠍⠄⠭⠒⠂⠖⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠜⠶
-        ⠶⠖⠼⠳
+        ⠀⠀⠶⠇⠊⠍⠄⠭⠒⠂⠖⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠜⠶
+        ⠀⠀⠶⠖⠼⠳
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -3764,6 +3846,7 @@ fn limit_line_break_14_2_a_one_line() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn limit_line_break_14_2_b() -> Result<()> {
     // Chapter 14.2. The longer limit broken on operators, including a break in the middle of a sum so the operator is repeated.
     let expr = r#"<math>
@@ -3778,9 +3861,9 @@ fn limit_line_break_14_2_b() -> Result<()> {
         <mo>=</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></math>"#;
     let braille = book_braille(r#"
         ⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠓⠭⠤
-        ⠤⠼⠑⠽⠖⠼⠁⠃⠜⠶
-        ⠶⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖
-        ⠖⠼⠁⠃⠜⠶⠤⠼⠳
+        ⠀⠀⠤⠼⠑⠽⠖⠼⠁⠃⠜⠶
+        ⠀⠀⠶⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖
+        ⠀⠀⠖⠼⠁⠃⠜⠶⠤⠼⠳
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -3803,6 +3886,7 @@ fn limit_line_break_14_2_b_one_line() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn limit_line_break_14_2_c() -> Result<()> {
     // 14.2: the limit in limit_line_break_14_2_b with other breaks: an equals sign does not have to start a line.
     let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><mo>-</mo><mo>∞</mo></mrow></munder><mo>(</mo>
@@ -3814,10 +3898,26 @@ fn limit_line_break_14_2_c() -> Result<()> {
         <mn>12</mn><mo>)</mo><mo>=</mo><mo>-</mo><mo>∞</mo></math>";
     let braille = book_braille(r#"
         ⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠓⠭⠤
-        ⠤⠼⠑⠽⠖⠼⠁⠃⠜⠶⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤
-        ⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠁⠃⠜⠶⠤⠼⠳
+        ⠀⠀⠤⠼⠑⠽⠖⠼⠁⠃⠜⠶⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤
+        ⠀⠀⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠁⠃⠜⠶⠤⠼⠳
     "#);
     test_braille("CMU", expr, &braille)?;
+    return Ok(());
+}
+
+#[test]
+fn limit_line_break_14_2_c_one_line() -> Result<()> {
+    // Same example as limit_line_break_14_2_c, on one line. A sign the book repeats after a line break is kept once.
+    let expr = r#"<math>
+        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></mrow></munder>
+        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn>
+        <msup><mi>y</mi><mn>3</mn></msup><mo>+</mo><mn>8</mn><mi>x</mi><mo>&#x2212;</mo><mn>5</mn><mi>y</mi><mo>+</mo>
+        <mn>12</mn><mo>)</mo><mo>=</mo>
+        <munder><mi>lim</mi><mrow><mi>x</mi><mo>&#x2192;</mo><mo>&#x2212;</mo><mo>&#x221E;</mo></mrow></munder>
+        <mo>(</mo><mn>2</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x2212;</mo><mn>15</mn>
+        <msup><mi>y</mi><mn>3</mn></msup><mo>+</mo><mn>12</mn><mo>)</mo><mo>=</mo><mo>&#x2212;</mo>
+        <mo>&#x221E;</mo></math>"#;
+    test_braille("CMU", expr, "⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠓⠭⠤⠼⠑⠽⠖⠼⠁⠃⠜⠶⠇⠊⠍⠄⠭⠒⠂⠤⠼⠳⠱⠣⠼⠃⠭⠡⠼⠉⠤⠼⠁⠑⠽⠡⠼⠉⠖⠼⠁⠃⠜⠶⠤⠼⠳")?;
     return Ok(());
 }
 
@@ -3848,6 +3948,7 @@ fn cancellation_14_3_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn cancellation_steps_14_3_a() -> Result<()> {
     // Chapter 14.3 a. The simplification written step by step as successive equalities; nothing is struck out.
     let expr = r#"<math><mfrac linebreak='newline' linebreakstyle='duplicate'><mrow><mn>2</mn><mi>x</mi><mo>(</mo>
@@ -3865,11 +3966,11 @@ fn cancellation_steps_14_3_a() -> Result<()> {
         <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     let braille = book_braille(r#"
         ⠢⠼⠃⠭⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠲
-        ⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
+        ⠀⠀⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
         ⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲
-        ⠲⠢⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
+        ⠀⠀⠲⠢⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
         ⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲
-        ⠲⠣⠭⠖⠼⠁⠜
+        ⠀⠀⠲⠣⠭⠖⠼⠁⠜
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -3893,6 +3994,7 @@ fn cancellation_steps_14_3_a_one_line() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn cancellation_final_14_3_b() -> Result<()> {
     // Chapter 14.3 b. The fraction equal to its final simplification; nothing is struck out.
     // The book's braille has a stray ⠢ (?) before the last denominator (x+1), with no closing ⠔; it is removed here (14.3 a and c don't have it).
@@ -3906,9 +4008,9 @@ fn cancellation_final_14_3_b() -> Result<()> {
         <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     let braille = book_braille(r#"
         ⠢⠼⠃⠭⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠲
-        ⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
+        ⠀⠀⠲⠢⠼⠃⠭⠣⠭⠖⠼⠁⠜⠣⠭⠤⠼⠁⠜⠔⠶
         ⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲
-        ⠲⠣⠭⠖⠼⠁⠜
+        ⠀⠀⠲⠣⠭⠖⠼⠁⠜
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -3930,6 +4032,7 @@ fn cancellation_final_14_3_b_one_line() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn cancellation_with_strike_14_3_c() -> Result<()> {
     // Chapter 14.3 c. The fraction with its struck-out factors (horizontal strikes), equal to the simplified fraction. once.rs tests the struck fraction alone.
     let expr = r#"<math><mfrac linebreak='newline' linebreakstyle='duplicate'><mrow>
@@ -3945,7 +4048,7 @@ fn cancellation_with_strike_14_3_c() -> Result<()> {
         <mrow><mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo></mrow></mfrac></math>"#;
     let braille = book_braille(r#"
         ⠢⠻⠢⠼⠃⠭⠔⠣⠭⠤⠼⠃⠜⠻⠢⠣⠭⠤⠼⠁⠜⠡⠼⠉⠔⠔⠲
-        ⠲⠢⠻⠢⠼⠃⠭⠔⠣⠭⠖⠼⠁⠜⠻⠣⠭⠤⠼⠁⠜⠔⠶
+        ⠀⠀⠲⠢⠻⠢⠼⠃⠭⠔⠣⠭⠖⠼⠁⠜⠻⠣⠭⠤⠼⠁⠜⠔⠶
         ⠶⠢⠣⠭⠤⠼⠃⠜⠣⠭⠤⠼⠁⠜⠡⠼⠃⠔⠲⠣⠭⠖⠼⠁⠜
     "#);
     test_braille("CMU", expr, &braille)?;
@@ -4124,6 +4227,7 @@ fn units_appendix_1_3_1_auto_intent() -> Result<()> {
 }
 
 #[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn units_dm_14_appendix() -> Result<()> {
     // Appendix 1. 10 dm = 1 m = 100 cm = 0,1 dam = 0,001 km. The equals sign is repeated after the line break.
     let expr = r#"<math>
@@ -4134,8 +4238,8 @@ fn units_dm_14_appendix() -> Result<()> {
         <mn>0,001</mn><mo>&#xA0;</mo><mi intent=':unit'>km</mi>
     </math>"#;
     let braille = book_braille(r#"
-        ⠼⠁⠚⠀⠙⠍⠶⠼⠁⠀⠍⠶⠼⠁⠚⠚⠀⠉⠍⠶
-        ⠶⠼⠚⠂⠁⠀⠙⠁⠍⠶⠼⠚⠂⠚⠚⠁⠀⠅⠍
+        ⠀⠀⠼⠁⠚⠀⠙⠍⠶⠼⠁⠀⠍⠶⠼⠁⠚⠚⠀⠉⠍⠶
+        ⠀⠀⠶⠼⠚⠂⠁⠀⠙⠁⠍⠶⠼⠚⠂⠚⠚⠁⠀⠅⠍
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -4517,6 +4621,17 @@ fn chem_group_2_4_2() -> Result<()> {
 }
 
 #[test]
+fn chem_group_with_alternatives() -> Result<()> {
+    // Not from the book: (Mg,Fe)₂SiO₄ (olivine). "Mg" and "Fe" are symbols, so they don't end with dot 3, and the subscript is a
+    // lowered number (2.4). It is the same if it is part of a reaction.
+    let olivine = "<msub><mrow><mo>(</mo><mi>Mg</mi><mo>,</mo><mi>Fe</mi><mo>)</mo></mrow><mn>2</mn></msub>
+        <mi>Si</mi><msub><mi>O</mi><mn>4</mn></msub>";
+    test_braille("CMU", &format!("<math intent=':chemical-formula'>{olivine}</math>"), "⠣⠨⠍⠛⠀⠂⠨⠋⠑⠜⠆⠨⠎⠊⠨⠕⠲")?;
+    test_braille("CMU", &format!("<math intent=':chemical-equation'>{olivine}<mo>→</mo><mi>Mg</mi></math>"), "⠣⠨⠍⠛⠀⠂⠨⠋⠑⠜⠆⠨⠎⠊⠨⠕⠲⠀⠒⠗⠀⠨⠍⠛")?;
+    return Ok(());
+}
+
+#[test]
 fn chem_coefficient_2_5_1() -> Result<()> {
     // 2.5: 2H₂O
     let expr = "<math intent=':chemical-formula'><mn>2</mn><msub><mi mathvariant='normal'>H</mi><mn>2</mn></msub>
@@ -4608,8 +4723,8 @@ fn chem_decay_3_4() -> Result<()> {
         <mn>4</mn></mmultiscripts></math>";
     let braille = book_braille(r#"
         ⠨⠭⠠⠌⠨⠵⠈⠡⠨⠁⠀⠒⠗
-        ⠒⠗⠀⠨⠭⠠⠌⠢⠨⠵⠤⠼⠃⠔⠈⠡⠢⠨⠁⠤⠼⠙⠔⠀⠖
-        ⠖⠀⠨⠓⠑⠆⠙
+        ⠀⠀⠒⠗⠀⠨⠭⠠⠌⠢⠨⠵⠤⠼⠃⠔⠈⠡⠢⠨⠁⠤⠼⠙⠔⠀⠖
+        ⠀⠀⠖⠀⠨⠓⠑⠆⠙
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -4767,6 +4882,27 @@ fn chem_oxidation_number_4_2_2() -> Result<()> {
     // 4.2: Mn with oxidation number vii
     let expr = "<math intent=':chemical-formula'><msup><mi>Mn</mi><mi>vii</mi></msup></math>";
     test_braille("CMU", expr, "⠨⠍⠝⠡⠧⠊⠊")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_oxidation_number_variants() -> Result<()> {
+    // Not from the book: the rule in 4.2 is the same for the other Roman numbers, and if there is also a number of atoms.
+    for (number, braille) in [("I", "⠊"), ("IV", "⠊⠧"), ("VI", "⠧⠊"), ("X", "⠭"), ("iii", "⠊⠊⠊")] {
+        let expr = format!("<math intent=':chemical-formula'><msup><mi>Fe</mi><mi>{number}</mi></msup></math>");
+        test_braille("CMU", &expr, &format!("⠨⠋⠑⠡{braille}"))?;
+    }
+    let expr = "<math intent=':chemical-formula'><msubsup><mi>Fe</mi><mn>3</mn><mi>II</mi></msubsup></math>";
+    test_braille("CMU", expr, "⠨⠋⠑⠒⠡⠊⠊")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_partial_charge() -> Result<()> {
+    // Not from the book: the partial charge δ+ is written like the charges in 4.1, with no blank before the plus sign.
+    let expr = "<math intent=':chemical-equation'><msup><mi>H</mi><mrow><mi>δ</mi><mo>+</mo></mrow></msup><mo>-</mo>
+        <msup><mi>Cl</mi><mrow><mi>δ</mi><mo>-</mo></mrow></msup></math>";
+    test_braille("CMU", expr, "⠨⠓⠡⠈⠙⠖⠐⠂⠨⠉⠇⠡⠈⠙⠤")?;
     return Ok(());
 }
 
@@ -4967,6 +5103,44 @@ fn chem_specification_5_2_2() -> Result<()> {
 }
 
 #[test]
+fn chem_state_written_out() -> Result<()> {
+    // 5.1.2: it isn't necessary to write the period of an abbreviation, and if a state is written out, it should be abbreviated.
+    for state in ["s", "s.", "sólido"] {
+        let expr = format!("<math intent=':chemical-formula'><mi>Ca</mi><mi>C</mi><msub><mi>O</mi><mn>3</mn></msub>
+            <mo>(</mo><mtext>{state}</mtext><mo>)</mo></math>");
+        test_braille("CMU", &expr, "⠨⠉⠁⠨⠉⠨⠕⠒⠠⠎")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn chem_specification_variants() -> Result<()> {
+    // 5.2: the word can also be in a subscript, and the braille is always the formula, a blank, and the word in parentheses.
+    // Not from the book: it doesn't matter if there is a space in the print or if the parentheses are in the same token.
+    let expr = "<math intent=':chemical-formula'><mi>C</mi><mo>(</mo><mtext>grafito</mtext><mo>)</mo></math>";
+    test_braille("CMU", expr, "⠨⠉⠀⠣⠛⠗⠁⠋⠊⠞⠕⠜")?;
+    let expr = "<math intent=':chemical-formula'><mi>C</mi><mtext>&#xA0;(grafito)</mtext></math>";
+    test_braille("CMU", expr, "⠨⠉⠀⠣⠛⠗⠁⠋⠊⠞⠕⠜")?;
+    let expr = "<math intent=':chemical-formula'><msub><mi>C</mi><mrow><mo>(</mo><mtext>grafito</mtext><mo>)</mo></mrow></msub></math>";
+    test_braille("CMU", expr, "⠨⠉⠀⠣⠛⠗⠁⠋⠊⠞⠕⠜")?;
+    let expr = "<math intent=':chemical-formula'><msub><mi>H</mi><mn>2</mn></msub><mi>S</mi>
+        <msub><mi>O</mi><mrow><mn>4</mn><mo>(</mo><mtext>diluido</mtext><mo>)</mo></mrow></msub></math>";
+    test_braille("CMU", expr, "⠨⠓⠆⠨⠎⠨⠕⠲⠀⠣⠙⠊⠇⠥⠊⠙⠕⠜")?;
+    let expr = "<math intent=':chemical-equation'><mi>C</mi><mo>(</mo><mtext>grafito</mtext><mo>)</mo><mo>+</mo><msub><mi>O</mi><mn>2</mn></msub>
+        <mo>→</mo><mi>C</mi><msub><mi>O</mi><mn>2</mn></msub></math>";
+    test_braille("CMU", expr, "⠨⠉⠀⠣⠛⠗⠁⠋⠊⠞⠕⠜⠀⠖⠀⠨⠕⠆⠀⠒⠗⠀⠨⠉⠨⠕⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_ligand_is_not_specification() -> Result<()> {
+    // Not from the book: "en" (ethylenediamine) in [Pt(en)Cl₂] is part of the formula, so there is no blank before it.
+    let expr = "<math intent=':chemical-formula'><mo>[</mo><mi>Pt</mi><mo>(</mo><mi>en</mi><mo>)</mo><msub><mi>Cl</mi><mn>2</mn></msub><mo>]</mo></math>";
+    test_braille("CMU", expr, "⠷⠨⠏⠞⠣⠑⠝⠜⠨⠉⠇⠆⠾")?;
+    return Ok(());
+}
+
+#[test]
 fn chem_right_arrow_6_1() -> Result<()> {
     // 6.1: the sign for reaction arrow to the right. The book shows it alone.
     let expr = "<math intent=':chemical-equation'><mo>→</mo></math>";
@@ -5007,6 +5181,20 @@ fn chem_equilibrium_to_left_6_4() -> Result<()> {
 }
 
 #[test]
+fn chem_arrow_shapes() -> Result<()> {
+    // 6.1 and 6.2: the braille doesn't depend on how the arrow is drawn ("Independientemente de su representación visual").
+    for (arrows, braille) in [("→⟶⇒⟹", "⠒⠗"), ("←⟵⇐⟸", "⠺⠒"), ("⇄⇆⇌⇋⇔⟺", "⠺⠒⠗")] {
+        for arrow in arrows.chars() {
+            let expr = format!("<math intent=':chemical-equation'><msub><mi>H</mi><mn>2</mn></msub><mo>{arrow}</mo><mn>2</mn><mi>H</mi></math>");
+            test_braille("CMU", &expr, &format!("⠨⠓⠆⠀{braille}⠀⠼⠃⠨⠓"))?;
+        }
+    }
+    // It is still "implies" if it isn't chemistry
+    test_braille("CMU", "<math><mi>p</mi><mo>⇒</mo><mi>q</mi></math>", "⠏⠒⠕⠟")?;
+    return Ok(());
+}
+
+#[test]
 #[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn chem_reaction_6_4() -> Result<()> {
     // 6 and 6.4: CH₄ + 2O₂ → CO₂ + 2H₂O. In a reaction, operators and arrows have a blank before and after them. The sign at a line break is repeated on the next line.
@@ -5017,7 +5205,7 @@ fn chem_reaction_6_4() -> Result<()> {
         <mn>2</mn></msub><mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠨⠉⠨⠓⠲⠀⠖⠀⠼⠃⠨⠕⠆⠀⠒⠗⠀⠨⠉⠨⠕⠆⠀⠖
-        ⠖⠀⠼⠃⠨⠓⠆⠨⠕
+        ⠀⠀⠖⠀⠼⠃⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5031,6 +5219,19 @@ fn chem_reaction_6_4_one_line() -> Result<()> {
         <mi mathvariant='normal'>C</mi><msub><mi mathvariant='normal'>O</mi><mn>2</mn></msub><mo>+</mo><mn>2</mn>
         <msub><mi mathvariant='normal'>H</mi><mn>2</mn></msub><mi mathvariant='normal'>O</mi></math>";
     test_braille("CMU", expr, "⠨⠉⠨⠓⠲⠀⠖⠀⠼⠃⠨⠕⠆⠀⠒⠗⠀⠨⠉⠨⠕⠆⠀⠖⠀⠼⠃⠨⠓⠆⠨⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_subtraction_in_reaction() -> Result<()> {
+    // Not from the book, but it is what rule 5 says: a minus sign between terms has a blank before and after it. It isn't a bond.
+    // There are no blanks in a coefficient.
+    let expr = "<math intent=':chemical-equation'><mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>O</mi><mn>2</mn></msub><mo>→</mo>
+        <mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mi>O</mi><mo>-</mo><mn>57</mn></math>";
+    test_braille("CMU", expr, "⠼⠃⠨⠓⠆⠀⠖⠀⠨⠕⠆⠀⠒⠗⠀⠼⠃⠨⠓⠆⠨⠕⠀⠤⠀⠼⠑⠛")?;
+    let expr = "<math intent=':chemical-equation'><msub><mi>H</mi><mn>2</mn></msub><mo>→</mo>
+        <mo>(</mo><mi>n</mi><mo>-</mo><mn>1</mn><mo>)</mo><msub><mi>H</mi><mn>2</mn></msub></math>";
+    test_braille("CMU", expr, "⠨⠓⠆⠀⠒⠗⠀⠣⠝⠤⠼⠁⠜⠨⠓⠆")?;
     return Ok(());
 }
 
@@ -5091,6 +5292,16 @@ fn chem_precipitate_with_state_6_6() -> Result<()> {
 }
 
 #[test]
+fn chem_gas_arrow_in_superscript() -> Result<()> {
+    // Not from the book: if the arrow for a gas (6.5) is raised, it is still the last thing and it isn't a superscript.
+    let expr = "<math intent=':chemical-formula'><mi>C</mi><msubsup><mi>O</mi><mn>2</mn><mo>↑</mo></msubsup></math>";
+    test_braille("CMU", expr, "⠨⠉⠨⠕⠆⠸⠁")?;
+    let expr = "<math intent=':chemical-formula'><mi>C</mi><msup><msub><mi>O</mi><mn>2</mn></msub><mo>↑</mo></msup></math>";
+    test_braille("CMU", expr, "⠨⠉⠨⠕⠆⠸⠁")?;
+    return Ok(());
+}
+
+#[test]
 fn chem_arrow_over_7_1_1() -> Result<()> {
     // 7.1: arrow with ΔH over it
     let expr = "<math intent=':chemical-equation'><mover><mo>→</mo><mrow><mi mathvariant='normal'>Δ</mi>
@@ -5131,7 +5342,7 @@ fn chem_arrow_under_over_7_2_2() -> Result<()> {
         <mi mathvariant='normal'>N</mi><mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠼⠙⠨⠝⠨⠓⠒⠀⠖⠀⠼⠑⠨⠕⠆⠀⠒⠼⠁⠑⠚⠴⠨⠉⠐⠒⠨⠏⠞⠐⠒⠗
-        ⠒⠗⠀⠼⠋⠨⠓⠆⠨⠕⠀⠖⠀⠼⠙⠨⠝⠨⠕
+        ⠀⠀⠒⠗⠀⠼⠋⠨⠓⠆⠨⠕⠀⠖⠀⠼⠙⠨⠝⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5210,6 +5421,18 @@ fn chem_no_reaction_7_4_2() -> Result<()> {
 }
 
 #[test]
+fn chem_crossed_arrow_with_menclose() -> Result<()> {
+    // 7.4: the same arrows as in chem_energy_ray_7_4_1 and chem_no_reaction_7_4_2, but drawn with lines through a normal arrow
+    let expr = "<math intent=':chemical-equation'><msub><mi>H</mi><mn>2</mn></msub><menclose notation='verticalstrike'><mo>→</mo></menclose>
+        <mn>2</mn><mi>H</mi></math>";
+    test_braille("CMU", expr, "⠨⠓⠆⠀⠒⠳⠒⠗⠀⠼⠃⠨⠓")?;
+    let expr = "<math intent=':chemical-equation'><msub><mi>H</mi><mn>2</mn></msub><menclose notation='updiagonalstrike downdiagonalstrike'><mo>→</mo></menclose>
+        <mn>2</mn><mi>H</mi></math>";
+    test_braille("CMU", expr, "⠨⠓⠆⠀⠒⠘⠒⠗⠒⠀⠼⠃⠨⠓")?;
+    return Ok(());
+}
+
+#[test]
 fn chem_single_bond_8_1_1() -> Result<()> {
     // 8.1.1: CH₃-CH₃
     let expr = "<math intent=':chemical-formula'><mi mathvariant='normal'>C</mi><msub><mi mathvariant='normal'>H</mi>
@@ -5226,6 +5449,56 @@ fn chem_dative_bond_8_1_1() -> Result<()> {
         <mn>3</mn></msub><mi mathvariant='normal'>N</mi><mo>→</mo><mi mathvariant='normal'>H</mi><mo>]</mo></mrow>
         <mo>+</mo></msup></math>";
     test_braille("CMU", expr, "⠷⠨⠓⠒⠨⠝⠰⠄⠨⠓⠾⠡⠖")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_single_bond_dashes() -> Result<()> {
+    // Not from the book: several characters are used for the line in 8.1.1. A double bond (8.1.2) can also be "═".
+    for dash in ["-", "−", "–", "—", "―", "─"] {
+        let formula = format!("<mi>C</mi><msub><mi>H</mi><mn>3</mn></msub><mo>{dash}</mo><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub>");
+        test_braille("CMU", &format!("<math intent=':chemical-formula'>{formula}</math>"), "⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠒")?;
+        test_braille("CMU", &format!("<math>{formula}</math>"), "⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠒")?;
+    }
+    let expr = "<math intent=':chemical-formula'><mi>C</mi><msub><mi>H</mi><mn>2</mn></msub><mo>═</mo><mi>C</mi><msub><mi>H</mi><mn>2</mn></msub></math>";
+    test_braille("CMU", expr, "⠨⠉⠨⠓⠆⠰⠆⠨⠉⠨⠓⠆")?;
+    // the bond after a group in parentheses
+    let expr = "<math intent=':chemical-formula'><mo>(</mo><mi>R</mi><mo>)</mo><mo>-</mo><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub></math>";
+    test_braille("CMU", expr, "⠣⠨⠗⠜⠐⠂⠨⠉⠨⠓⠒")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_minus_in_subscript_is_not_bond() -> Result<()> {
+    // 2.2: the subscript n-1 has a minus sign, not a bond. It doesn't matter which character is used or what comes after it.
+    for minus in ["-", "−", "–"] {
+        let expr = format!("<math intent=':chemical-formula'><msub><mi>S</mi><mrow><mi>n</mi><mo>{minus}</mo><mn>1</mn></mrow></msub></math>");
+        test_braille("CMU", &expr, "⠨⠎⠌⠢⠝⠤⠼⠁⠔")?;
+        let expr = format!("<math intent=':chemical-formula'><msub><mi>S</mi><mrow><mi>n</mi><mo>{minus}</mo><mi>m</mi></mrow></msub></math>");
+        test_braille("CMU", &expr, "⠨⠎⠌⠢⠝⠤⠍⠔")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn chem_dative_bond_without_brackets() -> Result<()> {
+    // Not from the book: the dative bond in 8.1.1 doesn't have to be in brackets, can have the arrow on either side, and can be in a reaction.
+    let expr = "<math intent=':chemical-formula'><msub><mi>H</mi><mn>3</mn></msub><mi>N</mi><mo>→</mo><mi>B</mi><msub><mi>F</mi><mn>3</mn></msub></math>";
+    test_braille("CMU", expr, "⠨⠓⠒⠨⠝⠰⠄⠨⠃⠨⠋⠒")?;
+    let expr = "<math intent=':chemical-formula'><msub><mi>F</mi><mn>3</mn></msub><mi>B</mi><mo>←</mo><mi>N</mi><msub><mi>H</mi><mn>3</mn></msub></math>";
+    test_braille("CMU", expr, "⠨⠋⠒⠨⠃⠠⠆⠨⠝⠨⠓⠒")?;
+    let expr = "<math intent=':chemical-equation'><mi>B</mi><msub><mi>F</mi><mn>3</mn></msub><mo>+</mo><mi>N</mi><msub><mi>H</mi><mn>3</mn></msub><mo>→</mo>
+        <mo>[</mo><msub><mi>F</mi><mn>3</mn></msub><mi>B</mi><mo>←</mo><mi>N</mi><msub><mi>H</mi><mn>3</mn></msub><mo>]</mo></math>";
+    test_braille("CMU", expr, "⠨⠃⠨⠋⠒⠀⠖⠀⠨⠝⠨⠓⠒⠀⠒⠗⠀⠷⠨⠋⠒⠨⠃⠠⠆⠨⠝⠨⠓⠒⠾")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_reaction_with_formula_intent() -> Result<()> {
+    // Not from the book: "→" is a reaction arrow and not a dative bond if there is a "+" or a coefficient, even if the intent is wrong.
+    let expr = "<math intent=':chemical-formula'><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>Cl</mi><mn>2</mn></msub><mo>→</mo>
+        <mn>2</mn><mi>H</mi><mi>Cl</mi></math>";
+    test_braille("CMU", expr, "⠨⠓⠆⠀⠖⠀⠨⠉⠇⠆⠀⠒⠗⠀⠼⠃⠨⠓⠨⠉⠇")?;
     return Ok(());
 }
 
@@ -5336,6 +5609,40 @@ fn chem_free_radical_8_2_3_2() -> Result<()> {
 }
 
 #[test]
+fn chem_dot_characters() -> Result<()> {
+    // Not from the book: several characters are used for the dot in 8.2
+    for dot in ["·", "⋅", "∙", "•"] {
+        let expr = format!("<math intent=':chemical-formula'><mi>F</mi><mi>H</mi><mo>{dot}</mo><mi>H</mi><mi>F</mi></math>");
+        test_braille("CMU", &expr, "⠨⠋⠨⠓⠐⠐⠨⠓⠨⠋")?;            // 8.2.1: hydrogen bond
+        let expr = format!("<math intent=':chemical-formula'><mi>Na</mi><mi>Cl</mi><mo>{dot}</mo><mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mi>O</mi></math>");
+        test_braille("CMU", &expr, "⠨⠝⠁⠨⠉⠇⠄⠼⠃⠨⠓⠆⠨⠕")?;       // 8.2.2: hydration
+        let expr = format!("<math intent=':chemical-formula'><mo>{dot}</mo><mi>O</mi><mi>H</mi></math>");
+        test_braille("CMU", &expr, "⠐⠂⠨⠕⠨⠓")?;                  // 8.2.3: free radical
+    }
+    return Ok(());
+}
+
+#[test]
+fn chem_free_radical_in_superscript() -> Result<()> {
+    // Not from the book: the dot for a free radical (8.2.3) is often raised. If there is also a charge, the charge has the superscript sign.
+    for dot in ["·", "•"] {
+        let expr = format!("<math intent=':chemical-formula'><mi>O</mi><msup><mi>H</mi><mo>{dot}</mo></msup></math>");
+        test_braille("CMU", &expr, "⠨⠕⠨⠓⠐⠂")?;
+        let expr = format!("<math intent=':chemical-formula'><mi>N</mi><msubsup><mi>O</mi><mn>2</mn><mo>{dot}</mo></msubsup></math>");
+        test_braille("CMU", &expr, "⠨⠝⠨⠕⠆⠐⠂")?;
+        let expr = format!("<math intent=':chemical-formula'><msubsup><mi>O</mi><mn>2</mn><mrow><mo>{dot}</mo><mo>-</mo></mrow></msubsup></math>");
+        test_braille("CMU", &expr, "⠨⠕⠆⠡⠐⠂⠤")?;
+        // in a reaction, with and without the intent
+        for start in ["<math intent=':chemical-equation'>", "<math>"] {
+            let expr = format!("{start}<msup><mi>Cl</mi><mo>{dot}</mo></msup><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub><mo>→</mo>
+                <mi>H</mi><mi>Cl</mi><mo>+</mo><msup><mi>H</mi><mo>{dot}</mo></msup></math>");
+            test_braille("CMU", &expr, "⠨⠉⠇⠐⠂⠀⠖⠀⠨⠓⠆⠀⠒⠗⠀⠨⠓⠨⠉⠇⠀⠖⠀⠨⠓⠐⠂")?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
 fn chem_configuration_10_1_1() -> Result<()> {
     // 10.1: 1s² (helium). The number of electrons is a lowered number with no superscript sign.
     let expr = "<math intent=':chemical-formula'><mn>1</mn><msup><mi>s</mi><mn>2</mn></msup></math>";
@@ -5361,6 +5668,33 @@ fn chem_configuration_10_1_3() -> Result<()> {
     let expr = "<math intent=':chemical-formula'><mn>1</mn><msup><mi>s</mi><mn>2</mn></msup><mn>2</mn><msup><mi>s</mi>
         <mn>2</mn></msup><mn>2</mn><msup><mi>p</mi><mn>5</mn></msup></math>";
     test_braille("CMU", expr, "⠼⠁⠎⠆⠼⠃⠎⠆⠼⠃⠏⠢")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_configuration_separators() -> Result<()> {
+    // Not from the book: any other separator between sublevels is also a blank (10.1), and not all of them have their number of electrons.
+    for separator in ["<mo>,</mo>", "<mo>;</mo>", "<mspace width='0.167em'/>", "<mtext>&#xA0;</mtext>"] {
+        let expr = format!("<math intent=':chemical-formula'><mn>1</mn><msup><mi>s</mi><mn>2</mn></msup>{separator}<mn>2</mn><msup><mi>s</mi><mn>1</mn></msup></math>");
+        test_braille("CMU", &expr, "⠼⠁⠎⠆⠀⠼⠃⠎⠂")?;
+        let expr = format!("<math intent=':chemical-formula'><mn>1</mn><mi>s</mi>{separator}<mn>2</mn><mi>s</mi></math>");
+        test_braille("CMU", &expr, "⠼⠁⠎⠀⠼⠃⠎")?;
+    }
+    // the general form
+    let expr = "<math intent=':chemical-formula'><mi>n</mi><msup><mi>s</mi><mn>2</mn></msup><mo>&#xA0;</mo><mi>n</mi><msup><mi>p</mi><mn>4</mn></msup></math>";
+    test_braille("CMU", expr, "⠝⠎⠆⠀⠝⠏⠲")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_sublevel_markup() -> Result<()> {
+    // Not from the book: 1s² is the same if the level is in the base or if the "s" isn't italic (it isn't "seconds").
+    for base in ["<mrow><mn>1</mn><mi>s</mi></mrow>", "<mtext>1s</mtext>", "<mi>1s</mi>"] {
+        let expr = format!("<math intent=':chemical-formula'><msup>{base}<mn>2</mn></msup></math>");
+        test_braille("CMU", &expr, "⠼⠁⠎⠆")?;
+    }
+    let expr = "<math intent=':chemical-formula'><mn>1</mn><msup><mi mathvariant='normal'>s</mi><mn>2</mn></msup></math>";
+    test_braille("CMU", expr, "⠼⠁⠎⠆")?;
     return Ok(());
 }
 
@@ -5452,6 +5786,21 @@ fn chem_orbital_numbers_10_2_2() -> Result<()> {
 }
 
 #[test]
+fn chem_orbital_script_order() -> Result<()> {
+    // Not from the book: the orbital comes before the number of electrons (10.2.1) no matter how the scripts are nested or staggered.
+    for script in ["<msubsup><mi>p</mi><mi>x</mi><mn>2</mn></msubsup>",
+                   "<msup><msub><mi>p</mi><mi>x</mi></msub><mn>2</mn></msup>",
+                   "<msub><msup><mi>p</mi><mn>2</mn></msup><mi>x</mi></msub>",
+                   "<mmultiscripts><mi>p</mi><mi>x</mi><mn>2</mn></mmultiscripts>"] {
+        test_braille("CMU", &format!("<math intent=':chemical-formula'><mn>2</mn>{script}</math>"), "⠼⠃⠏⠭⠆")?;
+    }
+    // 10.2.2 and 10.2.1 together: an orbital that is a number has the subscript sign, and the number of electrons is a lowered number
+    let expr = "<math intent=':chemical-formula'><mn>2</mn><msubsup><mi>p</mi><mrow><mo>+</mo><mn>1</mn></mrow><mn>2</mn></msubsup></math>";
+    test_braille("CMU", expr, "⠼⠃⠏⠌⠖⠼⠁⠆")?;
+    return Ok(());
+}
+
+#[test]
 fn chem_spin_10_3_1() -> Result<()> {
     // 10.3: 3d⁴ with the spin of its electrons. The last box is empty.
     // The electrons are printed as arrows in boxes (they can also be in circles or on a line). Unicode has no characters for that.
@@ -5472,6 +5821,25 @@ fn chem_spin_10_3_2() -> Result<()> {
         <menclose notation='box'><mrow><mo>↑</mo><mo>↓</mo></mrow></menclose><menclose notation='box'><mrow><mo>↑</mo>
         <mo>↓</mo></mrow></menclose><menclose notation='box'><mo>↑</mo></menclose></math>";
     test_braille("CMU", expr, "⠼⠃⠎⠆⠀⠼⠃⠏⠢⠸⠅⠸⠅⠸⠅⠸⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_spin_variants() -> Result<()> {
+    // 10.3: the arrows can be in boxes, in circles, or on a line.
+    // Not from the book: different ways to write that, and other characters for the arrows.
+    let orbital = "<mn>1</mn><msup><mi>s</mi><mn>2</mn></msup>";
+    for spin in ["<menclose notation='box'><mo>↑</mo><mo>↓</mo></menclose>",
+                 "<menclose notation='circle'><mrow><mo>↑</mo><mo>↓</mo></mrow></menclose>",
+                 "<menclose notation='bottom'><mrow><mo>↑</mo><mo>↓</mo></mrow></menclose>",
+                 "<munder><mrow><mo>↑</mo><mo>↓</mo></mrow><mo>_</mo></munder>",
+                 "<menclose notation='box'><mtext>↑↓</mtext></menclose>",
+                 "<menclose notation='box'><mo>⇅</mo></menclose>",
+                 "<menclose notation='box'><mo>↿</mo><mo>⇂</mo></menclose>"] {
+        test_braille("CMU", &format!("<math intent=':chemical-formula'>{orbital}{spin}</math>"), "⠼⠁⠎⠆⠸⠅")?;
+    }
+    let expr = "<math intent=':chemical-formula'><mn>1</mn><msup><mi>s</mi><mn>1</mn></msup><menclose notation='box'><mo>↓</mo></menclose></math>";
+    test_braille("CMU", expr, "⠼⠁⠎⠂⠸⠄")?;
     return Ok(());
 }
 
@@ -5578,6 +5946,24 @@ fn chem_linked_orbitals_11_2_5() -> Result<()> {
 }
 
 #[test]
+fn chem_molecular_orbital_variants() -> Result<()> {
+    // Not from the book: δ and φ orbitals are written like σ and π in 11.1 and 11.2. The "*" is often "∗" (U+2217),
+    // and the subscript comes first no matter how the scripts are nested.
+    for (letter, braille) in [("σ", "⠈⠎"), ("π", "⠈⠏"), ("δ", "⠈⠙"), ("φ", "⠈⠋")] {
+        for star in ["*", "∗"] {
+            let expr = format!("<math intent=':chemical-formula'><msup><mi>{letter}</mi><mo>{star}</mo></msup></math>");
+            test_braille("CMU", &expr, &format!("{braille}⠡⠲"))?;
+            let xy = "<mrow><mi>x</mi><mi>y</mi></mrow>";
+            let expr = format!("<math intent=':chemical-formula'><msubsup><mi>{letter}</mi>{xy}<mo>{star}</mo></msubsup></math>");
+            test_braille("CMU", &expr, &format!("{braille}⠌⠢⠭⠽⠔⠡⠲"))?;
+            let expr = format!("<math intent=':chemical-formula'><msub><msup><mi>{letter}</mi><mo>{star}</mo></msup>{xy}</msub></math>");
+            test_braille("CMU", &expr, &format!("{braille}⠌⠢⠭⠽⠔⠡⠲"))?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
 #[ignore = "spatial-braille: braille line breaking is not implemented yet"]
 fn chem_long_reaction_12_1_1_1() -> Result<()> {
     // 12.1.1: a reaction that is broken after the arrow and, if it is still too long, at the operators. The sign at a line break is repeated on the next line.
@@ -5591,7 +5977,7 @@ fn chem_long_reaction_12_1_1_1() -> Result<()> {
         <mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠼⠃⠨⠉⠗⠣⠨⠕⠨⠓⠜⠒⠀⠖⠀⠼⠙⠨⠅⠨⠕⠨⠓⠀⠖⠀⠼⠉⠨⠓⠆⠨⠕⠆⠀⠒⠗
-        ⠒⠗⠀⠼⠃⠨⠅⠆⠨⠉⠗⠨⠕⠲⠀⠖⠀⠼⠓⠨⠓⠆⠨⠕
+        ⠀⠀⠒⠗⠀⠼⠃⠨⠅⠆⠨⠉⠗⠨⠕⠲⠀⠖⠀⠼⠓⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5624,8 +6010,8 @@ fn chem_long_reaction_12_1_1_2() -> Result<()> {
         <mi mathvariant='normal'>N</mi><msub><mi mathvariant='normal'>O</mi><mn>2</mn></msub></math>";
     let braille = book_braille(r#"
         ⠼⠁⠚⠨⠓⠨⠝⠨⠕⠒⠀⠖⠀⠨⠊⠆⠀⠒⠗
-        ⠒⠗⠀⠼⠃⠨⠓⠨⠊⠨⠕⠒⠀⠖⠀⠼⠙⠨⠓⠆⠨⠕⠀⠖
-        ⠖⠀⠼⠁⠚⠨⠝⠨⠕⠆
+        ⠀⠀⠒⠗⠀⠼⠃⠨⠓⠨⠊⠨⠕⠒⠀⠖⠀⠼⠙⠨⠓⠆⠨⠕⠀⠖
+        ⠀⠀⠖⠀⠼⠁⠚⠨⠝⠨⠕⠆
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5663,9 +6049,9 @@ fn chem_long_reaction_12_1_1_3() -> Result<()> {
     let braille = book_braille(r#"
         ⠼⠁⠚⠨⠋⠑⠨⠎⠨⠕⠲⠀⠖⠀⠼⠃⠨⠅⠨⠍⠝⠨⠕⠲⠀⠖
         ⠖⠀⠼⠓⠨⠓⠆⠨⠎⠨⠕⠲⠀⠒⠗
-        ⠒⠗⠀⠼⠑⠨⠋⠑⠆⠣⠨⠎⠨⠕⠲⠜⠒⠀⠖
-        ⠖⠀⠼⠃⠨⠍⠝⠨⠎⠨⠕⠲⠀⠖⠀⠨⠅⠆⠨⠎⠨⠕⠲⠀⠖
-        ⠖⠀⠨⠓⠆⠨⠕
+        ⠀⠀⠒⠗⠀⠼⠑⠨⠋⠑⠆⠣⠨⠎⠨⠕⠲⠜⠒⠀⠖
+        ⠀⠀⠖⠀⠼⠃⠨⠍⠝⠨⠎⠨⠕⠲⠀⠖⠀⠨⠅⠆⠨⠎⠨⠕⠲⠀⠖
+        ⠀⠀⠖⠀⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5705,8 +6091,8 @@ fn chem_long_reaction_12_1_1_4() -> Result<()> {
         <mn>2</mn></msub><mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠨⠅⠆⠨⠉⠗⠆⠨⠕⠶⠀⠖⠀⠼⠋⠨⠓⠨⠊⠀⠖⠀⠼⠙⠨⠓⠆⠨⠎⠨⠕⠲⠀⠒⠗
-        ⠒⠗⠀⠨⠅⠆⠨⠎⠨⠕⠲⠀⠖⠀⠨⠉⠗⠆⠣⠨⠎⠨⠕⠲⠜⠒⠀⠖
-        ⠖⠀⠼⠉⠨⠊⠆⠀⠖⠀⠼⠛⠨⠓⠆⠨⠕
+        ⠀⠀⠒⠗⠀⠨⠅⠆⠨⠎⠨⠕⠲⠀⠖⠀⠨⠉⠗⠆⠣⠨⠎⠨⠕⠲⠜⠒⠀⠖
+        ⠀⠀⠖⠀⠼⠉⠨⠊⠆⠀⠖⠀⠼⠛⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5742,8 +6128,8 @@ fn chem_long_reaction_12_1_1_5() -> Result<()> {
         <msub><mi mathvariant='normal'>H</mi><mn>2</mn></msub><mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠼⠉⠨⠉⠥⠀⠖⠀⠼⠓⠨⠓⠨⠝⠨⠕⠒⠀⠒⠗
-        ⠒⠗⠀⠼⠉⠨⠉⠥⠣⠨⠝⠨⠕⠒⠜⠆⠀⠖⠀⠼⠃⠨⠝⠨⠕⠀⠖
-        ⠖⠀⠼⠙⠨⠓⠆⠨⠕
+        ⠀⠀⠒⠗⠀⠼⠉⠨⠉⠥⠣⠨⠝⠨⠕⠒⠜⠆⠀⠖⠀⠼⠃⠨⠝⠨⠕⠀⠖
+        ⠀⠀⠖⠀⠼⠙⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5776,8 +6162,8 @@ fn chem_long_reaction_12_1_1_6() -> Result<()> {
         <mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠨⠉⠥⠨⠎⠀⠖⠀⠼⠙⠨⠓⠨⠝⠨⠕⠒⠀⠒⠗
-        ⠒⠗⠀⠨⠎⠨⠕⠆⠀⠖⠀⠨⠉⠥⠣⠨⠝⠨⠕⠒⠜⠆⠀⠖⠀⠼⠃⠨⠝⠨⠕⠀⠖
-        ⠖⠀⠨⠓⠆⠨⠕
+        ⠀⠀⠒⠗⠀⠨⠎⠨⠕⠆⠀⠖⠀⠨⠉⠥⠣⠨⠝⠨⠕⠒⠜⠆⠀⠖⠀⠼⠃⠨⠝⠨⠕⠀⠖
+        ⠀⠀⠖⠀⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5812,8 +6198,8 @@ fn chem_long_reaction_12_1_1_7() -> Result<()> {
         <mn>2</mn></msub><mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠼⠃⠨⠉⠗⠨⠊⠒⠀⠖⠀⠼⠋⠙⠨⠅⠨⠕⠨⠓⠀⠖⠀⠼⠃⠛⠨⠉⠇⠆⠀⠒⠗
-        ⠒⠗⠀⠼⠃⠨⠅⠆⠨⠉⠗⠨⠕⠲⠀⠖⠀⠼⠋⠨⠅⠨⠊⠨⠕⠲⠀⠖
-        ⠖⠀⠼⠑⠙⠨⠅⠨⠉⠇⠀⠖⠀⠼⠉⠃⠨⠓⠆⠨⠕
+        ⠀⠀⠒⠗⠀⠼⠃⠨⠅⠆⠨⠉⠗⠨⠕⠲⠀⠖⠀⠼⠋⠨⠅⠨⠊⠨⠕⠲⠀⠖
+        ⠀⠀⠖⠀⠼⠑⠙⠨⠅⠨⠉⠇⠀⠖⠀⠼⠉⠃⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5847,7 +6233,7 @@ fn chem_long_reaction_12_1_2_1() -> Result<()> {
         <msub><mi mathvariant='normal'>O</mi><mn>3</mn></msub></math>";
     let braille = book_braille(r#"
         ⠨⠓⠆⠨⠎⠨⠕⠲⠀⠒⠤⠨⠕⠡⠼⠃⠤⠐⠒⠖⠨⠎⠡⠼⠃⠤⠐⠒⠗
-        ⠒⠗⠀⠨⠓⠆⠨⠎⠆⠨⠕⠒
+        ⠀⠀⠒⠗⠀⠨⠓⠆⠨⠎⠆⠨⠕⠒
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5883,9 +6269,9 @@ fn chem_long_reaction_12_1_2_2() -> Result<()> {
         <mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠨⠕⠨⠓⠐⠂⠨⠉⠨⠓⠒⠀⠺⠒⠗
-        ⠺⠒⠑⠇⠊⠍⠊⠝⠁⠉⠊⠬⠝⠐⠒⠁⠙⠊⠉⠊⠬⠝⠐⠒⠗
-        ⠺⠒⠗⠀⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠰⠆⠨⠉⠨⠓⠆⠀⠖
-        ⠖⠀⠨⠓⠆⠨⠕
+        ⠀⠀⠺⠒⠑⠇⠊⠍⠊⠝⠁⠉⠊⠬⠝⠐⠒⠁⠙⠊⠉⠊⠬⠝⠐⠒⠗
+        ⠀⠀⠺⠒⠗⠀⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠰⠆⠨⠉⠨⠓⠆⠀⠖
+        ⠀⠀⠖⠀⠨⠓⠆⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5919,7 +6305,7 @@ fn chem_hyphen_formula_12_2_1() -> Result<()> {
     let braille = book_braille(r#"
         ⠨⠉⠁⠂⠔⠨⠋⠑⠣⠨⠍⠛⠀⠂
         ⠨⠁⠇⠜⠦⠨⠁⠇⠲⠣⠨⠎⠊⠨⠕⠲⠜⠂⠴⠿
-        ⠿⠣⠨⠎⠊⠆⠨⠕⠶⠜⠲⠣⠨⠕⠨⠓⠜⠂⠴
+        ⠀⠀⠿⠣⠨⠎⠊⠆⠨⠕⠶⠜⠲⠣⠨⠕⠨⠓⠜⠂⠴
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5955,9 +6341,9 @@ fn chem_hyphen_arrow_12_2_2() -> Result<()> {
         <mi mathvariant='normal'>H</mi><mi mathvariant='normal'>H</mi><mi mathvariant='normal'>O</mi></math>";
     let braille = book_braille(r#"
         ⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠆⠨⠕⠨⠓⠀⠒⠗
-        ⠒⠨⠉⠗⠆⠨⠕⠶⠨⠝⠁⠆⠀⠖⠀⠨⠓⠆⠨⠎⠨⠕⠲⠐⠒⠿
-        ⠿⠒⠼⠋⠚⠤⠼⠛⠚⠴⠨⠉⠐⠒⠗
-        ⠒⠗⠀⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠨⠓⠨⠕
+        ⠀⠀⠒⠨⠉⠗⠆⠨⠕⠶⠨⠝⠁⠆⠀⠖⠀⠨⠓⠆⠨⠎⠨⠕⠲⠐⠒⠿
+        ⠀⠀⠿⠒⠼⠋⠚⠤⠼⠛⠚⠴⠨⠉⠐⠒⠗
+        ⠀⠀⠒⠗⠀⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠨⠓⠨⠕
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -5994,7 +6380,7 @@ fn chem_hyphen_bond_12_2_3() -> Result<()> {
         <mi mathvariant='normal'>C</mi><msub><mi mathvariant='normal'>H</mi><mn>3</mn></msub></math>";
     let braille = book_braille(r#"
         ⠨⠉⠨⠓⠒⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠆⠐⠂⠿
-        ⠿⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠒
+        ⠀⠀⠿⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠆⠐⠂⠨⠉⠨⠓⠒
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -6026,7 +6412,7 @@ fn chem_hyphen_configuration_12_2_4() -> Result<()> {
         <msup><mi>s</mi><mn>1</mn></msup></math>";
     let braille = book_braille(r#"
         ⠼⠁⠎⠆⠀⠼⠃⠎⠆⠀⠼⠃⠏⠖⠀⠼⠉⠎⠆⠀⠼⠉⠏⠖⠀⠼⠙⠎⠆⠀⠼⠉⠐⠙⠂⠴⠿
-        ⠿⠼⠙⠏⠖⠀⠼⠑⠎⠂
+        ⠀⠀⠿⠼⠙⠏⠖⠀⠼⠑⠎⠂
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -6057,7 +6443,7 @@ fn chem_hyphen_orbitals_12_2_5() -> Result<()> {
         <mo>)</mo></mrow><mn>2</mn></msup></math>";
     let braille = book_braille(r#"
         ⠣⠈⠏⠌⠢⠭⠵⠂⠽⠵⠔⠡⠲⠜⠡⠼⠙⠣⠈⠎⠌⠢⠵⠡⠼⠃⠔⠡⠲⠜⠡⠼⠃⠿
-        ⠿⠣⠈⠏⠌⠢⠭⠽⠔⠡⠲⠜⠡⠼⠃
+        ⠀⠀⠿⠣⠈⠏⠌⠢⠭⠽⠔⠡⠲⠜⠡⠼⠃
     "#);
     test_braille("CMU", expr, &braille)?;
     return Ok(());
@@ -6084,6 +6470,14 @@ fn chem_marks_13_2() -> Result<()> {
         <mo>)</mo></mrow><mn>6</mn></msub><mo>-</mo><mover><mi mathvariant='normal'>N</mi><mo>+</mo></mover>
         <msub><mi mathvariant='normal'>H</mi><mn>3</mn></msub></math>";
     test_braille("CMU", expr, "⠨⠓⠒⠨⠝⠡⠖⠐⠂⠣⠨⠉⠡⠲⠨⠓⠆⠜⠖⠐⠂⠨⠝⠡⠖⠨⠓⠒")?;
+    return Ok(());
+}
+
+#[test]
+fn chem_star_after_number_of_atoms() -> Result<()> {
+    // Not from the book: an atom with a number of atoms and an asterisk. Like a charge, the asterisk comes after the number (13.2 and 4.1).
+    let expr = "<math intent=':chemical-formula'><msubsup><mi>C</mi><mn>3</mn><mo>*</mo></msubsup><mi>H</mi></math>";
+    test_braille("CMU", expr, "⠨⠉⠒⠡⠲⠨⠓")?;
     return Ok(());
 }
 

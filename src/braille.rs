@@ -4388,8 +4388,10 @@ impl NeedsToBeGrouped {
             }
 
             // check for prefix and postfix ops at start or end (=> len()==2, prefix is first op, postfix is last op)
+            // Letter-like operators such as ∂ are grouped with what follows them (CMU 9.3: ∂f/∂x is ⠢⠸⠙⠋⠔⠲⠢⠸⠙⠭⠔), unlike n! or -x.
             if children.len() == 2 &&
-                (name(as_element(children[0])) == "mo" || name(as_element(children[1])) == "mo") {
+                (name(as_element(children[0])) == "mo" || name(as_element(children[1])) == "mo") &&
+                !starts_with_letter_like_operator(element) {
                 return false;
             }
 
@@ -4428,6 +4430,12 @@ impl NeedsToBeGrouped {
 
         fn is_integer(mathml: Element, decimal_separator: char) -> bool {
             return name(mathml) == "mn" && !as_text(mathml).contains(decimal_separator)
+        }
+
+        /// Returns true if `mrow` starts with an operator that is a letter or looks like one, as in "∂x", "∆x", or "ⅆx".
+        fn starts_with_letter_like_operator(mrow: Element) -> bool {
+            let first = as_element(mrow.children()[0]);
+            return name(first) == "mo" && matches!(as_str!(as_text(first)), "∂" | "𝜕" | "∆" | "Δ" | "∇" | "ⅆ" | "ⅅ");
         }
     }
 

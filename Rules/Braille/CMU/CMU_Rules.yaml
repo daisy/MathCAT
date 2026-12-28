@@ -56,6 +56,17 @@
 # They come first so that they are found before the math rules for the same tags.
 # Bonds, "+", "=", and arrows depend only on the character and its marks, so they are in unicode.yaml.
 -
+  # 10.1: a separator between sublevels is a blank. If it is a space, the mark is on what follows the space.
+  name: chemical-configuration-separator
+  tag: [mn, mi, mo]
+  match: "@data-chem-orbital-separator"
+  replace:
+  - t: "W"
+  - test:
+      if: "not(self::m:mo[.=',' or .=';'])"
+      then: [x: "BrailleChars(., 'CMU')"]
+
+-
   # 2.1: the symbol of an element is not an abbreviation, so it doesn't end with dot 3 (Na is ⠨⠝⠁)
   name: chemical-element
   tag: mi
@@ -64,56 +75,67 @@
   - x: "BrailleChars(., 'CMU')"
 
 -
-  # 10.2.2: an orbital written as a number has the subscript sign: 2s₀ is ⠼⠃⠎⠌⠼⠚
-  # This has to come before the atom-count rule, which would otherwise write the number as a lowered number.
-  name: chemical-orbital-number
-  tag: msub
-  match:
-  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
-  - "*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and"
-  - "*[2][self::m:mn or (self::m:mrow and *[1][self::m:mo][.='+' or .='-'] and *[2][self::m:mn])]"
+  # 10.1, 10.2: the sublevel, the orbital, and the number of electrons, in that order no matter how the scripts are printed.
+  #   A letter orbital has no subscript sign, but a number does: 2p²x is ⠼⠃⠏⠭⠆, and 2s₀ is ⠼⠃⠎⠌⠼⠚.
+  #   The number of electrons is a lowered number with no superscript sign: 1s² is ⠼⠁⠎⠆
+  name: chemical-atomic-orbital
+  tag: [msub, msup, msubsup, mmultiscripts]
+  match: "@data-chem-orbital='atomic'"
+  variables:
+  - Sublevel: "IfThenElse(child::*[1][self::m:msub or self::m:msup], child::*[1]/*[1], child::*[1])"   # "child::" -- a bare "*" is read as "times" here
+  - Orbital: "self::*[self::m:msub or self::m:msubsup]/*[2] | self::m:msup/*[1][self::m:msub]/*[2] |
+              self::m:mmultiscripts/*[position() mod 2 = 0][not(self::m:none)]"
+  - Electrons: "self::m:msup/*[2] | self::m:msubsup/*[3] | self::m:msub/*[1][self::m:msup]/*[2] |
+                self::m:mmultiscripts/*[position() > 1 and position() mod 2 = 1][not(self::m:none)]"
   replace:
-  - x: "*[1]"
-  - t: "⠌"
-  - x: "*[2]"
-
--
-  # 10.2.1: a letter orbital has no subscript sign and comes before the number of electrons: 2p²x is ⠼⠃⠏⠭⠆
-  # The number of electrons is a lowered number. If it is not written, only the orbital follows the sublevel.
-  name: chemical-letter-orbital
-  tag: [msub, msubsup]
-  match:
-  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
-  - "*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and"
-  - "*[2][not(self::m:mn) and not(self::m:mrow[*[1][self::m:mo][.='+' or .='-']])] and"
-  - "(self::m:msub or *[3][self::m:mn][translate(., '0123456789', '')=''])"
-  replace:
-  - x: "*[1]"
-  - x: "*[2]"
+  - test: {if: "@data-chem-orbital-separator", then: [t: "W"]}      # 10.1: the level is in the base of the script
+  - x: "$Sublevel"
   - test:
-      if: "self::m:msubsup"
-      then: [x: "translate(*[3], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"]
-
--
-  # 11.2: a linked molecular orbital has the subscript sign, and auxiliary parentheses if the subscript is longer than one character.
-  # The superscript comes after the subscript: π* with subscript xy is ⠈⠏⠌⠢⠭⠽⠔⠡⠲
-  name: chemical-linked-orbital
-  tag: msubsup
-  match:
-  - "ancestor-or-self::*[@data-chem-formula or @data-chem-equation] and *[1][self::m:mi][.='σ' or .='π']"
-  replace:
-  - x: "*[1]"
-  - t: "⠌"
-  - test:
-      if: "string-length(*[2]) > 1"
+      if: "$Orbital"
       then:
-      - t: "⠢"
-      - x: "*[2]"
-      - t: "⠔"
-      else:
-      - x: "*[2]"
-  - t: "⠡"
-  - x: "*[3]"
+      - test:
+          if: "$Orbital[self::m:mn or self::m:mrow[*[1][self::m:mo][.='+' or .='-'] and *[2][self::m:mn]]]"
+          then: [t: "⠌"]
+      - x: "$Orbital"
+  - test:
+    - if: "$Electrons[self::m:mn][translate(., '0123456789', '')='']"
+      then: [x: "translate($Electrons, '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"]
+    - else_if: "$Electrons"
+      then:
+      - t: "⠡"
+      - x: "$Electrons"
+
+-
+  # 11.1, 11.2: a molecular orbital is a Greek letter. The subscript has the subscript sign, and auxiliary parentheses if it is longer than
+  # one character. The superscript comes after it no matter how the scripts are printed: π* with subscript xy is ⠈⠏⠌⠢⠭⠽⠔⠡⠲
+  name: chemical-molecular-orbital
+  tag: [msub, msup, msubsup, mmultiscripts]
+  match: "@data-chem-orbital='molecular'"
+  variables:
+  - Letter: "IfThenElse(child::*[1][self::m:msub or self::m:msup], child::*[1]/*[1], child::*[1])"
+  - Subscript: "self::*[self::m:msub or self::m:msubsup]/*[2] | self::m:msup/*[1][self::m:msub]/*[2] |
+                self::m:mmultiscripts/*[position() mod 2 = 0][not(self::m:none)]"
+  - Superscript: "self::m:msup/*[2] | self::m:msubsup/*[3] | self::m:msub/*[1][self::m:msup]/*[2] |
+                  self::m:mmultiscripts/*[position() > 1 and position() mod 2 = 1][not(self::m:none)]"
+  replace:
+  - x: "$Letter"
+  - test:
+      if: "$Subscript"
+      then:
+      - t: "⠌"
+      - test:
+          if: "string-length($Subscript) > 1"
+          then:
+          - t: "⠢"
+          - x: "$Subscript"
+          - t: "⠔"
+          else:
+          - x: "$Subscript"
+  - test:
+      if: "$Superscript"
+      then:
+      - t: "⠡"
+      - x: "$Superscript"
 
 -
   # 2.2 a, 2.4: a numeric subscript is a lowered number without indicators: H₂O is ⠨⠓⠆⠨⠕, (OH)₃ is ⠣⠨⠕⠨⠓⠜⠒
@@ -126,48 +148,74 @@
   - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
 
 -
-  # 10.1: the number of electrons is a lowered number with no superscript sign: 1s² is ⠼⠁⠎⠆
-  # This has to come before the charge rule, which would otherwise write the number as a superscript.
-  name: chemical-electron-count
-  tag: msup
-  match:
-  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
-  - "*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and"
-  - "*[2][self::m:mn][translate(., '0123456789', '')='']"
-  replace:
-  - x: "*[1]"
-  - x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"
-
--
-  # 5.2: a word after a formula keeps its parentheses, with a blank before them: C (grafito) is ⠨⠉⠀⠣⠛⠗⠁⠋⠊⠞⠕⠜
-  # The space in the print is kept on the parenthesis. A state, such as (s), is written without the parentheses.
+  # 5.2: a word after a formula or a reaction keeps its parentheses, with a blank before them: C (grafito) is ⠨⠉⠀⠣⠛⠗⠁⠋⠊⠞⠕⠜
+  # 5.1.2: if the word is a state, it is written like the abbreviation for the state: "(s.)" and "(sólido)" are ⠠⠎
   name: chemical-specification
-  tag: mo
-  match: ".='(' and @data-previous-space-width >= 0.25 and ancestor::*[@data-chem-formula] and parent::m:mrow[*[2][self::m:mtext]]"
+  tag: [mrow, mi, mtext]
+  match: "@data-chem-specification"
   replace:
-  - t: "W"
-  - t: "⠣"
+  - test:
+      if: "@data-chem-specification!='true'"
+      then:
+      - t: "⠠"
+      - x: "BrailleChars(string(@data-chem-specification), 'CMU')"
+      else:
+      - t: "W"
+      - test:
+          if: "self::m:mrow"
+          then:
+          - t: "⠣"
+          - x: "BrailleChars(*[2], 'CMU')"      # it isn't an abbreviation, so it doesn't end with dot 3
+          - t: "⠜"
+          else: [x: "BrailleChars(normalize-space(.), 'CMU')"]
 
 -
-  # 10.1: a space between sublevels is kept as a blank. The space is left on the level number, and the number rules add the number sign.
-  name: chemical-configuration-space
-  tag: mn
-  match:
-  - "@data-previous-space-width >= 0.25 and ancestor::*[@data-chem-formula] and"
-  - "following-sibling::*[2][self::m:msup or self::m:msub or self::m:msubsup][*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']]"
-  replace:
-  - t: "W"
-  - x: "BrailleChars(., 'CMU')"
-
--
-  # 11.1, 11.2: an antibonding star has the superscript sign, even if the superscript itself is not marked.
-  name: chemical-antibonding-star
-  tag: msup
-  match: "*[2][self::m:mo][.='*'] and ancestor::*[@data-chem-formula or @data-chem-equation]"
+  # 5.2: a word can also be a subscript of the last element, alone or after the number of atoms. The braille is the same.
+  name: chemical-specification-in-subscript
+  tag: [msub, msubsup]
+  match: "*[2][@data-chem-specification or self::m:mrow[*[last()][@data-chem-specification]]]"
   replace:
   - x: "*[1]"
-  - t: "⠡"
-  - x: "*[2]"
+  - test:
+      if: "*[2][not(@data-chem-specification)]/*[1][self::m:mn]"
+      then: [x: "translate(*[2]/*[1], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"]
+  - test:
+      if: "self::m:msubsup"
+      then:
+      - t: "⠡"
+      - x: "*[3]"
+  - x: "*[2]/descendant-or-self::*[@data-chem-specification]"
+
+-
+  # 6.5, 6.6: the arrow for a gas or a precipitate can be printed over the subscript. It is always the last thing: CO₂ with ↗ is ⠨⠉⠨⠕⠆⠸⠁
+  # 8.2.3: the dot for a free radical is often a superscript. It has no superscript sign because it isn't a charge: OH with • is ⠨⠕⠨⠓⠐⠂
+  # 13.2: a star that marks an atom has the superscript sign: C with * is ⠨⠉⠡⠲. For orbitals, see above.
+  name: chemical-sign-in-superscript
+  tag: [msup, msubsup]
+  match:
+  - "ancestor-or-self::*[@data-chem-formula or @data-chem-equation] and"
+  - "*[last()][self::m:mo][.='↑' or .='↗' or .='↓' or .='↘' or .='·' or .='⋅' or .='∙' or .='•' or .='*' or .='∗']"
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "self::m:msubsup"
+      then_test:
+        if: "*[2][self::m:mn][translate(., '0123456789', '')='']"
+        then: [x: "translate(*[2], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"]
+        else:
+        - t: "⠌"
+        - test:
+            if: "NeedsToBeGrouped(*[2], 'CMU', false())"
+            then:
+            - t: "⠢"
+            - x: "*[2]"
+            - t: "⠔"
+            else:
+            - x: "*[2]"
+  - test:
+      if: "*[last()][.='*' or .='∗']"
+      then: [t: "⠡⠲"]
+      else: [x: "*[last()]"]
 
 -
   # 4.1, 4.2: a charge or oxidation number always has the superscript sign and doesn't end with dot 3: K⁺ is ⠨⠅⠡⠖
@@ -207,8 +255,11 @@
 -
   # 4.2: the Roman number of an oxidation number has no capital sign: Fe with II is ⠨⠋⠑⠡⠊⠊
   name: chemical-oxidation-number
-  tag: mn
-  match: "@data-roman-numeral and parent::*[self::m:msup or self::m:msubsup or self::m:mmultiscripts][@data-chem-formula]"
+  tag: [mn, mi, mtext]
+  match:
+  - "translate(., 'IVXivx', '')='' and .!='' and"
+  - "(parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts) and parent::*[@data-chem-formula] and"
+  - "(parent::m:msup and preceding-sibling::* or count(preceding-sibling::*)=2)"      # it is the superscript
   replace:
   - x: "BrailleChars(translate(., 'IVX', 'ivx'), 'CMU')"
 
@@ -316,13 +367,14 @@
   name: chemical-labeled-arrow
   tag: [mover, munder, munderover]
   variables:
-  - IsUnderFirst: "self::m:munderover and *[1][translate(., '⇌⇄🣑⥂🣒⥄🣓', '')='']"      # the arrow to the left is the lower one
+  - IsUnderFirst: "self::m:munderover and *[1][translate(., '⇌⇄🣐🣑⥂🣒⥄🣓', '')='']"      # the arrow to the left is the lower one
   - First: "*[position()=2 and ($IsUnderFirst or not(parent::m:munderover)) or position()=3 and not($IsUnderFirst)][translate(., ' \u00A0', '')!='']"
   - Second: "*[position()=3 and $IsUnderFirst or position()=2 and parent::m:munderover and not($IsUnderFirst)][translate(., ' \u00A0', '')!='']"
-  match: "@data-chem-equation-op and *[1][self::m:mo][translate(., '→⟶←⟵↔⟷⇌⇋⇄⇆🣑⥂🣒⥄🣓', '')='']"
+  # 6.1, 6.2, 6.3: the shape of the arrow doesn't matter, only its direction
+  match: "@data-chem-equation-op and *[1][self::m:mo][translate(., '→⟶➔⤻⇒⟹←⟵⇐⟸↔⟷⇔⟺⇌⇋⇄⇆🣐🣑⥂🣒⥄🣓⥃', '')='']"
   replace:
   - test:
-    - if: "*[1][.='→' or .='⟶']"
+    - if: "*[1][translate(., '→⟶➔⤻⇒⟹', '')='']"
       then: [t: "W⠒"]
     - else_if: "*[1][.='⥂' or .='🣒']"
       then: [t: "W⠲⠒"]
@@ -338,30 +390,40 @@
       - x: "$Second"
       - t: "⠐⠒"
   - test:
-    - if: "*[1][.='⥄' or .='🣓']"
+    - if: "*[1][.='⥄' or .='🣓' or .='⥃']"
       then: [t: "⠖"]
-    - else_if: "not(*[1][.='←' or .='⟵'])"
+    - else_if: "not(*[1][translate(., '←⟵⇐⟸', '')=''])"
       then: [t: "⠗"]
   - test: {if: "following-sibling::*", then: [t: "W"]}
 
 -
-  # 10.3: electron spin is written after the sublevel. The arrows can be in a box or a circle.
-  # Both arrows are ⠸⠅, up is ⠸⠁, down is ⠸⠄, and an empty box is ⠸.
-  name: chemical-spin
+  # 7.4: a reaction arrow with an X on it (no reaction) is ⠒⠘⠒⠗⠒. With one line through it (a broken bond, energy ray), it is ⠒⠳⠒⠗.
+  name: chemical-crossed-arrow
   tag: menclose
   match:
-  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
-  - "(contains(@notation,'box') or contains(@notation,'circle')) and"
-  - "(*[1][self::m:mo][.='↑' or .='↓'] or *[1][self::m:mrow][count(*)=2 and *[1][self::m:mo][.='↑' or .='↓'] and *[2][self::m:mo][.='↑' or .='↓']] or *[1][self::m:mtext][.=' '])"
+  - "ancestor::*[@data-chem-equation] and *[1][self::m:mo][.='→' or .='⟶'] and"
+  - "(contains(@notation, 'diagonalstrike') or contains(@notation, 'verticalstrike'))"
+  replace:
+  - t: "W"
+  - test:
+      if: "contains(@notation, 'updiagonalstrike') and contains(@notation, 'downdiagonalstrike')"
+      then: [t: "⠒⠘⠒⠗⠒"]
+      else: [t: "⠒⠳⠒⠗"]
+  - test: {if: "following-sibling::*", then: [t: "W"]}
+
+-
+  # 10.3: electron spin is written after the sublevel. The arrows can be in a box or a circle, or on a line.
+  # Both arrows are ⠸⠅, up is ⠸⠁, down is ⠸⠄, and an empty box is ⠸.
+  name: chemical-spin
+  tag: [menclose, munder, mo, mi, mtext]
+  match: "@data-chem-spin"
   replace:
   - test:
-    - if: "*[1][self::m:mrow]"
+    - if: "@data-chem-spin='paired'"
       then: [t: "⠸⠅"]
-    - else_if: "*[1][.='↑']"
-      then: [t: "⠸⠁"]
-    - else_if: "*[1][.='↓']"
-      then: [t: "⠸⠄"]
-      else: [t: "⠸"]
+    - else_if: "@data-chem-spin='empty'"
+      then: [t: "⠸"]
+      else: [x: "BrailleChars(translate(string(IfThenElse(self::m:munder, child::*[1], .)), '↿↾⇃⇂ \u00A0\u2062\u2063', '↑↑↓↓'), 'CMU')"]
 
 # End of the chemistry rules
 
@@ -561,12 +623,6 @@
       else:
       - x: "*[1]"
   - t: "⠲"
-  - test:
-      # The fraction bar is repeated on the next line when the fraction itself is broken there.
-      if: "@linebreak='newline' and @linebreakstyle='duplicate'"
-      then:
-      - t: "\n"
-      - t: "⠲"
   - test:
       if: "NeedsToBeGrouped(*[2], 'CMU', false())"
       then:
@@ -776,12 +832,13 @@
 
 -
   # 13: the periods in an abbreviation are left out, and it ends with dot 3: T.A.E. is ⠨⠞⠨⠁⠨⠑⠄
-  # There is a period after every letter.
+  # The last period can be missing. If the only period is at the end, it might end the sentence unless this is a known function name ("máx.").
   name: abbreviation-with-periods
   tag: mi
   match:
-  - "string-length(.) >= 4 and string-length(.) = 2*string-length(translate(., '.', '')) and"
-  - "substring(., 2, 1)='.' and substring(., string-length(.))='.' and not(contains(., '..'))"
+  - "contains(., '.') and translate(., '.abcdefghijklmnopqrstuvwxyzáéíóúüñABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÜÑ', '')='' and"
+  - "not(starts-with(., '.') or contains(., '..')) and"
+  - "(string-length(substring-after(., '.')) > 0 or IsInDefinition(translate(., '.', ''), 'Braille', 'CMUFunctionNames'))"
   replace:
   - x: "BrailleChars(translate(., '.', ''), 'CMU')"
   - t: "."
@@ -856,25 +913,6 @@
   - t: "."
 
 -
-  # An mo with linebreak='newline' is a forced break. 'duplicate' repeats the operator
-  # at the start of the next line (CMU 14.2). 'after' breaks after it; otherwise the break is before it.
-  name: operator-linebreak
-  tag: mo
-  match: "@linebreak='newline' or @linebreak='indentingnewline'"
-  replace:
-  - test:
-      if: "@linebreakstyle='after' or @linebreakstyle='duplicate'"
-      then: [x: "BrailleChars(., 'CMU')"]
-  # A separator comma that starts the next line does not carry its preceding blank onto that line.
-  - test:
-      if: ".=',' and not(@linebreakstyle='after') and not(@linebreakstyle='duplicate')"
-      then: [t: "\n⠂"]
-      else: [t: "\n"]
-  - test:
-      if: "@linebreakstyle='duplicate' or (not(@linebreakstyle='after') and .!=',')"
-      then: [x: "BrailleChars(., 'CMU')"]
-
--
   name: default
   tag: [mn, mo, mtext]
   match: "."
@@ -937,7 +975,7 @@
 -
   name: shortforms  
   tag: mover    # "⤻" and "↷" are for axial vectors (11.2)
-  match: "*[2][self::m:mo and string-length(.) = 1 and translate(., '_¯═→⟶↔⟷←⟵.˙~^ˇ̊˚ ⌢⌣⏜⏝⤻↷','')='']"
+  match: "*[2][self::m:mo and string-length(.) = 1 and translate(., '_¯═→⟶↔⟷←⟵.˙~^ˇ̊˚ ⌒⌢⌣⏜⏝⤻↷','')='']"
   replace: 
   - test:
       if: "*[2][.='=']"  # in case someone uses this for a double bar
@@ -1108,7 +1146,7 @@
 -
   name: single-char-exceptions    # 4.3.1
   tag: msup
-  match: "*[2][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+  match: "*[2][translate(., \"'*∗`+-´°‘’“”‟‵‶‷\",'')='']"
   replace:
   - x: "*"
   - test:
@@ -1119,7 +1157,7 @@
 -
   name: single-char-exceptions    # 4.3.1
   tag: msubsup
-  match: "*[3][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+  match: "*[3][translate(., \"'*∗`+-´°‘’“”‟‵‶‷\",'')='']"
   replace:
   - x: "*[1]"
   - x: "*[3]"
@@ -1143,8 +1181,8 @@
   name: number-char-exceptions    # 4.3.1  (FIX: degree doesn't use dot-3 for chemistry or temp/angles/etc)
   tag: [msub, msup]
   match:
-  - "*[2][translate(., \"'*`+-∞´°‘’“”‟‵‶‷\",'')=''] or"
-  - "*[2][self::m:mrow and count(*)=2 and *[1][self::m:mn] and *[2][self::m:mo][translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']]"
+  - "*[2][translate(., \"'*∗`+-∞´°‘’“”‟‵‶‷\",'')=''] or"
+  - "*[2][self::m:mrow and count(*)=2 and *[1][self::m:mn] and *[2][self::m:mo][translate(., \"'*∗`+-´°‘’“”‟‵‶‷\",'')='']]"
   replace:
   - x: "*[1]"
   - test:
@@ -1344,7 +1382,7 @@
                 - test:
                     if: "not($Subscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Subscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+              - else_if: "$Subscript[translate(., \"'*∗`+-´°‘’“”‟‵‶‷\",'')='']"
                 then:
                 - x: "$Subscript"
                 - test:
@@ -1373,7 +1411,7 @@
                 - test:
                     if: "not($Superscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Superscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+              - else_if: "$Superscript[translate(., \"'*∗`+-´°‘’“”‟‵‶‷\",'')='']"
                 then:
                 - x: "$Superscript"
                 - test:
@@ -1405,7 +1443,7 @@
                 - test:
                     if: "not($Subscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$Subscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+              - else_if: "$Subscript[translate(., \"'*∗`+-´°‘’“”‟‵‶‷\",'')='']"
                 then:
                 - x: "$Subscript"
                 - test:
@@ -1438,7 +1476,7 @@
                 - test:
                     if: "not($Superscript[.='°'] and *[1][self::m:mn or @data-chem-element])"
                     then: [t: "⠄"]
-              - else_if: "$ScriptIndex > 1 and $Superscript[translate(., \"'*`+-´°‘’“”‟‵‶‷\",'')='']"
+              - else_if: "$ScriptIndex > 1 and $Superscript[translate(., \"'*∗`+-´°‘’“”‟‵‶‷\",'')='']"
                 then:
                 - x: "$Superscript"
                 - test:

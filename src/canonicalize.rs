@@ -248,6 +248,7 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 	if tag == "mi" || tag == "mtext" {
 		// an mtext often has a space before the unit ("60\text{ min}")
 		if looks_like_unit_leaf(mathml) &&
+		   !is_electron_sublevel(mathml) &&
 		   is_known_unit_token_text(as_str!(as_text(mathml)).trim()) {
 			mathml.set_attribute_value(LIKELY_UNIT_ATTR, "true");
 			return true;
@@ -3201,7 +3202,8 @@ impl CanonicalizeContext {
 				// FIX: come up with a less hacky way to prevent chem element misinterpretation
 				let raw = as_text(mathml);
 				let text = raw.trim();
-				if text.len() > 2 && is_roman_number_match(as_str!(text)) {
+				// In a superscript, two letters are also a roman numeral: Fe with IV is iron with an oxidation number, not "I" and "V"
+				if (text.len() > 2 || (text.len() == 2 && is_superscript(mathml))) && is_roman_number_match(as_str!(text)) {
 					return mathml;
 				}
 				if let Some(elements) = convert_leaves_to_chem_elements(mathml) {
@@ -3223,6 +3225,15 @@ impl CanonicalizeContext {
 				};
 			}
 			return mathml;
+
+			fn is_superscript(mathml: Element) -> bool {
+				let position = mathml.preceding_siblings().len();
+				return match as_str!(name(get_parent(mathml))) {
+					"msup" => position == 1,
+					"msubsup" => position == 2,
+					_ => false,
+				};
+			}
 		}
 
 

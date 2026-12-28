@@ -234,24 +234,20 @@
 #  - "⊢": [t: "⠸⠒"]               # 0x22a2 (Right tack)
 #  - "⊣": [t: "⠈⠸⠒"]              # 0x22a3 (Left tack)
  - "−": [t: "⠐⠤"]               # 0x2212 (Minus sign)
- - "·":                         # 0x00B7 (Multiplication dot (times))
+ - "·⋅∙•":                      # 0x00B7 (Multiplication dot), 0x22C5 (Dot operator: LaTeX's \cdot), 0x2219 (Bullet operator), 0x2022 (Bullet)
     - test:
-        - if:                    # an "H" (not "H₂") directly on both sides
-          - "@data-chem-equation-op and"
-          - "preceding-sibling::*[1]/descendant-or-self::*[not(*)][last()][self::m:mi and .='H'] and"
-          - "following-sibling::*[1]/descendant-or-self::*[not(*)][1][self::m:mi and .='H' and not(parent::m:msub)]"
+        - if: "not(@data-chem-equation-op or @data-chem-formula-op)"
+          then: [t: "⠠𝘄"]        # CMU 5.1: 6-0d
+        - else_if:               # an "H" (not "H₂") directly on both sides
+          - "preceding-sibling::*[1]/descendant-or-self::*[not(*)][last()][self::m:mi and self::*='H'] and"
+          - "following-sibling::*[1]/descendant-or-self::*[not(*)][1][self::m:mi and self::*='H' and not(parent::m:msub)]"
           then: [t: "⠐⠐"]        # B 6-1, 8.2.1: hydrogen bond (FH·HF)
-        - else_if: "not(preceding-sibling::*) and (@data-chem-equation-op or @data-chem-formula-op or following-sibling::*[1][@data-chem-formula or @data-chem-element])"
-          then: [t: "⠐⠂"]        # B 6-1, 8.2.3: free radical at the start (·OH)
-        - else_if: "@data-chem-equation-op and following-sibling::*"
+        - else_if: "preceding-sibling::* and following-sibling::*[1]/descendant-or-self::*[not(*)][1][self::m:mn or @data-chem-element or self::*='(' or self::*='[']"
           then: [t: "⠄"]         # B 6-1, 8.2.2: hydration or addition (Na₂SO₄·5H₂O)
-        - else_if: "@data-chem-equation-op"
-          then: [t: "⠐⠂"]        # B 6-1, 8.2.3: free radical at the end (H·)
-          else: [t: "⠠𝘄"]
+          else: [t: "⠐⠂"]        # B 6-1, 8.2.3: free radical at the start (·OH), at the end (H·), or in a superscript
 #  - "∗": [t: "⠐⠔"]               # 0x2217 (Asterisk operator)
  - "∘": [t: "⠠⠆"]               # 0x2218 (Ring operator)  value based on last row in 5.1 (probably what they should have used)
  - "◦": [t: "⠠⠆"]               # 0x25E6 (White bullet) (value based on 2218)
- - "⋅": [t: "⠠𝘄"]               # 0x22C5 (Dot operator: LaTeX's \cdot is the multiplication dot, like 00B7; CMU 5.1: 6-0d)
 #  - "∖": [t: "⠸⠡"]               # 0x2216 (Set minus)
  - "(": [t: "⠣"]               # 0x0028 (Left parenthesis)
  - ")": [t: "⠜"]               # 0x0029 (Right parenthesis)
@@ -336,9 +332,7 @@
 #  - "∤": [t: "⠸⠳⠈⠱"]             # 0x2224 (Does not divide)
  - "←":                            # 0x2190 (Leftwards arrow)
     - test:  # this is a guess as to when to use each
-        - if:
-          - "@data-chem-equation-op and ancestor::*[@data-chem-formula or @data-chem-equation][1][@data-chem-formula] and"
-          - "not(parent::m:math) and not(parent::*[@data-chem-formula][parent::m:math])"
+        - if: "@data-chemical-bond"
           then: [t: "⠠⠆"]        # B 6-1, 8.1.1: dative bond to the left (dots 6-23)
         - else_if: "@data-chem-equation-op"
           then:                    # B 6-1, 6.2: a reaction arrow has a blank on both sides (norma 6)
@@ -351,7 +345,9 @@
           else: [t: "⠐⠒"]   # 9.2
  - "⟵":                         # 0x27F5 (Long leftwards arrow)
     - test:  # this is a guess as to when to use each
-        - if: "@data-chem-equation-op"
+        - if: "@data-chemical-bond"
+          then: [t: "⠠⠆"]        # B 6-1, 8.1.1: dative bond to the left
+        - else_if: "@data-chem-equation-op"
           then:                    # B 6-1, 6.2: a reaction arrow has a blank on both sides (norma 6)
           - t: "W⠺⠒"
           - test: {if: "following-sibling::*", then: [t: "W"]}
@@ -362,9 +358,7 @@
           else: [t: "⠐⠒"]   # 9.2
  - "→":                          # 0x2192 (Rightwards arrow)
     - test:  # this is a guess as to when to use each
-        - if:                    # a reaction arrow separates the two sides; a dative bond is inside the formula
-          - "@data-chem-equation-op and ancestor::*[@data-chem-formula or @data-chem-equation][1][@data-chem-formula] and"
-          - "not(parent::m:math) and not(parent::*[@data-chem-formula][parent::m:math])"
+        - if: "@data-chemical-bond"
           then: [t: "⠰⠄"]        # B 6-1, 8.1.1: dative bond to the right
         - else_if: "@data-chem-equation-op"
           then:                    # B 6-1, 6.1: a reaction arrow has a blank on both sides (norma 6)
@@ -381,7 +375,9 @@
           else: [t: "⠒⠂"]   # 9.2
  - "⟶":                       # 0x27F6 (Long rightwards arrow)
     - test:  # this is a guess as to when to use each
-        - if: "@data-chem-equation-op"
+        - if: "@data-chemical-bond"
+          then: [t: "⠰⠄"]        # B 6-1, 8.1.1: dative bond to the right
+        - else_if: "@data-chem-equation-op"
           then:                    # B 6-1, 6.1: a reaction arrow has a blank on both sides (norma 6)
           - t: "W⠒⠗"
           - test: {if: "following-sibling::*", then: [t: "W"]}
@@ -525,13 +521,8 @@
           else: [t: "W"]
  - ",":                        # 0x2c (Comma)
      - test:
-        - if: "ancestor::m:msubsup[*[1][self::m:mi][.='σ' or .='π']]"   # B 6-1, 11.2: no blank before this comma
+        - if: "ancestor::*[@data-chem-orbital]"   # B 6-1, 11.2: no blank before a comma in the name of an orbital
           then: [t: "⠂"]
-        - else_if:                    # B 6-1, 10.1: a comma between sublevels is a blank
-          - "ancestor::*[@data-chem-formula] and"
-          - "preceding-sibling::*[1][descendant-or-self::m:msub[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']] or descendant-or-self::m:msup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']] or descendant-or-self::m:msubsup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']]] and"
-          - "following-sibling::*[1][self::m:mn or (self::m:mrow and *[1][self::m:mn])]"
-          then: [t: "W"]
         - else_if: "self::m:mn"
           then: [t: "N⠂"]
           else: [t: "W⠂"]
@@ -553,10 +544,20 @@
         else: [t: "W⠄"]
  - ":": [t: "⠐⠂"]              # 0x003A (Colon)
  - "-":                       # 0x2d (Minus sign or hyphen)
-    - test:                    # B 6-1, 8.1.1: single bond. "n-1" in a subscript is also marked as a bond, but a number never follows one
-        if: "@data-chemical-bond and not(following-sibling::*[1][self::m:mn])"
-        then: [t: "⠐⠂"]
-        else: [t: "⠤"]
+    - test:
+        - if: "@data-chemical-bond"
+          then: [t: "⠐⠂"]      # B 6-1, 8.1.1: single bond
+        - else_if:             # not the sign of a product that is removed (12.1: "-O²⁻" over an arrow)
+          - "not(preceding-sibling::*) and following-sibling::*[1][@data-chem-formula or @data-chem-element] and"
+          - "not(ancestor::m:munder or ancestor::m:mover or ancestor::m:munderover)"
+          then: [t: "⠐⠂"]      # B 6-1, 8.2.3: a free radical at the start can also be a line
+        - else_if:             # not in "Z-2" (a script) or in the coefficient "(n-1)"
+          - "preceding-sibling::* and following-sibling::* and"
+          - "ancestor::*[@data-chem-formula or @data-chem-equation][1][@data-chem-equation] and"
+          - "not(ancestor::m:mfrac or ancestor::m:msub or ancestor::m:msup or ancestor::m:msubsup or ancestor::m:mmultiscripts or"
+          - "    ancestor::m:munder or ancestor::m:mover or ancestor::m:munderover or ancestor::m:mrow[*[1][self::*='(' or self::*='[']])"
+          then: [t: "W⠤W"]     # B 6-1, norma 5: subtraction between the terms of a reaction (2H₂O - 57 kcal)
+          else: [t: "⠤"]
  - "⁡": [t: ""]                # 0x2061⁡ (invisible function apply)
  - "⁢":                         # 0x2062 (invisible times)
     - test:
@@ -595,15 +596,51 @@
  - "△": [t: "⠠⠾"]               # 0x25B3 (Triangle)
  - "▭": [t: "⠯⠽"]                # 0x25AD (rectángulo)
  - "□": [t: "⠸⠽"]                # 0x25A1 (cuadrado)
- - "⟺": [t: "⠪⠒⠕"]                # 0x27FA (doble implicación «si y solo si»)
- - "⟸": [t: "⠪⠒"]                # 0x27F8 (implicación recíproca; porque)
- - "⟹": [t: "⠒⠕"]                # 0x27F9 (implicación directa; implica)
- - "⇔": [t: "⠪⠒⠕"]                # 0x21D4 (LEFT RIGHT DOUBLE ARROW)
- - "⇐": [t: "⠪⠒"]                # 0x21D0 (LEFTWARDS DOUBLE ARROW)
- - "⇒": [t: "⠒⠕"]                # 0x21D2 (RIGHTWARDS DOUBLE ARROW)
+ - "⟺":                          # 0x27FA (doble implicación «si y solo si»)
+    - test:                      # B 6-1, 6.1 - 6.3: a reaction arrow is written the same way no matter how it is drawn
+        if: "@data-chem-equation-op"
+        then:
+        - t: "W⠺⠒⠗"
+        - test: {if: "following-sibling::*", then: [t: "W"]}
+        else: [t: "⠪⠒⠕"]
+ - "⟸":                          # 0x27F8 (implicación recíproca; porque)
+    - test:                      # B 6-1, 6.1 - 6.3: a reaction arrow is written the same way no matter how it is drawn
+        if: "@data-chem-equation-op"
+        then:
+        - t: "W⠺⠒"
+        - test: {if: "following-sibling::*", then: [t: "W"]}
+        else: [t: "⠪⠒"]
+ - "⟹":                          # 0x27F9 (implicación directa; implica)
+    - test:                      # B 6-1, 6.1 - 6.3: a reaction arrow is written the same way no matter how it is drawn
+        if: "@data-chem-equation-op"
+        then:
+        - t: "W⠒⠗"
+        - test: {if: "following-sibling::*", then: [t: "W"]}
+        else: [t: "⠒⠕"]
+ - "⇔":                          # 0x21D4 (LEFT RIGHT DOUBLE ARROW)
+    - test:                      # B 6-1, 6.1 - 6.3: a reaction arrow is written the same way no matter how it is drawn
+        if: "@data-chem-equation-op"
+        then:
+        - t: "W⠺⠒⠗"
+        - test: {if: "following-sibling::*", then: [t: "W"]}
+        else: [t: "⠪⠒⠕"]
+ - "⇐":                          # 0x21D0 (LEFTWARDS DOUBLE ARROW)
+    - test:                      # B 6-1, 6.1 - 6.3: a reaction arrow is written the same way no matter how it is drawn
+        if: "@data-chem-equation-op"
+        then:
+        - t: "W⠺⠒"
+        - test: {if: "following-sibling::*", then: [t: "W"]}
+        else: [t: "⠪⠒"]
+ - "⇒":                          # 0x21D2 (RIGHTWARDS DOUBLE ARROW)
+    - test:                      # B 6-1, 6.1 - 6.3: a reaction arrow is written the same way no matter how it is drawn
+        if: "@data-chem-equation-op"
+        then:
+        - t: "W⠒⠗"
+        - test: {if: "following-sibling::*", then: [t: "W"]}
+        else: [t: "⠒⠕"]
  # Equilibrium arrows: "Signografía braille para química lineal" (Documento técnico B 6-1), 6.3 and 6.4.
  # There is a blank before and after them (norma 6.ª). If the arrow has a label, the label comes right after the arrow.
- - "⇌⇋⇄⇆🣑":                      # 0x21CC, 0x21CB, 0x21C4, 0x21C6, 0x1F8D1 (equilibrio químico)
+ - "⇌⇋⇄⇆🣐🣑":                     # 0x21CC, 0x21CB, 0x21C4, 0x21C6, 0x1F8D0, 0x1F8D1 (equilibrio químico)
     - t: "W⠺⠒⠗"
     - test:
         if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
@@ -613,7 +650,7 @@
     - test:
         if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
         then: [t: "W"]
- - "⥄🣓":                         # 0x2944, 0x1F8D3 (equilibrio químico, desplazamiento hacia la izquierda)
+ - "⥄⥃🣓":                        # 0x2944, 0x2943, 0x1F8D3 (equilibrio químico, desplazamiento hacia la izquierda)
     - t: "W⠺⠒⠖"
     - test:
         if: "following-sibling::* and not(parent::m:mover or parent::m:munder or parent::m:munderover)"
@@ -803,4 +840,8 @@
  - "⊚": [t: "⠰⠄"]                # 0x229A (operador genérico (suele utilizarse para representar una operación entre elementos de un conjunto)
  - "⋆": [t: "⠰⠄"]                # 0x22C6 (operador genérico (suele utilizarse para representar una operación entre elementos de un conjunto)
  - "†": [t: "⠰⠄"]                # 0x2020 (operador genérico (suele utilizarse para representar una operación entre elementos de un conjunto)
- - "∗": [t: "⠰⠄"]                # 0x2217 (operador genérico (suele utilizarse para representar una operación entre elementos de un conjunto)
+ - "∗":                          # 0x2217 (operador genérico (suele utilizarse para representar una operación entre elementos de un conjunto)
+    - test:                      # most TeX converters use it for "*"
+        if: "parent::m:msub or parent::m:msup or parent::m:msubsup or parent::m:mmultiscripts"
+        then: [t: "⠲"]
+        else: [t: "⠰⠄"]

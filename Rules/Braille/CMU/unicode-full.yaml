@@ -237,9 +237,13 @@
  - "˚": [t: "⠈⠴"]               # 0x02DA (Ring Above)
  - "ˇ": [t: "⠰⠤"]               # 0x02C7 (Caron)
  - "⌢": [T: "⠈⠒"]             #  0x2322
+ - "⌒": [t: "⠈⠒"]             #  0x2312 (canonicalization changes "⌢" over two or three capital letters to this)
  - "⌣": [T: "⠠⠒"]           	#  0x2323
  - "⏜": [T: "⠈⠒"]             #  0x232DC
  - "⏝": [T: "⠠⠒"]           	#  0x23DD
+
+ - "𝛛𝜕𝝏𝞉𝟃": [t: "⠸⠙"]             # 0x1D6DB, 0x1D715, 0x1D74F, 0x1D789, 0x1D7C3 (derivada parcial; the same as "∂")
+ - "‐‑‒–": [t: "⠤"]              # 0x2010 - 0x2013 (hyphens and short dashes, which are often used for a minus sign)
 
  - "∁": [t: "⠰⠉"]                # 0x2201 (complementario; CMU 7.2)
  - "⨛":                           # 0x2A1B (integral superior; CMU 9.4)
