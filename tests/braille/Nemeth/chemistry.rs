@@ -399,6 +399,16 @@ fn state_as_subscript_5_13() -> Result<()> {
 
 }
 
+/// A state without parentheses gets them in the braille, so it must be the same as `state_as_subscript_5_13`.
+/// They were print parentheses, not braille, which also was a crash when a part of the expression was highlighted.
+#[test]
+fn state_as_subscript_without_parens() -> Result<()> {
+    let expr = r#"<math><msubsup><mi>Sn</mi><mi>aq</mi><mrow><mn>2</mn><mo>+</mo></mrow></msubsup></math>"#;
+    test_braille("Nemeth", expr, "⠠⠎⠝⠘⠆⠬⠐⠷⠁⠟⠾")?;
+    return Ok(());
+
+}
+
 #[test]
 fn prescripts_5_14() -> Result<()> {
     let expr = r#"<math><mmultiscripts><mi>Es</mi><mprescripts/><mn>99</mn><mn>254</mn></mmultiscripts><mo>+</mo>
