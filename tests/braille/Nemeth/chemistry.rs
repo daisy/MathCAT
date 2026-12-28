@@ -418,6 +418,31 @@ fn state_as_subscript_without_parens() -> Result<()> {
 
 }
 
+/// "s", "l", and "g" are only states if the base can be chemistry. Otherwise, the subscript must stay before the superscript.
+#[test]
+fn subscript_is_not_state() -> Result<()> {
+    let expr = r#"<math><msubsup><mi>x</mi><mi>s</mi><mn>2</mn></msubsup></math>"#;
+    test_braille("Nemeth", expr, "⠭⠰⠎⠘⠆")?;
+    let expr = r#"<math><msqrt><msubsup><mi>v</mi><mi>g</mi><mn>2</mn></msubsup></msqrt></math>"#;
+    test_braille("Nemeth", expr, "⠜⠧⠰⠛⠘⠆⠐⠻")?;
+    let expr = r#"<math><msubsup><mi>x</mi><mrow><mo>(</mo><mi>s</mi><mo>)</mo></mrow><mn>2</mn></msubsup></math>"#;
+    test_braille("Nemeth", expr, "⠭⠰⠷⠎⠾⠘⠆")?;
+    return Ok(());
+
+}
+
+/// Each table cell can be chemistry or not: the state in the first cell is after the charge, but the second cell isn't chemistry.
+#[test]
+fn state_as_subscript_in_table() -> Result<()> {
+    let expr = r#"<math><mtable><mtr>
+            <mtd><msubsup><mi>Sn</mi><mrow><mo>(</mo><mi>aq</mi><mo>)</mo></mrow><mrow><mn>2</mn><mo>+</mo></mrow></msubsup></mtd>
+            <mtd><msubsup><mi>x</mi><mi>s</mi><mn>2</mn></msubsup></mtd>
+        </mtr></mtable></math>"#;
+    test_braille("Nemeth", expr, "⠠⠎⠝⠘⠆⠬⠐⠷⠁⠟⠾⠀⠭⠰⠎⠘⠆")?;
+    return Ok(());
+
+}
+
 #[test]
 fn prescripts_5_14() -> Result<()> {
     let expr = r#"<math><mmultiscripts><mi>Es</mi><mprescripts/><mn>99</mn><mn>254</mn></mmultiscripts><mo>+</mo>

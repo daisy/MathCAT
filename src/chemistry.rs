@@ -1214,15 +1214,18 @@ fn remove_chem_table_scanned_marks(mathml: Element) {
     }
 }
 
+/// Returns true if `text` is the abbreviation of a state (solid, liquid, gas, aqueous, ...)
+fn is_chem_state_name(text: &str) -> bool {
+    return matches!(text, "s" | "l" | "g" | "aq" | "ac" | "eau");
+}
+
 /// could be a number, a state ("(l)", "(g)", etc), or a number followed by a state
 fn likely_chem_subscript(subscript: Element) -> i32 {
     let subscript_name = name(subscript);
     if  subscript_name == "mn" && !as_text(subscript).contains('.') {
         return 0;       // not really much chem info about an integer subscript
     } else if subscript_name == "mi" {
-        let text = as_text(subscript);
-        if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
-            subscript.set_attribute_value(CHEM_STATE, "true");
+        if is_chem_state_name(as_str!(as_text(subscript))) {
             return 2;
         }
     } else if subscript_name == "mrow" {
@@ -1735,9 +1738,29 @@ fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Optio
         likelihood += base_likelihood.unwrap_or_else(|| likely_chem_formula(base));
     }
     
+    // Only mark states if the callers will mark 'mathml' as MAYBE_CHEMISTRY. If it turns out not to be chemistry, both marks are removed.
+    // Otherwise, nothing would remove the mark (e.g., the "s" in "x_s^2" isn't a state).
+    if likelihood >= 0 && matches!(as_str!(tag_name), "msub" | "msubsup" | "mmultiscripts") {
+        // (post)subscripts are the odd children; "mprescripts" is also an odd child
+        for subscript in children[1..].iter().step_by(2).map(|&child| as_element(child)).take_while(|&child| name(child) != "mprescripts") {
+            mark_chem_state(subscript);
+        }
+    }
+
     // debug!("returning from likely_adorned_chem_formula: likelihood={}, mathml\n{}", likelihood, mml_to_string(mathml));
     return likelihood;
 
+    /// If `subscript` is a state (with or without parentheses), mark the leaf with the state
+    fn mark_chem_state(subscript: Element) {
+        if name(subscript) == "mi" {
+            if is_chem_state_name(as_str!(as_text(subscript))) {
+                subscript.set_attribute_value(CHEM_STATE, "true");
+            }
+        } else if name(subscript) == "mrow" && subscript.children().len() == 3 &&
+                  IsBracketed::is_bracketed(subscript, "(", ")", false, true) {
+            mark_chem_state(as_element(subscript.children()[1]));
+        }
+    }
 
     fn is_adorned_electron(base: ChildOfElement, prescripts: &[ChildOfElement]) -> bool {
         // looking for 'e' with prescripts of -1 and 0
@@ -1912,7 +1935,7 @@ pub fn likely_chem_state(mathml: Element) -> i32 {
         let contents_name = name(contents);
         if contents_name == "mi" || contents_name == "mtext" {
             let text = as_text(contents);
-            if text == "s" || text == "l" || text == "g" || text == "aq" || text == "ac" || text == "eau" {
+            if is_chem_state_name(as_str!(text)) {
                 return text.len() as i32 + 1;       // hack to count chars -- works because all are ASCII 
             };
         }
