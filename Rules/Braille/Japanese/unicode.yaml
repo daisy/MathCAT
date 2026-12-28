@@ -1,0 +1,318 @@
+---
+# Characters of Japanese mathematical braille.
+# From 数学・情報処理点字表記解説 2019年版 (Braille Authority of Japan). Page numbers are from that book.
+#
+# Chars that japanese_cleanup() in braille.rs turns into braille or removes:
+#    N -- a digit, decimal point or digit separator follows
+#    L -- a letter follows
+#    C -- capital
+#    G -- Greek
+#    W -- space
+#    P -- names of points may follow; two or more get one double capital sign (p. 53)
+#    d -- degree sign, which needs a separator before a letter (p. 60)
+#    X -- the end of an expression and the start of the next one
+#    U -- the code point of a character without a definition follows
+#    J, K -- start and end of Japanese words (dots 2356)
+
+# Digits (p. 13)
+ - "0": [t: "N⠚"]
+ - "1": [t: "N⠁"]
+ - "2": [t: "N⠃"]
+ - "3": [t: "N⠉"]
+ - "4": [t: "N⠙"]
+ - "5": [t: "N⠑"]
+ - "6": [t: "N⠋"]
+ - "7": [t: "N⠛"]
+ - "8": [t: "N⠓"]
+ - "9": [t: "N⠊"]
+ - ",":   # digit separator (p. 13); comma (p. 25)
+    - test:
+        if: "self::m:mn"
+        then: [t: "N⠄"]
+        else: [t: "⠂W"]
+ - ".":   # decimal point (p. 13)
+    - test:
+        if: "self::m:mn"
+        then: [t: "N⠂"]
+        else: [t: "⠲"]
+
+# Lowered digits (p. 14); in the private use area
+ - "\ue000": [t: "⠴"]   # 0
+ - "\ue001": [t: "⠂"]   # 1
+ - "\ue002": [t: "⠆"]   # 2
+ - "\ue003": [t: "⠒"]   # 3
+ - "\ue004": [t: "⠲"]   # 4
+ - "\ue005": [t: "⠢"]   # 5
+ - "\ue006": [t: "⠖"]   # 6
+ - "\ue007": [t: "⠶"]   # 7
+ - "\ue008": [t: "⠦"]   # 8
+ - "\ue009": [t: "⠔"]   # 9
+
+# Letters (p. 15)
+ - "a": [t: "L⠁"]
+ - "b": [t: "L⠃"]
+ - "c": [t: "L⠉"]
+ - "d": [t: "L⠙"]
+ - "e": [t: "L⠑"]
+ - "f": [t: "L⠋"]
+ - "g": [t: "L⠛"]
+ - "h": [t: "L⠓"]
+ - "i": [t: "L⠊"]
+ - "j": [t: "L⠚"]
+ - "k": [t: "L⠅"]
+ - "l": [t: "L⠇"]
+ - "m": [t: "L⠍"]
+ - "n": [t: "L⠝"]
+ - "o": [t: "L⠕"]
+ - "p": [t: "L⠏"]
+ - "q": [t: "L⠟"]
+ - "r": [t: "L⠗"]
+ - "s": [t: "L⠎"]
+ - "t": [t: "L⠞"]
+ - "u": [t: "L⠥"]
+ - "v": [t: "L⠧"]
+ - "w": [t: "L⠺"]
+ - "x": [t: "L⠭"]
+ - "y": [t: "L⠽"]
+ - "z": [t: "L⠵"]
+ - "A-Z":
+    - tc: "C"
+    - spell: "translate('.', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"
+
+# Greek letters (p. 16)
+ - "α": [t: "GL⠁"]
+ - "β": [t: "GL⠃"]
+ - "γ": [t: "GL⠛"]
+ - "δ": [t: "GL⠙"]
+ - "ε": [t: "GL⠑"]
+ - "ζ": [t: "GL⠵"]
+ - "η": [t: "GL⠱"]
+ - "θ": [t: "GL⠹"]
+ - "ι": [t: "GL⠊"]
+ - "κ": [t: "GL⠅"]
+ - "λ": [t: "GL⠇"]
+ - "μ": [t: "GL⠍"]
+ - "ν": [t: "GL⠝"]
+ - "ξ": [t: "GL⠭"]
+ - "ο": [t: "GL⠕"]
+ - "π": [t: "GL⠏"]
+ - "ρ": [t: "GL⠗"]
+ - "σ": [t: "GL⠎"]
+ - "τ": [t: "GL⠞"]
+ - "υ": [t: "GL⠥"]
+ - "φ": [t: "GL⠋"]
+ - "χ": [t: "GL⠯"]
+ - "ψ": [t: "GL⠽"]
+ - "ω": [t: "GL⠺"]
+ - "ϕ": [t: "GL⠋"]
+ - "ϵ": [t: "GL⠑"]
+ - "ϑ": [t: "GL⠹"]
+ - "µ": [t: "GL⠍"]
+ - "ϰ": [t: "GL⠅"]
+ - "ϱ": [t: "GL⠗"]
+ - "ϖ": [t: "GL⠏"]
+ - "ς": [t: "GL⠎"]
+ - "ı": [t: "L⠊"]
+ - "ȷ": [t: "L⠚"]
+ - "Α": [t: "CGL⠁"]
+ - "Β": [t: "CGL⠃"]
+ - "Γ": [t: "CGL⠛"]
+ - "Δ": [t: "CGL⠙"]
+ - "Ε": [t: "CGL⠑"]
+ - "Ζ": [t: "CGL⠵"]
+ - "Η": [t: "CGL⠱"]
+ - "Θ": [t: "CGL⠹"]
+ - "Ι": [t: "CGL⠊"]
+ - "Κ": [t: "CGL⠅"]
+ - "Λ": [t: "CGL⠇"]
+ - "Μ": [t: "CGL⠍"]
+ - "Ν": [t: "CGL⠝"]
+ - "Ξ": [t: "CGL⠭"]
+ - "Ο": [t: "CGL⠕"]
+ - "Π": [t: "CGL⠏"]
+ - "Ρ": [t: "CGL⠗"]
+ - "Σ": [t: "CGL⠎"]
+ - "Τ": [t: "CGL⠞"]
+ - "Υ": [t: "CGL⠥"]
+ - "Φ": [t: "CGL⠋"]
+ - "Χ": [t: "CGL⠯"]
+ - "Ψ": [t: "CGL⠽"]
+ - "Ω": [t: "CGL⠺"]
+ - "∑": [t: "CGL⠎"]
+ - "∏": [t: "CGL⠏"]
+ - "∆": [t: "CGL⠙"]
+ - "Ω": [t: "CGL⠺"]
+ - "ϴ": [t: "CGL⠹"]
+
+# Operators and relations (p. 28), brackets (p. 29), and signs from chapters 7 and 9
+ - "+": [t: "⠢"]
+ - "−": [t: "⠔"]
+ - "-": [t: "⠔"]
+ - "×": [t: "⠡"]
+ - "÷": [t: "⠌⠌"]
+ - "⋅": [t: "⠄"]
+ - "·": [t: "⠄"]
+ - "±": [t: "⠢⠔"]
+ - "∓": [t: "⠔⠢"]
+ - "=": [t: "⠒⠒"]
+ - ">": [t: "⠢⠢"]
+ - "<": [t: "⠔⠔"]
+ - "≧": [t: "⠲⠲"]
+ - "≥": [t: "⠲⠲"]
+ - "≦": [t: "⠖⠖"]
+ - "≤": [t: "⠖⠖"]
+ - "≠": [t: "⠨⠒"]
+ - "≒": [t: "⠐⠒"]
+ - "≡": [t: "⠶⠶"]
+ - "…": [t: "⠂⠂⠂"]
+ - "(": [t: "⠦"]
+ - ")": [t: "⠴"]
+ - "{": [t: "⠠⠣"]
+ - "}": [t: "⠜⠄"]
+ - "[": [t: "⠠⠷"]
+ - "]": [t: "⠾⠄"]
+ - "!": [t: "⠰⠖"]
+ - "∞": [t: "⠿"]
+ - "∩": [t: "W⠩W"]
+ - "∪": [t: "W⠬W"]
+ - "→": [t: "W⠒⠕W"]
+ - "∫": [t: "⠮"]
+ - "←": [t: "W⠪⠒W"]
+ - "↔": [t: "W⠪⠒⠕W"]
+ - "↗": [t: "W⠠⠒⠕W"]
+ - "↘": [t: "W⠈⠒⠕W"]
+ - "⤴": [t: "W⠠⠢⠔⠕W"]
+ - "⤷": [t: "W⠈⠢⠔⠕W"]
+ - "⤵": [t: "W⠈⠔⠢⠕W"]
+ - "⇒": [t: "W⠒⠒⠕W"]
+ - "⇐": [t: "W⠪⠒⠒W"]
+ - "⇔": [t: "W⠪⠒⠒⠕W"]
+ - "⌒": [t: "⠪"]
+ - "∽": [t: "⠠⠄"]
+ - "⊥": [t: "⠴⠄"]
+ - "∈": [t: "⠖"]
+ - "∋": [t: "⠲"]
+ - "∉": [t: "⠨⠖"]
+ - "∌": [t: "⠨⠲"]
+ - "⊂": [t: "⠖⠂"]
+ - "⊃": [t: "⠐⠲"]
+ - "⊆": [t: "⠖⠒"]
+ - "⊇": [t: "⠒⠲"]
+ - "⊄": [t: "⠨⠖⠂"]
+ - "⊅": [t: "⠨⠐⠲"]
+ - "⊊": [t: "⠖⠂⠨⠒"]
+ - "⊋": [t: "⠐⠲⠨⠒"]
+ - "∅": [t: "⠨⠼⠚"]
+ - "∘": [t: "⠂"]
+ - "≈": [t: "⠐⠤⠐⠤"]
+ - "∼": [t: "⠐⠤"]
+ - "≅": [t: "⠐⠤⠒⠒"]
+ - "≃": [t: "⠐⠤⠒"]
+ - "≺": [t: "⠐⠔⠔"]
+ - "≻": [t: "⠐⠢⠢"]
+ - "⊕": [t: "W⠢W"]
+ - "⊖": [t: "W⠔W"]
+ - "⊗": [t: "W⠡W"]
+ - "∨": [t: "W⠼W"]
+ - "∧": [t: "W⠹W"]
+ - "¬": [t: "⠲"]
+ - "∀": [t: "⠨⠄"]
+ - "∃": [t: "⠨⠢"]
+ - "∂": [t: "⠫"]
+ - "∇": [t: "⠨⠚"]
+ - "▭": [t: "⠸⠭⠭⠇"]
+ - "ℵ": [t: "⠨⠓"]
+ - "∶": [t: "⠐⠂"]
+ - "∠": [t: "⠹P"]   # p. 53
+ - "△": [t: "⠬P"]   # p. 53
+ - "▱": [t: "⠸⠌⠌P"]   # p. 53
+ - "∥": [t: "⠰⠆"]   # p. 53
+ - "‖": [t: "⠳⠳"]   # norm (p. 71)
+ - "∴": [t: "X⠌⠄X"]   # p. 65
+ - "∵": [t: "X⠡⠁X"]   # p. 65
+ - ":":   # colon and a space (p. 64); in a ratio (p. 28), no space
+    - test:
+        if: "ancestor::m:mrow[*[1][.='{']] or following::m:mo[translate(., '→⟶↦', '')='']"
+        then: [t: "⠐⠂W"]
+        else: [t: "⠐⠂"]
+ - "□":   # a hidden digit or sign (p. 7)
+    - test:
+        if: "self::m:mn"
+        then: [t: "N⠿"]
+        else: [t: "⠿"]
+ - "%": [t: "⠰⠏"]   # p. 10
+ - "/": [t: "⠌"]
+ - "א": [t: "⠨⠓"]
+ - "℃": [t: "⠰⠙dCL⠉"]   # not in the book
+ - "、": [t: "⠂W"]
+ - "²": [t: "⠣"]   # p. 34
+ - "³": [t: "⠩"]
+ - "。": [t: "⠲"]
+ - "~": [t: "⠐⠤"]
+ - "*": [t: "⠡"]
+ - "∗": [t: "⠡"]
+ - ";": [t: "⠆W"]
+
+# Not in the rules: dots 456 marks a sign that the rules do not have (p. 87), and all dots stand for the sign itself.
+ - "$": [t: "⠸⠿"]
+ - "&": [t: "⠸⠿"]
+ - "@": [t: "⠸⠿"]
+ - "#": [t: "⠸⠿"]
+ - "?": [t: "⠸⠿"]
+ - "`": [t: "⠸⠿"]
+ - "^": [t: "⠸⠿"]
+ - "_": [t: "⠸⠿"]
+ - '"': [t: "⠸⠿"]
+ - "\\": [t: "U"]   # starts the code point of a character without a definition
+
+ - "|": [t: "⠸W"]   # vertical line (p. 18, 57); see also absolute-value-bar
+ - "∣": [t: "⠸W"]
+ - "°": [t: "⠰⠙d"]   # p. 58, 60
+ - "⟂": [t: "⠴⠄"]
+ - "⩽": [t: "⠖⠖"]
+ - "⩾": [t: "⠲⠲"]
+ - "–": [t: "⠔"]
+ - "〔": [t: "⠠⠷"]
+ - "〕": [t: "⠾⠄"]
+ - "⫽": [t: "⠰⠆"]
+ - "○": [t: "⠂"]
+ - "⟶": [t: "W⠒⠕W"]
+ - "⟵": [t: "W⠪⠒W"]
+ - "⟷": [t: "W⠪⠒⠕W"]
+ - "⟹": [t: "W⠒⠒⠕W"]
+ - "⟸": [t: "W⠪⠒⠒W"]
+ - "⟺": [t: "W⠪⠒⠒⠕W"]
+ - "⫋": [t: "⠖⠂⠨⠒"]
+ - "⫌": [t: "⠐⠲⠨⠒"]
+ - "⊈": [t: "⠨⠖⠒"]
+ - "⊉": [t: "⠨⠒⠲"]
+ - "⋯": [t: "⠂⠂⠂"]
+ - "⋮": [t: "⠂⠂⠂"]
+ - "⋱": [t: "⠂⠂⠂"]
+ - "∙": [t: "⠄"]
+ - "•": [t: "⠄"]
+ - "⏜": [t: "⠪"]
+ - "′": [t: "⠤"]
+ - "″": [t: "⠤⠤"]
+ - "‴": [t: "⠤⠤⠤"]
+ - "⁗": [t: "⠤⠤⠤⠤"]
+ - "'": [t: "⠤"]
+
+# Invisible characters
+ - "\u2061": [t: ""]
+ - "\u2062": [t: ""]
+ - "\u2063": [t: ""]
+ - "\u2064": [t: ""]
+ - " ": [t: "W"]
+ - "\u00A0": [t: "W"]
+ - "\u2002": [t: "W"]
+ - "\u2003": [t: "W"]
+ - "\u2004": [t: "W"]
+ - "\u2005": [t: "W"]
+ - "\u2009": [t: "W"]
+ - "\u202F": [t: "W"]
+ - "\u3000": [t: "W"]
+ - "\u200A": [t: ""]
+ - "\u200B": [t: ""]
+ - "\u2060": [t: ""]
+ - "\uFEFF": [t: ""]

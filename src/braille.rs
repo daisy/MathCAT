@@ -275,6 +275,7 @@ fn get_braille_code(code: &str) -> Option<&'static dyn BrailleCode> {
         "Russian" => &Russian,
         "Swedish" => &Swedish,
         "French" => &French,
+        "Japanese" => &Japanese,
         "LaTeX" => &LaTeX,
         "ASCIIMath" => &AsciiMath,
         _ => return None,
@@ -289,6 +290,7 @@ struct Finnish;
 struct Russian;
 struct Swedish;
 struct French;
+struct Japanese;
 #[allow(non_camel_case_types)]
 struct LaTeX;
 struct AsciiMath;
@@ -373,6 +375,16 @@ impl BrailleCode for French {
     fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String { french_cleanup(pref_manager, raw_braille) }
     fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_ueb_chars(node, text_range) }
     fn needs_grouping(&self, mathml: Element, is_base: bool) -> StdResult<bool, XPathError> { Ok(NeedsToBeGrouped::needs_grouping_for_french(mathml, is_base)) }
+}
+
+impl BrailleCode for Japanese {
+    fn name(&self) -> &'static str { "Japanese" }
+    fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String { japanese_cleanup(pref_manager, raw_braille) }
+    fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> {
+        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
+        return japanese_braille_chars(&text, node);
+    }
+    fn needs_grouping(&self, mathml: Element, _is_base: bool) -> StdResult<bool, XPathError> { Ok(NeedsToBeGrouped::needs_grouping_for_japanese(mathml)) }
 }
 
 impl BrailleCode for LaTeX {
@@ -3368,6 +3380,328 @@ fn russian_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -
     }
 }
 
+/// Page numbers are from 数学・情報処理点字表記解説 2019年版 (Braille Authority of Japan).
+/// The input uses the marker chars listed at the start of Japanese/unicode.yaml and Japanese/Japanese_Rules.yaml.
+fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
+    let raw_braille = mark_unknown_chars(&raw_braille.replace("KJ", ""));    // one word can be split into several leaves
+    let raw_braille = join_names_of_points(&raw_braille);
+    let mut result = String::with_capacity(raw_braille.len());
+    let mut needs_two_spaces = false;       // the last expression has a space in it, or it is '∴' or '∵' (p. 7, 65)
+    for expression in raw_braille.split('X') {
+        let expression = clean_expression(expression);
+        if expression.is_empty() {
+            continue;
+        }
+        let plain = expression.chars().map(unhighlight).collect::<String>();
+        let is_connective = plain == "⠌⠄" || plain == "⠡⠁";
+        if !result.is_empty() {
+            result.push_str(if needs_two_spaces || is_connective {"⠀⠀"} else {"⠀"});
+        }
+        result.push_str(&expression);
+        needs_two_spaces = is_connective || plain.contains('⠀');
+    }
+    return result;
+
+    /// Translate the marker chars in one expression.
+    fn clean_expression(raw_braille: &str) -> String {
+        let mut result = String::with_capacity(raw_braille.len());
+        let mut in_number = false;          // the last cell is part of a number that the next digit continues
+        let mut after_number = false;       // the last cell is part of a number
+        let mut starts_with_number = false;
+        let mut chars = raw_braille.chars().peekable();
+        while let Some(ch) = chars.next() {
+            match ch {
+                '#' => in_number = false,
+                'N' => {
+                    if !in_number {
+                        starts_with_number |= result.is_empty();
+                        result.push('⠼');
+                    }
+                    if let Some(digit) = chars.next() {
+                        result.push(digit);
+                    }
+                    (in_number, after_number) = (true, true);
+                },
+                'L' => {
+                    // a-j are also the digits, so after a number they need an indicator (p. 15)
+                    if after_number && chars.peek().is_some_and(|&letter| is_digit_cell(letter)) {
+                        result.push('⠰');
+                    }
+                    if let Some(letter) = chars.next() {
+                        result.push(letter);
+                    }
+                    (in_number, after_number) = (false, false);
+                },
+                'u' => {
+                    // one indicator between a number and a-j would mean a letter on the baseline (p. 37)
+                    let mut rest = chars.clone();
+                    if after_number && rest.next() == Some('L') && rest.next().is_some_and(is_digit_cell) {
+                        result.push('⠰');
+                    }
+                    result.push('⠰');
+                    (in_number, after_number) = (false, false);
+                },
+                'C' | 'G' => {
+                    // Greek letters have one indicator for both "Greek" and "capital" (p. 16)
+                    result.push(match ch {
+                        'C' if chars.peek() == Some(&'G') => { chars.next(); '⠨' },
+                        'C' => '⠠',
+                        _ => '⠈',
+                    });
+                    (in_number, after_number) = (false, false);
+                    if chars.peek() == Some(&'L') {
+                        chars.next();
+                    }
+                },
+                'd' => {
+                    // the degree sign ends in a letter, so a letter after it needs a separator (p. 60)
+                    if chars.peek() == Some(&'L') {
+                        result.push('⠄');
+                    }
+                },
+                'J' | 'K' => {                      // start and end of Japanese words
+                    result.push('⠶');
+                    (in_number, after_number) = (false, false);
+                },
+                _ => {
+                    result.push(if ch == 'W' {'⠀'} else {ch});
+                    (in_number, after_number) = (false, false);
+                },
+            }
+        }
+        let result = result.trim_matches('⠀');
+        // an expression starts with an indicator unless it starts with a number (p. 22); signs that stand alone aren't expressions (p. 52, 65)
+        let plain = result.chars().map(unhighlight).collect::<String>();
+        if starts_with_number || matches!(plain.as_str(), "" | "⠌⠄" | "⠡⠁" | "⠂⠂⠂") {
+            return result.to_string();
+        }
+        return format!("⠰{result}");
+    }
+
+    /// Do 'Regex::replace_all' on the braille without the navigation highlight (dots 7-8).
+    /// 'replacement' gets the same part of the highlighted braille. That works because adding dots doesn't change the length of a char.
+    fn replace_ignoring_highlight(re: &Regex, raw_braille: &str, replacement: impl Fn(&Captures, &dyn Fn(&str) -> String) -> String) -> String {
+        let plain = raw_braille.chars().map(unhighlight).collect::<String>();
+        let mut result = String::with_capacity(raw_braille.len());
+        let mut end = 0;
+        for cap in re.captures_iter(&plain) {
+            let whole_match = cap.get(0).unwrap();      // group 0 always exists
+            result.push_str(&raw_braille[end..whole_match.start()]);
+            result.push_str(&replacement(&cap, &|name| cap.name(name).map_or("", |part| &raw_braille[part.range()]).to_string()));
+            end = whole_match.end();
+        }
+        result.push_str(&raw_braille[end..]);
+        return result;
+    }
+
+    /// A character without a definition arrives as 'U' and its code point ("x" and four hex digits, or "y" and six).
+    /// Dots 456 marks a sign that isn't in the rules (p. 87), and all dots stand for the sign itself.
+    fn mark_unknown_chars(raw_braille: &str) -> String {
+        static UNKNOWN_CHAR: Lazy<Regex> = lazy_regex!(r"U(?P<code>L⠭([LN].){4}|L⠽([LN].){6})");
+        return replace_ignoring_highlight(&UNKNOWN_CHAR, raw_braille, |_, part| {
+            let code = part("code");
+            let is_start_highlighted = code.chars().nth(1).is_some_and(is_highlighted);
+            let is_end_highlighted = code.chars().last().is_some_and(is_highlighted);
+            return [if is_start_highlighted {'⣸'} else {'⠸'}, if is_end_highlighted {'⣿'} else {'⠿'}].iter().collect();
+        });
+    }
+
+    /// 'P' marks where the names of points can start, as in "∠ABC". Two or more names take one double capital sign (p. 53).
+    /// Names can have primes and lower scripts (p. 54), but a name after a number with an indicator would look like
+    /// a lowercase letter, so such a number ends the double sign. If there are lowercase names, each capital keeps its own sign (p. 55).
+    fn join_names_of_points(raw_braille: &str) -> String {
+        static NAMES: Lazy<Regex> = lazy_regex!(
+            r"(?P<sign>[⠹⠬⠪⠌]?)P(?P<names>(CL.(⠤|u⠦[^⠴]*⠴|uL.|⠠[⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴])*)+)(?P<lower>L)?");
+        static CAPITAL_OR_SCRIPT: Lazy<Regex> = lazy_regex!(r"(?P<script>u⠦[^⠴]*⠴)|CL");
+        let result = replace_ignoring_highlight(&NAMES, raw_braille, |cap, part| {
+            let (sign, names, lower) = (part("sign"), part("names"), part("lower"));
+            let n_names = CAPITAL_OR_SCRIPT.captures_iter(&cap["names"]).filter(|cap| cap.name("script").is_none()).count();
+            if n_names < 2 || (!sign.is_empty() && !lower.is_empty()) {
+                return format!("{sign}{names}{lower}");
+            }
+            let names = replace_ignoring_highlight(&CAPITAL_OR_SCRIPT, &names, |cap, part| {
+                return if cap.name("script").is_some() {part("script")} else {"L".to_string()};
+            });
+            // a separator ends the capitals (p. 55)
+            let separator = if lower.is_empty() {""} else {"⠄"};
+            return format!("{sign}⠠⠠{names}{separator}{lower}");
+        });
+        return result.replace('P', "");
+    }
+
+    fn is_digit_cell(ch: char) -> bool {
+        return matches!(unhighlight(ch), '⠁' | '⠃' | '⠉' | '⠙' | '⠑' | '⠋' | '⠛' | '⠓' | '⠊' | '⠚');
+    }
+}
+
+fn is_japanese_char(ch: char) -> bool {
+    return matches!(ch, '\u{3005}'..='\u{3007}' | '\u{3041}'..='\u{30fa}' | '\u{30fc}'..='\u{30ff}' | '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}');
+}
+
+/// Signs that end the words in text such as "底辺×高さ"
+fn is_operator_in_japanese(ch: char) -> bool {
+    return "+-−±×÷=≠≒<>≦≧≤≥()[]{}/%°".contains(ch);
+}
+
+/// Typefaces aren't distinguished, so @mathvariant isn't used (数学・情報処理点字表記解説 2019年版, p. 15).
+fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
+    // full-width ASCII chars are the same as the ordinary ones; "\\" isn't in the rules, but it starts the code point of an unknown char
+    let text = text.chars()
+        .map(|ch| if ('\u{ff01}'..='\u{ff5e}').contains(&ch) {char::from_u32(ch as u32 - 0xfee0).unwrap_or(ch)} else {ch})
+        .map(|ch| if ch == '\\' {'?'} else {ch})
+        .collect::<String>();
+    if !text.chars().any(is_japanese_char) {
+        if let Some(i_dot) = text.find('\u{307}') && name(node) == "mn" {
+            // a repeating decimal: dot 2 comes before the first digit that has a dot above it (p. 13)
+            let i_digit = text[..i_dot].char_indices().last().map_or(0, |(i, _)| i);
+            return Ok(braille_replace_chars(&text[..i_digit], node)? + "N⠂" + &braille_replace_chars(&text[i_digit..].replace('\u{307}', ""), node)?);
+        }
+        return braille_replace_chars(&text, node);
+    }
+
+    let mut result = String::new();
+    for part in text.split_inclusive(is_operator_in_japanese) {
+        let operator = part.chars().last().filter(|&ch| is_operator_in_japanese(ch));
+        let words = part.trim_end_matches(is_operator_in_japanese).trim();
+        if words.chars().any(is_japanese_char) {
+            result.push_str(&japanese_words(words));
+        } else if words.starts_with(|ch: char| ch.is_ascii_digit()) && words.chars().all(|ch| ch.is_ascii_digit() || ch == '.') {
+            result.push('#');
+            result.push_str(&braille_replace_chars(words, node)?.replace('⠲', "N⠂"));
+        } else {
+            result.push_str(&braille_replace_chars(words, node)?);
+        }
+        if let Some(operator) = operator {
+            result.push_str(&braille_replace_chars(&operator.to_string(), node)?);
+        }
+    }
+    return Ok(result);
+}
+
+/// Japanese words in an expression are written in ordinary Japanese braille inside of ⠶ ... ⠶ ('J' and 'K' here; p. 6, 21).
+/// The reading of kanji isn't known, so each one is written as ⠿, the cell for something hidden (p. 7).
+fn japanese_words(text: &str) -> String {
+    // the vowels in the order a, i, u, e, o; the other rows add dots to them
+    const VOWELS: [u32; 5] = [0b00_0001, 0b00_0011, 0b00_1001, 0b00_1011, 0b00_1010];
+    const ROWS: [(&str, u32); 8] = [("アイウエオ", 0), ("カキクケコ", 0b10_0000), ("サシスセソ", 0b11_0000), ("タチツテト", 0b01_0100), ("ナニヌネノ", 0b00_0100),
+                                    ("ハヒフヘホ", 0b10_0100), ("マミムメモ", 0b11_0100), ("ラリルレロ", 0b01_0000)];
+    const SMALL_KANA: &str = "ァィゥェォャュョ";
+    const OTHERS: [(char, &str); 20] = [('ヤ', "⠌"), ('ユ', "⠬"), ('ヨ', "⠜"), ('ワ', "⠄"), ('ヲ', "⠔"), ('ン', "⠴"), ('ッ', "⠂"), ('ー', "⠒"),
+                                        ('ャ', "⠌"), ('ュ', "⠬"), ('ョ', "⠜"), (' ', "⠀"), ('\u{a0}', "⠀"), ('\u{3000}', "⠀"),
+                                        ('、', "⠰"), ('。', "⠲"), ('・', "⠐"), ('「', "⠤"), ('」', "⠤"), (',', "⠰")];
+
+    /// The row and column of an unvoiced kana
+    fn find(ch: char) -> Option<(usize, usize)> {
+        return ROWS.iter().enumerate().find_map(|(i, (row, _))| Some((i, row.chars().position(|kana| kana == ch)?)));
+    }
+    fn cell(row: usize, column: usize) -> char {
+        return char::from_u32(0x2800 + VOWELS[column] + ROWS[row].1).unwrap_or('⠿');
+    }
+
+    /// The sign and the cell for a kana followed by a small one, such as "キャ" or "ファ"
+    fn combined(ch: char, voicing: char, small: char) -> Option<(char, char)> {
+        let (row, column) = find(ch)?;
+        let vowel = SMALL_KANA.chars().position(|kana| kana == small)?;
+        return match (ch, small) {
+            (_, 'ャ' | 'ュ' | 'ョ') if column == 1 => {
+                let sign = match voicing {'゛' => '⠘', '゜' => '⠨', _ => '⠈'};
+                Some((sign, cell(row, [0, 2, 4][vowel - 5])))
+            },
+            ('テ', 'ュ') => Some((if voicing == '゛' {'⠸'} else {'⠨'}, cell(row, 2))),
+            ('フ', 'ュ') => Some(('⠨', '⠬')),
+            (_, 'ェ') if column == 1 => Some((if voicing == '゛' {'⠘'} else {'⠈'}, cell(row, 3))),
+            ('ス' | 'テ', 'ィ') => Some((if voicing == '゛' {'⠘'} else {'⠈'}, cell(row, 1))),
+            ('ト', 'ゥ') => Some((if voicing == '゛' {'⠲'} else {'⠢'}, cell(row, 2))),
+            ('ウ' | 'ク' | 'ツ' | 'フ', 'ァ' | 'ィ' | 'ェ' | 'ォ') => {
+                let row = if ch == 'ウ' && voicing == '゛' {5} else {row};      // "ヴァ" uses the cell for "ハ"
+                Some((if voicing == '゛' {'⠲'} else {'⠢'}, cell(row, vowel)))
+            },
+            _ => None,
+        };
+    }
+
+    // hiragana to katakana, and split off the voicing marks
+    let mut kana = Vec::with_capacity(text.len());
+    for ch in text.chars() {
+        let ch = if ('\u{3041}'..='\u{3096}').contains(&ch) {char::from_u32(ch as u32 + 0x60).unwrap_or(ch)} else {ch};
+        let code = ch as u32;
+        kana.push(match ch {
+            'ガ'..='ヂ' if code.is_multiple_of(2) => (char::from_u32(code - 1).unwrap_or(ch), '゛'),
+            'ヅ' | 'デ' | 'ド' => (char::from_u32(code - 1).unwrap_or(ch), '゛'),
+            'バ'..='ポ' if (code - 'ハ' as u32) % 3 == 1 => (char::from_u32(code - 1).unwrap_or(ch), '゛'),
+            'パ'..='ポ' if (code - 'ハ' as u32) % 3 == 2 => (char::from_u32(code - 2).unwrap_or(ch), '゜'),
+            'ヴ' => ('ウ', '゛'),
+            _ => (ch, ' '),
+        });
+    }
+
+    #[derive(PartialEq)]
+    enum Last {Number, Letter, Other}
+    let mut result = "J".to_string();
+    let mut last = Last::Other;
+    let mut long_vowel = false;         // the last kana ends in "u" or "o", so "ウ" after it is a long vowel
+    let mut i = 0;
+    while i < kana.len() {
+        let (ch, voicing) = kana[i];
+        i += 1;
+        if let Some(digit) = ch.to_digit(10) {
+            result.push_str(if last == Last::Number {""} else {"⠼"});
+            result.push(['⠚', '⠁', '⠃', '⠉', '⠙', '⠑', '⠋', '⠛', '⠓', '⠊'][digit as usize]);
+            (last, long_vowel) = (Last::Number, false);
+            continue;
+        }
+        if ch == '.' && last == Last::Number {
+            result.push('⠂');
+            continue;
+        }
+        if ch.is_ascii_alphabetic() {
+            // the foreign letter sign, and a capital sign for each capital
+            result.push_str(if last == Last::Letter {""} else {"⠰"});
+            result.push_str(if ch.is_ascii_uppercase() {"⠠"} else {""});
+            result.push(LATIN_LETTERS.chars().nth(ch.to_ascii_lowercase() as usize - 'a' as usize).unwrap_or('⠿'));
+            (last, long_vowel) = (Last::Letter, false);
+            continue;
+        }
+        let previous = std::mem::replace(&mut last, Last::Other);
+        let next = kana.get(i).map_or(' ', |&(next, _)| next);
+        let braille = if ch == 'ウ' && voicing == ' ' && long_vowel && !SMALL_KANA.contains(next) {
+            long_vowel = false;
+            "⠒".to_string()
+        } else if let Some((sign, cell)) = combined(ch, voicing, next) {
+            i += 1;
+            long_vowel = "ュョゥォ".contains(next);
+            format!("{sign}{cell}")
+        } else if let Some((row, column)) = find(ch).or_else(|| find(small_to_large(ch))) {
+            long_vowel = (column == 2 || column == 4) && !(row == 0 && column == 2);
+            match (ch, voicing) {
+                ('ウ', '゛') => "⠲⠉".to_string(),
+                (_, '゛') => format!("⠐{}", cell(row, column)),
+                (_, '゜') => format!("⠠{}", cell(row, column)),
+                _ => cell(row, column).to_string(),
+            }
+        } else {
+            long_vowel = ch == 'ヨ' || ch == 'ユ';
+            OTHERS.iter().find(|(kana, _)| *kana == ch).map_or("⠿", |&(_, cell)| cell).to_string()
+        };
+        // after a number the a and ra rows look like digits, and after a letter all kana look like letters
+        let first_cell = braille.chars().next().unwrap_or('⠀');
+        let needs_hyphen = match previous {
+            Last::Number => "⠁⠃⠉⠋⠊⠑⠓⠙⠛⠚".contains(first_cell),
+            Last::Letter => is_japanese_char(ch) && !"、。・「」".contains(ch),
+            Last::Other => false,
+        };
+        result.push_str(if needs_hyphen {"⠤"} else {""});
+        result.push_str(&braille);
+    }
+    result.push('K');
+    return result;
+
+    fn small_to_large(ch: char) -> char {
+        return SMALL_KANA.chars().position(|kana| kana == ch).and_then(|i| "アイウエオ".chars().nth(i)).unwrap_or(ch);
+    }
+    const LATIN_LETTERS: &str = "⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵";
+}
+
 #[allow(non_snake_case)]
 fn LaTeX_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     static REMOVE_SPACE: Lazy<Regex> = lazy_regex!(r" ([\^_,;)\]}])"); // '^', '_', ',', ';', ')', ']', '}'
@@ -4578,6 +4912,35 @@ impl NeedsToBeGrouped {
                     name(as_element(children[0])) == "mi" &&  // maybe don't need this check? E.g, sin^2 x.
                     name(as_element(children[1])) == "mo" && as_text(as_element(children[1])) == "\u{2061}"
                 );
+            },
+            _ => return true,
+        }
+    }
+
+    /// True if 'mathml' is more than one "element" (数学・情報処理点字表記解説 2019年版, p. 11).
+    /// One element: an unsigned number, a letter, a fraction, a letter with a lower script or primes, and anything in brackets.
+    /// Not one element: anything with a sign, a product, a root, or a power.
+    fn needs_grouping_for_japanese(mathml: Element) -> bool {
+        match as_str!(name(mathml)) {
+            "mn" | "mfrac" | "msub" => return false,
+            "mi" | "mo" | "mtext" => {
+                // Japanese words are always enclosed (p. 6), and the points of a figure are one element (p. 39)
+                let text = as_text(mathml);
+                return text.chars().count() > 1 && !text.chars().all(|ch| ch.is_ascii_uppercase()) &&
+                       (!text.chars().any(is_japanese_char) || text.chars().any(is_operator_in_japanese));
+            },
+            "msup" | "msubsup" => {
+                let children = mathml.children();
+                let script = as_element(children[children.len() - 1]);
+                return !(is_leaf(script) && as_text(script).chars().all(|ch| "′″‴⁗'".contains(ch)));
+            },
+            "mrow" => {
+                // a function and its argument, such as "log x", isn't grouped (p. 35)
+                let children = mathml.children();
+                if children.len() == 3 && is_leaf(as_element(children[1])) && as_text(as_element(children[1])) == "\u{2061}" {
+                    return NeedsToBeGrouped::needs_grouping_for_japanese(as_element(children[2]));
+                }
+                return !IsBracketed::is_bracketed(mathml, "", "", false, true);
             },
             _ => return true,
         }

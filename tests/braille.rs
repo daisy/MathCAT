@@ -37,6 +37,10 @@ mod braille {
         mod swedish;
     }
 
+    mod Japanese {
+        mod japanese;
+    }
+
     mod LaTeX {
         mod augenbit;
         mod other;
