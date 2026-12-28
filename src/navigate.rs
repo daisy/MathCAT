@@ -4413,9 +4413,9 @@ mod tests {
     /// Every child of its intent needs an id, because navigation can't move to a node that doesn't have one.
     #[test]
     fn chem_ion_parts() -> Result<()> {
-        let mathml_str = "<math id='math'>
-            <msup id='ion' data-chem-formula='3'>
-                <mi id='O' data-chem-element='1'>O</mi>
+        let mathml_str = "<math id='math' intent=':chemical-formula'>
+            <msup id='ion'>
+                <mi id='O'>O</mi>
                 <mrow id='charge'><mn id='2'>2</mn><mo id='minus'>-</mo></mrow>
             </msup>
         </math>";
