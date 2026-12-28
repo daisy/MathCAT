@@ -2096,8 +2096,8 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
     /// The unit or currency symbol next to the number `element`: after it if `forward`, otherwise before it,
     /// skipping times ops. `None` if that neighbor is something else, or a `/` comes first.
     ///
-    /// This is like `scan_after`, but it also finds currencies, which can come before the number. `OneForUnit`
-    /// uses it to say "1" in the form that agrees with the unit (e.g., Norwegian "en meter" but "ett år").
+    /// This is like `scan_after`, but it can also look before the number, where a currency can be. `OneForUnit`
+    /// uses it to say "1" in the form that agrees with the unit (e.g., Swedish "en meter" but "ett år").
     ///
     /// Examples, all starting at the number `1`:
     /// * `1 m`, looking after → `m`
