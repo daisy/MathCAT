@@ -1939,7 +1939,7 @@ mod tests {
             set_preference("BrailleCode", "UEB")?;
             for mathml in [
                 "<math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>",                          // U+2061 is added
-                "<math><mi>Z</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>)</mo></math>",      // U+2062 is added, but is it a function?
+                "<math><mi>a</mi><mo>(</mo><mi>b</mi><mo>-</mo><mi>c</mi><mo>)</mo></math>",      // U+2062 is added, but it might be a function: "times" isn't spoken
                 "<math><mn>2</mn><mtext>&#xA0;ft.</mtext></math>",                                // space before "ft"
                 "<math><mo>∇</mo><mo>×</mo><mi>F</mi></math>",                                    // curl
                 "<math><mstack stackalign='left'><mn>424</mn><msrow><mo>+</mo><mn>33</mn></msrow><msline/><mn>457</mn></mstack></math>",
