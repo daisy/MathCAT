@@ -817,3 +817,13 @@ fn mod_prefix_and_infix() -> Result<()> {
     test_braille("Swedish", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", "⠼⠁⠚⠀⠍⠕⠙⠀⠼⠉⠀⠶⠀⠼⠁")?;
     return Ok(());
 }
+
+/// Straight quotation marks have the same braille as curly ones (math spec 9.6), and they used to be print characters in
+/// the braille. A hyphen in text used to be spelled in hex.
+#[test]
+fn straight_quotes_and_hyphen_in_text() -> Result<()> {
+    for (text, braille) in [("\"", "⠰"), ("'", "⠐"), ("-", "⠤")] {
+        test_braille("Swedish", &format!("<math><mi>a</mi><mtext>{text}</mtext><mi>b</mi></math>"), &format!("⠁{braille}⠃"))?;
+    }
+    return Ok(());
+}

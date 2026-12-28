@@ -202,7 +202,18 @@
 
 
  - "!": [t: "⠸⠔"]               # 0x0021 (factorial)
+ # "CBFU" is "Code braille français uniformisé pour la transcription des textes imprimés", pp. 17-24. It has the characters
+ # that aren't in the math code (which says to use the general code for punctuation).
+ - "\"":                         # 0x0022 (quotation mark)  CBFU
+    - test:
+        if: "self::m:mtext"
+        then: [t: "⠶"]
+        else: [t: "⠰⠶"]          # math code, "Ponctuations": dots 5-6 so that it isn't read as "="
+ - "#": [t: "⠐⠼"]                # 0x0023 (number sign)  CBFU
+ - "$": [t: "⠘⠎"]                # 0x0024 (dollar sign)  CBFU
  - "%": [t: "⠐⠬"]               # 0x0025 (percent sign)
+ - "&": [t: "⠐⠿"]                # 0x0026 (ampersand)  CBFU
+ - "'": [t: "⠄"]                 # 0x0027 (apostrophe)  CBFU
  - "(":                          # 0x0028 (left parenthesis)
      - test:
         if: "parent::m:mrow/*[self::m:mtable]"
@@ -218,6 +229,7 @@
  - "+": [t: "⠖"]                # 0x002B (regular plus)
  - ",": [t: "⠂"]                # 0x002C (comma)
  - "-": [t: "⠤"]                # 0x002D (regular minus)
+ - "‐‑": [t: "⠤"]                # 0x2010, 0x2011 (hyphen, non-breaking hyphen)  CBFU
  - ".": [t: "⠂"]                # 0x002E (decimal point (American and Continental))
  - "/": [t: "⠌"]                # 0x002F (diagonal fraction line)
  - "0": [t: "N⠼"]                # 0x0030 (digit zero)
@@ -235,6 +247,10 @@
  - "<": [t: "⠐⠣"]                # 0x003C (less than sign)
  - "=": [t: "⠶"]                # 0x003D (regular equals sign)
  - ">": [t: "⠐⠜"]                # 0x003E (greater than sign ( regular ))
+ - "?": [t: "⠢"]                 # 0x003F (question mark)  CBFU
+ - "@": [t: "⠜"]                 # 0x0040 (commercial at)  CBFU
+ - "\\": [t: "⠐⠌"]               # 0x005C (backslash)  CBFU
+ - "_": [t: "⠐⠤"]                # 0x005F (low line (underscore))  CBFU
  - "[":                         # 0x005B (left square bracket)
      - test:
         if: "parent::m:mrow/*[self::m:mtable]"
@@ -261,7 +277,15 @@
         if: "parent::m:mrow/*[self::m:mtable]"
         then: [t: "⠸⠴"]
         else: [t: "⠨⠴"]
- - "~": [t: "⠐⠸⠒"]                # 0x007E (simple tilde (is related to, is similar))
+ - "~":                          # 0x007E (tilde)
+    - test:
+        if: "self::m:mtext"
+        then: [t: "⠐⠢"]          # CBFU
+        else: [t: "⠐⠸⠒"]         # math code: the tilde over a letter
+ - " ":                          # 0x0020 (space)
+    - test:
+        if: "not(self::m:mn)"     # a space that groups digits is dropped
+        then: [t: "W"]
  - " ": [t: "W"]                # 0x00A0 (non-breaking space)
  - "¢": [t: "⠉"]                # 0x00A2 (cent)
  - "¯": [t: "⠸⠒"]                # 0x00AF (bar)
@@ -340,6 +364,7 @@
  - "∬": [t: "⠯⠯"]                # 0x222C (double integral)
  - "∮": [t: "⠨⠯"]                # 0x222E (integral with superposed circle)
  - "∯": [t: "⠨⠯⠯"]              # 0x222F (double contour integral/surface integral)
+ - "∼": [t: "⠘⠶"]                # 0x223C (tilde operator (is equivalent to))
  - "≃": [t: "⠐⠶"]                # 0x2243 (bar under simple tilde (asymptotically equal to))
  - "≅": [t: "⠸⠶"]                # 0x2245 (equals sign under tilde)
  - "≈": [t: "⠐⠶"]                # 0x2248 (double tilde)

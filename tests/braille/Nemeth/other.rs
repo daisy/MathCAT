@@ -400,3 +400,11 @@ fn prime_pair_in_mrow_after_equals() -> Result<()> {
     test_braille("Nemeth", expr, "⠽⠀⠨⠅⠀⠋⠄⠄")?;
     return Ok(());
 }
+
+/// Nemeth has nothing for an enclosing arrow, so only the contents are brailled. The words "up arrow" used to be in the braille.
+#[test]
+fn menclose_arrow() -> Result<()> {
+    test_braille("Nemeth", "<math><menclose notation='uparrow'><mi>x</mi><mo>+</mo><mi>y</mi></menclose></math>", "⠭⠬⠽")?;
+    test_braille("Nemeth", "<math><menclose notation='downarrow'><mi>x</mi><mo>+</mo><mi>y</mi></menclose></math>", "⠭⠬⠽")?;
+    return Ok(());
+}
