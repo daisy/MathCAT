@@ -389,22 +389,22 @@
   # Chemistry ion with both an atom count (subscript) and a charge (superscript), e.g. SO₄²⁻.
   # The subscript drops its indicator like the msub single-char-exceptions rule (@data-chem-formula),
   # and the superscript charge is handled exactly like the chemistry-charge msup rule.
+  # An mmultiscripts with one pair of postscripts is the same thing, but either of them can be missing (m:none)
   name: chemistry-charge
-  tag: msubsup
-  match: "@data-chem-formula"
+  tag: [msubsup, mmultiscripts]
+  match: "@data-chem-formula and count(*)=3"
   replace:
   - x: "*[1]"
-  - x: "*[2]"    # subscript count: single-char-exception -> no ⠢ indicator
-  - t: "⠈"
   - test:
-      if: "*[3][self::m:mo] and following::*[1][self::m:mo and .=preceding::*[1]]"
+      if: "not(*[2][self::m:none])"
+      then: [x: "*[2]"]    # subscript count: single-char-exception -> no ⠢ indicator
+  - test:
+      if: "not(*[3][self::m:none])"
       then:
-      - t: "o"
-      - x: "*[3]"
-      - t: "c"
-      else:
+      - t: "⠈"
       - test:
-          if: "NeedsToBeGrouped(*[3], 'French', false())"
+          if: "(*[3][self::m:mo] and following::*[1][self::m:mo and .=preceding::*[1]]) or
+               NeedsToBeGrouped(*[3], 'French', false())"
           then:
           - t: "o"
           - x: "*[3]"
@@ -442,6 +442,17 @@
       - x: "*[3]"
       - t: "⠆"
       - x: "*[2]"
+  - t: "⠴"
+
+-
+  # A condition written above the "donne" arrow goes in parentheses after the arrow (chem spec §III.2, the example with "eau")
+  name: chemical-arrow-condition
+  tag: mover
+  match: "@data-chem-equation-op and *[1][self::m:mo and (.='→' or .='⟶')]"
+  replace:
+  - x: "*[1]"
+  - t: "⠦"
+  - x: "*[2]"
   - t: "⠴"
 
 -
@@ -611,6 +622,8 @@
   - Prescripts: "m:mprescripts/following-sibling::*"
   - NumChildren: "count(*)"       # need to stash this since the count is wrong inside '*[...]' below
   - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
+  # 9.4: a prime comes right after the base (before any subscripts) and doesn't have a superscript indicator
+  - StartsWithPrime: "$Postscripts and *[3][not(self::m:none) and translate(., \"'′″‴\",'')='']"
   replace:
   - mmultiscripts:
       process-order: [prescripts, base, postscripts]
@@ -619,6 +632,9 @@
           if: "not($Prescripts)"
           then: [t: "b"]
       - x: "*[1]"
+      - test:
+          if: "$StartsWithPrime"
+          then: [x: "*[3]"]
       - test:
           if: "not($Postscripts)"
           then:
@@ -667,7 +683,7 @@
               else: [x: "$Subscript"]
       postscript-super:
       - test:
-          if: "not($Superscript[self::m:none])"
+          if: "not($Superscript[self::m:none] or ($StartsWithPrime and $ScriptIndex=1))"
           then:
           - t: "⠈"
           - test:
