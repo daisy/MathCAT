@@ -154,33 +154,36 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
     }
 }
 
-/// Given a position in a Nemeth string, what is the position character that starts it (e.g, the prev char for capital letter)
+/// Returns the number of chars at the end of `braille_prefix` that are indicators for `first_ch` (e.g., 1 for a capital letter).
+/// `braille_prefix` is the Nemeth braille before `first_ch`. Every char that is counted is in it, so the count is never too large.
 fn i_start_nemeth(braille_prefix: &str, first_ch: char) -> usize {
     fn is_nemeth_number(ch: char) -> bool {
         matches!(ch, '⠂' | '⠆' | '⠒' | '⠲' | '⠢' | '⠖' | '⠶' | '⠦' | '⠔' | '⠴' | '⠨')
     }
     let mut n_chars = 0;
     let prefix = &mut braille_prefix.chars().rev().peekable();
-    if prefix.peek() == Some(&'⠠') ||  // cap indicator
-       (prefix.peek() == Some(&'⠼') && is_nemeth_number(first_ch)) ||  // number indicator
-       [Some(&'⠸'), Some(&'⠈'), Some(&'⠨')].contains(&prefix.peek()) {         // bold, script/blackboard, italic indicator
+    let nearest = prefix.peek().copied();
+    if nearest == Some('⠠') {  // cap indicator
         n_chars += 1;
         prefix.next();
-    } 
-
-    if [Some(&'⠰'), Some(&'⠸'), Some(&'⠨')].contains(&prefix.peek()) {   // English, German, Greek
+        if prefix.next_if_eq(&'⠠').is_some() {      // word in caps or Hebrew
+            n_chars += 1;
+        }
+    } else if (nearest == Some('⠼') && is_nemeth_number(first_ch)) ||  // number indicator
+              matches!(nearest, Some('⠸' | '⠈' | '⠨')) {         // bold, script/blackboard, italic indicator
         n_chars += 1;
-    } else if prefix.peek() == Some(&'⠈') {  
-        let ch = prefix.next();                              // Russian/Greek Variant
-        if ch == Some('⠈') || ch == Some('⠨') {
-            n_chars += 2;
+        prefix.next();
+    }
+
+    if prefix.next_if(|ch| matches!(ch, '⠰' | '⠸' | '⠨')).is_some() {   // English, German, Greek
+        n_chars += 1;
+    } else if prefix.next_if_eq(&'⠈').is_some() {
+        n_chars += 1;
+        // Russian/Greek Variant, or a typeform before script or Russian (e.g., "⠸⠈⠼⠶" is a bold script 7)
+        if prefix.next_if(|ch| matches!(ch, '⠈' | '⠨' | '⠸')).is_some() {
+            n_chars += 1;
         }
-    } else if prefix.peek() == Some(&'⠠')  { // Hebrew 
-        let ch = prefix.next();                              // Russian/Greek Variant
-        if ch == Some('⠠') {
-            n_chars += 2;
-        }
-    };
+    }
     return n_chars;
 }
 
@@ -4548,6 +4551,56 @@ mod tests {
         assert_eq!(get_braille_position()?, (7,8));
         set_preference("BrailleNavHighlight", "Off")?;
         assert_eq!(get_braille("x")?, "⠰⠭⠀⠼⠒⠀⣍⠽⠀⠼⠂");
+        return Ok( () );
+        });
+    }
+
+    /// The double capital sign "⠠⠠" at the start of the braille was counted as three chars, which was a crash.
+    /// The highlight and the position must start at the first "⠠".
+    #[test]
+    fn nemeth_highlight_double_capital_at_start() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><mi id='x'>II</mi></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        assert_eq!(get_braille("x")?, "⣠⣠⣊⣊");
+        set_navigation_node("x", 0)?;
+        assert_eq!(get_braille_position()?, (0,4));
+        set_preference("BrailleNavHighlight", "FirstChar")?;
+        assert_eq!(get_braille("x")?, "⣠⠠⠊⠊");
+        return Ok( () );
+        });
+    }
+
+    /// The highlight must not include the end of the symbol that is before the indicators (here, "⠬").
+    #[test]
+    fn nemeth_highlight_indicators_after_symbol() -> Result<()> {
+        return braille_test(|| {
+        for (leaf, expected) in [
+            ("<mi id='x'>A</mi>", "⠽⠬⣠⣁"),         // capital
+            ("<mi id='x'>AB</mi>", "⠽⠬⣠⣠⣁⣃"),      // word in capitals
+            ("<mi id='x'>Σ</mi>", "⠽⠬⣨⣠⣎"),        // Greek capital
+            ("<mi id='x'>ш</mi>", "⠽⠬⣈⣈⣱"),        // Russian
+        ] {
+            init_braille_mathml(&format!("<math id='m'><mi id='y'>y</mi><mo id='p'>+</mo>{leaf}</math>"))?;
+            set_preference("BrailleCode", "Nemeth")?;
+            set_preference("BrailleNavHighlight", "All")?;
+            assert_eq!(get_braille("x")?, expected, "{leaf}");
+        }
+        return Ok( () );
+        });
+    }
+
+    /// A typeform indicator before the script or the Russian indicator is part of the highlight.
+    #[test]
+    fn nemeth_highlight_typeform_and_alphabet() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><mi id='x' mathvariant='script'>ш</mi></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        assert_eq!(get_braille("x")?, "⣈⣈⣈⣱");
+        init_braille_mathml("<math id='m'><mn id='x' mathvariant='bold-script'>7</mn></math>")?;
+        assert_eq!(get_braille("x")?, "⣸⣈⣼⣶");
         return Ok( () );
         });
     }
