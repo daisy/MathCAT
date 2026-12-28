@@ -1571,7 +1571,7 @@ impl CanonicalizeContext {
 				.with_context(|| format!("while processing\n{}", mml_to_string(mathml)))?;
 		}
 		if self.has_elem_math.get() {
-			converted_mathml = Self::normalize_elem_math(converted_mathml);
+			converted_mathml = Self::normalize_elem_math(converted_mathml)?;
 		}
 		crate::interface::assure_depth(converted_mathml, crate::interface::MAX_CANONICAL_DEPTH)?;		// the second parse and elementary math can add levels
 		if mark_likely_unit_leaves(converted_mathml) {
@@ -1837,6 +1837,13 @@ impl CanonicalizeContext {
 	/// * KaTeX writes no attributes of its own, but it puts the TeX source in `<annotation encoding="application/x-tex">`.
 	///   Temml (when asked to) and LaTeXML do that too, so this is a guess: it is KaTeX if no other converter's marker is found.
 	fn detect_converter(mathml: Element) -> ConversionSoftware {
+		let mut has_tex_annotation = false;
+		return match find_markers(mathml, &mut has_tex_annotation) {
+			Some(converter) => converter,
+			None if has_tex_annotation => ConversionSoftware::KaTeX,
+			None => ConversionSoftware::Unknown,
+		};
+
 		fn find_markers(element: Element, has_tex_annotation: &mut bool) -> Option<ConversionSoftware> {
 			for attr in element.attributes() {
 				let attr_name = attr.name();
@@ -1856,13 +1863,6 @@ impl CanonicalizeContext {
 					.filter_map(|child| child.element())
 					.find_map(|child| find_markers(child, has_tex_annotation));
 		}
-
-		let mut has_tex_annotation = false;
-		return match find_markers(mathml, &mut has_tex_annotation) {
-			Some(converter) => converter,
-			None if has_tex_annotation => ConversionSoftware::KaTeX,
-			None => ConversionSoftware::Unknown,
-		};
 	}
 
 	/// KaTeX splits the accented letters in text into a letter and an accent: `\text{café}` is `<mtext>caf</mtext>` followed by
@@ -2017,15 +2017,15 @@ impl CanonicalizeContext {
 	/// Returns true if `child`, which has nothing in it to speak, is a (blank) column of an elementary math row.
 	/// Operators are outside of the digit columns, so in an 'msrow', an empty or invisible operator isn't a column.
 	fn is_elem_math_column(parent_name: &str, child: Element) -> bool {
-		fn has_operator(el: Element) -> bool {
-			return name(el) == "mo" || (!is_leaf(el) && el.children().iter().any(|&c| c.element().is_some_and(has_operator)));
-		}
-
 		return match parent_name {
 			"mscarries" => !matches!(as_str!(name(child)), "malignmark" | "maligngroup"),
 			"msrow" => matches!(as_str!(name(child)), "mrow" | "mn" | "mi" | "mtext" | "mstyle" | "mpadded" | "mphantom") && !has_operator(child),
 			_ => false,
 		};
+
+		fn has_operator(el: Element) -> bool {
+			return name(el) == "mo" || (!is_leaf(el) && el.children().iter().any(|&c| c.element().is_some_and(has_operator)));
+		}
 	}
 
 	// this should only be called for 2D elements
@@ -2109,103 +2109,6 @@ impl CanonicalizeContext {
 		static IS_UNDERSCORE: Lazy<Regex> = lazy_regex!(r"^[_\u{00A0}]+$");
 
 			
-		fn contains_currency(s: &str) -> bool {
-			let mut buf = [0u8; 4];
-			return s.chars().any(|ch| is_currency_symbol(ch.encode_utf8(&mut buf)));
-		}
-
-		/// If the only notations of `menclose` are 'top' and/or 'bottom', change it to a `mover`, `munder`, or `munderover` with a bar
-		/// so that there is only one representation of a line over/under something. Returns true if it was changed.
-		/// In elementary math, 'bottom' draws a line in a column, so the caller should not call this there.
-		fn convert_menclose_lines(menclose: Element) -> bool {
-			let Some(notation) = menclose.attribute_value("notation") else {
-				return false;
-			};
-			let mut has_top = false;
-			let mut has_bottom = false;
-			for value in as_str!(notation).split_ascii_whitespace() {
-				match value {
-					"top" => has_top = true,
-					"bottom" => has_bottom = true,
-					_ => return false,
-				}
-			}
-			let new_name = match (has_top, has_bottom) {
-				(true, true) => "munderover",
-				(true, false) => "mover",
-				(false, true) => "munder",
-				(false, false) => return false,
-			};
-
-			let doc = menclose.document();
-			let children = menclose.children();
-			let base = if children.len() == 1 {
-				as_element(children[0])
-			} else {
-				let mrow = create_mathml_element(&doc, "mrow");
-				mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
-				mrow.append_children(children);
-				mrow
-			};
-			let mut new_children = vec![base];
-			for _ in 0..(has_top as usize + has_bottom as usize) {
-				// not marked as added: an added mo is removed if the mrows are canonicalized again
-				let bar = create_mathml_element(&doc, "mo");
-				bar.set_text("\u{00AF}");
-				new_children.push(bar);
-			}
-			menclose.replace_children(new_children);
-			menclose.remove_attribute("notation");
-			set_mathml_name(menclose, new_name);
-			return true;
-		}
-
-		/// Geometry arc names like AB / ABC: a leaf whose text is 2–3 ASCII capitals.
-		fn is_two_or_three_ascii_capitals(base: Element) -> bool {
-			if !is_leaf(base) {
-				return false;
-			}
-			let text = as_str!(as_text(base));
-			let n = text.chars().count();
-			return (n == 2 || n == 3) && text.chars().all(|c| c.is_ascii_uppercase());
-		}
-
-		/// `mrow` of 2 or 3 capital `<mi>`s, optionally separated by U+2062 / U+2063 `<mo>`s.
-		fn is_mrow_of_two_or_three_cap_identifiers(base: Element) -> bool {
-			if name(base) != "mrow" {
-				return false;
-			}
-			let children = base.children();
-			if children.is_empty() {
-				return false;
-			}
-			let mut n_mi = 0;
-			let mut prev_was_mo = false;
-			for (i, child) in children.iter().enumerate() {
-				let child = as_element(*child);
-				if name(child) == "mi" {
-					let text = as_str!(as_text(child));
-					if !(text.chars().count() == 1 && text.chars().next().unwrap().is_ascii_uppercase()) {
-						return false;
-					}
-					n_mi += 1;
-					prev_was_mo = false;
-				} else if name(child) == "mo" {
-					if i == 0 || prev_was_mo {
-						return false;
-					}
-					let text = as_str!(as_text(child));
-					if text != "\u{2062}" && text != "\u{2063}" {
-						return false;
-					}
-					prev_was_mo = true;
-				} else {
-					return false;
-				}
-			}
-			return !prev_was_mo && (n_mi == 2 || n_mi == 3);
-		}
-		
 		CanonicalizeContext::normalize_zero_lengths(mathml);
 
 		// begin by cleaning up empty elements
@@ -2388,12 +2291,22 @@ impl CanonicalizeContext {
 					}
 					set_mathml_name(mathml, "mo");
 
+					// a child can't be removed if its position matters (e.g., the base of a script or a numerator)
+					let parent = get_parent(mathml);
+					let parent_name = as_str!(name(parent));
+					if ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(parent_name) || parent_name == "mmultiscripts" {
+						return Some(mathml);
+					}
+
 					// For at least pandoc, ∇ is an 'mi' and it sometimes adds an invisible times -- remove them
+					// Before the operator, only an invisible times is removed. A function apply or a separator changes what the
+					//   operator means: "f(-x)" isn't "f-x", and the subscript "1,-1" isn't "1-1".
 					let op = OPERATORS.get(as_str!(text)).unwrap();
 					let preceding_siblings = mathml.preceding_siblings();
 					if (op.is_infix() || op.is_postfix()) &&
-					   !preceding_siblings.is_empty() && CanonicalizeContext::is_invisible_char_element(as_element(preceding_siblings[0])) {
-						as_element(preceding_siblings[0]).remove_from_parent();
+					   let Some(&preceding) = preceding_siblings.last() &&		// the closest one
+					   is_leaf(as_element(preceding)) && as_text(as_element(preceding)) == "\u{2062}" {
+						as_element(preceding).remove_from_parent();
 					}
 					let following_siblings = mathml.following_siblings();
 					if (op.is_infix() || op.is_prefix()) &&
@@ -2714,7 +2627,9 @@ impl CanonicalizeContext {
 							Some(new_child) => {
 								// debug!("new_child (i={})\n{}", i, mml_to_string(new_child));
 								let new_child_name = name(new_child);
-								children = mathml.children();				// clean_mathml(child) may have changed following siblings
+								children = mathml.children();				// clean_mathml(child) may have changed siblings
+								// if a preceding sibling was removed, everything shifted left
+								i = children.iter().position(|&c| c == ChildOfElement::Element(child)).unwrap_or(i);
 								children[i] = ChildOfElement::Element(new_child);
 								mathml.replace_children(children);
 								if new_child_name == "mi" || new_child_name == "mtext" {
@@ -2839,6 +2754,103 @@ impl CanonicalizeContext {
 
 				return Some(mathml);				
 			}
+		}
+
+		fn contains_currency(s: &str) -> bool {
+			let mut buf = [0u8; 4];
+			return s.chars().any(|ch| is_currency_symbol(ch.encode_utf8(&mut buf)));
+		}
+
+		/// If the only notations of `menclose` are 'top' and/or 'bottom', change it to a `mover`, `munder`, or `munderover` with a bar
+		/// so that there is only one representation of a line over/under something. Returns true if it was changed.
+		/// In elementary math, 'bottom' draws a line in a column, so the caller should not call this there.
+		fn convert_menclose_lines(menclose: Element) -> bool {
+			let Some(notation) = menclose.attribute_value("notation") else {
+				return false;
+			};
+			let mut has_top = false;
+			let mut has_bottom = false;
+			for value in as_str!(notation).split_ascii_whitespace() {
+				match value {
+					"top" => has_top = true,
+					"bottom" => has_bottom = true,
+					_ => return false,
+				}
+			}
+			let new_name = match (has_top, has_bottom) {
+				(true, true) => "munderover",
+				(true, false) => "mover",
+				(false, true) => "munder",
+				(false, false) => return false,
+			};
+
+			let doc = menclose.document();
+			let children = menclose.children();
+			let base = if children.len() == 1 {
+				as_element(children[0])
+			} else {
+				let mrow = create_mathml_element(&doc, "mrow");
+				mrow.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
+				mrow.append_children(children);
+				mrow
+			};
+			let mut new_children = vec![base];
+			for _ in 0..(has_top as usize + has_bottom as usize) {
+				// not marked as added: an added mo is removed if the mrows are canonicalized again
+				let bar = create_mathml_element(&doc, "mo");
+				bar.set_text("\u{00AF}");
+				new_children.push(bar);
+			}
+			menclose.replace_children(new_children);
+			menclose.remove_attribute("notation");
+			set_mathml_name(menclose, new_name);
+			return true;
+		}
+
+		/// Geometry arc names like AB / ABC: a leaf whose text is 2–3 ASCII capitals.
+		fn is_two_or_three_ascii_capitals(base: Element) -> bool {
+			if !is_leaf(base) {
+				return false;
+			}
+			let text = as_str!(as_text(base));
+			let n = text.chars().count();
+			return (n == 2 || n == 3) && text.chars().all(|c| c.is_ascii_uppercase());
+		}
+
+		/// `mrow` of 2 or 3 capital `<mi>`s, optionally separated by U+2062 / U+2063 `<mo>`s.
+		fn is_mrow_of_two_or_three_cap_identifiers(base: Element) -> bool {
+			if name(base) != "mrow" {
+				return false;
+			}
+			let children = base.children();
+			if children.is_empty() {
+				return false;
+			}
+			let mut n_mi = 0;
+			let mut prev_was_mo = false;
+			for (i, child) in children.iter().enumerate() {
+				let child = as_element(*child);
+				if name(child) == "mi" {
+					let text = as_str!(as_text(child));
+					if !(text.chars().count() == 1 && text.chars().next().unwrap().is_ascii_uppercase()) {
+						return false;
+					}
+					n_mi += 1;
+					prev_was_mo = false;
+				} else if name(child) == "mo" {
+					if i == 0 || prev_was_mo {
+						return false;
+					}
+					let text = as_str!(as_text(child));
+					if text != "\u{2062}" && text != "\u{2063}" {
+						return false;
+					}
+					prev_was_mo = true;
+				} else {
+					return false;
+				}
+			}
+			return !prev_was_mo && (n_mi == 2 || n_mi == 3);
 		}
 
 		/// Returns substitute text if hyphen sequence should be a short or long dash
@@ -4427,16 +4439,6 @@ impl CanonicalizeContext {
 			// It would also be really expensive since we would need a dictionary for each language.
 			// We shouldn't need to worry about trig names like "cos", but people sometimes forget to use "\cos"
 			// Hence, we check against the "FunctionNames" that get read on startup.
-			fn is_vowel(ch: char) -> bool {
-				matches!(ch,
-					'a' | 'e' | 'i' | 'o' | 'u' | 'y' |
-					'à' | 'á' | 'â' | 'ã' | 'ä' | 'è' | 'é' | 'ê' | 'ë' | 'ì' | 'í' | 'î' | 'ï' |
-					'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ú' | 'Ù' | 'û' | 'ü' | 'ý' | 'ÿ' |
-					'ả' | 'ạ' | 'ă' | 'ằ' | 'ẳ' | 'ẵ' | 'ắ' | 'ặ' | 'ầ' | 'ẩ' | 'ẫ' | 'ấ' | 'ậ' | 'ẻ' | 'ẽ' | 'ẹ' | 'ề' | 'ể' | 'ễ' | 'ế' | 'ệ' |
-					'ỉ' | 'ĩ' | 'ị' | 'ỏ' | 'ọ' | 'ồ' | 'ổ' | 'ỗ' | 'ố' | 'ộ' | 'ơ' | 'ờ' | 'ở' | 'ỡ' | 'ớ' | 'ợ' |
-					'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ử' | 'ữ' | 'ứ' | 'ự' | 'ỳ' | 'ỷ' | 'ỹ' | 'ỵ'
-				)
-			}
 			let parent = get_parent(mi);	// not canonicalized into mrows, so parent could be "math"
 			let parent_name = name(parent);
 			// don't merge if more than one char, or if not in an mrow (or implied on since we haven't normalized yet)
@@ -4543,6 +4545,17 @@ impl CanonicalizeContext {
 
 			// FIX: should add more heuristics to rule out words
 			return merge_from_text(mi, &text, &following_mi_siblings);
+
+			fn is_vowel(ch: char) -> bool {
+				matches!(ch,
+					'a' | 'e' | 'i' | 'o' | 'u' | 'y' |
+					'à' | 'á' | 'â' | 'ã' | 'ä' | 'è' | 'é' | 'ê' | 'ë' | 'ì' | 'í' | 'î' | 'ï' |
+					'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ú' | 'Ù' | 'û' | 'ü' | 'ý' | 'ÿ' |
+					'ả' | 'ạ' | 'ă' | 'ằ' | 'ẳ' | 'ẵ' | 'ắ' | 'ặ' | 'ầ' | 'ẩ' | 'ẫ' | 'ấ' | 'ậ' | 'ẻ' | 'ẽ' | 'ẹ' | 'ề' | 'ể' | 'ễ' | 'ế' | 'ệ' |
+					'ỉ' | 'ĩ' | 'ị' | 'ỏ' | 'ọ' | 'ồ' | 'ổ' | 'ỗ' | 'ố' | 'ộ' | 'ơ' | 'ờ' | 'ở' | 'ỡ' | 'ớ' | 'ợ' |
+					'ủ' | 'ũ' | 'ụ' | 'ư' | 'ừ' | 'ử' | 'ữ' | 'ứ' | 'ự' | 'ỳ' | 'ỷ' | 'ỹ' | 'ỵ'
+				)
+			}
 
 			fn merge_from_text<'a>(mi: Element<'a>, text: &str, following_siblings: &[Element<'a>]) -> Option<Element<'a>> {
 				// remove trailing mi's
@@ -7386,22 +7399,44 @@ pub fn get_possible_embellished_node(node: Element) -> Element {
 ///   `data-separator` (a block separator such as a comma); and `data-operator-column` or `data-separator-column` (a column
 ///   that has an operator or a separator but no digit).
 impl CanonicalizeContext {
-	fn normalize_elem_math(mathml: Element) -> Element {
-		Self::normalize_elem_math_recursive(mathml);
-		return mathml;
+	/// Most columns in the grid of an `mstack` or `mlongdiv`. Every row is padded to the width of the grid, so without a limit,
+	/// a short expression (e.g., an `msrow` with position="1000000") can use all of the memory, which ends the program.
+	const MAX_ELEM_MATH_COLUMNS: usize = 100;
+
+	/// Most rows in the grid of an `mstack` or `mlongdiv`, including lines and carries.
+	const MAX_ELEM_MATH_ROWS: usize = 100;
+
+	/// Most cells in all of the grids of an expression, including the cells that pad the rows.
+	/// Without it, an expression that has many `mstack`s could still use all of the memory.
+	const MAX_ELEM_MATH_CELLS: usize = 10_000;
+
+	/// An error is returned if a grid has more than `MAX_ELEM_MATH_COLUMNS` columns or `MAX_ELEM_MATH_ROWS` rows,
+	/// or if all of the grids together have more than `MAX_ELEM_MATH_CELLS` cells.
+	fn normalize_elem_math(mathml: Element) -> Result<Element> {
+		let mut n_cells = 0;
+		Self::normalize_elem_math_recursive(mathml, &mut n_cells)?;
+		return Ok(mathml);
 	}
 
-	fn normalize_elem_math_recursive(mathml: Element) {
+	/// `n_cells` is the number of cells in the grids that have been built so far.
+	fn normalize_elem_math_recursive(mathml: Element, n_cells: &mut usize) -> Result<()> {
 		for child in mathml.children() {
 			if let ChildOfElement::Element(child) = child {
-				Self::normalize_elem_math_recursive(child);
+				Self::normalize_elem_math_recursive(child, n_cells)?;
 			}
 		}
 		let element_name = name(mathml);
 		if element_name == "mstack" || element_name == "mlongdiv" {
 			let decimal_pt = Self::elem_math_decimal_point(mathml);
-			Self::normalize_elem_math_container(mathml, &decimal_pt);
+			Self::normalize_elem_math_container(mathml, &decimal_pt)?;
+			// the size of each grid is limited, so it is safe to check this after the grid is built
+			*n_cells += Self::elem_math_direct_row_children(mathml).into_iter()
+				.map(|row| Self::elem_math_direct_row_children(row).len()).sum::<usize>();
+			if *n_cells > Self::MAX_ELEM_MATH_CELLS {
+				bail!("Elementary math has more than {} cells", Self::MAX_ELEM_MATH_CELLS);
+			}
 		}
+		return Ok( () );
 	}
 
 	/// The decimal point of an `mstack` or `mlongdiv`: MathML 4's `decimalcharacter` or MathML 3's `decimalpoint`, on the
@@ -7424,7 +7459,7 @@ impl CanonicalizeContext {
 	}
 
 	/// Annotate an `mstack` or `mlongdiv` and turn its rows into a grid (see the comment on this `impl`).
-	fn normalize_elem_math_container(container: Element, decimal_pt: &str) {
+	fn normalize_elem_math_container(container: Element, decimal_pt: &str) -> Result<()> {
 		// Set container's decimal point metadata for future speech/braille logic
 		container.set_attribute_value("data-decimalpoint", decimal_pt);
 
@@ -7436,10 +7471,9 @@ impl CanonicalizeContext {
 		// `mstack` grids every child. `mlongdiv` grids the dividend and the rows under it, and its result when that is drawn
 		// on top of the stack; the divisor stays as written.
 		if name(container) == "mstack" {
-			Self::build_mstack_grid(container, decimal_pt);
-			return;
+			return Self::build_mstack_grid(container, decimal_pt);
 		}
-		Self::build_mlongdiv_grid(container, decimal_pt);
+		return Self::build_mlongdiv_grid(container, decimal_pt);
 	}
 
 	/// Determines the row's absolute position for mstack processing from its attributes or the given start position.
@@ -7448,7 +7482,7 @@ impl CanonicalizeContext {
 			return p;
 		}
 		if let Some(pos) = row.attribute_value("position") && let Ok(p) = pos.parse::<i32>() {
-			return start_position + p;
+			return start_position.saturating_add(p);
 		}
 		return start_position
 	}
@@ -7573,17 +7607,17 @@ impl CanonicalizeContext {
 	/// - Digit cells split from `<mn id="X">…</mn>` get ids `X-1`, `X-2`, … (the decimal mark is numbered like a digit), and
 	///   separator cells get ids `X-sep1`, `X-sep2`, …
 	/// - Padding `<none/>` cells get ids `{rowId}-none-{c}` where `c` is the col (negatives use `_2` for -2 etc).
-	fn build_mstack_grid(container: Element, decimal_pt: &str) {
+	fn build_mstack_grid(container: Element, decimal_pt: &str) -> Result<()> {
 		let raw_children = container.children().to_vec();
 		let repeat_digit_row = Self::repeating_decimal_number_row_index(container, &raw_children, 0);
-		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children, decimal_pt, repeat_digit_row);
+		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children, decimal_pt, repeat_digit_row)?;
 		Self::replace_with_grid(container, &[], &grid_rows);
-		return;
+		return Ok( () );
 	}
 
 	/// Grid the dividend and the rows under it. When the result is drawn on top of the stack (e.g., the US style), it is a row
 	/// of the grid too. The divisor and a result that is beside the stack (the first two children) stay as written.
-	fn build_mlongdiv_grid(container: Element, decimal_pt: &str) {
+	fn build_mlongdiv_grid(container: Element, decimal_pt: &str) -> Result<()> {
 		let raw_children = container.children().to_vec();
 		let leading_count = 2.min(raw_children.len());
 		let layout = LongDivLayout::of(container);
@@ -7599,7 +7633,7 @@ impl CanonicalizeContext {
 		let is_result_in_stack = leading_count == 2 && matches!(layout, LongDivLayout::ResultOnTop{..}) &&
 			raw_children[1].element().is_some_and(|result| matches!(as_str!(name(result)), "mn" | "msrow"));
 		let leading_count = if is_result_in_stack {1} else {leading_count};
-		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children[leading_count..], decimal_pt, None);
+		let grid_rows = Self::collect_and_pad_grid_rows(container, &raw_children[leading_count..], decimal_pt, None)?;
 		// the divisor and a result beside the stack aren't split into cells, but they are read the same way as the other rows
 		for leading in &raw_children[..leading_count] {
 			if let Some(row) = leading.element() && name(row) == "msrow" {
@@ -7607,7 +7641,7 @@ impl CanonicalizeContext {
 			}
 		}
 		Self::replace_with_grid(container, &raw_children[..leading_count], &grid_rows);
-		return;
+		return Ok( () );
 	}
 
 	/// Flatten, digit-split, and pad `children` into one column grid.
@@ -7617,13 +7651,20 @@ impl CanonicalizeContext {
 		children: &[ChildOfElement<'a>],
 		decimal_pt: &str,
 		repeat_digit_row: Option<usize>,
-	) -> Vec<Element<'a>> {
+	) -> Result<Vec<Element<'a>>> {
 		let mut grid_rows: Vec<Element> = Vec::new();
 		for (i, child) in children.iter().enumerate() {
 			if let ChildOfElement::Element(row) = child {
 				let split_repeating = repeat_digit_row == Some(i);
 				Self::grid_collect_rows(*row, 0, decimal_pt, split_repeating, &mut grid_rows);
 			}
+		}
+		if grid_rows.len() > Self::MAX_ELEM_MATH_ROWS {
+			bail!("Elementary math has more than {} rows", Self::MAX_ELEM_MATH_ROWS);
+		}
+		// This is checked before the layout so that huge values aren't used there
+		if grid_rows.iter().any(|&row| Self::is_too_wide_for_grid(row)) {
+			bail!("Elementary math has more than {} columns", Self::MAX_ELEM_MATH_COLUMNS);
 		}
 		// whether a row of an mstack is after a line, for working out how its numbers are read (see is_block_separated_partial)
 		let is_mstack = name(container) == "mstack";
@@ -7646,8 +7687,11 @@ impl CanonicalizeContext {
 		let dec_ch = decimal_pt.chars().next().unwrap_or('.');
 		let layout = Self::grid_layout(&grid_rows, StackAlign::of(container), dec_ch);
 		let Some((left_col, right_col)) = layout.extent else {
-			return grid_rows;		// no row is padded (e.g., there are only lines)
+			return Ok(grid_rows);		// no row is padded (e.g., there are only lines)
 		};
+		if left_col.abs_diff(right_col) as usize >= Self::MAX_ELEM_MATH_COLUMNS {
+			bail!("Elementary math has more than {} columns", Self::MAX_ELEM_MATH_COLUMNS);
+		}
 		for (&row, cols) in grid_rows.iter().zip(&layout.row_cols) {
 			if Self::is_padded_grid_row(row) {
 				Self::grid_assign_columns_and_pad(row, cols, left_col, right_col);
@@ -7657,7 +7701,18 @@ impl CanonicalizeContext {
 		Self::grid_number_separator_columns(&grid_rows, layout.is_place_value);
 		Self::grid_mark_crossouts(&grid_rows);
 		Self::grid_set_export_alignment(container, &grid_rows, &layout);
-		return grid_rows;
+		return Ok(grid_rows);
+	}
+
+	/// True if `row` is shifted by more columns than are allowed, or is a line that is longer than that.
+	fn is_too_wide_for_grid(row: Element) -> bool {
+		return Self::elem_math_row_position(row, 0).unsigned_abs() as usize > Self::MAX_ELEM_MATH_COLUMNS ||
+			(name(row) == "msline" && Self::msline_length(row) > Self::MAX_ELEM_MATH_COLUMNS);
+	}
+
+	/// The number of columns the `msline` spans, or 0 if it doesn't have a (legal) length.
+	fn msline_length(msline: Element) -> usize {
+		return msline.attribute_value("length").and_then(|length| length.trim().parse::<usize>().ok()).unwrap_or(0);
 	}
 
 	/// Mark the digits that are crossed out, and the carries that cross them out (`data-crossout`), as the W3C polyfill draws
@@ -7882,7 +7937,7 @@ impl CanonicalizeContext {
 			let children = mathml_element_children(row);
 			for (i, child) in children.into_iter().enumerate() {
 				row.remove_child(child);
-				let child_pos = group_position + (i as i32) * shift;
+				let child_pos = group_position.saturating_add((i as i32).saturating_mul(shift));
 				let split_rep = if i == 0 { split_repeating } else { false };
 				Self::grid_collect_rows(child, child_pos, decimal_pt, split_rep, out);
 			}
@@ -8117,7 +8172,7 @@ impl CanonicalizeContext {
 			let position = Self::elem_math_row_position(row, 0);
 			return match as_str!(name(row)) {
 				"msline" => {
-					let length = row.attribute_value("length").and_then(|l| l.trim().parse::<usize>().ok()).unwrap_or(0);
+					let length = Self::msline_length(row);
 					Self::grid_cols(length, align.anchor(length, length), position)
 				},
 				"mscarries" => Vec::new(),		// done below because they can depend on the following row
@@ -8503,17 +8558,6 @@ mod canonicalize_tests {
     /// The columns are: 0 = ones, -1 = decimal point, -2 = tenths.
     #[test]
     fn elem_math_row_position_columns() {
-        fn columns(decimal_pt: &str, first_row: &str, row: &str) -> String {
-            let expr = format!("<math><mstack decimalpoint='{decimal_pt}'><mn>{first_row}</mn>{row}</mstack></math>");
-            let package = parser::parse(&expr).unwrap();
-            let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
-            let mstack = as_element(mathml.children()[0]);
-            return as_element(mstack.children()[1]).children().iter().map(|&cell| as_element(cell))
-                .filter(|&cell| name(cell) != "none")
-                .map(|cell| format!("{}@{}", as_text(cell), cell.attribute_value(DATA_DIGIT_COL_ATTR).unwrap()))
-                .collect::<Vec<String>>().join(" ");
-        }
-
         // positive positions
         assert_eq!("1@0 .@-1 5@-2", columns(".", "1.234", "<mn>1.5</mn>"));
         assert_eq!("1@1 .@0 5@-1", columns(".", "1.234", "<msrow position='1'><mn>1.5</mn></msrow>"));
@@ -8530,6 +8574,17 @@ mod canonicalize_tests {
         assert_eq!("1@0 ,@-1 5@-2", columns(",", "1,234", "<mn>1,5</mn>"));
         assert_eq!("1@3 .@2.5 2@2 3@1 4@0 ,@-1 5@-2", columns(",", "1,234", "<mn>1.234,5</mn>"));
         assert_eq!("9@-2", columns(",", "1,234", "<msrow position='-2'><mn>9</mn></msrow>"));
+
+        fn columns(decimal_pt: &str, first_row: &str, row: &str) -> String {
+            let expr = format!("<math><mstack decimalpoint='{decimal_pt}'><mn>{first_row}</mn>{row}</mstack></math>");
+            let package = parser::parse(&expr).unwrap();
+            let mathml = canonicalize(crate::interface::get_element(&package)).unwrap();
+            let mstack = as_element(mathml.children()[0]);
+            return as_element(mstack.children()[1]).children().iter().map(|&cell| as_element(cell))
+                .filter(|&cell| name(cell) != "none")
+                .map(|cell| format!("{}@{}", as_text(cell), cell.attribute_value(DATA_DIGIT_COL_ATTR).unwrap()))
+                .collect::<Vec<String>>().join(" ");
+        }
     }
 
     /// Canonicalize `expr` and describe its mstack/mlongdiv: its `stackalign`, then each child as `name:position:data-position`
@@ -8752,6 +8807,74 @@ mod canonicalize_tests {
                 <msrow><none/><mn>2</mn><mn>7</mn><mn>6</mn></msrow><msrow><mo>-</mo><mn>2</mn><mn>4</mn><none/></msrow><msline/>\
                 <msrow><none/><none/><mn>3</mn><mn>6</mn></msrow></mlongdiv></math>"),
             "right/- place | mn 12 | mn 23 | msrow _@3 2@2 7@1 6@0 | msrow -@3 2@2 4@1 _@0 | msline | msrow _@3 _@2 3@1 6@0");
+    }
+
+    /// The grid can have 100 columns. Anything wider is an error: padding every row to a huge width used all of the memory.
+    #[test]
+    fn elem_math_width_is_limited() -> Result<()> {
+        use crate::interface::{set_mathml, set_rules_dir};
+        set_rules_dir(abs_rules_dir_path())?;
+        let digits = |n: usize| format!("<mn>{}</mn>", "1".repeat(n));
+        let position = |n: i64| format!("<mn>5</mn><msrow position='{n}'><mn>2</mn></msrow>");
+        let shift = |n: i64| format!("<msgroup shift='{n}'><mn>5</mn><mn>2</mn><mn>3</mn></msgroup>");
+        let line = |n: i64| format!("<mn>5</mn><msline length='{n}'/>");
+
+        // the digit in position 99 is in the 100th column
+        for ok in [digits(100), position(99), position(-99), shift(49), line(100)] {
+            set_mathml(format!("<math><mstack>{ok}</mstack></math>"))?;
+        }
+        let mut too_wide = vec![digits(101), position(100), position(-100), shift(50), line(101)];
+        for n in [1_000_000, i32::MAX as i64, i32::MIN as i64] {
+            too_wide.extend([position(n), shift(n), line(n.abs())]);
+        }
+        for rows in too_wide {
+            for mathml in [format!("<math><mstack>{rows}</mstack></math>"),
+                           format!("<math><mlongdiv><mn>3</mn><mn>4</mn>{rows}</mlongdiv></math>")] {
+                let error = set_mathml(&mathml).expect_err(&mathml);
+                assert!(error.to_string().contains("more than 100 columns"), "{error} for {mathml}");
+            }
+        }
+        return Ok( () );
+    }
+
+    /// The grid can have 100 rows, including lines and the rows in an `msgroup`. More than that is an error.
+    #[test]
+    fn elem_math_height_is_limited() -> Result<()> {
+        use crate::interface::{set_mathml, set_rules_dir};
+        set_rules_dir(abs_rules_dir_path())?;
+        let numbers = |n: usize| "<mn>1</mn>".repeat(n);
+        let with_line = |n: usize| format!("{}<msline/>", numbers(n - 1));
+        let group = |n: usize| format!("<mn>1</mn><msgroup>{}</msgroup>", numbers(n - 1));
+
+        for rows in [&numbers as &dyn Fn(usize) -> String, &with_line, &group] {
+            // the first two children of an mlongdiv are the divisor and the result; here, neither is a row of the grid
+            let mstack = |n: usize| format!("<math><mstack>{}</mstack></math>", rows(n));
+            let mlongdiv = |n: usize| format!("<math><mlongdiv longdivstyle='stackedrightright'><mn>1</mn><mn>1</mn>{}</mlongdiv></math>", rows(n));
+            for mathml in [&mstack as &dyn Fn(usize) -> String, &mlongdiv] {
+                set_mathml(mathml(100))?;
+                let error = set_mathml(mathml(101)).expect_err("101 rows");
+                assert!(error.to_string().contains("more than 100 rows"), "{error}");
+            }
+        }
+        return Ok( () );
+    }
+
+    /// All of the grids in an expression can have a total of 10,000 cells, including padding. More than that is an error.
+    #[test]
+    fn elem_math_cells_are_limited() -> Result<()> {
+        use crate::interface::{set_mathml, set_rules_dir};
+        set_rules_dir(abs_rules_dir_path())?;
+        // only the first row has a digit in every column; the others are padded
+        let mstack = |n: usize| format!("<mstack><mn>{}</mn>{}</mstack>", "1".repeat(n), "<mn>1</mn>".repeat(n - 1));
+        let one_cell = "<mstack><mn>1</mn></mstack>";
+        for stacks in [mstack(100), mstack(50).repeat(4)] {
+            set_mathml(format!("<math>{stacks}</math>"))?;
+            for mathml in [format!("<math>{stacks}{one_cell}</math>"), format!("<math><msqrt>{one_cell}</msqrt><mo>+</mo>{stacks}</math>")] {
+                let error = set_mathml(mathml).expect_err("10,001 cells");
+                assert!(error.to_string().contains("more than 10000 cells"), "{error}");
+            }
+        }
+        return Ok( () );
     }
 
     /// The decimal point is MathML 4's `decimalcharacter` or MathML 3's `decimalpoint`, on the stack or inherited from an
@@ -10230,6 +10353,10 @@ mod canonicalize_tests {
     #[test]
     fn slash_such_that_language_auto() {
         // With "Language: Auto", the language that decides whether "/" can mean "such that" is "LanguageAuto"
+        assert!(has_such_that("es"));
+        assert!(has_such_that("fr"));
+        assert!(!has_such_that("en"));
+
         fn has_such_that(language_auto: &str) -> bool {
             use crate::interface::{set_preference, get_element, trim_element};
             crate::interface::set_rules_dir(abs_rules_dir_path()).unwrap();
@@ -10243,9 +10370,6 @@ mod canonicalize_tests {
             let mathml = canonicalize(mathml).unwrap();
             return crate::pretty_print::mml_to_string(mathml).contains("data-such-that");
         }
-        assert!(has_such_that("es"));
-        assert!(has_such_that("fr"));
-        assert!(!has_such_that("en"));
     }
 
     #[test]
@@ -10573,6 +10697,64 @@ mod canonicalize_tests {
     }
 
     #[test]
+    fn invisible_mi_removes_only_closest_invisible() -> Result<()> {
+        // an 'mi' that is an operator removes an invisible char next to it, not the one at the start of the row
+        let with_mi = "<math><mo>&#x2063;</mo><mi>x</mi><mi>&#x2063;</mi><mo>+</mo><mi>a</mi></math>";
+        let target = "<math><mrow data-changed='added'><mo>&#x2063;</mo><mi>x</mi><mo>&#x2063;</mo><mrow data-changed='added'><mo>+</mo><mi>a</mi></mrow></mrow></math>";
+        are_strs_canonically_equal_result(with_mi, target, &[])?;
+        // used to panic
+        let with_mi = "<math><mo>&#x2063;</mo><mi>x</mi><mi>&#x2063;</mi></math>";
+        let target = "<math><mrow data-changed='added'><mo>&#x2063;</mo><mi>x</mi><mo>&#x2063;</mo></mrow></math>";
+        are_strs_canonically_equal_result(with_mi, target, &[])
+    }
+
+    #[test]
+    fn invisible_before_mi_operator_keeps_next_sibling() -> Result<()> {
+        // when the invisible times is removed, what follows shifts left: 'b' and the 'mstyle' must not be lost or skipped
+        let test_str = "<math><mi>a</mi><mo>&#x2062;</mo><mi>-</mi><mi>b</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>a</mi><mo>-</mo><mi>b</mi></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><mi>a</mi><mo>&#x2062;</mo><mi>=</mi><mo>(</mo><mi>b</mi><mo>)</mo><mstyle><mi>y</mi><mo>+</mo><mi>z</mi></mstyle></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>a</mi><mo>=</mo><mrow data-changed='added'><mrow data-changed='added'><mo>(</mo><mi>b</mi><mo>)</mo></mrow><mo data-changed='added'>&#x2062;</mo><mrow data-changed='added'><mi>y</mi><mo>+</mo><mi>z</mi></mrow></mrow></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    #[test]
+    fn invisible_char_in_fixed_position_is_kept() -> Result<()> {
+        // the numerator can't be removed (used to panic)
+        let test_str = "<math><mfrac><mo>&#x2062;</mo><mi>+</mi></mfrac></math>";
+        let target_str = "<math><mfrac><mo>&#x2062;</mo><mo>+</mo></mfrac></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// All of the children of an 'mmultiscripts' have a fixed position, so none of them can be removed
+    #[test]
+    fn invisible_char_in_mmultiscripts_is_kept() -> Result<()> {
+        let test_str = "<math><mmultiscripts><mi>x</mi><mo>&#x2062;</mo><mi>+</mi></mmultiscripts></math>";
+        let target_str = "<math><mmultiscripts><mi>x</mi><mo>&#x2062;</mo><mo>+</mo></mmultiscripts></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+        let test_str = "<math><mmultiscripts><mi>x</mi><mprescripts/><mo>&#x2062;</mo><mi>+</mi></mmultiscripts></math>";
+        let target_str = "<math><mmultiscripts><mi>x</mi><mprescripts/><mo>&#x2062;</mo><mo>+</mo></mmultiscripts></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// "f(-x)" must not become "f-x" when the "-" is in an 'mi'
+    #[test]
+    fn function_apply_before_mi_operator_is_kept() -> Result<()> {
+        let test_str = "<math><mi>f</mi><mo>&#x2061;</mo><mi>-</mi><mi>x</mi></math>";
+        let target_str = "<math><mrow data-changed='added'><mi>f</mi><mo>&#x2061;</mo><mrow data-changed='added'><mo>-</mo><mi>x</mi></mrow></mrow></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    /// The subscript "1,-1" (with an invisible comma) must not become "1-1" when the "-" is in an 'mi'
+    #[test]
+    fn invisible_separator_before_mi_operator_is_kept() -> Result<()> {
+        let test_str = "<math><msub><mi>a</mi><mrow><mn>1</mn><mo>&#x2063;</mo><mi>-</mi><mn>1</mn></mrow></msub></math>";
+        let target_str = "<math><msub><mi>a</mi><mrow><mn>1</mn><mo>&#x2063;</mo><mrow data-changed='added'><mo>-</mo><mn>1</mn></mrow></mrow></msub></math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+    }
+
+    #[test]
     fn trig_function_composition() -> Result<()> {
         let test_str = "<math><mo>(</mo><mi>sin</mi><mo>-</mo><mi>cos</mi><mo>)</mo><mi>x</mi></math>";
         let target_str = "<math>
@@ -10875,7 +11057,7 @@ mod canonicalize_tests {
 	/// Returns an error if the two expressions don't have the same canonical form.
 	/// Used to check that a number and unit in one 'mn' is the same as the number, space, and unit in separate elements.
 	fn assert_same_canonical_form(test_str: &str, separate_elements: &str) -> Result<()> {
-		crate::interface::set_rules_dir(super::super::abs_rules_dir_path())?;
+		crate::interface::set_rules_dir(abs_rules_dir_path())?;
 		crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files())?;
         let package = &parser::parse(separate_elements).expect("Failed to parse test input");
 		let mathml = crate::interface::get_element(package);

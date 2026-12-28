@@ -2485,10 +2485,6 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
         "⋅", ":", "=", "═", "∷", "≡", ":::", "≣", "::::", // bond symbols (also see is_dash())
         "⋮", // lewis dots, part of "⋮⋮" - triple bond (see Nemeth chem guide 2.5.4)
     };
-    fn is_chem_formula_ok(ch: char) -> bool {
-        matches!(ch, '(' | ')' | '[' | ']' | '\u{2062}' | '\u{2063}')
-    }
-
     assert_eq!(name(mathml), "mo");
     let leaf_text = as_text(mathml);
     if (is_dash(as_str!(leaf_text)) || CHEM_FORMULA_OPERATORS.contains(as_str!(leaf_text))) &&
@@ -2504,6 +2500,10 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
         return 0;  // not much info
     } else {
         return -3; // still a small chance;
+    }
+
+    fn is_chem_formula_ok(ch: char) -> bool {
+        matches!(ch, '(' | ')' | '[' | ']' | '\u{2062}' | '\u{2063}')
     }
 
     fn is_legal_bond(mathml: Element, bond_type: BondType) -> bool {
@@ -2571,10 +2571,6 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
 /// This assumes canonicalization of characters has happened
 fn likely_chem_equation_operator(mathml: Element) -> i32 {
 
-    fn is_chem_equation_operator(ch: char) -> bool {
-        matches!(ch, '+' | '=' | '-' | '·' | '℃' | '°' | '‡' | '∆' | '×' | '\u{2062}')
-    }
-
     let elem_name = name(mathml);
     if elem_name == "munder" || elem_name == "mover" || elem_name == "munderover" {
         let base = as_element(mathml.children()[0]);
@@ -2599,6 +2595,10 @@ fn likely_chem_equation_operator(mathml: Element) -> i32 {
         }
     }
     return -3;  // there is still a chance
+
+    fn is_chem_equation_operator(ch: char) -> bool {
+        matches!(ch, '+' | '=' | '-' | '·' | '℃' | '°' | '‡' | '∆' | '×' | '\u{2062}')
+    }
 }
 
 fn is_equilibrium_constant(mut mathml: Element) -> bool {
