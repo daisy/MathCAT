@@ -384,7 +384,7 @@ impl BrailleCode for Japanese {
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
         return japanese_braille_chars(&text, node);
     }
-    fn needs_grouping(&self, mathml: Element, _is_base: bool) -> StdResult<bool, XPathError> { Ok(NeedsToBeGrouped::needs_grouping_for_japanese(mathml)) }
+    fn needs_grouping(&self, mathml: Element, is_base: bool) -> StdResult<bool, XPathError> { Ok(NeedsToBeGrouped::needs_grouping_for_japanese(mathml, is_base)) }
 }
 
 impl BrailleCode for LaTeX {
@@ -3540,16 +3540,29 @@ fn is_japanese_char(ch: char) -> bool {
 
 /// Signs that end the words in text such as "底辺×高さ"
 fn is_operator_in_japanese(ch: char) -> bool {
-    return "+-−±×÷=≠≒<>≦≧≤≥()[]{}/%°".contains(ch);
+    return "+-−±∓×÷⋅=≠≒<>≦≧≤≥⩽⩾()[]{}/%°:²³".contains(ch);
+}
+
+/// Full-width ASCII chars are written like the ordinary ones.
+fn half_width(text: &str) -> String {
+    return text.chars()
+        .map(|ch| if ('\u{ff01}'..='\u{ff5e}').contains(&ch) {char::from_u32(ch as u32 - 0xfee0).unwrap_or(ch)} else {ch})
+        .collect();
+}
+
+/// The Japanese text in the leaves 'siblings' (closest first). One word can be split into several leaves.
+fn adjacent_japanese_text<'a>(siblings: impl Iterator<Item = Element<'a>>) -> Vec<String> {
+    return siblings
+        .filter(|sibling| !(is_leaf(*sibling) && as_text(*sibling) == "\u{2062}"))
+        .map(|sibling| if is_leaf(sibling) {as_text(sibling).to_string()} else {String::new()})
+        .take_while(|text| !text.is_empty() && text.chars().all(is_japanese_char))
+        .collect();
 }
 
 /// Typefaces aren't distinguished, so @mathvariant isn't used (数学・情報処理点字表記解説 2019年版, p. 15).
 fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
-    // full-width ASCII chars are the same as the ordinary ones; "\\" isn't in the rules, but it starts the code point of an unknown char
-    let text = text.chars()
-        .map(|ch| if ('\u{ff01}'..='\u{ff5e}').contains(&ch) {char::from_u32(ch as u32 - 0xfee0).unwrap_or(ch)} else {ch})
-        .map(|ch| if ch == '\\' {'?'} else {ch})
-        .collect::<String>();
+    // "\\" isn't in the rules, but it starts the code point of an unknown char
+    let text = half_width(text).replace('\\', "?");
     if !text.chars().any(is_japanese_char) {
         if let Some(i_dot) = text.find('\u{307}') && name(node) == "mn" {
             // a repeating decimal: dot 2 comes before the first digit that has a dot above it (p. 13)
@@ -3559,12 +3572,19 @@ fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
         return braille_replace_chars(&text, node);
     }
 
+    if text.chars().all(is_japanese_char) {
+        let mut before = adjacent_japanese_text(node.preceding_siblings().iter().rev().map(|child| as_element(*child)));
+        let after = adjacent_japanese_text(node.following_siblings().iter().map(|child| as_element(*child))).concat();
+        before.reverse();
+        return Ok(japanese_words(&before.concat(), &text, &after));
+    }
+
     let mut result = String::new();
     for part in text.split_inclusive(is_operator_in_japanese) {
         let operator = part.chars().last().filter(|&ch| is_operator_in_japanese(ch));
         let words = part.trim_end_matches(is_operator_in_japanese).trim();
         if words.chars().any(is_japanese_char) {
-            result.push_str(&japanese_words(words));
+            result.push_str(&japanese_words("", words, ""));
         } else if words.starts_with(|ch: char| ch.is_ascii_digit()) && words.chars().all(|ch| ch.is_ascii_digit() || ch == '.') {
             result.push('#');
             result.push_str(&braille_replace_chars(words, node)?.replace('⠲', "N⠂"));
@@ -3580,15 +3600,16 @@ fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
 
 /// Japanese words in an expression are written in ordinary Japanese braille inside of ⠶ ... ⠶ ('J' and 'K' here; p. 6, 21).
 /// The reading of kanji isn't known, so each one is written as ⠿, the cell for something hidden (p. 7).
-fn japanese_words(text: &str) -> String {
+/// Returns the braille of 'text'; 'before' and 'after' are the rest of the word if it is split into several leaves.
+fn japanese_words(before: &str, text: &str, after: &str) -> String {
     // the vowels in the order a, i, u, e, o; the other rows add dots to them
     const VOWELS: [u32; 5] = [0b00_0001, 0b00_0011, 0b00_1001, 0b00_1011, 0b00_1010];
     const ROWS: [(&str, u32); 8] = [("アイウエオ", 0), ("カキクケコ", 0b10_0000), ("サシスセソ", 0b11_0000), ("タチツテト", 0b01_0100), ("ナニヌネノ", 0b00_0100),
                                     ("ハヒフヘホ", 0b10_0100), ("マミムメモ", 0b11_0100), ("ラリルレロ", 0b01_0000)];
     const SMALL_KANA: &str = "ァィゥェォャュョ";
-    const OTHERS: [(char, &str); 20] = [('ヤ', "⠌"), ('ユ', "⠬"), ('ヨ', "⠜"), ('ワ', "⠄"), ('ヲ', "⠔"), ('ン', "⠴"), ('ッ', "⠂"), ('ー', "⠒"),
+    const OTHERS: [(char, &str); 22] = [('ヤ', "⠌"), ('ユ', "⠬"), ('ヨ', "⠜"), ('ワ', "⠄"), ('ヲ', "⠔"), ('ン', "⠴"), ('ッ', "⠂"), ('ー', "⠒"),
                                         ('ャ', "⠌"), ('ュ', "⠬"), ('ョ', "⠜"), (' ', "⠀"), ('\u{a0}', "⠀"), ('\u{3000}', "⠀"),
-                                        ('、', "⠰"), ('。', "⠲"), ('・', "⠐"), ('「', "⠤"), ('」', "⠤"), (',', "⠰")];
+                                        ('、', "⠰"), ('。', "⠲"), ('・', "⠐"), ('「', "⠤"), ('」', "⠤"), (',', "⠰"), ('?', "⠢"), ('!', "⠖")];
 
     /// The row and column of an unvoiced kana
     fn find(ch: char) -> Option<(usize, usize)> {
@@ -3621,8 +3642,33 @@ fn japanese_words(text: &str) -> String {
     }
 
     // hiragana to katakana, and split off the voicing marks
-    let mut kana = Vec::with_capacity(text.len());
-    for ch in text.chars() {
+    let chars = before.chars().chain(text.chars()).chain(after.chars()).collect::<Vec<_>>();
+    let mut kana: Vec<(char, char)> = Vec::with_capacity(chars.len());
+    let mut start = 0;                  // index in 'kana' where 'text' starts and ends
+    let mut end = usize::MAX;
+    let (n_before, n_text) = (before.chars().count(), text.chars().count());
+    for (i, &ch) in chars.iter().enumerate() {
+        if i == n_before {
+            start = kana.len();
+        }
+        if i == n_before + n_text {
+            end = kana.len();
+        }
+        if matches!(ch, '\u{3099}' | '\u{309a}') && let Some(last) = kana.last_mut() {
+            last.1 = if ch == '\u{3099}' {'゛'} else {'゜'};     // combining voicing marks
+            continue;
+        }
+        let is_after_letter = i > 0 && chars[i-1].is_ascii_alphabetic();
+        let stands_alone = (i == 0 || chars[i-1].is_whitespace()) && chars.get(i+1).is_none_or(|next| next.is_whitespace());
+        // hiragana after a letter is nearly always a particle, and there is a space before it. The particles "は" and "へ" are written as they sound.
+        if is_after_letter && ('\u{3041}'..='\u{3096}').contains(&ch) {
+            kana.push((' ', ' '));
+        }
+        let ch = match ch {
+            'は' if is_after_letter || stands_alone => 'ワ',
+            'へ' if is_after_letter || stands_alone => 'エ',
+            _ => ch,
+        };
         let ch = if ('\u{3041}'..='\u{3096}').contains(&ch) {char::from_u32(ch as u32 + 0x60).unwrap_or(ch)} else {ch};
         let code = ch as u32;
         kana.push(match ch {
@@ -3639,9 +3685,14 @@ fn japanese_words(text: &str) -> String {
     enum Last {Number, Letter, Other}
     let mut result = "J".to_string();
     let mut last = Last::Other;
+    let mut is_all_caps = false;
     let mut long_vowel = false;         // the last kana ends in "u" or "o", so "ウ" after it is a long vowel
     let mut i = 0;
     while i < kana.len() {
+        if i >= end {
+            break;
+        }
+        let is_in_before = i < start;
         let (ch, voicing) = kana[i];
         i += 1;
         if let Some(digit) = ch.to_digit(10) {
@@ -3655,9 +3706,13 @@ fn japanese_words(text: &str) -> String {
             continue;
         }
         if ch.is_ascii_alphabetic() {
-            // the foreign letter sign, and a capital sign for each capital
-            result.push_str(if last == Last::Letter {""} else {"⠰"});
-            result.push_str(if ch.is_ascii_uppercase() {"⠠"} else {""});
+            // the foreign letter sign, and a capital sign for each capital or a double one if there are only capitals
+            if last != Last::Letter {
+                let letters = kana[i-1..].iter().map(|&(ch, _)| ch).take_while(char::is_ascii_alphabetic).collect::<String>();
+                is_all_caps = letters.len() > 1 && letters.chars().all(|ch| ch.is_ascii_uppercase());
+                result.push_str(if is_all_caps {"⠰⠠⠠"} else {"⠰"});
+            }
+            result.push_str(if ch.is_ascii_uppercase() && !is_all_caps {"⠠"} else {""});
             result.push(LATIN_LETTERS.chars().nth(ch.to_ascii_lowercase() as usize - 'a' as usize).unwrap_or('⠿'));
             (last, long_vowel) = (Last::Letter, false);
             continue;
@@ -3692,6 +3747,9 @@ fn japanese_words(text: &str) -> String {
         };
         result.push_str(if needs_hyphen {"⠤"} else {""});
         result.push_str(&braille);
+        if is_in_before {
+            result.truncate(1);         // only the 'J'
+        }
     }
     result.push('K');
     return result;
@@ -4920,12 +4978,21 @@ impl NeedsToBeGrouped {
     /// True if 'mathml' is more than one "element" (数学・情報処理点字表記解説 2019年版, p. 11).
     /// One element: an unsigned number, a letter, a fraction, a letter with a lower script or primes, and anything in brackets.
     /// Not one element: anything with a sign, a product, a root, or a power.
-    fn needs_grouping_for_japanese(mathml: Element) -> bool {
+    /// A script belongs to the element before it, so a base with more than one element needs parentheses. Names such as "sin" don't.
+    fn needs_grouping_for_japanese(mathml: Element, is_base: bool) -> bool {
+        if is_base {
+            return match as_str!(name(mathml)) {
+                "mrow" => !IsBracketed::is_bracketed(mathml, "", "", false, true),
+                "msqrt" | "mroot" => true,
+                "msup" | "msubsup" => NeedsToBeGrouped::needs_grouping_for_japanese(mathml, false),
+                _ => false,
+            };
+        }
         match as_str!(name(mathml)) {
             "mn" | "mfrac" | "msub" => return false,
             "mi" | "mo" | "mtext" => {
                 // Japanese words are always enclosed (p. 6), and the points of a figure are one element (p. 39)
-                let text = as_text(mathml);
+                let text = half_width(&as_text(mathml));
                 return text.chars().count() > 1 && !text.chars().all(|ch| ch.is_ascii_uppercase()) &&
                        (!text.chars().any(is_japanese_char) || text.chars().any(is_operator_in_japanese));
             },
@@ -4938,7 +5005,7 @@ impl NeedsToBeGrouped {
                 // a function and its argument, such as "log x", isn't grouped (p. 35)
                 let children = mathml.children();
                 if children.len() == 3 && is_leaf(as_element(children[1])) && as_text(as_element(children[1])) == "\u{2061}" {
-                    return NeedsToBeGrouped::needs_grouping_for_japanese(as_element(children[2]));
+                    return NeedsToBeGrouped::needs_grouping_for_japanese(as_element(children[2]), false);
                 }
                 return !IsBracketed::is_bracketed(mathml, "", "", false, true);
             },

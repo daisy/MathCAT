@@ -285,6 +285,19 @@
       then: [t: "⠦", x: "*[1]", t: "⠴"]
       else: [x: "*[1]"]
 
+# A line through an expression or a circle around it changes what it means. It isn't in the rules, so it is marked like an unknown sign (p. 87).
+-
+  name: crossed-out-or-circled
+  tag: menclose
+  match: "contains(@notation, 'strike') or contains(@notation, 'circle')"
+  replace:
+  - t: "⠸⠿⠦"
+  - test:
+      if: "contains(@notation, 'radical')"
+      then: [t: "⠜⠦", x: "*", t: "⠴"]
+      else: [x: "*"]
+  - t: "⠴"
+
 -
   name: radical
   tag: menclose
@@ -295,13 +308,6 @@
       if: "count(*)=1 and not(NeedsToBeGrouped(*[1], 'Japanese', false()))"
       then: [x: "*"]
       else: [t: "⠦", x: "*", t: "⠴"]
-
-# A line through an expression or a circle around it changes what it means. It isn't in the rules, so it is marked like an unknown sign (p. 87).
--
-  name: crossed-out-or-circled
-  tag: menclose
-  match: "contains(@notation, 'strike') or contains(@notation, 'circle')"
-  replace: [t: "⠸⠿⠦", x: "*", t: "⠴"]
 
 -
   name: default
@@ -461,7 +467,10 @@
   tag: msup
   match: "*[2][.='°']"
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - x: "*[2]"
 
 # p. 71: a raised asterisk
@@ -470,7 +479,10 @@
   tag: msup
   match: "*[2][translate(., '*∗⋆', '')='']"
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - t: "⠘⠣"
 
 # p. 38: primes
@@ -479,7 +491,10 @@
   tag: msup
   match: "*[2][translate(., \"′″‴⁗'\", '')='']"
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - x: "*[2]"
 
 -
@@ -487,7 +502,10 @@
   tag: msup
   match: "*[2][self::m:mrow and *[1][translate(., \"′″‴⁗'\", '')=''] and count(*[translate(., '\u2062\u2063', '')!=''])=2]"
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - x: "*[2]/*[1]"
   - test:
     - if: "*[2]/*[last()][self::m:mn and (.='2' or .='3')]"
@@ -504,7 +522,10 @@
   tag: msubsup
   match: "*[3][self::m:mrow and *[1][translate(., \"′″‴⁗'\", '')=''] and count(*[translate(., '\u2062\u2063', '')!=''])=2]"
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - test:
     - if: "*[2][self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
       then:
@@ -530,7 +551,10 @@
   tag: [msub, munder]
   match: "."
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - test:
     - if: "*[2][self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
       then:
@@ -546,7 +570,10 @@
   tag: [msup, mover]
   match: "."
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - test:
     - if: "*[2][self::m:mn and (.='2' or .='3')]"
       then:
@@ -564,7 +591,10 @@
   tag: [msubsup, munderover]
   match: "."
   replace:
-  - x: "*[1]"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
   - test:
     - if: "*[2][self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
       then:
@@ -623,7 +653,10 @@
   - mmultiscripts:
       process-order: [prescripts, base, postscripts]
       base:
-      - x: "*[1]"
+      - test:
+          if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+          then: [t: "⠦", x: "*[1]", t: "⠴"]
+          else: [x: "*[1]"]
       prescript-sub:
       - test:
           if: "not($Subscript[self::m:none])"
@@ -645,7 +678,12 @@
           if: "not($Subscript[self::m:none])"
           then:
           - test:
-              if: "NeedsToBeGrouped($Subscript, 'Japanese', false())"
+            - if: "$Subscript[self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
+              then:
+              - with:
+                  variables: [NumberForm: "'lower'"]
+                  replace: [x: "$Subscript"]
+            - else_if: "NeedsToBeGrouped($Subscript, 'Japanese', false())"
               then: [t: "u⠦", x: "$Subscript", t: "⠴"]
               else: [t: "u", x: "$Subscript"]
       postscript-super:
@@ -653,7 +691,14 @@
           if: "not($Superscript[self::m:none])"
           then:
           - test:
-              if: "NeedsToBeGrouped($Superscript, 'Japanese', false())"
+            - if: "$Superscript[translate(., \"′″‴⁗'\", '')='']"
+              then: [x: "$Superscript"]
+            - else_if: "$Superscript[self::m:mn and (.='2' or .='3')]"
+              then:
+              - with:
+                  variables: [NumberForm: "'exponent'"]
+                  replace: [x: "$Superscript"]
+            - else_if: "NeedsToBeGrouped($Superscript, 'Japanese', false())"
               then: [t: "⠘⠦", x: "$Superscript", t: "⠴"]
               else: [t: "⠘", x: "$Superscript"]
 

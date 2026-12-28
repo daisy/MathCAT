@@ -2478,21 +2478,41 @@ fn split_words_03() -> Result<()> {
 
 #[test]
 fn split_words_04() -> Result<()> {
-    return test_japanese_braille(r#"<math><mtext>点Pと</mtext></math>"#, "⠰⠶⠿⠰⠠⠏⠤⠞⠶");
+    return test_japanese_braille(r#"<math><mtext>点Pと</mtext></math>"#, "⠰⠶⠿⠰⠠⠏⠀⠞⠶");
 }
 
 #[test]
 fn split_words_05() -> Result<()> {
-    return test_japanese_braille(r#"<math><mtext>広さ（cm²）</mtext></math>"#, "⠰⠶⠿⠱⠶⠦⠉⠍⠣⠴");
+    return test_japanese_braille(r#"<math><mtext>点Pは</mtext></math>"#, "⠰⠶⠿⠰⠠⠏⠀⠄⠶");
 }
 
 #[test]
 fn split_words_06() -> Result<()> {
-    return test_japanese_braille(r#"<math><mtext>フィート</mtext></math>"#, "⠰⠶⠢⠧⠒⠞⠶");
+    return test_japanese_braille(r#"<math><mtext>はは</mtext></math>"#, "⠰⠶⠥⠥⠶");
 }
 
 #[test]
 fn split_words_07() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>点PQの</mtext></math>"#, "⠰⠶⠿⠰⠠⠠⠏⠟⠀⠎⠶");
+}
+
+#[test]
+fn split_words_08() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>Sミリ</mtext></math>"#, "⠰⠶⠰⠠⠎⠤⠷⠓⠶");
+}
+
+#[test]
+fn split_words_09() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>広さ（cm²）</mtext></math>"#, "⠰⠶⠿⠱⠶⠦⠉⠍⠣⠴");
+}
+
+#[test]
+fn split_words_10() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>フィート</mtext></math>"#, "⠰⠶⠢⠧⠒⠞⠶");
+}
+
+#[test]
+fn split_words_11() -> Result<()> {
     return test_japanese_braille(r#"<math><mtext>ティー。</mtext></math>"#, "⠰⠶⠈⠗⠒⠲⠶");
 }
 
@@ -2568,6 +2588,73 @@ fn names_with_scripts_02() -> Result<()> {
 #[test]
 fn names_with_scripts_03() -> Result<()> {
     return test_japanese_braille(r#"<math><mover><mrow><mi>P</mi><msub><mi>Q</mi><mn>1</mn></msub></mrow><mo>→</mo></mover></math>"#, "⠰⠠⠠⠏⠟⠠⠂⠈⠒⠕");
+}
+
+// An expression with a script needs parentheses if the source has none.
+#[test]
+fn scripts_on_expressions_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><msup><mrow><mi>p</mi><mo>+</mo><mi>q</mi></mrow><mn>2</mn></msup></math>"#, "⠰⠦⠏⠢⠟⠴⠣");
+}
+
+#[test]
+fn scripts_on_expressions_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><msup><mrow><mo>(</mo><mi>p</mi><mo>+</mo><mi>q</mi><mo>)</mo></mrow><mn>2</mn></msup></math>"#, "⠰⠦⠏⠢⠟⠴⠣");
+}
+
+#[test]
+fn scripts_on_expressions_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><msup><msqrt><mi>t</mi></msqrt><mn>3</mn></msup></math>"#, "⠰⠦⠜⠞⠴⠩");
+}
+
+#[test]
+fn scripts_on_expressions_04() -> Result<()> {
+    return test_japanese_braille(r#"<math><msup><msup><mi>t</mi><mn>2</mn></msup><mi>n</mi></msup></math>"#, "⠰⠦⠞⠣⠴⠘⠝");
+}
+
+#[test]
+fn scripts_on_expressions_05() -> Result<()> {
+    return test_japanese_braille(r#"<math><msub><mrow><mi>p</mi><mi>q</mi></mrow><mi>n</mi></msub></math>"#, "⠰⠦⠏⠟⠴⠰⠝");
+}
+
+#[test]
+fn scripts_on_expressions_06() -> Result<()> {
+    return test_japanese_braille(r#"<math><mmultiscripts><mi>p</mi><none/><mo>′</mo></mmultiscripts></math>"#, "⠰⠏⠤");
+}
+
+#[test]
+fn scripts_on_expressions_07() -> Result<()> {
+    return test_japanese_braille(r#"<math><mmultiscripts><mi>B</mi><none/><mn>2</mn><mprescripts/><none/><mi>t</mi></mmultiscripts></math>"#, "⠰⠘⠞⠠⠃⠣");
+}
+
+// Kana that depend on the next one, combining marks, and other signs.
+#[test]
+fn more_words_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>キ</mtext><mtext>ャ</mtext></math>"#, "⠰⠶⠈⠡⠶");
+}
+
+#[test]
+fn more_words_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>じ</mi><mi>ょ</mi><mi>う</mi><mi>げ</mi></math>"#, "⠰⠶⠘⠺⠒⠐⠫⠶");
+}
+
+#[test]
+fn more_words_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>ガ</mtext></math>"#, "⠰⠶⠐⠡⠶");
+}
+
+#[test]
+fn more_words_04() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>よこ⋅たて</mtext></math>"#, "⠰⠶⠜⠪⠶⠄⠶⠕⠟⠶");
+}
+
+#[test]
+fn more_words_05() -> Result<()> {
+    return test_japanese_braille(r#"<math><menclose notation="radical updiagonalstrike"><mi>t</mi></menclose></math>"#, "⠰⠸⠿⠦⠜⠦⠞⠴⠴");
+}
+
+#[test]
+fn more_words_06() -> Result<()> {
+    return test_japanese_braille(r#"<math><msqrt><mtext>よこ＋たて</mtext></msqrt></math>"#, "⠰⠜⠦⠶⠜⠪⠶⠢⠶⠕⠟⠶⠴");
 }
 
 // Highlighting a part of the expression must not change the braille (except for dots 7 and 8).
