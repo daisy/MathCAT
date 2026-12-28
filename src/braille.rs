@@ -3506,7 +3506,7 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
         });
     }
 
-    /// 'M' is before each unit. A unit, or several that are multiplied or divided, takes one indicator: "3 m/s" is ⠼⠉⠰⠍⠌⠎.
+    /// 'M' is before each unit and 'E' after it (not counting its exponent). A unit, or several that are multiplied or divided, takes one indicator: "3 m/s" is ⠼⠉⠰⠍⠌⠎.
     /// These rules are from the Braille Authority's note on the 2019 changes, section 2(1):
     ///   https://braille.jp/_files/00006279/mathsci.pdf
     /// * a unit in print brackets, such as "[m/s]", is in ⠶ ... ⠶
@@ -3514,13 +3514,14 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
     /// * a unit in kana is enclosed like other words, and takes an indicator only if it is part of a longer unit
     fn mark_units(raw_braille: &str) -> String {
         static UNITS: Lazy<Regex> = Lazy::new(|| {
-            let unit = r"M+(?:(?:[CG]*L.d?)+|J[^K]*K)(?:[⠣⠩⠱]|⠘⠦[^⠴]*⠴|⠘#(?:N.)+|⠘[CG]*L.)?";
+            let unit = r"M+[^ME]+E+(?:[⠣⠩⠱]|⠘⠦[^⠴]*⠴|⠘⠷[^⠾]*⠾|⠘#(?:N.)+|⠘[CG]*L.)?";
             return Regex::new(&format!(r"(?P<open>⠠⠷|⠦)?(?P<units>{unit}(?:[⠌⠄]?{unit}|[⠌⠄]?⠦{unit}(?:[⠌⠄]?{unit})*⠴)*)(?P<close>⠾⠄|⠴)?")).unwrap();
         });
         static ENDS_WITH_VARIABLE: Lazy<Regex> = lazy_regex!(
-            r"L.(?:⠤|[⠣⠩⠱]|⠘⠦[^⠴]*⠴|⠘#(?:N.)+|⠘[CG]*L.|u⠦[^⠴]*⠴|u#(?:N.)+|u[CG]*L.|⠠[⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴])*$");
+            r"L.(?:⠤|[⠣⠩⠱]|⠘⠦[^⠴]*⠴|⠘⠷[^⠾]*⠾|⠘#(?:N.)+|⠘[CG]*L.|u⠦[^⠴]*⠴|u#(?:N.)+|u[CG]*L.|⠠[⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴])*$");
         static STARTS_WITH_LETTER: Lazy<Regex> = lazy_regex!(r"^P?[CG]*L");
-        static ONE_WORD: Lazy<Regex> = lazy_regex!(r"^M+J[^K]*K[^M]*$");
+        static ONE_WORD: Lazy<Regex> = lazy_regex!(r"^M+J[^K]*KE+[^M]*$");
+        static STARTS_WITH_SCRIPT: Lazy<Regex> = lazy_regex!(r"^(?:[⠣⠩⠱⠘u]|⠠[⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴])");
         let plain = raw_braille.chars().map(unhighlight).collect::<String>();
         let result = replace_ignoring_highlight(&UNITS, raw_braille, |cap, part| {
             let (open, close) = (part("open"), part("close"));
@@ -3529,6 +3530,9 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
             let mut units = String::new();
             let mut last = '⠌';
             for ch in part("units").chars() {
+                if ch == 'E' {
+                    continue;
+                }
                 if ch != 'M' {
                     units.push(ch);
                 } else if !matches!(last, '⠌' | '⠄' | '⠦' | 'M') {
@@ -3536,20 +3540,29 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
                 }
                 last = unhighlight(ch);
             }
-            let is_enclosed = matches!((&cap["units"], cap.name("open"), cap.name("close")), (_, Some(open), Some(close))
-                                       if (open.as_str() == "⠦") == (close.as_str() == "⠴"));
-            if is_enclosed && !plain[..cap.get(0).unwrap().start()].ends_with(['⠌', '⠄']) {
-                let bracket = |print: &str| if print.chars().any(is_highlighted) {'⣶'} else {'⠶'};
+            // parentheses that only group what a root or a script applies to, or a denominator, aren't about the unit
+            let is_enclosed = cap.name("open").is_some() && cap.name("close").is_some() && (&cap["open"] == "⠦") == (&cap["close"] == "⠴") &&
+                              !plain[..cap.get(0).unwrap().start()].ends_with(['⠌', '⠄', '⠜', '⠻', '⠘', 'u']) &&
+                              !STARTS_WITH_SCRIPT.is_match(&plain[cap.get(0).unwrap().end()..]);
+            let bracket = |print: &str| if print.chars().any(is_highlighted) {'⣶'} else {'⠶'};
+            if ONE_WORD.is_match(&cap["units"]) {
+                return if is_enclosed {
+                    units.replace('J', &bracket(&open).to_string()).replace('K', &bracket(&close).to_string())
+                } else {
+                    format!("{open}{units}{close}")
+                };
+            }
+            if is_enclosed {
                 return format!("{}⠰{units}{}", bracket(&open), bracket(&close));
             }
             if ENDS_WITH_VARIABLE.is_match(before) || STARTS_WITH_LETTER.is_match(after) {
                 return format!("{open}⠐⠶{units}⠶⠂{close}");
             }
             // the indicator at the start of an expression is also the one for the unit
-            let needs_indicator = !before.is_empty() && !before.ends_with('X') && !ONE_WORD.is_match(&cap["units"]);
+            let needs_indicator = !before.is_empty() && !before.ends_with('X');
             return format!("{open}{}{units}{close}", if needs_indicator {"⠰"} else {""});
         });
-        return result.replace('M', "");
+        return result.replace(['M', 'E'], "");
     }
 
     /// 'P' marks where the names of points can start, as in "∠ABC". Two or more names take one double capital sign (p. 53).
@@ -3799,7 +3812,9 @@ fn japanese_words(before: &str, text: &str, after: &str) -> String {
             // if the two kana are in different leaves, each leaf gets one of the two cells
             if is_in_before && i > start {
                 result.truncate(1);
-                result.push(cell);
+                if i <= end {
+                    result.push(cell);
+                }
                 continue;
             }
             if i > end {sign.to_string()} else {format!("{sign}{cell}")}
@@ -5069,7 +5084,7 @@ impl NeedsToBeGrouped {
                 "mtext" => {
                     // a calculation in one element, such as "たて+1"
                     let text = half_width(as_str!(as_text(mathml)));
-                    let is_bracketed = text.starts_with('(') && text.find(')') == Some(text.len() - 1);
+                    let is_bracketed = text.starts_with(['(', '[', '{']) && text.find([')', ']', '}']) == Some(text.len() - 1);
                     let inside = text.trim_matches(is_operator_in_japanese);
                     !is_bracketed && text.chars().any(|ch| ch.is_ascii_digit() || is_japanese_char(ch)) && inside.contains(|ch| "+-−±∓×÷⋅=".contains(ch))
                 },

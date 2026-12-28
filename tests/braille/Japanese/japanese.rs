@@ -2772,6 +2772,106 @@ fn more_scripts_03() -> Result<()> {
     return test_japanese_braille(r#"<math><msup><mtext>はば+2</mtext><mn>2</mn></msup></math>"#, "⠰⠦⠶⠥⠐⠥⠶⠢⠼⠃⠴⠣");
 }
 
+// What follows a unit is not part of it.
+#[test]
+fn ends_of_units_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>3</mn><mi mathvariant="normal" intent=":unit">m</mi><mi>x</mi></math>"#, "⠼⠉⠐⠶⠍⠶⠂⠭");
+}
+
+#[test]
+fn ends_of_units_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>20</mn><mo>%</mo><mi>x</mi></math>"#, "⠼⠃⠚⠐⠶⠏⠶⠂⠭");
+}
+
+#[test]
+fn ends_of_units_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>x</mi><mi>㏑</mi><mi>y</mi></math>"#, "⠰⠭⠇⠝⠽");
+}
+
+#[test]
+fn ends_of_units_04() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>2</mn><mi mathvariant="normal">m</mi><mn>30</mn><mi>cm</mi></math>"#, "⠼⠃⠰⠍⠼⠉⠚⠰⠉⠍");
+}
+
+#[test]
+fn ends_of_units_05() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>5</mn><mtext>km／h</mtext></math>"#, "⠼⠑⠰⠅⠍⠌⠓");
+}
+
+#[test]
+fn ends_of_units_06() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>5</mn><mtext>m/s²</mtext></math>"#, "⠼⠑⠰⠍⠌⠎⠣");
+}
+
+// Parentheses that group units for a root or a script stay as they are.
+#[test]
+fn grouped_units_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><msqrt><mrow><mi mathvariant="normal" intent=":unit">m</mi><mo>/</mo><mi mathvariant="normal" intent=":unit">s</mi></mrow></msqrt></math>"#, "⠰⠜⠦⠰⠍⠌⠎⠴");
+}
+
+#[test]
+fn grouped_units_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>5</mn><msup><mrow><mo>(</mo><mrow><mi mathvariant="normal" intent=":unit">m</mi><mo>/</mo><mi mathvariant="normal" intent=":unit">s</mi></mrow><mo>)</mo></mrow><mn>2</mn></msup></math>"#, "⠼⠑⠦⠰⠍⠌⠎⠴⠣");
+}
+
+#[test]
+fn grouped_units_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>5</mn><mo>[</mo><mi mathvariant="normal" intent=":unit">N</mi><mo>·</mo><msup><mi mathvariant="normal" intent=":unit">m</mi><mfrac><mn>1</mn><mn>2</mn></mfrac></msup><mo>]</mo></math>"#, "⠼⠑⠶⠰⠠⠝⠄⠍⠘⠷⠼⠁⠌⠼⠃⠾⠶");
+}
+
+#[test]
+fn grouped_units_04() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>5</mn><mo>[</mo><mtext intent=":unit">N·m</mtext><mo>]</mo></math>"#, "⠼⠑⠶⠰⠠⠝⠄⠍⠶");
+}
+
+// A unit in brackets does not need an intent.
+#[test]
+fn more_units_in_brackets_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>l</mi><mo>[</mo><mi mathvariant="normal">m</mi><mo>]</mo></math>"#, "⠰⠇⠶⠰⠍⠶");
+}
+
+#[test]
+fn more_units_in_brackets_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>F</mi><mo>[</mo><mi mathvariant="normal">N</mi><mo>]</mo></math>"#, "⠰⠠⠋⠶⠰⠠⠝⠶");
+}
+
+#[test]
+fn more_units_in_brackets_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>x</mi><mo>[</mo><msup><mi>cm</mi><mn>2</mn></msup><mo>]</mo></math>"#, "⠰⠭⠶⠰⠉⠍⠣⠶");
+}
+
+#[test]
+fn more_units_in_brackets_04() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>x</mi><mo>［</mo><mi>cm</mi><mo>］</mo></math>"#, "⠰⠭⠶⠰⠉⠍⠶");
+}
+
+#[test]
+fn more_units_in_brackets_05() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>f</mi><mo>[</mo><mi>m</mi><mo>]</mo></math>"#, "⠰⠋⠠⠷⠍⠾⠄");
+}
+
+// A unit in kana is enclosed only once.
+#[test]
+fn kana_units_after_variables_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>x</mi><mtext intent=":unit">グラム</mtext></math>"#, "⠰⠭⠶⠐⠩⠑⠽⠶");
+}
+
+#[test]
+fn kana_units_after_variables_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>3</mn><mo>[</mo><mtext intent=":unit">モル</mtext><mo>]</mo></math>"#, "⠼⠉⠶⠾⠙⠶");
+}
+
+// A syllable is not written twice.
+#[test]
+fn voicing_mark_in_its_own_element_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>キ</mtext><mtext>&#x3099;</mtext><mtext>ャ</mtext></math>"#, "⠰⠶⠘⠡⠶");
+}
+
+#[test]
+fn voicing_mark_in_its_own_element_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><msup><mtext>[たて+1]</mtext><mn>2</mn></msup></math>"#, "⠰⠠⠷⠶⠕⠟⠶⠢⠼⠁⠾⠄⠣");
+}
+
 // Highlighting a part of the expression must not change the braille (except for dots 7 and 8).
 #[test]
 fn highlighting_keeps_the_braille() -> Result<()> {
@@ -2785,6 +2885,9 @@ fn highlighting_keeps_the_braille() -> Result<()> {
         "<math id='0'><mrow id='1'><mi id='2'>p</mi><mo id='3'>⨿</mo><mi id='4'>q</mi><mo id='5'>=</mo><mi id='6'>r</mi><mo id='7'>⨿</mo><mn id='8'>12</mn></mrow></math>",
         "<math id='0'><mrow id='1'><mtext id='2'>シ</mtext><mtext id='3'>ョ</mtext></mrow></math>",
         "<math id='0'><mrow id='1'><mn id='2'>4</mn><mrow id='3'><mo id='4'>[</mo><mi id='5' intent=':unit'>cm</mi><mo id='6'>]</mo></mrow></mrow></math>",
+        "<math id='0'><mrow id='1'><mi id='2'>t</mi><mi id='3' intent=':unit'>s</mi></mrow></math>",
+        "<math id='0'><mrow id='1'><mn id='2'>4</mn><mrow id='3'><mo id='4'>[</mo><mtext id='5' intent=':unit'>グラム</mtext><mo id='6'>]</mo></mrow></mrow></math>",
+        "<math id='0'><msqrt id='1'><mrow id='2'><mi id='3' intent=':unit'>m</mi><mo id='4'>/</mo><mi id='5' intent=':unit'>s</mi></mrow></msqrt></math>",
         "<math id='0'><mrow id='1'><mtext id='2'>はば</mtext><mo id='3'>=</mo><mfrac id='4'><mn id='5'>𝟑</mn><mi id='6'>β</mi></mfrac></mrow></math>",
     ] {
         set_mathml(mathml)?;

@@ -84,25 +84,24 @@
   - " (ancestor::m:math//m:mo[.='∥'])[last()][not(following::*[not(*)]) or following::*[not(*)][1][self::m:mo[translate(., '\u2061\u2062\u2063([{∠△▱', '')!='']]]))"
   replace: [t: "⠳⠳"]
 
-# A unit: see 'mark_units' in braille.rs. The common ones are also units if they follow a number or stand in brackets.
+# A unit: see 'mark_units' in braille.rs. Common units that aren't marked as units are found by what is next to them:
+# they follow a number or stand in brackets. One letter is a unit only if it is upright.
 -
   name: unit
   tag: [mi, mtext]
   match:
   - "contains(@intent, ':unit') or @class='MathML-unit' or"
-  - "(contains('|mm|cm|km|nm|μm|mg|kg|mL|dL|kL|kPa|hPa|km/h|m/s|', concat('|', normalize-space(.), '|')) and"
-  - " (preceding::*[not(*)][1][.='\u2062'] and preceding::*[not(*)][2][self::m:mn] or preceding::*[not(*)][1][.='['] and following::*[not(*)][1][.=']']))"
+  - "(contains('|mm|cm|km|nm|μm|mg|kg|mL|dL|kL|kPa|hPa|m²|m³|cm²|cm³|km²|N·m|km/h|m/s|m/s²|g/cm³|kg/m³|', concat('|', translate(normalize-space(.), '／∕⋅', '//·'), '|')) and"
+  - " preceding::*[not(*)][1][.='\u2062'] and preceding::*[not(*)][2][self::m:mn]) or"
+  - "(contains('|m|s|g|h|', concat('|', ., '|')) and @mathvariant='normal' and preceding::*[not(*)][1][.='\u2062'] and preceding::*[not(*)][2][self::m:mn]) or"
+  - "((contains('|mm|cm|km|nm|μm|mg|kg|mL|dL|kL|kPa|hPa|m²|m³|cm²|cm³|km²|N·m|km/h|m/s|m/s²|g/cm³|kg/m³|', concat('|', translate(normalize-space(.), '／∕⋅', '//·'), '|')) or"
+  - "  contains('|m|s|g|h|N|J|W|V|A|K|C|L|Pa|Hz|mol|', concat('|', ., '|')) and (@mathvariant='normal' or string-length(.)>1 or self::m:mtext)) and"
+  - " preceding::*[not(*)][1][.='[' or .='［' or .='〔'] and"
+  - " (following::*[not(*)][1][.=']' or .='］' or .='〕'] or parent::m:msup and not(preceding-sibling::*) and following::*[not(*)][2][.=']' or .='］' or .='〕']))"
   replace:
-  - test:
-      if: "contains(., '/')"
-      then:
-      - t: "M"
-      - x: "BrailleChars(normalize-space(substring-before(., '/')), 'Japanese')"
-      - t: "⠌M"
-      - x: "BrailleChars(normalize-space(substring-after(., '/')), 'Japanese')"
-      else:
-      - t: "M"
-      - x: "BrailleChars(normalize-space(.), 'Japanese')"
+  - t: "M"
+  - x: "BrailleChars(normalize-space(.), 'Japanese')"
+  - t: "E"
 
 # p. 53: names of points
 -

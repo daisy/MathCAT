@@ -13,7 +13,7 @@
 #    X -- the end of an expression and the start of the next one
 #    U -- the code point of a character without a definition follows
 #    J, K -- start and end of Japanese words (dots 2356)
-#    M -- a unit follows
+#    M, E -- start and end of a unit
 
 # Digits (p. 13)
  - "0": [t: "N⠚"]
@@ -241,10 +241,10 @@
         if: "self::m:mn"
         then: [t: "N⠿"]
         else: [t: "⠿"]
- - "%": [t: "ML⠏"]   # p. 10
+ - "%": [t: "ML⠏E"]   # p. 10
  - "/": [t: "⠌"]
  - "א": [t: "⠨⠓"]
- - "℃": [t: "ML⠙CL⠉"]   # from the science section of the Ministry of Education guide
+ - "℃": [t: "ML⠙CL⠉E"]   # from the science section of the Ministry of Education guide
  - "、": [t: "⠂W"]
  - "²": [t: "⠣"]   # p. 34
  - "³": [t: "⠩"]
