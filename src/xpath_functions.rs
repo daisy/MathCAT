@@ -1917,7 +1917,7 @@ fn is_currency_leaf(element: Element) -> bool {
 /// `None` if there isn't one, or if a division op comes first.
 ///
 /// Examples, all in `3 · kg · m / s`:
-/// * after `kg` → `m` (the `·` between them is skipped)
+/// * after `kg` → the group `m / s`, which is in its own `mrow` (the `·` between them is skipped)
 /// * before `kg` → `3`
 /// * after `m` → `None`, because the `/` comes first (`s` is on the "per" side)
 /// * before `3` → `None`, because nothing comes before it
