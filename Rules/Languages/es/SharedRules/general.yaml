@@ -306,6 +306,33 @@
   - T: "menos la misma expresión evaluada en"      # phrase(esto 'menos la misma expresión evaluada en' un punto anterior)
   - x: "*[2]"
 
+# "si x > 0" in a piecewise function (the word and "x" are one product): no pause between "x" and "es mayor que";
+# also with the value in the same cell ("x si x > 0"), and with a double inequality ("si 0 ≤ x < 1")
+- name: piecewise-condition-with-word
+  tag: mrow
+  match:
+  - "(count(*)=3 or count(*)=5 and *[4][self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')]) and *[2][self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')] and"
+  - "*[1][self::m:mrow and *[self::m:mtext][following-sibling::*]] and not(*[3][self::m:mrow and *[self::m:mtext]]) and"
+  - "ancestor::*[self::m:mtr][1]/parent::m:piecewise and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - test:
+      if: "*[1]/*[self::m:mtext][1]/preceding-sibling::*"
+      then:
+      - x: "*[1]/*[self::m:mtext][1]/preceding-sibling::*"
+      - pause: short
+  - x: "*[1]/*[self::m:mtext][1]"
+  - x: "*[1]/*[self::m:mtext][1]/following-sibling::*"
+  - x: "*[2]"
+  - x: "*[3]"
+  - test:
+      if: "count(*)=5"
+      then:
+      - pause: short
+      - T: "que"            # phrase(si 0 es menor o igual que x, 'que' es menor que 1)
+      - x: "*[4]"
+      - x: "*[5]"
+
 # Cadena de relaciones ("0 ≤ x < 1", "a = b ≤ c", "x ∈ A ⊂ B"): canonicalize deja la fila plana.
 # Cada relación desde la segunda va con pausa y "que": "0 es menor o igual que x, que es menor que 1"
 - name: relation-chain
@@ -313,6 +340,9 @@
   match:
   - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
   - "count(*) >= 5 and count(*) <= 15 and count(*) mod 2 = 1 and"
+  # "x > 0 y x ≠ 1", "x > 0 ∧ x < 1", "x = 1 ⇒ y = 2" are two relations joined by a word or a sign, not a chain
+  - "not(*[position() > 1 and position() < last()][self::m:mrow and"
+  - "     *[self::m:mtext or self::m:mo and (.='∧' or .='∨' or .='⇒' or .='⇔' or .='⇐' or .='⟹' or .='⟺' or .='⟸' or .='→' or .='↔')]]) and"
   - "count(*[position() mod 2 = 0][self::m:mo and"
   - "    (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉' or .='∋' or .='∌')]) = (count(*) - 1) div 2"
   # the "auto" pauses are the ones the default mrow rule gives (nothing when there is nothing on one side)
@@ -1148,6 +1178,60 @@
           if: "IsInDefinition(*[1], 'ComparisonOperators')"
           then: [pause: short]
           else: [pause: auto]
+
+# A row of a piecewise function ("x² si x < 0"): value, pause, "si" and the condition.
+# No "si" if the author wrote a word ("si", "en otro caso", "otherwise"), left the condition empty,
+# or the row is an equation with something at its right ("x = t, t ∈ ℝ", "x = 3 (1)").
+# Not for a system aligned at its signs ("2x + y | = 1", "x | + y | = 1"): the row is one equation.
+- name: piecewise-case
+  tag: mrow
+  match:
+  - "(@data-from-mathml='mtr' or @data-from-mathml='mlabeledtr') and count(*) >= 2 and"
+  - "parent::m:mtd/parent::*/parent::m:piecewise and"
+  - "not(*[2][self::m:mo or self::m:plus or self::m:minus]) and"
+  - "not(*[2]/*[1][self::m:plus or self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')]) and not(*[2]/*[1]/*[1][self::m:plus]) and"
+  - "not(*[2][*[2][.='=']]/*[1][self::m:minus or *[1][self::m:minus]])"
+  variables: [Condition: "*[position() > 1][not(@data-added='missing-content')]"]
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "$Condition"
+      then:
+      - pause: short
+      - test:
+          if: "not($Condition[1]/descendant-or-self::*[not(*)][1][self::m:mtext]) and
+               not(*[1]/*[self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')]) and
+               $Condition[1]/descendant-or-self::*[self::m:mtext or self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')]"
+          then: [T: "si"]       # phrase(x al cuadrado, 'si' x es menor que 0)
+      - x: "$Condition"
+
+# In a piecewise row, a comma: "x, x > 0" in one cell is value and condition ("si")
+- name: piecewise-one-cell
+  tag: mrow
+  match:
+  - "(parent::m:mtr or parent::m:mtd) and ancestor::*[self::m:mtr][1]/parent::m:piecewise and"
+  - "count(*) >= 3 and *[2][self::m:mo and .=','] and *[1][not(*[self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')])] and"
+  - "*[3]/descendant-or-self::*[self::m:mtext or self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')] and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - x: "*[1]"
+  - bookmark: "*[2]/@id"
+  - pause: short
+  - test:
+      if: "not(*[3]/descendant-or-self::*[not(*)][1][self::m:mtext])"
+      then: [T: "si"]       # phrase(x, 'si' x es mayor que 0)
+  - x: "*[position() > 2]"
+
+# In the condition ("x > 0, x ≠ 1") the comma means "y": only a pause
+- name: piecewise-comma-in-condition
+  tag: mo
+  match:
+  - ".=',' and following-sibling::* and ancestor::*[self::m:mtr][1]/parent::m:piecewise and"
+  - "(parent::m:mrow/parent::m:mrow[@data-from-mathml='mtr'] or"
+  - " parent::m:mrow[parent::m:mtr or parent::m:mtd][*[1][not(*[self::m:mo and (IsInDefinition(., 'ComparisonOperators') or .='∈' or .='∉')])]] and count(preceding-sibling::*) > 1) and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - pause: short
 
 # Matrix/Determinant rules
 # matrix and determinant are the same other than "matrix"/"determinant" based on the bracketing chars
