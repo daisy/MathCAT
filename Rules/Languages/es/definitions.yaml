@@ -997,9 +997,17 @@
   }
 
 # ----------------  Contracciones  --------------------------
+# (los vectores se leen sin artículo, "vector v", pero "de vector v" es "del vector v")
 # "de el" y "a el" se contraen aunque las palabras vengan de reglas distintas ("el máximo del conjunto")
 - Contractions: {
-    "de el": "del", "a el": "al"
+    "de el": "del", "de vector": "del vector",
+    # "a el" solo tras estas palabras: en "a|x|" la "a" es la variable ("a el valor absoluto de x")
+    "igual a el": "igual al", "idéntico a el": "idéntico al", "similar a el": "similar al", "semejante a el": "semejante al",
+    "equivalente a el": "equivalente al", "proporcional a el": "proporcional al", "paralela a el": "paralela al", "perpendicular a el": "perpendicular al",
+    "pertenece a el": "pertenece al", "perteneciente a el": "perteneciente al", "pertenecientes a el": "pertenecientes al", "elevado a el": "elevado al",
+    "tiende a el": "tiende al", "creciendo a el": "creciendo al", "decreciendo a el": "decreciendo al", "divide a el": "divide al",
+    "corresponde a el": "corresponde al", "incluye a el": "incluye al", "precede a el": "precede al", "sigue a el": "sigue al",
+    "sucede a el": "sucede al", "anterior a el": "anterior al", "posterior a el": "posterior al", "aplicado a el": "aplicado al"
   }
 
 # ----------------  Cardinal and Ordinal Numbers  --------------------------

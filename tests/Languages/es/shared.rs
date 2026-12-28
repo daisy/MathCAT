@@ -92,6 +92,26 @@ fn limit_sup_inf() -> Result<()> {
 }
 
 #[test]
+fn contraction_after_variable_a() -> Result<()> {
+    let abs = "<mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow>";
+    let v = "<mover><mi>v</mi><mo>→</mo></mover>";
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for (mathml, speech) in [
+            // "a" is the variable: not "al valor absoluto"
+            (format!("<mi>y</mi><mo>=</mo><mi>a</mi>{abs}"), "y es igual a, a el valor absoluto de x"),
+            (format!("<mn>2</mn><mi>a</mi>{abs}"), "2 a el valor absoluto de x"),
+            (format!("<mi>A</mi>{abs}"), "mayúscula a el valor absoluto de x"),
+            // "a" is the preposition
+            ("<mi>x</mi><mo>∈</mo><mo>{</mo><mn>1</mn><mo>}</mo>".to_string(), "x pertenece al conjunto 1"),
+            (format!("<mrow><mo>‖</mo>{v}<mo>‖</mo></mrow>"), "la norma del vector v"),
+        ] {
+            test("es", style, &format!("<math>{mathml}</math>"), speech)?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
 fn min_max_with_condition() -> Result<()> {
     // la condición va al final, como se dice: "el mínimo de f de x cuando x pertenece a A"
     let min = "<math><munder><mo movablelimits=\"true\">min</mo><mrow><mi>x</mi><mo>∈</mo><mi>A</mi></mrow></munder><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>";
