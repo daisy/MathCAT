@@ -2657,6 +2657,121 @@ fn more_words_06() -> Result<()> {
     return test_japanese_braille(r#"<math><msqrt><mtext>よこ＋たて</mtext></msqrt></math>"#, "⠰⠜⠦⠶⠜⠪⠶⠢⠶⠕⠟⠶⠴");
 }
 
+// A unit takes one indicator.
+#[test]
+fn units_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>6</mn><mi mathvariant="normal">m</mi></math>"#, "⠼⠋⠰⠍");
+}
+
+#[test]
+fn units_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>u</mi><mo>=</mo><mn>4.5</mn><mi mathvariant="normal">m</mi><mo>/</mo><mi mathvariant="normal">s</mi></math>"#, "⠰⠥⠒⠒⠼⠙⠂⠑⠰⠍⠌⠎");
+}
+
+#[test]
+fn units_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>7</mn><mi mathvariant="normal">N</mi><mo>·</mo><mi mathvariant="normal">m</mi></math>"#, "⠼⠛⠰⠠⠝⠄⠍");
+}
+
+#[test]
+fn units_04() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>7</mn><mtext> kg</mtext></math>"#, "⠼⠛⠰⠅⠛");
+}
+
+#[test]
+fn units_05() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>7</mn><mi mathvariant="normal">m</mi><msup><mi mathvariant="normal">s</mi><mrow><mo>-</mo><mn>2</mn></mrow></msup></math>"#, "⠼⠛⠰⠍⠄⠎⠘⠦⠔⠼⠃⠴");
+}
+
+#[test]
+fn units_06() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>5</mn><mi>㎡</mi></math>"#, "⠼⠑⠰⠍⠣");
+}
+
+#[test]
+fn units_07() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>15</mn><mo>%</mo></math>"#, "⠼⠁⠑⠰⠏");
+}
+
+#[test]
+fn units_08() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>6</mn><mtext>km/h</mtext></math>"#, "⠼⠋⠰⠅⠍⠌⠓");
+}
+
+#[test]
+fn units_09() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>6</mn><mi>mm</mi><mo>+</mo><mn>2</mn><mi>mm</mi></math>"#, "⠼⠋⠰⠍⠍⠢⠼⠃⠰⠍⠍");
+}
+
+#[test]
+fn units_10() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi mathvariant="normal" intent=":unit">kg</mi></math>"#, "⠰⠅⠛");
+}
+
+#[test]
+fn units_11() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>8</mn><mi mathvariant="normal" intent=":unit">μm</mi></math>"#, "⠼⠓⠰⠈⠍⠍");
+}
+
+// A unit in print brackets is in the brackets for words, and one after a variable is in unit brackets.
+#[test]
+fn units_in_brackets_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>u</mi><mo>=</mo><mn>4</mn><mo>[</mo><mi mathvariant="normal">m</mi><mo>/</mo><mi mathvariant="normal">s</mi><mo>]</mo></math>"#, "⠰⠥⠒⠒⠼⠙⠶⠰⠍⠌⠎⠶");
+}
+
+#[test]
+fn units_in_brackets_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mi>t</mi><mi mathvariant="normal" intent=":unit">s</mi></math>"#, "⠰⠞⠐⠶⠎⠶⠂");
+}
+
+#[test]
+fn units_in_brackets_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><msub><mi>t</mi><mn>1</mn></msub><mi mathvariant="normal" intent=":unit">s</mi></math>"#, "⠰⠞⠠⠂⠐⠶⠎⠶⠂");
+}
+
+#[test]
+fn units_in_brackets_04() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>3</mn><mi mathvariant="normal">J</mi><mo>/</mo><mo>(</mo><mi mathvariant="normal">kg</mi><mo>·</mo><mi mathvariant="normal">K</mi><mo>)</mo></math>"#, "⠼⠉⠰⠠⠚⠌⠦⠅⠛⠄⠠⠅⠴");
+}
+
+// A unit in kana takes an indicator only in a longer unit.
+#[test]
+fn units_in_kana_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>2</mn><mtext intent=":unit">リットル</mtext></math>"#, "⠼⠃⠶⠓⠂⠞⠙⠶");
+}
+
+#[test]
+fn units_in_kana_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>2</mn><mtext intent=":unit">グラム</mtext><mo>/</mo><mi mathvariant="normal" intent=":unit">L</mi></math>"#, "⠼⠃⠰⠶⠐⠩⠑⠽⠶⠌⠠⠇");
+}
+
+// A syllable can be split into two elements, but not between the parts of a fraction.
+#[test]
+fn split_syllables_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>シ</mtext><mtext>ョ+1</mtext></math>"#, "⠰⠶⠈⠺⠶⠢⠼⠁");
+}
+
+#[test]
+fn split_syllables_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mfrac><mtext>コ</mtext><mtext>ウ</mtext></mfrac></math>"#, "⠰⠷⠶⠪⠶⠌⠶⠉⠶⠾");
+}
+
+// The same script written in different ways.
+#[test]
+fn more_scripts_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mmultiscripts><mi>g</mi><none/><mrow><mo>′</mo><mn>2</mn></mrow></mmultiscripts></math>"#, "⠰⠛⠤⠣");
+}
+
+#[test]
+fn more_scripts_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><msup><mmultiscripts><mi>t</mi><none/><mn>2</mn></mmultiscripts><mn>3</mn></msup></math>"#, "⠰⠦⠞⠣⠴⠩");
+}
+
+#[test]
+fn more_scripts_03() -> Result<()> {
+    return test_japanese_braille(r#"<math><msup><mtext>はば+2</mtext><mn>2</mn></msup></math>"#, "⠰⠦⠶⠥⠐⠥⠶⠢⠼⠃⠴⠣");
+}
+
 // Highlighting a part of the expression must not change the braille (except for dots 7 and 8).
 #[test]
 fn highlighting_keeps_the_braille() -> Result<()> {
@@ -2668,6 +2783,8 @@ fn highlighting_keeps_the_braille() -> Result<()> {
         "<math id='0'><mrow id='1'><mo id='2'>∠</mo><mi id='3'>P</mi><mi id='4'>O</mi><mi id='5'>x</mi></mrow></math>",
         "<math id='0'><mrow id='1'><mo id='2'>△</mo><msub id='3'><mi id='4'>P</mi><mn id='5'>1</mn></msub><msup id='6'><mi id='7'>Q</mi><mo id='8'>′</mo></msup><mi id='9'>R</mi></mrow></math>",
         "<math id='0'><mrow id='1'><mi id='2'>p</mi><mo id='3'>⨿</mo><mi id='4'>q</mi><mo id='5'>=</mo><mi id='6'>r</mi><mo id='7'>⨿</mo><mn id='8'>12</mn></mrow></math>",
+        "<math id='0'><mrow id='1'><mtext id='2'>シ</mtext><mtext id='3'>ョ</mtext></mrow></math>",
+        "<math id='0'><mrow id='1'><mn id='2'>4</mn><mrow id='3'><mo id='4'>[</mo><mi id='5' intent=':unit'>cm</mi><mo id='6'>]</mo></mrow></mrow></math>",
         "<math id='0'><mrow id='1'><mtext id='2'>はば</mtext><mo id='3'>=</mo><mfrac id='4'><mn id='5'>𝟑</mn><mi id='6'>β</mi></mfrac></mrow></math>",
     ] {
         set_mathml(mathml)?;

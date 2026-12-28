@@ -3384,7 +3384,7 @@ fn russian_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -
 /// The input uses the marker chars listed at the start of Japanese/unicode.yaml and Japanese/Japanese_Rules.yaml.
 fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     let raw_braille = mark_unknown_chars(&raw_braille.replace("KJ", ""));    // one word can be split into several leaves
-    let raw_braille = join_names_of_points(&raw_braille);
+    let raw_braille = mark_units(&join_names_of_points(&raw_braille));
     let mut result = String::with_capacity(raw_braille.len());
     let mut needs_two_spaces = false;       // the last expression has a space in it, or it is '∴' or '∵' (p. 7, 65)
     for expression in raw_braille.split('X') {
@@ -3506,6 +3506,52 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
         });
     }
 
+    /// 'M' is before each unit. A unit, or several that are multiplied or divided, takes one indicator: "3 m/s" is ⠼⠉⠰⠍⠌⠎.
+    /// These rules are from the Braille Authority's note on the 2019 changes, section 2(1):
+    ///   https://braille.jp/_files/00006279/mathsci.pdf
+    /// * a unit in print brackets, such as "[m/s]", is in ⠶ ... ⠶
+    /// * after a variable, the indicator would look like a lower script, so the unit is in unit brackets, ⠐⠶ ... ⠶⠂
+    /// * a unit in kana is enclosed like other words, and takes an indicator only if it is part of a longer unit
+    fn mark_units(raw_braille: &str) -> String {
+        static UNITS: Lazy<Regex> = Lazy::new(|| {
+            let unit = r"M+(?:(?:[CG]*L.d?)+|J[^K]*K)(?:[⠣⠩⠱]|⠘⠦[^⠴]*⠴|⠘#(?:N.)+|⠘[CG]*L.)?";
+            return Regex::new(&format!(r"(?P<open>⠠⠷|⠦)?(?P<units>{unit}(?:[⠌⠄]?{unit}|[⠌⠄]?⠦{unit}(?:[⠌⠄]?{unit})*⠴)*)(?P<close>⠾⠄|⠴)?")).unwrap();
+        });
+        static ENDS_WITH_VARIABLE: Lazy<Regex> = lazy_regex!(
+            r"L.(?:⠤|[⠣⠩⠱]|⠘⠦[^⠴]*⠴|⠘#(?:N.)+|⠘[CG]*L.|u⠦[^⠴]*⠴|u#(?:N.)+|u[CG]*L.|⠠[⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴])*$");
+        static STARTS_WITH_LETTER: Lazy<Regex> = lazy_regex!(r"^P?[CG]*L");
+        static ONE_WORD: Lazy<Regex> = lazy_regex!(r"^M+J[^K]*K[^M]*$");
+        let plain = raw_braille.chars().map(unhighlight).collect::<String>();
+        let result = replace_ignoring_highlight(&UNITS, raw_braille, |cap, part| {
+            let (open, close) = (part("open"), part("close"));
+            let before = plain[..cap.name("units").unwrap().start()].trim_end_matches('W');      // group always matches
+            let after = &plain[cap.name("units").unwrap().end()..];
+            let mut units = String::new();
+            let mut last = '⠌';
+            for ch in part("units").chars() {
+                if ch != 'M' {
+                    units.push(ch);
+                } else if !matches!(last, '⠌' | '⠄' | '⠦' | 'M') {
+                    units.push('⠄');         // units next to each other are multiplied
+                }
+                last = unhighlight(ch);
+            }
+            let is_enclosed = matches!((&cap["units"], cap.name("open"), cap.name("close")), (_, Some(open), Some(close))
+                                       if (open.as_str() == "⠦") == (close.as_str() == "⠴"));
+            if is_enclosed && !plain[..cap.get(0).unwrap().start()].ends_with(['⠌', '⠄']) {
+                let bracket = |print: &str| if print.chars().any(is_highlighted) {'⣶'} else {'⠶'};
+                return format!("{}⠰{units}{}", bracket(&open), bracket(&close));
+            }
+            if ENDS_WITH_VARIABLE.is_match(before) || STARTS_WITH_LETTER.is_match(after) {
+                return format!("{open}⠐⠶{units}⠶⠂{close}");
+            }
+            // the indicator at the start of an expression is also the one for the unit
+            let needs_indicator = !before.is_empty() && !before.ends_with('X') && !ONE_WORD.is_match(&cap["units"]);
+            return format!("{open}{}{units}{close}", if needs_indicator {"⠰"} else {""});
+        });
+        return result.replace('M', "");
+    }
+
     /// 'P' marks where the names of points can start, as in "∠ABC". Two or more names take one double capital sign (p. 53).
     /// Names can have primes and lower scripts (p. 54), but a name after a number with an indicator would look like
     /// a lowercase letter, so such a number ends the double sign. If there are lowercase names, each capital keeps its own sign (p. 55).
@@ -3550,13 +3596,39 @@ fn half_width(text: &str) -> String {
         .collect();
 }
 
-/// The Japanese text in the leaves 'siblings' (closest first). One word can be split into several leaves.
-fn adjacent_japanese_text<'a>(siblings: impl Iterator<Item = Element<'a>>) -> Vec<String> {
-    return siblings
-        .filter(|sibling| !(is_leaf(*sibling) && as_text(*sibling) == "\u{2062}"))
-        .map(|sibling| if is_leaf(sibling) {as_text(sibling).to_string()} else {String::new()})
-        .take_while(|text| !text.is_empty() && text.chars().all(is_japanese_char))
-        .collect();
+/// The Japanese text next to 'node' that is part of the same word (before and after it). One word can be split into several leaves.
+fn adjacent_japanese_text(node: Element) -> (String, String) {
+    // the children of a fraction, a script, etc., are separate expressions
+    let parent = node.parent().and_then(|parent| parent.element());         // none if the element comes from an intent
+    if !parent.is_some_and(|parent| matches!(as_str!(name(parent)), "math" | "mrow" | "mstyle" | "mtd")) {
+        return (String::new(), String::new());
+    }
+    let mut before = Vec::new();
+    for sibling in node.preceding_siblings().iter().rev() {
+        let text = leaf_text(as_element(*sibling));
+        let n_japanese = text.chars().rev().take_while(|&ch| is_japanese_char(ch)).count();
+        before.extend(text.chars().rev().take(n_japanese));
+        if n_japanese < text.chars().count() || (text.is_empty() && !is_invisible_times(as_element(*sibling))) {
+            break;
+        }
+    }
+    let mut after = String::new();
+    for sibling in node.following_siblings() {
+        let text = leaf_text(as_element(sibling));
+        let n_japanese = text.chars().take_while(|&ch| is_japanese_char(ch)).count();
+        after.extend(text.chars().take(n_japanese));
+        if n_japanese < text.chars().count() || (text.is_empty() && !is_invisible_times(as_element(sibling))) {
+            break;
+        }
+    }
+    return (before.iter().rev().collect(), after);
+
+    fn is_invisible_times(node: Element) -> bool {
+        return is_leaf(node) && as_text(node) == "\u{2062}";
+    }
+    fn leaf_text(node: Element) -> String {
+        return if is_leaf(node) && !is_invisible_times(node) {half_width(as_str!(as_text(node)))} else {String::new()};
+    }
 }
 
 /// Typefaces aren't distinguished, so @mathvariant isn't used (数学・情報処理点字表記解説 2019年版, p. 15).
@@ -3572,19 +3644,17 @@ fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
         return braille_replace_chars(&text, node);
     }
 
-    if text.chars().all(is_japanese_char) {
-        let mut before = adjacent_japanese_text(node.preceding_siblings().iter().rev().map(|child| as_element(*child)));
-        let after = adjacent_japanese_text(node.following_siblings().iter().map(|child| as_element(*child))).concat();
-        before.reverse();
-        return Ok(japanese_words(&before.concat(), &text, &after));
-    }
-
+    let (before, after) = adjacent_japanese_text(node);
     let mut result = String::new();
-    for part in text.split_inclusive(is_operator_in_japanese) {
+    let mut parts = text.split_inclusive(is_operator_in_japanese).peekable();
+    let mut is_first = true;
+    while let Some(part) = parts.next() {
         let operator = part.chars().last().filter(|&ch| is_operator_in_japanese(ch));
         let words = part.trim_end_matches(is_operator_in_japanese).trim();
         if words.chars().any(is_japanese_char) {
-            result.push_str(&japanese_words("", words, ""));
+            let before = if is_first && words.starts_with(is_japanese_char) {before.as_str()} else {""};
+            let after = if parts.peek().is_none() && operator.is_none() && words.ends_with(is_japanese_char) {after.as_str()} else {""};
+            result.push_str(&japanese_words(before, words, after));
         } else if words.starts_with(|ch: char| ch.is_ascii_digit()) && words.chars().all(|ch| ch.is_ascii_digit() || ch == '.') {
             result.push('#');
             result.push_str(&braille_replace_chars(words, node)?.replace('⠲', "N⠂"));
@@ -3594,6 +3664,7 @@ fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
         if let Some(operator) = operator {
             result.push_str(&braille_replace_chars(&operator.to_string(), node)?);
         }
+        is_first = false;
     }
     return Ok(result);
 }
@@ -3723,9 +3794,15 @@ fn japanese_words(before: &str, text: &str, after: &str) -> String {
             long_vowel = false;
             "⠒".to_string()
         } else if let Some((sign, cell)) = combined(ch, voicing, next) {
-            i += 1;
             long_vowel = "ュョゥォ".contains(next);
-            format!("{sign}{cell}")
+            i += 1;
+            // if the two kana are in different leaves, each leaf gets one of the two cells
+            if is_in_before && i > start {
+                result.truncate(1);
+                result.push(cell);
+                continue;
+            }
+            if i > end {sign.to_string()} else {format!("{sign}{cell}")}
         } else if let Some((row, column)) = find(ch).or_else(|| find(small_to_large(ch))) {
             long_vowel = (column == 2 || column == 4) && !(row == 0 && column == 2);
             match (ch, voicing) {
@@ -4985,6 +5062,17 @@ impl NeedsToBeGrouped {
                 "mrow" => !IsBracketed::is_bracketed(mathml, "", "", false, true),
                 "msqrt" | "mroot" => true,
                 "msup" | "msubsup" => NeedsToBeGrouped::needs_grouping_for_japanese(mathml, false),
+                "mmultiscripts" => mathml.children().iter().skip(1).map(|child| as_element(*child))
+                    .take_while(|script| name(*script) != "mprescripts")
+                    .skip(1).step_by(2)             // the upper scripts
+                    .any(|script| !(name(script) == "none" || is_leaf(script) && as_text(script).chars().all(|ch| "′″‴⁗'".contains(ch)))),
+                "mtext" => {
+                    // a calculation in one element, such as "たて+1"
+                    let text = half_width(as_str!(as_text(mathml)));
+                    let is_bracketed = text.starts_with('(') && text.find(')') == Some(text.len() - 1);
+                    let inside = text.trim_matches(is_operator_in_japanese);
+                    !is_bracketed && text.chars().any(|ch| ch.is_ascii_digit() || is_japanese_char(ch)) && inside.contains(|ch| "+-−±∓×÷⋅=".contains(ch))
+                },
                 _ => false,
             };
         }

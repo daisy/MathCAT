@@ -84,6 +84,26 @@
   - " (ancestor::m:math//m:mo[.='∥'])[last()][not(following::*[not(*)]) or following::*[not(*)][1][self::m:mo[translate(., '\u2061\u2062\u2063([{∠△▱', '')!='']]]))"
   replace: [t: "⠳⠳"]
 
+# A unit: see 'mark_units' in braille.rs. The common ones are also units if they follow a number or stand in brackets.
+-
+  name: unit
+  tag: [mi, mtext]
+  match:
+  - "contains(@intent, ':unit') or @class='MathML-unit' or"
+  - "(contains('|mm|cm|km|nm|μm|mg|kg|mL|dL|kL|kPa|hPa|km/h|m/s|', concat('|', normalize-space(.), '|')) and"
+  - " (preceding::*[not(*)][1][.='\u2062'] and preceding::*[not(*)][2][self::m:mn] or preceding::*[not(*)][1][.='['] and following::*[not(*)][1][.=']']))"
+  replace:
+  - test:
+      if: "contains(., '/')"
+      then:
+      - t: "M"
+      - x: "BrailleChars(normalize-space(substring-before(., '/')), 'Japanese')"
+      - t: "⠌M"
+      - x: "BrailleChars(normalize-space(substring-after(., '/')), 'Japanese')"
+      else:
+      - t: "M"
+      - x: "BrailleChars(normalize-space(.), 'Japanese')"
+
 # p. 53: names of points
 -
   name: points
@@ -693,6 +713,18 @@
           - test:
             - if: "$Superscript[translate(., \"′″‴⁗'\", '')='']"
               then: [x: "$Superscript"]
+            - else_if: "$Superscript[self::m:mrow and *[1][translate(., \"′″‴⁗'\", '')=''] and count(*[translate(., '\u2062\u2063', '')!=''])=2]"
+              then:
+              - x: "$Superscript/*[1]"
+              - test:
+                - if: "$Superscript/*[last()][self::m:mn and (.='2' or .='3')]"
+                  then:
+                  - with:
+                      variables: [NumberForm: "'exponent'"]
+                      replace: [x: "$Superscript/*[last()]"]
+                - else_if: "NeedsToBeGrouped($Superscript/*[last()], 'Japanese', false())"
+                  then: [t: "⠘⠦", x: "$Superscript/*[last()]", t: "⠴"]
+                  else: [t: "⠘", x: "$Superscript/*[last()]"]
             - else_if: "$Superscript[self::m:mn and (.='2' or .='3')]"
               then:
               - with:
