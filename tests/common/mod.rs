@@ -168,6 +168,7 @@ fn language_for_braille_code(code: &str) -> &'static str {
         "Finnish" => "fi",
         "French" => "fr",
         "Russian" => "ru",
+        "Japan" => "ja",
         _ => "en",
     }
 }

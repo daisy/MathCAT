@@ -52,5 +52,12 @@ mod braille {
         mod chemistry;
         mod other;
     }
+
+    mod Japan {
+        #[path = "math-overview.rs"]
+        mod math_overview;
+        #[path = "chem-overview.rs"]
+        mod chem_overview;
+    }
 }
 
