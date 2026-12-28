@@ -946,7 +946,8 @@ impl Intent {
         let result = self.children.replace::<Element<'m>>(rules_with_context, mathml)
                     .context("replacing inside 'intent'")?;
         let mut result = lift_children(result);
-        if name(result) != "TEMP_NAME" && name(result) != "Unknown" {
+        // If all there is is literal text, 'result' is renamed below, so its text becomes the text of the new element (as with 'x: "text()"')
+        if name(result) != "TEMP_NAME" && name(result) != "Unknown" && !is_literal_text(result) {
             // this case happens when you have an 'intent' replacement as a direct child of an 'intent' replacement
             let temp = create_mathml_element(&result.document(), "TEMP_NAME");
             temp.append_child(result);
@@ -1007,6 +1008,12 @@ impl Intent {
         // debug!("Result from 'intent:'\n{}", mml_to_string(result));
         return T::from_element(result);
 
+
+        /// Returns true if `result` is the 'mi' that `from_string` creates for literal text (e.g., 't: "-"').
+        /// An 'mi' that an 'intent' replacement creates always has MATHML_FROM_NAME_ATTR.
+        fn is_literal_text(result: Element) -> bool {
+            return name(result) == "mi" && result.attribute(MATHML_FROM_NAME_ATTR).is_none();
+        }
 
         /// "lift" up the children any "TEMP_NAME" child -- could short circuit when only one child
         ///
@@ -3462,6 +3469,46 @@ mod tests {
         assert!(!match_uses_var_defs("."));
         assert!(!match_uses_var_defs("$Verbosity='Terse'"));
         assert!(!match_uses_var_defs("$CountOfRows=1 and $Text-2='x'"));
+    }
+
+    #[test]
+    fn literal_text_in_intent() {
+        // If the only child in an 'intent' is literal text, it is the text of the new element, as it is with 'x: "text()"'.
+        // It doesn't matter what the name is or how the text is found.
+        assert_eq!(replace_intent(r#"{name: "mo", children: [t: "-"]}"#), "mo:-");
+        assert_eq!(replace_intent(r#"{xpath-name: "'mo'", children: [t: "-"]}"#), "mo:-");
+        assert_eq!(replace_intent(r#"{name: "mo", children: [test: {if: "true()", then: [t: "-"]}]}"#), "mo:-");
+        assert_eq!(replace_intent(r#"{name: "chemical-formula-operator", children: [t: "-"]}"#), "chemical-formula-operator:-");
+        assert_eq!(replace_intent(r#"{name: "mo", children: [x: "text()"]}"#), "mo:+");
+        // literal text next to other children needs to be in an element
+        assert_eq!(replace_intent(r#"{name: "plus", children: [t: "a", t: "b"]}"#), "plus(mi:a mi:b)");
+        // an 'mi' created by a nested intent is still a child
+        assert_eq!(replace_intent(r#"{name: "plus", children: [intent: {name: "mi", children: [t: "a"]}]}"#), "plus(mi:a)");
+
+        /// Returns the names and text of what `intent` creates for <mo>+</mo>
+        fn replace_intent(intent: &str) -> String {
+            crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
+            let intent = Intent::build(&YamlLoader::load_from_str(intent).unwrap()[0]).unwrap();
+            let package = Package::new();
+            let mo = create_mathml_element(&package.as_document(), "mo");
+            mo.set_text("+");
+            return INTENT_RULES.with(|rules| {
+                let rules = rules.borrow();
+                let new_package = Package::new();
+                let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), "", 0);
+                return summary(intent.replace::<Element>(&mut rules_with_context, mo).unwrap());
+            });
+        }
+
+        fn summary(element: Element) -> String {
+            let contents = element.children().iter().map(|child| match child {
+                ChildOfElement::Element(child) => summary(*child),
+                ChildOfElement::Text(text) => format!(":{}", as_str!(text.text())),
+                _ => "?".to_string(),
+            }).collect::<Vec<String>>().join(" ");
+            let is_text = contents.starts_with(':');
+            return if is_text {format!("{}{}", name(element), contents)} else {format!("{}({})", name(element), contents)};
+        }
     }
 
     /// Checks that each rule, written in YAML, can't be built, and that the error message has the expected text.

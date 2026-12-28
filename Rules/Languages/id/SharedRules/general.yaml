@@ -983,11 +983,20 @@
         then: [T: "membusuk menjadi"]
         else: [T: "hasil"]
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
-      then: [T: "berada dalam kesetimbangan dengan"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan"]
+        else: [T: "berada dalam kesetimbangan dengan"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "berada dalam kesetimbangan bias ke kiri dengan"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan bias ke kiri"]
+        else: [T: "berada dalam kesetimbangan bias ke kiri dengan"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "berada dalam kesetimbangan bias ke kanan dengan"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan bias ke kanan"]
+        else: [T: "berada dalam kesetimbangan bias ke kanan dengan"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

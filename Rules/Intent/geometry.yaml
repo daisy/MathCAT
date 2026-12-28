@@ -4,6 +4,7 @@
   name: geometry-line-segment
   tag: mover
   match:
+    - "not(@data-chem-formula or @data-chem-equation) and"   # a charge over a formula
     - "*[2][self::m:mo][.='¯'] and"
     - "*[1][self::m:mrow][count(*)=3 and "
     - "     *[1][self::m:mi and string-length(text()) and translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '') = ''] and"

@@ -2741,6 +2741,10 @@ static CMU_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
 
 fn cmu_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     static ADD_WHITE_SPACE: Lazy<Regex> = lazy_regex!(r"𝘄(.)|𝘄$");
+    // The rules for fractions start with "#" so that a digit before the fraction isn't read as part of the numerator ("2 1/x").
+    // An invisible times is also "#" ("2 3^x" isn't "23^x").
+    // Remove it if there isn't a digit ("N" and a cell) before it.
+    static UNNEEDED_NUMBER_RESTART: Lazy<Regex> = lazy_regex!(r"(N.)?#");
 
     // debug!("cmu_cleanup: start={}", raw_braille);
     // let result = typeface_to_word_mode(&raw_braille);
@@ -2755,7 +2759,10 @@ fn cmu_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
     let (script_lower, script_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Script"));
     let (bold_lower, bold_upper) = typeform_prefixes(&pref_manager.pref_to_string("CMU_Bold"));
     // bold Fraktur is just Fraktur (CMU 1.3 uses it as the example) and bold script is just script; bold sans-serif is bold
-    let result = raw_braille.replace("BD", "D")
+    let result = UNNEEDED_NUMBER_RESTART.replace_all(&raw_braille, |cap: &Captures| {
+        return if cap.get(1).is_some() {cap[0].to_string()} else {String::new()};
+    });
+    let result = result.replace("BD", "D")
                                 .replace("BTs", "Ts")
                                 .replace("CG", "⠘")
                                 .replace("𝔹C", &double_struck_upper)
@@ -4384,8 +4391,10 @@ impl NeedsToBeGrouped {
             }
 
             // check for prefix and postfix ops at start or end (=> len()==2, prefix is first op, postfix is last op)
+            // Letter-like operators such as ∂ are grouped with what follows them (CMU 9.3: ∂f/∂x is ⠢⠸⠙⠋⠔⠲⠢⠸⠙⠭⠔), unlike n! or -x.
             if children.len() == 2 &&
-                (name(as_element(children[0])) == "mo" || name(as_element(children[1])) == "mo") {
+                (name(as_element(children[0])) == "mo" || name(as_element(children[1])) == "mo") &&
+                !starts_with_letter_like_operator(element) {
                 return false;
             }
 
@@ -4424,6 +4433,12 @@ impl NeedsToBeGrouped {
 
         fn is_integer(mathml: Element, decimal_separator: char) -> bool {
             return name(mathml) == "mn" && !as_text(mathml).contains(decimal_separator)
+        }
+
+        /// Returns true if `mrow` starts with an operator that is a letter or looks like one, as in "∂x", "∆x", or "ⅆx".
+        fn starts_with_letter_like_operator(mrow: Element) -> bool {
+            let first = as_element(mrow.children()[0]);
+            return name(first) == "mo" && matches!(as_str!(as_text(first)), "∂" | "𝜕" | "∆" | "Δ" | "∇" | "ⅆ" | "ⅅ");
         }
     }
 

@@ -248,6 +248,7 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 	if tag == "mi" || tag == "mtext" {
 		// an mtext often has a space before the unit ("60\text{ min}")
 		if looks_like_unit_leaf(mathml) &&
+		   !is_electron_sublevel(mathml) &&
 		   is_known_unit_token_text(as_str!(as_text(mathml)).trim()) {
 			mathml.set_attribute_value(LIKELY_UNIT_ATTR, "true");
 			return true;
@@ -369,6 +370,11 @@ fn is_currency_times_pair(previous: Element<'_>, current: Element<'_>) -> bool {
 	return false;
 }
 
+/// Return the children of `el` that are elements (i.e., all of them unless `el` is a leaf).
+pub fn mathml_element_children(el: Element<'_>) -> Vec<Element<'_>> {
+	return el.children().iter().filter_map(|c| c.element()).collect();
+}
+
 /// Promote likely unit leaves that sit in a confirming context (quantity, product, fraction, equality).
 fn confirm_likely_units(mathml: Element<'_>) {
 	const UNIT_JOIN_OPS: &[&str] = &["\u{2062}", "·", "⋅", "∙", "×", "/", "∕"];
@@ -376,10 +382,6 @@ fn confirm_likely_units(mathml: Element<'_>) {
 	confirm_likely_units_in(mathml);
 	mark_unit_grouping_parens(mathml);
 	strip_likely_unit_attrs(mathml);
-
-	fn mathml_element_children(el: Element<'_>) -> Vec<Element<'_>> {
-		return el.children().iter().filter_map(|c| c.element()).collect();
-	}
 
 	fn is_likely_unit_leaf(el: Element<'_>) -> bool {
 		return el.attribute(LIKELY_UNIT_ATTR).is_some();
@@ -2717,6 +2719,7 @@ impl CanonicalizeContext {
 					}
 					let mathml = if element_name == "mmultiscripts" {clean_mmultiscripts(mathml).unwrap()} else {mathml};
 					if !is_chemistry_off(mathml) {
+						clean_state_in_subscript(mathml);
 						let likely_chemistry = likely_adorned_chem_formula(mathml);
 						// debug!("likely_chemistry={}, {}", likely_chemistry, mml_to_string(mathml));
 						if likely_chemistry >= 0 {
@@ -3211,7 +3214,8 @@ impl CanonicalizeContext {
 				// FIX: come up with a less hacky way to prevent chem element misinterpretation
 				let raw = as_text(mathml);
 				let text = raw.trim();
-				if text.len() > 2 && is_roman_number_match(as_str!(text)) {
+				// In a superscript, two letters are also a roman numeral: Fe with IV is iron with an oxidation number, not "I" and "V"
+				if (text.len() > 2 || (text.len() == 2 && is_superscript(mathml))) && is_roman_number_match(as_str!(text)) {
 					return mathml;
 				}
 				if let Some(elements) = convert_leaves_to_chem_elements(mathml) {
@@ -3233,6 +3237,15 @@ impl CanonicalizeContext {
 				};
 			}
 			return mathml;
+
+			fn is_superscript(mathml: Element) -> bool {
+				let position = mathml.preceding_siblings().len();
+				return match as_str!(name(get_parent(mathml))) {
+					"msup" => position == 1,
+					"msubsup" => position == 2,
+					_ => false,
+				};
+			}
 		}
 
 
@@ -7417,8 +7430,8 @@ impl CanonicalizeContext {
 			let decimal_pt = Self::elem_math_decimal_point(mathml);
 			Self::normalize_elem_math_container(mathml, &decimal_pt)?;
 			// the size of each grid is limited, so it is safe to check this after the grid is built
-			*n_cells += Self::elem_math_direct_row_children(mathml).into_iter()
-				.map(|row| Self::elem_math_direct_row_children(row).len()).sum::<usize>();
+			*n_cells += mathml_element_children(mathml).into_iter()
+				.map(|row| mathml_element_children(row).len()).sum::<usize>();
 			if *n_cells > Self::MAX_ELEM_MATH_CELLS {
 				bail!("Elementary math has more than {} cells", Self::MAX_ELEM_MATH_CELLS);
 			}
@@ -7539,16 +7552,11 @@ impl CanonicalizeContext {
 		return None
 	}
 
-	/// The element children of `container` (e.g., the cells of a row).
-	fn elem_math_direct_row_children(container: Element) -> Vec<Element> {
-		return container.children().iter().filter_map(|child| child.element()).collect();
-	}
-
 	fn is_repeating_decimal_dots_row(row: Element) -> bool {
 		if name(row) != "msrow" {
 			return false;
 		}
-		let cells: Vec<Element> = Self::elem_math_direct_row_children(row);
+		let cells: Vec<Element> = mathml_element_children(row);
 		if cells.is_empty() {
 			return false;
 		}
@@ -7559,7 +7567,7 @@ impl CanonicalizeContext {
 	/// Annotates children of an <mscarries> element with their carry column position and marks the carry terminator type.
 	/// Sets `data-digit-col` for each child. Final child sets "data-elem-carry-terminator" on <mscarries> if applicable.
 	fn annotate_mscarries_columns(mscarries: Element, row_position: i32) {
-		let children = Self::elem_math_direct_row_children(mscarries);
+		let children = mathml_element_children(mscarries);
 		let n = children.len() as i32;
 		for (i, child) in children.iter().enumerate() {
 			child.set_attribute_value(DATA_DIGIT_COL_ATTR, &(n - 1 + row_position - (i as i32)).to_string());
@@ -7717,7 +7725,7 @@ impl CanonicalizeContext {
 				continue;
 			}
 			let row_crossout = carries.attribute_value("crossout").map(|crossout| crossout.trim().to_string()).unwrap_or_default();
-			for carry in Self::elem_math_direct_row_children(*carries) {
+			for carry in mathml_element_children(*carries) {
 				if carry.attribute_value(CHANGED_ATTR).is_some_and(|changed| changed == ADDED_ATTR_VALUE) {
 					continue;		// padding
 				}
@@ -7731,7 +7739,7 @@ impl CanonicalizeContext {
 				let Some(col) = carry.attribute_value(DATA_DIGIT_COL_ATTR).map(|col| col.to_string()) else {
 					continue;
 				};
-				if let Some(digit) = Self::elem_math_direct_row_children(*row).into_iter()
+				if let Some(digit) = mathml_element_children(*row).into_iter()
 						.find(|cell| cell.attribute_value(DATA_DIGIT_COL_ATTR).is_some_and(|cell_col| cell_col == col)) {
 					carry.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
 					digit.set_attribute_value(DATA_CROSSOUT_ATTR, &crossout);
@@ -7926,7 +7934,7 @@ impl CanonicalizeContext {
 		if name(row) == "msgroup" {
 			let shift = row.attribute_value("shift").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
 			let group_position = Self::elem_math_row_position(row, start_position);
-			let children = Self::elem_math_direct_row_children(row);
+			let children = mathml_element_children(row);
 			for (i, child) in children.into_iter().enumerate() {
 				row.remove_child(child);
 				let child_pos = group_position.saturating_add((i as i32).saturating_mul(shift));
@@ -7997,7 +8005,7 @@ impl CanonicalizeContext {
 		let row_id = msrow.attribute_value("id").map(|s| s.to_string());
 		let doc = msrow.document();
 
-		let original_children = Self::elem_math_direct_row_children(msrow);
+		let original_children = mathml_element_children(msrow);
 
 		// Determine row-level speech form for source <mn>s: block-separated parts get spaces
 		// (e.g. "24,68" → "24 68"), plain numbers concatenate (e.g. "1,234" → "1234").
@@ -8169,7 +8177,7 @@ impl CanonicalizeContext {
 				},
 				"mscarries" => Vec::new(),		// done below because they can depend on the following row
 				_ => {
-					let cells: Vec<DrawnCell> = Self::elem_math_direct_row_children(row).into_iter().map(DrawnCell::of).collect();
+					let cells: Vec<DrawnCell> = mathml_element_children(row).into_iter().map(DrawnCell::of).collect();
 					let decimal_anchor = Self::grid_decimal_anchor(&cells, dec_ch, blanks_after_number_are_digits);
 					Self::grid_cols(cells.len(), align.anchor(cells.len(), decimal_anchor), position)
 				},
@@ -8179,7 +8187,7 @@ impl CanonicalizeContext {
 			if name(row) != "mscarries" {
 				continue;
 			}
-			let n = Self::elem_math_direct_row_children(row).len();
+			let n = mathml_element_children(row).len();
 			// for "left" and "center", the last carry is over the last cell of the following row (without its position)
 			let mut following_row_end = 0;
 			if matches!(align, StackAlign::Left | StackAlign::Center) &&
@@ -8248,7 +8256,7 @@ impl CanonicalizeContext {
 	fn grid_assign_columns_and_pad(row: Element, cols: &[i32], left_col: i32, right_col: i32) {
 		let row_id = row.attribute_value("id").map(|s| s.to_string());
 		let doc = row.document();
-		let original_children = Self::elem_math_direct_row_children(row);
+		let original_children = mathml_element_children(row);
 		let mut col_to_cell: std::collections::HashMap<i32, Element> =
 			cols.iter().copied().zip(original_children.iter().copied()).collect();
 		let mut new_cells: Vec<Element> = Vec::new();
@@ -12912,6 +12920,29 @@ mod canonicalize_tests {
 			</mrow>
 		</math>";
 		are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	/// "N" and the base of the next script look like "Na", so they are merged, but this isn't chemistry.
+	/// When that is undone, the "N" must go back in front of the script, not into its base.
+	#[test]
+	fn chem_element_merged_into_script_is_unmerged() -> Result<()> {
+		for (script, expected_script) in [
+			("<msup><mi>a</mi><mn>2</mn></msup>", "<msup><mi>a</mi><mn>2</mn></msup>"),
+			("<msub><mi>a</mi><mi>n</mi></msub>", "<msub><mi>a</mi><mi>n</mi></msub>"),
+			("<mover><mi>a</mi><mo>−</mo></mover>", "<mover><mi>a</mi><mo>¯</mo></mover>"),
+		] {
+			let test_str = format!("<math><mi>N</mi>{script}</math>");
+			let target_str = format!("<math><mrow data-changed='added'><mi>N</mi><mo data-changed='added'>&#x2062;</mo>{expected_script}</mrow></math>");
+			are_strs_canonically_equal_result(&test_str, &target_str, &[])?;
+			// the row has only the script in it while the letters are merged
+			let test_str = format!("<math><mfrac><mrow><mi>N</mi>{script}</mrow><mn>2</mn></mfrac></math>");
+			let target_str = format!("<math><mfrac><mrow><mi>N</mi><mo data-changed='added'>&#x2062;</mo>{expected_script}</mrow><mn>2</mn></mfrac></math>");
+			are_strs_canonically_equal_result(&test_str, &target_str, &[])?;
+		}
+		// here both letters are in the base, so they must stay there
+		let test_str = "<math><msup><mrow><mi>N</mi><mi>a</mi></mrow><mn>2</mn></msup></math>";
+		let target_str = "<math><msup><mrow><mi>N</mi><mo data-changed='added'>&#x2062;</mo><mi>a</mi></mrow><mn>2</mn></msup></math>";
+		return are_strs_canonically_equal_result(test_str, target_str, &[]);
 	}
 
 	#[test]

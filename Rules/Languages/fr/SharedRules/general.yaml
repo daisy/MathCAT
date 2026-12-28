@@ -1100,11 +1100,20 @@
         then: [T: "forment"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "réagissent pour former"]      # phrase(hydrogen and oxygen 'reacts to form' water)
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
-      then: [T: "est en équilibre avec"]      # phrase(a reactant 'is in equilibrium with' a product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "est en équilibre"]      # phrase(a reactant 'is in equilibrium with' a product)
+        else: [T: "est en équilibre avec"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "est en équilibre biaisé vers la gauche avec"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "est en équilibre biaisé vers la gauche"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+        else: [T: "est en équilibre biaisé vers la gauche avec"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "est en équilibre biaisé vers la droite avec"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "est en équilibre biaisé vers la droite"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+        else: [T: "est en équilibre biaisé vers la droite avec"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

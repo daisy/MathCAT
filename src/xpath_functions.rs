@@ -31,7 +31,7 @@ use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
-use crate::canonicalize::{as_element, name, get_parent, get_possible_embellished_node, MATHML_FROM_NAME_ATTR, LongDivLayout};
+use crate::canonicalize::{as_element, mathml_element_children, name, get_parent, get_possible_embellished_node, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
 // useful utility functions
 // note: child of an element is a ChildOfElement, so sometimes it is useful to have parallel functions,
@@ -1853,16 +1853,12 @@ impl Function for HasVisibleRowLine {
 const UNIT_TIMES: &[&str] = &["\u{2062}", "·", "⋅", "∙", "×"];
 const UNIT_DIV: &[&str] = &["/", "∕"];
 
-fn unit_children(element: Element) -> Vec<Element> {
-    return element.children().iter().filter_map(|child| child.element()).collect();
-}
-
 fn parent_element(element: Element) -> Option<Element> {
     return element.parent()?.element();
 }
 
 fn child_index(parent: Element, child: Element) -> Option<usize> {
-    return unit_children(parent).iter().position(|element| element == &child);
+    return mathml_element_children(parent).iter().position(|element| element == &child);
 }
 
 fn leaf_text(element: Element) -> String {
@@ -1920,7 +1916,7 @@ fn is_currency_leaf(element: Element) -> bool {
 /// Nearest `mn` sibling of `factor` under `parent`, skipping silent times ops.
 /// `forward`: look after `factor` (`$3`); otherwise look before (`3 m`, `3¢`).
 fn mn_beside<'a>(parent: Element<'a>, factor: Element<'a>, forward: bool) -> Option<Element<'a>> {
-    let children = unit_children(parent);
+    let children = mathml_element_children(parent);
     let index = children.iter().position(|child| child == &factor)?;
     let step: isize = if forward { 1 } else { -1 };
     let mut cursor = index as isize + step;
@@ -1968,7 +1964,7 @@ fn variable_coefficient(element: Element) -> Option<Element> {
                 return !has_unit_property(element);
             },
             "power" | "indexed-by" | "msup" | "msub" | "msubsup" => {
-                let children = unit_children(element);
+                let children = mathml_element_children(element);
                 let Some(base) = children.first().copied() else {
                     return false;
                 };
@@ -1981,7 +1977,7 @@ fn variable_coefficient(element: Element) -> Option<Element> {
 
     /// Nearest identifier sibling of `factor` under `parent`, skipping silent times ops.
     fn identifier_beside<'a>(parent: Element<'a>, factor: Element<'a>, forward: bool) -> Option<Element<'a>> {
-        let children = unit_children(parent);
+        let children = mathml_element_children(parent);
         let index = children.iter().position(|child| child == &factor)?;
         let step: isize = if forward { 1 } else { -1 };
         let mut cursor = index as isize + step;
@@ -2033,7 +2029,7 @@ fn unit_leaf_in(element: Element) -> Option<Element> {
     if name(element) == "unit" || (is_leaf_tag(element) && has_unit_property(element)) {
         return Some(element);
     }
-    let children = unit_children(element);
+    let children = mathml_element_children(element);
     let tag = as_str!(name(element));
     if tag == "power" || tag == "indexed-by" || tag == "fraction" || has_unit_property(element) {
         return children.first().copied().and_then(unit_leaf_in);
@@ -2047,7 +2043,7 @@ fn is_leaf_tag(element: Element) -> bool {
 
 fn scan_after(element: Element) -> Option<Element> {
     let parent = parent_element(element)?;
-    let children = unit_children(parent);
+    let children = mathml_element_children(parent);
     let index = children.iter().position(|child| child == &element)?;
     for child in children.iter().skip(index + 1) {
         if is_times_op(*child) {
@@ -2070,7 +2066,7 @@ fn following_unit(element: Element) -> Option<Element> {
     }
     // Mixed number: the "1" sits inside mrow(1, invisible-plus, fraction); the unit follows that mrow.
     let parent = parent_element(element)?;
-    let inside_mixed = unit_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
+    let inside_mixed = mathml_element_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
     if inside_mixed {
         return scan_after(parent);
     }
@@ -2084,7 +2080,7 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
     }
     // Mixed number: the "1" sits inside mrow(1, invisible-plus, fraction); the unit follows that mrow.
     let parent = parent_element(element)?;
-    let inside_mixed = unit_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
+    let inside_mixed = mathml_element_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
     if inside_mixed && let Some(unit) = scan_beside_unit_or_currency(parent, true) {
         return Some(unit);
     }
@@ -2099,7 +2095,7 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
     
     fn scan_beside_unit_or_currency(element: Element, forward: bool) -> Option<Element> {
         let parent = parent_element(element)?;
-        let children = unit_children(parent);
+        let children = mathml_element_children(parent);
         let index = children.iter().position(|child| child == &element)?;
         let step: isize = if forward { 1 } else { -1 };
         let mut cursor = index as isize + step;
@@ -2262,7 +2258,7 @@ impl UnitNumber {
         if name(parent) == "fraction" {
             return false;
         }
-        let children = unit_children(parent);
+        let children = mathml_element_children(parent);
         let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
         return index > 0 && is_div_op(children[index - 1]);
     }
@@ -2284,7 +2280,7 @@ impl UnitNumber {
         if name(parent) == "fraction" {
             return false;
         }
-        let children = unit_children(parent);
+        let children = mathml_element_children(parent);
         let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
         let mut next = index + 1;
         while next < children.len() {
@@ -2309,7 +2305,7 @@ impl UnitNumber {
         if name(parent) == "fraction" {
             return false;
         }
-        let children = unit_children(parent);
+        let children = mathml_element_children(parent);
         let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
         let mut prev = index;
         while prev > 0 {
@@ -3238,7 +3234,7 @@ mod tests {
         {
             return Some(root);
         }
-        for child in unit_children(root) {
+        for child in mathml_element_children(root) {
             if let Some(found) = find_leaf_by_text(child, text) {
                 return Some(found);
             }
