@@ -601,10 +601,10 @@
     "partial:2:Verbose": !t "the second partial derivative of {1} with respect to {2} twice",
   }
 
-# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
-# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed and 'ipa' (optional) is how it is
+# pronounced. If there is no 'ipa' or the speech engine can't use it, 'text' is spoken. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
 - Pronunciations: {
-    "OrdinalSuffix": {text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"},      # phrase(the n'-th' derivative of y)
+    "OrdinalSuffix": {text: "-th", ipa: "θ"},      # phrase(the n'-th' derivative of y)
   }
 
 - KnownWords: {

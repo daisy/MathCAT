@@ -357,10 +357,10 @@
     "partial:other": !t "partielle ableitung der ordnung {3} von {1} nach {2}",
   }
 
-# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
-# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed and 'ipa' (optional) is how it is
+# pronounced. If there is no 'ipa' or the speech engine can't use it, 'text' is spoken. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
 - Pronunciations: {
-    "OrdinalSuffix": {text: "-te", ipa: "te", sapi5: "te", eloquence: "T"},
+    "OrdinalSuffix": {text: "-te", ipa: "te"},
   }
 
 # =============================================================================

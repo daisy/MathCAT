@@ -113,7 +113,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [text: " οστή"]   #check
+          - pronounce: "OrdinalSuffix"
           else: [x: "*[2]"]
       - t: "ρίζα"      # phrase(the square 'root' of 36)
   - test:
@@ -387,7 +387,7 @@
   - x: "*[1]"
   - t: "στην"      # phrase(3 raised 'to the' power 7)
   - x: "*[2]"
-  - pronounce: [text: " οστή"] #theodora. i removed {ipa: "θ"}, {sapi5: "th"}, {eloquence: "T"} . check
+  - pronounce: "OrdinalSuffix"
   - test:
       if: "$ClearSpeak_Exponents != 'Ordinal'"
       then: [t: "δύναμη"]      # phrase(2 raised to the 'power' 7)

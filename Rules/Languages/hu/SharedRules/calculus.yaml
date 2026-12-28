@@ -28,7 +28,7 @@
       then: [T: "deriváltja"]
     - else_if: "*[3][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
       then: [x: "ToOrdinal(*[3])", T: "deriváltja"]
-      else: [x: "*[3]", pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"], T: "deriváltja"]
+      else: [x: "*[3]", pronounce: "OrdinalSuffix", T: "deriváltja"]
 
 # Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
 - include: "../../calculus.yaml"
@@ -72,7 +72,7 @@
           then: [x: "ToOrdinal(*[last()])"]
           else:
           - x: "*[last()]"
-          - pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"]
+          - pronounce: "OrdinalSuffix"
   - x: "*[1]"
   - T: "parciális"
   - insert:
@@ -88,7 +88,7 @@
               then: [T: "köb"]
             - else_if: "*[2 * $InsertIndex - 1][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
               then: [x: "ToOrdinal(*[2 * $InsertIndex - 1])", T: "hatvány"]
-            - else: [x: "*[2 * $InsertIndex - 1]", pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"], T: "hatvány"]
+            - else: [x: "*[2 * $InsertIndex - 1]", pronounce: "OrdinalSuffix", T: "hatvány"]
       - T: "parciális"
   - test:
       if: "not(*[last()] = 1)"
@@ -100,7 +100,7 @@
           then: [T: "köb"]
         - else_if: "*[last()][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
           then: [x: "ToOrdinal(*[last()])", T: "hatvány"]
-        - else: [x: "*[last()]", pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"], T: "hatvány"]
+        - else: [x: "*[last()]", pronounce: "OrdinalSuffix", T: "hatvány"]
 
 # Verbose partial derivative, e.g., "f negyedik parciális deriváltja x szerint három alkalommal és y szerint egyszer".
 # A symbolic total is spoken as the sum of the orders: "f m plusz n-edik parciális deriváltja".
@@ -129,7 +129,7 @@
           then: [x: "ToOrdinal(*[last()])"]
           else:
           - x: "*[last()]"
-          - pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"]
+          - pronounce: "OrdinalSuffix"
   - T: "parciális deriváltja"
   - insert:
       nodes: "*[position() >= 2 and position() mod 2 = 0]"

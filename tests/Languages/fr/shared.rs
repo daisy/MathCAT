@@ -591,3 +591,14 @@ fn leibniz_derivatives() -> Result<()> {
     test("fr", "SimpleSpeak", plus, "fraction, dérivée partielle sur, dérivée partielle x, fin de fraction; plus y")?;
     return Ok(());
 }
+
+/// The "-ième" of n-ième: SSML has the IPA. SAPI5 gets only the text, because a French SAPI5 voice refuses to speak if the phonemes aren't
+/// ones that it knows, and MathCAT only knows the English ones.
+#[test]
+fn nth_power_pronunciation() -> Result<()> {
+    let expr = "<math><msup><mi>x</mi><mi>n</mi></msup></math>";
+    test_prefs("fr", "SimpleSpeak", vec![("TTS", "SAPI5")], expr, "<spell>x</spell> à la <spell>n</spell>-ième")?;
+    test_prefs("fr", "SimpleSpeak", vec![("TTS", "SSML")], expr,
+        "<say-as interpret-as='characters'>x</say-as> à la <say-as interpret-as='characters'>n</say-as> <phoneme alphabet='ipa' ph='jɛm'>-ième</phoneme>")?;
+    return Ok(());
+}

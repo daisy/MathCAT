@@ -321,10 +321,10 @@
     "partial:other": !t "dérivée partielle d'ordre {3} de {1} par rapport à {2}",
   }
 
-# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
-# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed and 'ipa' (optional) is how it is
+# pronounced. If there is no 'ipa' or the speech engine can't use it, 'text' is spoken. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
 - Pronunciations: {
-    "OrdinalSuffix": {text: "-ième", ipa: "jɛm", sapi5: "ieme", eloquence: "ieme"},
+    "OrdinalSuffix": {text: "-ième", ipa: "jɛm"},
   }
 
 # =============================================================================
