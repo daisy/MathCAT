@@ -525,9 +525,11 @@
           else: [t: "W"]
  - ",":                        # 0x2c (Comma)
      - test:
-        - if:                    # B 6-1, 10.1: a comma between sublevels is a blank
+        - if: "ancestor::m:msubsup[*[1][self::m:mi][.='σ' or .='π']]"   # B 6-1, 11.2: no blank before this comma
+          then: [t: "⠂"]
+        - else_if:                    # B 6-1, 10.1: a comma between sublevels is a blank
           - "ancestor::*[@data-chem-formula] and"
-          - "preceding-sibling::*[1][descendant::m:msup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and *[2][self::m:mn]]] and"
+          - "preceding-sibling::*[1][descendant-or-self::m:msub[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']] or descendant-or-self::m:msup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']] or descendant-or-self::m:msubsup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']]] and"
           - "following-sibling::*[1][self::m:mn or (self::m:mrow and *[1][self::m:mn])]"
           then: [t: "W"]
         - else_if: "self::m:mn"

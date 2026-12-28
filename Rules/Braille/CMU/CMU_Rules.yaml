@@ -64,6 +64,58 @@
   - x: "BrailleChars(., 'CMU')"
 
 -
+  # 10.2.2: an orbital written as a number has the subscript sign: 2s₀ is ⠼⠃⠎⠌⠼⠚
+  # This has to come before the atom-count rule, which would otherwise write the number as a lowered number.
+  name: chemical-orbital-number
+  tag: msub
+  match:
+  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
+  - "*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and"
+  - "*[2][self::m:mn or (self::m:mrow and *[1][self::m:mo][.='+' or .='-'] and *[2][self::m:mn])]"
+  replace:
+  - x: "*[1]"
+  - t: "⠌"
+  - x: "*[2]"
+
+-
+  # 10.2.1: a letter orbital has no subscript sign and comes before the number of electrons: 2p²x is ⠼⠃⠏⠭⠆
+  # The number of electrons is a lowered number. If it is not written, only the orbital follows the sublevel.
+  name: chemical-letter-orbital
+  tag: [msub, msubsup]
+  match:
+  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
+  - "*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')=''] and"
+  - "*[2][not(self::m:mn) and not(self::m:mrow[*[1][self::m:mo][.='+' or .='-']])] and"
+  - "(self::m:msub or *[3][self::m:mn][translate(., '0123456789', '')=''])"
+  replace:
+  - x: "*[1]"
+  - x: "*[2]"
+  - test:
+      if: "self::m:msubsup"
+      then: [x: "translate(*[3], '0123456789', '⠴⠂⠆⠒⠲⠢⠖⠶⠦⠔')"]
+
+-
+  # 11.2: a linked molecular orbital has the subscript sign, and auxiliary parentheses if the subscript is longer than one character.
+  # The superscript comes after the subscript: π* with subscript xy is ⠈⠏⠌⠢⠭⠽⠔⠡⠲
+  name: chemical-linked-orbital
+  tag: msubsup
+  match:
+  - "ancestor-or-self::*[@data-chem-formula or @data-chem-equation] and *[1][self::m:mi][.='σ' or .='π']"
+  replace:
+  - x: "*[1]"
+  - t: "⠌"
+  - test:
+      if: "string-length(*[2]) > 1"
+      then:
+      - t: "⠢"
+      - x: "*[2]"
+      - t: "⠔"
+      else:
+      - x: "*[2]"
+  - t: "⠡"
+  - x: "*[3]"
+
+-
   # 2.2 a, 2.4: a numeric subscript is a lowered number without indicators: H₂O is ⠨⠓⠆⠨⠕, (OH)₃ is ⠣⠨⠕⠨⠓⠜⠒
   # Other subscripts (2.2 b) are the same as in math.
   name: chemical-numeric-subscript
@@ -102,10 +154,20 @@
   tag: mn
   match:
   - "@data-previous-space-width >= 0.25 and ancestor::*[@data-chem-formula] and"
-  - "following-sibling::*[1][self::m:mo and .='\u2062']/following-sibling::*[1][self::m:msup[*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']]]"
+  - "following-sibling::*[2][self::m:msup or self::m:msub or self::m:msubsup][*[1][self::m:mi][string-length(.)=1 and translate(., 'spdf', '')='']]"
   replace:
   - t: "W"
   - x: "BrailleChars(., 'CMU')"
+
+-
+  # 11.1, 11.2: an antibonding star has the superscript sign, even if the superscript itself is not marked.
+  name: chemical-antibonding-star
+  tag: msup
+  match: "*[2][self::m:mo][.='*'] and ancestor::*[@data-chem-formula or @data-chem-equation]"
+  replace:
+  - x: "*[1]"
+  - t: "⠡"
+  - x: "*[2]"
 
 -
   # 4.1, 4.2: a charge or oxidation number always has the superscript sign and doesn't end with dot 3: K⁺ is ⠨⠅⠡⠖
@@ -281,6 +343,25 @@
     - else_if: "not(*[1][.='←' or .='⟵'])"
       then: [t: "⠗"]
   - test: {if: "following-sibling::*", then: [t: "W"]}
+
+-
+  # 10.3: electron spin is written after the sublevel. The arrows can be in a box or a circle.
+  # Both arrows are ⠸⠅, up is ⠸⠁, down is ⠸⠄, and an empty box is ⠸.
+  name: chemical-spin
+  tag: menclose
+  match:
+  - "ancestor::*[@data-chem-formula or @data-chem-equation] and"
+  - "(contains(@notation,'box') or contains(@notation,'circle')) and"
+  - "(*[1][self::m:mo][.='↑' or .='↓'] or *[1][self::m:mrow][count(*)=2 and *[1][self::m:mo][.='↑' or .='↓'] and *[2][self::m:mo][.='↑' or .='↓']] or *[1][self::m:mtext][.=' '])"
+  replace:
+  - test:
+    - if: "*[1][self::m:mrow]"
+      then: [t: "⠸⠅"]
+    - else_if: "*[1][.='↑']"
+      then: [t: "⠸⠁"]
+    - else_if: "*[1][.='↓']"
+      then: [t: "⠸⠄"]
+      else: [t: "⠸"]
 
 # End of the chemistry rules
 
