@@ -93,7 +93,11 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * A new number starts after a digit, so “2 1/x” is not written as “21/x”.
   * Fractions with ∂ or ∆ are grouped as in the guide; line breaks in the MathML no longer add newlines to braille.
   * More symbols from the CMU math guide are supported, including the complement and upper and lower integrals.
-* **French** — An empty subscript or superscript in a math expression or chemical formula no longer appears as “empty unknown math m l element none” in braille. (#1469)
+* **French** — An empty subscript or superscript in a math expression or chemical formula no longer appears as “empty unknown math m l element none” in braille. (#1469, #1484)
+  * Chemical formulas such as H₂O are written the same way when their subscripts use different MathML markup.
+  * A condition above a reaction arrow is written in parentheses after the arrow.
+  * “·” and “…” have braille signs, and arccos has the correct short form.
+  * A period used as a multiplication sign, as in “m.s⁻¹”, is written as a multiplication sign.
 * **LaTeX and ASCIIMath** — When something is both above and below an expression, the part above is no longer left out. (#1407)
 * **Nemeth** — Checked against more than 1,000 examples from the 2022 Nemeth code book, using the MathML that Temml, MathJax and KaTeX each make for them. A few examples do not pass, mostly because the MathML does not say enough or the code is unclear. (#1375, #1376, #1408)
   * **Numbers**: numbers grouped with spaces, numerals that use letters as digits, and typeform changes inside a number
@@ -129,4 +133,4 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 
 Thanks to DanielMSK1202, hammera, jay23606, michaldziwisz, moritz-gross, NSoiffer, opetron, pablgonz, pando-b, yasumorishima.
 
-<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1469 1474 1476 1477 1479 1480 1483 -->
+<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1469 1474 1476 1477 1479 1480 1483 1484 -->
