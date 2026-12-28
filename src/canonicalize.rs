@@ -7430,8 +7430,8 @@ impl CanonicalizeContext {
 			let decimal_pt = Self::elem_math_decimal_point(mathml);
 			Self::normalize_elem_math_container(mathml, &decimal_pt)?;
 			// the size of each grid is limited, so it is safe to check this after the grid is built
-			*n_cells += Self::elem_math_direct_row_children(mathml).into_iter()
-				.map(|row| Self::elem_math_direct_row_children(row).len()).sum::<usize>();
+			*n_cells += mathml_element_children(mathml).into_iter()
+				.map(|row| mathml_element_children(row).len()).sum::<usize>();
 			if *n_cells > Self::MAX_ELEM_MATH_CELLS {
 				bail!("Elementary math has more than {} cells", Self::MAX_ELEM_MATH_CELLS);
 			}
