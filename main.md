@@ -14,6 +14,11 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * A large Nemeth update, tested with the examples in the 2022 Nemeth code book
   * Equilibrium arrows have spaces around them in several braille codes
   * CMU supports chemistry braille from the ONCE linear chemistry guide
+* **Navigation**
+  * You can zoom in to chemical formulas and move past silent items without an error
+  * Shift+Home and Shift+End move to the first and last cell of a table column
+* **Reliability**
+  * Braille is generated faster, and navigation commands do less repeated work
 
 ### Speech
 
@@ -105,7 +110,6 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 * **Speed** — Braille is generated faster, because most characters now take a shortcut. Navigation commands do less repeated work. (#1343, #1357)
 * **KaTeX** — "|x|" was read as "divides x divides", accented words such as "café" were split into letters and accents, and expressions such as `\overset{a=3}{x}` were read as plain text. These are fixed, as are double bars such as "‖x‖". (#1408)
 * **Norms** — "∥x∥ + ∥y∥" could be read as just "norm of x"; the rest of the expression is no longer lost. (#1408)
-* **Missing rules or math** — Calling MathCAT with no rules directory or before any math is set gives an error message instead of a crash. (#1372)
 * **Pauses** — Merging pauses no longer removes the space before the next word in the text sent to the voice. (#1294)
 
 ### API
@@ -116,12 +120,12 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * A node that intent made has the id of the element it came from plus an offset (1, 2, ...), instead of a made-up id such as `msubsup-indexed-by`.
   * `GetNavigationMathMLId()` and `GetNavigationMathML()` return that offset, which was always 0 for such a node. `GetNavigationMathML()` returns the intent node for one.
 * **Read commands** — The navigation commands `ReadStart`, `ReadEnd`, `ReadLineStart` and `ReadLineEnd` work. (#1298)
-* **Crash messages** — MathCAT no longer hides crash messages from the program that uses it, when the crash is not in MathCAT. (#1372)
 * **Rule files** — They changed, so use the `Rules` directory that comes with this build.
 * **Rust** — MathCAT needs Rust 1.95 or later. (#1382)
+* **Preferences without a config directory** — On Android, the language and other preferences set by a program are kept instead of going back to the defaults. (#1480)
 
 ### Contributors
 
 Thanks to DanielMSK1202, hammera, jay23606, michaldziwisz, moritz-gross, NSoiffer, opetron, pablgonz, yasumorishima.
 
-<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1474 1476 1477 -->
+<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1474 1476 1477 1479 1480 -->
