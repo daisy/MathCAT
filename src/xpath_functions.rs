@@ -2048,7 +2048,8 @@ fn is_leaf_tag(element: Element) -> bool {
 
 /// The unit that comes right after the number `element`, skipping times ops (used by `GetUnit`).
 /// If the next factor is a power or fraction of units, the unit inside it is returned.
-/// `None` if the next factor isn't a unit, or a `/` comes first. Currencies aren't found (see `adjacent_unit_or_currency`).
+/// `None` if the next factor isn't a unit, or a `/` comes first. A currency after the number is a unit here (`½ €`), but
+/// one before the number (`$1`) isn't found (see `adjacent_unit_or_currency`).
 ///
 /// Examples, all starting at the number `3`:
 /// * `3 m` → `m`
