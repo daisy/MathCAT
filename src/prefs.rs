@@ -836,6 +836,12 @@ impl PreferenceManager {
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Real(value.to_string()));
     }
 
+    /// For tests that need a pref without reading a prefs file (nothing is reloaded, unlike [`Self::set_string_pref`]).
+    #[cfg(test)]
+    pub fn set_api_string_pref(&mut self, key: &str, value: &str) {
+        self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
+    }
+
     pub fn set_api_boolean_pref(&mut self, key: &str, value: bool) {
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Boolean(value));
     }

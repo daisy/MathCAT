@@ -75,7 +75,7 @@
           then: [x: "ToOrdinal(*[last()])"]
           else:
           - x: "*[last()]"
-          - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          - pronounce: "OrdinalSuffix"
   - x: "*[1]"
   - t: "partial"
   - insert:
@@ -132,7 +132,7 @@
           then: [x: "ToOrdinal(*[last()])"]
           else:
           - x: "*[last()]"
-          - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          - pronounce: "OrdinalSuffix"
   - t: "partial derivative of"
   - x: "*[1]"
   - t: "with respect to"
