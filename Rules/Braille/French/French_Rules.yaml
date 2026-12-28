@@ -353,6 +353,15 @@
   - x: "*[2]"
 
 -
+  # Same as the msup rule above when the subscript is empty
+  name: single-char-exceptions
+  tag: mmultiscripts
+  match: "count(*)=3 and *[2][self::m:none] and *[3][translate(., \"'′″‴°º\",'')='']"
+  replace:
+  - x: "*[1]"
+  - x: "*[3]"
+
+-
   # Chemistry ion charges keep ⠈; group when followed by the same operator (chem spec p.9)
   # or when the charge itself needs grouping (e.g. 2-)
   name: chemistry-charge
@@ -524,8 +533,8 @@
 -
   name: msubsup_default_mmultiscripts_equiv
   tag: [msubsup, munderover, mmultiscripts] # mmultiscripts with only sub/sup postscript
-  match: "count(*)=3"    # catches mmultiscripts equiv
-  variables: [IsPrimeSuperScript: "not(self::m:munderover) and *[3][translate(., \"'′″‴\",'')='']"]
+  match: "count(*)=3 and not(self::m:mmultiscripts and (*[2][self::m:none] or *[3][self::m:none]))"
+  variables: [IsPrimeSuperScript: "not(self::m:munderover) and *[3][.!='' and translate(., \"'′″‴\",'')='']"]
   replace:
   - x: "*[1]"
   - test:

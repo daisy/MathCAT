@@ -1012,3 +1012,51 @@ fn power_ordinal_b_16_4_07() -> Result<()> {
     return Ok(());
 }
 
+#[test]
+fn mmultiscripts_empty_superscript() -> Result<()> {
+    // same as msub
+    for empty in ["<none/>", "<mrow/>"] {
+        let expr = format!("<math><mmultiscripts><mi>x</mi><mn>2</mn>{empty}</mmultiscripts></math>");
+        test_braille("French", &expr, "⠭⠢⠣")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_empty_subscript() -> Result<()> {
+    // same as msup
+    for empty in ["<none/>", "<mrow/>"] {
+        let expr = format!("<math><mmultiscripts><mi>x</mi>{empty}<mn>2</mn></mmultiscripts></math>");
+        test_braille("French", &expr, "⠭⠈⠣")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_empty_subscript_grouped_superscript() -> Result<()> {
+    // a superscript with several terms is still grouped
+    let expr = r#"<math><mmultiscripts><mi>x</mi><none/><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠈⠰⠝⠖⠡⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_empty_subscript_prime_and_degree() -> Result<()> {
+    // no superscript indicator, same as msup
+    let expr = r#"<math><mmultiscripts><mi>x</mi><none/><mo>′</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠄")?;
+    let expr = r#"<math><mmultiscripts><mn>37</mn><none/><mo>°</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠩⠻⠐⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_both_scripts() -> Result<()> {
+    // same as msubsup: a prime comes before the subscript
+    let expr = r#"<math><mmultiscripts><mi>x</mi><mn>1</mn><mn>2</mn></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠢⠡⠈⠣")?;
+    let expr = r#"<math><mmultiscripts><mi>x</mi><mn>1</mn><mo>′</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠄⠢⠡")?;
+    return Ok(());
+}
+
