@@ -3173,7 +3173,10 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
             '𝐿' => {
                 // chemical element start (might have a lower case letter after it)
                 // if there is a run of 𝐿 with no lowercase letter or number in between, then generate 𝐶
-                let (end, run): (usize, String) = if braille_level == BrailleLevel::Advanced {chemical_element_run(&chars[i..])} else {(0, String::new())};
+                let (end, mut run): (usize, String) = if braille_level == BrailleLevel::Advanced {chemical_element_run(&chars[i..])} else {(0, String::new())};
+                if is_after_subscript_projector(&chars[..i]) {
+                    run.clear();
+                }
                 if end > 0 {
                     debug!("end={end}, run='{run}'");
                     if run.is_empty() {
@@ -3196,6 +3199,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     }
                 }
                 mode = BrailleMode::None;
+                letter_mode = BrailleMode::None;    // the "n" in the "2n" of "CₙH₂ₙ₊₂" needs an indicator (p. 88)
             },
             'g' | 'G' => {
                 // if unit_mode || text_mode {
@@ -3473,17 +3477,49 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
 
     return result;
 
+    /// Return true if 'chars' ends with a subscript that isn't just a lowered number (e.g., the "2n+1" in "CₙH₂ₙ₊₁OH").
+    /// The shortened form isn't used for the elements after it (p. 88).
+    fn is_after_subscript_projector(chars: &[char]) -> bool {
+        if !chars.ends_with(&['>', '⠱']) {
+            return false;
+        }
+        let mut depth = 0;
+        for i in (0..chars.len()-1).rev() {
+            match chars[i] {
+                '>' => depth += 1,
+                '<' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return chars[i+1] == '⠡';
+                    }
+                },
+                _ => (),
+            }
+        }
+        return false;
+    }
+
     /// Return the tuple (i_stop, new_str)
     ///   The input string  consists of the char sequence 𝐿x𝐿y... with the possible addition of subscripts ('nd') and parens
     /// If there is a lower case letter, 'new_str' is empty, otherwise it uses the shortened form omitting the cap indicator
+    /// The shortened form ends before a second carbon: in "CH₃CH₂OH", the indicator is repeated for each group (p. 91).
     /// 'chars' should start at the first 𝐿
     fn chemical_element_run(chars: &[char]) -> (usize, String) {
         let mut run = chars[1].to_string();
         let mut i = 2;
         let mut n_letters = 1;
         let mut use_short_form = true;
+        let is_carbon = |i: usize| chars[i] == '𝐿' && chars[i+1] == '⠉';
+        let mut second_carbon = None;       // index in 'chars', length of 'run', and number of letters before it
+        let mut has_carbon = is_carbon(0);
         // debug!("chemical_element_run: start with {run}");
         while i < chars.len() {
+            if is_carbon(i) {
+                if has_carbon && second_carbon.is_none() {
+                    second_carbon = Some((i, run.len(), n_letters));
+                }
+                has_carbon = true;
+            }
             match chars[i] {
                 '𝐿' => {n_letters += 1; i += 2;},
                 'n' => i += 2,
@@ -3492,6 +3528,11 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 _ => break,
             }
             run.push(chars[i-1]);   // only meaningful if use_short_form == true
+        }
+        if use_short_form && let Some((i_second, run_len, n_letters_before)) = second_carbon {
+            i = i_second;
+            run.truncate(run_len);
+            n_letters = n_letters_before;
         }
         if !use_short_form || n_letters == 1 {
             run.clear();

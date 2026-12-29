@@ -3853,9 +3853,9 @@ fn physics_p65_1() -> Result<()> {
 #[test]
 fn physics_p65_2() -> Result<()> {
     let expr = r#"<math><mmultiscripts><mi>Po</mi><mprescripts/><mn>84</mn><mn>215</mn></mmultiscripts>
-        <msubsup><mover><mo>→</mo><mi>α</mi></mover><mn>82</mn><mn>211</mn></msubsup><mi>Pb</mi>
-        <msubsup><mo>+</mo><mn>2</mn><mn>4</mn></msubsup><mi>He</mi><mo>+</mo><mn>7</mn><mo>,</mo><mn>4</mn><mi>MeV</mi>
-        </math>"#;
+        <msubsup><mover><mo>→</mo><mi>α</mi></mover><mn>82</mn><mn>211</mn></msubsup><mi intent=":chemical-formula">Pb</mi>
+        <msubsup><mo>+</mo><mn>2</mn><mn>4</mn></msubsup><mi intent=":chemical-formula">He</mi>
+        <mo>+</mo><mn>7</mn><mo>,</mo><mn>4</mn><mi>MeV</mi></math>"#;
     test_braille("Polish", expr, "⠌⠆⠂⠢⠡⠦⠲⠨⠏⠕⠀⠰⠒⠂⠰⠁⠀⠌⠆⠂⠂⠡⠦⠆⠨⠏⠃⠀⠖⠌⠲⠡⠆⠨⠓⠑⠀⠖⠼⠛⠂⠙⠻⠨⠍⠑⠨⠧")?;
     return Ok(());
 }
@@ -3869,6 +3869,18 @@ fn physics_p65_3() -> Result<()> {
         </mmultiscripts><mo>+</mo>
         <mmultiscripts><mover><mi>v</mi><mo>~</mo></mover><mprescripts/><mn>0</mn><mn>0</mn></mmultiscripts></math>"#;
     test_braille("Polish", expr, "⠌⠂⠲⠡⠖⠨⠉⠀⠒⠂⠌⠂⠲⠡⠶⠨⠝⠀⠖⠌⠴⠡⠤⠂⠰⠃⠀⠖⠌⠴⠡⠴⠰⠝⠢")?;
+    return Ok(());
+}
+
+#[test]
+fn nuclides_in_reaction_p65() -> Result<()> {
+    // Not in the spec, but all of the nuclides and particles are in physics_p65_3 and physics_p65_4.
+    // In a reaction, there is no "⠱" after the numbers. There is one if a nuclide is by itself (see atoms_p81_1b).
+    let expr = r#"<math><mmultiscripts><mi>N</mi><mprescripts/><mn>7</mn><mn>14</mn></mmultiscripts><mo>+</mo>
+        <mmultiscripts><mi>n</mi><mprescripts/><mn>0</mn><mn>1</mn></mmultiscripts><mo>→</mo>
+        <mmultiscripts><mi>C</mi><mprescripts/><mn>6</mn><mn>14</mn></mmultiscripts><mo>+</mo>
+        <mmultiscripts><mi>p</mi><mprescripts/><mn>1</mn><mn>1</mn></mmultiscripts></math>"#;
+    test_braille("Polish", expr, "⠌⠂⠲⠡⠶⠨⠝⠀⠖⠌⠂⠡⠴⠠⠝⠀⠒⠂⠌⠂⠲⠡⠖⠨⠉⠀⠖⠌⠂⠡⠂⠠⠏")?;
     return Ok(());
 }
 
@@ -4628,8 +4640,8 @@ fn atoms_p81_1b() -> Result<()> {
 #[test]
 fn electronegativity_p81_2() -> Result<()> {
     // "∆" is U+2206
-    let expr = r#"<math><mo>∆</mo><msub><mi mathvariant="normal">E</mi><mi>NaCl</mi></msub><mo>=</mo><mn>3</mn>
-        <mo>,</mo><mn>0</mn><mo>-</mo><mn>0</mn><mo>,</mo><mn>9</mn></math>"#;
+    let expr = r#"<math><mo>∆</mo><msub><mi mathvariant="normal">E</mi><mi>NaCl</mi></msub>
+        <mo>=</mo><mn>3</mn><mo>,</mo><mn>0</mn><mo>-</mo><mn>0</mn><mo>,</mo><mn>9</mn></math>"#;
     test_braille("Polish", expr, "⠸⠙⠨⠑⠡⠨⠝⠁⠨⠉⠇⠀⠶⠼⠉⠂⠚⠀⠤⠼⠚⠂⠊")?;
     return Ok(());
 }
@@ -4652,7 +4664,7 @@ fn polar_bond_p81_4_spatial() -> Result<()> {
           </mtr>
           <mtr>
             <mtd><mi mathvariant="normal">H</mi></mtd><mtd><mo>-</mo></mtd>
-            <mtd><munderover><mi>Cl</mi><mo>_</mo><mo>¯</mo></munderover><mo>|</mo></mtd>
+            <mtd><munderover><mi intent=":chemical-formula">Cl</mi><mo>_</mo><mo>¯</mo></munderover><mo>|</mo></mtd>
           </mtr>
         </mtable></math>"#;
     // the bars around "Cl" are electron pairs
@@ -5188,10 +5200,29 @@ fn structural_formulas_p91_0_spatial() -> Result<()> {
 }
 
 #[test]
+fn structural_formulas_p91_1_bonds() -> Result<()> {
+    // 2-methylpropan-2-ol: the same as structural_formulas_p91_1, but the bonds are written
+    let expr = r#"<math><msub><mi>CH</mi><mn>3</mn></msub><mo>-</mo><mi>COH</mi><mo>(</mo>
+        <msub><mi>CH</mi><mn>3</mn></msub><mo>)</mo><mo>-</mo><msub><mi>CH</mi><mn>3</mn></msub></math>"#;
+    test_braille("Polish", expr, "⠸⠉⠓⠒⠐⠂⠸⠉⠕⠓⠣⠸⠉⠓⠒⠜⠐⠂⠸⠉⠓⠒")?;
+    return Ok(());
+}
+
+#[test]
 fn structural_formulas_p91_1() -> Result<()> {
     let expr = r#"<math><msub><mi>CH</mi><mn>3</mn></msub><mi>COH</mi><mo>(</mo><msub><mi>CH</mi><mn>3</mn></msub>
         <mo>)</mo><msub><mi>CH</mi><mn>3</mn></msub></math>"#;
     test_braille("Polish", expr, "⠸⠉⠓⠒⠸⠉⠕⠓⠣⠸⠉⠓⠒⠜⠸⠉⠓⠒")?;
+    return Ok(());
+}
+
+#[test]
+fn structural_formulas_p91_2() -> Result<()> {
+    // 3-ethyl-2-methylhexane: the indicator for capitals (⠸) is repeated for each group that starts with "C"
+    let expr = r#"<math><msub><mi>CH</mi><mn>3</mn></msub><mi>CH</mi><mo>(</mo><msub><mi>CH</mi><mn>3</mn></msub>
+        <mo>)</mo><mi>CH</mi><mo>(</mo><msub><mi>CH</mi><mn>2</mn></msub><msub><mi>CH</mi><mn>3</mn></msub><mo>)</mo>
+        <msub><mi>CH</mi><mn>2</mn></msub><msub><mi>CH</mi><mn>2</mn></msub><msub><mi>CH</mi><mn>3</mn></msub></math>"#;
+    test_braille("Polish", expr, "⠸⠉⠓⠒⠸⠉⠓⠣⠸⠉⠓⠒⠜⠸⠉⠓⠣⠸⠉⠓⠆⠸⠉⠓⠒⠜⠸⠉⠓⠆⠸⠉⠓⠆⠸⠉⠓⠒")?;
     return Ok(());
 }
 

@@ -389,25 +389,7 @@
       - x: "$Abbreviations"
       # add unit indicator
       # (canonicalization also marks currency symbols as units, but they don't have the indicator)
-    - else_if: "((@class='MathML-unit' or contains(@intent, ':unit')) and not(IsInDefinition(., 'Braille', 'CurrencySymbols'))) or
-           (not(@data-chem-element) and
-            (self::m:mtext or string-length(.) > 1 or @mathvariant='normal') and
-            (parent::*[1][self::m:mrow and count(*)=3 and *[2][.='\u2062'] and
-                          *[1][self::m:mn or
-                               (self::m:mfrac and *[1][self::m:mn] and *[2][self::m:mn]) or
-                               (self::m:msup and *[1][self::m:mn])
-                              ]]) and
-            count(preceding-sibling::*) = 2 and 
-            (IsInDefinition(., 'Braille', 'SIUnits') or
-             IsInDefinition(., 'Braille', 'UnitsWithoutPrefixes') or 
-             IsInDefinition(., 'Braille', 'EnglishUnits') or
-             (string-length(.) >= 3 and
-              substring(., 1, 2) = 'da' and 
-              IsInDefinition(substring(., 3), 'Braille', 'SIUnits')) or
-             (string-length(.) >= 2 and
-              IsInDefinition(substring(., 1, 1), 'Braille', 'SIPrefixes') and
-              IsInDefinition(substring(., 2), 'Braille', 'SIUnits')))
-           )"
+    - else_if: "(@class='MathML-unit' or contains(@intent, ':unit')) and not(IsInDefinition(., 'Braille', 'CurrencySymbols'))"
       then:
       - t: "U"
       - x: "BrailleChars(., 'Polish')"   # also deals with "dot after 'arc'"
@@ -501,7 +483,8 @@
   name: diacriticals
   tag: [mover, msup]
   # ions don't use the shortened form
-  match: "not(@data-chem-formula) and *[2][self::m:mo and DefinitionValue(., 'Braille', 'Scripts')!='']"
+  # an electron is written the same way in chemistry as elsewhere (p. 84)
+  match: "(not(@data-chem-formula) or *[1][.='e']) and *[2][self::m:mo and DefinitionValue(., 'Braille', 'Scripts')!='']"
   replace:
   - x: "*[1]"
   - test:
@@ -613,6 +596,24 @@
   replace:
   - x: "*[1]"
   - x: "BrailleChars(translate(*[2], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Polish')"
+
+-
+  # p. 84: the number of electrons in an orbital is a superscript, not an exponent. The letter always has its indicator.
+  # A configuration by itself isn't marked as chemistry, so look for "1s²" or "1s¹" along with another orbital.
+  name: electron-configuration
+  tag: msup
+  match: "*[1][self::m:mi and (.='s' or .='p' or .='d' or .='f')] and
+          *[2][self::m:mn and translate(., '0123456789', '') = ''] and
+          (@data-chem-orbital='atomic' or
+           parent::m:mrow[count(m:msup) > 1]/m:msup[*[1][.='s'] and *[2][.='1' or .='2'] and preceding-sibling::*[2][self::m:mn and .='1']])"
+  replace:
+  - t: "𝒍"
+  - x: "*[1]"
+  - t: "⠌"
+  - x: "BrailleChars(translate(*[2], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Polish')"
+  - test:
+      if: "following-sibling::*[1][.='\u2062'] and following-sibling::*[2][self::m:mn and @data-previous-space-width]"
+      then: [t: "W"]    # between levels
 
 -
   name: doubled-charge
@@ -744,9 +745,15 @@
  
   name: oxidation-states   #p 85
   tag: mover
-  match: "BaseNode(*[1])[@data-chem-element]"
+  match: "BaseNode(*[1])[@data-chem-element and .!='e']"
   replace:
-  - x: "*[1]"
+  - test:
+      if: "*[1][self::m:msup]"
+      then:     # a charge: it is not an exponent, and nothing ends it before the bracket (p. 86)
+      - x: "*[1]/*[1]"
+      - t: "⠌"
+      - x: "*[1]/*[2]"
+      else: [x: "*[1]"]
   - t: "("
   - test:
       # should be 0 or a roman numeral
@@ -766,7 +773,13 @@
       then: [t: "W⠰"]
   - x: "*[1]"
   - t: "⠠"
-  - x: "*[2]"
+  - test:
+      if: "*[2][self::m:mtext]"
+      then:     # as in other words, there is no lower case indicator (p. 79)
+      - t: "T"
+      - x: "BrailleChars(*[2], 'Polish')"
+      - t: "t"
+      else: [x: "*[2]"]
   - t: "⠄W"
 
 -
@@ -850,15 +863,25 @@
           #           then: [t: "⠄"]
           #     - else_if: "$Prescripts[1][((self::m:mrow and not(IsBracketed(., '', '')) and not(*[1][self::m:mo][.='-'])) or IsNode(., 'modified')) or self::m:mfrac]"
           #       then:
-          - t: "<⠡"
           - test:
-              if: "$Polish_BrailleLevel = 'Advanced' and $Prescripts[1][self::m:mn][translate(., '0123456789', '') = '']"
-              then: [x: "BrailleChars(translate($Prescripts[1], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Polish')"]
-              else: [x: "$Prescripts[1]"]
-          - t: ">⠱"
-          - test: # hack to force output of the terminator
-              if: "$Polish_BrailleLevel = 'Advanced' and @data-chem-formula"
-              then: [t: "+"]
+              # an atomic number by itself keeps its number sign, and nothing ends it before the capital sign (p. 84)
+              if: "$Polish_BrailleLevel = 'Advanced' and count($Prescripts)=2 and $Prescripts[2][self::m:none] and
+                   $Prescripts[1][self::m:mn] and
+                   *[1][self::m:mi and translate(substring(., 1, 1), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '')='']"
+              then:
+              - t: "⠡"
+              - x: "$Prescripts[1]"
+              else:
+              - t: "<⠡"
+              - test:
+                  if: "$Polish_BrailleLevel = 'Advanced' and $Prescripts[1][self::m:mn][translate(., '0123456789', '') = '']"
+                  then: [x: "BrailleChars(translate($Prescripts[1], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Polish')"]
+                  else: [x: "$Prescripts[1]"]
+              - t: ">⠱"
+              - test: # hack to force output of the terminator: it is used for a nuclide by itself (p. 81), but not in nuclear reactions (p. 65)
+                  if: "$Polish_BrailleLevel = 'Advanced' and @data-chem-formula and
+                       not(ancestor::m:mrow/*/descendant-or-self::m:mo[translate(., '→⟶➔', '')=''])"
+                  then: [t: "+"]
       # - test:
       #     if: "count($Prescripts)>2"
       #     then:

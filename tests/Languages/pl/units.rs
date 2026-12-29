@@ -380,3 +380,15 @@ fn test_mtext_inference() -> Result<()> {
             return Ok(());
 
     }
+
+/// kWh is in the unit list by itself (there is no "Wh"), so it is a unit after a number even if it isn't marked as one (Polish not verified by a native speaker).
+#[test]
+fn kilowatt_hours() -> Result<()> {
+    let expr = r#"<math>
+        <mn>1</mn><mi>kWh</mi><mo>,</mo>
+        <mn>2</mn><mi>kWh</mi><mo>,</mo>
+        <mn>5</mn><mi intent=":unit">kWh</mi>
+    </math>"#;
+    test("pl", "SimpleSpeak", expr, "1 kilowatogodzina, przecinek; 2 kilowatogodziny, przecinek; 5 kilowatogodzin")?;
+    return Ok(());
+}

@@ -333,8 +333,11 @@
  - "”": [T: "⠴W"]                 # 0x201D RIGHT DOUBLE QUOTATION MARK
  - "+":                           # 0x2b (PLUS sign )
      - test:
+        # partial charge "δ+" (p. 81)
+        - if: "not(following-sibling::*) and count(preceding-sibling::*)=1 and preceding-sibling::*[.='δ']"
+          then: [T: "⠈⠖"]
         # charge such as "2+": the sign is separated from the number with ⠈ (p. 80, p. 85)
-        - if: "not(following-sibling::*) and
+        - else_if: "not(following-sibling::*) and
                parent::m:mrow[count(*)=2 and *[1][self::m:mn or self::m:mi]]/parent::*[self::m:msup or self::m:msubsup or self::m:mmultiscripts]"
           then: [T: "⠈⠖"]
         - else_if: "preceding-sibling::* and parent::m:mrow"
@@ -350,6 +353,9 @@
      - test:
         - if: "@data-chem-formula-op"
           then: [T: "⠐⠂"]
+          # partial charge "δ-" (p. 81)
+        - else_if: "not(following-sibling::*) and count(preceding-sibling::*)=1 and preceding-sibling::*[.='δ']"
+          then: [T: "⠈⠤"]
           # charge such as "2-": only a positive charge has a separator (⠈) before the sign (p. 80, p. 85)
         - else_if: "not(following-sibling::*) and
                     parent::m:mrow[count(*)=2 and *[1][self::m:mn or self::m:mi]]/parent::*[self::m:msup or self::m:msubsup or self::m:mmultiscripts]"
@@ -374,6 +380,8 @@
     - test:
       - if: "ancestor::*[contains(@intent, ':time')]"
         then: [T: "N⠒"]                      # time (p. 9)
+      - else_if: "preceding-sibling::*[1][self::m:mmultiscripts and *[1][self::m:mi]]"
+        then: [T: "⠠P⠒W"]                    # after an element: without ⠠, it could be read as "Na₃" (p. 84)
       - else_if: "@data-chem-equation-op or ancestor::*[2][self::m:mrow and IsBracketed(., '{', '}')] or
                   not(following-sibling::*) or
                   ( preceding-sibling::*[1][self::m:mi or self::m:mtext or self::m:msub or self::m:mmultiscripts] and
@@ -390,7 +398,7 @@
  - "<": [T: "W⠪⠄"]                        # 0x003C (Less than)
  - "=":                               # 0x3d (equals)
     - test:
-        - if: "@data-chemical-bond"
+        - if: "@data-chemical-bond or parent::m:mrow[@data-chem-formula]"   # an equation is not marked as a formula
           then: [T: "⠨⠅"]               # double bond
           else: [T: "W⠶"]               # absolute value -- opening bar of absolute value or standalone vertical bar
  - ">": [T: "W⠕⠂"]                          # 0x3e (GREATER-THAN)

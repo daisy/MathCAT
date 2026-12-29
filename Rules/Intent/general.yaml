@@ -438,7 +438,7 @@
   name: modified-var
   tag: mover
   # breve, check, dot, double-dot, triple-dot, quadruple-dot, grave, hat, tilde, line/bar
-  # a mover is only marked as chemistry if it is a charge -- see chemical-charge
+  # a mover is only marked as chemistry if it is a charge (see chemical-charge) or an oxidation state
   match: "not(@data-chem-formula or @data-chem-equation) and *[1][self::m:mi] and *[2][translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^~¯_', '')='']"
   replace:
   - intent:
