@@ -48,7 +48,7 @@
 // -------------------------------------------------------------
 // * Subscripts: integers (weak +); states s/l/g/aq/eau (+2); n / 2n-like weaker (-)
 // * Superscripts: charges (+/-/·), roman oxidation states, primes on R, digits+charge
-// * mmultiscripts / nuclides: mass/atomic-number ranges vs Z; electron ⁰₋₁e; Lewis-dot prescripts
+// * mmultiscripts / nuclides: mass/atomic-number ranges vs Z; particles (¹₀n, ⁰₋₁e, ...); Lewis-dot prescripts
 // * Bonds/ops: - (or a longer dash) ⋅ : = ═ ∷ ≡ ::: ≣ :::: ⋮; (=)/(≡) only if neighbor elements allow double/triple bonds
 //   (CH₂ special-case for C=); ( ) [ ] and invisible ops are neutral
 // * Bracketed molecule groups: bonus if parent is scripted (multiplicity)
@@ -705,11 +705,12 @@ pub fn scan_and_mark_chemistry(mathml: Element) -> bool {
 fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
     // `\ce` was turned into `:chemical-equation` during cleaning via `is_chemistry_off` /
     // `mhchem_ce_as_chemical_equation` (including lifting intent onto `math`).
+    let child = as_element(mathml.children()[0]);
     if is_chemistry_off(mathml) {
+        mark_formulas_in_expression(child, false);   // as for `math`, the intent overrides the preference
         return true;
     }
 
-    let child = as_element(mathml.children()[0]);
     // debug!("scan_and_mark_chemistry:\n{}", mml_to_string(child));
     assert_eq!(name(mathml), "math");
     // The intent can be on the one child of `math`, which is all of the expression
@@ -747,15 +748,78 @@ fn scan_and_mark_chemistry_without_cleanup(mathml: Element) -> bool {
             mark_specifications(child);
         }
     }
+    let is_other = child.attribute(CHEM_FORMULA).is_none() && child.attribute(CHEM_EQUATION).is_none();
+    let is_scored = is_other && has_maybe_chemistry(child);
+    if is_scored {
+        likely_chem_formula(child);     // scores all of the parts (they weren't if the sanity check failed)
+    }
+    mark_formulas_in_expression(child, is_scored);
     // debug!("...after marking:\n{}", mml_to_string(child));
 
-    if !is_formula && child.attribute(CHEM_FORMULA).is_none() && child.attribute(CHEM_EQUATION).is_none() {
+    if !is_formula && is_other {
         if !has_maybe_chemistry(mathml) {
             return true;    // quick check avoids needing a second parse due to removing added elements
         }
         return !is_changed_after_unmarking_chemistry(mathml);
     } else {
         return true;
+    }
+}
+
+/// Marks the parts of an expression that are chemistry no matter what is around them if they aren't already marked:
+/// * the intent says that the part is a formula
+/// * if `is_scored` is true, an element with its atomic number (e.g., the elements in "²⁰₉F → ²⁰₁₀Ne + ⁰₋₁e + ν̄":
+///   the antineutrino keeps the whole reaction from being recognized)
+/// * if `is_scored` is true, a part that scores as a formula and is separated from the rest of the expression
+fn mark_formulas_in_expression(mathml: Element, is_scored: bool) {
+    if has_intent(mathml, ":chemical-formula") || (is_scored && has_atomic_number(mathml)) {
+        if mathml.attribute(CHEM_FORMULA).is_none() && mathml.attribute(CHEM_ELEMENT).is_none() {
+            mark_as_formula(mathml);
+        }
+    } else if !is_leaf(mathml) {
+        let children = mathml_element_children(mathml);
+        for (i, &child) in children.iter().enumerate() {
+            if is_scored && is_separated(mathml, &children, i) && get_marked_value(child).is_some_and(|score| score >= CHEMISTRY_THRESHOLD) && !is_ambiguous(child) {
+                mark_as_formula(child);
+            } else {
+                mark_formulas_in_expression(child, is_scored);
+            }
+        }
+    }
+    return;
+
+    /// Returns true if child `i` is next to a ",", ";", or ":", is in parentheses or brackets ("m(NaCl)"), or is a subscript ("E" with "NaCl")
+    fn is_separated(parent: Element, children: &[Element], i: usize) -> bool {
+        return match as_str!(name(parent)) {
+            "mrow" => (i > 0 && is_boundary(children[i-1], &[",", ";", ":", "(", "["])) ||
+                      children.get(i+1).is_some_and(|&next| is_boundary(next, &[",", ";", ":"])),
+            "msub" | "msubsup" => i == 1 && !is_leaf(children[1]) && likely_chem_formula(children[1]) > 0,    // scripts aren't scored with the rest
+            _ => false,
+        };
+    }
+
+    /// Returns true if `mathml` probably isn't a formula even though it is scored as one:
+    /// * it starts with a number or a sign: "2 PF" and "1 TiB" are units, and the "−" in "(−HCl)" isn't a bond
+    /// * there is no two-letter element or script in it: "BCH" and "OFF" are more likely points and words
+    fn is_ambiguous(mathml: Element) -> bool {
+        let parts = mathml_element_children(mathml);
+        let starts_with_number_or_sign = parts.first().is_some_and(|&first| matches!(as_str!(name(first)), "mn" | "mo"));
+        return starts_with_number_or_sign || parts.into_iter().all(|part|
+                    is_leaf(part) && (as_text(part).len() == 1 || !is_known_chemical_symbol(as_str!(as_text(part)))));
+    }
+
+    fn is_boundary(mathml: Element, chars: &[&str]) -> bool {
+        return name(mathml) == "mo" && chars.contains(&as_str!(as_text(mathml)));
+    }
+
+    fn mark_as_formula(mathml: Element) {
+        let likelihood = likely_chem_formula(mathml);
+        mathml.set_attribute_value(MAYBE_CHEMISTRY, &likelihood.max(CHEMISTRY_THRESHOLD).to_string());
+        set_marked_chemistry_attr(mathml, CHEM_FORMULA);
+        mark_remaining_elements(mathml, true);
+        mark_dative_bonds(mathml, true);
+        mark_electron_configurations(mathml);
+        mark_specifications(mathml);
     }
 }
 
@@ -1021,14 +1085,14 @@ fn mark_electron_configurations(mathml: Element) {
             _ => Some("parallel"),
         };
     }
+}
 
-    /// The text of all the leaves without spaces and invisible operators
-    fn text_of(mathml: Element) -> String {
-        if is_leaf(mathml) {
-            return as_text(mathml).chars().filter(|&ch| !ch.is_whitespace() && ch != '\u{2062}' && ch != '\u{2063}').collect();
-        }
-        return mathml_element_children(mathml).into_iter().map(text_of).collect();
+/// The text of all the leaves without spaces and invisible operators
+fn text_of(mathml: Element) -> String {
+    if is_leaf(mathml) {
+        return as_text(mathml).chars().filter(|&ch| !ch.is_whitespace() && ch != '\u{2062}' && ch != '\u{2063}').collect();
     }
+    return mathml_element_children(mathml).into_iter().map(text_of).collect();
 }
 
 /// Returns true if `leaf` is the letter for a sublevel in an electron configuration (e.g., the "s" in "1s²")
@@ -1234,13 +1298,13 @@ fn set_marked_chemistry_attr(mathml: Element, chem: &str) {
                 normalize_bond_char(mathml);
             },
             "mn" => (),
-            "mrow" | "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover" if tag_name != "mover" || has_charge_in_overscript(mathml) => {
+            "mrow" | "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover" if tag_name != "mover" || is_chem_overscript(mathml) => {
                 let mut chem_name = chem;
                 if tag_name != "mrow" && chem != CHEM_FORMULA{
                     // look at base -- if an mi/mtext then this is really a chemical formula
                     let base = as_element(mathml.children()[0]);
                     let base_name = name(base);
-                    if base_name == "mi" || base_name == "mtext" {
+                    if base_name == "mi" || base_name == "mtext" || has_oxidation_state_in_overscript(base) {
                         chem_name = CHEM_FORMULA;
                     }
                 }
@@ -1315,6 +1379,10 @@ fn has_maybe_chemistry(mathml: Element) -> bool {
 /// Clears MAYBE_CHEMISTRY from this element and its decedents
 /// Also deletes added mrows and leaves; returns true if anything is deleted
 fn is_changed_after_unmarking_chemistry(mathml: Element) -> bool {
+    if mathml.attribute(CHEM_FORMULA).is_some() || mathml.attribute(CHEM_ELEMENT).is_some() {
+        remove_maybe_chemistry(mathml);
+        return false;       // it is chemistry even though the whole expression isn't
+    }
     mathml.remove_attribute(MAYBE_CHEMISTRY);
     if is_leaf(mathml) {
         // don't bother testing for the attr -- just remove and nothing bad happens if they aren't there
@@ -1687,7 +1755,7 @@ fn likely_chem_equation(mathml: Element) -> i32 {
         let likely = match tag_name {
             "mi" => likely_chem_element(child),
             "mn" => 0,       // not much info
-            "mover" if has_charge_in_overscript(child) => likely_chem_formula(child),
+            "mover" if is_chem_overscript(child) => likely_chem_formula(child),
             "mo" | "mover" | "munder" | "munderover" =>  likely_chem_equation_operator(child),
             "msub" | "msup" | "msubsup" | "mmultiscripts" => {
                 if is_equilibrium_constant(child) {
@@ -1746,9 +1814,8 @@ fn likely_chem_table(mtable: Element) -> i32 {
     }
     mtable.set_attribute_value(CHEM_TABLE_SCANNED, "true");
     IS_CHEM_TABLE_SCANNED_MARKED.with(|is_marked| is_marked.set(true));
-    for mtr in mtable.children() {
-        for mtd in as_element(mtr).children() {
-            let mtd = as_element(mtd);
+    for mtr in mathml_element_children(mtable).into_iter().filter(|&mtr| !is_leaf(mtr)) {
+        for mtd in mathml_element_children(mtr) {
             let mut likely = likely_chem_formula(mtd);
             if likely < CHEMISTRY_THRESHOLD {
                 likely = likely_chem_equation(mtd);
@@ -1802,8 +1869,76 @@ fn likely_chem_subscript(subscript: Element) -> i32 {
                 return 2;
         }     
     }
-    // could be a variable 'n' or something else -- just not likely
-    return -3
+    // could be a variable 'n' or something else -- just not likely unless this is a general formula such as "CₙH₂ₙ₊₂"
+    return if is_general_formula_subscript(subscript) {3} else {-3};
+}
+
+/// Returns true if `subscript` has a variable in it that is the number of atoms in a general formula. Those are formulas for
+/// * a family of compounds: "CₙH₂ₙ₊₂", "SiₙH₂ₙ₊₂", "BₙHₙ₊₄", "CₓHᵧ", "NOₓ"
+/// * a compound with amounts that can vary: "Fe₁₋ₓO", "InₓGa₁₋ₓAs"
+///
+/// Letters with subscripts are usually just variables ("CₙVₙ"), so what is next to the letter also has to look like one of these.
+/// The formula is converted to a string to check that. In it, "_n" is a variable and "_e" is an expression: "CₙH₂ₙ₊₂O" is "C_nH_eO".
+fn is_general_formula_subscript(subscript: Element) -> bool {
+    // The order is: hydrocarbons and carbohydrates ("Cₙ(H₂O)ₘ"), other hydrides, oxides ("NOₓ", "NₓOᵧ"), and phosphates ("PₙO₃ₙ₊₁")
+    static ONE_LETTER_ELEMENTS: Lazy<Regex> = lazy_regex!(r"C_[ne](H_[ne]|\()|[BPS]_[ne]H_e|[CNS](_[ne])?O_[ne]|[BP](_[ne])?O_e");
+    static TWO_LETTER_ELEMENT: Lazy<Regex> = lazy_regex!(r"[A-Z][a-z]");
+    const MAX_SIBLINGS: usize = 20;     // so that a very long row of letters with subscripts doesn't take quadratic time
+
+    let scripted = get_parent(subscript);
+    let Some(part) = formula_part(scripted).filter(|part| part.contains('_')) else {
+        return false;
+    };
+    let mut before = scripted.preceding_siblings().into_iter().rev().map_while(formula_sibling).take(MAX_SIBLINGS).collect::<Vec<String>>();
+    before.reverse();
+    let after = scripted.following_siblings().into_iter().map_while(formula_sibling).take(MAX_SIBLINGS).collect::<String>();
+    let formula = before.concat() + &part + &after;
+
+    // Two letters are almost always an element, so all that is needed is something else in the formula.
+    // These are left out because they are also the Reynolds, Prandtl, and Schmidt numbers, which can have a subscript.
+    return ONE_LETTER_ELEMENTS.is_match(&formula) ||
+           (formula.len() > part.len() && TWO_LETTER_ELEMENT.find_iter(&formula).any(|symbol| !matches!(symbol.as_str(), "Re" | "Pr" | "Sc")));
+
+    fn formula_sibling(sibling: ChildOfElement) -> Option<String> {
+        return formula_part(as_element(sibling));
+    }
+
+    /// If `mathml` can be part of a formula, return its symbol ("(" for something in parentheses) and the number of atoms
+    fn formula_part(mathml: Element) -> Option<String> {
+        let children = mathml.children();
+        let (base, count) = match as_str!(name(mathml)) {
+            "msup" => (as_element(children[0]), ""),
+            "msub" | "msubsup" => (as_element(children[0]), atom_count(as_element(children[1]))?),
+            "mmultiscripts" if children.len() == 3 => (as_element(children[0]), atom_count(as_element(children[1]))?),
+            _ => (mathml, ""),
+        };
+        if IsBracketed::is_bracketed(base, "(", ")", false, false) {
+            return Some("(".to_string() + count);
+        } else if !is_leaf(base) {
+            return None;
+        }
+        return match as_str!(as_text(base)) {
+            "\u{2062}" | "\u{2063}" => Some(String::new()),
+            symbol if is_known_chemical_symbol(symbol) => Some(symbol.to_string() + count),
+            _ => None,
+        };
+    }
+
+    /// Returns "" for a number, "_n" for a variable, "_e" for an expression ("2n", "2n+2", "1-x"), or None if it can't be the number of atoms.
+    /// The variables are the letters that are typically used. For example, "p" isn't one because "Cₚ" is a heat capacity.
+    fn atom_count(subscript: Element) -> Option<&'static str> {
+        static ATOM_COUNT: Lazy<Regex> = lazy_regex!(r"^(\d*[abckmnxyzδ]|\d+)([-+−](\d*[abckmnxyzδ]|\d+))*$");
+        let text = text_of(subscript);
+        return if text.chars().all(|ch| ch.is_ascii_digit()) {
+            Some("")
+        } else if !ATOM_COUNT.is_match(&text) {
+            None
+        } else if text.chars().count() == 1 {
+            Some("_n")
+        } else {
+            Some("_e")
+        };
+    }
 }
 
 fn small_roman_to_number(text: &str) -> &str {
@@ -1813,6 +1948,78 @@ fn small_roman_to_number(text: &str) -> &str {
     };
     return ROMAN_TO_NUMBER.get(text).unwrap_or(&"");
 
+}
+
+/// Returns the likelihood for the oxidation state over the base of `mover` (see `has_oxidation_state_in_overscript`) and marks it
+fn likely_chem_oxidation_state(mover: Element) -> i32 {
+    let children = mover.children();
+    let base = as_element(children[0]);
+    let over = as_element(children[1]);
+    if is_leaf(over) {
+        over.set_attribute_value("data-number", small_roman_to_number(as_str!(as_text(over))));
+    }
+
+    // A label over a letter is usually just "0" or one letter ("I" or "V"), so those don't say much if they are over one letter.
+    // A sign ("-II") or a longer roman numeral ("IV") is very unlikely to be anything other than an oxidation state.
+    let likelihood = if !is_leaf(over) || as_text(over).trim().len() > 1 || is_free_molecule(base, over) {
+        4
+    } else if is_leaf(base) && as_text(base).len() == 1 {
+        0
+    } else {
+        2
+    };
+    over.set_attribute_value(MAYBE_CHEMISTRY, &likelihood.to_string());
+    return likelihood;
+
+    /// "0" over "H₂", "N₂", etc.: the free state of an element that has two atoms in a molecule
+    fn is_free_molecule(base: Element, over: Element) -> bool {
+        if name(base) != "msub" || as_text(over).trim() != "0" {
+            return false;
+        }
+        let children = base.children();
+        let subscript = as_element(children[1]);
+        return is_leaf(subscript) && as_text(subscript) == "2" &&
+               matches!(as_str!(as_text(as_element(children[0]))), "H" | "N" | "O" | "F" | "Cl" | "Br" | "I");
+    }
+}
+
+/// Returns true if `over` is "0" (free state) or a roman numeral for an oxidation state (they range from -4 to +9).
+/// The roman numeral can have a sign in front of it.
+fn is_oxidation_state(over: Element) -> bool {
+    if name(over) == "mrow" {
+        let parts = mathml_element_children(over);
+        return parts.len() == 2 && name(parts[0]) == "mo" &&
+               matches!(as_str!(as_text(parts[0])), "-" | "\u{2212}" | "+") &&
+               is_leaf(parts[1]) && as_text(parts[1]) != "0" && is_oxidation_state(parts[1]);
+    }
+    if !matches!(as_str!(name(over)), "mi" | "mn" | "mtext") {
+        return false;
+    }
+    let text = as_text(over);
+    let text = as_str!(text).trim();
+    return text == "0" || (!text.is_empty() && SMALL_UPPER_ROMAN_NUMERAL.is_match(text));
+}
+
+/// Returns true if 'mover' is an element (possibly with a subscript and/or a charge) with an oxidation state over it.
+/// The Polish braille spec (pp. 85-86) has this notation.
+fn has_oxidation_state_in_overscript(mover: Element) -> bool {
+    if name(mover) != "mover" {
+        return false;
+    }
+    let children = mover.children();
+    if children.len() != 2 || !is_oxidation_state(as_element(children[1])) {
+        return false;
+    }
+    let mut base = as_element(children[0]);
+    if matches!(as_str!(name(base)), "msub" | "msup" | "msubsup") {
+        base = as_element(base.children()[0]);
+    }
+    return matches!(as_str!(name(base)), "mi" | "mtext") && is_chemical_element(base);
+}
+
+/// Returns true if what is over the base of 'mover' is a charge or an oxidation state
+fn is_chem_overscript(mover: Element) -> bool {
+    return has_charge_in_overscript(mover) || has_oxidation_state_in_overscript(mover);
 }
 
 fn likely_chem_superscript(sup: Element) -> i32 {
@@ -1930,7 +2137,8 @@ fn is_overbar(script: Element) -> bool {
 /// These are not charges (the last two can be if the intent says it is chemistry):
 /// * something over an operator (e.g., a reaction arrow)
 /// * something over a base that already has something over it (e.g., a double overbar)
-/// * something over a letter that isn't an element, including the particles ("n", "p", ...): "n" with a bar is a mean
+/// * something over a letter that isn't an element, including the particles ("n", "p", ...): "n" with a bar is a mean.
+///   The exception is "e" with a minus sign or bar: it is an electron if the rest is chemistry (the bar doesn't add to the likelihood).
 /// * something over just one-letter elements: "PV" isn't a formula, and "CO" with a bar is a line segment or a logical "not"
 fn has_charge_in_overscript(mover: Element) -> bool {
     if name(mover) != "mover" {
@@ -1943,7 +2151,8 @@ fn has_charge_in_overscript(mover: Element) -> bool {
     let base = as_element(children[0]);
     return match as_str!(name(base)) {
         "mo" | "mover" | "munder" | "munderover" => false,
-        "mi" | "mtext" => is_chemical_element(base) || is_chemistry_intent(mover),
+        "mi" | "mtext" => is_chemical_element(base) || (as_text(base) == "e" && is_overbar(as_element(children[1]))) ||
+                          is_chemistry_intent(mover),
         "mrow" => !is_one_letter_elements(base) || is_chemistry_intent(mover),
         _ => true,
     };
@@ -1985,6 +2194,7 @@ fn has_modified_one_letter_neighbors(mrow: Element) -> bool {
         let mut is_modified = false;
         loop {
             match as_str!(name(base)) {
+                "mover" if has_oxidation_state_in_overscript(base) => (),   // not a mean
                 "mover" | "munder" | "munderover" => is_modified = true,
                 "msub" | "msup" | "msubsup" | "mmultiscripts" => (),
                 "mi" | "mtext" if as_text(base).len() == 1 && is_chemical_element(base) => return Some(is_modified),
@@ -2015,7 +2225,7 @@ fn likely_chem_formula(mathml: Element) -> i32 {
         "mo" => likely_chem_formula_operator(mathml),
         "mtext" => 0,    // definitely need to skip empty mtext, but others are probably neutral also
         "mn" => 0,       // no info
-        "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover" if tag_name != "mover" || has_charge_in_overscript(mathml) => {
+        "msub" | "msup" | "msubsup" | "mmultiscripts" | "mover" if tag_name != "mover" || is_chem_overscript(mathml) => {
             // Score the base once and hand that score on: a negative score isn't cached, so scoring the base again
             //   in likely_adorned_chem_formula makes nested bases (e.g., ((x^2)^2)^2...) take exponential time (#1206)
             let base_likelihood = likely_chem_formula(as_element(mathml.children()[0]));  // also sets MAYBE_CHEMISTRY attribute
@@ -2302,7 +2512,9 @@ fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Optio
             likelihood += likely_chem_superscript(superscript);
         }
     }
-    if tag_name == "mover" {
+    if tag_name == "mover" && has_oxidation_state_in_overscript(mathml) {
+        likelihood += likely_chem_oxidation_state(mathml);
+    } else if tag_name == "mover" {
         if !has_charge_in_overscript(mathml) {
             return NOT_CHEMISTRY;
         }
@@ -2321,7 +2533,7 @@ fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Optio
     }
 
     if tag_name == "mmultiscripts" {
-        // prescripts are normally positive integers, chem 2.5.1 allows for a superscript for a Lewis dot
+        // prescripts are normally positive integers (mass number and/or atomic number), chem 2.5.1 allows for a superscript for a Lewis dot
         // postscript should be a charge
 
         
@@ -2344,11 +2556,10 @@ fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Optio
             let pre_superscript_name = name(pre_superscript);
 
 
-            // deal with special case of 'e' with prescripts of -1 and 0
-            if is_adorned_electron(children[0], prescripts) {
+            let base = as_element(children[0]);
+            if is_nuclear_particle(base, pre_subscript, pre_superscript) {
                 return 100;     // very likely chemistry
             }
-            let base = as_element(children[0]);
             let base_name = name(base);
             let atomic_number = if matches!(as_str!(base_name), "mi" | "mtext") &&
                                         let Some(atomic_number) = chemical_element_atomic_number(as_str!(as_text(base))) {
@@ -2373,6 +2584,8 @@ fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Optio
                 if pre_subscript_name == "mn"  && as_text(pre_subscript) == atomic_number.to_string() {
                         likelihood = CHEMISTRY_THRESHOLD;
                 }
+            } else if pre_superscript_name == "none" && has_atomic_number(mathml) {
+                likelihood = CHEMISTRY_THRESHOLD;
             } else {
                 return NOT_CHEMISTRY;
             }
@@ -2423,26 +2636,41 @@ fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Optio
     // debug!("returning from likely_adorned_chem_formula: likelihood={}, mathml\n{}", likelihood, mml_to_string(mathml));
     return likelihood;
 
+}
 
-    fn is_adorned_electron(base: ChildOfElement, prescripts: &[ChildOfElement]) -> bool {
-        // looking for 'e' with prescripts of -1 and 0
-        let base = as_element(base);
-        let pre_lower = as_element(prescripts[0]);
-        let pre_upper = as_element(prescripts[1]);
-        if (name(base) == "mi" || name(base) == "mtext") && as_text(base) == "e" &&
-           name(pre_upper) == "mn" && as_text(pre_upper) == "0" && 
-           name(pre_lower) == "mrow" && pre_lower.children().len() == 2 {
-            // looking '-' and '1'
-            let lower_children = pre_lower.children();
-            let minus = as_element(lower_children[0]);
-            let one = as_element(lower_children[1]);
-            // not yet normalized, so we need to compare against ASCII minus and u+2212
-            return name(minus) == "mo" && (as_text(minus) == "-" || as_text(minus) == "−") && 
-                   name(one) == "mn"   && as_text(one) == "1";
-        } else {
-            return false;
-        }
+/// Returns true for a particle in a nuclear reaction with its charge and mass number before it: "¹₀n", "¹₁p", "⁰₋₁e", "⁰₋₁β", "⁴₂α", "⁰₀γ"
+fn is_nuclear_particle(base: Element, charge: Element, mass_number: Element) -> bool {
+    return matches!((text_of(base).as_str(), text_of(charge).replace('\u{2212}', "-").as_str(), text_of(mass_number).as_str()),
+                    ("n", "0", "1") | ("p", "1", "1") | ("e" | "β", "-1" | "1" | "+1", "0") | ("α", "2", "4") | ("γ", "0", "0"));
+}
+
+/// Returns true if `mathml` is an element with its atomic number before it (e.g., "₁₁Na"). It can also have a mass number.
+/// A particle such as "¹₀n" is treated the same way.
+/// The number has to be the right one for the element.
+/// "₆C₂" and "₁₅P₂" are the number of combinations and permutations, so an element with one letter can't also have a subscript.
+fn has_atomic_number(mathml: Element) -> bool {
+    if name(mathml) != "mmultiscripts" {
+        return false;
     }
+    let children = mathml.children();
+    let base = as_element(children[0]);
+    if !matches!(as_str!(name(base)), "mi" | "mtext") {
+        return false;
+    }
+    let i_prescripts = children.iter().position(|&child| name(as_element(child)) == "mprescripts");
+    let Some(i_prescripts) = i_prescripts else {
+        return false;
+    };
+    if children.len() != i_prescripts + 3 {
+        return false;
+    }
+    let pre_subscript = as_element(children[i_prescripts + 1]);
+    let pre_superscript = as_element(children[i_prescripts + 2]);
+    let symbol = as_text(base);
+    return is_nuclear_particle(base, pre_subscript, pre_superscript) ||
+           (name(pre_subscript) == "mn" && matches!(as_str!(name(pre_superscript)), "none" | "mn") &&
+            chemical_element_atomic_number(as_str!(symbol)).is_some_and(|number| as_text(pre_subscript) == number.to_string()) &&
+            (symbol.len() > 1 || i_prescripts == 1 || name(as_element(children[1])) == "none"));
 }
 
 /// useful function to see if the str is a single char matching the predicate
@@ -2487,6 +2715,9 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
     };
     assert_eq!(name(mathml), "mo");
     let leaf_text = as_text(mathml);
+    if is_dash(as_str!(leaf_text)) && is_before_electrons(mathml) {
+        return -3;  // "Al - 3e⁻": a minus sign in an equation, not a bond
+    }
     if (is_dash(as_str!(leaf_text)) || CHEM_FORMULA_OPERATORS.contains(as_str!(leaf_text))) &&
        (has_inherited_property(mathml, ":chemical-formula") ||
         ( !(leaf_text == "=" || leaf_text == "═" || leaf_text == "∷" ) || is_legal_bond(mathml, BondType::DoubleBond) )  &&
@@ -2504,6 +2735,27 @@ fn likely_chem_formula_operator(mathml: Element) -> i32 {
 
     fn is_chem_formula_ok(ch: char) -> bool {
         matches!(ch, '(' | ')' | '[' | ']' | '\u{2062}' | '\u{2063}')
+    }
+
+    /// Returns true if an electron ("e" with a minus sign as a superscript or over it) is next. It can have a number before it.
+    /// This is called both before and after canonicalization adds the invisible times and an mrow for "3e⁻".
+    fn is_before_electrons(mo: Element) -> bool {
+        let following = mo.following_siblings().into_iter().map(as_element).collect::<Vec<Element>>();
+        let product = match following.first() {
+            Some(&next) if name(next) == "mrow" => mathml_element_children(next),
+            _ => following,
+        };
+        let electron = product.into_iter()
+            .find(|&child| !(name(child) == "mn" || (name(child) == "mo" && as_text(child) == "\u{2062}")));
+        let Some(electron) = electron else {
+            return false;
+        };
+        if !matches!(as_str!(name(electron)), "msup" | "mover") {
+            return false;
+        }
+        let children = electron.children();
+        let base = as_element(children[0]);
+        return is_leaf(base) && as_text(base) == "e" && is_overbar(as_element(children[1]));
     }
 
     fn is_legal_bond(mathml: Element, bond_type: BondType) -> bool {
@@ -3167,6 +3419,75 @@ mod chem_tests {
         assert_chem_property(mixed_signs, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
         let arrow = r#"<mover><mo>→</mo><mo>+</mo></mover>"#;
         assert_chem_property(arrow, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
+        return Ok( () );
+        });
+    }
+
+    /// An oxidation state over an element is chemistry. "0", "I", and "V" over a letter could be labels, so they don't add anything.
+    #[test]
+    fn test_oxidation_state_in_overscript() -> Result<()> {
+        return chem_test(|| {
+        let free_state = r#"<mover><mi>Zn</mi><mn>0</mn></mover>"#;
+        assert_chem_property(free_state, true, |mathml| likely_chem_formula(mathml) == CHEMISTRY_THRESHOLD)?;
+        let roman_numeral = r#"<mover><mi>S</mi><mi>IV</mi></mover>"#;
+        assert_chem_property(roman_numeral, true, |mathml| likely_chem_formula(mathml) == CHEMISTRY_THRESHOLD)?;
+        let negative = r#"<mover><msub><mi>O</mi><mn>2</mn></msub><mrow><mo>-</mo><mi>II</mi></mrow></mover>"#;
+        assert_chem_property(negative, true, |mathml| likely_chem_formula(mathml) == CHEMISTRY_THRESHOLD)?;
+        let ion = r#"<mover><msup><mi>Al</mi><mrow><mn>3</mn><mo>+</mo></mrow></msup><mi>III</mi></mover>"#;
+        assert_chem_property(ion, true, |mathml| likely_chem_formula(mathml) == 10)?;
+        let free_molecule = r#"<mover><msub><mi>N</mi><mn>2</mn></msub><mn>0</mn></mover>"#;
+        assert_chem_property(free_molecule, true, |mathml| likely_chem_formula(mathml) == CHEMISTRY_THRESHOLD)?;
+
+        let label = r#"<mover><mi>P</mi><mn>0</mn></mover>"#;
+        assert_chem_property(label, true, |mathml| likely_chem_formula(mathml) == 1)?;     // the same as "P" by itself
+        let not_element = r#"<mover><mi>x</mi><mi>II</mi></mover>"#;
+        assert_chem_property(not_element, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
+        let not_state = r#"<mover><mi>Zn</mi><mn>2</mn></mover>"#;
+        assert_chem_property(not_state, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
+        return Ok( () );
+        });
+    }
+
+    /// An element with only its atomic number is chemistry if the number is the right one and it isn't a number of combinations, etc.
+    #[test]
+    fn test_atomic_number() -> Result<()> {
+        return chem_test(|| {
+        let sodium = r#"<mmultiscripts><mi>Na</mi><mprescripts/><mn>11</mn><none/></mmultiscripts>"#;
+        assert_chem_property(sodium, true, |mathml| likely_chem_formula(mathml) >= CHEMISTRY_THRESHOLD)?;
+        let potassium = r#"<mmultiscripts><mi>K</mi><mprescripts/><mn>19</mn><none/></mmultiscripts>"#;
+        assert_chem_property(potassium, true, |mathml| likely_chem_formula(mathml) >= CHEMISTRY_THRESHOLD)?;
+
+        let wrong_number = r#"<mmultiscripts><mi>Na</mi><mprescripts/><mn>12</mn><none/></mmultiscripts>"#;
+        assert_chem_property(wrong_number, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
+        let combinations = r#"<mmultiscripts><mi>C</mi><mn>2</mn><none/><mprescripts/><mn>6</mn><none/></mmultiscripts>"#;
+        assert_chem_property(combinations, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
+        return Ok( () );
+        });
+    }
+
+    /// The number of atoms can have a variable in it if it looks like a formula. Otherwise, letters with subscripts are just variables.
+    #[test]
+    fn test_general_formula() -> Result<()> {
+        return chem_test(|| {
+        let hydrocarbon = r#"<mrow><msub><mi>C</mi><mi>n</mi></msub><mo>&#x2063;</mo><msub><mi>H</mi><mrow>
+                <mrow><mn>2</mn><mo>&#x2062;</mo><mi>n</mi></mrow><mo>+</mo><mn>2</mn></mrow></msub></mrow>"#;
+        assert_chem_property(hydrocarbon, true, |mathml| likely_chem_formula(mathml) >= CHEMISTRY_THRESHOLD)?;
+        let borane = r#"<mrow><msub><mi>B</mi><mi>n</mi></msub><mo>&#x2063;</mo>
+                <msub><mi>H</mi><mrow><mi>n</mi><mo>+</mo><mn>4</mn></mrow></msub></mrow>"#;
+        assert_chem_property(borane, true, |mathml| likely_chem_formula(mathml) >= CHEMISTRY_THRESHOLD)?;
+        let iron_oxide = r#"<mrow><msub><mi>Fe</mi><mi>x</mi></msub><mo>&#x2063;</mo><msub><mi>O</mi><mi>y</mi></msub></mrow>"#;
+        assert_chem_property(iron_oxide, true, |mathml| likely_chem_formula(mathml) >= CHEMISTRY_THRESHOLD)?;
+        let nitrogen_oxides = r#"<mrow><mi>N</mi><mo>&#x2063;</mo><msub><mi>O</mi><mi>x</mi></msub></mrow>"#;
+        assert_chem_property(nitrogen_oxides, true, |mathml| likely_chem_formula(mathml) >= CHEMISTRY_THRESHOLD)?;
+
+        let one_letter = r#"<msub><mi>C</mi><mi>n</mi></msub>"#;
+        assert_chem_property(one_letter, true, |mathml| likely_chem_formula(mathml) < 0)?;
+        let coefficients = r#"<mrow><msub><mi>P</mi><mi>n</mi></msub><mo>&#x2062;</mo><msub><mi>V</mi><mi>n</mi></msub></mrow>"#;
+        assert_chem_property(coefficients, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
+        let heat_capacity = r#"<mrow><msub><mi>C</mi><mi>p</mi></msub><mo>&#x2062;</mo><msub><mi>H</mi><mi>m</mi></msub></mrow>"#;
+        assert_chem_property(heat_capacity, true, |mathml| likely_chem_formula(mathml) == NOT_CHEMISTRY)?;
+        let fluid_dynamics = r#"<mrow><msub><mi>Re</mi><mi>x</mi></msub><mo>&#x2062;</mo><mi>Pr</mi></mrow>"#;
+        assert_chem_property(fluid_dynamics, true, |mathml| likely_chem_formula(mathml) < CHEMISTRY_THRESHOLD)?;
         return Ok( () );
         });
     }
