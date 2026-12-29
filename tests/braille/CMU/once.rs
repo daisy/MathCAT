@@ -6504,3 +6504,11 @@ fn chem_colored_segment_13_3() -> Result<()> {
     test_braille("CMU", expr, "⠨⠉⠨⠓⠒⠐⠂⠮⠨⠉⠨⠓⠰⠆⠨⠉⠨⠓⠱⠐⠂⠨⠉⠨⠓⠒")?;
     return Ok(());
 }
+
+/// A blank that has only a space is the same omission as an empty box (see omission_14_5_5). It was a crash because
+/// a number indicator was written without a number after it.
+#[test]
+fn omission_with_only_space() -> Result<()> {
+    test_braille("CMU", "<math><mi>x</mi><mo>=</mo><mi intent=':blank'>&#xA0;</mi></math>", "⠭⠶⠰⠤⠆")?;
+    return Ok(());
+}
