@@ -3224,14 +3224,22 @@ impl CanonicalizeContext {
 				// FIX: come up with a less hacky way to prevent chem element misinterpretation
 				let raw = as_text(mathml);
 				let text = raw.trim();
-				// In a superscript, two letters are also a roman numeral: Fe with IV is iron with an oxidation number, not "I" and "V"
-				if (text.len() > 2 || (text.len() == 2 && is_superscript(mathml))) && is_roman_number_match(as_str!(text)) {
+				// In a superscript or over something, two letters are also a roman numeral: Fe with IV is iron with an oxidation number, not "I" and "V"
+				if (text.len() > 2 || (text.len() == 2 && is_above_base(mathml))) && is_roman_number_match(as_str!(text)) {
 					return mathml;
 				}
 				if let Some(elements) = convert_leaves_to_chem_elements(mathml) {
 					// Empty: the leaf was merged into a following script base and removed.
 					if elements.is_empty() {
 						return mathml;
+					}
+					if elements.len() > 1 && has_intent(mathml, ":chemical-formula") {
+						// the intent is for all of the elements, but splitting the leaf gave its attributes to the last one
+						let formula = create_mathml_element(&mathml.document(), "mrow");
+						formula.set_attribute_value(INTENT_ATTR, as_str!(mathml.attribute_value(INTENT_ATTR).unwrap()));
+						elements[elements.len()-1].remove_attribute(INTENT_ATTR);
+						formula.append_children(&elements);
+						return replace_children(mathml, vec![formula]);
 					}
 					// children are already marked as chemical elements					
 					let answer = replace_children(mathml, elements);
@@ -3248,13 +3256,24 @@ impl CanonicalizeContext {
 			}
 			return mathml;
 
-			fn is_superscript(mathml: Element) -> bool {
-				let position = mathml.preceding_siblings().len();
-				return match as_str!(name(get_parent(mathml))) {
-					"msup" => position == 1,
-					"msubsup" => position == 2,
+			/// Returns true if 'mathml' (which can have a sign before it, as in "-II") is a superscript or over something
+			fn is_above_base(mathml: Element) -> bool {
+				let mut script = mathml;
+				let preceding = mathml.preceding_siblings();
+				if name(get_parent(mathml)) == "mrow" && mathml.following_siblings().is_empty() && preceding.len() == 1 &&
+				   is_sign(as_element(preceding[0])) {
+					script = get_parent(mathml);
+				}
+				let position = script.preceding_siblings().len();
+				return match as_str!(name(get_parent(script))) {
+					"msup" | "mover" => position == 1,
+					"msubsup" | "munderover" => position == 2,
 					_ => false,
 				};
+
+				fn is_sign(mathml: Element) -> bool {
+					return name(mathml) == "mo" && matches!(as_text(mathml).trim(), "-" | "\u{2212}" | "+");
+				}
 			}
 		}
 
@@ -13487,7 +13506,8 @@ mod canonicalize_tests {
 	#[test]
     fn prescript_only() -> Result<()> {
         let test_str = "<math><msub><mtext/><mn>92</mn></msub><mi>U</mi></math>";
-        let target_str = "<math><mmultiscripts><mi>U</mi><mprescripts/> <mn>92</mn><none/> </mmultiscripts></math>";
+        // 92 is the atomic number of uranium, so this is chemistry
+        let target_str = "<math><mmultiscripts data-chem-formula='6'><mi data-chem-element='1'>U</mi><mprescripts/> <mn>92</mn><none/> </mmultiscripts></math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
 	}
 

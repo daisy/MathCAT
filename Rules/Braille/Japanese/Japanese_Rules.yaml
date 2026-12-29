@@ -1,0 +1,767 @@
+---
+# Japanese mathematical braille.
+# The rules follow 数学・情報処理点字表記解説 2019年版 (Braille Authority of Japan). Page numbers below are from that book.
+#
+# Root signs and scripts apply to one "element" (p. 11). Two or more elements are put in block parentheses (⠦ ... ⠴, p. 12).
+# Those are the same cells as ordinary parentheses, so an expression that is already in parentheses doesn't get a second pair.
+# See 'needs_grouping_for_japanese' in braille.rs for what counts as one element.
+#
+# Chars that japanese_cleanup() in braille.rs turns into braille (see also unicode.yaml):
+#    #  -- a number starts here (so that it isn't joined to a number before it)
+#    u  -- lower script indicator
+#    W  -- space
+
+-
+  name: unicode-override
+  tag: "*"
+  match: "@data-unicode"
+  replace: [x: "@data-unicode"]
+
+-
+  name: default
+  tag: math
+  match: "."
+  variables:
+  - Condition: "''"           # 'lim' or 'sum' inside of the condition written below those signs
+  - NumberForm: "''"          # 'lower' for lowered digits, 'exponent' for the short forms of 2 and 3
+  replace: [x: "*"]
+
+-
+  name: empty-mrow
+  tag: mrow
+  match: "not(*)"
+  replace: [t: ""]
+
+# Leaves
+
+# p. 40: the arrow below 'lim' is written as a space
+-
+  name: arrow-in-limit
+  tag: mo
+  match: "$Condition='lim' and .='→'"
+  replace: [t: "W"]
+
+# p. 19, 57: absolute value bars are dots 1256. A single vertical line is dots 456 and a space.
+-
+  name: absolute-value-bar
+  tag: [mo, mi]
+  match:
+  - "(.='|' or .='∣') and (not(preceding-sibling::*) or not(following-sibling::*) or"
+  - "count(ancestor::m:math//m:mo[.='∣']) mod 2 = 0 and"
+  - "((ancestor::m:math//m:mo[.='∣'])[1][not(preceding::*[not(*)]) or preceding::*[not(*)][1][self::m:mn or self::m:mo[translate(., '\u2061\u2062\u2063)]}′', '')!='']]] or"
+  - " (ancestor::m:math//m:mo[.='∣'])[last()][not(following::*[not(*)]) or following::*[not(*)][1][self::m:mo[translate(., '\u2061\u2062\u2063([{∠△▱', '')!='']]]))"
+  replace: [t: "⠳"]
+
+# p. 42: the equals sign below the summation sign is one cell
+-
+  name: equals-in-sum
+  tag: mo
+  match: "$Condition='sum' and .='='"
+  replace: [t: "⠒"]
+
+# p. 52: a comma between expressions that stand side by side isn't written. It is written between values, as in "t=4, -4" (p. 51).
+-
+  name: comma-between-expressions
+  tag: mo
+  match: ".=',' and (parent::m:math or parent::m:mrow[parent::m:math])"
+  replace:
+  - test:
+      if:
+      - "((preceding-sibling::*[self::m:mrow][m:mo[translate(., '=<>≧≤≥≦⩽⩾≠≒≡∈∋∉∌⊂⊃⊆⊇⊄⊅⊊⊋∥⊥∽∼≈≅≃≺≻→←↔⇒⇐⇔', '')='']] or preceding-sibling::*[self::m:mrow][*[1][.='∴' or .='∵']]/*[self::m:mrow][m:mo[translate(., '=<>≧≤≥≦⩽⩾≠≒≡∈∋∉∌⊂⊃⊆⊇⊄⊅⊊⊋∥⊥∽∼≈≅≃≺≻→←↔⇒⇐⇔', '')='']]) and following-sibling::*[1][self::m:mrow][m:mo[translate(., '=<>≧≤≥≦⩽⩾≠≒≡∈∋∉∌⊂⊃⊆⊇⊄⊅⊊⊋∥⊥∽∼≈≅≃≺≻→←↔⇒⇐⇔', '')='']]) or"
+      - "not(../*[self::m:mrow][m:mo[translate(., '=<>≧≤≥≦⩽⩾≠≒≡∈∋∉∌⊂⊃⊆⊇⊄⊅⊊⊋∥⊥∽∼≈≅≃≺≻→←↔⇒⇐⇔', '')='']])"
+      then: [t: "X"]
+      else: [t: "⠂W"]
+
+# p. 71: a norm has two vertical lines on both sides. "∥" can also mean "parallel".
+# They are the bars of norms if they come in pairs, and nothing is before the first one or nothing is after the last one.
+-
+  name: norm-bar
+  tag: [mo, mi]
+  match:
+  - ".='‖' or .='∥' and (not(preceding-sibling::*) or not(following-sibling::*) or"
+  - "count(ancestor::m:math//m:mo[.='∥']) mod 2 = 0 and"
+  - "((ancestor::m:math//m:mo[.='∥'])[1][not(preceding::*[not(*)]) or preceding::*[not(*)][1][self::m:mn or self::m:mo[translate(., '\u2061\u2062\u2063)]}′', '')!='']]] or"
+  - " (ancestor::m:math//m:mo[.='∥'])[last()][not(following::*[not(*)]) or following::*[not(*)][1][self::m:mo[translate(., '\u2061\u2062\u2063([{∠△▱', '')!='']]]))"
+  replace: [t: "⠳⠳"]
+
+# A unit: see 'mark_units' in braille.rs. Common units that aren't marked as units are found by what is next to them:
+# they follow a number or stand in brackets. One letter is a unit only if it is upright.
+-
+  name: unit
+  tag: [mi, mtext]
+  match:
+  - "contains(@intent, ':unit') or @class='MathML-unit' or"
+  - "(contains('|mm|cm|km|nm|μm|mg|kg|mL|dL|kL|kPa|hPa|m²|m³|cm²|cm³|km²|N·m|km/h|m/s|m/s²|g/cm³|kg/m³|', concat('|', translate(normalize-space(.), '／∕⋅', '//·'), '|')) and"
+  - " preceding::*[not(*)][1][.='\u2062'] and preceding::*[not(*)][2][self::m:mn]) or"
+  - "(contains('|m|s|g|h|', concat('|', ., '|')) and @mathvariant='normal' and preceding::*[not(*)][1][.='\u2062'] and preceding::*[not(*)][2][self::m:mn]) or"
+  - "((contains('|mm|cm|km|nm|μm|mg|kg|mL|dL|kL|kPa|hPa|m²|m³|cm²|cm³|km²|N·m|km/h|m/s|m/s²|g/cm³|kg/m³|', concat('|', translate(normalize-space(.), '／∕⋅', '//·'), '|')) or"
+  - "  contains('|m|s|g|h|N|J|W|V|A|K|C|L|Pa|Hz|mol|', concat('|', ., '|')) and (@mathvariant='normal' or string-length(.)>1 or self::m:mtext)) and"
+  - " preceding::*[not(*)][1][.='[' or .='［' or .='〔'] and"
+  - " (following::*[not(*)][1][.=']' or .='］' or .='〕'] or parent::m:msup and not(preceding-sibling::*) and following::*[not(*)][2][.=']' or .='］' or .='〕']))"
+  replace:
+  - t: "M"
+  - x: "BrailleChars(normalize-space(.), 'Japanese')"
+  - t: "E"
+
+# p. 53: names of points
+-
+  name: points
+  tag: mi
+  match: "string-length(.) > 1 and translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '')=''"
+  replace:
+  - t: "P"
+  - x: "BrailleChars(., 'Japanese')"
+
+-
+  name: parallel-or-perpendicular-lines
+  tag: mrow
+  match:
+  - "count(*) > 1 and not(*[not(self::*[self::m:mi[translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '')=''] or self::m:mo[translate(., '\u2062\u2063', '')=''] or (self::m:msub or self::m:msup) and *[1][translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '')='']])]) and"
+  - "(preceding-sibling::*[1][.='∥' or .='⫽' or .='⊥'] or following-sibling::*[1][.='∥' or .='⫽' or .='⊥'])"
+  replace:
+  - t: "P"
+  - x: "*"
+
+# p. 7, 67: a blank to fill in. Its label is in ⠶ ... ⠶, which take the place of parentheses. BrailleChars adds them to Japanese words.
+-
+  name: label-of-a-blank
+  tag: mrow
+  match: "IsBracketed(., '(', ')') and count(*)=3 and translate(*[2], 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン \u00A0', '')=''"
+  replace: [x: "*[2]"]
+
+-
+  name: letter-of-a-blank
+  tag: mrow
+  match: "IsBracketed(., '(', ')') and count(*)=3 and *[2][self::m:mi] and following-sibling::*[.!='\u2062'][1][.='▭']"
+  replace:
+  - t: "⠶⠰"
+  - x: "*[2]"
+  - t: "⠶"
+
+-
+  name: blank
+  tag: menclose
+  match: "contains(@notation, 'box') and translate(., 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン \u00A0', '')=''"
+  replace:
+  - x: "*"
+  - t: "⠸⠭⠭⠇"
+
+-
+  name: default
+  tag: mo
+  match: "."
+  replace: [x: "BrailleChars(., 'Japanese')"]
+
+# p. 36: a lower script with one digit uses a lowered digit
+-
+  name: lowered-digit
+  tag: mn
+  match: "$NumberForm='lower'"
+  replace:
+  - t: "⠠"
+  - x: "BrailleChars(translate(., '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Japanese')"
+
+# p. 34: short forms for "squared" and "cubed"
+-
+  name: short-exponent
+  tag: mn
+  match: "$NumberForm='exponent'"
+  replace:
+  - test:
+      if: ".='2'"
+      then: [t: "⠣"]
+      else: [t: "⠩"]
+
+# p. 13: dot 2 comes before the repeating part of a decimal, which goes on to the end of the number
+-
+  name: start-of-repeating-decimal
+  tag: mover
+  match: "*[1][self::m:mn] and *[2][translate(., '˙.̇', '')=''] and preceding-sibling::*[.!='\u2062' and .!='\u2063'][1][self::m:mn[contains(., '.')]]"
+  replace:
+  - t: "N⠂"
+  - x: "BrailleChars(*[1], 'Japanese')"
+
+-
+  name: end-of-repeating-decimal
+  tag: mover
+  match:
+  - "*[1][self::m:mn] and *[2][translate(., '˙.̇', '')=''] and"
+  - "preceding-sibling::*[.!='\u2062' and .!='\u2063'][position()<3][self::m:mover[*[1][self::m:mn] and *[2][translate(., '˙.̇', '')='']]]"
+  replace: [x: "BrailleChars(*[1], 'Japanese')"]
+
+-
+  name: inside-of-repeating-decimal
+  tag: mn
+  match:
+  - "preceding-sibling::*[.!='\u2062' and .!='\u2063'][1][self::m:mover[*[1][self::m:mn] and *[2][translate(., '˙.̇', '')='']]] and"
+  - "following-sibling::*[.!='\u2062' and .!='\u2063'][1][self::m:mover[*[1][self::m:mn] and *[2][translate(., '˙.̇', '')='']]]"
+  replace: [x: "BrailleChars(., 'Japanese')"]
+
+-
+  name: default
+  tag: mn
+  match: "."
+  replace:
+  - t: "#"
+  - x: "BrailleChars(., 'Japanese')"
+
+# Words in Latin letters, such as "if", would run into the letters next to them
+-
+  name: words
+  tag: mtext
+  match: "string-length(.) > 1 and translate(substring(normalize-space(.), 1, 1), 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', '')='' and translate(., \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \u00A0.,;:'-\", '')=''"
+  replace:
+  - t: "W"
+  - x: "BrailleChars(normalize-space(.), 'Japanese')"
+  - t: "W"
+
+-
+  name: default
+  tag: [mi, mtext, ms]
+  match: "."
+  replace: [x: "BrailleChars(., 'Japanese')"]
+
+# Fractions
+
+# p. 40: the parentheses are part of the surrounding mrow
+-
+  name: binomial
+  tag: mfrac
+  match: "@linethickness=0"
+  replace:
+  - x: "*[1]"
+  - t: "W"
+  - x: "*[2]"
+
+# p. 30: every fraction is enclosed
+-
+  name: default
+  tag: mfrac
+  match: "."
+  replace:
+  - t: "⠷"
+  - x: "*[1]"
+  - t: "⠌"
+  - x: "*[2]"
+  - t: "⠾"
+
+# p. 47: matrices. A space separates the elements of a row, and dots 345 with a space on both sides ends every row but the last.
+-
+  name: binomial-table
+  tag: mrow
+  match: "IsBracketed(., '(', ')') and *[2][self::m:mtable][count(*)=2 and count(*[1])=1] and contains(@intent, 'binomial(')"
+  replace:
+  - x: "*[1]"
+  - x: "*[2]/*[1]/*[1]/*"
+  - t: "W"
+  - x: "*[2]/*[2]/*[1]/*"
+  - x: "*[3]"
+
+-
+  name: matrix
+  tag: mrow
+  match: "*[2][self::m:mtable] and (IsBracketed(., '(', ')') or IsBracketed(., '[', ']'))"
+  replace:
+  - t: "⠦"
+  - x: "*[2]"
+  - t: "⠴"
+
+-
+  name: default
+  tag: [mtr, mlabeledtr]
+  match: "."
+  replace:
+  - x: "*"
+  - test:
+      if: "following-sibling::*"
+      then: [t: "W⠜W"]
+
+-
+  name: default
+  tag: mtd
+  match: "."
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "W"]
+  - x: "*"
+
+-
+  name: default
+  tag: mrow
+  match: "."
+  replace: [x: "*"]
+
+# Roots (p. 32)
+-
+  name: default
+  tag: msqrt
+  match: "."
+  replace:
+  - t: "⠜"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', false())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+
+# A line through an expression or a circle around it changes what it means. It isn't in the rules, so it is marked like an unknown sign (p. 87).
+-
+  name: crossed-out-or-circled
+  tag: menclose
+  match: "contains(@notation, 'strike') or contains(@notation, 'circle')"
+  replace:
+  - t: "⠸⠿⠦"
+  - test:
+      if: "contains(@notation, 'radical')"
+      then: [t: "⠜⠦", x: "*", t: "⠴"]
+      else: [x: "*"]
+  - t: "⠴"
+
+-
+  name: radical
+  tag: menclose
+  match: "contains(@notation, 'radical')"
+  replace:
+  - t: "⠜"
+  - test:
+      if: "count(*)=1 and not(NeedsToBeGrouped(*[1], 'Japanese', false()))"
+      then: [x: "*"]
+      else: [t: "⠦", x: "*", t: "⠴"]
+
+-
+  name: default
+  tag: mroot
+  match: "."
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[2], 'Japanese', false())"
+      then: [t: "⠦", x: "*[2]", t: "⠴"]
+      else: [x: "*[2]"]
+  - t: "⠻"
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', false())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+
+# Integrals (p. 43) and the value of a function between two limits (p. 43)
+# Spaces end the limits, so they don't need block parentheses, and lowered digits aren't used.
+-
+  name: limits-of-integration
+  tag: [msubsup, munderover]
+  match: "*[1][translate(., '∫∬∭∮∯∰', '')='' or .=']' or .='|' or .='∣' or IsBracketed(., '[', ']')]"
+  replace:
+  - x: "*[1]"
+  - t: "u"
+  - x: "*[2]"
+  - t: "W"
+  - x: "*[3]"
+  - t: "W"
+
+# The book has no example with only a lower limit; this follows 'limits-of-integration' and 'lim'.
+-
+  name: region-of-integration
+  tag: [msub, munder]
+  match: "*[1][translate(., '∫∬∭∮∯∰', '')='']"
+  replace:
+  - x: "*[1]"
+  - t: "u"
+  - x: "*[2]"
+  - t: "W"
+
+# Sums (p. 42)
+-
+  name: sum
+  tag: [msubsup, munderover]
+  match: "*[1][.='∑' or .='∏']"
+  replace:
+  - x: "*[1]"
+  - t: "u"
+  - with:
+      variables: [Condition: "'sum'"]
+      replace: [x: "*[2]"]
+  - t: "W"
+  - x: "*[3]"
+  - t: "W"
+
+# The book has no example without an upper limit; this follows 'lim'.
+-
+  name: sum-without-upper-limit
+  tag: [msub, munder]
+  match: "*[1][.='∑' or .='∏']"
+  replace:
+  - x: "*[1]"
+  - t: "u"
+  - with:
+      variables: [Condition: "'sum'"]
+      replace: [x: "*[2]"]
+  - t: "W"
+
+# Limits (p. 40)
+-
+  name: limit
+  tag: [msub, munder]
+  match: "*[1][.='lim']"
+  replace:
+  - x: "*[1]"
+  - t: "u"
+  - with:
+      variables: [Condition: "'lim'"]
+      replace: [x: "*[2]"]
+  - t: "W"
+
+# Bars and arrows above (p. 38)
+
+# p. 39 note: a vector between points is one element, and its capitals take one double capital sign
+-
+  name: vector-between-points
+  tag: mover
+  match:
+  - "*[2][.='→' or .='⃗' or .='⟶' or .='⇀'] and *[1][self::m:mi and string-length(.) > 1 and translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '')='' or"
+  - "self::m:mrow and count(*) > 1 and not(*[not(self::*[self::m:mi[translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '')=''] or self::m:mo[translate(., '\u2062\u2063', '')=''] or (self::m:msub or self::m:msup) and *[1][translate(., 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '')='']])])]"
+  replace:
+  - t: "P"
+  - x: "*[1]"
+  - t: "⠈⠒⠕"
+
+-
+  name: bar-or-arrow
+  tag: mover
+  match: "*[2][translate(., '¯‾_ˉ→⃗⟶⇀', '')='']"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', false())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - test:
+      if: "*[2][translate(., '¯‾_ˉ', '')='']"
+      then: [t: "⠈⠉"]
+      else: [t: "⠈⠒⠕"]
+
+# p. 53: the sign for an arc comes before the points
+-
+  name: arc
+  tag: mover
+  match: "*[2][.='⌒' or .='⏜']"
+  replace:
+  - t: "⠪P"
+  - x: "*[1]"
+
+# p. 71: other marks above, and a bar below
+-
+  name: accent
+  tag: mover
+  match: "*[2][translate(., '^ˆ̂~˜̃∼˙.̇¨̈˚°∘̊', '')='']"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', false())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - test:
+    - if: "*[2][translate(., '^ˆ̂', '')='']"
+      then: [t: "⠈⠓"]
+    - else_if: "*[2][translate(., '~˜̃∼', '')='']"
+      then: [t: "⠈⠒"]
+    - else_if: "*[2][translate(., '˙.̇', '')='']"
+      then: [t: "⠈⠄"]
+    - else_if: "*[2][translate(., '¨̈', '')='']"
+      then: [t: "⠈⠄⠄"]        # not in the book; follows the single dot
+      else: [t: "⠈⠂"]
+
+-
+  name: bar-below
+  tag: munder
+  match: "*[2][translate(., '_¯‾ˉ̲', '')='']"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', false())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - t: "⠠⠤"
+
+# Scripts. When there are several, the order is lower script, primes, upper script (p. 45).
+
+# p. 58: the degree sign isn't raised
+-
+  name: degrees
+  tag: msup
+  match: "*[2][.='°']"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - x: "*[2]"
+
+# p. 71: a raised asterisk
+-
+  name: raised-asterisk
+  tag: msup
+  match: "*[2][translate(., '*∗⋆', '')='']"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - t: "⠘⠣"
+
+# p. 38: primes
+-
+  name: prime
+  tag: msup
+  match: "*[2][translate(., \"′″‴⁗'\", '')='']"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - x: "*[2]"
+
+-
+  name: prime-and-power
+  tag: msup
+  match: "*[2][self::m:mrow and *[1][translate(., \"′″‴⁗'\", '')=''] and count(*[translate(., '\u2062\u2063', '')!=''])=2]"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - x: "*[2]/*[1]"
+  - test:
+    - if: "*[2]/*[last()][self::m:mn and (.='2' or .='3')]"
+      then:
+      - with:
+          variables: [NumberForm: "'exponent'"]
+          replace: [x: "*[2]/*[last()]"]
+    - else_if: "NeedsToBeGrouped(*[2]/*[last()], 'Japanese', false())"
+      then: [t: "⠘⠦", x: "*[2]/*[last()]", t: "⠴"]
+      else: [t: "⠘", x: "*[2]/*[last()]"]
+
+-
+  name: prime-and-power
+  tag: msubsup
+  match: "*[3][self::m:mrow and *[1][translate(., \"′″‴⁗'\", '')=''] and count(*[translate(., '\u2062\u2063', '')!=''])=2]"
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - test:
+    - if: "*[2][self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
+      then:
+      - with:
+          variables: [NumberForm: "'lower'"]
+          replace: [x: "*[2]"]
+    - else_if: "NeedsToBeGrouped(*[2], 'Japanese', false())"
+      then: [t: "u⠦", x: "*[2]", t: "⠴"]
+      else: [t: "u", x: "*[2]"]
+  - x: "*[3]/*[1]"
+  - test:
+    - if: "*[3]/*[last()][self::m:mn and (.='2' or .='3')]"
+      then:
+      - with:
+          variables: [NumberForm: "'exponent'"]
+          replace: [x: "*[3]/*[last()]"]
+    - else_if: "NeedsToBeGrouped(*[3]/*[last()], 'Japanese', false())"
+      then: [t: "⠘⠦", x: "*[3]/*[last()]", t: "⠴"]
+      else: [t: "⠘", x: "*[3]/*[last()]"]
+
+-
+  name: default
+  tag: [msub, munder]
+  match: "."
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - test:
+    - if: "*[2][self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
+      then:
+      - with:
+          variables: [NumberForm: "'lower'"]
+          replace: [x: "*[2]"]
+    - else_if: "NeedsToBeGrouped(*[2], 'Japanese', false())"
+      then: [t: "u⠦", x: "*[2]", t: "⠴"]
+      else: [t: "u", x: "*[2]"]
+
+-
+  name: default
+  tag: [msup, mover]
+  match: "."
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - test:
+    - if: "*[2][self::m:mn and (.='2' or .='3')]"
+      then:
+      - with:
+          variables: [NumberForm: "'exponent'"]
+          replace: [x: "*[2]"]
+    - else_if: "*[2][self::m:mrow and count(*)=2 and *[1][.='-' or .='−'] and *[2][self::m:mn and .='1']]"
+      then: [t: "⠱"]        # p. 34: short form for the exponent -1
+    - else_if: "NeedsToBeGrouped(*[2], 'Japanese', false())"
+      then: [t: "⠘⠦", x: "*[2]", t: "⠴"]
+      else: [t: "⠘", x: "*[2]"]
+
+-
+  name: default
+  tag: [msubsup, munderover]
+  match: "."
+  replace:
+  - test:
+      if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+      then: [t: "⠦", x: "*[1]", t: "⠴"]
+      else: [x: "*[1]"]
+  - test:
+    - if: "*[2][self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
+      then:
+      - with:
+          variables: [NumberForm: "'lower'"]
+          replace: [x: "*[2]"]
+    - else_if: "NeedsToBeGrouped(*[2], 'Japanese', false())"
+      then: [t: "u⠦", x: "*[2]", t: "⠴"]
+      else: [t: "u", x: "*[2]"]
+  - test:
+    - if: "*[3][translate(., \"′″‴⁗'\", '')='']"
+      then: [x: "*[3]"]
+    - else_if: "*[3][translate(., '*∗⋆', '')='']"
+      then: [t: "⠘⠣"]
+    - else_if: "*[3][self::m:mn and (.='2' or .='3')]"
+      then:
+      - with:
+          variables: [NumberForm: "'exponent'"]
+          replace: [x: "*[3]"]
+    - else_if: "*[3][self::m:mrow and count(*)=2 and *[1][.='-' or .='−'] and *[2][self::m:mn and .='1']]"
+      then: [t: "⠱"]
+    - else_if: "NeedsToBeGrouped(*[3], 'Japanese', false())"
+      then: [t: "⠘⠦", x: "*[3]", t: "⠴"]
+      else: [t: "⠘", x: "*[3]"]
+
+# p. 39: permutations and combinations (nPr, nCr, ...): the letter comes first
+-
+  name: permutation-or-combination
+  tag: mmultiscripts
+  match:
+  - "count(*)=6 and *[1][string-length(.)=1 and translate(., 'PCHΠ', '')=''] and *[4][self::m:mprescripts] and"
+  - "*[3][self::m:none or not(*) and normalize-space(.)=''] and *[6][self::m:none or not(*) and normalize-space(.)='']"
+  replace:
+  - x: "*[1]"
+  - t: "⠦"
+  - x: "*[5]"
+  - t: "W"
+  - x: "*[2]"
+  - t: "⠴"
+
+# p. 50: scripts on the left (such as a transposed matrix) come first.
+# The separator, dot 3, keeps them from being read as scripts of the letter before them.
+# The book has no example with a lower left script; it follows the order lower, then upper.
+-
+  name: default
+  tag: mmultiscripts
+  match: "."
+  variables:
+  - Prescripts: "m:mprescripts/following-sibling::*"
+  - NumChildren: "count(*)"
+  - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
+  replace:
+  - test:
+      if: "$Prescripts and preceding-sibling::*[1][not(self::m:mo) or .='\u2062' or .=')' or .=']' or .='}']"
+      then: [t: "⠄"]
+  - mmultiscripts:
+      process-order: [prescripts, base, postscripts]
+      base:
+      - test:
+          if: "NeedsToBeGrouped(*[1], 'Japanese', true())"
+          then: [t: "⠦", x: "*[1]", t: "⠴"]
+          else: [x: "*[1]"]
+      prescript-sub:
+      - test:
+          if: "not($Subscript[self::m:none])"
+          then:
+          - test:
+              if: "NeedsToBeGrouped($Subscript, 'Japanese', false())"
+              then: [t: "u⠦", x: "$Subscript", t: "⠴"]
+              else: [t: "u", x: "$Subscript"]
+      prescript-super:
+      - test:
+          if: "not($Superscript[self::m:none])"
+          then:
+          - test:
+              if: "NeedsToBeGrouped($Superscript, 'Japanese', false())"
+              then: [t: "⠘⠦", x: "$Superscript", t: "⠴"]
+              else: [t: "⠘", x: "$Superscript"]
+      postscript-sub:
+      - test:
+          if: "not($Subscript[self::m:none])"
+          then:
+          - test:
+            - if: "$Subscript[self::m:mn and string-length(.)=1 and translate(., '0123456789', '')='']"
+              then:
+              - with:
+                  variables: [NumberForm: "'lower'"]
+                  replace: [x: "$Subscript"]
+            - else_if: "NeedsToBeGrouped($Subscript, 'Japanese', false())"
+              then: [t: "u⠦", x: "$Subscript", t: "⠴"]
+              else: [t: "u", x: "$Subscript"]
+      postscript-super:
+      - test:
+          if: "not($Superscript[self::m:none])"
+          then:
+          - test:
+            - if: "$Superscript[translate(., \"′″‴⁗'\", '')='']"
+              then: [x: "$Superscript"]
+            - else_if: "$Superscript[self::m:mrow and *[1][translate(., \"′″‴⁗'\", '')=''] and count(*[translate(., '\u2062\u2063', '')!=''])=2]"
+              then:
+              - x: "$Superscript/*[1]"
+              - test:
+                - if: "$Superscript/*[last()][self::m:mn and (.='2' or .='3')]"
+                  then:
+                  - with:
+                      variables: [NumberForm: "'exponent'"]
+                      replace: [x: "$Superscript/*[last()]"]
+                - else_if: "NeedsToBeGrouped($Superscript/*[last()], 'Japanese', false())"
+                  then: [t: "⠘⠦", x: "$Superscript/*[last()]", t: "⠴"]
+                  else: [t: "⠘", x: "$Superscript/*[last()]"]
+            - else_if: "$Superscript[self::m:mn and (.='2' or .='3')]"
+              then:
+              - with:
+                  variables: [NumberForm: "'exponent'"]
+                  replace: [x: "$Superscript"]
+            - else_if: "NeedsToBeGrouped($Superscript, 'Japanese', false())"
+              then: [t: "⠘⠦", x: "$Superscript", t: "⠴"]
+              else: [t: "⠘", x: "$Superscript"]
+
+-
+  name: default
+  tag: [mstyle, mtable]
+  match: "."
+  replace: [x: "*"]
+
+-
+  name: default
+  tag: semantics
+  match: "."
+  replace: [x: "*[1]"]
+
+-
+  include: "../shared_rules.yaml"
+
+-
+  name: default-children
+  tag: "*"
+  match: "*"
+  replace: [x: "*"]
+
+-
+  name: default-no-children
+  tag: "*"
+  match: "text()"
+  replace: [x: "BrailleChars(., 'Japanese')"]
+
+-
+  name: default-no-text
+  tag: "*"
+  match: "."
+  replace: [t: ""]
