@@ -404,6 +404,16 @@ fn get_node_by_id<'a>(mathml: Element<'a>, pos: &NavigationPosition) -> Option<E
     }
 }
 
+/// Get the node that intent made with `id` and `offset` (see `set_id_offsets`).
+/// Returns None if there isn't one: then a non-zero `offset` is a character in the leaf with that `id`.
+pub fn get_node_made_by_intent<'a>(mathml: Element<'a>, id: &str, offset: usize) -> Option<Element<'a>> {
+    if offset == 0 {
+        return None;
+    }
+    let pos = NavigationPosition { current_node: id.to_string(), current_node_offset: offset };
+    return get_node_by_id(mathml, &pos).filter(|node| id_offset(*node).is_some());
+}
+
 /// True if `pos` is a node that intent made (see `set_id_offsets`). Its id is the id of the MathML element it came from,
 /// so if that element is a leaf, `pos` could otherwise be mistaken for a character in it.
 /// `mathml` must be the math element that was set. This makes the intent tree, so it is only used when a position comes
@@ -432,8 +442,8 @@ fn get_mathml_node<'m>(mathml: Element<'m>, entry: &NavigationHistoryEntry) -> O
 }
 
 /// Character offsets in a leaf start at one. Zero selects the whole leaf.
-pub(crate) fn character_at_offset(leaf: Element, offset: usize) -> Option<char> {
-    return crate::canonicalize::as_text(leaf).chars().nth(offset.checked_sub(1)?);
+pub(crate) fn character_at_offset(text: &str, offset: usize) -> Option<char> {
+    return text.chars().nth(offset.checked_sub(1)?);
 }
 
 /// Search the mathml for the id and set the navigation node to that id
@@ -624,7 +634,8 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             }
 
             // If no speech happened for some calls, we try the call again (e.g, no speech for invisible times).
-            // To prevent to infinite loop, we limit the number of tries
+            // To prevent an infinite loop, we limit the number of tries.
+            // Don't raise the limit if it is reached: the rules should skip what says nothing (see `IsNode::is_silent`).
             const LOOP_LIMIT: usize = 3;
             let start_len = nav_state.history.len();
             let mut cumulative_speech = String::with_capacity(120);
@@ -632,7 +643,11 @@ pub fn do_navigate_command_string(mathml: Element, nav_command: &'static str) ->
             let mut intent_trees = None;
             for loop_count in 0..LOOP_LIMIT {
                 let (speech, done) = apply_navigation_rules(mathml, nav_package.as_document(), nav_command, &rules, &mut rules_with_context, &mut nav_state, &mut intent_trees, loop_count, start_len)?;
-                cumulative_speech = cumulative_speech + if loop_count==0 {""} else {" "} + speech.trim();
+                let speech = speech.trim();
+                if !cumulative_speech.is_empty() && !speech.is_empty() {
+                    cumulative_speech.push(' ');
+                }
+                cumulative_speech.push_str(speech);
                 if done {
                     let (tts, rate) = {
                         let prefs = rules.pref_manager.borrow();
@@ -1007,11 +1022,22 @@ fn is_blank_in_elementary_math(element: Element) -> bool {
 /// If that's the case, just the node is spoken. A node that navigation added for an operator is only in `nav_intent`
 /// (see `add_fixity_children`): it is also spoken by itself.
 fn speak(mathml: Element, intent: Element, nav_intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
+    let (id, offset) = (&nav_position.current_node, nav_position.current_node_offset);
     if !literal_speak &&
-       get_node_by_id(intent, nav_position).is_none() &&
-       let Some(node) = get_node_by_id(nav_intent, nav_position) {
+       let Some(node) = get_node_by_id(nav_intent, nav_position) &&
+       // if navigation added the node, the leaf that is found in `intent` has the same id, but it isn't the node
+       (get_node_by_id(intent, nav_position).is_none() ||
+        (get_node_made_by_intent(nav_intent, id, offset).is_some() && get_node_made_by_intent(intent, id, offset).is_none())) {
         return speak_as_part_of_whole(node, node, nav_position, literal_speak, full_read);
     }
+    // the intent tree already has its numbers changed, but the MathML is also used for braille, so its numbers are restored
+    let changed_numbers = crate::speech::normalize_numbers(mathml);
+    let speech = speak_node(mathml, intent, nav_position, literal_speak, full_read);
+    crate::speech::restore_numbers(&changed_numbers);
+    return speech;
+}
+
+fn speak_node(mathml: Element, intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
     let speech = speak_as_part_of_whole(mathml, intent, nav_position, literal_speak, full_read);
     if let Err(e) = &speech &&
        e.to_string() == crate::speech::NAV_NODE_SPEECH_NOT_FOUND {
@@ -1025,6 +1051,8 @@ fn speak(mathml: Element, intent: Element, nav_intent: Element, nav_position: &N
 }
 
 fn speak_as_part_of_whole(mathml: Element, intent: Element, nav_position: &NavigationPosition, literal_speak: bool, full_read: bool) -> Result<String> {
+    // a node that intent made isn't in the MathML: with the same id, its offset would be taken as a character in the MathML leaf
+    let mathml = get_node_made_by_intent(intent, &nav_position.current_node, nav_position.current_node_offset).unwrap_or(mathml);
     if full_read {
         // In something like x^3, we might be looking for the '3', but it will be "cubed", so we don't find it.
         // Or we might be on a "(" surrounding a matrix and that isn't part of the intent
@@ -2061,6 +2089,33 @@ mod tests {
             assert_eq!("oddal maksymalnie; z podstawy; z licznika; ułamek, b do kwadratu, przez d, koniec ułamka", speech);
             return Ok( () );
         });
+    }
+
+    /// A number with a mark from another locale is spoken with the language's mark, but moving to the mark says what is written.
+    /// The MathML isn't changed because it is also used for braille.
+    #[test]
+    fn number_from_another_locale_de() -> Result<()> {
+        let mathml_str = "<math id='math'><mrow id='mrow'><mi id='x'>x</mi><mo id='eq'>=</mo><mn id='n'>3.5</mn></mrow></math>";
+        for mode in ["Enhanced", "Simple", "Character"] {
+            init_prefs(mathml_str, mode, "de")?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                test_command("MoveStart", mathml, "x")?;
+                test_command("MoveNext", mathml, "eq")?;
+                let speech = test_command("MoveNext", mathml, "n")?;
+                assert!(speech.ends_with("3,5"), "{mode}: '{speech}'");
+                test_command_at("ZoomIn", mathml, "n", 1)?;
+                let speech = test_command_at("MoveNext", mathml, "n", 2)?;
+                assert!(speech.ends_with("punkt"), "{mode}: '{speech}'");
+                let speech = test_command("ZoomOut", mathml, "n")?;
+                assert!(speech.ends_with("3,5"), "{mode}: '{speech}'");
+                assert!(mml_to_string(mathml).contains("3.5"));
+                assert!(!mml_to_string(mathml).contains("data-written-number"));
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        return Ok( () );
     }
 
     #[test]
@@ -4357,6 +4412,127 @@ mod tests {
             assert_eq!(speech, "move right; cap s");
             return Ok( () );
         });
+    }
+
+    /// The base and superscript of an ion (O²⁻) can be reached, and are named as for other scripts.
+    /// Every child of its intent needs an id, because navigation can't move to a node that doesn't have one.
+    #[test]
+    fn chem_ion_parts() -> Result<()> {
+        let mathml_str = "<math id='math' intent=':chemical-formula'>
+            <msup id='ion'>
+                <mi id='O'>O</mi>
+                <mrow id='charge'><mn id='2'>2</mn><mo id='minus'>-</mo></mrow>
+            </msup>
+        </math>";
+        init_default_prefs(mathml_str, "Enhanced")?;
+        set_preference("Verbosity", "Medium")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            assert_eq!("zoom in; in base; cap o", test_command("ZoomIn", mathml, "O")?);
+            assert_eq!("move right; in superscript; 2 minus", test_command("MoveNext", mathml, "charge")?);
+            assert_eq!("move left; in base; cap o", test_command("MovePrevious", mathml, "O")?);
+            assert_eq!("move to end of math; 2 minus", test_command("MoveEnd", mathml, "charge")?);
+            assert_eq!("move to start of math; cap o", test_command("MoveStart", mathml, "O")?);
+            return Ok( () );
+        });
+    }
+
+    /// Zooming in to a subscripted element inside of a formula (the H₂ of H₂SO₄) goes to its base, and moving on goes to
+    /// the subscript and then to the next element of the formula, in the modes that navigate the intent.
+    #[test]
+    fn chem_zoom_in_to_subscripted_element() -> Result<()> {
+        let mathml_str = "<math id='math'>
+            <mrow id='formula' data-chem-formula='5'>
+                <msub id='H2' data-chem-formula='1'><mi id='H' data-chem-element='1'>H</mi><mn id='2'>2</mn></msub>
+                <mo id='times' data-chem-formula-op='0'>&#x2063;</mo>
+                <mi id='S' data-chem-element='1'>S</mi>
+                <mo id='times-2' data-chem-formula-op='0'>&#x2063;</mo>
+                <msub id='O4' data-chem-formula='1'><mi id='O' data-chem-element='1'>O</mi><mn id='4'>4</mn></msub>
+            </mrow>
+        </math>";
+        for mode in ["Enhanced", "Simple"] {
+            init_default_prefs(mathml_str, mode)?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                test_command("ZoomIn", mathml, "H2")?;
+                assert_eq!("zoom in; in base; cap h", test_command("ZoomIn", mathml, "H")?);
+                assert_eq!("move right; in subscript; 2", test_command("MoveNext", mathml, "2")?);
+                // the H₂ that the "2" is inside of is spoken with its "sub"
+                assert_eq!("2; inside; cap h, sub 2", test_command("WhereAmI", mathml, "2")?);
+                assert_eq!("move right; out of subscript; cap s", test_command("MoveNext", mathml, "S")?);
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        return Ok( () );
+    }
+
+    /// mhchem builds an equilibrium arrow from pieces, but canonicalization changes it to one character: there is nothing to zoom into.
+    #[test]
+    fn chem_zoom_in_to_equilibrium_arrow() -> Result<()> {
+        let mathml_str = "<math id='math'>
+            <mrow id='equation'>
+                <msub><mi mathvariant='normal'>N</mi><mn>2</mn></msub>
+                <mover id='arrow'>
+                    <mrow><mo stretchy='false'>↽</mo><mo>−</mo></mrow>
+                    <mrow><mo>−</mo><mo stretchy='false'>⇀</mo></mrow>
+                </mover>
+                <mn id='2'>2</mn><mi id='N' mathvariant='normal'>N</mi>
+            </mrow>
+        </math>";
+        init_default_prefs(mathml_str, "Simple")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("MoveEnd", mathml, "N")?;
+            test_command("MovePrevious", mathml, "2")?;
+            assert_eq!("move left; is in equilibrium with", test_command("MovePrevious", mathml, "arrow")?);
+            assert_eq!("zoomed in all of the way; is in equilibrium with", test_command("ZoomIn", mathml, "arrow")?);
+            return Ok( () );
+        });
+    }
+
+    /// Several nodes in a row that say nothing are skipped in both directions, and add no extra spaces to the speech.
+    /// Here, there are three: an mtext with only a space and an invisible character, and the invisible times on each side of it.
+    #[test]
+    fn move_over_several_silent_nodes() -> Result<()> {
+        let mathml_str = "<math id='math'><mn id='first'>123</mn><mtext id='blank'>&#xA0;&#x2063;</mtext><mn id='last'>456</mn></math>";
+        for mode in ["Enhanced", "Simple", "Character"] {
+            init_default_prefs(mathml_str, mode)?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                test_command("ZoomIn", mathml, "first")?;
+                assert_eq!("move right; 456", test_command("MoveNext", mathml, "last")?);
+                assert_eq!("move left; 123", test_command("MovePrevious", mathml, "first")?);
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        return Ok( () );
+    }
+
+    /// A run of silent letters between two that are spoken is skipped in both directions. Canonicalization puts an invisible times
+    /// between all of them, which Enhanced mode normally stops on, but not when it is next to something silent.
+    #[test]
+    fn move_over_run_of_silent_letters() -> Result<()> {
+        let mathml_str = "<math id='math'><mi id='x'>x</mi><mi intent=':silent'>a</mi><mi intent=':silent'>b</mi>
+                <mi intent=':silent'>c</mi><mi intent=':silent'>d</mi><mi id='y'>y</mi></math>";
+        for language in ["en", "fa"] {      // fa has its own version of the rules
+            for mode in ["Enhanced", "Simple"] {
+                init_default_prefs(mathml_str, mode)?;
+                set_preference("Language", language)?;
+                MATHML_INSTANCE.with(|package_instance| {
+                    let package_instance = package_instance.borrow();
+                    let mathml = get_element(&package_instance);
+                    test_command("ZoomIn", mathml, "x")?;
+                    test_command("MoveNext", mathml, "y")?;
+                    test_command("MovePrevious", mathml, "x")?;
+                    return Ok::<(), Error>( () );
+                })?;
+            }
+        }
+        return Ok( () );
     }
 
     #[test]

@@ -650,7 +650,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "mayúscula h, 2; gaseoso; más; mayúscula i, 2; gaseoso; está en equilibrio con, 2, mayúscula h, mayúscula i, gaseoso")?;
+      expr, "mayúscula h, 2; gaseoso; más; mayúscula i, 2; gaseoso; está en equilibrio con; 2, mayúscula h, mayúscula i, gaseoso")?;
       return Ok(());
 
 }
@@ -758,7 +758,7 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("es", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, mayúscula s, mayúscula o, 2; más; mayúscula o, 2, está en equilibrio con, 2, mayúscula s, mayúscula o, 3")?;
+      expr, "2, mayúscula s, mayúscula o, 2; más mayúscula o, 2; está en equilibrio con; 2, mayúscula s, mayúscula o, 3")?;
       return Ok(());
 
 }

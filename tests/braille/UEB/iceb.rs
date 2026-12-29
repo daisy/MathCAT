@@ -31,7 +31,8 @@ fn bana_5_1() -> Result<()> {
 #[test]
 fn bana_5_2() -> Result<()> {
     // BANA 2026 Ex 5-7
-    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mi>C</mi></math>";
+    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo>
+        <mi>C</mi></math>";
     test_braille("UEB", expr, "⠭⠰⠔⠼⠃⠐⠖⠽⠔⠼⠃⠀⠐⠶⠀⠰⠠⠉")?;
     return Ok(());
 
@@ -104,7 +105,8 @@ fn bana_5a_2() -> Result<()> {
 #[test]
 fn bana_5a_2_unit() -> Result<()> {
     // Same as bana_5a_2; unit marked via data-intent-property
-    let expr = "<math><mn>25</mn><mo>&#xA0;</mo><msup><mi data-intent-property=':unit:'>km</mi><mn>2</mn></msup></math>";
+    let expr = "<math><mn>25</mn><mo>&#xA0;</mo>
+        <msup><mi data-intent-property=':unit:'>km</mi><mn>2</mn></msup></math>";
     test_braille("UEB", expr, "⠼⠃⠑⠀⠅⠍⠰⠔⠼⠃")?;
     return Ok(());
 
@@ -122,7 +124,8 @@ fn bana_5a_2_mtext() -> Result<()> {
 #[test]
 fn bana_5a_2_mtext_unit() -> Result<()> {
     // Same as bana_5a_2_mtext; unit marked via data-intent-property
-    let expr = "<math><mn>25</mn><mo>&#xA0;</mo><msup><mtext data-intent-property=':unit:'>km</mtext><mn>2</mn></msup></math>";
+    let expr = "<math><mn>25</mn><mo>&#xA0;</mo>
+        <msup><mtext data-intent-property=':unit:'>km</mtext><mn>2</mn></msup></math>";
     test_braille("UEB", expr, "⠼⠃⠑⠀⠅⠍⠰⠔⠼⠃")?;
     return Ok(());
 
@@ -173,7 +176,8 @@ fn bana2026_2_2() -> Result<()> {
 #[test]
 fn bana2026_5_2() -> Result<()> {
     // BANA 2026 Ex 5-2: words with contractions in a technical expression
-    let expr = "<math><mtext>Surface area</mtext><mo>=</mo><mn>2</mn><mi>l</mi><mi>h</mi><mo>+</mo><mn>2</mn><mi>l</mi><mi>w</mi><mo>+</mo><mn>2</mn><mi>w</mi><mi>h</mi></math>";
+    let expr = "<math><mtext>Surface area</mtext><mo>=</mo><mn>2</mn><mi>l</mi><mi>h</mi><mo>+</mo><mn>2</mn><mi>l</mi>
+        <mi>w</mi><mo>+</mo><mn>2</mn><mi>w</mi><mi>h</mi></math>";
     test_braille("UEB", expr, "⠠⠎⠥⠗⠋⠁⠉⠑⠀⠜⠑⠁⠀⠐⠶⠀⠼⠃⠇⠓⠐⠖⠼⠃⠇⠺⠐⠖⠼⠃⠺⠓")?;
     return Ok(());
 
@@ -191,7 +195,8 @@ fn bana2026_5_3() -> Result<()> {
 #[test]
 fn bana2026_5_4() -> Result<()> {
     // BANA 2026 Ex 5-4
-    let expr = "<math><mfrac><mrow><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mrow><mrow><msup><mi>y</mi><mn>3</mn></msup><mi>z</mi></mrow></mfrac></math>";
+    let expr = "<math><mfrac><mrow><mn>5</mn><msup><mi>x</mi><mn>2</mn></msup></mrow>
+        <mrow><msup><mi>y</mi><mn>3</mn></msup><mi>z</mi></mrow></mfrac></math>";
     test_braille("UEB", expr, "⠰⠷⠼⠑⠭⠔⠼⠃⠨⠌⠽⠔⠼⠉⠵⠾")?;
     return Ok(());
 
@@ -200,14 +205,10 @@ fn bana2026_5_4() -> Result<()> {
 #[test]
 fn bana2026_5_5() -> Result<()> {
     // BANA 2026 Ex 5-5: 1×3 matrix and column (linearized like other matrix_* tests)
-    let expr = r#"<math>
-      <mrow><mo>(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd></mtr></mtable><mo>)</mo></mrow>
-      <mrow><mo>(</mo><mtable>
-        <mtr><mtd><mo>-</mo><mn>1</mn></mtd></mtr>
-        <mtr><mtd><mn>2</mn></mtd></mtr>
-        <mtr><mtd><mo>-</mo><mn>3</mn></mtd></mtr>
-      </mtable><mo>)</mo></mrow>
-    </math>"#;
+    let expr = r#"<math><mrow><mo>(</mo><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd>
+        <mtd><mi>c</mi></mtd></mtr></mtable><mo>)</mo></mrow><mrow><mo>(</mo>
+        <mtable><mtr><mtd><mo>-</mo><mn>1</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr>
+        <mtr><mtd><mo>-</mo><mn>3</mn></mtd></mtr></mtable><mo>)</mo></mrow></math>"#;
     test_braille("UEB", expr, "⠠⠐⠣⠁⠀⠰⠃⠀⠉⠠⠐⠜⠠⠐⠣⠐⠤⠼⠁⠠⠐⠜⠸⠀⠠⠐⠣⠼⠃⠠⠐⠜⠸⠀⠠⠐⠣⠐⠤⠼⠉⠠⠐⠜")?;
     return Ok(());
 
@@ -260,7 +261,8 @@ fn bana2026_5_12() -> Result<()> {
 #[test]
 fn bana2026_5_13() -> Result<()> {
     // BANA 2026 Ex 5-13
-    let expr = "<math><msup><mi>x</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>=</mo><mfrac><mn>1</mn><mi>x</mi></mfrac></math>";
+    let expr = "<math><msup><mi>x</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>=</mo>
+        <mfrac><mn>1</mn><mi>x</mi></mfrac></math>";
     test_braille("UEB", expr, "⠰⠰⠭⠔⠣⠐⠤⠼⠁⠜⠀⠐⠶⠀⠰⠷⠼⠁⠨⠌⠭⠾")?;
     return Ok(());
 
@@ -269,7 +271,8 @@ fn bana2026_5_13() -> Result<()> {
 #[test]
 fn bana2026_5_15() -> Result<()> {
     // BANA 2026 Ex 5-15: all-caps print uses capital passage (⠠⠠⠠ … ⠠⠄) inside G1 passage
-    let expr = "<math><mi>P</mi><mo>=</mo><mi>V</mi><mi>I</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi><mo>=</mo><mfrac><msup><mi>V</mi><mn>2</mn></msup><mi>R</mi></mfrac></math>";
+    let expr = "<math><mi>P</mi><mo>=</mo><mi>V</mi><mi>I</mi><mo>=</mo><msup><mi>I</mi><mn>2</mn></msup><mi>R</mi>
+        <mo>=</mo><mfrac><msup><mi>V</mi><mn>2</mn></msup><mi>R</mi></mfrac></math>";
     test_braille("UEB", expr, "⠰⠰⠰⠠⠠⠠⠏⠀⠐⠶⠀⠧⠊⠀⠐⠶⠀⠊⠔⠼⠃⠗⠀⠐⠶⠀⠷⠧⠔⠼⠃⠨⠌⠗⠾⠠⠄⠰⠄")?;
     return Ok(());
 
@@ -278,10 +281,10 @@ fn bana2026_5_15() -> Result<()> {
 #[test]
 fn bana2026_5_16() -> Result<()> {
     // BANA 2026 Ex 5-16: CaCO₃ ⇄ CaO + CO₂
-    let expr = "<math><mi mathvariant='normal'>Ca</mi><mi mathvariant='normal'>C</mi><msub><mi mathvariant='normal'>O</mi><mn>3</mn></msub>
-            <mo>⇄</mo>
-            <mi mathvariant='normal'>Ca</mi><mi mathvariant='normal'>O</mi><mo>+</mo>
-            <mi mathvariant='normal'>C</mi><msub><mi mathvariant='normal'>O</mi><mn>2</mn></msub></math>";
+    let expr = "<math><mi mathvariant='normal'>Ca</mi><mi mathvariant='normal'>C</mi>
+        <msub><mi mathvariant='normal'>O</mi><mn>3</mn></msub><mo>⇄</mo><mi mathvariant='normal'>Ca</mi>
+        <mi mathvariant='normal'>O</mi><mo>+</mo><mi mathvariant='normal'>C</mi>
+        <msub><mi mathvariant='normal'>O</mi><mn>2</mn></msub></math>";
     test_braille("UEB", expr, "⠰⠰⠰⠠⠉⠁⠠⠉⠠⠕⠢⠼⠉⠀⠳⠕⠻⠳⠪⠀⠠⠉⠁⠠⠕⠐⠖⠠⠉⠠⠕⠢⠼⠃⠰⠄")?;
     return Ok(());
 
@@ -306,11 +309,10 @@ fn bana2026_7_1_full() -> Result<()> {
     // The spec divides it over three lines; this is the same braille on one line (without the dot 5 continuation indicator).
     // GTM 1.7.3(a): "V" stands alone (one symbol indicator); the second sequence needs several, so a word indicator.
     let expr = r#"<math><mi>V</mi><mo>=</mo>
-      <munder><mi>lim</mi><mrow><mi>Δ</mi><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder>
-      <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
-      <mi>π</mi><msup><mrow><mo>[</mo><mi>f</mi><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo><mo>]</mo></mrow><mn>2</mn></msup>
-      <mi>Δ</mi><mi>x</mi>
-    </math>"#;
+        <munder><mi>lim</mi><mrow><mi>Δ</mi><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder>
+        <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>π</mi>
+        <msup><mrow><mo>[</mo><mi>f</mi><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>)</mo><mo>]</mo></mrow>
+        <mn>2</mn></msup><mi>Δ</mi><mi>x</mi></math>"#;
     test_braille("UEB", expr, "⠰⠠⠧⠀⠐⠶⠀⠰⠰⠇⠊⠍⠨⠢⠣⠠⠨⠙⠭⠳⠕⠼⠚⠜⠠⠨⠎⠨⠢⠣⠊⠐⠶⠼⠁⠜⠨⠔⠝⠨⠏⠨⠣⠋⠐⠣⠭⠢⠊⠐⠜⠨⠜⠔⠼⠃⠠⠨⠙⠭")?;
     return Ok(());
 
@@ -320,9 +322,9 @@ fn bana2026_7_1_full() -> Result<()> {
 fn bana2026_7_2() -> Result<()> {
     // Adapted from BANA 2026 Ex 7-2 (the printed numerator has a 6 before the root -- see bana2026_7_2_full).
     // Without the 6, the fraction open and the root both need grade 1, so a word indicator.
-    let expr = r#"<math><mi>x</mi><mo>=</mo>
-      <mfrac><mrow><msqrt><mrow><mn>36</mn><mo>-</mo><mn>4</mn><mo>(</mo><mn>9</mn><mo>)</mo><mo>+</mo><mn>3</mn><mo>(</mo><mn>12</mn><mo>)</mo></mrow></msqrt></mrow><mn>18</mn></mfrac>
-    </math>"#;
+    let expr = r#"<math><mi>x</mi><mo>=</mo><mfrac><mrow><msqrt><mrow><mn>36</mn><mo>-</mo><mn>4</mn><mo>(</mo>
+        <mn>9</mn><mo>)</mo><mo>+</mo><mn>3</mn><mo>(</mo><mn>12</mn><mo>)</mo></mrow></msqrt></mrow>
+        <mn>18</mn></mfrac></math>"#;
     test_braille("UEB", expr, "⠰⠭⠀⠐⠶⠀⠰⠰⠷⠩⠼⠉⠋⠐⠤⠼⠙⠐⠣⠼⠊⠐⠜⠐⠖⠼⠉⠐⠣⠼⠁⠃⠐⠜⠬⠨⠌⠼⠁⠓⠾")?;
     return Ok(());
 
@@ -333,16 +335,13 @@ fn bana2026_7_2_full() -> Result<()> {
     // BANA 2026 Ex 7-2 as printed: x = 6√(36−4(9)+3(12))/18 = 6√(36−36+36)/18 = 6(6)/18 = 36/18 = 1/2 = 0.5
     // The spec puts each "=" on a new line; this is the same braille on one line.
     // GTM 1.7.3(b): four symbols-sequences need grade 1 (x and the three general fractions), so a grade 1 passage.
-    let expr = r#"<math><mi>x</mi><mo>=</mo>
-      <mfrac><mrow><mn>6</mn><msqrt><mrow><mn>36</mn><mo>-</mo><mn>4</mn><mo>(</mo><mn>9</mn><mo>)</mo><mo>+</mo><mn>3</mn><mo>(</mo><mn>12</mn><mo>)</mo></mrow></msqrt></mrow><mn>18</mn></mfrac>
-      <mo>=</mo>
-      <mfrac><mrow><mn>6</mn><msqrt><mrow><mn>36</mn><mo>-</mo><mn>36</mn><mo>+</mo><mn>36</mn></mrow></msqrt></mrow><mn>18</mn></mfrac>
-      <mo>=</mo>
-      <mfrac><mrow><mn>6</mn><mo>(</mo><mn>6</mn><mo>)</mo></mrow><mn>18</mn></mfrac>
-      <mo>=</mo><mfrac><mn>36</mn><mn>18</mn></mfrac>
-      <mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>
-      <mo>=</mo><mn>0.5</mn>
-    </math>"#;
+    let expr = r#"<math><mi>x</mi><mo>=</mo><mfrac><mrow><mn>6</mn><msqrt><mrow><mn>36</mn><mo>-</mo><mn>4</mn>
+        <mo>(</mo><mn>9</mn><mo>)</mo><mo>+</mo><mn>3</mn><mo>(</mo><mn>12</mn><mo>)</mo></mrow></msqrt></mrow>
+        <mn>18</mn></mfrac><mo>=</mo><mfrac><mrow><mn>6</mn>
+        <msqrt><mrow><mn>36</mn><mo>-</mo><mn>36</mn><mo>+</mo><mn>36</mn></mrow></msqrt></mrow><mn>18</mn></mfrac>
+        <mo>=</mo><mfrac><mrow><mn>6</mn><mo>(</mo><mn>6</mn><mo>)</mo></mrow><mn>18</mn></mfrac><mo>=</mo>
+        <mfrac><mn>36</mn><mn>18</mn></mfrac><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>=</mo>
+        <mn>0.5</mn></math>"#;
     test_braille("UEB", expr, "⠰⠰⠰⠭⠀⠐⠶⠀⠷⠼⠋⠩⠼⠉⠋⠐⠤⠼⠙⠐⠣⠼⠊⠐⠜⠐⠖⠼⠉⠐⠣⠼⠁⠃⠐⠜⠬⠨⠌⠼⠁⠓⠾⠀⠐⠶⠀⠷⠼⠋⠩⠼⠉⠋⠐⠤⠼⠉⠋⠐⠖⠼⠉⠋⠬⠨⠌⠼⠁⠓⠾⠀⠐⠶⠀⠷⠼⠋⠐⠣⠼⠋⠐⠜⠨⠌⠼⠁⠓⠾⠀⠐⠶⠀⠼⠉⠋⠌⠁⠓⠀⠐⠶⠀⠼⠁⠌⠃⠀⠐⠶⠀⠼⠚⠲⠑⠰⠄")?;
     return Ok(());
 
@@ -352,9 +351,8 @@ fn bana2026_7_2_full() -> Result<()> {
 fn bana2026_7_3() -> Result<()> {
     // BANA 2026 Ex 7-3: x = 54+7−111×2+8,000+1,000−42
     // The spec divides it before the final "−"; this is the same braille on one line.
-    let expr = r#"<math><mi>x</mi><mo>=</mo>
-      <mn>54</mn><mo>+</mo><mn>7</mn><mo>−</mo><mn>111</mn><mo>×</mo><mn>2</mn><mo>+</mo><mn>8,000</mn><mo>+</mo><mn>1,000</mn><mo>−</mo><mn>42</mn>
-    </math>"#;
+    let expr = r#"<math><mi>x</mi><mo>=</mo><mn>54</mn><mo>+</mo><mn>7</mn><mo>−</mo><mn>111</mn><mo>×</mo><mn>2</mn>
+        <mo>+</mo><mn>8,000</mn><mo>+</mo><mn>1,000</mn><mo>−</mo><mn>42</mn></math>"#;
     test_braille("UEB", expr, "⠰⠭⠀⠐⠶⠀⠼⠑⠙⠐⠖⠼⠛⠐⠤⠼⠁⠁⠁⠐⠦⠼⠃⠐⠖⠼⠓⠂⠚⠚⠚⠐⠖⠼⠁⠂⠚⠚⠚⠐⠤⠼⠙⠃")?;
     return Ok(());
 
@@ -489,9 +487,9 @@ fn grade1_1_7_3_b_1() -> Result<()> {
 
 #[test]
 fn grade1_1_7_3_b_2() -> Result<()> {
-    let expr = "<math><mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mn>4</mn><mo>;</mo>
-                <mo>&#xA0;</mo><mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mn>2</mn><mi>x</mi><mo>;</mo>
-                <mo>&#xA0;</mo><mi>y</mi><mo>=</mo><mi>x</mi><mo>-</mo><msup><mi>x</mi><mn>2</mn></msup><mo>.</mo></math>";
+    let expr = "<math><mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mn>4</mn><mo>;</mo><mo>&#xA0;</mo>
+        <mi>y</mi><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mn>2</mn><mi>x</mi><mo>;</mo><mo>&#xA0;</mo>
+        <mi>y</mi><mo>=</mo><mi>x</mi><mo>-</mo><msup><mi>x</mi><mn>2</mn></msup><mo>.</mo></math>";
     test_braille("UEB", expr, "⠰⠰⠰⠽⠀⠐⠶⠀⠭⠔⠼⠃⠐⠤⠼⠙⠆⠀⠽⠀⠐⠶⠀⠭⠔⠼⠃⠐⠤⠼⠃⠭⠆⠀⠽⠀⠐⠶⠀⠭⠐⠤⠭⠔⠼⠃⠲⠰⠄")?;
     return Ok(());
 
@@ -544,11 +542,10 @@ fn grade1_1_7_5_b() -> Result<()> {
 
 #[test]
 fn grade1_1_7_5_c() -> Result<()> {
-    let expr = "<math><mtext>speed</mtext><mo>=</mo>
-                <mfrac><mtext>distance</mtext><mtext>time</mtext></mfrac><mo>=</mo>
-                <mfrac><mrow><mn>30,000</mn><mo>&#xA0;</mo><mi class='MathML-unit'>m</mi></mrow>
-                       <mrow><mn>60</mn><mo>&#xA0;</mo><mi class='MathML-unit'>s</mi></mrow></mfrac><mo>=</mo>
-                <mn>500</mn><mo>&#xA0;</mo><mi class='MathML-unit'>m</mi><mo>/</mo><mi class='MathML-unit'>s</mi></math>";
+    let expr = "<math><mtext>speed</mtext><mo>=</mo><mfrac><mtext>distance</mtext><mtext>time</mtext></mfrac><mo>=</mo>
+        <mfrac><mrow><mn>30,000</mn><mo>&#xA0;</mo><mi class='MathML-unit'>m</mi></mrow><mrow><mn>60</mn><mo>&#xA0;</mo>
+        <mi class='MathML-unit'>s</mi></mrow></mfrac><mo>=</mo><mn>500</mn><mo>&#xA0;</mo><mi class='MathML-unit'>m</mi>
+        <mo>/</mo><mi class='MathML-unit'>s</mi></math>";
     test_braille("UEB", expr, "⠎⠏⠑⠫⠀⠐⠶⠀⠰⠰⠰⠷⠙⠊⠎⠞⠁⠝⠉⠑⠨⠌⠞⠊⠍⠑⠾⠀⠐⠶⠀⠷⠼⠉⠚⠂⠚⠚⠚⠀⠍⠨⠌⠼⠋⠚⠀⠎⠾⠀⠐⠶⠀⠼⠑⠚⠚⠀⠍⠸⠌⠎⠰⠄")?;
     return Ok(());
 
@@ -557,11 +554,10 @@ fn grade1_1_7_5_c() -> Result<()> {
 #[test]
 fn grade1_1_7_5_c_unit() -> Result<()> {
     // Same as grade1_1_7_5_c; unit marked via data-intent-property
-    let expr = "<math><mtext>speed</mtext><mo>=</mo>
-                <mfrac><mtext>distance</mtext><mtext>time</mtext></mfrac><mo>=</mo>
-                <mfrac><mrow><mn>30,000</mn><mo>&#xA0;</mo><mi data-intent-property=':unit:'>m</mi></mrow>
-                       <mrow><mn>60</mn><mo>&#xA0;</mo><mi data-intent-property=':unit:'>s</mi></mrow></mfrac><mo>=</mo>
-                <mn>500</mn><mo>&#xA0;</mo><mi data-intent-property=':unit:'>m</mi><mo>/</mo><mi data-intent-property=':unit:'>s</mi></math>";
+    let expr = "<math><mtext>speed</mtext><mo>=</mo><mfrac><mtext>distance</mtext><mtext>time</mtext></mfrac><mo>=</mo>
+        <mfrac><mrow><mn>30,000</mn><mo>&#xA0;</mo><mi data-intent-property=':unit:'>m</mi></mrow><mrow><mn>60</mn>
+        <mo>&#xA0;</mo><mi data-intent-property=':unit:'>s</mi></mrow></mfrac><mo>=</mo><mn>500</mn><mo>&#xA0;</mo>
+        <mi data-intent-property=':unit:'>m</mi><mo>/</mo><mi data-intent-property=':unit:'>s</mi></math>";
     test_braille("UEB", expr, "⠎⠏⠑⠫⠀⠐⠶⠀⠰⠰⠰⠷⠙⠊⠎⠞⠁⠝⠉⠑⠨⠌⠞⠊⠍⠑⠾⠀⠐⠶⠀⠷⠼⠉⠚⠂⠚⠚⠚⠀⠍⠨⠌⠼⠋⠚⠀⠎⠾⠀⠐⠶⠀⠼⠑⠚⠚⠀⠍⠸⠌⠎⠰⠄")?;
     return Ok(());
 
@@ -645,7 +641,8 @@ fn grade1_1_7_9_8() -> Result<()> {
 
 #[test]
 fn grade1_1_7_9_9() -> Result<()> {
-    let expr = "<math><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo></math>";
+    let expr = "<math><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>,</mo><msub><mi>y</mi><mi>i</mi></msub>
+        <mo>)</mo></math>";
     test_braille("UEB", expr, "⠐⠣⠭⠰⠢⠊⠂⠀⠽⠰⠢⠊⠐⠜")?;
     return Ok(());
 
@@ -740,8 +737,8 @@ fn grade1_1_7_9_19() -> Result<()> {
 
 #[test]
 fn grade1_1_7_9_20() -> Result<()> {
-    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn>
-                <mo>=</mo><msup><mrow><mo>(</mo><mi>x</mi><mo>-</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></math>";
+    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>=</mo>
+        <msup><mrow><mo>(</mo><mi>x</mi><mo>-</mo><mn>1</mn><mo>)</mo></mrow><mn>2</mn></msup></math>";
     test_braille("UEB", expr, "⠭⠰⠔⠼⠃⠐⠤⠼⠃⠭⠐⠖⠼⠁⠀⠐⠶⠀⠐⠣⠭⠐⠤⠼⠁⠐⠜⠔⠼⠃")?;
     return Ok(());
 
@@ -922,8 +919,8 @@ fn grade1_1_7_9_36_unit() -> Result<()> {
 
 #[test]
 fn grade1_1_7_9_37() -> Result<()> {
-    let expr = "<math><mi>P</mi><mo>=</mo>
-                <mfenced open='{' close='}'><mrow><mi>t</mi><mo>,</mo><mi>u</mi><mo>,</mo><mi>v</mi></mrow></mfenced></math>";
+    let expr = "<math><mi>P</mi><mo>=</mo><mfenced open='{' close='}'><mrow><mi>t</mi><mo>,</mo><mi>u</mi><mo>,</mo>
+        <mi>v</mi></mrow></mfenced></math>";
     test_braille("UEB", expr, "⠰⠰⠰⠠⠏⠀⠐⠶⠀⠸⠣⠞⠂⠀⠥⠂⠀⠧⠸⠜⠰⠄")?;
     return Ok(());
 
@@ -1235,7 +1232,8 @@ fn expr_3_1_2() -> Result<()> {
 
 #[test]
 fn expr_3_1_3() -> Result<()> {
-    let expr = "<math><mn>3</mn><mo>×</mo><mn>5</mn><mo>=</mo><mn>5</mn><mo>×</mo><mn>3</mn><mo>=</mo><mn>15</mn></math>";
+    let expr = "<math><mn>3</mn><mo>×</mo><mn>5</mn><mo>=</mo><mn>5</mn><mo>×</mo><mn>3</mn><mo>=</mo>
+        <mn>15</mn></math>";
     test_braille("UEB", expr, "⠼⠉⠐⠦⠼⠑⠀⠐⠶⠀⠼⠑⠐⠦⠼⠉⠀⠐⠶⠀⠼⠁⠑")?;
     return Ok(());
 
@@ -1270,7 +1268,8 @@ fn expr_3_1_8() -> Result<()> {
 
 #[test]
 fn expr_3_1_9_wiris() -> Result<()> {
-    let expr = "<math><mn>3</mn><mo>.</mo><mn>9</mn><mo>×</mo><mn>4</mn><mo>.</mo><mn>1</mn><mo>≃</mo><mn>16</mn></math>";
+    let expr = "<math><mn>3</mn><mo>.</mo><mn>9</mn><mo>×</mo><mn>4</mn><mo>.</mo><mn>1</mn><mo>≃</mo>
+        <mn>16</mn></math>";
     test_braille("UEB", expr, "⠼⠉⠲⠊⠐⠦⠼⠙⠲⠁⠀⠸⠔⠀⠼⠁⠋")?;
     return Ok(());
 
@@ -1473,7 +1472,8 @@ fn gtm3_1_1_a() -> Result<()> {
 #[test]
 fn gtm3_1_1_b() -> Result<()> {
     // GTM 3.1.1: 200g × 5 = 1kg
-    let expr = "<math><mn>200</mn><mi mathvariant='normal'>g</mi><mo>×</mo><mn>5</mn><mo>=</mo><mn>1</mn><mi>kg</mi></math>";
+    let expr = "<math><mn>200</mn><mi mathvariant='normal'>g</mi><mo>×</mo><mn>5</mn><mo>=</mo><mn>1</mn>
+        <mi>kg</mi></math>";
     test_braille("UEB", expr, "⠼⠃⠚⠚⠰⠛⠐⠦⠼⠑⠀⠐⠶⠀⠼⠁⠅⠛")?;
     return Ok(());
 
@@ -1482,7 +1482,8 @@ fn gtm3_1_1_b() -> Result<()> {
 #[test]
 fn gtm3_1_1_c() -> Result<()> {
     // GTM 3.1.1: 3/15 = 3 ÷ 15 = 0.2
-    let expr = "<math><mfrac><mn>3</mn><mn>15</mn></mfrac><mo>=</mo><mn>3</mn><mo>÷</mo><mn>15</mn><mo>=</mo><mn>0.2</mn></math>";
+    let expr = "<math><mfrac><mn>3</mn><mn>15</mn></mfrac><mo>=</mo><mn>3</mn><mo>÷</mo><mn>15</mn><mo>=</mo>
+        <mn>0.2</mn></math>";
     test_braille("UEB", expr, "⠼⠉⠌⠁⠑⠀⠐⠶⠀⠼⠉⠐⠌⠼⠁⠑⠀⠐⠶⠀⠼⠚⠲⠃")?;
     return Ok(());
 
@@ -1491,7 +1492,8 @@ fn gtm3_1_1_c() -> Result<()> {
 #[test]
 fn gtm3_1_1_d() -> Result<()> {
     // GTM 3.1.1: x^2 − y^2 = (x ± y)(x ∓ y)
-    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mo>(</mo><mi>x</mi><mo>±</mo><mi>y</mi><mo>)</mo><mo>(</mo><mi>x</mi><mo>∓</mo><mi>y</mi><mo>)</mo></math>";
+    let expr = "<math><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mo>(</mo>
+        <mi>x</mi><mo>±</mo><mi>y</mi><mo>)</mo><mo>(</mo><mi>x</mi><mo>∓</mo><mi>y</mi><mo>)</mo></math>";
     test_braille("UEB", expr, "⠭⠰⠔⠼⠃⠐⠤⠽⠔⠼⠃⠀⠐⠶⠀⠐⠣⠭⠸⠖⠽⠐⠜⠐⠣⠭⠸⠤⠽⠐⠜")?;
     return Ok(());
 
@@ -1581,7 +1583,8 @@ fn gtm3_1_1_l() -> Result<()> {
 #[test]
 fn gtm3_1_1_m() -> Result<()> {
     // GTM 3.1.1: ABCD ⦀ EFGH (U+2980). form='infix' because the MathML operator dictionary makes ⦀ a fence.
-    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo form='infix'>⦀</mo><mi>E</mi><mi>F</mi><mi>G</mi><mi>H</mi></math>";
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo form='infix'>⦀</mo><mi>E</mi><mi>F</mi><mi>G</mi>
+        <mi>H</mi></math>";
     test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠙⠀⠼⠸⠇⠀⠠⠠⠑⠋⠛⠓")?;
     return Ok(());
 
@@ -1590,7 +1593,8 @@ fn gtm3_1_1_m() -> Result<()> {
 #[test]
 fn gtm3_1_1_m_2af4() -> Result<()> {
     // GTM 3.1.1: ABCD ⫴ EFGH (U+2AF4)
-    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo>⫴</mo><mi>E</mi><mi>F</mi><mi>G</mi><mi>H</mi></math>";
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo>⫴</mo><mi>E</mi><mi>F</mi><mi>G</mi>
+        <mi>H</mi></math>";
     test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠙⠀⠼⠸⠇⠀⠠⠠⠑⠋⠛⠓")?;
     return Ok(());
 
@@ -1599,7 +1603,8 @@ fn gtm3_1_1_m_2af4() -> Result<()> {
 #[test]
 fn gtm3_1_1_m_2afc() -> Result<()> {
     // GTM 3.1.1: ABCD ⫼ EFGH (U+2AFC). form='infix' because the MathML operator dictionary makes ⫼ a large prefix operator.
-    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo form='infix'>⫼</mo><mi>E</mi><mi>F</mi><mi>G</mi><mi>H</mi></math>";
+    let expr = "<math><mi>A</mi><mi>B</mi><mi>C</mi><mi>D</mi><mo form='infix'>⫼</mo><mi>E</mi><mi>F</mi><mi>G</mi>
+        <mi>H</mi></math>";
     test_braille("UEB", expr, "⠠⠠⠁⠃⠉⠙⠀⠼⠸⠇⠀⠠⠠⠑⠋⠛⠓")?;
     return Ok(());
 
@@ -1626,7 +1631,8 @@ fn gtm3_1_1_n_tilde() -> Result<()> {
 #[test]
 fn gtm3_1_1_o() -> Result<()> {
     // GTM 3.1.1: △ABC ∼ △DEF
-    let expr = "<math><mo>△</mo><mi>A</mi><mi>B</mi><mi>C</mi><mo>∼</mo><mo>△</mo><mi>D</mi><mi>E</mi><mi>F</mi></math>";
+    let expr = "<math><mo>△</mo><mi>A</mi><mi>B</mi><mi>C</mi><mo>∼</mo><mo>△</mo><mi>D</mi><mi>E</mi>
+        <mi>F</mi></math>";
     test_braille("UEB", expr, "⠰⠫⠼⠉⠱⠠⠠⠁⠃⠉⠀⠈⠔⠀⠰⠫⠼⠉⠱⠠⠠⠙⠑⠋")?;
     return Ok(());
 
@@ -1635,7 +1641,8 @@ fn gtm3_1_1_o() -> Result<()> {
 #[test]
 fn gtm3_1_1_p() -> Result<()> {
     // GTM 3.1.1: 15°C ≈ −9°F
-    let expr = "<math><mn>15</mn><mo>°</mo><mi mathvariant='normal'>C</mi><mo>≈</mo><mo>−</mo><mn>9</mn><mo>°</mo><mi mathvariant='normal'>F</mi></math>";
+    let expr = "<math><mn>15</mn><mo>°</mo><mi mathvariant='normal'>C</mi><mo>≈</mo><mo>−</mo><mn>9</mn><mo>°</mo>
+        <mi mathvariant='normal'>F</mi></math>";
     test_braille("UEB", expr, "⠼⠁⠑⠘⠚⠠⠉⠀⠘⠔⠀⠐⠤⠼⠊⠘⠚⠠⠋")?;
     return Ok(());
 
@@ -1662,7 +1669,8 @@ fn gtm3_1_1_r() -> Result<()> {
 #[test]
 fn gtm3_1_1_s() -> Result<()> {
     // GTM 3.1.1: (k, l) ≑ (m, n) (the GTM also allows the grade 1 passage form used here)
-    let expr = "<math><mo>(</mo><mi>k</mi><mo>,</mo><mi>l</mi><mo>)</mo><mo>≑</mo><mo>(</mo><mi>m</mi><mo>,</mo><mi>n</mi><mo>)</mo></math>";
+    let expr = "<math><mo>(</mo><mi>k</mi><mo>,</mo><mi>l</mi><mo>)</mo><mo>≑</mo><mo>(</mo><mi>m</mi><mo>,</mo>
+        <mi>n</mi><mo>)</mo></math>";
     test_braille("UEB", expr, "⠰⠰⠰⠐⠣⠅⠂⠀⠇⠐⠜⠀⠨⠐⠶⠀⠐⠣⠍⠂⠀⠝⠐⠜⠰⠄")?;
     return Ok(());
 
@@ -1725,7 +1733,8 @@ fn gtm3_1_1_y() -> Result<()> {
 #[test]
 fn gtm3_1_3_1() -> Result<()> {
     // GTM 3.1.3: comparison signs in limits are unspaced
-    let expr = "<math><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mn>10</mn></munderover><mrow><mn>3</mn><mi>n</mi></mrow></math>";
+    let expr = "<math><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mn>10</mn></munderover>
+        <mrow><mn>3</mn><mi>n</mi></mrow></math>";
     test_braille("UEB", expr, "⠠⠨⠎⠨⠢⠰⠣⠝⠐⠶⠼⠁⠜⠨⠔⠼⠁⠚⠼⠉⠝")?;
     return Ok(());
 
@@ -1734,7 +1743,8 @@ fn gtm3_1_3_1() -> Result<()> {
 #[test]
 fn gtm3_1_3_2() -> Result<()> {
     // GTM 3.1.3: comparison signs in limits are unspaced
-    let expr = "<math><msubsup><mo>∫</mo><mrow><mi>x</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>x</mi><mo>=</mo><mn>5</mn></mrow></msubsup><msup><mi>x</mi><mn>2</mn></msup><mi>d</mi><mi>x</mi></math>";
+    let expr = "<math><msubsup><mo>∫</mo><mrow><mi>x</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>x</mi><mo>=</mo>
+        <mn>5</mn></mrow></msubsup><msup><mi>x</mi><mn>2</mn></msup><mi>d</mi><mi>x</mi></math>";
     test_braille("UEB", expr, "⠰⠰⠮⠢⠣⠭⠐⠶⠼⠁⠜⠔⠣⠭⠐⠶⠼⠑⠜⠭⠔⠼⠃⠰⠙⠭")?;
     return Ok(());
 
@@ -1743,7 +1753,8 @@ fn gtm3_1_3_2() -> Result<()> {
 #[test]
 fn gtm3_1_5_1() -> Result<()> {
     // GTM 3.1.5: spaced units -> spaced operation signs -- the GTM says operation signs 'may' be spaced; that is the UseSpacesAroundAllOperators preference
-    let expr = "<math><mn>2</mn><mo>&#xA0;</mo><mi>ft</mi><mo>+</mo><mn>4</mn><mo>&#xA0;</mo><mi>ft</mi><mo>=</mo><mn>6</mn><mo>&#xA0;</mo><mi>ft</mi></math>";
+    let expr = "<math><mn>2</mn><mo>&#xA0;</mo><mi>ft</mi><mo>+</mo><mn>4</mn><mo>&#xA0;</mo><mi>ft</mi><mo>=</mo>
+        <mn>6</mn><mo>&#xA0;</mo><mi>ft</mi></math>";
     test_braille_prefs("UEB", vec![("UseSpacesAroundAllOperators", "true")], expr, "⠼⠃⠀⠋⠞⠀⠐⠖⠀⠼⠙⠀⠋⠞⠀⠐⠶⠀⠼⠋⠀⠋⠞")?;
     return Ok(());
 
@@ -1752,7 +1763,8 @@ fn gtm3_1_5_1() -> Result<()> {
 #[test]
 fn gtm3_1_5_2() -> Result<()> {
     // GTM 3.1.5: spaced units -> spaced operation signs -- the GTM says operation signs 'may' be spaced; that is the UseSpacesAroundAllOperators preference
-    let expr = "<math><mn>57.2</mn><mo>&#xA0;</mo><mi>mm</mi><mo>÷</mo><mn>10</mn><mo>=</mo><mn>.572</mn><mo>&#xA0;</mo><mi>cm</mi></math>";
+    let expr = "<math><mn>57.2</mn><mo>&#xA0;</mo><mi>mm</mi><mo>÷</mo><mn>10</mn><mo>=</mo><mn>.572</mn><mo>&#xA0;</mo>
+        <mi>cm</mi></math>";
     test_braille_prefs("UEB", vec![("UseSpacesAroundAllOperators", "true")], expr, "⠼⠑⠛⠲⠃⠀⠍⠍⠀⠐⠌⠀⠼⠁⠚⠀⠐⠶⠀⠼⠲⠑⠛⠃⠀⠉⠍")?;
     return Ok(());
 
@@ -1761,7 +1773,8 @@ fn gtm3_1_5_2() -> Result<()> {
 #[test]
 fn gtm3_4_1_1() -> Result<()> {
     // GTM 3.4.1: hollow dot
-    let expr = "<math><mo>(</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo>)</mo><mo>∘</mo><mi>h</mi><mo>=</mo><mi>f</mi><mo>∘</mo><mi>h</mi><mo>+</mo><mi>g</mi><mo>∘</mo><mi>h</mi></math>";
+    let expr = "<math><mo>(</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo>)</mo><mo>∘</mo><mi>h</mi><mo>=</mo><mi>f</mi>
+        <mo>∘</mo><mi>h</mi><mo>+</mo><mi>g</mi><mo>∘</mo><mi>h</mi></math>";
     test_braille("UEB", expr, "⠐⠣⠋⠐⠖⠛⠐⠜⠐⠴⠓⠀⠐⠶⠀⠋⠐⠴⠓⠐⠖⠛⠐⠴⠓")?;
     return Ok(());
 
@@ -1770,7 +1783,8 @@ fn gtm3_4_1_1() -> Result<()> {
 #[test]
 fn gtm3_4_1_2() -> Result<()> {
     // GTM 3.4.1: hollow dot
-    let expr = "<math><mo>(</mo><mi>f</mi><mo>∘</mo><mi>g</mi><mo>)</mo><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>f</mi><mo>(</mo><mi>g</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></math>";
+    let expr = "<math><mo>(</mo><mi>f</mi><mo>∘</mo><mi>g</mi><mo>)</mo><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo>
+        <mi>f</mi><mo>(</mo><mi>g</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></math>";
     test_braille("UEB", expr, "⠐⠣⠋⠐⠴⠛⠐⠜⠐⠣⠭⠐⠜⠀⠐⠶⠀⠋⠐⠣⠛⠐⠣⠭⠐⠜⠐⠜")?;
     return Ok(());
 
@@ -1788,7 +1802,8 @@ fn gtm3_5_1_1() -> Result<()> {
 #[test]
 fn gtm3_5_1_2() -> Result<()> {
     // GTM 3.5.1: asterisk operator
-    let expr = "<math><mi>a</mi><mo>∗</mo><mo>(</mo><mi>b</mi><mo>∘</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>b</mi><mo>)</mo><mo>∘</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>c</mi><mo>)</mo></math>";
+    let expr = "<math><mi>a</mi><mo>∗</mo><mo>(</mo><mi>b</mi><mo>∘</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>(</mo>
+        <mi>a</mi><mo>∗</mo><mi>b</mi><mo>)</mo><mo>∘</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>c</mi><mo>)</mo></math>";
     test_braille("UEB", expr, "⠁⠐⠔⠐⠣⠃⠐⠴⠉⠐⠜⠀⠐⠶⠀⠐⠣⠁⠐⠔⠃⠐⠜⠐⠴⠐⠣⠁⠐⠔⠉⠐⠜")?;
     return Ok(());
 
@@ -1804,7 +1819,8 @@ fn fraction_6_1_1() -> Result<()> {
 
 #[test]
 fn fraction_6_1_2() -> Result<()> {
-    let expr = "<math><mfrac><mrow><mn>5</mn><mo>.</mo><mn>7</mn></mrow><mrow><mn>2</mn><mo>,</mo><mn>000</mn></mrow></mfrac></math>";
+    let expr = "<math>
+        <mfrac><mrow><mn>5</mn><mo>.</mo><mn>7</mn></mrow><mrow><mn>2</mn><mo>,</mo><mn>000</mn></mrow></mfrac></math>";
     test_braille("UEB", expr, "⠼⠑⠲⠛⠌⠃⠂⠚⠚⠚")?;
     return Ok(());
 
@@ -2026,7 +2042,8 @@ fn msup_7_6_2() -> Result<()> {
 #[test]
 fn msubsup_7_7_1() -> Result<()> {
     // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
-    let expr = "<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><mo>=</mo><msubsup><mi>y</mi><mn>2</mn><mn>3</mn></msubsup></math>";
+    let expr = "<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><mo>=</mo>
+        <msubsup><mi>y</mi><mn>2</mn><mn>3</mn></msubsup></math>";
     test_braille("UEB", expr, "⠭⠰⠢⠼⠁⠔⠼⠃⠀⠐⠶⠀⠽⠰⠢⠼⠃⠔⠼⠉")?;
     return Ok(());
 
@@ -2321,7 +2338,8 @@ fn spacing_9_3_3_6() -> Result<()> {
 fn trig_9_4_1() -> Result<()> {
     // GTM 9.4: sin θ = o/h = 2/4 (math part of "If ... then")
     // The fraction open and close both need grade 1, so a word indicator for that sequence (GTM 1.7.3(a)).
-    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mi>θ</mi><mo>=</mo><mfrac><mi>o</mi><mi>h</mi></mfrac><mo>=</mo><mfrac><mn>2</mn><mn>4</mn></mfrac></math>";
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mi>θ</mi><mo>=</mo><mfrac><mi>o</mi><mi>h</mi></mfrac><mo>=</mo>
+        <mfrac><mn>2</mn><mn>4</mn></mfrac></math>";
     test_braille("UEB", expr, "⠎⠊⠝⠨⠹⠀⠐⠶⠀⠰⠰⠷⠕⠨⠌⠓⠾⠀⠐⠶⠀⠼⠃⠌⠙")?;
     return Ok(());
 
@@ -2331,8 +2349,8 @@ fn trig_9_4_1() -> Result<()> {
 fn trig_9_4_2() -> Result<()> {
     // GTM 9.4: θ = sin⁻¹ 0.5 = 30°
     // The superscript indicator and the grouping open need grade 1, so a word indicator; sin is not contracted.
-    let expr = "<math><mi>θ</mi><mo>=</mo><msup><mi>sin</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>&#x2061;</mo><mn>0.5</mn>
-                    <mo>=</mo><msup><mn>30</mn><mo>°</mo></msup></math>";
+    let expr = "<math><mi>θ</mi><mo>=</mo><msup><mi>sin</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>&#x2061;</mo>
+        <mn>0.5</mn><mo>=</mo><msup><mn>30</mn><mo>°</mo></msup></math>";
     test_braille("UEB", expr, "⠨⠹⠀⠐⠶⠀⠰⠰⠎⠊⠝⠔⠣⠐⠤⠼⠁⠜⠼⠚⠲⠑⠀⠐⠶⠀⠼⠉⠚⠘⠚")?;
     return Ok(());
 
@@ -2393,8 +2411,8 @@ fn log_9_5_4() -> Result<()> {
 fn log_9_5_5() -> Result<()> {
     // GTM 9.5: ∫ tan x dx = ln cos x + c
     // 2014 used a passage. GTM 1.7.3: only the integral sign needs grade 1.
-    let expr = "<math><mo>∫</mo><mi>tan</mi><mo>&#x2061;</mo><mi>x</mi><mi>d</mi><mi>x</mi><mo>=</mo>
-                    <mi>ln</mi><mo>&#x2061;</mo><mrow><mi>cos</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mo>+</mo><mi>c</mi></math>";
+    let expr = "<math><mo>∫</mo><mi>tan</mi><mo>&#x2061;</mo><mi>x</mi><mi>d</mi><mi>x</mi><mo>=</mo><mi>ln</mi>
+        <mo>&#x2061;</mo><mrow><mi>cos</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mo>+</mo><mi>c</mi></math>";
     test_braille("UEB", expr, "⠰⠮⠞⠁⠝⠀⠭⠙⠭⠀⠐⠶⠀⠇⠝⠀⠉⠕⠎⠀⠭⠐⠖⠉")?;
     return Ok(());
 
@@ -2404,8 +2422,10 @@ fn log_9_5_5() -> Result<()> {
 fn complex_9_8_1() -> Result<()> {
     // GTM 9.8: arg(z₁z₂) = arg z₁ + arg z₂ -- "arg" is not contracted (not ⠜⠛)
     // Three symbols-sequences need a grade 1 symbol indicator (before each first subscript), so a passage (GTM 1.7.3(b)).
-    let expr = "<math><mi>arg</mi><mo>&#x2061;</mo><mrow><mo>(</mo><msub><mi>z</mi><mn>1</mn></msub><msub><mi>z</mi><mn>2</mn></msub><mo>)</mo></mrow>
-                    <mo>=</mo><mi>arg</mi><mo>&#x2061;</mo><msub><mi>z</mi><mn>1</mn></msub><mo>+</mo><mi>arg</mi><mo>&#x2061;</mo><msub><mi>z</mi><mn>2</mn></msub></math>";
+    let expr = "<math><mi>arg</mi><mo>&#x2061;</mo><mrow><mo>(</mo><msub><mi>z</mi><mn>1</mn></msub>
+        <msub><mi>z</mi><mn>2</mn></msub><mo>)</mo></mrow><mo>=</mo><mi>arg</mi><mo>&#x2061;</mo>
+        <msub><mi>z</mi><mn>1</mn></msub><mo>+</mo><mi>arg</mi><mo>&#x2061;</mo>
+        <msub><mi>z</mi><mn>2</mn></msub></math>";
     test_braille("UEB", expr, "⠰⠰⠰⠁⠗⠛⠐⠣⠵⠢⠼⠁⠵⠢⠼⠃⠐⠜⠀⠐⠶⠀⠁⠗⠛⠀⠵⠢⠼⠁⠐⠖⠁⠗⠛⠀⠵⠢⠼⠃⠰⠄")?;
     return Ok(());
 
@@ -2415,9 +2435,10 @@ fn complex_9_8_1() -> Result<()> {
 fn complex_9_8_2() -> Result<()> {
     // GTM 9.8: z = r cis θ = r cos θ + ir sin θ
     // The standing-alone z and the two standing-alone r's need grade 1 (three sequences), so a passage (GTM 1.7.3(b)).
-    let expr = "<math><mi>z</mi><mo>=</mo><mi>r</mi><mo>&#x2062;</mo><mrow><mi>cis</mi><mo>&#x2061;</mo><mi>θ</mi></mrow><mo>=</mo>
-                    <mi>r</mi><mo>&#x2062;</mo><mrow><mi>cos</mi><mo>&#x2061;</mo><mi>θ</mi></mrow><mo>+</mo>
-                    <mi>i</mi><mo>&#x2062;</mo><mi>r</mi><mo>&#x2062;</mo><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>θ</mi></mrow></math>";
+    let expr = "<math><mi>z</mi><mo>=</mo><mi>r</mi><mo>&#x2062;</mo><mrow><mi>cis</mi><mo>&#x2061;</mo>
+        <mi>θ</mi></mrow><mo>=</mo><mi>r</mi><mo>&#x2062;</mo><mrow><mi>cos</mi><mo>&#x2061;</mo><mi>θ</mi></mrow>
+        <mo>+</mo><mi>i</mi><mo>&#x2062;</mo><mi>r</mi><mo>&#x2062;</mo><mrow><mi>sin</mi><mo>&#x2061;</mo>
+        <mi>θ</mi></mrow></math>";
     test_braille("UEB", expr, "⠰⠰⠰⠵⠀⠐⠶⠀⠗⠀⠉⠊⠎⠨⠹⠀⠐⠶⠀⠗⠀⠉⠕⠎⠨⠹⠐⠖⠊⠗⠀⠎⠊⠝⠨⠹⠰⠄")?;
     return Ok(());
 
@@ -2425,8 +2446,8 @@ fn complex_9_8_2() -> Result<()> {
 
 #[test]
 fn text_9_7_1_mtext() -> Result<()> {
-    let expr = "<math><mtext>Pr</mtext><mo>(</mo><mi>A</mi><mo>&#xA0;</mo><mtext>and</mtext><mo>&#xA0;</mo><mi>B</mi><mo>)</mo><mo>=</mo>
-         <mtext>Pr</mtext><mi>A</mi><mo>+</mo><mtext>Pr</mtext><mi>B</mi></math>";
+    let expr = "<math><mtext>Pr</mtext><mo>(</mo><mi>A</mi><mo>&#xA0;</mo><mtext>and</mtext><mo>&#xA0;</mo><mi>B</mi>
+        <mo>)</mo><mo>=</mo><mtext>Pr</mtext><mi>A</mi><mo>+</mo><mtext>Pr</mtext><mi>B</mi></math>";
     test_braille("UEB", expr, "⠠⠏⠗⠐⠣⠠⠁⠀⠯⠀⠰⠠⠃⠐⠜⠀⠐⠶⠀⠠⠏⠗⠠⠁⠐⠖⠠⠏⠗⠠⠃")?;
     return Ok(());
 
@@ -2435,8 +2456,8 @@ fn text_9_7_1_mtext() -> Result<()> {
 #[test]
 fn text_9_7_1() -> Result<()> {
     // ugly as the MathML is with non-breaking space in mo's, this is a WIRIS editor output
-    let expr = "<math><mi>Pr</mi><mo>(</mo><mi>A</mi><mo>&#xA0;</mo><mi>and</mi><mo>&#xA0;</mo><mi>B</mi><mo>)</mo><mo>=</mo>
-         <mi>Pr</mi><mi>A</mi><mo>+</mo><mi>Pr</mi><mi>B</mi></math>";
+    let expr = "<math><mi>Pr</mi><mo>(</mo><mi>A</mi><mo>&#xA0;</mo><mi>and</mi><mo>&#xA0;</mo><mi>B</mi><mo>)</mo>
+        <mo>=</mo><mi>Pr</mi><mi>A</mi><mo>+</mo><mi>Pr</mi><mi>B</mi></math>";
     test_braille("UEB", expr, "⠠⠏⠗⠐⠣⠠⠁⠀⠯⠀⠰⠠⠃⠐⠜⠀⠐⠶⠀⠠⠏⠗⠠⠁⠐⠖⠠⠏⠗⠠⠃")?;
     return Ok(());
 
@@ -2491,8 +2512,8 @@ fn set_10_5() -> Result<()> {
 
 #[test]
 fn set_10_6() -> Result<()> {
-    let expr = "<math><mo>[</mo><mo>(</mo><mi>p</mi><mo>∨</mo><mi>q</mi><mo>)</mo><mo>∧</mo><mo>¬</mo><mi>p</mi><mo>]</mo>
-                <mo>⊢</mo><mi>q</mi></math>";
+    let expr = "<math><mo>[</mo><mo>(</mo><mi>p</mi><mo>∨</mo><mi>q</mi><mo>)</mo><mo>∧</mo><mo>¬</mo><mi>p</mi>
+        <mo>]</mo><mo>⊢</mo><mi>q</mi></math>";
     // GTM 2014 used a grade 1 passage. GTM 1.7.3: only the standing-alone q needs grade 1, so one symbol indicator.
     test_braille("UEB", expr, "⠨⠣⠐⠣⠏⠈⠖⠟⠐⠜⠈⠦⠈⠹⠏⠨⠜⠀⠸⠒⠀⠰⠟")?;
     return Ok(());
@@ -2527,10 +2548,12 @@ fn example_11_5_1_4() -> Result<()> {
 #[test]
 fn example_11_5_2() -> Result<()> {
     // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): fewer than three symbols-sequences need grade 1.
-    let expr = "<math><msubsup><mo>∫</mo><mn>2</mn><mn>3</mn></msubsup><mo>(</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>d</mo><mi>x</mi>
-        <mo>=</mo><msubsup><mfenced open='[' close=']'><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>x</mi></mrow></mfenced><mn>2</mn><mn>3</mn></msubsup>
-        <mo>=</mo><mo>(</mo><msup><mn>3</mn><mn>2</mn></msup><mo>+</mo><mn>3</mn><mo>)</mo><mo>-</mo><mo>(</mo><msup><mn>2</mn><mn>2</mn></msup><mo>+</mo><mn>2</mn><mo>)</mo>
-        <mo>=</mo><mn>12</mn><mo>-</mo><mn>6</mn><mo>=</mo><mn>6</mn></math>";
+    let expr = "<math><msubsup><mo>∫</mo><mn>2</mn><mn>3</mn></msubsup><mo>(</mo><mn>2</mn><mi>x</mi><mo>+</mo>
+        <mn>1</mn><mo>)</mo><mo>d</mo><mi>x</mi><mo>=</mo>
+        <msubsup><mfenced open='[' close=']'><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo>
+        <mi>x</mi></mrow></mfenced><mn>2</mn><mn>3</mn></msubsup><mo>=</mo><mo>(</mo><msup><mn>3</mn><mn>2</mn></msup>
+        <mo>+</mo><mn>3</mn><mo>)</mo><mo>-</mo><mo>(</mo><msup><mn>2</mn><mn>2</mn></msup><mo>+</mo><mn>2</mn>
+        <mo>)</mo><mo>=</mo><mn>12</mn><mo>-</mo><mn>6</mn><mo>=</mo><mn>6</mn></math>";
     test_braille("UEB", expr, "⠰⠰⠮⠢⠼⠃⠔⠼⠉⠐⠣⠼⠃⠭⠐⠖⠼⠁⠐⠜⠙⠭⠀⠐⠶⠀⠨⠣⠭⠰⠔⠼⠃⠐⠖⠭⠨⠜⠢⠼⠃⠔⠼⠉⠀⠐⠶⠀⠐⠣⠼⠉⠔⠼⠃⠐⠖⠼⠉⠐⠜⠐⠤⠐⠣⠼⠃⠔⠼⠃⠐⠖⠼⠃⠐⠜⠀⠐⠶⠀⠼⠁⠃⠐⠤⠼⠋⠀⠐⠶⠀⠼⠋")?;
     return Ok(());
 
@@ -2540,21 +2563,11 @@ fn example_11_5_2() -> Result<()> {
 fn example_11_5_3() -> Result<()> {
     // GTM 2014 used a grade 1 passage; updated to GTM 1.7 (2025): two symbols-sequences need grade 1, so word indicators.
     // from MathJaX
-    let expr = "<math>
-        <msup><mrow/><mi>n</mi></msup>
-        <msub><mi>C</mi><mi>r</mi></msub>
-        <mo>=</mo>
-        <mrow>
-            <mo minsize='2.047em' maxsize='2.047em'>(</mo>
-            <mfrac linethickness='0'><mi>n</mi><mi>r</mi></mfrac>
-            <mo minsize='2.047em' maxsize='2.047em'>)</mo>
-        </mrow>
-        <mo>=</mo>
-        <mfrac>
-            <mrow><mi>n</mi><mo>!</mo></mrow>
-            <mrow><mi>r</mi><mo>!</mo><mo stretchy='false'>(</mo><mi>n</mi><mo>−</mo><mi>r</mi><mo stretchy='false'>)</mo><mo>!</mo></mrow>
-        </mfrac>
-    </math>";
+    let expr = "<math><msup><mrow/><mi>n</mi></msup><msub><mi>C</mi><mi>r</mi></msub><mo>=</mo>
+        <mrow><mo minsize='2.047em' maxsize='2.047em'>(</mo><mfrac linethickness='0'><mi>n</mi><mi>r</mi></mfrac>
+        <mo minsize='2.047em' maxsize='2.047em'>)</mo></mrow><mo>=</mo><mfrac><mrow><mi>n</mi><mo>!</mo></mrow>
+        <mrow><mi>r</mi><mo>!</mo><mo stretchy='false'>(</mo><mi>n</mi><mo>−</mo><mi>r</mi><mo stretchy='false'>)</mo>
+        <mo>!</mo></mrow></mfrac></math>";
     // modified to use "shape" as recommended in a comment on this example
     test_braille("UEB", expr, "⠰⠰⠰⠔⠝⠠⠉⠢⠗⠀⠐⠶⠀⠐⠣⠝⠻⠗⠐⠜⠀⠐⠶⠀⠷⠝⠖⠨⠌⠗⠖⠐⠣⠝⠐⠤⠗⠐⠜⠖⠾⠰⠄")?;
     return Ok(());
@@ -2563,8 +2576,8 @@ fn example_11_5_3() -> Result<()> {
 
 #[test]
 fn example_11_5_4() -> Result<()> {
-    let expr = "<math><mi>a</mi><mo>∗</mo><mo>(</mo><mi>b</mi><mo>◦</mo><mi>c</mi><mo>)</mo>
-        <mo>=</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>b</mi><mo>)</mo><mo>◦</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>c</mi><mo>)</mo></math>";
+    let expr = "<math><mi>a</mi><mo>∗</mo><mo>(</mo><mi>b</mi><mo>◦</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>(</mo>
+        <mi>a</mi><mo>∗</mo><mi>b</mi><mo>)</mo><mo>◦</mo><mo>(</mo><mi>a</mi><mo>∗</mo><mi>c</mi><mo>)</mo></math>";
     test_braille("UEB", expr, "⠁⠐⠔⠐⠣⠃⠐⠴⠉⠐⠜⠀⠐⠶⠀⠐⠣⠁⠐⠔⠃⠐⠜⠐⠴⠐⠣⠁⠐⠔⠉⠐⠜")?;
     return Ok(());
 

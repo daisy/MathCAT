@@ -99,8 +99,8 @@
   # Match congruence notation, either "a ≡ b (mod n)" (\pmod) or "a ≡ b mod n" (\mod, \bmod).
   # Canonicalization makes "mod" an mo. The modulus qualifies the whole relation, but canonicalization puts it in the last operand:
   #   "(mod n)":  a ≡ [b ⁢ [( [mod n] )]]  (b can be several factors: a ≡ [2 ⁢ x ⁢ (mod 3)])
-  #               The main operator (*[2]) can be any comparison operator, e.g. x = 3 (mod 7)
-  #   "mod n":    a ≡ [b mod n]  -- only when *[2] is ≡ or ≢; otherwise (e.g., "a = b mod n") "mod" is the operation
+  #               The last operator (*[last()-1]) can be any comparison operator, e.g. x = 3 (mod 7) or a = b ≡ c (mod n)
+  #   "mod n":    a ≡ [b mod n]  -- only when *[last()-1] is ≡ or ≢; otherwise (e.g., "a = b mod n") "mod" is the operation
   # Both become modulo([a ≡ b], [mod n]), so the relation can be spoken "congruent to" and the parens and "times" are not spoken.
   name: modulo
   tag: mrow
@@ -109,10 +109,10 @@
   - ParenMod: "*[last()]/*[last()][IsBracketed(., '(', ')') and
                                     *[2][self::m:mrow and count(*)=2 and *[1][self::m:mo and (.='mod' or .='mód')]]]"
   match:
-  - "count(*) >= 3 and count(*) mod 2 = 1 and *[2][self::m:mo and IsInDefinition(., 'ComparisonOperators')] and"
+  - "count(*) >= 3 and count(*) mod 2 = 1 and *[last()-1][self::m:mo and IsInDefinition(., 'ComparisonOperators')] and"
   - "$Last[self::m:mrow and"
   - "  ( (count(*) >= 3 and *[last()-1][self::m:mo and .='⁢'] and $ParenMod) or"
-  - "    (count(*) = 3 and *[2][self::m:mo and (.='mod' or .='mód')] and ../*[2][.='≡' or .='≢']) ) ]"
+  - "    (count(*) = 3 and *[2][self::m:mo and (.='mod' or .='mód')] and ../*[last()-1][.='≡' or .='≢']) ) ]"
   replace:
   - intent:
       name: "modulo"
@@ -438,7 +438,8 @@
   name: modified-var
   tag: mover
   # breve, check, dot, double-dot, triple-dot, quadruple-dot, grave, hat, tilde, line/bar
-  match: "*[1][self::m:mi] and *[2][translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^~¯_', '')='']"
+  # a mover is only marked as chemistry if it is a charge -- see chemical-charge
+  match: "not(@data-chem-formula or @data-chem-equation) and *[1][self::m:mi] and *[2][translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^~¯_', '')='']"
   replace:
   - intent:
       name: "modified-variable"
@@ -460,37 +461,16 @@
 
 
 -
-   # this captures the output for the mhchem's "<=>", "<<=>", and "<=>>" output (there are no Unicode arrows for them)
-   # this isn't a perfect match, but should be good enough and allows merging all three (see github.com/daisy/MathCAT/issues/60)
-   name: chemistry-mhchem-equilibrium-arrow
-   tag: mover
-   match:
-   -    "*[1][substring(., 1, 1)='↽'] and"
-   -    "*[2][substring(., string-length(), 1)='⇀']"
-   replace:
-   - intent:
-      name: "chemical-arrow-operator"
-      children:
-      - test:
-          if: "*[1][self::m:mrow]"
-          then_test:
-              if: "*[2][self::m:mrow]"
-              then: [t: "🣑"]    # new in Unicode 17.0 (<=>) U+1F8D1
-              else: [t: "🣓"]    # new in Unicode 17.0  (<<=>) U+1F8D3
-          else: [t: "🣒"]        # new in Unicode 17.0  (<=>>) U+1F8D2
-
--
-  # need to include the name of the element so the rules know whether to say "sub" or "super"
+  # the speech rules use @data-from-mathml to know whether to say "sub" or "super"
   name: chemistry
-  tag: [msub, msup]
+  tag: [msub, msup, msubsup]
   match: "@data-chem-formula"
   replace:
   - intent:
       name: "chemical-formula"
-      children:       # have to list individual children because "*" results in an internal error (children aren't flat)
-      - x: "name(.)"
+      children:       # have to list the base separately because "*" by itself results in an internal error (children aren't flat)
       - x: "*[1]"
-      - x: "*[2]"
+      - x: "*[position() > 1]"
 
 
 -
@@ -537,6 +517,28 @@
       - x: "text()"
 
 -
+  # "∃!" -- canonicalization merges "∃" and "!" into one operator
+  # There are no children because some languages speak the text of a leaf, if it has any, instead of the intent name
+  name: there-exists-unique
+  tag: mo
+  match: ".='∃!'"
+  replace:
+  - intent:
+      name: "there-exists-unique"
+      children: []
+
+-
+  # an overbar that is a charge: canonicalization changes a minus sign over something to an overbar, so change it back
+  name: chemical-charge
+  tag: mo
+  match: ".='¯' and parent::m:mover[@data-chem-formula or @data-chem-equation]"
+  replace:
+  - intent:
+      name: "mo"
+      children:
+      - t: "-"
+
+-
   name: chemical-formula-op
   tag: [mo]
   match: "@data-chem-formula-op"
@@ -551,7 +553,10 @@
   tag: [mo]
   # FIX: this is a duplicate of the list in chemistry.rs. Probably should pull out and add to definitions.yaml
   # Note: the chars that don't probably display are 0x1f8d1 - 0x1f8d4 (Unicode 17 equilibrium arrows)
-  match: "@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌⇄⇆↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥃⥄🣑🣒🣓🣔', '')=''"
+  # mhchem's equilibrium arrows (0x1f8d1 - 0x1f8d3) are only used for chemistry, so they don't need to be in a chemical equation
+  # (if one is all there is, the character is described)
+  match: "(@data-chem-equation-op and translate(., '→➔←⟶⟵⤻⇋⇌⇄⇆↿↾⇃⇂⥮⥯⇷⇸⤉⤈⥂⥃⥄🣑🣒🣓🣔', '')='') or
+          ((.='🣑' or .='🣒' or .='🣓') and not(parent::m:math))"
   replace:
   - intent:
       name: "chemical-arrow-operator"

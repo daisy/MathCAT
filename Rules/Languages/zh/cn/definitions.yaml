@@ -234,6 +234,7 @@
     "square-root-of": "prefix=平方根",
     "there-does-not-exist": "prefix=不存在",
     "there-exists": "prefix=存在",
+    "there-exists-unique": !t "prefix=存在唯一", # "∃!"
 
 
     ## Default fixity infix
@@ -516,6 +517,18 @@
     # ------ Where am I -------
     "Inside": !T "位于",                                       # phrase('inside' a big expression)
     "InsideNothingMore": !T "已在最外层",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "{1} 对 {2} 的 {3} 阶导数 {7}",
+    "derivative:1": !t "{1} 对 {2} 的导数 {7}",
+    "derivative:2": !t "{1} 对 {2} 的二阶导数 {7}",
+    "derivative:3": !t "{1} 对 {2} 的三阶导数 {7}",
+    # ∂/∂x
+    "partial": !t "{1} 对 {2} 的 {3} 阶偏导数 {7}",
+    "partial:1": !t "{1} 对 {2} 的偏导数 {7}",
+    "partial:2": !T "{1} 对 {2} 的二阶偏导数 {7}",
+    "partial:3": !t "{1} 对 {2} 的三阶偏导数 {7}",
   }
 
 - KnownWords: {

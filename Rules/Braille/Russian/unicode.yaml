@@ -288,6 +288,7 @@
 - "↙": [T: "⠠⠔"]  # 0x2199 (south west arrow)
 - "→": [T: "⠀⠒⠕⠀"]  # 0x2192 (rightwards arrow)
 - "⟶": [T: "⠀⠒⠕⠀"]  # 0x27F6 (long rightwards arrow)
+- "🣑🣒🣓": [t: "⠀⠒⠕⠀⠦⠶"]  # 0x1F8D1-0x1F8D3 (equilibrium arrows: mhchem's "<=>", "<=>>", "<<=>")
 - "←": [T: "⠀⠪⠒⠀"]  # 0x2190 (leftwards arrow)
 - "⟵": [T: "⠀⠪⠒⠀"]  # 0x27F5 (long leftwards arrow)
 - "⇒": [t: "⠀⠶⠜"]  # 0x21D2 (rightwards double arrow)

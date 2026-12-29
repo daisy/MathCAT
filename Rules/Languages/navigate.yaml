@@ -402,7 +402,8 @@
   - with:
       variables:
       - PartNumber: "count($Child2D/preceding-sibling::*)"
-      - PartName: "GetNavigationPartName(name(.), $PartNumber)"
+      # a chemical formula has the parts of the script element it was made from
+      - PartName: "GetNavigationPartName(IfThenElse(self::m:chemical-formula, string(@data-from-mathml), name(.)), $PartNumber)"
       replace:
       - test:
         - if: "$PartName != ''"
@@ -1858,7 +1859,8 @@
   - "following-sibling::*[1][IsNode(., 'silent')]"
   replace:
   - test:
-      if: "following-sibling::*[1][.='\u2062' or .='\u2064'] and
+      # (an invisible times next to something silent says nothing: stopping on each one of a run of them reaches LOOP_LIMIT)
+      if: "following-sibling::*[1][.='\u2062' or .='\u2064'] and not(following-sibling::*[2][IsNode(., 'silent')]) and
            ($NavMode='Enhanced' or ($NavMode='Simple' and following-sibling::*[2][not(IsNode(., 'mathml'))]))"   # invisible times and plus
       then:
       - with:
@@ -2092,7 +2094,8 @@
   - "preceding-sibling::*[1][IsNode(., 'silent')]"
   replace:
   - test:
-      if: "preceding-sibling::*[1][.='\u2062' or .='\u2064'] and $NavMode='Enhanced'"   # invisible times and plus
+      if: "preceding-sibling::*[1][.='\u2062' or .='\u2064'] and not(preceding-sibling::*[2][IsNode(., 'silent')]) and
+           $NavMode='Enhanced'"   # invisible times and plus
       then:
       - with:
           variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]

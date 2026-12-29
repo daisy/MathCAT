@@ -650,7 +650,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "versal h, 2; gas; plus; versal i, 2; gas; är i jämvikt med 2, versal h, versal i, gas")?;
+      expr, "versal h, 2; gas; plus; versal i, 2; gas; är i jämvikt med; 2, versal h, versal i, gas")?;
       return Ok(());
 
 }

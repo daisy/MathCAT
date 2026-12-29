@@ -666,7 +666,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "nagy h, 2; láthatatlan elválasztó, gáz; plusz; nagy i, 2; láthatatlan elválasztó, gáz; egyensúlyban van a következővel:, 2; nagy h; láthatatlan elválasztó, nagy i; láthatatlan elválasztó, gáz")?;
+      expr, "nagy h, 2; láthatatlan elválasztó, gáz; plusz; nagy i, 2; láthatatlan elválasztó, gáz; egyensúlyban van a következővel:; 2; nagy h; láthatatlan elválasztó, nagy i; láthatatlan elválasztó, gáz")?;
       return Ok(());
 
 }
@@ -776,7 +776,7 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, nagy s; láthatatlan elválasztó, nagy o, 2; plusz; nagy o, 2 egyensúlyban van a következővel:, 2, nagy s; láthatatlan elválasztó, nagy o, 3")?;
+      expr, "2, nagy s; láthatatlan elválasztó, nagy o, 2; plusz nagy o, 2; egyensúlyban van a következővel:; 2, nagy s; láthatatlan elválasztó, nagy o, 3")?;
       return Ok(());
 
 }
@@ -863,9 +863,9 @@ const BIASED_LEFT: &str = r#"<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mp
 #[test]
 fn mhchem_mathjax3_equilibrium_arrows() -> Result<()> {
   // <=> a U+1F8D1 (mindkét szigony hosszú), <=>> a U+1F8D2 (a felső, jobbra mutató hosszú), <<=> a U+1F8D3 (az alsó hosszú)
-  test("hu", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "nagy n, alsó index 2, plusz; 3 nagy h, alsó index 2; egyensúlyban van a következővel:, 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
+  test("hu", "SimpleSpeak", &ammonia_with(EQUILIBRIUM), "nagy n, alsó index 2, plusz, 3 nagy h, alsó index 2; egyensúlyban van a következővel:; 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
   test("hu", "SimpleSpeak", &ammonia_with(BIASED_RIGHT), "nagy n, alsó index 2, plusz, 3 nagy h, alsó index 2; jobbra eltolt egyensúlyban van a következővel:; 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
-  test("hu", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "nagy n, alsó index 2, plusz; 3 nagy h, alsó index 2; balra eltolt egyensúlyban van a következővel:; 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
+  test("hu", "SimpleSpeak", &ammonia_with(BIASED_LEFT), "nagy n, alsó index 2, plusz, 3 nagy h, alsó index 2; balra eltolt egyensúlyban van a következővel:; 2, nagy n; láthatatlan elválasztó, nagy h, alsó index 3")?;
   return Ok(());
 }
 

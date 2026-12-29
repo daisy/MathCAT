@@ -28,9 +28,11 @@ fn the_differential_closes_the_additive_integrand() -> Result<()> {
 }
 
 #[test]
-fn authored_product_stays_a_product_in_a_fraction() -> Result<()> {
+fn authored_invisible_times_in_a_derivative() -> Result<()> {
+    // An author can write the invisible times in dy/dx, so this is still a derivative and not a fraction with products.
+    // NEEDS VERIFICATION by an Uzbek speaker: this was read as a fraction, now it is read as a derivative
     return test("uz", "SimpleSpeak", "<math><mfrac><mrow><mi>d</mi><mo>⁢</mo><mi>y</mi></mrow><mrow><mi>d</mi><mo>⁢</mo><mi>x</mi></mrow></mfrac></math>",
-        "kasr, surati de koʻpaytirish igrek maxraji de koʻpaytirish iks kasr oxiri");
+        "hosila, funksiya igrek oʻzgaruvchi iks hosila oxiri");
 }
 
 #[test]
@@ -395,9 +397,12 @@ fn literal_exclamation_is_distinct_from_factorial() -> Result<()> {
     return test("uz", "SimpleSpeak", "<math><mi>a</mi><mo>!</mo></math>", "a faktorial");
 }
 
-/// The decimal comma keeps all three digits, while an incomplete group is spelled out.
+/// The decimal comma keeps all three digits, and a point that can't be separating groups of digits is a decimal mark.
 #[test]
 fn decimal_precision_and_invalid_grouping() -> Result<()> {
     test("uz", "SimpleSpeak", "<math><mn>7,050</mn></math>", "yetti vergul 0 5 0")?;
-    return test("uz", "SimpleSpeak", "<math><mn>3.14</mn></math>", "3 nuqta 1 4");
+    // Changed: NEEDS Verification
+    // Reason: "," is the decimal mark in Uzbek and "." can't be separating groups of digits in "3.14", so it is a decimal point
+    //   from another locale. It is now spoken the same as "3,14". Before, it was treated as an invalid number and spelled out.
+    return test("uz", "SimpleSpeak", "<math><mn>3.14</mn></math>", "uch butun yuzdan oʻn toʻrt");
 }

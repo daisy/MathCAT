@@ -272,6 +272,7 @@
     "square-root-of": "prefix=pierwiastek kwadratowy z",
     "there-does-not-exist": "prefix=nie istnieje",
     "there-exists": "prefix=istnieje",
+    "there-exists-unique": !t "prefix=istnieje dokładnie jeden", # "∃!"
 
 
     ## Default fixity infix
@@ -577,6 +578,22 @@
     # ------ Where am I -------
     "Inside": !T "wewnątrz",                                 # phrase('inside' a big expression)
     "InsideNothingMore": !T "wewnątrz niczego więcej",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "d do potęgi {3} {1} przez d {2} do potęgi {3}",
+    "derivative:1": !t "d {1} przez d {2}",
+    "derivative:2": !t "d do kwadratu {1} przez d {2} do kwadratu",
+    "derivative:3": !t "d do sześcianu {1} przez d {2} do sześcianu",
+    "derivative:Verbose": !t "pochodna rzędu {3} funkcji {1} względem {2}",
+    "derivative:1:Verbose": !t "pochodna funkcji {1} względem {2}",
+    "derivative:2:Verbose": !t "pochodna drugiego rzędu funkcji {1} względem {2}",
+    "derivative:3:Verbose": !t "pochodna trzeciego rzędu funkcji {1} względem {2}",
+    # ∂/∂x
+    "partial": !t "pochodna cząstkowa rzędu {3} funkcji {1} {7} względem {2}",
+    "partial:1": !t "pochodna cząstkowa funkcji {1} {7} względem {2}",
+    "partial:2": !t "pochodna cząstkowa drugiego rzędu funkcji {1} {7} względem {2}",
+    "partial:3": !t "pochodna cząstkowa trzeciego rzędu funkcji {1} {7} względem {2}",
   }
 
 - KnownWords: {

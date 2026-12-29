@@ -78,7 +78,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - PRONOUNCE: [text: "nes", ipa: "nes", sapi5: "nes", eloquence: "nes"]
+          - PRONOUNCE: "OrdinalSuffix"
           else: [x: "*[2]"]
       - T: "juuri"      # phrase(the square 'root' of 36)
   - test:
@@ -116,6 +116,9 @@
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
+
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
 
 # Units (e.g., meters per second)
 - name: per-fraction
@@ -346,7 +349,7 @@
   - x: "*[1]"
   - T: "potenssiin"     # phrase(3 raised 'to the' power 7)
   - x: "*[2]"
-  # - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"] # FI: no need to pronounce
+  # - pronounce: [text: "-th", ipa: "θ"] # FI: no need to pronounce
   - test:
       if: "$ClearSpeak_Exponents != 'Ordinal'"
       then: [T: ""]      # phrase(2 raised to the 'power' 7)
@@ -800,7 +803,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

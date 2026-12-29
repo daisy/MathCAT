@@ -147,8 +147,9 @@ fn common_notation_formulas_keep_contextual_readings() -> Result<()> {
         (
             "derivative-equation",
             "<math><mfrac><mrow><mo>d</mo><mi>y</mi></mrow><mrow><mo>d</mo><mi>x</mi></mrow></mfrac><mo>=</mo><mn>3</mn><msup><mi>x</mi><mn>2</mn></msup></math>",
-            "分数, d x, 分之, d y, 结束分数; 等于 3 x 平方",
-            "分数，分子为; d y; 分母为 d x; 等于 3 x 平方",
+            // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+            "y 对 x 的导数; 等于 3 x 平方",
+            "y 对 x 的导数; 等于 3 x 平方",
         ),
         (
             "limit-sine",
@@ -159,8 +160,9 @@ fn common_notation_formulas_keep_contextual_readings() -> Result<()> {
         (
             "differential-equation",
             "<math><mfrac><mrow><mo>d</mo><mi>y</mi></mrow><mrow><mo>d</mo><mi>x</mi></mrow></mfrac><mo>=</mo><mi>k</mi><mi>y</mi></math>",
-            "分数, d x, 分之, d y, 结束分数; 等于 k y",
-            "分数，分子为; d y; 分母为 d x; 等于 k y",
+            // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+            "y 对 x 的导数; 等于 k y",
+            "y 对 x 的导数; 等于 k y",
         ),
         (
             "matrix-two-by-two",
@@ -219,8 +221,8 @@ fn common_notation_formulas_keep_contextual_readings() -> Result<()> {
         (
             "subset-chain",
             "<math><mi>A</mi><mo>⊂</mo><mi>B</mi><mo>⊆</mo><mi>C</mi></math>",
-            "大写 a 真包含于, 大写 b 包含于 大写 c",
-            "大写 a 真包含于, 大写 b 包含于 大写 c",
+            "大写 a 真包含于 大写 b 包含于 大写 c",
+            "大写 a 真包含于 大写 b 包含于 大写 c",
         ),
         (
             "interval",

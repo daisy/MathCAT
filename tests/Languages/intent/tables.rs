@@ -160,7 +160,7 @@ fn system_of_equations() -> Result<()> {
             </mtable>
             </math>"#;
     let intent = " <math data-from-mathml='math'>
-        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0em' rowspacing='3pt' data-intent-property=':system-of-equations:'>
+        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0' rowspacing='3pt' data-intent-property=':system-of-equations:'>
             <mtr data-from-mathml='mtr'>
                 <mtd data-from-mathml='mtr'>
                     <mrow data-from-mathml='mtr'>
@@ -213,7 +213,7 @@ fn system_of_equations_infer_intent() -> Result<()> {
             </mtable>
             </math>"#;
     let intent = "<math data-from-mathml='math'>
-        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0em' rowspacing='3pt' data-intent-property=':system-of-equations:'>
+        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0' rowspacing='3pt' data-intent-property=':system-of-equations:'>
             <mtr data-from-mathml='mtr'>
                 <mtd data-from-mathml='mtr'>
                     <mrow data-from-mathml='mtr'>

@@ -730,3 +730,47 @@ fn prefix_sign_is_reachable() -> Result<()> {
         return Ok(());
     });
 }
+
+/// The second and third "$a" in an intent have the same id as the first one and an offset (1, 2). The offset is not a character in "123".
+/// So each of them should be spoken as "123". They used to be "1" and "2" (and a null character after the last digit).
+#[test]
+fn repeated_intent_argument_reads_whole_leaf() -> Result<()> {
+    init_nav("en", "<math><mrow intent='f($a,$a,$a,$a,$a)'><mn arg='a' id='n'>123</mn></mrow></math>")?;
+    set_preference("NavMode", "Enhanced")?;
+    do_navigate_command("ZoomInAll")?;
+    for offset in 1..=4 {
+        let speech = do_navigate_command("MoveNext")?;
+        assert_eq!(get_navigation_mathml_id()?, ("n".to_string(), offset));
+        assert!(speech.ends_with("123"), "offset {offset}: '{speech}'");
+        assert!(do_navigate_command("ReadCurrent")?.ends_with("123"), "ReadCurrent, offset {offset}");
+        assert!(do_navigate_command("DescribeCurrent")?.ends_with("123"), "DescribeCurrent, offset {offset}");
+    }
+    return Ok(());
+}
+
+/// Navigation adds nodes for an intent that is not valid. They are only for navigation and have no speech of their own.
+/// Their offsets used to be taken as characters in "sin".
+#[test]
+fn invalid_intent_reads_no_character() -> Result<()> {
+    init_nav("en", "<math><mi intent='$'>sin</mi></math>")?;
+    set_preference("NavMode", "Enhanced")?;
+    for command in ["ZoomIn", "MoveNext", "ReadCurrent", "MovePrevious"] {
+        let speech = do_navigate_command(command)?;
+        assert!(!speech.contains('\0'), "{command}: {speech:?}");
+        assert!(!speech.ends_with("; s") && !speech.ends_with("; n"), "{command}: {speech:?}");
+    }
+    return Ok(());
+}
+
+/// A program can set an offset that is past the end of a leaf. There is no character there, so all of the leaf should be spoken.
+/// It used to be a null character, which C programs can't handle.
+#[test]
+fn offset_past_end_reads_leaf() -> Result<()> {
+    init_nav("en", "<math><mi>x</mi><mo>+</mo><mn id='n'>123</mn></math>")?;
+    set_preference("NavVerbosity", "Medium")?;
+    for (offset, speech) in [(0, "123"), (1, "1"), (3, "3"), (4, "123"), (100, "123")] {
+        set_navigation_node("n", offset)?;
+        assert_eq!(do_navigate_command("ReadCurrent")?, speech, "offset {offset}");
+    }
+    return Ok(());
+}
