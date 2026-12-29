@@ -332,7 +332,7 @@ fn strip_mathcat_attributes(mathml: Element, depth: usize) {
 fn cleanup_mathml(mathml: Element) -> Result<Element> {
     assure_depth(mathml, MAX_DEPTH)?;       // must be first: what follows is recursive
     strip_mathcat_attributes(mathml, 0);
-    trim_element(mathml, false);
+    trim_doc(&mathml.document());
     let mathml = crate::canonicalize::canonicalize(mathml)?;
     let mathml = add_ids(mathml);
     return Ok(mathml);
@@ -1011,7 +1011,8 @@ pub fn get_intent<'a>(mathml: Element<'a>, doc: Document<'a>) -> Result<Element<
     return crate::speech::intent_from_mathml(mathml, doc);
 }
 
-#[allow(dead_code)]
+/// Trim the root element (see [`trim_element`]) and remove the comments and processing instructions that are before or after it.
+/// They are siblings of the root element, and canonicalization assumes that siblings are elements.
 fn trim_doc(doc: &Document) {
     for root_child in doc.root().children() {
         if let ChildOfRoot::Element(e) = root_child {
@@ -1407,6 +1408,22 @@ mod tests {
             Ok(_) => return true,
             Err(e) => panic!("{}", e),
         }
+    }
+
+    /// Comments and processing instructions before and after the `math` element (e.g., from MathType) are ignored.
+    /// They are siblings of `math`, so looking there for fences around a number was a crash.
+    #[test]
+    fn comments_around_math() -> Result<()> {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        set_preference("Language", "en")?;
+        set_preference("DecimalSeparator", ".")?;
+        let math = "<math id='m'><mn id='n'>1</mn><mo id='o'>,</mo><mn id='p'>234</mn></math>";
+        let expected = set_mathml(math)?;
+        assert!(expected.contains(">1,234</mn>"), "{expected}");
+        for (before, after) in [("<!-- a -->", "<!-- b -->"), ("<?a b?>", "<?c d?>"), ("<!-- a --><?a b?>", "<!-- c -->")] {
+            assert_eq!(set_mathml(format!("{before}{math}{after}"))?, expected);
+        }
+        return Ok(());
     }
 
     /// After an error in `set_mathml`, the previous MathML must not be spoken or brailled

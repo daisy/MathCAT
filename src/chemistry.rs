@@ -1852,7 +1852,6 @@ fn likely_chem_subscript(subscript: Element) -> i32 {
         return 0;       // not really much chem info about an integer subscript
     } else if subscript_name == "mi" {
         if is_state_abbreviation(as_str!(as_text(subscript))) {
-            subscript.set_attribute_value(CHEM_STATE, "true");
             return 2;
         }
     } else if subscript_name == "mrow" {
@@ -2633,9 +2632,29 @@ fn likely_adorned_chem_formula_with_base(mathml: Element, base_likelihood: Optio
         likelihood += base_likelihood.unwrap_or_else(|| likely_chem_formula(base));
     }
     
+    // Only mark states if the callers will mark 'mathml' as MAYBE_CHEMISTRY. If it turns out not to be chemistry, both marks are removed.
+    // Otherwise, nothing would remove the mark (e.g., the "s" in "x_s^2" isn't a state).
+    if likelihood >= 0 && matches!(as_str!(tag_name), "msub" | "msubsup" | "mmultiscripts") {
+        // (post)subscripts are the odd children; "mprescripts" is also an odd child
+        for subscript in children[1..].iter().step_by(2).map(|&child| as_element(child)).take_while(|&child| name(child) != "mprescripts") {
+            mark_chem_state(subscript);
+        }
+    }
+
     // debug!("returning from likely_adorned_chem_formula: likelihood={}, mathml\n{}", likelihood, mml_to_string(mathml));
     return likelihood;
 
+    /// If `subscript` is a state (with or without parentheses), mark the leaf with the state
+    fn mark_chem_state(subscript: Element) {
+        if name(subscript) == "mi" {
+            if is_state_abbreviation(as_str!(as_text(subscript))) {
+                subscript.set_attribute_value(CHEM_STATE, "true");
+            }
+        } else if name(subscript) == "mrow" && subscript.children().len() == 3 &&
+                  IsBracketed::is_bracketed(subscript, "(", ")", false, true) {
+            mark_chem_state(as_element(subscript.children()[1]));
+        }
+    }
 }
 
 /// Returns true for a particle in a nuclear reaction with its charge and mass number before it: "¹₀n", "¹₁p", "⁰₋₁e", "⁰₋₁β", "⁴₂α", "⁰₀γ"

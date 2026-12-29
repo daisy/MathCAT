@@ -2109,3 +2109,16 @@ fn mhchem_equilibrium_arrow() -> Result<()> {
     }
     return Ok(());
 }
+
+/// Characters from the general code (ГОСТ Р 58511-2019). They used to be print characters in the braille, except for "#",
+/// which was lost because the rules also use it as an indicator.
+#[test]
+fn characters_from_general_code() -> Result<()> {
+    for (text, braille) in [
+        ("\"", "⠦"), ("#", "⠹"), ("$", "⠈⠙"), ("&amp;", "⠠⠯"), ("'", "⠄"), ("*", "⠔"), ("@", "⠩"), ("^", "⠘⠲"), ("_", "⠸"),
+        ("`", "⠿"), ("-", "⠤"),
+    ] {
+        test_russian_braille(&format!("<math><mi>a</mi><mtext>{text}</mtext><mi>b</mi></math>"), &format!("⠠⠁{braille}⠃"))?;
+    }
+    return Ok(());
+}

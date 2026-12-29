@@ -154,30 +154,33 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
     }
 }
 
-/// Given a position in a Nemeth string, what is the position character that starts it (e.g, the prev char for capital letter)
+/// Returns the number of chars at the end of `braille_prefix` that are indicators for `first_ch` (e.g., 1 for a capital letter).
+/// `braille_prefix` is the Nemeth braille before `first_ch`. Every char that is counted is in it, so the count is never too large.
 fn i_start_nemeth(braille_prefix: &str, first_ch: char) -> usize {
     let mut n_chars = 0;
     let prefix = &mut braille_prefix.chars().rev().peekable();
-    if prefix.peek() == Some(&'⠠') ||  // cap indicator
-       (prefix.peek() == Some(&'⠼') && is_nemeth_number(first_ch)) ||  // number indicator
-       [Some(&'⠸'), Some(&'⠈'), Some(&'⠨')].contains(&prefix.peek()) {         // bold, script/blackboard, italic indicator
+    let nearest = prefix.peek().copied();
+    if nearest == Some('⠠') {  // cap indicator
         n_chars += 1;
         prefix.next();
-    } 
-
-    if [Some(&'⠰'), Some(&'⠸'), Some(&'⠨')].contains(&prefix.peek()) {   // English, German, Greek
+        if prefix.next_if_eq(&'⠠').is_some() {      // word in caps or Hebrew
+            n_chars += 1;
+        }
+    } else if (nearest == Some('⠼') && is_nemeth_number(first_ch)) ||  // number indicator
+              matches!(nearest, Some('⠸' | '⠈' | '⠨')) {         // bold, script/blackboard, italic indicator
         n_chars += 1;
-    } else if prefix.peek() == Some(&'⠈') {  
-        let ch = prefix.next();                              // Russian/Greek Variant
-        if ch == Some('⠈') || ch == Some('⠨') {
-            n_chars += 2;
+        prefix.next();
+    }
+
+    if prefix.next_if(|ch| matches!(ch, '⠰' | '⠸' | '⠨')).is_some() {   // English, German, Greek
+        n_chars += 1;
+    } else if prefix.next_if_eq(&'⠈').is_some() {
+        n_chars += 1;
+        // Russian/Greek Variant, or a typeform before script or Russian (e.g., "⠸⠈⠼⠶" is a bold script 7)
+        if prefix.next_if(|ch| matches!(ch, '⠈' | '⠨' | '⠸')).is_some() {
+            n_chars += 1;
         }
-    } else if prefix.peek() == Some(&'⠠')  { // Hebrew 
-        let ch = prefix.next();                              // Russian/Greek Variant
-        if ch == Some('⠠') {
-            n_chars += 2;
-        }
-    };
+    }
     return n_chars;
 
     fn is_nemeth_number(ch: char) -> bool {
@@ -1138,6 +1141,11 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
     // so G1 passage decisions (1.7.3(b) / 1.7.5(c)) see the whole expression.
     let result = pick_start_mode(&result, use_only_grade1);
 
+    // The capitals terminator is "⠠⠄" (RUEB 8.6). The terminator of a typeform has the typeform before the 'e' (e.g., 'Be').
+    // This is done last because the code above expects a letter after a 'C'.
+    static CAPITALS_TERMINATOR: Lazy<Regex> = lazy_regex!("([⠀-⣿])e");
+    let result = CAPITALS_TERMINATOR.replace_all(&result, "${1}Ce");
+
     let result = result.replace("tW", "W");
 
     // these typeforms need to get pulled from user-prefs as they are transcriber-defined
@@ -1170,7 +1178,7 @@ fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
         let had_unit_break = raw_braille.contains('𝐖');
         let raw_braille = raw_braille.replace('𝐖', "W");
         let use_cap_passage = is_cap_passage_mode_good(&raw_braille);
-        let stripped_caps = raw_braille.replace(['C', '𝐶'], "");
+        let stripped_caps = remove_ligature_capital_indicator(&raw_braille.replace(['C', '𝐶'], ""));
         let apply_to = if use_cap_passage { stripped_caps.as_str() } else { raw_braille.as_str() };
         let contract = !use_cap_passage;
         let result = if use_only_grade1 {
@@ -1508,6 +1516,13 @@ fn typeface_to_word_mode(braille: &str) -> String {
 
 }
 
+/// "Æ" and "Œ" have a second capital indicator ("⠠") before the ligature indicator ("⠘⠖"): "⠠⠁⠠⠘⠖⠑" (RUEB 4.3.3).
+/// Capitals word mode and passage mode also apply to the second letter of the ligature (RUEB 4.3.2), so it is removed there.
+fn remove_ligature_capital_indicator(braille: &str) -> String {
+    static LIGATURE_CAPITAL_INDICATOR: Lazy<Regex> = lazy_regex!(r"[⠠⣠]([⠘⣘][⠖⣖])");     // also with highlighting
+    return LIGATURE_CAPITAL_INDICATOR.replace_all(braille, "$1").to_string();
+}
+
 fn capitals_to_word_mode(braille: &str) -> String {
     use std::iter::FromIterator;
     // debug!("before capitals fix:  '{}'", braille);
@@ -1567,7 +1582,8 @@ fn capitals_to_word_mode(braille: &str) -> String {
                        chars[i..next_non_cap+2].iter().collect::<String>().as_str());
             }
             let i_braille_char = next_non_cap + 2;
-            result.push_str(String::from_iter(&chars[i..i_braille_char]).as_str());
+            let letter = String::from_iter(&chars[i..i_braille_char]);
+            result.push_str(&if is_word_mode {remove_ligature_capital_indicator(&letter)} else {letter});
             i = i_braille_char;
         } else if ch == 'A' {
             // Lowercase accented letter: A...Lx
@@ -1598,6 +1614,9 @@ fn capitals_to_word_mode(braille: &str) -> String {
             result.push(chars[i+1]);
             i += 2; // eat L, letter
         } else {
+            if is_word_mode && matches!(ch, 'G' | 'V') {
+                result.push('e');       // a lowercase Greek letter needs a terminator like other letters
+            }
             is_word_mode = false;   // non-letters terminate cap word mode
             result.push(ch);
             i += 1;
@@ -1856,6 +1875,11 @@ fn remove_unneeded_mode_changes_contracting(raw_braille: &str, start_mode: UEB_M
                         mode = UEB_Mode::Grade1;
                         // duration remains Word
                     },
+                    'A' if is_letter_number(unhighlight(chars[i+1])) => {
+                        // "æ" starts with "⠁", which would be a digit -- otherwise the same as 'L'
+                        result.push('1');
+                        mode = UEB_Mode::Grade1;
+                    },
                     '1' | '𝟙' => {
                         // numeric mode implies grade 1, so don't output indicator;
                         i += 1;
@@ -1867,7 +1891,7 @@ fn remove_unneeded_mode_changes_contracting(raw_braille: &str, start_mode: UEB_M
                     '#' => {
                         // terminate numeric mode -- duration doesn't change
                         i += 1;
-                        if i+1 < chars.len() && chars[i] == 'L' && is_letter_number(unhighlight(chars[i+1])) {
+                        if i+1 < chars.len() && matches!(chars[i], 'L' | 'A') && is_letter_number(unhighlight(chars[i+1])) {
                             // special case where the script was numeric and a letter follows, so need to put out G1 indicator
                             result.push('1');
                             // the G1 case should work with 'L' now
@@ -2195,8 +2219,12 @@ fn stands_alone(chars: &[char], i: usize) -> (bool, &[char], usize) {
     // debug!("left is alone, right is alone: {}, : n_letters={}, n_right_matched={}", is_alone, n_letters, n_right_matched);
 
     if is_alone && n_letters == 1 {
-        let ch = chars[i+1];
+        let ch = unhighlight(chars[i+1]);
         if ch=='⠁' || ch=='⠊' || ch=='⠕' {      // a, i, o
+            is_alone = false;
+        }
+        // The ligatures (æ, œ) and ð, þ, ß aren't the letter of a wordsign, so they don't need a grade 1 indicator
+        if letter_start < i && (ch=='⠫' || ch=='⠮' || chars[letter_start..i].iter().any(|&ch| unhighlight(ch) == '⠖')) {
             is_alone = false;
         }
     }
@@ -2462,8 +2490,12 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
 
     /// `result` must already end with `chars`. Contractions are applied in place.
     fn apply_contractions(chars: &[char], word_start_ok: bool, mut result: String) -> String {
-        let mut chars_as_str: String = chars.iter().collect();
-        let original_chars_as_str = chars_as_str.clone();
+        // A modified or ligatured letter ('A...Lx') can't be part of a contraction (RUEB 4.2.4, 4.3.2), so its 'L' is changed
+        // to 'M' here. It can be next to one (RUEB 10.6.5, 10.8.1) -- see 'allow_modified_neighbors'.
+        static MODIFIED_LETTER: Lazy<Regex> = lazy_regex!(r"(A[⠀-⣿]+)L");
+        let original_chars_as_str: String = chars.iter().collect();
+        let mut chars_as_str = MODIFIED_LETTER.replace_all(&original_chars_as_str, "${1}M").to_string();
+        result.truncate(result.len() - original_chars_as_str.len());
         let matches = CONTRACTION_PATTERNS.matches(&chars_as_str);
         for i in matches.iter() {
             let element = &CONTRACTIONS[i];
@@ -2474,11 +2506,15 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
             if element.word_start_only && !word_start_ok {
                 continue;
             }
-            result.truncate(result.len() - chars_as_str.len());
             chars_as_str = CONTRACTION_REGEX[i].replace_all(&chars_as_str, element.replacement).to_string();
-            result.push_str(&chars_as_str);
         }
-        result
+        result.push_str(&chars_as_str.replace('M', "L"));
+        return result;
+    }
+
+    /// The letter before a contraction can be a modified letter ("M" at this point), and so can the one after it (starts with "A").
+    fn allow_modified_neighbors(pattern: &str) -> String {
+        return pattern.replace("(?P<s>L.)", "(?P<s>[LM].)").replace("(?P<e>L.)", "(?P<e>[LA].)");
     }
 
     struct LetterToken {
@@ -2610,13 +2646,13 @@ fn handle_contractions(full_chars: &[char], start: usize, end: usize, mut result
     }
 
     fn init_patterns(contractions: &[Replacement]) -> RegexSet {
-        let patterns = contractions.iter().map(|c| c.pattern.as_str());
+        let patterns = contractions.iter().map(|c| allow_modified_neighbors(&c.pattern));
         return RegexSet::new(patterns).unwrap();
     }
 
     fn init_regex(contractions: &[Replacement]) -> Vec<Regex> {
         return contractions.iter()
-            .map(|c| Regex::new(&c.pattern).unwrap())
+            .map(|c| Regex::new(&allow_modified_neighbors(&c.pattern)).unwrap())
             .collect();
     }
 }
@@ -3000,14 +3036,14 @@ fn swedish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
 
 static FRENCH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // Keys match indicator chars emitted by French unicode.yaml, unicode-full.yaml, and French_Rules.yaml
-    "S" => "XXX",    // sans-serif -- from prefs
+    "S" => "⠸",     // sans-serif -- the general code uses the same indicator for all changes of typeface
     "B" => "⠸",     // bold
     "𝔹" => "⠨",     // blackboard
     "T" => "⠈",     // script
     "I" => "⠸",     // italic
     "1" => "",     // Grade 1 symbol (used for number followed by a letter, but irrelevant for French, but generated by UEB cleanup)
     "L" => "",     // Letter left in to assist in locating letters
-    "D" => "XXX",     // German (Deutsche) -- from prefs
+    "D" => "⠸",     // German (Deutsche) -- see sans-serif
     "G" => "⠘",     // Greek
     "H" => "⠘⠘",     // Hebrew
     "C" => "⠨",      // capital
@@ -3168,6 +3204,7 @@ fn letter_or_number_after_b(
 
 fn french_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     // FIX: need to implement this -- this is just a copy of the Vietnam code
+    static SAME_TYPEFORM_INDICATOR: Lazy<Regex> = lazy_regex!(r"[SBID]{2,}");
     static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([1SB𝔹TILDGHC𝐶NWscocbe;])");
     debug!("french_cleanup: start={}", raw_braille);
     // let result = typeface_to_word_mode(&raw_braille);
@@ -3197,7 +3234,9 @@ fn french_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         &result
     };
 
-    let result: Cow<'_, str> = REPLACE_INDICATORS.replace_all(result, |cap: &Captures| {
+    // Bold, italic, sans-serif, and Fraktur all have the same indicator. It is only used once (e.g., for bold Fraktur).
+    let result = SAME_TYPEFORM_INDICATOR.replace_all(result, "B");
+    let result: Cow<'_, str> = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
         match FRENCH_INDICATOR_REPLACEMENTS.get(&cap[0]) {
                 None => {error!("REPLACE_INDICATORS and FRENCH_INDICATOR_REPLACEMENTS are not in sync: missing '{}'", &cap[0]); ""},
                 Some(&ch) => ch,
@@ -4393,7 +4432,7 @@ impl BrailleChars {
     /// from `node`'s mathvariant. Used by UEB and CMU (which also use the same markers in their unicode.yaml).
     fn braille_chars_with_typeforms(node: Element, text: &str) -> Result<String> {
         static HAS_TYPEFACE: Lazy<Regex> = lazy_regex!(".*?(double-struck|script|fraktur|sans-serif).*");
-        static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<char>[NL].)");
+        static PICK_APART_CHAR: Lazy<Regex> = lazy_regex!(r"(?P<bold>B??)(?P<italic>I??)(?P<face>[S𝔹TD]??)s??(?P<cap>C??)(?P<greek>G??)(?P<accent>(?:A[⠀-⣿]+)??)(?P<char>[NL].)");
     
         let raw_math_variant = node.attribute_value("mathvariant");
         let math_variant = raw_math_variant.as_deref();
@@ -4438,6 +4477,7 @@ impl BrailleChars {
                 + if !&caps["face"].is_empty() {&caps["face"]} else {typeface}
                 + &caps["cap"]
                 + &caps["greek"]
+                + &caps["accent"]
                 + &caps["char"]
         });
         return Ok(result.to_string())
@@ -5227,6 +5267,77 @@ mod tests {
         assert_eq!(get_braille_position()?, (7,8));
         set_preference("BrailleNavHighlight", "Off")?;
         assert_eq!(get_braille("x")?, "⠰⠭⠀⠼⠒⠀⣍⠽⠀⠼⠂");
+        return Ok( () );
+        });
+    }
+
+    /// The double capital sign "⠠⠠" at the start of the braille was counted as three chars, which was a crash.
+    /// The highlight and the position must start at the first "⠠".
+    #[test]
+    fn nemeth_highlight_double_capital_at_start() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><mi id='x'>II</mi></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        assert_eq!(get_braille("x")?, "⣠⣠⣊⣊");
+        set_navigation_node("x", 0)?;
+        assert_eq!(get_braille_position()?, (0,4));
+        set_preference("BrailleNavHighlight", "FirstChar")?;
+        assert_eq!(get_braille("x")?, "⣠⠠⠊⠊");
+        return Ok( () );
+        });
+    }
+
+    /// The highlight must not include the end of the symbol that is before the indicators (here, "⠬").
+    #[test]
+    fn nemeth_highlight_indicators_after_symbol() -> Result<()> {
+        return braille_test(|| {
+        for (leaf, expected) in [
+            ("<mi id='x'>A</mi>", "⠽⠬⣠⣁"),         // capital
+            ("<mi id='x'>AB</mi>", "⠽⠬⣠⣠⣁⣃"),      // word in capitals
+            ("<mi id='x'>Σ</mi>", "⠽⠬⣨⣠⣎"),        // Greek capital
+            ("<mi id='x'>ш</mi>", "⠽⠬⣈⣈⣱"),        // Russian
+        ] {
+            init_braille_mathml(&format!("<math id='m'><mi id='y'>y</mi><mo id='p'>+</mo>{leaf}</math>"))?;
+            set_preference("BrailleCode", "Nemeth")?;
+            set_preference("BrailleNavHighlight", "All")?;
+            assert_eq!(get_braille("x")?, expected, "{leaf}");
+        }
+        return Ok( () );
+        });
+    }
+
+    /// A typeform indicator before the script or the Russian indicator is part of the highlight.
+    #[test]
+    fn nemeth_highlight_typeform_and_alphabet() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><mi id='x' mathvariant='script'>ш</mi></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        set_preference("BrailleNavHighlight", "All")?;
+        assert_eq!(get_braille("x")?, "⣈⣈⣈⣱");
+        init_braille_mathml("<math id='m'><mn id='x' mathvariant='bold-script'>7</mn></math>")?;
+        assert_eq!(get_braille("x")?, "⣸⣈⣼⣶");
+        return Ok( () );
+        });
+    }
+
+    /// Highlighting and finding the position need each cell to be a braille character. In French and Russian, some characters
+    /// before the navigation node used to be print characters: that crashed or changed those characters.
+    #[test]
+    fn highlight_after_characters_from_general_code() -> Result<()> {
+        return braille_test(|| {
+        for (code, text, expected, position) in [
+            ("French", "?", "⠢⣭", (1, 2)),
+            ("French", "∝", "⠐⠌⠭⠣⠣⠡⠙⣭", (7, 8)),       // spelled in hex: \x221d
+            ("Russian", "$", "⠈⠙⣠⣭", (2, 4)),
+        ] {
+            init_braille_mathml(&format!("<math id='m'><mtext id='t'>{text}</mtext><mi id='x'>x</mi></math>"))?;
+            set_preference("BrailleCode", code)?;
+            set_preference("BrailleNavHighlight", "All")?;
+            assert_eq!(get_braille("x")?, expected, "{code} {text}");
+            set_navigation_node("x", 0)?;
+            assert_eq!(get_braille_position()?, position, "{code} {text}");
+        }
         return Ok( () );
         });
     }

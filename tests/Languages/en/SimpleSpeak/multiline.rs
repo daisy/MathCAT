@@ -76,3 +76,30 @@ fn equation_1() -> Result<()> {
                 equation 2; 2 x plus 3 y; is equal to 17")?;
     return Ok(());
 }
+
+/// "∇²" by itself in a cell becomes a "laplacian" intent node that has no children.
+/// Parsing the row's cells as one equation must not look for the base of the msup that it came from (this was a crash).
+#[test]
+fn aligned_laplacian_definition() -> Result<()> {
+    let expr = r#"<math><mtable>
+            <mtr>
+                <mtd><msup><mi mathvariant="normal">∇</mi><mn>2</mn></msup></mtd>
+                <mtd><mi/><mo>=</mo><mi>A</mi><mo>+</mo><mi>B</mi></mtd>
+            </mtr>
+        </mtable></math>"#;
+    test("en", "SimpleSpeak", expr, "1 equation; laplacian is equal to, cap eigh plus cap b")?;
+    return Ok(());
+}
+
+/// An intent name on a script makes an intent node that has no children, so there is no base to find (this was a crash).
+#[test]
+fn aligned_script_with_intent_name() -> Result<()> {
+    let expr = r#"<math><mtable>
+            <mtr>
+                <mtd><msup intent="foo"><mi>x</mi><mn>2</mn></msup></mtd>
+                <mtd><mo>=</mo><mi>y</mi></mtd>
+            </mtr>
+        </mtable></math>"#;
+    test("en", "SimpleSpeak", expr, "1 equation; foo is equal to y")?;
+    return Ok(());
+}
