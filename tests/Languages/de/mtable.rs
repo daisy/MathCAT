@@ -2,6 +2,24 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn plain_array_announces_dimensions_in_german() -> Result<()> {
+    // An unfenced table keeps its dimension announcement when it is inferred as an array.
+    let expr = "<math>
+        <mtable>
+            <mtr>
+                <mtd>
+                    <mi>a</mi>
+                </mtd>
+            </mtr>
+        </mtable>
+    </math>";
+    let speech = "tabelle mit 1 zeile und 1 spalte; zeile 1; spalte 1; a";
+    test("de", "ClearSpeak", expr, speech)?;
+    test("de", "SimpleSpeak", expr, speech)?;
+    return Ok(());
+}
+
+#[test]
 fn matrix_1x1() -> Result<()> {
     let expr = "
     <math xmlns='http://www.w3.org/1998/Math/MathML'>

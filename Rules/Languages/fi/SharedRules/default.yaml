@@ -240,13 +240,13 @@
   replace:
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "muokattu"]      # phrase(the equation has been 'modified')
+      then: [t: "muokattu"]      # phrase(the equation has been 'modified')
   - x: "*[1]"
-  - T: "alapuolella ja"         # phrase(x modified 'with' y above it)
+  - t: "alapuolella ja"         # phrase(x modified 'with' y above it)
   - x: "*[2]"
-  - T: "yläpuolella"    # phrase(x modified with y 'below and' y above it)
+  - t: "yläpuolella"    # phrase(x modified with y 'below and' y above it)
   - x: "*[3]"
-  - T: ""        # phrase(x modified with y 'above' it)
+  - t: ""        # phrase(x modified with y 'above' it)
 
 - name: default
   # Arbitrary numbers of pre-/post-scripts via the special `mmultiscripts:` replacement (issue #234).

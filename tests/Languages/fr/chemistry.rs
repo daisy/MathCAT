@@ -653,7 +653,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("fr", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "h majuscule, 2; gaz; plus; i majuscule, 2; gaz; est en équilibre avec, 2, h majuscule, i majuscule, gaz")?;
+      expr, "h majuscule, 2; gaz; plus; i majuscule, 2; gaz; est en équilibre avec; 2, h majuscule, i majuscule, gaz")?;
       return Ok(());
 
 }
@@ -761,9 +761,18 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("fr", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, s majuscule, o majuscule, 2; plus; o majuscule, 2 est en équilibre avec, 2, s majuscule, o majuscule, 3")?;
+      expr, "2, s majuscule, o majuscule, 2; plus o majuscule, 2; est en équilibre avec; 2, s majuscule, o majuscule, 3")?;
       return Ok(());
 
 }
 
-
+#[test]
+fn equilibrium_arrow_outside_chemistry() -> Result<()> {
+  // mhchem's "<=>" is only used for chemistry, so it has its chemical name even if x and y aren't recognized as chemistry.
+  // MathJax 3 builds it out of pieces; MathJax 4 has one character for it.
+  for arrow in ["<mover><mrow><mo>↽</mo><mo>-</mo></mrow><mrow><mo>-</mo><mo>⇀</mo></mrow></mover>", "<mo>&#x1F8D1;</mo>"] {
+    let expr = format!("<math><mi>x</mi>{arrow}<mi>y</mi></math>");
+    test("fr", "SimpleSpeak", &expr, "x est en équilibre avec y")?;
+  }
+  return Ok(());
+}

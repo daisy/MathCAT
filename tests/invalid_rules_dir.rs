@@ -10,14 +10,6 @@ use libmathcat::interface::*;
 /// Calls every interface function and returns the names of those that crashed (panicked).
 /// A panic is caught by MathCAT and turned into an error whose message starts with "MathCAT crash!".
 fn functions_that_crash() -> Vec<String> {
-    fn check<T>(name: &str, result: anyhow::Result<T>, crashed: &mut Vec<String>) {
-        if let Err(e) = result {
-            let message = errors_to_string(&e);
-            if message.contains("MathCAT crash") {
-                crashed.push(format!("{name}: {message}"));
-            }
-        }
-    }
     let mut crashed = Vec::new();
     check("get_supported_languages", get_supported_languages(), &mut crashed);
     check("get_supported_braille_codes", get_supported_braille_codes(), &mut crashed);
@@ -40,6 +32,15 @@ fn functions_that_crash() -> Vec<String> {
     check("get_braille_position", get_braille_position(), &mut crashed);
     check("get_navigation_node_from_braille_position", get_navigation_node_from_braille_position(0), &mut crashed);
     return crashed;
+
+    fn check<T>(name: &str, result: anyhow::Result<T>, crashed: &mut Vec<String>) {
+        if let Err(e) = result {
+            let message = errors_to_string(&e);
+            if message.contains("MathCAT crash") {
+                crashed.push(format!("{name}: {message}"));
+            }
+        }
+    }
 }
 
 /// `set_rules_dir` was never called: every call returns an error or a value, none crash.

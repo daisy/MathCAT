@@ -206,6 +206,15 @@ fn derivative_operator_first_order_no_intent() -> Result<()> {
 }
 
 #[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+    // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+    // fraction is not read as a derivative operator and the plus is spoken (not "d y by d x").
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("en", "SimpleSpeak", expr, "fraction, d over, d x, end fraction; plus y")?;
+    return Ok(());
+}
+
+#[test]
 fn derivative_operator_second_order_no_intent() -> Result<()> {
     // d^2/dx^2 followed by y.
     let expr = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
@@ -798,6 +807,19 @@ fn congruence_infix_mod() -> Result<()> {
   return Ok(());
 }
 
+/// The relation next to the modulus decides whether a chain of relations is a congruence when there are no parens.
+/// "(mod n)" always qualifies the whole chain.
+#[test]
+fn congruence_in_chain_of_relations() -> Result<()> {
+  let infix = "<math><mi>a</mi><mo>=</mo><mi>b</mi><mo>≡</mo><mi>c</mi><mi>mod</mi><mi>n</mi></math>";
+  test("en", "ClearSpeak", infix, "eigh is equal to b is congruent to c, modulo n")?;
+  let operation = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>=</mo><mi>c</mi><mi>mod</mi><mi>n</mi></math>";
+  test("en", "ClearSpeak", operation, "eigh is identical to b is equal to c mod n")?;
+  let paren = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>=</mo><mi>c</mi><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>";
+  test("en", "ClearSpeak", paren, "eigh is congruent to b is equal to c, modulo n")?;
+  return Ok(());
+}
+
 /// Issue #1292: SAPI5 pauses were written as `<silence msec=='400ms'/>`, which is not valid XML, and SAPI5 wants a
 /// whole number of milliseconds. Pitch changes ended with the SSML `</prosody>` instead of `</pitch>`.
 #[test]
@@ -805,5 +827,143 @@ fn sapi5_tags() -> Result<()> {
     let expr = "<math><mfrac><mi>A</mi><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>";
     test_prefs("en", "SimpleSpeak", vec![("TTS", "SAPI5"), ("CapitalLetters_Pitch", "30")], expr,
         r#"fraction <silence msec='200'/> cap <pitch middle="9"><spell>a</spell></pitch> over <silence msec='200'/> <spell>x</spell> plus 1 <silence msec='200'/> end fraction <silence msec='400'/>"#)?;
+    return Ok(());
+}
+
+/// "∃!" is read as "there exists a unique", whether it is written as two elements or one. The "!" isn't a factorial.
+/// The first expression is what Temml generates; it marks the "!" as postfix.
+#[test]
+fn exists_unique() -> Result<()> {
+    let expr = "<math><mi>∃</mi><mo form='postfix' stretchy='false'>!</mo><mi>n</mi><mo>∈</mo><mi>A</mi></math>";
+    test("en", "SimpleSpeak", expr, "there exists a unique, n is an element of cap eigh")?;
+    test("en", "ClearSpeak", expr, "there exists a unique, n is a member of cap eigh")?;
+    test("en", "SimpleSpeak", "<math><mo>∃!</mo><mi>x</mi></math>", "there exists a unique x")?;
+    test("en", "SimpleSpeak", "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>", "there exists n factorial")?;
+    return Ok(());
+}
+
+/// Literal speech and character navigation speak each character of "∃!" even though they are merged into one operator.
+#[test]
+fn exists_unique_literal() -> Result<()> {
+    let expr = "<math><mo>∃</mo><mo>!</mo><mi>x</mi></math>";
+    test("en", "LiteralSpeak", expr, "there exists exclamation point x")?;
+    let literal = "<math><mrow intent=':literal'><mo>∃</mo><mo>!</mo><mi>x</mi></mrow></math>";
+    test("en", "SimpleSpeak", literal, "there exists exclamation point x")?;
+    init_nav("en", expr)?;
+    libmathcat::interface::set_preference("NavMode", "Character")?;
+    assert_eq!(libmathcat::interface::do_navigate_command("ZoomIn")?, "zoom in; there exists exclamation point");
+    return Ok(());
+}
+
+/// Groups of digits other than threes are read as one number when the language or the preference says they are used.
+#[test]
+fn digit_grouping() -> Result<()> {
+    let indian = "<math><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn></math>";
+    test("en", "SimpleSpeak", indian, "12 comma, 34 comma, 567")?;
+    test("en-in", "SimpleSpeak", indian, "1234567")?;
+    test_prefs("en", "SimpleSpeak", vec![("DigitGrouping", "Indian")], indian, "1234567")?;
+    test_prefs("en-in", "SimpleSpeak", vec![("DigitGrouping", "3")], indian, "12 comma, 34 comma, 567")?;
+    let fours = "<math><mn>1</mn><mo>,</mo><mn>2345</mn></math>";
+    test("en", "SimpleSpeak", fours, "1 comma, 2345")?;
+    test_prefs("en", "SimpleSpeak", vec![("DigitGrouping", "4")], fours, "12345")?;
+    return Ok(());
+}
+
+/// A number written with another locale's decimal mark keeps its value.
+#[test]
+fn decimal_mark_from_another_locale() -> Result<()> {
+    test("en", "SimpleSpeak", "<math><mn>2,5</mn></math>", "2.5")?;
+    test("en", "SimpleSpeak", "<math><mn>1.234,5</mn></math>", "1234.5")?;
+    test("en", "SimpleSpeak", "<math><mn>1,234</mn></math>", "1234")?;
+    test("en", "SimpleSpeak", "<math><mn>3٫14</mn></math>", "3.14")?;
+    test("de", "SimpleSpeak", "<math><mn>2.5</mn></math>", "2,5")?;
+    test("de", "SimpleSpeak", "<math><mn>1.234</mn></math>", "1234")?;
+    return Ok(());
+}
+
+/// "∂" with no intent is a partial derivative in both the operator form (∂/∂x y) and the fraction form (∂y/∂x), for any order.
+#[test]
+fn partial_derivative_no_intent() -> Result<()> {
+    let first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", first, "partial first y partial x")?;
+    test("en", "ClearSpeak", first, "partial first y partial x")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Terse")], first, "partial first y partial x")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "the first partial derivative of y with respect to x once")?;
+
+    let first_fraction = "<math><mfrac><mrow><mo>∂</mo><mi>y</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", first_fraction, "partial first y partial x")?;
+    test("en", "ClearSpeak", first_fraction, "partial first y partial x")?;
+
+    let second = "<math><mfrac><msup><mo>∂</mo><mn>2</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", second, "partial second y partial x squared")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "the second partial derivative of y with respect to x twice")?;
+
+    let fourth_fraction = "<math><mfrac><mrow><msup><mo>∂</mo><mn>4</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", fourth_fraction, "partial fourth y partial x to the fourth")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], fourth_fraction, "the fourth partial derivative of y with respect to x four times")?;
+
+    let nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", nth, "partial n-th y partial x to the n")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "the n-th partial derivative of y with respect to x n times")?;
+    return Ok(());
+}
+
+/// These look like derivatives, but should be read as fractions: a "+" after the fraction, orders that don't match, and a mix of "d" and "∂".
+#[test]
+fn not_leibniz_derivatives() -> Result<()> {
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("en", "SimpleSpeak", plus, "fraction, partial derivative over, partial derivative x, end fraction; plus y")?;
+    let mismatch = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", mismatch, "fraction, partial derivative squared y, over, partial derivative x cubed, end fraction")?;
+    let mix = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", mix, "fraction, d y, over, partial derivative x, end fraction")?;
+    return Ok(());
+}
+
+/// The "-th" of an n-th derivative is in a phrase in definitions.yaml, but the speech engine should still be told how to pronounce it.
+#[test]
+fn nth_derivative_pronunciation() -> Result<()> {
+    let nth = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose"), ("TTS", "SAPI5")], nth,
+        "the <spell>n</spell> <pron sym='th'>-th</pron> derivative of <spell>y</spell> with respect to <spell>x</spell>")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose"), ("TTS", "SSML")], nth,
+        "the <say-as interpret-as='characters'>n</say-as> <phoneme alphabet='ipa' ph='θ'>-th</phoneme> derivative of \
+         <say-as interpret-as='characters'>y</say-as> with respect to <say-as interpret-as='characters'>x</say-as>")?;
+    return Ok(());
+}
+
+/// "ⅆ" is read the same as "d" is.
+#[test]
+fn derivative_double_struck_d() -> Result<()> {
+    let fraction = "<math><mfrac><mrow><mi>ⅆ</mi><mi>y</mi></mrow><mrow><mi>ⅆ</mi><mi>x</mi></mrow></mfrac></math>";
+    test("en", "SimpleSpeak", fraction, "d y by d x")?;
+    let operator = "<math><mfrac><mi>ⅆ</mi><mrow><mi>ⅆ</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("en", "SimpleSpeak", operator, "d y by d x")?;
+    return Ok(());
+}
+
+/// "∂" with the variable as a subscript (∂ₓ f, ∂ₓ² f) is a partial derivative and has the same words as ∂f/∂x.
+#[test]
+fn partial_derivative_subscript() -> Result<()> {
+    let first = "<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>";
+    test("en", "SimpleSpeak", first, "partial first f partial x")?;
+    test("en", "ClearSpeak", first, "partial first f partial x")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "the first partial derivative of f with respect to x once")?;
+    test("en", "SimpleSpeak", "<math><msub><mi>𝜕</mi><mi>𝑥</mi></msub><mi>f</mi></math>", "partial first f partial x")?;
+
+    let second = "<math><msubsup><mo>∂</mo><mi>x</mi><mn>2</mn></msubsup><mi>f</mi></math>";
+    test("en", "SimpleSpeak", second, "partial second f partial x squared")?;
+    test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "the second partial derivative of f with respect to x twice")?;
+    return Ok(());
+}
+
+/// These have "∂" with a subscript, but aren't a derivative of one variable: nothing to differentiate, an inverse,
+/// more than one variable (a mixed partial), and literal.
+#[test]
+fn not_partial_derivative_subscript() -> Result<()> {
+    test("en", "SimpleSpeak", "<math><msub><mo>∂</mo><mi>x</mi></msub><mo>+</mo><mi>f</mi></math>", "partial derivative sub x; positive f")?;
+    test("en", "SimpleSpeak", "<math><msup><msub><mo>∂</mo><mi>x</mi></msub><mrow><mo>-</mo><mn>1</mn></mrow></msup><mi>f</mi></math>", "partial derivative sub x, to the negative 1 f")?;
+    test("en", "SimpleSpeak", "<math><msub><mo>∂</mo><mrow><mi>x</mi><mi>x</mi></mrow></msub><mi>f</mi></math>", "partial derivative sub x x, f")?;
+    test("en", "SimpleSpeak", "<math><mrow intent=':literal'><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></mrow></math>", "partial derivative sub x f")?;
     return Ok(());
 }

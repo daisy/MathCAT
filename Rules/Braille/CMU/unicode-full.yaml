@@ -195,28 +195,27 @@
    - spell: "translate('.', '𝞐𝞑𝞒𝞓𝞔𝞕𝞖𝞗𝞘𝞙𝞚𝞛𝞜𝞝𝞞𝞟𝞠𝞡𝞢𝞣𝞤𝞥𝞦𝞧', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨ')"
 
  - "𝟎-𝟗":    # 0x1d7ce - 0x1d7d7  
-    - tc: "BN"
+    - tc: "B"
     - spell: "translate('.', '𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗', '0123456789')"
 
  - "𝟘-𝟡": # 0x1d7d8 - 0x1d7e1
-   - tc: "SBN"
+   - tc: "SB"
    - spell: "translate('.', '𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡', '0123456789')" 
 
  - "𝟢-𝟫": # 0x1d7e2 - 0x1d7eb
-   - tc: "SN"
+   - tc: "S"
    - spell: "translate('.', '𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫', '0123456789')"
 
  - "𝟬-𝟵": # 0x1d7ec - 0x1d7f5
-   - tc: "BSN"
+   - tc: "BS"
    - spell: "translate('.', '𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵', '0123456789')"
 
  - "𝟶-𝟿": # 0x1d7f6 - 0x1d7ff
-   - tc: "N"
    - spell: "translate('.', '𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿', '0123456789')"
 
  - "¼": [t: "#N⠁N⠲"]          # 0x00BC (Vulgar Fraction One Quarter)
  - "½": [t: "#N⠁N⠆"]          # 0x00BD (Vulgar Fraction One Half)
- - "¾": [t: "#N⠒N⠲"]          # 0x00BE (Vulgar Fraction Three Quarters)
+ - "¾": [t: "#N⠉N⠲"]          # 0x00BE (Vulgar Fraction Three Quarters)
  - "⅐": [t: "#N⠁N⠶"]          # 0x2150 (Vulgar Fraction One Seventh)
  - "⅑": [t: "#N⠁N⠔"]          # 0x2151 (Vulgar Fraction One Ninth)
  - "⅒": [t: "#N⠁N⠂N⠴"]        # 0x2152 (Vulgar Fraction One Tenth)
@@ -224,22 +223,39 @@
  - "⅔": [t: "#N⠃N⠒"]          # 0x2154 (Vulgar Fraction Two Thirds)
  - "⅕": [t: "#N⠁N⠢"]          # 0x2155 (Vulgar Fraction One Fifth)
  - "⅖": [t: "#N⠃N⠢"]          # 0x2156 (Vulgar Fraction Two Fifths)
- - "⅗": [t: "#N⠒N⠢"]          # 0x2157 (Vulgar Fraction Three Fifths)
+ - "⅗": [t: "#N⠉N⠢"]          # 0x2157 (Vulgar Fraction Three Fifths)
  - "⅘": [t: "#N⠙N⠢"]          # 0x2158 (Vulgar Fraction Four Fifths)
  - "⅙": [t: "#N⠁N⠖"]          # 0x2159 (Vulgar Fraction One Sixth)
- - "⅚": [t: "#N⠢N⠖"]          # 0x215A (Vulgar Fraction Five Sixths)
+ - "⅚": [t: "#N⠑N⠖"]          # 0x215A (Vulgar Fraction Five Sixths)
  - "⅛": [t: "#N⠁N⠦"]          # 0x215B (Vulgar Fraction One Eighth)
- - "⅜": [t: "#N⠒N⠦"]          # 0x215C (Vulgar Fraction Three Eighths)
- - "⅝": [t: "#N⠢N⠦"]          # 0x215D (Vulgar Fraction Five Eighths)
+ - "⅜": [t: "#N⠉N⠦"]          # 0x215C (Vulgar Fraction Three Eighths)
+ - "⅝": [t: "#N⠑N⠦"]          # 0x215D (Vulgar Fraction Five Eighths)
  - "⅞": [t: "#N⠛N⠦"]          # 0x215E (Vulgar Fraction Seven Eighths)
  - "↉": [t: "#N⠚N⠒"]          # 0x2189 (Vulgar Fraction Zero Thirds)
 
  - "̊": [t: "⠈⠴"]               # 0x030A (Ring)
- - "ˇ": [t: "⠰⠒"]               # 0x02C7 (Caron)
+ - "˚": [t: "⠈⠴"]               # 0x02DA (Ring Above)
+ - "ˇ": [t: "⠰⠤"]               # 0x02C7 (Caron)
  - "⌢": [T: "⠈⠒"]             #  0x2322
+ - "⌒": [t: "⠈⠒"]             #  0x2312 (canonicalization changes "⌢" over two or three capital letters to this)
  - "⌣": [T: "⠠⠒"]           	#  0x2323
  - "⏜": [T: "⠈⠒"]             #  0x232DC
  - "⏝": [T: "⠠⠒"]           	#  0x23DD
+
+ - "𝛛𝜕𝝏𝞉𝟃": [t: "⠸⠙"]             # 0x1D6DB, 0x1D715, 0x1D74F, 0x1D789, 0x1D7C3 (derivada parcial; the same as "∂")
+ - "‐‑‒–": [t: "⠤"]              # 0x2010 - 0x2013 (hyphens and short dashes, which are often used for a minus sign)
+
+ - "∁": [t: "⠰⠉"]                # 0x2201 (complementario; CMU 7.2)
+ - "⨛":                           # 0x2A1B (integral superior; CMU 9.4)
+    - t: "⠈⠉⠯"
+    - test:
+        if: "not(IsNode(.., 'modified'))"
+        then: [t: "⠱"]
+ - "⨜":                           # 0x2A1C (integral inferior; CMU 9.4)
+    - t: "⠠⠤⠯"
+    - test:
+        if: "not(IsNode(.., 'modified'))"
+        then: [t: "⠱"]
 
  - "∟": [t: "⠸⠤"]                # 0x221F (ángulo recto)
  - "⦜": [t: "⠸⠤"]                # 0x299C (ángulo recto)

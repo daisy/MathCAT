@@ -917,6 +917,9 @@
  - "⇊": [t: "\\downdownarrows𝐖"]         # 0x21ca
  - "⇋": [t: "\\leftrightharpoons𝐖"]      # 0x21cb
  - "⇌": [t: "\\rightleftharpoons𝐖"]      # 0x21cc
+ - "🣑": [t: "🣑𝐖"]                        # 0x1f8d1 (there is no LaTeX command for these; mhchem writes them as "<=>", "<=>>", and "<<=>")
+ - "🣒": [t: "🣒𝐖"]                        # 0x1f8d2
+ - "🣓": [t: "🣓𝐖"]                        # 0x1f8d3
  - "⇍": [t: "\\nLeftarrow𝐖"]             # 0x21cd
  - "⇎": [t: "\\nLeftrightarrow𝐖"]        # 0x21ce
  - "⇏": [t: "\\nRightarrow𝐖"]            # 0x21cf

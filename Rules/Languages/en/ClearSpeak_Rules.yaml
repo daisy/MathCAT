@@ -89,7 +89,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          - pronounce: "OrdinalSuffix"
           else: [x: "*[2]"]
       - t: "root"      # phrase(the square 'root' of 36)
   - test:
@@ -350,7 +350,7 @@
   - x: "*[1]"
   - t: "to the"      # phrase(3 raised 'to the' power 7)
   - x: "*[2]"
-  - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+  - pronounce: "OrdinalSuffix"
   - test:
       if: "$ClearSpeak_Exponents != 'Ordinal'"
       then: [t: "power"]      # phrase(2 raised to the 'power' 7)

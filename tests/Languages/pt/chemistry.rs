@@ -682,7 +682,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("pt", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "maiúscula h, 2; gasoso; mais; maiúscula i, 2; gasoso; está em equilíbrio com, 2, maiúscula h, maiúscula i, gasoso")?;
+      expr, "maiúscula h, 2; gasoso; mais; maiúscula i, 2; gasoso; está em equilíbrio com; 2, maiúscula h, maiúscula i, gasoso")?;
       return Ok(());
 
 }

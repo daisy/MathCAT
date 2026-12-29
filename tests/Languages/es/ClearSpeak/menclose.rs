@@ -46,7 +46,8 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("es", "ClearSpeak", expr, "línea arriba, abajo, que encierra 3 medios fin de lo encerrado")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("es", "ClearSpeak", expr, "modificado 3 medios con barra debajo y barra encima")?;
     return Ok(());
 
 }
@@ -236,7 +237,20 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("es", "SimpleSpeak", expr, "línea arriba, abajo, que encierra 3 medios fin de lo encerrado")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("es", "SimpleSpeak", expr, "modificado 3 medios con barra debajo y barra encima")?;
     return Ok(());
 
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    // NEEDS VERIFICATION by a Spanish speaker
+    test("es", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x barra")?;
+    // NEEDS VERIFICATION by a Spanish speaker
+    test("es", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "modificado 3 medios con barra debajo")?;
+    return Ok(());
 }
