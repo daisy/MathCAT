@@ -311,3 +311,11 @@ fn binomial() -> Result<()> {
     return Ok(());
 
 }
+
+/// The denominator doesn't fit in 64 bits, which was a crash.
+#[test]
+fn ordinal_very_large_denominator() -> Result<()> {
+    let expr = "<math><mfrac><mn>1</mn><mn>100000000000000000000</mn></mfrac></math>";
+    test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")], expr, "1 one hundred quintillionth")?;
+    return Ok(());
+}

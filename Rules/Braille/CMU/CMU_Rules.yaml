@@ -45,7 +45,7 @@
   - test:
       - if: "self::m:mo"
         then: [t: "⠰"]      # 14.5(1)
-      - else_if: "contains(., '\u00A0')"
+      - else_if: "contains(., '\u00A0') and translate(., '\u00A0', '') != ''"
         then:   # treated as a number omission -- FIX: anything to look at to increase the odds of it being digits
         - t: "N"
         - x: "BrailleChars(translate(., '_\u00A0', '\ue020'), 'CMU')"  # note space is removed

@@ -413,7 +413,7 @@ impl ToOrdinal {
             } else {
                 definitions.get_vec("NumbersOrdinalFractionalOnes")?
             };
-            let number_as_int: usize = number.parse().unwrap(); // already verified it is only digits
+            let number_as_int: usize = number.parse().ok()?;    // only digits, so an error means it is too big to be irregular
             if number_as_int < words.len() {
                 // use the words associated with this irregular pattern.
                 return Some( words[number_as_int].clone() );
@@ -454,8 +454,8 @@ impl ToOrdinal {
             }
             // remove any block separators
             let number = match clean_number(number, &block_separators) {
-                None => return Some(String::from(number)),
-                Some(num) => num,
+                Some(num) if !num.is_empty() => num,
+                _ => return Some(String::from(number)),     // not a number, or only block separators
             };
     
             // check to see if the number is too big or is not an integer or has non-digits
@@ -874,9 +874,7 @@ impl IsBracketed {
         }
         let children = element.children();
         let n_children = children.len();
-        if (n_children == 0 ||
-            !left.is_empty() && !right.is_empty() && n_children < 2) ||
-            requires_comma && element.children().len() < 3 {
+        if n_children < 2 || requires_comma && n_children < 3 {
             // not enough argument for there to be a match
             return false;
         }

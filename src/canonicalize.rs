@@ -1081,14 +1081,14 @@ pub fn get_presentation_element(element: Element) -> (usize, Element) {
 	assert_eq!(name(element), "semantics");
 	let children = element.children();
 	if let Some( (i, child) ) = children.iter().enumerate().find(|&(_, &child)|
+			// it can only be used if it has exactly one element in it (not text, as in an 'annotation')
 			if let Some(encoding) = as_element(child).attribute_value("encoding").as_deref() {
-				encoding == "MathML-Presentation"
+				encoding == "MathML-Presentation" && matches!(as_element(child).children()[..], [ChildOfElement::Element(_)])
 			} else {
 				false
 			}) {
 		let presentation_annotation = as_element(*child);
 		// debug!("get_presentation_element:\n{}", mml_to_string(presentation_annotation));
-		assert_eq!(presentation_annotation.children().len(), 1);
 		return (i, as_element(presentation_annotation.children()[0]));
 	} else {
 		return (0, as_element(children[0]));
@@ -2149,6 +2149,11 @@ impl CanonicalizeContext {
 						}
 					}
 					let mathml = if element_name == "mmultiscripts" {clean_mmultiscripts(mathml).unwrap()} else {mathml};
+					if name(mathml) == "mmultiscripts" && mathml.children().len() == 1 && mathml.attribute(INTENT_ATTR).is_none() &&
+					   !CanonicalizeContext::have_different_args(mathml, as_element(mathml.children()[0])) {
+						// there are no scripts, so it is the same as just the base (which has already been cleaned)
+						return Some(CanonicalizeContext::lift_single_child(mathml, as_element(mathml.children()[0])));
+					}
 					if !is_chemistry_off(mathml) {
 						let likely_chemistry = likely_adorned_chem_formula(mathml);
 						// debug!("likely_chemistry={}, {}", likely_chemistry, mml_to_string(mathml));
@@ -2332,6 +2337,9 @@ impl CanonicalizeContext {
 				return false;
 			}
 
+			if mpadded.children().len() != 1 {
+				return false;		// it hasn't been cleaned yet, so it can be empty
+			}
 			let mphantom = as_element(mpadded.children()[0]);
 			if !(name(mphantom) == "mphantom" && mphantom.children().len() == 1) {
 				return false;
@@ -2474,8 +2482,8 @@ impl CanonicalizeContext {
 				// pull any prescript (should be at most one prefix pair) into the first child
 				let multiscripts_children = mathml.children();
 				let n_multiscripts_children = multiscripts_children.len();
-				let potential_mprescripts_element = as_element(multiscripts_children[n_multiscripts_children-3]);
-				if name(potential_mprescripts_element) == "mprescripts" {		// we have potential chem prescripts
+				if n_multiscripts_children >= 4 &&
+				   name(as_element(multiscripts_children[n_multiscripts_children-3])) == "mprescripts" {		// we have potential chem prescripts
 					// create a new mmultiscripts elements with first child as its base mathml's prescripts as the new element's prescripts
 					let mut new_mmultiscripts_children = Vec::with_capacity(4);
 					new_mmultiscripts_children.push(base_children[0]);
@@ -8421,6 +8429,53 @@ mod canonicalize_tests {
         }
         let canonical = crate::interface::set_mathml("<math><mrow intent='foo($x)'><mstyle arg='x'><mi>a</mi></mstyle><mstyle arg='x'><mi>b</mi></mstyle></mrow></math>")?;
         assert_eq!(canonical.matches("arg=").count(), 2, "{canonical}");
+        return Ok(());
+    }
+
+    /// An mmultiscripts with only a base is the same as the base. If the base looked like chemistry, this was a crash.
+    #[test]
+    fn mmultiscripts_with_only_base() -> Result<()> {
+        are_strs_canonically_equal_result("<math><mmultiscripts><mi>x</mi></mmultiscripts></math>", "<math><mi>x</mi></math>", &[])?;
+        let target_str = "<math><mrow data-chem-formula='7'>
+				<mi data-chem-element='3'>Na</mi><mo data-changed='added' data-chem-formula-op='0'>&#x2063;</mo>
+				<mi data-split='true' data-chem-element='3'>Cl</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result("<math><mmultiscripts><mi>NaCl</mi></mmultiscripts></math>", target_str, &[])?;
+        let test_str = "<math><mmultiscripts intent='salt'><mi>NaCl</mi></mmultiscripts></math>";
+        return are_strs_canonically_equal_result(test_str, test_str, &[]);
+    }
+
+    /// The check for mhchem's empty base looked for the contents of an mpadded that was empty (this was a crash).
+    #[test]
+    fn empty_mpadded_in_base() -> Result<()> {
+        let test_str = "<math><msup><mrow><mrow><mpadded width='0'/></mrow></mrow><mn>2</mn></msup></math>";
+        let target_str = "<math><msup><mtext data-added='missing-content' data-width='0.700'>&#xA0;</mtext><mn>2</mn></msup></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// An empty table in the base of a script isn't chemistry (looking for its rows was a crash).
+    #[test]
+    fn empty_table_in_base() -> Result<()> {
+        let target_str = "<math><msup>
+				<mtable><mtext data-added='missing-content' data-width='0.700' data-empty-in-2D='true'>&#xA0;</mtext></mtable>
+				<mn>2</mn>
+			</msup></math>";
+        return are_strs_canonically_equal_result("<math><msup><mtable/><mn>2</mn></msup></math>", target_str, &[]);
+    }
+
+    /// An annotation is only used as the presentation MathML if it has exactly one element in it (otherwise, this was a crash).
+    #[test]
+    fn unusable_presentation_annotation() -> Result<()> {
+        for annotation in [
+            "<annotation-xml encoding='MathML-Presentation'><mi>y</mi><mo>+</mo><mn>1</mn></annotation-xml>",
+            "<annotation-xml encoding='MathML-Presentation'></annotation-xml>",
+            "<annotation encoding='MathML-Presentation'>y</annotation>",
+        ] {
+            let test = parser::parse(&format!("<math><semantics><mi>x</mi>{annotation}</semantics></math>"))?;
+            let mathml = canonicalize(crate::interface::get_element(&test))?;
+            let presentation = as_element(mathml.children()[0]);
+            assert_eq!((as_str!(name(presentation)), as_str!(as_text(presentation))), ("mi", "x"), "{annotation}");
+        }
         return Ok(());
     }
 
