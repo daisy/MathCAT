@@ -1518,3 +1518,26 @@ fn intent_named_like_mathml_element() -> Result<()> {
     test("en", "ClearSpeak", "<math><mrow intent='$f($a)'><mtext arg='f'>sinc</mtext><mi arg='a'>u</mi></mrow></math>", "sinc of u")?;
     return test("en", "ClearSpeak", "<math><mrow intent='$f($a)'><mo arg='f'>+</mo><mi arg='a'>u</mi></mrow></math>", "plus of u");
 }
+
+/// An operator with an intent is still an operator when a row of a system of equations is parsed (no extra "times")
+#[test]
+fn operator_with_intent_in_equation_row() -> Result<()> {
+    let row = |cell: &str| format!("<math><mtable><mtr><mtd><mi>y</mi></mtd><mtd>{cell}</mtd></mtr></mtable></math>");
+    let parens = "<mo>(</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>)</mo>";
+    for intent in ["_by", "_by:infix", "by:infix"] {
+        let expr = row(&format!("<mo>=</mo><mn>2</mn><mo intent='{intent}'>⋅</mo>{parens}"));
+        test("en", "ClearSpeak", &expr, "1 line; y is equal to; 2 by, open paren x plus 1, close paren")?;
+    }
+    let expr = row(&format!("<mo>=</mo><mn>2</mn><mo intent='times'>⋅</mo>{parens}"));
+    test("en", "ClearSpeak", &expr, "1 line; y is equal to; 2 times, open paren x plus 1, close paren")?;
+    // inside of a fraction
+    let expr = row(&format!("<mo>=</mo><mfrac><mrow><mn>2</mn><mo intent='_by'>⋅</mo>{parens}</mrow><mn>3</mn></mfrac>"));
+    test("en", "ClearSpeak", &expr, "1 line; y is equal to; the fraction with numerator; 2 by, open paren x plus 1, close paren; and denominator 3")?;
+    // the intent is on an operator with an accent
+    let expr = row(&format!("<mover intent='_defined-as'><mo>=</mo><mi>def</mi></mover>{parens}"));
+    test("en", "ClearSpeak", &expr, "1 line; y defined as, open paren x plus 1, close paren")?;
+    // the precedence is that of the operator
+    let expr = row("<mo>=</mo><mn>2</mn><mo intent='_by'>⋅</mo><mi>x</mi><mo>+</mo><mn>3</mn><mo intent='_by'>⋅</mo><mi>z</mi>");
+    test("en", "ClearSpeak", &expr, "1 line; y is equal to, 2 by x plus 3 by z")?;
+    return Ok(());
+}

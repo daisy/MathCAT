@@ -81,7 +81,7 @@ pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Elem
     crate::interface::assure_depth(intent_tree, crate::interface::MAX_CANONICAL_DEPTH)?;    // an intent can add levels
     normalize_numbers(intent_tree);
     crate::infer_intent::mark_unit_containers(intent_tree);
-    crate::infer_intent::parse_equation_rows(intent_tree)?;
+    crate::infer_intent::parse_equation_rows(intent_tree, mathml)?;
     crate::infer_intent::set_id_offsets(intent_tree);
     doc.root().append_child(intent_tree);
     return Ok(intent_tree);

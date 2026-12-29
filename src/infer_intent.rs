@@ -9,7 +9,7 @@ use sxd_document_no_unsafe::dom::{Element, Document, ChildOfElement};
 use sxd_document_no_unsafe::{as_str, as_qname, QName};
 use crate::prefs::PreferenceManager;
 use crate::speech::SpeechRulesWithContext;
-use crate::canonicalize::{as_element, as_text, name, create_mathml_element, mathml_element_children, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, as_text, name, create_mathml_element, get_possible_embellished_node, mathml_element_children, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
 use crate::errors::*;
 use std::borrow::Cow;
 use std::fmt;
@@ -252,16 +252,21 @@ pub fn mark_unit_containers(intent: Element) -> bool {
 /// (The cells of a row of a piecewise function are the value and the condition, which are each already parsed.)
 /// Systems of equations (and lines) are only found at the top level of the math or in an mrow, not in a fraction, script, etc.
 /// (`intent` is usually `math`, but intent can be found for part of the MathML, so it can be anything, including a table.)
-pub fn parse_equation_rows(intent: Element) -> Result<()> {
+///
+/// `mathml` is the MathML that `intent` was made from. It is needed because an operator with an intent
+/// (e.g., `<mo intent="_by">⋅</mo>`) is not an `mo` in `intent`, but it must still be parsed as the operator that was written.
+pub fn parse_equation_rows(intent: Element, mathml: Element) -> Result<()> {
     match as_str!(name(intent)) {
         "math" | "mrow" => {
             for child in intent.children() {
                 if let Some(child) = child.element() {
-                    parse_equation_rows(child)?;
+                    parse_equation_rows(child, mathml)?;
                 }
             }
         },
         "system-of-equations" | "lines" => {
+            let mut operators = HashMap::new();
+            find_operators(mathml, &mut operators);
             for row in intent.children() {
                 if let Some(row) = row.element() &&
                    let Some(row_id) = row.attribute_value("id") &&
@@ -269,17 +274,31 @@ pub fn parse_equation_rows(intent: Element) -> Result<()> {
                    let Some(mrow) = mtd.children().first().and_then(|mrow| mrow.element()) &&
                    name(row) == "mtr" && name(mtd) == "mtd" && name(mrow) == "mrow" &&
                    mrow.attribute_value("id").is_some_and(|id| id == row_id) {
-                    parse_equation_row(mrow, mtd)?;
+                    parse_equation_row(mrow, mtd, &operators)?;
                 }
             }
         },
         _ => (),
     }
     return Ok(());
+
+    /// Add the id and the text of every operator in `mathml`, including those with scripts or accents (e.g., "=" with "def" above it).
+    fn find_operators(mathml: Element, operators: &mut HashMap<String, String>) {
+        let base = get_possible_embellished_node(mathml);
+        if name(base) == "mo" && let Some(id) = mathml.attribute_value("id") {
+            operators.insert(id.to_string(), as_text(base).to_string());
+        }
+        for child in mathml.children() {
+            if let Some(child) = child.element() {
+                find_operators(child, operators);
+            }
+        }
+    }
 }
 
 /// Parse `intent`, the mrow (in `mtd`) that holds the cells of a row of a system of equations or of lines (see `parse_equation_rows`).
-fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
+/// `operators` has the ids and the text of the operators in the MathML.
+fn parse_equation_row(intent: Element, mtd: Element, operators: &HashMap<String, String>) -> Result<()> {
     if intent.children().len() < 2 {
         return Ok(());
     }
@@ -300,7 +319,15 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
         }
     }
     intent.replace_children(children);
+    // While parsing, an operator that its intent changed to something else is replaced by the operator that was written.
+    let mut replaced_operators = vec![];
+    replace_changed_operators(intent, operators, &mut replaced_operators);
     let parsed = crate::canonicalize::parse_mrow_children(intent)?;
+    for (operator, element) in replaced_operators {
+        if let Some(parent) = operator.parent().and_then(|parent| parent.element()) {
+            replace_child(parent, operator, element);
+        }
+    }
     if parsed != intent {
         mtd.replace_children(vec![ChildOfElement::Element(parsed)]);
     }
@@ -311,6 +338,29 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
     }
     add_missing_ids(parsed, &id, &cells);
     return Ok(());
+
+    /// The parsing also parses the mrows inside of `element`, so the operators in them are replaced too.
+    fn replace_changed_operators<'a>(element: Element<'a>, operators: &HashMap<String, String>, replaced: &mut Vec<(Element<'a>, Element<'a>)>) {
+        for child in mathml_element_children(element) {
+            if name(element) == "mrow" &&
+               name(get_possible_embellished_node(child)) != "mo" &&
+               let Some(text) = child.attribute_value("id").and_then(|id| operators.get(as_str!(id))) {
+                let operator = create_mathml_element(&element.document(), "mo");
+                operator.set_text(text);
+                replace_child(element, child, operator);
+                replaced.push((operator, child));
+            } else {
+                replace_changed_operators(child, operators, replaced);
+            }
+        }
+    }
+
+    fn replace_child<'a>(parent: Element<'a>, old: Element<'a>, new: Element<'a>) {
+        let children = parent.children().into_iter()
+            .map(|child| if child.element() == Some(old) {ChildOfElement::Element(new)} else {child})
+            .collect::<Vec<_>>();
+        parent.replace_children(children);
+    }
 
     fn add_missing_ids(element: Element, id: &str, cells: &[(Vec<Element>, Element)]) {
         if element.attribute_value("id").is_none() {
