@@ -1477,3 +1477,45 @@ fn issue_527_capital_letters_in_cell() -> Result<()> {
     test("hu", "ClearSpeak", expr, "tömb 2 sorral és 1 oszloppal; sor 1; oszlop 1; nyitott zárójel, nagy a láthatatlan elválasztó, nagy b; zárt zárójel; sor 2; oszlop 1; x")?;
     return Ok(());
 }
+
+/// "mtd" nélküli "mtr": az üres gyermek korábban összeomlást okozott.
+#[test]
+fn row_without_mtd() -> Result<()> {
+    test("hu", "ClearSpeak", "<math><mtable class='gathered'><mtr><mo/><mi/></mtr></mtable></math>", "1 sor")?;
+    let expr = "<math><mtable class='gathered'><mtr><mi>x</mi><mi/><mi>y</mi></mtr></mtable></math>";
+    return test("hu", "ClearSpeak", expr, "1 sor; x y");
+}
+
+/// Névvel ellátott intent zárójelben, igazított egyenletekben (korábban összeomlott).
+#[test]
+fn named_intent_in_parens_in_aligned_equations() -> Result<()> {
+    let expr = "<math display='block'><mtable columnalign='right left'>
+        <mtr><mtd><mi>k</mi></mtd><mtd><mo>(</mo><mi>A</mi><mo>+</mo><mi intent='identity-matrix'>I</mi><mo>)</mo><mo>=</mo><mi>B</mi></mtd></mtr>
+        <mtr><mtd></mtd><mtd><mo>=</mo><mi>C</mi></mtd></mtr>
+    </mtable></math>";
+    return test("hu", "ClearSpeak", expr,
+        "2 sor; 1 . sor; k; nyitott zárójel, nagy a plusz egységmátrix; zárt zárójel; egyenlő nagy b; 2 . sor; egyenlő nagy c");
+}
+
+/// Egy intent neve megegyezhet egy MathML elem nevével; ilyenkor is sima névként mondjuk ki.
+#[test]
+fn intent_named_like_mathml_element() -> Result<()> {
+    for (intent, speech) in [
+        ("mo($a)", "mo y"),
+        ("cn($a)", "cn y"),
+        ("mfrac($a)", "mfrac y"),
+        ("mrow", "mrow"),
+        ("foo($a)", "foo y"),        // közönséges név, összehasonlításul
+    ] {
+        let expr = format!("<mi>x</mi></mtd><mtd><mo>=</mo><mrow intent='{intent}'><mi arg='a'>y</mi></mrow>");
+        test("hu", "ClearSpeak", &format!("<math><mtable><mtr><mtd>{expr}</mtd></mtr></mtable></math>"), &format!("1 sor; x egyenlő {speech}"))?;
+        test("hu", "ClearSpeak", &format!("<math>{}</math>", expr.replace("</mtd><mtd>", "")), &format!("x egyenlő {speech}"))?;
+    }
+    // az "annotation" is MathML elem, de szerepel az intentek listájában
+    let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd><mtd><mo>=</mo>
+        <mrow intent='annotation($a,$b)'><mi arg='a'>y</mi><mi arg='b'>z</mi></mrow></mtd></mtr></mtable></math>";
+    test("hu", "ClearSpeak", expr, "1 sor; x egyenlő y ami z")?;
+    // a függvény neve mtext-ben vagy mo-ban van
+    test("hu", "ClearSpeak", "<math><mrow intent='$f($a)'><mtext arg='f'>sinc</mtext><mi arg='a'>u</mi></mrow></math>", "sinc u")?;
+    return test("hu", "ClearSpeak", "<math><mrow intent='$f($a)'><mo arg='f'>+</mo><mi arg='a'>u</mi></mrow></math>", "plusz u");
+}

@@ -71,7 +71,7 @@ fn limit_from_below() -> Result<()> {
 #[test]
 fn binomial_mmultiscripts() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>C</mi><mi>m</mi><none/><mprescripts/><mi>n</mi><none/></mmultiscripts></math>";
-    test("hu", "SimpleSpeak", expr, "n a m")?;
+    test("hu", "SimpleSpeak", expr, "n alatt a m")?;
     return Ok(());
 
 }
@@ -80,7 +80,7 @@ fn binomial_mmultiscripts() -> Result<()> {
 #[test]
 fn binomial_mmultiscripts_other() -> Result<()> {
     let expr = "<math><mmultiscripts><mi>C</mi><mi>m</mi><none/><mprescripts/><none/><mi>n</mi></mmultiscripts></math>";
-    test("hu", "SimpleSpeak", expr, "n a m")?;
+    test("hu", "SimpleSpeak", expr, "n alatt a m")?;
     return Ok(());
 
 }
@@ -89,7 +89,7 @@ fn binomial_mmultiscripts_other() -> Result<()> {
 #[test]
 fn binomial_subscript() -> Result<()> {  // C_{n,k}
     let expr = "<math><msub><mi>C</mi><mrow><mi>n</mi><mo>,</mo><mi>m</mi></mrow></msub></math>";
-    test("hu", "SimpleSpeak", expr, "n a m")?;
+    test("hu", "SimpleSpeak", expr, "n alatt a m")?;
     return Ok(());
 
 }
@@ -840,5 +840,165 @@ fn sapi5_tags() -> Result<()> {
     let expr = "<math><mfrac><mi>A</mi><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>";
     test_prefs("hu", "SimpleSpeak", vec![("TTS", "SAPI5"), ("CapitalLetters_Pitch", "30")], expr,
         r#"tört <silence msec='200'/> nagy <pitch middle="9"><spell>a</spell></pitch> per <silence msec='200'/> <spell>x</spell> plusz 1 <silence msec='200'/> tört vége <silence msec='400'/>"#)?;
+    return Ok(());
+}
+
+#[test]
+fn congruence_in_chain_of_relations() -> Result<()> {
+  let infix = "<math><mi>a</mi><mo>=</mo><mi>b</mi><mo>≡</mo><mi>c</mi><mi>mod</mi><mi>n</mi></math>";
+  test("hu", "ClearSpeak", infix, "a egyenlő b kongruens c, modulo n")?;
+  let operation = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>=</mo><mi>c</mi><mi>mod</mi><mi>n</mi></math>";
+  test("hu", "ClearSpeak", operation, "a azonos b egyenlő c mod n")?;
+  let paren = "<math><mi>a</mi><mo>≡</mo><mi>b</mi><mo>=</mo><mi>c</mi><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>";
+  test("hu", "ClearSpeak", paren, "a kongruens b egyenlő c, modulo n")?;
+  return Ok(());
+}
+
+#[test]
+fn exists_unique() -> Result<()> {
+    let expr = "<math><mi>∃</mi><mo form='postfix' stretchy='false'>!</mo><mi>n</mi><mo>∈</mo><mi>A</mi></math>";
+    test("hu", "SimpleSpeak", expr, "létezik pontosan egy, n eleme ennek: nagy a")?;
+    test("hu", "ClearSpeak", expr, "létezik pontosan egy, n tagja az alábbi halmaznak:, nagy a")?;
+    test("hu", "SimpleSpeak", "<math><mo>∃!</mo><mi>x</mi></math>", "létezik pontosan egy x")?;
+    test("hu", "SimpleSpeak", "<math><mo>∃</mo><mi>n</mi><mo>!</mo></math>", "létezik n faktoriális")?;
+    return Ok(());
+}
+
+#[test]
+fn exists_unique_literal() -> Result<()> {
+    let expr = "<math><mo>∃</mo><mo>!</mo><mi>x</mi></math>";
+    test("hu", "LiteralSpeak", expr, "létezik felkiáltójel x")?;
+    let literal = "<math><mrow intent=':literal'><mo>∃</mo><mo>!</mo><mi>x</mi></mrow></math>";
+    test("hu", "SimpleSpeak", literal, "létezik felkiáltójel x")?;
+    init_nav("hu", expr)?;
+    libmathcat::interface::set_preference("NavMode", "Character")?;
+    assert_eq!(libmathcat::interface::do_navigate_command("ZoomIn")?, "nagyítás; létezik felkiáltójel");
+    return Ok(());
+}
+
+#[test]
+fn digit_grouping() -> Result<()> {
+    let indian = "<math><mn>12</mn><mo>,</mo><mn>34</mn><mo>,</mo><mn>567</mn></math>";
+    test("hu", "SimpleSpeak", indian, "12 vessző, 34 vessző, 567")?;
+    test_prefs("hu", "SimpleSpeak", vec![("DigitGrouping", "Indian")], indian, "12 vessző, 34 vessző, 567")?;
+    let fours = "<math><mn>1</mn><mo>,</mo><mn>2345</mn></math>";
+    test("hu", "SimpleSpeak", fours, "1,2345")?;
+    test_prefs("hu", "SimpleSpeak", vec![("DigitGrouping", "4")], fours, "1,2345")?;
+    return Ok(());
+}
+
+#[test]
+fn decimal_mark_from_another_locale() -> Result<()> {
+    test("hu", "SimpleSpeak", "<math><mn>2.5</mn></math>", "2,5")?;
+    test("hu", "SimpleSpeak", "<math><mn>1,234.5</mn></math>", "1234,5")?;
+    test("hu", "SimpleSpeak", "<math><mn>1.234</mn></math>", "1234")?;
+    test("hu", "SimpleSpeak", "<math><mn>3٫14</mn></math>", "3,14")?;
+    return Ok(());
+}
+
+#[test]
+fn partial_derivative_no_intent() -> Result<()> {
+    let first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "SimpleSpeak", first, "parciális első y parciális x")?;
+    test("hu", "ClearSpeak", first, "parciális első y parciális x")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], first, "parciális első y parciális x")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "y első parciális deriváltja x szerint egyszer")?;
+
+    let first_fraction = "<math><mfrac><mrow><mo>∂</mo><mi>y</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac></math>";
+    test("hu", "SimpleSpeak", first_fraction, "parciális első y parciális x")?;
+    test("hu", "ClearSpeak", first_fraction, "parciális első y parciális x")?;
+
+    let second = "<math><mfrac><msup><mo>∂</mo><mn>2</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "SimpleSpeak", second, "parciális második y parciális x négyzet")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "y második parciális deriváltja x szerint kétszer")?;
+
+    let fourth_fraction = "<math><mfrac><mrow><msup><mo>∂</mo><mn>4</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></mfrac></math>";
+    test("hu", "SimpleSpeak", fourth_fraction, "parciális negyedik y parciális x negyedik hatvány")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], fourth_fraction, "y negyedik parciális deriváltja x szerint négy alkalommal")?;
+
+    let nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "SimpleSpeak", nth, "parciális n-edik y parciális x n-edik hatvány")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "y n-edik parciális deriváltja x szerint n alkalommal")?;
+    return Ok(());
+}
+
+#[test]
+fn not_leibniz_derivatives() -> Result<()> {
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("hu", "SimpleSpeak", plus, "tört, parciális derivált per, parciális derivált x, tört vége; plusz y")?;
+    let mismatch = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>";
+    test("hu", "SimpleSpeak", mismatch, "tört, parciális derivált a négyzeten y, per, parciális derivált, x a köbön, tört vége")?;
+    let mix = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac></math>";
+    test("hu", "SimpleSpeak", mix, "tört, d y, per, parciális derivált x, tört vége")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_double_struck_d() -> Result<()> {
+    let fraction = "<math><mfrac><mrow><mi>ⅆ</mi><mi>y</mi></mrow><mrow><mi>ⅆ</mi><mi>x</mi></mrow></mfrac></math>";
+    test("hu", "SimpleSpeak", fraction, "d y per d x")?;
+    let operator = "<math><mfrac><mi>ⅆ</mi><mrow><mi>ⅆ</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("hu", "SimpleSpeak", operator, "d y per d x")?;
+    return Ok(());
+}
+
+#[test]
+fn partial_derivative_subscript() -> Result<()> {
+    let first = "<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>";
+    test("hu", "SimpleSpeak", first, "parciális első f parciális x")?;
+    test("hu", "ClearSpeak", first, "parciális első f parciális x")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "f első parciális deriváltja x szerint egyszer")?;
+    test("hu", "SimpleSpeak", "<math><msub><mi>𝜕</mi><mi>𝑥</mi></msub><mi>f</mi></math>", "parciális első f parciális x")?;
+
+    let second = "<math><msubsup><mo>∂</mo><mi>x</mi><mn>2</mn></msubsup><mi>f</mi></math>";
+    test("hu", "SimpleSpeak", second, "parciális második f parciális x négyzet")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "f második parciális deriváltja x szerint kétszer")?;
+    return Ok(());
+}
+
+#[test]
+fn not_partial_derivative_subscript() -> Result<()> {
+    test("hu", "SimpleSpeak", "<math><msub><mo>∂</mo><mi>x</mi></msub><mo>+</mo><mi>f</mi></math>", "alsó index kezdete parciális derivált alsó index x; pozitív f")?;
+    test("hu", "SimpleSpeak", "<math><msup><msub><mo>∂</mo><mi>x</mi></msub><mrow><mo>-</mo><mn>1</mn></mrow></msup><mi>f</mi></math>", "alsó index kezdete parciális derivált alsó index x, a mínusz első hatványon f")?;
+    test("hu", "SimpleSpeak", "<math><msub><mo>∂</mo><mrow><mi>x</mi><mi>x</mi></mrow></msub><mi>f</mi></math>", "alsó index kezdete parciális derivált alsó index x x, f")?;
+    test("hu", "SimpleSpeak", "<math><mrow intent=':literal'><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></mrow></math>", "parciális derivált alsó index x f")?;
+    return Ok(());
+}
+
+/// Az n-edik derivált "-edik" toldalékának kiejtését is megkapja a beszédmotor.
+#[test]
+fn nth_derivative_pronunciation() -> Result<()> {
+    let nth = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose"), ("TTS", "SAPI5")], nth,
+        "<spell>y</spell> <spell>x</spell> szerinti <spell>n</spell>-edik deriváltja")?;
+    test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose"), ("TTS", "SSML")], nth,
+        "<say-as interpret-as='characters'>y</say-as> <say-as interpret-as='characters'>x</say-as> szerinti \
+         <say-as interpret-as='characters'>n</say-as> <phoneme alphabet='ipa' ph='ɛdik'>-edik</phoneme> deriváltja")?;
+    return Ok(());
+}
+
+/// A literális mroot az indexet (*[2]) mondja az alap (*[1]) előtt; összetett alap után "gyök vége" áll.
+#[test]
+fn literal_mroot() -> Result<()> {
+    let expr = "<math><mrow intent=':literal'><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></mrow></math>";
+    test("hu", "SimpleSpeak", expr, "gyök indexszel 3, x plusz 1, gyök vége")?;
+    let leaf_base = "<math><mrow intent=':literal'><mroot><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mroot></mrow></math>";
+    test("hu", "SimpleSpeak", leaf_base, "gyök indexszel n plusz 1, x")?;
+    return Ok(());
+}
+
+/// Relációjelek magyarul kopula ("van") nélkül.
+#[test]
+fn relations_without_copula() -> Result<()> {
+    for (op, speech) in [
+        ("≠", "a nem egyenlő b"),
+        ("∥", "a párhuzamos b"),
+        ("∦", "a nem párhuzamos b"),
+        ("∊", "a eleme ennek: b"),
+        ("∾", "a legpozitívabb b"),
+    ] {
+        let expr = format!("<math><mi>a</mi><mo>{op}</mo><mi>b</mi></math>");
+        test("hu", "SimpleSpeak", &expr, speech)?;
+    }
     return Ok(());
 }

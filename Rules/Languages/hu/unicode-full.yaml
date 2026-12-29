@@ -14,7 +14,7 @@
  - "¯":                                         	#  0xaf
      - test:
         if: "ancestor::m:modified-variable and preceding-sibling::*[1][self::m:mi]"
-        then: [T: "sáv"]                        	# 	(en: 'bar', DeepL translation)
+        then: [T: "felülvonás"]                        	# 	(en: 'bar', DeepL translation)
         else: [T: "vonal"]                      	# 	(en: 'line', DeepL translation)
  - "²": [T: "kettő"]                            	#  0xb2	(en: 'two', DeepL translation)
  - "³": [T: "három"]                            	#  0xb3	(en: 'three', DeepL translation)

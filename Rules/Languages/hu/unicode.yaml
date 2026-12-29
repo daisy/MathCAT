@@ -396,14 +396,11 @@
               - else_if: $ClearSpeak_SetMemberSymbol = 'In'
                 then: [T: "nincs benne az alábbi halmazban:"]        	# 	(en: 'is not in', DeepL translation)
               - else: [T: "nem tartozik ebbe:"] 	#  $ClearSpeak_SetMemberSymbol = 'Belongs'	(en: 'does not belong to', DeepL translation)
- - "∊":                                         	#  0x220a
+ - "∊":                                         	#  0x220a # audit-ignore
      - test:
         if: "$SpeechStyle != 'ClearSpeak'"
         then:
-        - test: 
-            if: "$Verbosity!='Terse' and not(ancestor::*[self::m:set])"	#  "the set x is an element of ..." sounds bad"
-            then: [T: "van"]                    	# 	(en: 'is', DeepL translation)
-        - T: "egy eleme"                         	# 	(en: 'an element of', DeepL translation)
+        - T: "eleme ennek:"                         	# 	(en: 'an element of', DeepL translation)
         # Several options for speaking elements in ClearSpeak -- they split between being inside a set or not and then the option
         else_test:
             if: "../../self::m:set or ../../../self::m:set"	#  inside a set
@@ -434,44 +431,27 @@
          if: "$Verbosity!='Terse'"
          then: [T: ""]                       	# 	(en: 'is', DeepL translation)
      - T: "arányos"                             	# 	(en: 'proportional to', DeepL translation)
- - "∥":                                         	#  0x2225
+ - "∥":                                         	#  0x2225 # audit-ignore
      - test:
          if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
          then: [T: "dupla függőleges vonal"]    	# 	(en: 'double vertical line', DeepL translation)
-         else:
-         - test:
-              if: "$Verbosity!='Terse'"
-              then: [T: "van"]                  	# 	(en: 'is', DeepL translation)
-         - T: "párhuzamos"                      	# 	(en: 'parallel to', DeepL translation)
- - "∦":                                         	#  0x2226
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
+         else: [T: "párhuzamos"]                  	# 	(en: 'parallel to'; a magyarban nincs kopula)
+ - "∦":                                         	#  0x2226 # audit-ignore
      - T: "nem párhuzamos"                      	# 	(en: 'not parallel to', DeepL translation)
  - "∶":                                         	#  0x2236
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
      - T: "hogy"                                  	# 	(DeepL translation)
- - "∾":                                         	#  0x223e
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
+ - "∾":                                         	#  0x223e # audit-ignore
      - T: "legpozitívabb"                       	# 	(en: 'most positive', DeepL translation)
- - "≠":                                         	#  0x2260
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
+ - "≠":                                         	#  0x2260 # audit-ignore
      - T: "nem egyenlő"                         	# 	(en: 'not equal to', DeepL translation)
  - "≡":                                         	#  0x2261 # audit-ignore
      - test:
          if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
          then: [T: "kongruens"]                   # (en: 'is congruent to'; a magyarban nincs kopula: "a kongruens b, modulo n")
-         else:
-         - test: 
-             if: "$Verbosity!='Terse'"
-             then: [T: "van"]                       	# 	(en: 'is', DeepL translation)
-         - T: "azonos"                 # 	(en: 'identical to', DeepL translation)
+         else: [T: "azonos"]                       # (en: 'is identical to'; a magyarban nincs kopula)
  - "≤":                                         	#  0x2264
      - test: 
          if: "$Verbosity!='Terse'"

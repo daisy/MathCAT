@@ -89,7 +89,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: "OrdinalSuffix"
+          - PRONOUNCE: "OrdinalSuffix"
           else: [x: "*[2]"]
       - T: "gyök"      # phrase(the square 'root' of 36)
   - test:
@@ -397,7 +397,8 @@
   match:
   - "*[2][self::m:mn][.='2' or .='3'] and"
   - "BaseNode(*[1])[self::m:unit or contains(@data-intent-property, ':unit')] and"
-  - "BaseNode(*[1])[.='m' or .='km' or .='dm' or .='cm' or .='mm' or .='hm' or .='dam' or .='µm' or .='μm' or .='nm' or .='pm']"
+  - "BaseNode(*[1])[.='m' or .='km' or .='dm' or .='cm' or .='mm' or .='hm' or .='dam' or .='µm' or .='μm' or .='nm' or .='pm' or
+                    contains(' in ft yd mi rd li ch au AU ltyr ly pc Å Å ', concat(' ', translate(., '.', ''), ' '))]"
   replace:
   - bookmark: "*[2]/@id"
   - test:
@@ -455,7 +456,7 @@
   - x: "*[1]"
   - T: "a(z)"      # phrase(3 raised 'to the' power 7)
   - x: "*[2]"
-  - pronounce: "OrdinalSuffix"
+  - PRONOUNCE: "OrdinalSuffix"
   - T: "hatványon"
 
 # match nested exponent, where the nested exponent is has the power 2 or 3 (n below)

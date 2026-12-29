@@ -184,3 +184,10 @@ fn no_double_the_532() -> Result<()> {
     return Ok(());
 
 }
+
+/// A csak elválasztóból álló gyökkitevő nem szám, változatlanul mondjuk ki (korábban összeomlott).
+#[test]
+fn mroot_index_is_only_separator() -> Result<()> {
+    test("hu", "ClearSpeak", "<math><mroot><mi>x</mi><mn>,</mn></mroot></math>", "a vessző, gyök x")?;
+    return Ok(());
+}
