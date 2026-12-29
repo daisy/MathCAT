@@ -8,9 +8,26 @@ on:
     types: [completed]
 
 jobs:
+  # MathCATForPython's build of main puts these notes in its release, so they have to be updated first.
+  release-notes:
+    name: Update the release notes for main
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: ./.github/workflows/release-notes.yml
+    secrets:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
   dispatch-main:
     name: Dispatch dependents (${{ matrix.repo }})
+    needs: release-notes
+    # !cancelled(): the builds are started even if the release notes failed
     if: >
+      !cancelled() &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main'

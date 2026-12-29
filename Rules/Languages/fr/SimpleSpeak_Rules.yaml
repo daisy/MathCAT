@@ -73,6 +73,9 @@
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
       then: [T: "fin de racine", pause: medium]
 
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
+
 - name: common-fraction
   tag: fraction
   match:
@@ -207,7 +210,7 @@
   - x: "*[1]"
   - T: "à la"
   - x: "*[2]"
-  - pronounce: [text: "-ième", ipa: "jɛm", sapi5: "ième", eloquence: "ième"]
+  - pronounce: "OrdinalSuffix"
 
 - name: simple
   tag: power

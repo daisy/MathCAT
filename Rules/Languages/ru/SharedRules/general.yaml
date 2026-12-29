@@ -1289,16 +1289,16 @@
 
 - name: chemistry-msub
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "нижний индекс"]      # phrase(H 'subscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "нижний индекс"]      # phrase(H 'sub' 2)
-  - x: "*[3]"
+  - x: "*[2]"
 
 - name: dimension-by
   tag: mrow
@@ -1310,16 +1310,16 @@
 
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "count(*)=3 and *[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "верхний индекс"]      # phrase(H 'superscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "верхний индекс"]      # phrase(H 'super' 2)
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]
@@ -1582,11 +1582,20 @@
         then: [T: "образует"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "реагирует с образованием"]      # phrase(hydrogen and oxygen 'reacts to form' water)
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
-      then: [T: "находится в равновесии с"]      # phrase(a reactant 'is in equilibrium with' a product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "находится в равновесии"]      # phrase(a reactant 'is in equilibrium with' a product)
+        else: [T: "находится в равновесии с"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "находится в равновесии, смещено влево с"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "находится в равновесии, смещено влево"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+        else: [T: "находится в равновесии, смещено влево с"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "находится в равновесии, смещено вправо с"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "находится в равновесии, смещено вправо"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+        else: [T: "находится в равновесии, смещено вправо с"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

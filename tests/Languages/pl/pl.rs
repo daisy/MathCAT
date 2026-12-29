@@ -269,7 +269,7 @@ fn clearspeak_under_named_functions_from_pandoc_are_polish() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "maksimum z i pod z, wartość bezwzględna z x indeks dolny i; równa się; nawias otwierający minimum z i pod z, wartość bezwzględna z x indeks dolny i; nawias zamykający do kwadratu",
+        "maksimum, u dołu, i z, wartość bezwzględna z x indeks dolny i; równa się; nawias otwierający minimum, u dołu, i z, wartość bezwzględna z x indeks dolny i; nawias zamykający do kwadratu",
     )?;
     Ok(())
 }
@@ -301,7 +301,7 @@ fn clearspeak_under_compound_operators_are_polish() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "arg maksimum z x jest elementem zbioru, wielka x pod; f z x; przecinek; arg minimum z y jest elementem zbioru, wielka y pod; g z y; przecinek; supremum istotne z x jest elementem zbioru, wielka omega pod; wartość bezwzględna z f",
+        "arg maksimum, u dołu, x jest elementem zbioru, wielka x; f z x; przecinek; arg minimum, u dołu, y jest elementem zbioru, wielka y; g z y; przecinek; supremum istotne, u dołu, x jest elementem zbioru, wielka omega; wartość bezwzględna z f",
     )?;
     Ok(())
 }
@@ -426,7 +426,7 @@ fn clearspeak_square_relations_and_negated_implication() -> Result<()> {
         "pl",
         "ClearSpeak",
         expr,
-        "x kwadratowo poprzedza lub jest równe; y kwadratowo poprzedza z; przecinek; u nie poprzedza v, przecinek; wielka p nie implikuje wielka q",
+        "x kwadratowo poprzedza lub jest równe y kwadratowo poprzedza z; przecinek; u nie poprzedza v, przecinek; wielka p nie implikuje wielka q",
     )?;
     Ok(())
 }
@@ -1581,5 +1581,62 @@ fn array_overview_with_spans() -> Result<()> {
             }
         }
     }
+    return Ok(());
+}
+
+// A single operator and a split name have the same reading in both styles.
+#[test]
+fn compound_operator_script() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><munder><mo>arg max</mo><mo>¯</mo></munder></math>",
+            "arg maksimum z kreską u dołu")?;
+        test("pl", style, "<math><munder><mi>argmin</mi><mi>n</mi></munder></math>",
+            "arg minimum, u dołu, n")?;
+        test("pl", style, "<math><munder><mrow><mi>ess</mi><mi>sup</mi></mrow><mi>n</mi></munder></math>",
+            "supremum istotne, u dołu, n")?;
+    }
+    return Ok(());
+}
+
+// Substrings of unrelated identifiers must not trigger the compound operator rule.
+#[test]
+fn compound_operator_requires_whole_tokens() -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        test("pl", style, "<math><mi>targetmaximum</mi></math>", "targetmaximum")?;
+        test("pl", style, "<math><mi>essaysupport</mi></math>", "essaysupport")?;
+    }
+    return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("pl", "SimpleSpeak", first, "d y przez d x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", second, "d do kwadratu przez d x do kwadratu, z funkcji y")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("pl", "SimpleSpeak", fifth, "d do potęgi 5 y przez d x do potęgi 5")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", nth, "d do potęgi n przez d x do potęgi n, z funkcji y")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", partial_first, "pochodna cząstkowa funkcji y, względem x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("pl", "SimpleSpeak", partial_second, "pochodna cząstkowa drugiego rzędu funkcji y, względem x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", partial_nth, "pochodna cząstkowa rzędu n funkcji y, względem x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("pl", "SimpleSpeak", plus, "ułamek, pochodna cząstkowa przez, pochodna cząstkowa x, koniec ułamka; plus y")?;
+    return Ok(());
+}
+
+/// The words for derivatives depend on the verbosity.
+#[test]
+fn leibniz_derivative_verbosity() -> Result<()> {
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("pl", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "pochodna drugiego rzędu funkcji y względem x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("pl", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "pochodna rzędu n funkcji y względem x")?;
     return Ok(());
 }

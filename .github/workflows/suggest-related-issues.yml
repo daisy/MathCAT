@@ -1,0 +1,77 @@
+name: Suggest related issues
+
+# Set MATHCAT_ISSUE_SUGGESTIONS to "true" to enable comments. Manual runs only preview.
+# Never check out PR code here. The request artifact is untrusted data.
+on:
+  workflow_run:
+    workflows: [Request issue suggestion]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: 'Open PR numbers separated by spaces. Previews only, no comments posted.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  preview:
+    if: github.repository == 'daisy/MathCAT' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Preview suggestions without posting
+        run: python3 .github/scripts/suggest_related_issues.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: gpt-6-luna
+          PR_NUMBERS: ${{ inputs.prs }}
+
+  suggest:
+    if: >-
+      github.repository == 'daisy/MathCAT' && github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/issue-suggestion-request.yml' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.run_attempt == 1 &&
+      vars.MATHCAT_ISSUE_SUGGESTIONS == 'true' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: write
+    concurrency:
+      group: suggest-related-issues-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    steps:
+      - name: Download the triggering run's PR details
+        uses: actions/download-artifact@v8
+        with:
+          name: issue-suggestion-request
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/issue-suggestion-request
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Suggest the strongest match
+        run: python3 .github/scripts/suggest_related_issues.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: gpt-6-luna
+          REQUEST_PATH: ${{ runner.temp }}/issue-suggestion-request/request.json
+          PUBLISH: 'true'

@@ -833,16 +833,16 @@
 - name: chemistry-msub
 
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "subscrito"]
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "sub"]
-  - x: "*[3]"
+  - x: "*[2]"
 
 # ACRESCENTADO: dimensões de matriz anotadas como dimension-product
 # ("3×5" com intent de dimensão) fala "3 por 5".
@@ -856,16 +856,16 @@
 
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "count(*)=3 and *[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "sobrescrito"]
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "super"]
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]
@@ -1106,11 +1106,20 @@
         then: [T: "forma"]
         else: [T: "reage formando"]
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
-      then: [T: "está em equilíbrio com"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está em equilíbrio"]
+        else: [T: "está em equilíbrio com"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "está em equilíbrio deslocado para a esquerda com"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está em equilíbrio deslocado para a esquerda"]
+        else: [T: "está em equilíbrio deslocado para a esquerda com"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "está em equilíbrio deslocado para a direita com"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está em equilíbrio deslocado para a direita"]
+        else: [T: "está em equilíbrio deslocado para a direita com"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

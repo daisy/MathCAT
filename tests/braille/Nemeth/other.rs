@@ -24,7 +24,8 @@ fn space_between_digits() -> Result<()> {
 #[test]
 fn space_hack_between_digits() -> Result<()> {
     // https://github.com/daisy/MathCAT/issues/144
-    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext><mn>5</mn></math>";
+    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext>
+        <mn>5</mn></math>";
     test_braille("Nemeth", expr, "⠼⠂⠀⠼⠒⠀⠼⠢")?;
     return Ok(());
 
@@ -114,8 +115,8 @@ fn no_omission_for_spaces_at_start() -> Result<()> {
 #[test]
 fn no_omission_for_spaces_at_end() -> Result<()> {
     // http://github.com/TalkingCatSW/MathCAT/issues/468
-    let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>9</mn>
-                        <mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext></math>"#;
+    let expr = r#"<math><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>9</mn><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext>
+        <mtext>&#xA0;</mtext><mtext>&#xA0;</mtext><mtext>&#xA0;</mtext></math>"#;
     test_braille("Nemeth", expr, "⠭⠘⠆⠐⠬⠔")?;
     return Ok(());
 
@@ -258,6 +259,17 @@ fn fraktur_digits() -> Result<()> {
 }
 
 #[test]
+fn fraktur_mathvariant_letters() -> Result<()> {
+    // A letter with mathvariant='fraktur' (as MathJax and KaTeX write \mathfrak) is the same as the fraktur char:
+    // one German indicator (Nemeth 5-1 "𝔄"), not two. Bold fraktur adds the boldface indicator (Nemeth 7.1).
+    test_braille("Nemeth", "<math><mi mathvariant='fraktur'>A</mi></math>", "⠸⠠⠁")?;
+    test_braille("Nemeth", "<math><mi>𝔄</mi></math>", "⠸⠠⠁")?;
+    test_braille("Nemeth", "<math><mi mathvariant='fraktur'>v</mi></math>", "⠸⠧")?;
+    test_braille("Nemeth", "<math><mi mathvariant='bold-fraktur'>A</mi></math>", "⠸⠸⠠⠁")?;
+    return Ok(());
+}
+
+#[test]
 fn bold_script_and_sans_serif_digits() -> Result<()> {
     // Each typeform indicator is followed by the numeric indicator (Nemeth 7.2.2).
     // Bold script and sans-serif italic digits had lost their typeforms.
@@ -267,11 +279,11 @@ fn bold_script_and_sans_serif_digits() -> Result<()> {
 }
 
 #[test]
-fn math_italic_letters_are_regular() -> Result<()> {
-    // Italic letters for variables are transcribed as regular type (Nemeth 7.4.3), so 𝑎𝑏 is
-    // the same as ab, with no English-letter indicator.
-    test_braille("Nemeth", "<math><mrow><mi>𝑎</mi><mi>b</mi></mrow></math>", "⠁⠃")?;
-    test_braille("Nemeth", "<math><mrow><mi>𝐴</mi><mi>b</mi></mrow></math>", "⠠⠁⠃")?;
+fn math_italic_letter_next_to_regular_letter() -> Result<()> {
+    // Italic is indicated when it distinguishes letters (Nemeth 7.4.3): "𝑎" is an italic character, but "b" is a regular one.
+    // A letter with a typeform indicator also has the English-letter indicator (Nemeth 6.3.4).
+    test_braille("Nemeth", "<math><mrow><mi>𝑎</mi><mi>b</mi></mrow></math>", "⠨⠰⠁⠃")?;
+    test_braille("Nemeth", "<math><mrow><mi>𝐴</mi><mi>b</mi></mrow></math>", "⠨⠰⠠⠁⠃")?;
     return Ok(());
 }
 
@@ -311,7 +323,8 @@ fn bold_minus_before_number() -> Result<()> {
 #[test]
 fn bold_plus_then_bold_minus() -> Result<()> {
     // Nemeth 20-2: boldface plus followed by boldface minus. The multipurpose indicator is before dots 456.
-    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mrow><mo mathvariant='bold'>-</mo><mi>b</mi></mrow></math>";
+    let expr = "<math><mi>a</mi><mo mathvariant='bold'>+</mo><mrow><mo mathvariant='bold'>-</mo>
+        <mi>b</mi></mrow></math>";
     test_braille("Nemeth", expr, "⠁⠸⠬⠐⠸⠤⠃")?;
     return Ok(());
 }

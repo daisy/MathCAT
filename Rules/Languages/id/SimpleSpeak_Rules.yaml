@@ -51,7 +51,7 @@
           then:
           - T: akar pangkat
           - x: "*[2]"
-          # - pronounce: [text: '-th', ipa: 'θ', sapi5: 'th', eloquence: 'T']
+          # - pronounce: [text: '-th', ipa: 'θ']
           else: [x: "*[2]"]
   - test:
       if: "$Verbosity!='Terse'"
@@ -61,6 +61,9 @@
       if: IsNode(*[1], 'leaf')
       then: [pause: short]
       else: [T: akhir akar, pause: short]
+
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
@@ -201,7 +204,7 @@
   - x: "*[1]"
   - T: pangkat
   - x: "*[2]"
-  # - pronounce: [text: '-th', ipa: 'θ', sapi5: 'th', eloquence: 'T']
+  # - pronounce: [text: '-th', ipa: 'θ']
 - name: simple
   tag: power
   match: "IsNode(*[2], 'leaf')"
@@ -305,7 +308,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"
