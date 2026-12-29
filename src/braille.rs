@@ -3384,7 +3384,7 @@ fn russian_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -
 /// The input uses the marker chars listed at the start of Japanese/unicode.yaml and Japanese/Japanese_Rules.yaml.
 fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
     let raw_braille = mark_unknown_chars(&raw_braille.replace("KJ", ""));    // one word can be split into several leaves
-    let raw_braille = mark_units(&join_names_of_points(&raw_braille));
+    let raw_braille = mark_units(&join_names_of_points(&clean_japanese_words(&raw_braille)));
     let mut result = String::with_capacity(raw_braille.len());
     let mut needs_two_spaces = false;       // the last expression has a space in it, or it is '∴' or '∵' (p. 7, 65)
     for expression in raw_braille.split('X') {
@@ -3492,6 +3492,68 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
         }
         result.push_str(&raw_braille[end..]);
         return result;
+    }
+
+    /// Join the kana, letters and digits in Japanese words, 'J' ... 'K' (p. 6, 21). The marker chars are listed in unicode.yaml.
+    fn clean_japanese_words(raw_braille: &str) -> String {
+        static WORDS: Lazy<Regex> = lazy_regex!(r"J(?P<words>[^K]*)K");
+        static VOICING_MARK: Lazy<Regex> = lazy_regex!(r"(?:[kps][⠐⠠]?(?P<kana>.))?v(?P<voicing>.)");
+        static PARTICLE: Lazy<Regex> = lazy_regex!(r"(?P<before>^|W)p(?P<kana>.)(?P<after>W|$)");
+        static SYLLABLE: Lazy<Regex> = lazy_regex!(r"[kp](?P<voicing>[⠐⠠⠲]?)(?P<kana>.)s(?P<small>.)");
+        static LONG_VOWEL: Lazy<Regex> = lazy_regex!(r"(?P<kana>[^NL][⠩⠹⠝⠍⠭⠽⠙⠬⠊⠪⠺⠞⠎⠮⠾⠚⠜])k(?P<u>⠉)(?P<small>s?)");
+        static LETTERS: Lazy<Regex> = lazy_regex!(r"(?P<letters>(?:C?L.)+)(?P<kana>[kps]?)");
+        static NUMBER: Lazy<Regex> = lazy_regex!(r"(?P<number>N.(?:⠂?N.)*)(?P<kana>[kps][⠁⠃⠉⠋⠊⠑⠓⠙⠛⠚])?");
+        return replace_ignoring_highlight(&WORDS, raw_braille, |_, part| {
+            let words = replace_ignoring_highlight(&VOICING_MARK, &part("words"), |cap, part|
+                if cap.name("kana").is_some() {format!("k{}{}", part("voicing"), part("kana"))} else {"".to_string()});
+            let words = replace_ignoring_highlight(&PARTICLE, &words, |cap, part|
+                format!("{}k{}{}", part("before"), copy_highlight(&part("kana"), if &cap["kana"] == "⠥" {'⠄'} else {'⠋'}), part("after")));
+            let words = replace_ignoring_highlight(&SYLLABLE, &words, |cap, part|
+                match syllable(&cap["voicing"], &cap["kana"], &cap["small"]) {
+                    Some((sign, cell)) => format!("k{}{}", copy_highlight(&(part("voicing") + &part("kana")), sign), copy_highlight(&part("small"), cell)),
+                    None => format!("k{}{}s{}", part("voicing"), part("kana"), part("small")),
+                });
+            let words = replace_ignoring_highlight(&LONG_VOWEL, &words, |cap, part|
+                format!("{}k{}{}", part("kana"), if cap["small"].is_empty() {copy_highlight(&part("u"), '⠒').to_string()} else {part("u")}, part("small")));
+            let words = replace_ignoring_highlight(&LETTERS, &words, |cap, part| {
+                let letters = part("letters").replace('L', "");
+                let is_all_caps = cap["letters"].matches('C').count() > 1 && cap["letters"].matches('C').count() == cap["letters"].matches('L').count();
+                let letters = if is_all_caps {format!("⠠⠠{}", letters.replace('C', ""))} else {letters.replace('C', "⠠")};
+                return format!("⠰{letters}{}", if part("kana").is_empty() {""} else {"⠤k"});
+            });
+            let words = replace_ignoring_highlight(&NUMBER, &words, |_, part|      // the kana would look like digits
+                format!("⠼{}{}{}", part("number").replace('N', ""), if part("kana").is_empty() {""} else {"⠤"}, part("kana")));
+            return format!("J{}K", words.replace(['k', 'p', 's'], ""));
+        });
+
+        /// The sign and the cell for a kana followed by a small one, such as "キャ" or "ファ".
+        /// Dots 1, 2 and 4 of a cell are the vowel, and the other dots are the consonant.
+        fn syllable(voicing: &str, kana: &str, small: &str) -> Option<(char, char)> {
+            let (kana, small) = (kana.chars().next()?, small.chars().next()?);
+            let with_vowel = |consonant: char, vowel: char| char::from_u32((consonant as u32 & !0b1011) | vowel as u32);
+            let pick = |plain, voiced, half_voiced| match voicing {"⠐" | "⠲" => voiced, "⠠" => half_voiced, _ => plain};
+            let is_i_column = kana as u32 & 0b1011 == 0b0011;
+            return match (kana, small) {
+                (_, '⠌' | '⠬' | '⠜') if is_i_column => {
+                    let vowel = match small {'⠌' => '⠁', '⠬' => '⠉', _ => '⠊'};
+                    Some((pick('⠈', '⠘', '⠨'), with_vowel(kana, vowel)?))
+                },
+                ('⠟', '⠬') => Some((pick('⠨', '⠸', '⠨'), '⠝')),                                  // テュ
+                ('⠭', '⠬') => Some(('⠨', '⠬')),                                                  // フュ
+                (_, '⠋') if is_i_column => Some((pick('⠈', '⠘', '⠈'), with_vowel(kana, small)?)),
+                ('⠹' | '⠟', '⠃') => Some((pick('⠈', '⠘', '⠈'), with_vowel(kana, small)?)),       // スィ ティ
+                ('⠞', '⠉') => Some((pick('⠢', '⠲', '⠢'), '⠝')),                                  // トゥ
+                ('⠉' | '⠩' | '⠝' | '⠭', '⠁' | '⠃' | '⠋' | '⠊') => {                              // ウ ク ツ フ
+                    let consonant = if kana == '⠉' && voicing == "⠲" {'⠭'} else {kana};           // "ヴァ" uses the cell for "ハ"
+                    Some((pick('⠢', '⠲', '⠢'), with_vowel(consonant, small)?))
+                },
+                _ => None,
+            };
+        }
+
+        fn copy_highlight(from: &str, to: char) -> char {
+            return if from.chars().any(is_highlighted) {highlight(to)} else {to};
+        }
     }
 
     /// A character without a definition arrives as 'U' and its code point ("x" and four hex digits, or "y" and six).
@@ -3609,41 +3671,6 @@ fn half_width(text: &str) -> String {
         .collect();
 }
 
-/// The Japanese text next to 'node' that is part of the same word (before and after it). One word can be split into several leaves.
-fn adjacent_japanese_text(node: Element) -> (String, String) {
-    // the children of a fraction, a script, etc., are separate expressions
-    let parent = node.parent().and_then(|parent| parent.element());         // none if the element comes from an intent
-    if !parent.is_some_and(|parent| matches!(as_str!(name(parent)), "math" | "mrow" | "mstyle" | "mtd")) {
-        return (String::new(), String::new());
-    }
-    let mut before = Vec::new();
-    for sibling in node.preceding_siblings().iter().rev() {
-        let text = leaf_text(as_element(*sibling));
-        let n_japanese = text.chars().rev().take_while(|&ch| is_japanese_char(ch)).count();
-        before.extend(text.chars().rev().take(n_japanese));
-        if n_japanese < text.chars().count() || (text.is_empty() && !is_invisible_times(as_element(*sibling))) {
-            break;
-        }
-    }
-    let mut after = String::new();
-    for sibling in node.following_siblings() {
-        let text = leaf_text(as_element(sibling));
-        let n_japanese = text.chars().take_while(|&ch| is_japanese_char(ch)).count();
-        after.extend(text.chars().take(n_japanese));
-        if n_japanese < text.chars().count() || (text.is_empty() && !is_invisible_times(as_element(sibling))) {
-            break;
-        }
-    }
-    return (before.iter().rev().collect(), after);
-
-    fn is_invisible_times(node: Element) -> bool {
-        return is_leaf(node) && as_text(node) == "\u{2062}";
-    }
-    fn leaf_text(node: Element) -> String {
-        return if is_leaf(node) && !is_invisible_times(node) {half_width(as_str!(as_text(node)))} else {String::new()};
-    }
-}
-
 /// Typefaces aren't distinguished, so @mathvariant isn't used (数学・情報処理点字表記解説 2019年版, p. 15).
 fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
     // "\\" isn't in the rules, but it starts the code point of an unknown char
@@ -3657,199 +3684,28 @@ fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
         return braille_replace_chars(&text, node);
     }
 
-    let (before, after) = adjacent_japanese_text(node);
+    static PARTS: Lazy<Regex> = lazy_regex!(
+        r"(?P<words>[^-+−±∓×÷⋅=≠≒<>≦≧≤≥⩽⩾()\[\]{}/%°:²³]*[々-〇ぁ-ヺー-ヿ㐀-䶿一-鿿][^-+−±∓×÷⋅=≠≒<>≦≧≤≥⩽⩾()\[\]{}/%°:²³]*)|(?P<number>[0-9][0-9.]*)|(?P<other>.)");
+    static KANJI: Lazy<Regex> = lazy_regex!(r"[々-〇㐀-䶿一-鿿]");        // their readings aren't known (p. 7)
+    static PARTICLE: Lazy<Regex> = lazy_regex!(r"([A-Za-z])([ぁ-ゖ])");      // hiragana after a letter is nearly always a particle
     let mut result = String::new();
-    let mut parts = text.split_inclusive(is_operator_in_japanese).peekable();
-    let mut is_first = true;
-    while let Some(part) = parts.next() {
-        let operator = part.chars().last().filter(|&ch| is_operator_in_japanese(ch));
-        let words = part.trim_end_matches(is_operator_in_japanese).trim();
-        if words.chars().any(is_japanese_char) {
-            let before = if is_first && words.starts_with(is_japanese_char) {before.as_str()} else {""};
-            let after = if parts.peek().is_none() && operator.is_none() && words.ends_with(is_japanese_char) {after.as_str()} else {""};
-            result.push_str(&japanese_words(before, words, after));
-        } else if words.starts_with(|ch: char| ch.is_ascii_digit()) && words.chars().all(|ch| ch.is_ascii_digit() || ch == '.') {
-            result.push('#');
-            result.push_str(&braille_replace_chars(words, node)?.replace('⠲', "N⠂"));
+    for cap in PARTS.captures_iter(&text) {
+        if let Some(words) = cap.name("words") {
+            let words = KANJI.replace_all(words.as_str().trim(), "〓");
+            let words = PARTICLE.replace_all(&words, |cap: &Captures| {
+                let kana = match &cap[2] {"は" => "ワ", "へ" => "エ", kana => kana};       // written as they sound
+                return format!("{} {kana}", &cap[1]);
+            });
+            let words = words
+                .replace(['、', ','], "⠰").replace('。', "⠲").replace('・', "⠐").replace(['「', '」'], "⠤").replace('?', "⠢").replace('!', "⠖").replace('.', "⠂");
+            result += &format!("J{}K", braille_replace_chars(&words, node)?);
+        } else if let Some(number) = cap.name("number") {
+            result += &format!("#{}", braille_replace_chars(number.as_str(), node)?.replace('⠲', "N⠂"));
         } else {
-            result.push_str(&braille_replace_chars(words, node)?);
+            result += &braille_replace_chars(&cap["other"], node)?;
         }
-        if let Some(operator) = operator {
-            result.push_str(&braille_replace_chars(&operator.to_string(), node)?);
-        }
-        is_first = false;
     }
     return Ok(result);
-}
-
-/// Japanese words in an expression are written in ordinary Japanese braille inside of ⠶ ... ⠶ ('J' and 'K' here; p. 6, 21).
-/// The reading of kanji isn't known, so each one is written as ⠿, the cell for something hidden (p. 7).
-/// Returns the braille of 'text'; 'before' and 'after' are the rest of the word if it is split into several leaves.
-fn japanese_words(before: &str, text: &str, after: &str) -> String {
-    // the vowels in the order a, i, u, e, o; the other rows add dots to them
-    const VOWELS: [u32; 5] = [0b00_0001, 0b00_0011, 0b00_1001, 0b00_1011, 0b00_1010];
-    const ROWS: [(&str, u32); 8] = [("アイウエオ", 0), ("カキクケコ", 0b10_0000), ("サシスセソ", 0b11_0000), ("タチツテト", 0b01_0100), ("ナニヌネノ", 0b00_0100),
-                                    ("ハヒフヘホ", 0b10_0100), ("マミムメモ", 0b11_0100), ("ラリルレロ", 0b01_0000)];
-    const SMALL_KANA: &str = "ァィゥェォャュョ";
-    const OTHERS: [(char, &str); 22] = [('ヤ', "⠌"), ('ユ', "⠬"), ('ヨ', "⠜"), ('ワ', "⠄"), ('ヲ', "⠔"), ('ン', "⠴"), ('ッ', "⠂"), ('ー', "⠒"),
-                                        ('ャ', "⠌"), ('ュ', "⠬"), ('ョ', "⠜"), (' ', "⠀"), ('\u{a0}', "⠀"), ('\u{3000}', "⠀"),
-                                        ('、', "⠰"), ('。', "⠲"), ('・', "⠐"), ('「', "⠤"), ('」', "⠤"), (',', "⠰"), ('?', "⠢"), ('!', "⠖")];
-
-    /// The row and column of an unvoiced kana
-    fn find(ch: char) -> Option<(usize, usize)> {
-        return ROWS.iter().enumerate().find_map(|(i, (row, _))| Some((i, row.chars().position(|kana| kana == ch)?)));
-    }
-    fn cell(row: usize, column: usize) -> char {
-        return char::from_u32(0x2800 + VOWELS[column] + ROWS[row].1).unwrap_or('⠿');
-    }
-
-    /// The sign and the cell for a kana followed by a small one, such as "キャ" or "ファ"
-    fn combined(ch: char, voicing: char, small: char) -> Option<(char, char)> {
-        let (row, column) = find(ch)?;
-        let vowel = SMALL_KANA.chars().position(|kana| kana == small)?;
-        return match (ch, small) {
-            (_, 'ャ' | 'ュ' | 'ョ') if column == 1 => {
-                let sign = match voicing {'゛' => '⠘', '゜' => '⠨', _ => '⠈'};
-                Some((sign, cell(row, [0, 2, 4][vowel - 5])))
-            },
-            ('テ', 'ュ') => Some((if voicing == '゛' {'⠸'} else {'⠨'}, cell(row, 2))),
-            ('フ', 'ュ') => Some(('⠨', '⠬')),
-            (_, 'ェ') if column == 1 => Some((if voicing == '゛' {'⠘'} else {'⠈'}, cell(row, 3))),
-            ('ス' | 'テ', 'ィ') => Some((if voicing == '゛' {'⠘'} else {'⠈'}, cell(row, 1))),
-            ('ト', 'ゥ') => Some((if voicing == '゛' {'⠲'} else {'⠢'}, cell(row, 2))),
-            ('ウ' | 'ク' | 'ツ' | 'フ', 'ァ' | 'ィ' | 'ェ' | 'ォ') => {
-                let row = if ch == 'ウ' && voicing == '゛' {5} else {row};      // "ヴァ" uses the cell for "ハ"
-                Some((if voicing == '゛' {'⠲'} else {'⠢'}, cell(row, vowel)))
-            },
-            _ => None,
-        };
-    }
-
-    // hiragana to katakana, and split off the voicing marks
-    let chars = before.chars().chain(text.chars()).chain(after.chars()).collect::<Vec<_>>();
-    let mut kana: Vec<(char, char)> = Vec::with_capacity(chars.len());
-    let mut start = 0;                  // index in 'kana' where 'text' starts and ends
-    let mut end = usize::MAX;
-    let (n_before, n_text) = (before.chars().count(), text.chars().count());
-    for (i, &ch) in chars.iter().enumerate() {
-        if i == n_before {
-            start = kana.len();
-        }
-        if i == n_before + n_text {
-            end = kana.len();
-        }
-        if matches!(ch, '\u{3099}' | '\u{309a}') && let Some(last) = kana.last_mut() {
-            last.1 = if ch == '\u{3099}' {'゛'} else {'゜'};     // combining voicing marks
-            continue;
-        }
-        let is_after_letter = i > 0 && chars[i-1].is_ascii_alphabetic();
-        let stands_alone = (i == 0 || chars[i-1].is_whitespace()) && chars.get(i+1).is_none_or(|next| next.is_whitespace());
-        // hiragana after a letter is nearly always a particle, and there is a space before it. The particles "は" and "へ" are written as they sound.
-        if is_after_letter && ('\u{3041}'..='\u{3096}').contains(&ch) {
-            kana.push((' ', ' '));
-        }
-        let ch = match ch {
-            'は' if is_after_letter || stands_alone => 'ワ',
-            'へ' if is_after_letter || stands_alone => 'エ',
-            _ => ch,
-        };
-        let ch = if ('\u{3041}'..='\u{3096}').contains(&ch) {char::from_u32(ch as u32 + 0x60).unwrap_or(ch)} else {ch};
-        let code = ch as u32;
-        kana.push(match ch {
-            'ガ'..='ヂ' if code.is_multiple_of(2) => (char::from_u32(code - 1).unwrap_or(ch), '゛'),
-            'ヅ' | 'デ' | 'ド' => (char::from_u32(code - 1).unwrap_or(ch), '゛'),
-            'バ'..='ポ' if (code - 'ハ' as u32) % 3 == 1 => (char::from_u32(code - 1).unwrap_or(ch), '゛'),
-            'パ'..='ポ' if (code - 'ハ' as u32) % 3 == 2 => (char::from_u32(code - 2).unwrap_or(ch), '゜'),
-            'ヴ' => ('ウ', '゛'),
-            _ => (ch, ' '),
-        });
-    }
-
-    #[derive(PartialEq)]
-    enum Last {Number, Letter, Other}
-    let mut result = "J".to_string();
-    let mut last = Last::Other;
-    let mut is_all_caps = false;
-    let mut long_vowel = false;         // the last kana ends in "u" or "o", so "ウ" after it is a long vowel
-    let mut i = 0;
-    while i < kana.len() {
-        if i >= end {
-            break;
-        }
-        let is_in_before = i < start;
-        let (ch, voicing) = kana[i];
-        i += 1;
-        if let Some(digit) = ch.to_digit(10) {
-            result.push_str(if last == Last::Number {""} else {"⠼"});
-            result.push(['⠚', '⠁', '⠃', '⠉', '⠙', '⠑', '⠋', '⠛', '⠓', '⠊'][digit as usize]);
-            (last, long_vowel) = (Last::Number, false);
-            continue;
-        }
-        if ch == '.' && last == Last::Number {
-            result.push('⠂');
-            continue;
-        }
-        if ch.is_ascii_alphabetic() {
-            // the foreign letter sign, and a capital sign for each capital or a double one if there are only capitals
-            if last != Last::Letter {
-                let letters = kana[i-1..].iter().map(|&(ch, _)| ch).take_while(char::is_ascii_alphabetic).collect::<String>();
-                is_all_caps = letters.len() > 1 && letters.chars().all(|ch| ch.is_ascii_uppercase());
-                result.push_str(if is_all_caps {"⠰⠠⠠"} else {"⠰"});
-            }
-            result.push_str(if ch.is_ascii_uppercase() && !is_all_caps {"⠠"} else {""});
-            result.push(LATIN_LETTERS.chars().nth(ch.to_ascii_lowercase() as usize - 'a' as usize).unwrap_or('⠿'));
-            (last, long_vowel) = (Last::Letter, false);
-            continue;
-        }
-        let previous = std::mem::replace(&mut last, Last::Other);
-        let next = kana.get(i).map_or(' ', |&(next, _)| next);
-        let braille = if ch == 'ウ' && voicing == ' ' && long_vowel && !SMALL_KANA.contains(next) {
-            long_vowel = false;
-            "⠒".to_string()
-        } else if let Some((sign, cell)) = combined(ch, voicing, next) {
-            long_vowel = "ュョゥォ".contains(next);
-            i += 1;
-            // if the two kana are in different leaves, each leaf gets one of the two cells
-            if is_in_before && i > start {
-                result.truncate(1);
-                if i <= end {
-                    result.push(cell);
-                }
-                continue;
-            }
-            if i > end {sign.to_string()} else {format!("{sign}{cell}")}
-        } else if let Some((row, column)) = find(ch).or_else(|| find(small_to_large(ch))) {
-            long_vowel = (column == 2 || column == 4) && !(row == 0 && column == 2);
-            match (ch, voicing) {
-                ('ウ', '゛') => "⠲⠉".to_string(),
-                (_, '゛') => format!("⠐{}", cell(row, column)),
-                (_, '゜') => format!("⠠{}", cell(row, column)),
-                _ => cell(row, column).to_string(),
-            }
-        } else {
-            long_vowel = ch == 'ヨ' || ch == 'ユ';
-            OTHERS.iter().find(|(kana, _)| *kana == ch).map_or("⠿", |&(_, cell)| cell).to_string()
-        };
-        // after a number the a and ra rows look like digits, and after a letter all kana look like letters
-        let first_cell = braille.chars().next().unwrap_or('⠀');
-        let needs_hyphen = match previous {
-            Last::Number => "⠁⠃⠉⠋⠊⠑⠓⠙⠛⠚".contains(first_cell),
-            Last::Letter => is_japanese_char(ch) && !"、。・「」".contains(ch),
-            Last::Other => false,
-        };
-        result.push_str(if needs_hyphen {"⠤"} else {""});
-        result.push_str(&braille);
-        if is_in_before {
-            result.truncate(1);         // only the 'J'
-        }
-    }
-    result.push('K');
-    return result;
-
-    fn small_to_large(ch: char) -> char {
-        return SMALL_KANA.chars().position(|kana| kana == ch).and_then(|i| "アイウエオ".chars().nth(i)).unwrap_or(ch);
-    }
-    const LATIN_LETTERS: &str = "⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵";
 }
 
 #[allow(non_snake_case)]

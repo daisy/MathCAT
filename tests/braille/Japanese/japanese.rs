@@ -2920,3 +2920,20 @@ fn highlighting_keeps_the_braille() -> Result<()> {
     }
     return Ok(());
 }
+
+// "は" and "へ" are particles after a letter or on their own, but not at the start of a word that follows a space.
+#[test]
+fn particles_and_spaces_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>たて はば</mtext></math>"#, "⠰⠶⠕⠟⠀⠥⠐⠥⠶");
+}
+
+#[test]
+fn particles_and_spaces_02() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>点Aへ</mtext></math>"#, "⠰⠶⠿⠰⠠⠁⠀⠋⠶");
+}
+
+// Letters that are split into two elements have the same braille as "辺AB".
+#[test]
+fn split_letters_in_words() -> Result<()> {
+    return test_japanese_braille(r#"<math><mtext>辺A</mtext><mtext>Bの</mtext></math>"#, "⠰⠶⠿⠰⠠⠠⠁⠃⠀⠎⠶");
+}
