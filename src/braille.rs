@@ -2987,10 +2987,6 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static NUMBER_DOT6_PUNCTUATION: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"([Nn].(>[^⠰]|≫⠐.)*|⠯⠕)(P.)").unwrap());
 
-    // Also eed to add dot-6 between whitespace and a lowercase roman letter
-    static WHITESPACE_DOT6_LETTER: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(W[l𝒍])(.)").unwrap());
-
     static REPLACE_INDICATORS: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"([B𝔹IREDgGVH𝒍lL𝐿𝐶MnNUuwWPp!(\[{)\]}#</>≪≫])").unwrap());
 
@@ -3009,20 +3005,18 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // we have to do one or the other replacement for "!" because of the white space
     let result = EXCLAMATION_MARK_IS_PUNCTUATION.replace_all(&result, "${1}P⠖W")
                                                         .replace('!', "⠫W"); // factorial
-    debug!("After ! is punctuatin'{}'", &result);
+    debug!("After ! is punctuatin'{}'", result);
     let result = REPEATING_DECIMAL_COMMA.replace_all(&result, "${1}N⠂${2}");
     let result = NUMBER_DOT6_PUNCTUATION.replace_all(&result, "${1}⠠${3}")
                                                 .replace("}P⠂", "}⠠P⠂");   // bottom of p13 -- '},'
-    // let result = WHITESPACE_DOT6_LETTER.replace_all(&result, "${1}⠠${2}");
-    debug!(" After dot6 punc:    '{}'", &result);
+    debug!(" After dot6 punc:    '{}'", result);
     let result = polish_remove_unneeded_mode_changes(&result);
-    eprintln!("AFTER mode changes: {:?}", &result);
-    debug!(" After mode changes: '{}'", &result);
+    debug!(" After mode changes: '{}'", result);
     let result = result.replace("nN", "")
                                .replace("BI", "B")
                             //    .replace("DC", "⠰")
                                .replace("}P⠂", "}⠠P⠂");       // special case: bottom of page 13
-    debug!(" After substitution: '{}'", &result);
+    debug!(" After substitution: '{}'", result);
     let result = REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS.replace_all(&result, "${2}");
     let result = REMOVE_CLOSE_INDICATORS_AFTER_DROP_NUMBERS.replace_all(&result, "${1}");
     let result = REMOVE_SCRIPT_CLOSE_INDICATORS_BEFORE_COMMA.replace_all(&result, "P⠂W"); // FIX: doesn't need to be regex
@@ -3104,10 +3098,6 @@ impl Projectors {
     fn pop(&mut self) -> usize {
                 self.depth_stack.pop().unwrap_or_default();  // back to previous depth
                 return self.depth_stack[self.depth_stack.len()-1];
-    }
-
-    fn depth(&self) -> usize {
-        return self.depth_stack.len();
     }
 }
 
@@ -3356,7 +3346,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     let has_keep_fraction_start_char = chars[i+2] == '+';
                     // Look for '<⠆⠤' -- all other patterns can drop fraction start ('⠆') -- p26, rule 4b
                     // Also keep '⠆' when the numerator is long (p27: "when the numerator is long...")
-                    const LONG_NUMERATOR: usize = 4;  // # of letter/number atoms in numerator
+                    const LONG_NUMERATOR: usize = 4;  // # of letter/number atoms in numerator (see count_fraction_numerator_atoms)
                     if chars[i+2] == '-' {      // hack to signal not to use start fraction indicator (for open, always more chars)
                         i += 1;
                     } else if fraction_depth < 2 && parent_fraction_depth < 2 {
@@ -3421,9 +3411,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     result.push(chars[i+1]);
                 }
                 projector_depth = projector_depths.pop();  // back to previous depth
-                if projector_nesting > 0 {
-                    projector_nesting -= 1;
-                }
+                projector_nesting = projector_nesting.saturating_sub(1);
                 i += 2;
             },
             '/' => {
@@ -3643,12 +3631,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 }
                 // look ahead for mroot: <⠌ ... >⠱ <⠩
                 let rest = &chars[i + 2..];
-                if let Some(close) = rest.iter().position(|&c| c == '>') {
-                    if close + 2 < rest.len() && rest[close + 1] == '⠱' && rest[close + 2] == '<'
-                        && close + 3 < rest.len() && rest[close + 3] == '⠩'
-                    {
-                        return true;
-                    }
+                if let Some(close) = rest.iter().position(|&c| c == '>') &&
+                   rest[close + 1..].starts_with(&['⠱', '<', '⠩']) {
+                    return true;
                 }
                 i += 2;
             } else {
@@ -3676,9 +3661,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 projector_nesting += 1;
                 i += 2;
             } else if chars[i] == '>' {
-                if projector_nesting > 0 {
-                    projector_nesting -= 1;
-                }
+                projector_nesting = projector_nesting.saturating_sub(1);
                 i += 2;
             } else if (chars[i] == 'W' || chars[i] == 'w') && projector_nesting == 1 {
                 let prev = if i > 0 { chars[i - 1] } else { '\0' };
@@ -3698,6 +3681,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
     /// Count letter/number atoms in a fraction numerator stream (mode letter + cell).
     /// A run of `N`/`n` (e.g. decimal `1,6` → `N⠁N⠂N⠋`) counts as one atom so that
     /// "long numerator" (p27) is not tripped by decimal commas (p28_3).
+    /// A script that is a whole number (lowered digits, so it starts with `n`) isn't counted: T₁-T₂ (p61, p66) and
+    /// v₀ᵧ² (p67) are short, but 3a+2b (p27) is long.
+    /// The spec doesn't define "long", and the Polish team doesn't have a rule for it, so this is a guess that fits the examples.
     fn count_fraction_numerator_atoms(chars: &[char]) -> usize {
         let mut i = 0;
         let mut count = 0;
@@ -3708,7 +3694,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     i += if i + 1 < chars.len() { 2 } else { 1 };
                 }
                 'N' | 'n' => {
-                    count += 1;
+                    if chars[i] == 'N' {
+                        count += 1;
+                    }
                     while i < chars.len() && (chars[i] == 'N' || chars[i] == 'n') {
                         i += if i + 1 < chars.len() { 2 } else { 1 };
                     }

@@ -422,9 +422,17 @@
           # words have different rules from math. Guessing that strings of length 4 or more are words
           if: "self::m:mtext and (IsInDefinition(., 'Braille', 'MathWords') or string-length(.) > 3)"
           then:
+          # a word in a row is separated from the math (p43), but not from brackets around it or from punctuation after it
+          - test:
+              if: "(self::*|self::*[not(preceding-sibling::*)]/parent::m:mrow)[parent::m:mrow]/preceding-sibling::*[1][
+                    not(self::m:mo and translate(., '([{', '')='')]"
+              then: [t: "W"]
           - t: "T"
           - x: "BrailleChars(., 'Polish')"   # also deals with "dot after 'arc'"
           - t: "t"
+          - test:
+              if: "parent::m:mrow and following-sibling::*[1][not(self::m:mo and translate(., ',.;:?!)]}', '')='')]"
+              then: [t: "W"]
           else:
           - x: "BrailleChars(., 'Polish')"   # also deals with "dot after 'arc'"      
 
@@ -636,6 +644,18 @@
       if: "*[3][.='--']"
       then: [t: "⠤⠤"]
       else: [t: "⠖⠖"]
+
+-
+  # as in chemical-subscript, there is no subscript indicator before the drop number (p. 80, p. 86)
+  name: chemical-subscript-with-charge
+  tag: msubsup
+  match: "@data-chem-formula and *[2][self::m:mn and translate(., '0123456789', '') = ''] and not(*[3][self::m:mn])"
+  replace:
+  - x: "*[1]"
+  - x: "BrailleChars(translate(*[2], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Polish')"
+  - t: "<⠌"
+  - x: "*[3]"
+  - t: ">⠱"
 
 -
   # scripts

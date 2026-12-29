@@ -333,9 +333,13 @@
  - "”": [T: "⠴W"]                 # 0x201D RIGHT DOUBLE QUOTATION MARK
  - "+":                           # 0x2b (PLUS sign )
      - test:
-        if: "preceding-sibling::* and parent::m:mrow"
-        then: [T: "W⠖"]
-        else: [T: "⠖"]
+        # charge such as "2+": the sign is separated from the number with ⠈ (p. 80, p. 85)
+        - if: "not(following-sibling::*) and
+               parent::m:mrow[count(*)=2 and *[1][self::m:mn or self::m:mi]]/parent::*[self::m:msup or self::m:msubsup or self::m:mmultiscripts]"
+          then: [T: "⠈⠖"]
+        - else_if: "preceding-sibling::* and parent::m:mrow"
+          then: [T: "W⠖"]
+          else: [T: "⠖"]
  - ",":                        # 0x2c (Comma)
      - test:
         - if: "self::m:mn"     # 0,(3) is a notation used for repeating decimals, but hard to catch here -- done with regex in braille.rs
@@ -346,6 +350,10 @@
      - test:
         - if: "@data-chem-formula-op"
           then: [T: "⠐⠂"]
+          # charge such as "2-": only a positive charge has a separator (⠈) before the sign (p. 80, p. 85)
+        - else_if: "not(following-sibling::*) and
+                    parent::m:mrow[count(*)=2 and *[1][self::m:mn or self::m:mi]]/parent::*[self::m:msup or self::m:msubsup or self::m:mmultiscripts]"
+          then: [T: "⠤"]
           # binary minus or unary minus in the denominator (fractions_p26_10)
         - else_if: "(preceding-sibling::* and parent::m:mrow) or ancestor::*[2][self::m:mfrac and *[2]/*[1][.='-']]"
           then: [T: "W⠤"]
@@ -357,12 +365,23 @@
         else: [T: "P⠄"]
 
  - ":":                           # 0x3a  
-# FIX:               # when ":" serves as a division sign; see p. 10
+    # ":" is a division sign (p. 10) unless there is a reason to think that it is punctuation.
+    # It can't be a division if nothing is after it ("to:"). It is also probably not a division if it is after a label
+    #   ("l: Ax + By + C = 0", p. 50; an element, p. 84) and what is after it starts with a product that isn't in brackets:
+    #   a divisor is normally a single number or variable, a 2D element (e.g., a fraction), or in brackets.
+    #   The product can be inside a sum that is inside a relation. "=" and "+" don't matter: "a : 4 = 3" is a division.
+    # If something other than a label is before ":", it is a division (e.g., "12ab : 4b", "120 km : 2 h").
     - test:
       - if: "ancestor::*[contains(@intent, ':time')]"
         then: [T: "N⠒"]                      # time (p. 9)
-      - else_if: "@data-chem-equation-op or ancestor::*[2][self::m:mrow and IsBracketed(., '{', '}')]"
-        then: [T: "P⠒W"]                     # in chemistry (p84), sets (such that)
+      - else_if: "@data-chem-equation-op or ancestor::*[2][self::m:mrow and IsBracketed(., '{', '}')] or
+                  not(following-sibling::*) or
+                  ( preceding-sibling::*[1][self::m:mi or self::m:mtext or self::m:msub or self::m:mmultiscripts] and
+                    ( following-sibling::*[1] | following-sibling::*[1][self::m:mrow]/*[1] |
+                      following-sibling::*[1][self::m:mrow]/*[1][self::m:mrow]/*[1]
+                    )[self::m:mrow and *[2][.='\u2062']]
+                  )"
+        then: [T: "P⠒W"]                     # in chemistry (p84), sets (such that), after a label
         else: [T: "W⠲"]                      # division, others?
 
  - "/": [T: "/"]                      # 0x002F SOLIDUS (Slash)
@@ -738,8 +757,17 @@
  - "Û": [t: "⠠⠈⠥"]              # 0xdb
  - "Ü": [t: "⠠⠈⠥"]              # 0xdc
  - "Ý": [t: "⠠⠈⠽"]              # 0xdd
- - "↑": [T: "⠸⠒⠁"]              # 0x2191
- - "↓": [T: "⠸⠒⠄"]              # 0x2193
+ # A "+" after "↑" or "↓" is parsed as a sign, so it doesn't write the blank that it needs (p. 85, p. 86)
+ - "↑":                          # 0x2191
+     - T: "⠸⠒⠁"
+     - test:
+        if: "following-sibling::*[1][self::m:mrow and starts-with(., '+')]"
+        then: [T: "W"]
+ - "↓":                          # 0x2193
+     - T: "⠸⠒⠄"
+     - test:
+        if: "following-sibling::*[1][self::m:mrow and starts-with(., '+')]"
+        then: [T: "W"]
 
  - "↔": [T: "⠐⠒⠂"]              # 0x2194 (LEFT RIGHT ARROW)
  - "↕": [t: "⠫⠣⠩⠪⠒⠒⠕"]          # 0x2195
