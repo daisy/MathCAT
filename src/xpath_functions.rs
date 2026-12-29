@@ -1916,11 +1916,9 @@ fn is_currency_leaf(element: Element) -> bool {
 /// The sibling next to `element` (after it if `forward`, otherwise before it), skipping times ops.
 /// `None` if there isn't one, or if a division op comes first.
 ///
-/// Examples, all in `3 · kg · m / s`:
-/// * after `kg` → the group `m / s`, which is in its own `mrow` (the `·` between them is skipped)
-/// * before `kg` → `3`
-/// * after `m` → `None`, because the `/` comes first (`s` is on the "per" side)
-/// * before `3` → `None`, because nothing comes before it
+/// Examples:
+/// * before `m` in `3 · m` → `3`
+/// * after `m` in `m / s` → `None`, because the `/` comes first
 fn neighbor_factor(element: Element, forward: bool) -> Option<Element> {
     let parent = parent_element(element)?;
     let children = mathml_element_children(parent);
@@ -1936,11 +1934,6 @@ fn neighbor_factor(element: Element, forward: bool) -> Option<Element> {
 
 /// The number (`mn`) next to `factor`, skipping times ops.
 /// `forward`: look after `factor` (`$3`); otherwise look before (`3 m`, `3¢`).
-///
-/// Examples:
-/// * `m` in `3 m`, looking before → `3`
-/// * `$` in `$3`, looking after → `3` (a currency symbol can come before its amount)
-/// * `m` in `x m`, looking before → `None` (`x` is a variable, not a number)
 fn mn_beside(factor: Element, forward: bool) -> Option<Element> {
     return neighbor_factor(factor, forward).filter(|child| name(*child) == "mn");
 }
@@ -1986,16 +1979,11 @@ fn variable_coefficient(element: Element) -> Option<Element> {
     }
 
     /// The variable that counts the unit `factor`: the identifier right before it (or after it if `forward`), skipping
-    /// times ops. `None` if that neighbor is anything else, such as a number, another unit, or a `/`.
+    /// times ops. A variable has its own plural rule (`VariableBeforeUnitPlural`).
     ///
-    /// A variable count has its own plural rule (`VariableBeforeUnitPlural`), so a language can say "x meter" even
-    /// though it says "3 meters".
-    ///
-    /// Examples, all looking before the unit `m`:
-    /// * `x m` → `x`
-    /// * `x · m` → `x` (the `·` is skipped)
-    /// * `x_i m` → `x_i` (a variable with a subscript counts too)
-    /// * `3 m` → `None` (`3` is a number, which `mn_beside` finds instead)
+    /// Examples, looking before the unit `m`:
+    /// * `x_i m` → `x_i`
+    /// * `3 m` → `None` (`mn_beside` finds numbers)
     fn identifier_beside(factor: Element, forward: bool) -> Option<Element> {
         return neighbor_factor(factor, forward).filter(|child| is_identifier_coeff(*child));
     }
@@ -2046,16 +2034,12 @@ fn is_leaf_tag(element: Element) -> bool {
     return matches!(as_str!(name(element)), "unit" | "mi" | "mtext" | "mn" | "mo");
 }
 
-/// The unit that comes right after the number `element`, skipping times ops (used by `GetUnit`).
+/// The unit right after the number `element`, skipping times ops (used by `GetUnit`).
 /// If the next factor is a power or fraction of units, the unit inside it is returned.
-/// `None` if the next factor isn't a unit, or a `/` comes first. A currency after the number is a unit here (`½ €`), but
-/// one before the number (`$1`) isn't found (see `adjacent_unit_or_currency`).
 ///
-/// Examples, all starting at the number `3`:
-/// * `3 m` → `m`
-/// * `3 m²` → the `m` inside the power `m²`
-/// * `3 / s` → `None` (`s` comes after the `/`, so it isn't what `3` counts)
-/// * `3 x` → `None` (`x` is a variable, not a unit)
+/// Examples, starting at `3`:
+/// * `3 m²` → `m`
+/// * `3 / s` → `None` (`s` isn't what `3` counts)
 fn scan_after(element: Element) -> Option<Element> {
     return neighbor_factor(element, true).and_then(unit_leaf_in);
 }
@@ -2093,17 +2077,12 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
         return unit_leaf_in(element);
     }
     
-    /// The unit or currency symbol next to the number `element`: after it if `forward`, otherwise before it,
-    /// skipping times ops. `None` if that neighbor is something else, or a `/` comes first.
+    /// Like `scan_after`, but it can also look before the number, where a currency can be.
+    /// `OneForUnit` uses it to say "1" in the form that agrees with the unit (e.g., Swedish "en meter" but "ett år").
     ///
-    /// This is like `scan_after`, but it can also look before the number, where a currency can be. `OneForUnit`
-    /// uses it to say "1" in the form that agrees with the unit (e.g., Swedish "en meter" but "ett år").
-    ///
-    /// Examples, all starting at the number `1`:
+    /// Examples, starting at `1`:
     /// * `1 m`, looking after → `m`
-    /// * `1 €`, looking after → `€`
-    /// * `$1`, looking before → `$` (`scan_after` wouldn't find this: it only looks after, and only for units)
-    /// * `1 / s`, looking after → `None` (`s` comes after the `/`)
+    /// * `$1`, looking before → `$`
     fn scan_beside_unit_or_currency(element: Element, forward: bool) -> Option<Element> {
         return neighbor_factor(element, forward).and_then(unit_or_currency_in);
     }
@@ -2267,37 +2246,23 @@ impl UnitNumber {
     }
 
     /// True if another unit comes right after the unit `element` in the same product (a `/` ends the product).
-    ///
-    /// With the "last" plural policy (English), only the last unit of a compound unit is plural, so a unit
-    /// with another unit after it stays singular.
+    /// With the "last" plural policy (English), such a unit stays singular.
     ///
     /// Examples:
-    /// * `N` in `3 N · m` → true, so it stays singular: "3 *newton* meters"
-    /// * `m` in `3 N · m` → false, so it is plural: "3 newton *meters*"
-    /// * `m` in `3 m / s` → false, because `s` is after the `/`: "3 *meters* per second"
+    /// * `N` in `3 N · m` → true: "3 *newton* meters"
+    /// * `m` in `3 m / s` → false: "3 *meters* per second"
     fn has_following_unit_factor(element: Element) -> bool {
         return Self::has_unit_factor_beside(element, true);
     }
 
     /// True if another unit comes right before the unit `element` in the same product.
-    /// Used for the "first" plural policy, where only the first unit of a compound unit is plural.
-    ///
-    /// Examples:
-    /// * `m` in `3 N · m` → true (`N` comes before it), so with "first" it stays singular
-    /// * `N` in `3 N · m` → false (only the number `3` comes before it), so with "first" it is plural
+    /// With the "first" plural policy, such a unit stays singular.
     fn has_preceding_unit_factor(element: Element) -> bool {
         return Self::has_unit_factor_beside(element, false);
     }
 
     /// True if the factor containing `element` has another unit factor next to it (after it if `forward`).
     /// The two parts of a fraction are not factors of a product.
-    ///
-    /// Examples, all in `3 N · m`:
-    /// * `N`, looking after → true (`m`)
-    /// * `m`, looking before → true (`N`)
-    /// * `N`, looking before → false (`3` is a number, not a unit)
-    /// * `m` in the fraction `m/s` (written as a fraction, not with `/`) → false: the numerator and denominator
-    ///   aren't factors of one product
     fn has_unit_factor_beside(element: Element, forward: bool) -> bool {
         let factor = factor_element(element);
         if parent_element(factor).is_none_or(|parent| name(parent) == "fraction") {
