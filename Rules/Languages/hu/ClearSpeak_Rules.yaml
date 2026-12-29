@@ -89,7 +89,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"]
+          - pronounce: "OrdinalSuffix"
           else: [x: "*[2]"]
       - T: "gyök"      # phrase(the square 'root' of 36)
   - test:
@@ -455,7 +455,7 @@
   - x: "*[1]"
   - T: "a(z)"      # phrase(3 raised 'to the' power 7)
   - x: "*[2]"
-  - pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"]
+  - pronounce: "OrdinalSuffix"
   - T: "hatványon"
 
 # match nested exponent, where the nested exponent is has the power 2 or 3 (n below)

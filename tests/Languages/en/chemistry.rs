@@ -880,3 +880,132 @@ fn equilibrium_arrows_without_words() -> Result<()> {
   }
   return Ok(());
 }
+
+#[test]
+fn state_in_subscript() -> Result<()> {
+  // A state in a subscript is recognized as a state, as it is on the baseline ("cap f e, solid").
+  // The subscript can also have the number of atoms in it.
+  let expr = "<math><msub><mi>Fe</mi><mrow><mo>(</mo><mi>s</mi><mo>)</mo></mrow></msub></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap f e, sub solid")?;
+  let expr = "<math><mi>Ca</mi><mi>C</mi><msub><mi>O</mi><mrow><mn>3</mn><mo>(</mo><mi>s</mi><mo>)</mo></mrow></msub></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap c eigh, cap c; cap o, sub 3 solid")?;
+  return Ok(());
+}
+
+#[test]
+fn charge_in_overscript() -> Result<()> {
+  // A charge can be written over an element. It is recognized as chemistry, so the arrow is read as a reaction.
+  let expr = "<math><mi>Na</mi><mi>Cl</mi><mo>→</mo><mover><mi>Na</mi><mo>+</mo></mover><mo>+</mo><mover><mi>Cl</mi><mo>-</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap n eigh, cap c l; reacts to form; cap n eigh, with plus above, plus cap c l, with minus above")?;
+  // the same with "−" (U+2212), which is canonicalized to an overbar
+  let expr = "<math><mi>Na</mi><mi>Cl</mi><mo>→</mo><mover><mi>Na</mi><mo>+</mo></mover><mo>+</mo><mover><mi>Cl</mi><mo>−</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap n eigh, cap c l; reacts to form; cap n eigh, with plus above, plus cap c l, with minus above")?;
+  // If it is known to be chemistry, a bar is a charge. Otherwise, it is a bar.
+  let expr = "<math intent=':chemical-formula'><mover><mi>F</mi><mo>¯</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap f, with minus above")?;
+  let expr = "<math intent=':chemical-formula'><mover><mrow><mi>O</mi><mi>H</mi></mrow><mo>−</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "quantity cap o, cap h, with minus above")?;
+  let expr = "<math><mover><mi>F</mi><mo>¯</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap f bar")?;
+  // "x" isn't an element
+  let expr = "<math><mover><mi>x</mi><mo>+</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "x with plus above")?;
+  // means, not chemistry, even though "P" and "V" are elements
+  let expr = "<math><mover><mi>P</mi><mo>¯</mo></mover><mover><mi>V</mi><mo>¯</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap p bar, cap v bar")?;
+  // a line segment, not carbon monoxide
+  let expr = "<math><mover><mrow><mi>C</mi><mi>O</mi></mrow><mo>¯</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "line segment cap c cap o")?;
+  return Ok(());
+}
+
+#[test]
+fn elements_in_unmarked_notation() -> Result<()> {
+  // All the elements in a chemical formula are marked as elements, even if they are in notation that isn't recognized as chemistry.
+  // Otherwise, "Cl" is spoken as a word.
+  let expr = "<math intent=':chemical-formula'><mi>K</mi><mover><mi>Cl</mi><mo>··</mo></mover></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap k, cap c l, with ·· above")?;
+  // the notation can be all of the formula, and the letters can be separate
+  let expr = "<math intent=':chemical-formula'><munder><mrow><mi>N</mi><mi>a</mi></mrow><mi>x</mi></munder></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap n eigh, with x below")?;
+  return Ok(());
+}
+
+#[test]
+fn elements_in_scripts() -> Result<()> {
+  // Only the base can have elements in it: the "Pt" in the subscript is spoken as a word, not as an element
+  let expr = "<math intent=':chemical-formula'><mi>K</mi><msub><mi>Fe</mi><mi>Pt</mi></msub></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap k, cap f e, sub Pt")?;
+  return Ok(());
+}
+
+#[test]
+fn formulas_on_arrows() -> Result<()> {
+  // What is over or under an arrow can be a formula, so its elements are marked.
+  // A catalyst's elements don't need to be on the right side
+  let expr = "<math><mi>Na</mi><mi>Cl</mi><mover><mo>→</mo><mi>Pt</mi></mover><mi>Na</mi><mi>Cl</mi></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap n eigh, cap c l; reacts to form with cap p t, above; cap n eigh, cap c l")?;
+  // a reactant that is only over the arrow
+  let expr = "<math><mi>Na</mi><mover><mo>→</mo><msub><mi>Cl</mi><mn>2</mn></msub></mover><mi>Na</mi><mi>Cl</mi></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap n eigh; reacts to form with cap c l, sub 2 above; cap n eigh, cap c l")?;
+  // a word isn't an element
+  let expr = "<math><mi>Na</mi><mi>Cl</mi><mover><mo>→</mo><mi>heat</mi></mover><mi>Na</mi><mi>Cl</mi></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap n eigh, cap c l; reacts to form with heat above; cap n eigh, cap c l")?;
+  return Ok(());
+}
+
+#[test]
+fn labeled_equilibrium_arrow() -> Result<()> {
+  // The equilibrium phrase already ends with "with", and the label is spoken as "with ... above".
+  // A label must not make that "with with". The same is true under the arrow, and for an arrow biased to one side.
+  let expr = "<math><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub>
+    <mover><mo>⇌</mo><mi>Pt</mi></mover><mn>2</mn><mi>H</mi><mi>I</mi></math>";
+  test("en", "SimpleSpeak", expr, "cap h, sub 2 plus cap i, sub 2; is in equilibrium with cap p t, above; 2, cap h, cap i")?;
+  let expr = "<math intent=':chemical-equation'><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub>
+    <munder><mo>⇌</mo><mi>Pt</mi></munder><mn>2</mn><mi>H</mi><mi>I</mi></math>";
+  test("en", "SimpleSpeak", expr, "cap h, sub 2 plus cap i, sub 2; is in equilibrium with cap p t, below; 2, cap h, cap i")?;
+  let expr = "<math><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub>
+    <mover><mo>⥂</mo><mi>Pt</mi></mover><mn>2</mn><mi>H</mi><mi>I</mi></math>";
+  test("en", "SimpleSpeak", expr,
+    "cap h, sub 2 plus cap i, sub 2; is in equilibrium biased to the right with cap p t, above; 2, cap h, cap i")?;
+  return Ok(());
+}
+
+#[test]
+fn msubsup_in_formula() -> Result<()> {
+  // A superscript in a formula is a charge or an oxidation number, not a power ("raised to the 2 minus power")
+  let expr = "<math intent=':chemical-formula'><mi>S</mi><msubsup><mi>O</mi><mn>4</mn><mrow><mn>2</mn><mo>-</mo></mrow></msubsup></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap s; cap o, sub 4, super 2 minus")?;
+  test_prefs("en", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "cap s; cap o, subscript 4, superscript 2 minus")?;
+  // the script words are also used in a language that has its own rules for formulas
+  test_prefs("uz", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "oltingugurt vergul kislorod quyi indeks toʻrt zaryad ikki minus")?;
+  let expr = "<math intent=':chemical-formula'><msubsup><mi>Fe</mi><mi>P</mi><mi>V</mi></msubsup></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "cap f e, sub cap p, super cap v")?;
+  return Ok(());
+}
+
+#[test]
+fn bonds_with_labeled_arrow() -> Result<()> {
+  // "-" and "=" are bonds in an equation even if its arrow has something over it, and "=" is a double bond after "CH" as it is after "CH₂".
+  let expr = "<math><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub><mo>-</mo><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub>
+    <mover><mo>→</mo><mi>Pt</mi></mover><mi>C</mi><msub><mi>H</mi><mn>3</mn></msub><mo>-</mo><mi>C</mi><mi>H</mi><mo>=</mo>
+    <mi>C</mi><msub><mi>H</mi><mn>2</mn></msub></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap c, cap h, sub 3 single bond cap c, cap h, sub 3; reacts to form with cap p t, above; cap c, cap h, sub 3 single bond cap c, cap h, double bond cap c, cap h, sub 2")?;
+  return Ok(());
+}
+
+#[test]
+fn unmarked_operators_in_equation() -> Result<()> {
+  // The intent says that this is a chemical equation, so "→" is a reaction arrow even though the letters in the scripts aren't numbers.
+  let expr = "<math intent=':chemical-equation'><mmultiscripts><mi mathvariant='normal'>X</mi><mprescripts/><mi>Z</mi><mi>A</mi></mmultiscripts>
+    <mo>→</mo><mmultiscripts><mi mathvariant='normal'>Y</mi><mprescripts/><mi>Z</mi><mi>A</mi></mmultiscripts></math>";
+  test_prefs("en", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
+    "cap x pre sub cap z and pre super cap eigh; reacts to form, cap y pre sub cap z and pre super cap eigh")?;
+  return Ok(());
+}

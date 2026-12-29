@@ -291,6 +291,19 @@ impl PreferenceManager {
     /// Read the preferences from the files (if not up to date) and set the preferences and preference files
     /// Returns failure if the files don't exist or have errors
     pub fn set_preference_files(&mut self) -> Result<()> {
+        return self.set_preference_files_using(user_config_dir);
+
+        /// The directory with the user's preferences: None if they are ignored or if there is no such directory (typical for Android apps)
+        fn user_config_dir() -> Option<PathBuf> {
+            if PreferenceManager::ignore_user_prefs(std::env::var_os("MATHCAT_IGNORE_USER_PREFS").as_deref()) {
+                return None;
+            }
+            return dirs::config_dir();
+        }
+    }
+
+    /// Does the work of `set_preference_files`. `user_config_dir` is only called if the files need to be read.
+    fn set_preference_files_using(&mut self, user_config_dir: impl FnOnce() -> Option<PathBuf>) -> Result<()> {
         // first, read in the preferences -- need to determine which files to read next
         // the prefs files are in the rules dir and the user dir; differs from other files
         if self.api_prefs.prefs.is_empty() {
@@ -315,23 +328,13 @@ impl PreferenceManager {
                         system_prefs_file.to_str().unwrap());
         };
 
-        let mut user_prefs_file = None;
-        if Self::ignore_user_prefs(std::env::var_os("MATHCAT_IGNORE_USER_PREFS").as_deref()) {
-            // Mark user prefs current without opening the config-dir file. Leaving
-            // `user_prefs_file` as None would reload the system file on every later call.
-            self.user_prefs_file = Some(FileAndTime::new_with_time(PathBuf::new()));
-        } else {
-            user_prefs_file = dirs::config_dir();
-            if let Some(mut user_prefs_file_path_buf) = user_prefs_file {
-                user_prefs_file_path_buf.push("MathCAT/prefs.yaml");
-                if is_file_shim(&user_prefs_file_path_buf) {
-                    prefs = Preferences::read_prefs_file(&user_prefs_file_path_buf, prefs)?;
-                }
-                // set the time otherwise keeps needing to do updates
-                self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file_path_buf.clone()) );
-                user_prefs_file = Some(user_prefs_file_path_buf);
-            }
+        let user_prefs_file = user_config_dir().map(|dir| dir.join("MathCAT/prefs.yaml"));
+        if let Some(user_prefs_file) = &user_prefs_file && is_file_shim(user_prefs_file) {
+            prefs = Preferences::read_prefs_file(user_prefs_file, prefs)?;
         }
+        // Always set the file and time (with an empty path if there is no config dir). Otherwise, the files would be read again
+        // on every call, which throws away the preferences that were set by the caller, such as "Language" (#277).
+        self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file.clone().unwrap_or_default()) );
 
         if prefs.prefs.is_empty() {
             let user_prefs_file_name = match user_prefs_file {
@@ -836,6 +839,12 @@ impl PreferenceManager {
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Real(value.to_string()));
     }
 
+    /// For tests that need a pref without reading a prefs file (nothing is reloaded, unlike [`Self::set_string_pref`]).
+    #[cfg(test)]
+    pub fn set_api_string_pref(&mut self, key: &str, value: &str) {
+        self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
+    }
+
     pub fn set_api_boolean_pref(&mut self, key: &str, value: bool) {
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Boolean(value));
     }
@@ -1034,6 +1043,22 @@ mod tests {
         assert_eq!(prefs.pref_to_string("LanguageAuto"), "zz");
         assert_eq!(prefs.pref_to_string("DecimalSeparators"), ",");
         assert_eq!(prefs.speech, rules.path().join("Languages/zz/ClearSpeak_Rules.yaml"));
+    }
+
+    /// Without a user config directory (e.g., in an Android app), the prefs files should be read only once:
+    /// reading them again for each expression would throw away the language the caller set (#277).
+    #[test]
+    fn language_is_kept_without_config_dir() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.user_prefs_file = None;       // force the files to be read
+            pref_manager.set_preference_files_using(|| None).unwrap();
+            pref_manager.set_string_pref("Language", "es").unwrap();
+            pref_manager.set_preference_files_using(|| panic!("the prefs files are up to date")).unwrap();
+            assert_eq!(&pref_manager.pref_to_string("Language"), "es");
+            pref_manager.user_prefs_file = None;       // other tests on this thread should read the user's file again
+        });
     }
 
     /// An unset flag reads the user prefs file. Any set value, including empty, skips it.

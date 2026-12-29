@@ -1106,11 +1106,20 @@
         then: [T: "forma"]
         else: [T: "reage formando"]
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
-      then: [T: "está em equilíbrio com"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está em equilíbrio"]
+        else: [T: "está em equilíbrio com"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "está em equilíbrio deslocado para a esquerda com"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está em equilíbrio deslocado para a esquerda"]
+        else: [T: "está em equilíbrio deslocado para a esquerda com"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "está em equilíbrio deslocado para a direita com"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está em equilíbrio deslocado para a direita"]
+        else: [T: "está em equilíbrio deslocado para a direita com"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

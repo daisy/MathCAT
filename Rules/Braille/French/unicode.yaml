@@ -230,7 +230,14 @@
  - ",": [t: "⠂"]                # 0x002C (comma)
  - "-": [t: "⠤"]                # 0x002D (regular minus)
  - "‐‑": [t: "⠤"]                # 0x2010, 0x2011 (hyphen, non-breaking hyphen)  CBFU
- - ".": [t: "⠂"]                # 0x002E (decimal point (American and Continental))
+ - ".":                        # 0x002E
+     - test:
+         # A period is often used instead of a multiplication dot, as in "m.s⁻¹" in 16.3, although it isn't officially correct.
+         # Between two numbers, it is more likely to be a decimal point.
+         if: "self::m:mo and preceding-sibling::* and following-sibling::* and
+              not(preceding-sibling::*[1][self::m:mn] and following-sibling::*[1][self::m:mn])"
+         then: [t: "⠔"]
+         else: [t: "⠂"]         # decimal point (American and Continental)
  - "/": [t: "⠌"]                # 0x002F (diagonal fraction line)
  - "0": [t: "N⠼"]                # 0x0030 (digit zero)
  - "1": [t: "N⠡"]                # 0x0031 (digit one)
@@ -353,7 +360,7 @@
  - "∓": [t: "⠤⠖"]                # 0x2213 (minus or plus)
  - "∘": [t: "⠸⠼"]                # 0x2218 (hollow dot)
  - "∞": [t: "⠘⠉"]                # 0x221E (infinity)
- - "⋯": [t: "⠲⠲⠲"]                # 0x22EF (horizontal ellipsis)
+ - "⋯…": [t: "⠲⠲⠲"]               # 0x22EF, 0x2026 (horizontal ellipsis)
  - "∥": [t: "⠘⠿"]                # 0x2225 (is parallel to, but French braille uses this for magnitude, etc)
  - "⫽": [t: "⠸⠳"]                # 0x2A7D (DOUBLE SOLIDUS OPERATOR, but French braille uses this for parallel to sign)
  - "∧": [t: "⠘⠔"]                # 0x2227 (logical product (and, meet))
@@ -394,7 +401,7 @@
  - "⊕": [t: "⠨⠖"]                # 0x2295 (circle with interior plus sign (exclusive or, direct sum, diletion))
  - "⊗": [t: "⠨⠔"]                # 0x2297 (circle with interior cross (tensor product))
  - "⊥": [t: "⠘⠳"]                # 0x22A5 (is perpendicular to)
- - "⋅": [t: "⠔⠔"]                 # 0x22C5 (dot,and times)
+ - "⋅·": [t: "⠔⠔"]                # 0x22C5 (dot,and times), 0x00B7 (middle dot)
 
  - "⌄": [t: "⠸⠘⠒"]                # 0x2304 (inverted caret)
  - "⌣": [t: "⠈⠈⠈"]               # 0x2323 (smile)

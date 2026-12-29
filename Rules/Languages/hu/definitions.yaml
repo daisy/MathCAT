@@ -530,10 +530,11 @@
     "partial:2:Verbose": !T "{1} {4} parciális deriváltja {2} szerint kétszer",
   }
 
-# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
-# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed and 'ipa' (optional) is how it is
+# pronounced. Some speech engines can't use the IPA and speak 'text' instead, so 'text' must also sound acceptable.
+# In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
 - Pronunciations: {
-    "OrdinalSuffix": {text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"},
+    "OrdinalSuffix": {text: "-edik", ipa: "ɛdik"},
   }
 
 

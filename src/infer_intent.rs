@@ -9,7 +9,7 @@ use sxd_document_no_unsafe::dom::{Element, Document, ChildOfElement};
 use sxd_document_no_unsafe::{as_str, as_qname, QName};
 use crate::prefs::PreferenceManager;
 use crate::speech::SpeechRulesWithContext;
-use crate::canonicalize::{as_element, as_text, name, create_mathml_element, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, as_text, name, create_mathml_element, mathml_element_children, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
 use crate::errors::*;
 use std::fmt;
 use std::collections::{HashMap, HashSet};
@@ -221,7 +221,7 @@ static UNIT_JOINING_OPERATORS: phf::Set<&str> = phf_set! {
 /// This runs bottom-up on the finished intent tree so that explicit (`intent=':unit'`) and
 /// canonicalize-inferred unit leaves produce the same tree.
 pub fn mark_unit_containers(intent: Element) -> bool {
-    let children: Vec<Element> = intent.children().iter().filter_map(|child| child.element()).collect();
+    let children = mathml_element_children(intent);
     let child_is_unit: Vec<bool> = children.iter().map(|&child| mark_unit_containers(child)).collect();
     let raw_properties = intent.attribute_value(INTENT_PROPERTY);
     let properties = raw_properties.as_deref().unwrap_or_default();
@@ -292,7 +292,7 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
     for child in intent.children() {
         match child.element() {
             Some(cell) if name(cell) == "mrow" && cell.attribute_value(INTENT_PROPERTY).is_none() => {
-                cells.push((element_children(cell), cell));
+                cells.push((mathml_element_children(cell), cell));
                 children.extend(cell.children());
             },
             _ => children.push(child),
@@ -311,13 +311,9 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
     add_missing_ids(parsed, &id, &cells);
     return Ok(());
 
-    fn element_children(element: Element) -> Vec<Element> {
-        return element.children().iter().filter_map(|child| child.element()).collect();
-    }
-
     fn add_missing_ids(element: Element, id: &str, cells: &[(Vec<Element>, Element)]) {
         if element.attribute_value("id").is_none() {
-            let children = element_children(element);
+            let children = mathml_element_children(element);
             if let Some((_, cell)) = cells.iter().find(|(cell_children, _)| *cell_children == children) {
                 for attr in cell.attributes() {
                     element.set_attribute_value(as_qname!(attr.name()), as_str!(attr.value()));

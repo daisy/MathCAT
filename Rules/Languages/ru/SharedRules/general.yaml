@@ -1582,11 +1582,20 @@
         then: [T: "образует"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "реагирует с образованием"]      # phrase(hydrogen and oxygen 'reacts to form' water)
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
-      then: [T: "находится в равновесии с"]      # phrase(a reactant 'is in equilibrium with' a product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "находится в равновесии"]      # phrase(a reactant 'is in equilibrium with' a product)
+        else: [T: "находится в равновесии с"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "находится в равновесии, смещено влево с"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "находится в равновесии, смещено влево"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+        else: [T: "находится в равновесии, смещено влево с"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "находится в равновесии, смещено вправо с"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "находится в равновесии, смещено вправо"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+        else: [T: "находится в равновесии, смещено вправо с"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

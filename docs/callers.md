@@ -100,6 +100,8 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String>
 /// The list of known user preferences is in the MathCAT user documentation.
 /// Here are common preferences set by programs (not settable by the user):
 /// * TTS -- SSML, SAPI5, None
+///      Use SSML with any speech engine that accepts it: the IPA for a pronunciation is only in the SSML output.
+///      Windows SAPI5 voices also accept SSML if the program puts the speech inside of a `<speak>` element.
 /// * Pitch -- percentage change from the voice's pitch (default 0: no change)
 /// * Rate -- words per minute (should match current speech rate).
 ///       There is a separate "MathRate" that is user settable that causes a relative percentage change from this rate.
