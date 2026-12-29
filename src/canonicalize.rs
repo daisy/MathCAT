@@ -1646,18 +1646,7 @@ impl CanonicalizeContext {
 		
 		if mathml.children().is_empty() && !EMPTY_ELEMENTS.contains(element_name) {
 			if element_name == "mrow" && mathml.attribute(INTENT_ATTR).is_none() {
-				// if it is an empty mrow that doesn't need to be there, get rid of it. Otherwise, replace it with an mtext
-				if parent_name == "mmultiscripts" && !mathml.preceding_siblings().is_empty() {
-					// MathML Core dropped "none" in favor of <mrow/>, but MathCAT is written with <none/>
-					// Do substitutions for the scripts, not the base
-					set_mathml_name(mathml, "none");
-					return Some(mathml);
-				}
-				if parent_requires_child {
-					return Some( CanonicalizeContext::make_empty_element(mathml) );
-				} else {
-					return None;
-				}
+				return replace_empty_mrow(mathml, &parent_name, parent_requires_child);
 			} else {
 				// create some content so that speech rules don't require special cases
 				let mtext = CanonicalizeContext::create_empty_element(&mathml.document());
@@ -2115,6 +2104,16 @@ impl CanonicalizeContext {
 					}
 				}
 
+				// all the children might have been deleted (e.g., they were empty or were mphantoms)
+				// treat it like an mrow that was empty to begin with -- the code after this assumes an mrow has a child
+				if element_name == "mrow" && children.is_empty() {
+					if mathml.attribute(INTENT_ATTR).is_none() {
+						return replace_empty_mrow(mathml, &parent_name, parent_requires_child);
+					}
+					mathml.append_child(CanonicalizeContext::create_empty_element(&mathml.document()));
+					return Some(mathml);
+				}
+
 				// could have deleted children so only one child remains -- need to lift it
 				if element_name == "mrow" && children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 					return Some(CanonicalizeContext::lift_single_child(mathml, as_element(children[0])));  // child has already been cleaned, so we can return
@@ -2171,6 +2170,17 @@ impl CanonicalizeContext {
 
 				return Some(mathml);				
 			}
+		}
+
+		/// An empty mrow that doesn't need to be there is removed ('None'). Otherwise, it becomes a 'none' or an (empty) 'mtext'.
+		fn replace_empty_mrow<'a>(mrow: Element<'a>, parent_name: &str, parent_requires_child: bool) -> Option<Element<'a>> {
+			if parent_name == "mmultiscripts" && !mrow.preceding_siblings().is_empty() {
+				// MathML Core dropped "none" in favor of <mrow/>, but MathCAT is written with <none/>
+				// Do substitutions for the scripts, not the base
+				set_mathml_name(mrow, "none");
+				return Some(mrow);
+			}
+			return if parent_requires_child {Some( CanonicalizeContext::make_empty_element(mrow) )} else {None};
 		}
 
 		/// Returns substitute text if hyphen sequence should be a short or long dash
@@ -5572,7 +5582,9 @@ impl CanonicalizeContext {
 				let children = mrow.children();
 				let base_of_first_child = get_possible_embellished_node(as_element(children[0]));
 				// debug!("looking for left fence: len={}, {:#?}", children.len(), CanonicalizeContext::find_operator(Some(self), base_of_first_child, None, Some(as_element(children[0])), Some(mrow)));
-				if children.len() == 2 &&
+				// a left fence always causes a push, so there wasn't one if nothing is left on the stack
+				if parse_stack.is_empty() ||
+				   children.len() == 2 &&
 				   (name(base_of_first_child) != "mo" ||
 				    !CanonicalizeContext::find_operator(Some(self), base_of_first_child, None,
 														Some(as_element(children[0])), Some(mrow)).is_left_fence()) {
@@ -6085,13 +6097,17 @@ fn mo_has_infix_form(mo: Element) -> bool {
 }
 
 /// return 'node' or if it is adorned, return its base (recursive)
+///
+/// In the intent tree, a node made from a script might not have a base: ∇² by itself is `<laplacian data-from-mathml='msup'/>`,
+/// and `intent="name"` on a script makes a leaf. Such a node is returned directly.
 pub fn get_possible_embellished_node(node: Element) -> Element {
 	let mut node = node;
-	while IsNode::is_modified(node) {
-		node = as_element(node.children()[0]);
+	while IsNode::is_modified(node) &&
+		  let Some(base) = node.children().first().and_then(|child| child.element()) {
+		node = base;
 	}
 	return node;
-}		
+}
 
 
 /// Elementary math (`mstack` and `mlongdiv`): the rows are turned into a grid with one cell per column, laid out the way they
@@ -8291,6 +8307,94 @@ mod canonicalize_tests {
 		let mi = as_element(first_child.children()[0]);
 		assert_eq!(name(mi), "mi");
 		Ok(())
+    }
+
+    /// When all of the children of an mrow are removed, the mrow is treated like one that was empty to begin with.
+    /// In a place where a child is required, it becomes a placeholder (this was a crash).
+    #[test]
+    fn mrow_children_all_removed_from_base() -> Result<()> {
+        let test_str = "<math><msup><mrow><mi/><mi/></mrow><mn>2</mn></msup></math>";
+        let target_str = "<math><msup>
+				<mtext data-changed='empty_content' data-width='0'>&#xA0;</mtext>
+				<mn>2</mn>
+			</msup></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// MathJax's output for "T_{\phantom{i}\phantom{j}}^{ij}" (this was a crash): there is nothing left in the subscript.
+    #[test]
+    fn mrow_children_all_removed_from_subscript() -> Result<()> {
+        let test_str = "<math><msubsup><mi>T</mi>
+				<mrow><mrow><mphantom><mi>i</mi></mphantom></mrow><mrow><mphantom><mi>j</mi></mphantom></mrow></mrow>
+				<mrow><mi>i</mi><mi>j</mi></mrow>
+			</msubsup></math>";
+        let target_str = "<math><msup><mi>T</mi>
+				<mrow><mi>i</mi><mo data-changed='added'>&#x2062;</mo><mi>j</mi></mrow>
+			</msup></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// In a row, an mrow whose children are all removed is removed too (these were crashes when looking for function calls).
+    #[test]
+    fn mrow_children_all_removed_in_row() -> Result<()> {
+        are_strs_canonically_equal_result("<math><mi>x</mi><mrow><mrow></mrow><mrow></mrow></mrow></math>",
+										  "<math><mi>x</mi></math>", &[])?;
+        let test_str = "<math><mi>a</mi><mo>(</mo><mi>x</mi><mrow><mi/><mi/></mrow><mo>)</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mi>a</mi><mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'><mo>(</mo><mi>x</mi><mo>)</mo></mrow>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// An mrow with an intent is kept when its children are all removed, and it gets some content (this was a crash).
+    #[test]
+    fn mrow_with_intent_children_all_removed() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mrow intent='blank'><mphantom><mi>y</mi></mphantom></mrow></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mi>x</mi><mo data-changed='added'>&#x2062;</mo>
+				<mrow intent='blank'><mtext data-added='missing-content' data-width='0'>&#xA0;</mtext></mrow>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// Something under an empty base is added to the row without an operator. An unmatched ")" after it was a crash.
+    /// The row before the ")" must be its own mrow, the same as in "a+b)".
+    #[test]
+    fn unmatched_right_fence_after_empty_base() -> Result<()> {
+        let test_str = "<math><mi>a</mi><munder><mrow/><mi>x</mi></munder><mo>)</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mi>a</mi>
+					<munder>
+						<mo data-changed='empty_content' data-width='0' data-empty-in-2D='true' data-function-likelihood='false'>&#xA0;</mo>
+						<mi>x</mi>
+					</munder>
+				</mrow>
+				<mo>)</mo>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// The same as `unmatched_right_fence_after_empty_base`, but there is more after the fence. All of it must be kept.
+    #[test]
+    fn unmatched_right_fence_in_middle_after_empty_base() -> Result<()> {
+        let test_str = "<math><mi>a</mi><mover><mrow/><mi>x</mi></mover><mo>]</mo><mo>+</mo><mi>b</mi></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mrow data-changed='added'>
+						<mi>a</mi>
+						<mover>
+							<mo data-changed='empty_content' data-width='0' data-empty-in-2D='true' data-function-likelihood='false'>&#xA0;</mo>
+							<mi>x</mi>
+						</mover>
+					</mrow>
+					<mo>]</mo>
+				</mrow>
+				<mo>+</mo>
+				<mi>b</mi>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
     }
 
     #[test]

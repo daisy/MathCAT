@@ -261,6 +261,7 @@
         if: "parent::m:mrow/*[self::m:mtable]"
         then: [t: "⠸⠴"]
         else: [t: "⠨⠴"]
+ - "\\": [t: "⠐⠌"]               # 0x005C (backslash)  "Code braille français uniformisé". It also starts the hex spelling of undefined characters
  - "~": [t: "⠐⠸⠒"]                # 0x007E (simple tilde (is related to, is similar))
  - " ": [t: "W"]                # 0x00A0 (non-breaking space)
  - "¢": [t: "⠉"]                # 0x00A2 (cent)
