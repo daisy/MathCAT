@@ -1145,6 +1145,12 @@ static ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN: phf::Set<&str> = phf_set! {
 	"mfrac", "mroot", "msub", "msup", "msubsup","munder", "mover", "munderover"
 };
 
+/// The children of these elements are a row (an mrow or an inferred mrow), so two of them can be merged into one.
+/// Anywhere else, what a child means depends on its position (e.g., scripts, fractions, table rows, and elementary math).
+static ELEMENTS_WITH_ROW_OF_CHILDREN: phf::Set<&str> = phf_set! {
+	"math", "mrow", "mstyle", "mpadded", "mphantom", "merror", "menclose", "msqrt", "mtd",
+};
+
 static EMPTY_ELEMENTS: phf::Set<&str> = phf_set! {
 	"mspace", "none", "mprescripts", "mglyph", "malignmark", "maligngroup", "msline",
 };
@@ -2666,11 +2672,17 @@ impl CanonicalizeContext {
 			}
 		}
 
+		/// Returns true if a sibling of `mathml` can be merged into it (the sibling is deleted) -- see `ELEMENTS_WITH_ROW_OF_CHILDREN`
+		fn can_merge_sibling(mathml: Element) -> bool {
+			return ELEMENTS_WITH_ROW_OF_CHILDREN.contains(as_str!(name(get_parent(mathml))));
+		}
+
 		/// If arg is "arc" (with optional space), merge the following element in if a trig function (sibling is deleted)
 		fn merge_arc_trig(leaf: Element) -> Option<Element> {
 			assert!(is_leaf(leaf));
 			let leaf_text = as_text(leaf);
-			if !(leaf_text == "arc" || leaf_text == "arc " || leaf_text == "arc " /* non-breaking space */ ) {
+			if !(leaf_text == "arc" || leaf_text == "arc " || leaf_text == "arc " /* non-breaking space */ ) ||
+			   !can_merge_sibling(leaf) {
 				return None;
 			}
 
@@ -2712,7 +2724,7 @@ impl CanonicalizeContext {
 			if leaf_text == "||" {
 				leaf.set_text("‖");		// U+2016
 				return Some(leaf);
-			} else if leaf_text != "|" {
+			} else if leaf_text != "|" || !can_merge_sibling(leaf) {
 				return None;
 			}
 			let following_siblings = leaf.following_siblings();
@@ -2753,7 +2765,7 @@ impl CanonicalizeContext {
 
 		/// merge a following mstyle that has the same attrs
 		fn merge_adjacent_similar_mstyles(mathml: Element) {
-			if ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(get_parent(mathml)))) {
+			if !can_merge_sibling(mathml) {
 				// FIX: look to see if all of the children (might be more than just the adjacent one) have the same attr and then pull them up to the parent
 				return;		// can't remove subsequent child 
 			}
@@ -8307,6 +8319,50 @@ mod canonicalize_tests {
 		let mi = as_element(first_child.children()[0]);
 		assert_eq!(name(mi), "mi");
 		Ok(())
+    }
+
+    /// "||" becomes "‖", but not if each "|" is a script or part of a fraction: that removed a required child (a crash).
+    #[test]
+    fn vertical_bars_not_merged_outside_row() -> Result<()> {
+        for test_str in [
+            "<math><msubsup><mi>x</mi><mo>|</mo><mo>|</mo></msubsup></math>",
+            "<math><mfrac><mo>|</mo><mo>|</mo></mfrac></math>",
+            "<math><mmultiscripts><mi>x</mi><mo>|</mo><mo>|</mo><mprescripts/><mo>|</mo><mo>|</mo></mmultiscripts></math>",
+        ] {
+            are_strs_canonically_equal_result(test_str, test_str, &[])?;
+        }
+        return Ok(());
+    }
+
+    /// "arc" and a trig name are only merged if they are next to each other in a row. In a script or fraction, this was a crash.
+    #[test]
+    fn arc_trig_not_merged_outside_row() -> Result<()> {
+        for test_str in [
+            "<math><msup><mi>arc</mi><mi>sin</mi></msup></math>",
+            "<math><mfrac><mi>arc</mi><mi>sin</mi></mfrac></math>",
+        ] {
+            are_strs_canonically_equal_result(test_str, test_str, &[])?;
+        }
+        return are_strs_canonically_equal_result("<math><msqrt><mi>arc</mi><mi>sin</mi></msqrt></math>",
+                                                 "<math><msqrt><mi>arcsin</mi></msqrt></math>", &[]);
+    }
+
+    /// Two scripts that are both in an mstyle must stay two scripts. With the empty scripts, this was a crash;
+    /// without them, the scripts were lost. The result is the same as without the mstyles.
+    #[test]
+    fn mstyle_scripts_not_merged() -> Result<()> {
+        let target_str = "<math><mmultiscripts data-chem-formula='6'>
+				<mi data-chem-element='1'>C</mi><mprescripts/><mn>6</mn><mn>12</mn>
+			</mmultiscripts></math>";
+        are_strs_canonically_equal_result("<math><mmultiscripts><mi>C</mi><mprescripts/><mn>6</mn><mn>12</mn></mmultiscripts></math>",
+                                          target_str, &[])?;
+        for empty_scripts in ["<none/><none/>", ""] {
+            let test_str = format!("<math><mmultiscripts><mi>C</mi>{empty_scripts}<mprescripts/>
+					<mstyle><mn>6</mn></mstyle><mstyle><mn>12</mn></mstyle>
+				</mmultiscripts></math>");
+            are_strs_canonically_equal_result(&test_str, target_str, &[])?;
+        }
+        return Ok(());
     }
 
     /// When all of the children of an mrow are removed, the mrow is treated like one that was empty to begin with.
