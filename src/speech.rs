@@ -390,23 +390,26 @@ pub fn process_include<F>(current_file: &Path, new_file_name: &str, mut read_new
     return Ok(files_read);
 }
 
-/// As the name says, TreeOrString is either a Tree (Element) or a String
-/// It is used to share code during pattern matching
-pub trait TreeOrString<'c, 'm:'c, T: Debug> : Debug {
-    fn from_element(e: Element<'m>) -> Result<T>;
-    fn from_string(s: String, doc: Document<'m>) -> Result<T>;
-    fn replace_tts<'s:'c, 'r>(tts: &TTS, command: &TTSCommandRule, prefs: &PreferenceManager, rules_with_context: &'r mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T>;
-    fn replace<'s:'c, 'r>(ra: &ReplacementArray, rules_with_context: &'r mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T>;
-    fn replace_nodes<'s:'c, 'r>(rules: &'r mut SpeechRulesWithContext<'c, 's,'m>, nodes: Vec<Node<'c>>, mathml: Element<'c>) -> Result<T>;
-    fn highlight_braille(braille: T, highlight_style: String) -> T;
-    fn mark_nav_speech(speech: T) -> T;
+/// As the name says, TreeOrString is either a Tree (Element) or a String.
+/// It is used to share code during pattern matching.
+///
+/// `'c` (context) is the lifetime shared by the XPath context and the input nodes.
+/// `'m` (MathML) is the lifetime of the output document and the elements created in it.
+pub trait TreeOrString<'c, 'm: 'c>: Debug + Sized {
+    fn from_element(e: Element<'m>) -> Result<Self>;
+    fn from_string(s: String, doc: Document<'m>) -> Result<Self>;
+    fn replace_tts<'s:'c, 'r>(tts: &TTS, command: &TTSCommandRule, prefs: &PreferenceManager, rules_with_context: &'r mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<Self>;
+    fn replace<'s:'c, 'r>(ra: &ReplacementArray, rules_with_context: &'r mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<Self>;
+    fn replace_nodes<'s:'c, 'r>(rules: &'r mut SpeechRulesWithContext<'c, 's,'m>, nodes: Vec<Node<'c>>, mathml: Element<'c>) -> Result<Self>;
+    fn highlight_braille(braille: Self, highlight_style: String) -> Self;
+    fn mark_nav_speech(speech: Self) -> Self;
     /// Sanitize xpath-derived literal text before it becomes speech (not used for intent/braille trees).
     fn sanitize_xpath_string(s: String, _rules_with_context: &SpeechRulesWithContext<'c, '_, 'm>) -> String {
         return s;
     }
 }
 
-impl<'c, 'm:'c> TreeOrString<'c, 'm, String> for String {
+impl<'c, 'm:'c> TreeOrString<'c, 'm> for String {
     fn from_element(_e: Element<'m>) -> Result<String> {
          bail!("from_element not allowed for strings");
     }
@@ -438,7 +441,7 @@ impl<'c, 'm:'c> TreeOrString<'c, 'm, String> for String {
     // SSML/SAPI escaping is applied in replace_chars; xpath literals go through that path.
 }
 
-impl<'c, 'm:'c> TreeOrString<'c, 'm, Element<'m>> for Element<'m> {
+impl<'c, 'm:'c> TreeOrString<'c, 'm> for Element<'m> {
     fn from_element(e: Element<'m>) -> Result<Element<'m>> {
          return Ok(e);
     }
@@ -462,11 +465,11 @@ impl<'c, 'm:'c> TreeOrString<'c, 'm, Element<'m>> for Element<'m> {
         return rules.replace_nodes_tree(nodes, mathml);
     }
 
-    fn highlight_braille(_braille: Element<'c>, _highlight_style: String) -> Element<'m> {
+    fn highlight_braille(_braille: Self, _highlight_style: String) -> Self {
         panic!("Internal error: highlight_braille called on a tree");
     }
 
-    fn mark_nav_speech(_speech: Element<'c>) -> Element<'m> {
+    fn mark_nav_speech(_speech: Self) -> Self {
         panic!("Internal error: mark_nav_speech called on a tree");
     }
 }
@@ -634,7 +637,7 @@ impl InsertChildren {
     //    and put those nodes into a flat ReplacementArray and then do a standard replace on that.
     //    This is slower than the alternatives, but reuses a bunch of code and hence is less complicated.
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm: 'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         return self.expand(rules_with_context, mathml)?.replace(rules_with_context, mathml);
     }
 
@@ -862,7 +865,7 @@ impl MmultiscriptsReplacement {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm: 'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         let (postscripts, prescripts) = Self::collect_script_pairs(mathml)?;
         let mut expanded = Vec::with_capacity(
             self.base.replacements.len() + 2 * (prescripts.len() + postscripts.len())
@@ -942,7 +945,7 @@ impl Intent {
     }
         
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm: 'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         let result = self.children.replace::<Element<'m>>(rules_with_context, mathml)
                     .context("replacing inside 'intent'")?;
         let mut result = lift_children(result);
@@ -1089,7 +1092,7 @@ impl With {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm: 'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         rules_with_context.context_stack.push(self.variables.clone(), mathml)?;
         let result = self.replacements.replace(rules_with_context, mathml)
                     .context("replacing inside 'with'")?;
@@ -1125,7 +1128,7 @@ impl SetVariables {
     }
         
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm: 'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         rules_with_context.context_stack.set_globals(self.variables.clone(), mathml)?;
         return T::from_string( "".to_string(), rules_with_context.doc );
     }    
@@ -1153,7 +1156,7 @@ impl TranslateExpression {
     }
         
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm:'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         if self.xpath.rc.string.starts_with('@') {
             let xpath_value = self.xpath.evaluate(rules_with_context.get_context(), mathml)?;
             let id = match xpath_value {
@@ -1271,7 +1274,7 @@ impl Phrase {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm: 'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         let key = self.key.evaluate(rules_with_context.get_context(), mathml)?.string();
         let Some(template) = crate::phrases::find_phrase(&key) else {
             // an error would stop speech/navigation for something that likely is just an incomplete translation
@@ -1332,7 +1335,7 @@ impl ReplacementArray {
     }
 
     /// Do all the replacements in `mathml` using `rules`.
-    pub fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    pub fn replace<'c, 's:'c, 'm:'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         return T::replace(self, rules_with_context, mathml);
     }
 
@@ -1684,7 +1687,7 @@ impl MyXPath {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    pub fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    pub fn replace<'c, 's:'c, 'm:'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         if self.rc.string == "process-intent(.)" {
             return T::from_element( infer_intent(rules_with_context, mathml)? );
         }
@@ -1944,7 +1947,7 @@ impl TestArray {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm:'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         for test in &self.tests {
             if test.is_true(&rules_with_context.context_stack.base, mathml)? {
                 assert!(test.then_part.is_some());
@@ -2003,7 +2006,7 @@ impl TestOrReplacements {
         }
     }
 
-    fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+    fn replace<'c, 's:'c, 'm:'c, T: TreeOrString<'c, 'm>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         return match self {
             TestOrReplacements::Replacements(r) => r.replace(rules_with_context, mathml),
             TestOrReplacements::Test(t) => t.replace(rules_with_context, mathml),
@@ -2922,7 +2925,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         self.nav_node_offset = offset;
     }
 
-    pub fn match_pattern<T:TreeOrString<'c, 'm, T>>(&'r mut self, mathml: Element<'c>) -> Result<T> {
+    pub fn match_pattern<T: TreeOrString<'c, 'm>>(&'r mut self, mathml: Element<'c>) -> Result<T> {
         // debug!("Looking for a match for: \n{}", mml_to_string(mathml));
         let raw_name = mathml.name();
         let tag_name = as_qname!(raw_name).local_part();
@@ -2959,7 +2962,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn find_match<T:TreeOrString<'c, 'm, T>>(&'r mut self, rule_vector: &[Box<SpeechPattern>], mathml: Element<'c>) -> Result<Option<T>> {
+    fn find_match<T: TreeOrString<'c, 'm>>(&'r mut self, rule_vector: &[Box<SpeechPattern>], mathml: Element<'c>) -> Result<Option<T>> {
         for pattern in rule_vector {
             // debug!("Pattern name: {}", pattern.pattern_name);
             // always pushing and popping around the match test would be a little cleaner, but push/pop is relatively expensive,
@@ -3066,7 +3069,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn nav_node_adjust<T:TreeOrString<'c, 'm, T>>(&self, speech: T, mathml: Element<'c>) -> T {
+    fn nav_node_adjust<T: TreeOrString<'c, 'm>>(&self, speech: T, mathml: Element<'c>) -> T {
       if let Some(id) = mathml.attribute_value("id") &&
          self.nav_node_id == id &&
          !self.is_speaking_elem_math_number(mathml) {
@@ -3161,7 +3164,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         }
     }
 
-    fn replace<T:TreeOrString<'c, 'm, T>>(&'r mut self, replacement: &Replacement, mathml: Element<'c>) -> Result<T> {
+    fn replace<T: TreeOrString<'c, 'm>>(&'r mut self, replacement: &Replacement, mathml: Element<'c>) -> Result<T> {
         return Ok(
             match replacement {
                 Replacement::Text(t) => T::from_string(t.clone(), self.doc)?,
@@ -3196,7 +3199,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
     }
 
     #[inline(never)]     // see MAX_CANONICAL_DEPTH
-    fn replace_tts<T:TreeOrString<'c, 'm, T>>(&'r mut self, tts: &TTSCommandRule, mathml: Element<'c>) -> Result<T> {
+    fn replace_tts<T: TreeOrString<'c, 'm>>(&'r mut self, tts: &TTSCommandRule, mathml: Element<'c>) -> Result<T> {
         let speech = self.speech_rules.pref_manager.borrow().get_tts().replace(tts, &self.speech_rules.pref_manager.borrow(), self, mathml)?;
         return T::from_string(speech, self.doc);
     }
@@ -3204,7 +3207,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
     /// Iterate over all the nodes, concatenating the result strings together with a ' ' between them
     /// If the node is an element, pattern match it
     /// For 'Text' and 'Attribute' nodes, convert them to strings
-    fn replace_nodes<T:TreeOrString<'c, 'm, T>>(&'r mut self, nodes: Vec<Node<'c>>, mathml: Element<'c>) -> Result<T> {
+    fn replace_nodes<T: TreeOrString<'c, 'm>>(&'r mut self, nodes: Vec<Node<'c>>, mathml: Element<'c>) -> Result<T> {
         return T::replace_nodes(self, nodes, mathml);
     }
 
