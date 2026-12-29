@@ -203,3 +203,35 @@ fn evaluated_at() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn function_mapping() -> Result<()> {
+    // "f⁻¹: B → A": ":" followed by "A → B" is a function with its domain and codomain; f⁻¹ is the inverse function
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>:</mo><mi>B</mi><mo>→</mo><mi>A</mi></math>";
+    let target = "<math data-from-mathml='math'>
+        <mapping data-from-mathml='mrow' data-changed='added'>
+          <inverse-function data-from-mathml='msup'>
+            <mi data-from-mathml='mi'>f</mi>
+          </inverse-function>
+          <mi data-from-mathml='mi'>B</mi>
+          <mi data-from-mathml='mi'>A</mi>
+        </mapping>
+      </math>";
+    test_intent(expr, target, vec![])?;
+    return Ok(());
+}
+
+#[test]
+fn colon_without_arrow_is_not_mapping() -> Result<()> {
+    // ":" has many meanings; without "A → B" after it, it is not a mapping
+    let expr = "<math><mi>f</mi><mo>:</mo><mi>A</mi></math>";
+    let target = "<math data-from-mathml='math'>
+        <mrow data-from-mathml='mrow' data-changed='added'>
+          <mi data-from-mathml='mi'>f</mi>
+          <mo data-from-mathml='mo'>:</mo>
+          <mi data-from-mathml='mi'>A</mi>
+        </mrow>
+      </math>";
+    test_intent(expr, target, vec![])?;
+    return Ok(());
+}
