@@ -2872,6 +2872,18 @@ fn voicing_mark_in_its_own_element_02() -> Result<()> {
     return test_japanese_braille(r#"<math><msup><mtext>[たて+1]</mtext><mn>2</mn></msup></math>"#, "⠰⠠⠷⠶⠕⠟⠶⠢⠼⠁⠾⠄⠣");
 }
 
+// The division slash is written like the ordinary one.
+#[test]
+fn division_slash_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><mn>5</mn><mtext>m∕s</mtext></math>"#, "⠼⠑⠰⠍⠌⠎");
+}
+
+// Square brackets around a unit are always print brackets.
+#[test]
+fn square_brackets_in_roots_01() -> Result<()> {
+    return test_japanese_braille(r#"<math><msqrt><mrow><mo>[</mo><mi mathvariant="normal" intent=":unit">cm</mi><mo>]</mo></mrow></msqrt></math>"#, "⠰⠜⠶⠰⠉⠍⠶");
+}
+
 // Highlighting a part of the expression must not change the braille (except for dots 7 and 8).
 #[test]
 fn highlighting_keeps_the_braille() -> Result<()> {

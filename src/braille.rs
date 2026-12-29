@@ -3542,8 +3542,8 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
             }
             // parentheses that only group what a root or a script applies to, or a denominator, aren't about the unit
             let is_enclosed = cap.name("open").is_some() && cap.name("close").is_some() && (&cap["open"] == "⠦") == (&cap["close"] == "⠴") &&
-                              !plain[..cap.get(0).unwrap().start()].ends_with(['⠌', '⠄', '⠜', '⠻', '⠘', 'u']) &&
-                              !STARTS_WITH_SCRIPT.is_match(&plain[cap.get(0).unwrap().end()..]);
+                              (&cap["open"] != "⠦" || !plain[..cap.get(0).unwrap().start()].ends_with(['⠌', '⠄', '⠜', '⠻', '⠘', 'u']) &&
+                                                      !STARTS_WITH_SCRIPT.is_match(&plain[cap.get(0).unwrap().end()..]));
             let bracket = |print: &str| if print.chars().any(is_highlighted) {'⣶'} else {'⠶'};
             if ONE_WORD.is_match(&cap["units"]) {
                 return if is_enclosed {

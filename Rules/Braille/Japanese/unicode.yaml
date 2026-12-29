@@ -243,6 +243,7 @@
         else: [t: "⠿"]
  - "%": [t: "ML⠏E"]   # p. 10
  - "/": [t: "⠌"]
+ - "∕": [t: "⠌"]
  - "א": [t: "⠨⠓"]
  - "℃": [t: "ML⠙CL⠉E"]   # from the science section of the Ministry of Education guide
  - "、": [t: "⠂W"]
