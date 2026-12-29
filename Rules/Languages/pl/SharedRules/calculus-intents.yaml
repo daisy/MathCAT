@@ -55,143 +55,52 @@
   - t: "względem"
   - x: "*[2]"
 
-# Compare only leaf orders: XPath gives both 2^3 and 23 the string value 23.
-# Let the fraction rules speak both exponents when either is structured.
-- name: derivative-leibniz-higher-order
-  tag: fraction
-  match: "count(*)=2 and
-    *[1][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][(self::m:msup or self::m:power) and not(contains(@data-intent-property, ':literal:')) and *[1][.='d' or .='ⅆ']]] and
-    *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
-    *[1]/*[1]/*[2][not(*)] = *[2]/*[last()]/*[2][not(*)] and
-    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
-    not(contains(@data-intent-property, ':silent:'))"
-  replace:
-  - bookmark: "@id"
-  - test:
-      if: "$Verbosity = 'Verbose'"
-      then:
-      - test:
-        - if: "*[1]/*[1]/*[2]=1"
-          then: [t: "pochodna funkcji"]
-        - else_if: "*[1]/*[1]/*[2]=2"
-          then: [t: "pochodna drugiego rzędu funkcji"]
-        - else_if: "*[1]/*[1]/*[2]=3"
-          then: [t: "pochodna trzeciego rzędu funkcji"]
-          else: [t: "pochodna rzędu", x: "*[1]/*[1]/*[2]", t: "funkcji"]
-      - x: "*[1]/*[last()]"
-      - t: "względem"
-      - x: "*[2]/*[last()]/*[1]"
-      else:
-      - t: "d"
-      - test:
-        - if: "*[1]/*[1]/*[2]=2"
-          then: [t: "do kwadratu"]
-        - else_if: "*[1]/*[1]/*[2]=3"
-          then: [t: "do sześcianu"]
-        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
-      - x: "*[1]/*[last()]"
-      - t: "przez d"
-      - x: "*[2]/*[last()]/*[1]"
-      - test:
-        - if: "*[1]/*[1]/*[2]=2"
-          then: [t: "do kwadratu"]
-        - else_if: "*[1]/*[1]/*[2]=3"
-          then: [t: "do sześcianu"]
-        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
-
-- name: derivative-leibniz-first-order
-  tag: fraction
-  match: "count(*)=2 and
-    *[1][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ']] and
-    *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]] and
-    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
-    not(contains(@data-intent-property, ':silent:'))"
-  replace:
-  - bookmark: "@id"
-  - test:
-      if: "$Verbosity = 'Verbose'"
-      then:
-      - t: "pochodna funkcji"
-      - x: "*[1]/*[last()]"
-      - t: "względem"
-      - x: "*[2]/*[last()]"
-      else:
-      - t: "d"
-      - x: "*[1]/*[last()]"
-      - t: "przez d"
-      - x: "*[2]/*[last()]"
-
-- name: derivative-operator-higher-order
+# In Medium and Terse, the operator form (d/dx y) is worded differently from the fraction form (dy/dx), so it can't use the shared rule.
+- name: derivative-operator-not-verbose
   tag: mrow
-  match: "count(*)=3 and
-    *[1][(self::m:mfrac or self::m:fraction) and not(contains(@data-intent-property, ':literal:'))] and *[2][self::m:mo and (.='\u2062' or .='\u2061')] and
-    *[1][count(*)=2 and
-      *[1][(self::m:msup or self::m:power) and not(contains(@data-intent-property, ':literal:')) and *[1][.='d' or .='ⅆ']] and
-      *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][(self::m:msup or self::m:power) and *[1][self::m:mi]]] and
-      *[1]/*[2][not(*)] = *[2]/*[last()]/*[2][not(*)]] and
-    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
-    not(contains(@data-intent-property, ':silent:'))"
+  match:
+  - "$Verbosity != 'Verbose' and count(*)=3 and *[2][self::m:mo and (.='\u2062' or .='\u2061')] and"
+  - "*[1][(self::m:mfrac or self::m:fraction) and count(*)=2 and"
+    # numerator: "d" or "d²"
+  - "  (*[1] | *[1][self::m:msup or self::m:power]/*[1])[.='d' or .='𝑑' or .='ⅆ'] and"
+    # denominator: "d x" or "d x²"
+  - "  *[2][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
+  - "        *[1][.='d' or .='𝑑' or .='ⅆ'] and"
+  - "        (*[last()] | *[last()][self::m:msup or self::m:power]/*[1])[self::m:mi]] and"
+    # same order
+  - "  string(*[1]/*[2]) = string(*[2]/*[last()]/*[2]) and"
+  - "  local-name(*[1]/*[2]) = local-name(*[2]/*[last()]/*[2]) and count(*[1]/*[2]//*) = count(*[2]/*[last()]/*[2]//*)"
+  - "] and"
+    # nothing in the notation is marked as literal (what is differentiated can be)
+  - "not((*[1] | *[1]/* | *[1]/*[2]/*)[contains(@data-intent-property, ':literal:')]) and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  - Order: "*[1]/*[1]/*[2]"
   replace:
   - bookmark: "@id"
+  - t: "d"
   - test:
-      if: "$Verbosity = 'Verbose'"
-      then:
-      - test:
-        - if: "*[1]/*[1]/*[2]=1"
-          then: [t: "pochodna funkcji"]
-        - else_if: "*[1]/*[1]/*[2]=2"
-          then: [t: "pochodna drugiego rzędu funkcji"]
-        - else_if: "*[1]/*[1]/*[2]=3"
-          then: [t: "pochodna trzeciego rzędu funkcji"]
-          else: [t: "pochodna rzędu", x: "*[1]/*[1]/*[2]", t: "funkcji"]
-      - x: "*[3]"
-      - t: "względem"
-      - x: "*[1]/*[2]/*[last()]/*[1]"
-      else:
-      - t: "d"
-      - test:
-        - if: "*[1]/*[1]/*[2]=2"
-          then: [t: "do kwadratu"]
-        - else_if: "*[1]/*[1]/*[2]=3"
-          then: [t: "do sześcianu"]
-        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
-      - t: "przez d"
-      - x: "*[1]/*[2]/*[last()]/*[1]"
-      - test:
-        - if: "*[1]/*[1]/*[2]=2"
-          then: [t: "do kwadratu"]
-        - else_if: "*[1]/*[1]/*[2]=3"
-          then: [t: "do sześcianu"]
-        - else: [t: "do potęgi", x: "*[1]/*[1]/*[2]"]
-      - pause: short
-      - t: "z funkcji"
-      - x: "*[3]"
+    - if: "$Order[self::m:mn]=2"
+      then: [t: "do kwadratu"]
+    - else_if: "$Order[self::m:mn]=3"
+      then: [t: "do sześcianu"]
+    - else_if: "$Order"
+      then: [t: "do potęgi", x: "$Order"]
+  - t: "przez d"
+  - x: "*[1]/*[2]/*[last()][self::m:mi] | *[1]/*[2]/*[last()][not(self::m:mi)]/*[1]"
+  - test:
+    - if: "$Order[self::m:mn]=2"
+      then: [t: "do kwadratu"]
+    - else_if: "$Order[self::m:mn]=3"
+      then: [t: "do sześcianu"]
+    - else_if: "$Order"
+      then: [t: "do potęgi", x: "$Order"]
+  - pause: short
+  - t: "z funkcji"
+  - x: "*[3]"
 
-- name: derivative-operator-first-order
-  tag: mrow
-  match: "count(*)=3 and
-    *[1][(self::m:mfrac or self::m:fraction) and not(contains(@data-intent-property, ':literal:'))] and *[2][self::m:mo and (.='\u2062' or .='\u2061')] and
-    *[1][count(*)=2 and
-      *[1][self::m:mi and (.='d' or .='ⅆ')] and
-      *[2][self::m:mrow and count(*)=3 and *[2]='\u2062' and *[1][.='d' or .='ⅆ'] and *[last()][self::m:mi]]] and
-    not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and
-    not(contains(@data-intent-property, ':silent:'))"
-  replace:
-  - bookmark: "@id"
-  - test:
-      if: "$Verbosity = 'Verbose'"
-      then:
-      - t: "pochodna funkcji"
-      - x: "*[3]"
-      - t: "względem"
-      - x: "*[1]/*[2]/*[last()]"
-      else:
-      - t: "d"
-      - t: "przez d"
-      - x: "*[1]/*[2]/*[last()]"
-      - pause: short
-      - t: "z funkcji"
-      - x: "*[3]"
+# Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
+- include: "../../calculus.yaml"
 
 - name: partial-derivative-variable
   tag: partial-derivative

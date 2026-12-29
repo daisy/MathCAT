@@ -77,7 +77,7 @@
           then:
           - T: akar pangkat
           - x: "*[2]"
-          # - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          # - pronounce: [text: "-th", ipa: "θ"]
           else: [x: "*[2]"]
   - test:
       if: "$Verbosity!='Terse'"
@@ -111,6 +111,9 @@
           then: [T: negatif]
           else: [T: positif]
   - x: "*[1]"
+
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
@@ -346,7 +349,7 @@
   - T: "pangkat"
   - x: "*[2]"
   - T: "baris basis"
-    # - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+    # - pronounce: [text: "-th", ipa: "θ"]
   - test:
       if: "$ClearSpeak_Exponents != 'Ordinal'"
       then: [T: "baris basis"]
@@ -764,7 +767,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

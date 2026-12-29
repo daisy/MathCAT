@@ -108,15 +108,7 @@ fn is_scalar(v: &Yaml) -> bool {
 
 /// Whether a YAML collection is too complex for compact inline formatting.
 fn is_complex(v: &Yaml) -> bool {
-    /// Whether a hash is empty or contains one scalar key/value pair.
-    fn is_simple_hash(hash: &Hash) -> bool {
-        hash.len() <= 1
-            && hash
-                .iter()
-                .all(|(key, value)| is_scalar(key) && is_scalar(value))
-    }
-
-    match v {
+    return match v {
         Yaml::Hash(hash) => !is_simple_hash(hash),
         Yaml::Array(values) => match values.as_slice() {
             [] => false,
@@ -125,6 +117,14 @@ fn is_complex(v: &Yaml) -> bool {
             _ => true,
         },
         _ => false,
+    };
+
+    /// Whether a hash is empty or contains one scalar key/value pair.
+    fn is_simple_hash(hash: &Hash) -> bool {
+        hash.len() <= 1
+            && hash
+                .iter()
+                .all(|(key, value)| is_scalar(key) && is_scalar(value))
     }
 }
 

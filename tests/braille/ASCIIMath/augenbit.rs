@@ -13,7 +13,8 @@ use anyhow::Result;
 
 #[test]
 fn augenbit1_1_1 () -> Result<()> {
-    let expr = r#"<math><mo>{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo>}</mo></math>"#;
+    let expr = r#"<math><mo>{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn>
+        <mo>}</mo></math>"#;
     test_braille("ASCIIMath", expr, r"{1, 2, 3, 4}")?;
     return Ok(());
 
@@ -164,7 +165,8 @@ fn augenbit1_8_2 () -> Result<()> {
 
 #[test]
 fn augenbit1_8_4 () -> Result<()> {
-    let expr = r#"<math><mi>&#x3B1;</mi><mo>,</mo><mi>&#x3B2;</mi><mo>,</mo><mi>&#x3B3;</mi><mo>,</mo><mi>&#x3B4;</mi><mo>,</mo><mi>&#x3B5;</mi></math>"#;
+    let expr = r#"<math><mi>&#x3B1;</mi><mo>,</mo><mi>&#x3B2;</mi><mo>,</mo><mi>&#x3B3;</mi><mo>,</mo><mi>&#x3B4;</mi>
+        <mo>,</mo><mi>&#x3B5;</mi></math>"#;
     test_braille("ASCIIMath", expr, r"alpha, beta, gamma, delta, epsilon")?;
     return Ok(());
 

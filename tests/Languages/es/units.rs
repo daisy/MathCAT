@@ -431,6 +431,10 @@ fn currency_plural() -> Result<()> {
     test("es", "SimpleSpeak", "<math><mi>US$</mi><mn>3</mn></math>", "3 dólares")?;
     test("es", "SimpleSpeak", "<math><mo>€</mo><mn>20</mn></math>", "20 euros")?;
     test("es", "SimpleSpeak", "<math><mo>₡</mo><mn>5</mn></math>", "5 colones")?;
+    // número y moneda en un solo mn (#991): "1" también es "un"
+    test("es", "SimpleSpeak", "<math><mn>1 €</mn></math>", "un euro")?;
+    test("es", "SimpleSpeak", "<math><mn>1 £</mn></math>", "una libra")?;
+    test("es", "SimpleSpeak", "<math><mn>200 €</mn></math>", "200 euros")?;
     return Ok(());
 }
 

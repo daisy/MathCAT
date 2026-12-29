@@ -727,29 +727,29 @@
 - name: chemistry-msub
 
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "subskrip"]
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "sub"]
-  - x: "*[3]"
+  - x: "*[2]"
 
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "*[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "superskrip"]
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "super"]
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]
@@ -983,11 +983,20 @@
         then: [T: "membusuk menjadi"]
         else: [T: "hasil"]
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
-      then: [T: "berada dalam kesetimbangan dengan"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan"]
+        else: [T: "berada dalam kesetimbangan dengan"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "berada dalam kesetimbangan bias ke kiri dengan"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan bias ke kiri"]
+        else: [T: "berada dalam kesetimbangan bias ke kiri dengan"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "berada dalam kesetimbangan bias ke kanan dengan"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan bias ke kanan"]
+        else: [T: "berada dalam kesetimbangan bias ke kanan dengan"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

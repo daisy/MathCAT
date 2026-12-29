@@ -266,7 +266,7 @@
   - x: "*[1]"
   - T: ","         # phrase(x modified 'with' y above it)
   - x: "*[2]"
-  - T: "alatta és"    # phrase(x modified with y 'below and' y above it)
+  - T: "alatt és"    # phrase(x modified with y 'below and' y above it)
   - x: "*[3]"
   - T: "felett"        # phrase(x modified with y 'above' it)
 

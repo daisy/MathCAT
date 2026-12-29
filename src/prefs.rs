@@ -58,6 +58,17 @@ impl fmt::Display for Preferences {
     }
 }
 
+/// How the digits of large numbers are grouped, in addition to groups of three digits (which are accepted everywhere).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DigitGrouping {
+    /// Only groups of three digits (e.g., "1,234,567")
+    Threes,
+    /// The last three digits and then groups of two digits (e.g., "12,34,567")
+    Indian,
+    /// Groups of four digits (e.g., "1,2345,6789")
+    Fours,
+}
+
 impl Preferences{
     // default values needed in case nothing else gets set 
     fn user_defaults() -> Preferences {
@@ -80,6 +91,7 @@ impl Preferences{
         prefs.insert("UEB_START_MODE".to_string(), Yaml::String("Grade2".to_string()));
         prefs.insert("DecimalSeparators".to_string(), Yaml::String(".".to_string()));
         prefs.insert("BlockSeparators".to_string(), Yaml::String(", \u{00A0}\u{202F}".to_string()));
+        prefs.insert("DigitGrouping".to_string(), Yaml::String("Auto".to_string()));
     
         return Preferences{ prefs };
     }
@@ -279,6 +291,19 @@ impl PreferenceManager {
     /// Read the preferences from the files (if not up to date) and set the preferences and preference files
     /// Returns failure if the files don't exist or have errors
     pub fn set_preference_files(&mut self) -> Result<()> {
+        return self.set_preference_files_using(user_config_dir);
+
+        /// The directory with the user's preferences: None if they are ignored or if there is no such directory (typical for Android apps)
+        fn user_config_dir() -> Option<PathBuf> {
+            if PreferenceManager::ignore_user_prefs(std::env::var_os("MATHCAT_IGNORE_USER_PREFS").as_deref()) {
+                return None;
+            }
+            return dirs::config_dir();
+        }
+    }
+
+    /// Does the work of `set_preference_files`. `user_config_dir` is only called if the files need to be read.
+    fn set_preference_files_using(&mut self, user_config_dir: impl FnOnce() -> Option<PathBuf>) -> Result<()> {
         // first, read in the preferences -- need to determine which files to read next
         // the prefs files are in the rules dir and the user dir; differs from other files
         if self.api_prefs.prefs.is_empty() {
@@ -303,23 +328,13 @@ impl PreferenceManager {
                         system_prefs_file.to_str().unwrap());
         };
 
-        let mut user_prefs_file = None;
-        if Self::ignore_user_prefs(std::env::var_os("MATHCAT_IGNORE_USER_PREFS").as_deref()) {
-            // Mark user prefs current without opening the config-dir file. Leaving
-            // `user_prefs_file` as None would reload the system file on every later call.
-            self.user_prefs_file = Some(FileAndTime::new_with_time(PathBuf::new()));
-        } else {
-            user_prefs_file = dirs::config_dir();
-            if let Some(mut user_prefs_file_path_buf) = user_prefs_file {
-                user_prefs_file_path_buf.push("MathCAT/prefs.yaml");
-                if is_file_shim(&user_prefs_file_path_buf) {
-                    prefs = Preferences::read_prefs_file(&user_prefs_file_path_buf, prefs)?;
-                }
-                // set the time otherwise keeps needing to do updates
-                self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file_path_buf.clone()) );
-                user_prefs_file = Some(user_prefs_file_path_buf);
-            }
+        let user_prefs_file = user_config_dir().map(|dir| dir.join("MathCAT/prefs.yaml"));
+        if let Some(user_prefs_file) = &user_prefs_file && is_file_shim(user_prefs_file) {
+            prefs = Preferences::read_prefs_file(user_prefs_file, prefs)?;
         }
+        // Always set the file and time (with an empty path if there is no config dir). Otherwise, the files would be read again
+        // on every call, which throws away the preferences that were set by the caller, such as "Language" (#277).
+        self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file.clone().unwrap_or_default()) );
 
         if prefs.prefs.is_empty() {
             let user_prefs_file_name = match user_prefs_file {
@@ -545,6 +560,35 @@ impl PreferenceManager {
     }
 
 
+    /// The value of the "DigitGrouping" preference. "Auto" (or an unknown value) is based on the language used for speech.
+    pub(crate) fn digit_grouping(&self) -> DigitGrouping {
+        // The languages whose numbers use the pattern "#,##,##0" in the Unicode CLDR.
+        // Kannada, Sinhala, and Urdu are not listed because the CLDR has groups of three digits for them.
+        static USE_INDIAN_GROUPING: phf::Set<&str> = phf_set! {
+            "as", "bn", "brx", "ccp", "dz", "gu", "hi", "kok", "kxv", "ml", "mr", "ne", "or", "pa", "sa", "ta", "te", "xnr",
+            "en-in",
+        };
+        // The CLDR has groups of three digits for these, but numbers are named by ten thousands, so groups of four are also used.
+        static USE_GROUPS_OF_FOUR: phf::Set<&str> = phf_set! { "zh", "ja", "ko" };
+
+        return match self.pref_to_string("DigitGrouping").as_str() {
+            "3" => DigitGrouping::Threes,
+            "Indian" => DigitGrouping::Indian,
+            "4" => DigitGrouping::Fours,
+            _ => {
+                let language_country = self.speech_language().to_ascii_lowercase();
+                let language = language_country.split('-').next().unwrap_or_default();
+                if USE_INDIAN_GROUPING.contains(&language_country) || USE_INDIAN_GROUPING.contains(language) {
+                    DigitGrouping::Indian
+                } else if USE_GROUPS_OF_FOUR.contains(language) {
+                    DigitGrouping::Fours
+                } else {
+                    DigitGrouping::Threes
+                }
+            },
+        };
+    }
+
     /// Find a file matching `file_name` by starting in the regional directory and looking to the language.
     /// If that fails, fall back to looking for the default repeating the same process -- something needs to be found or MathCAT crashes
     fn find_file(rules_dir: &Path, lang: &str, default_lang: Option<&str>, file_name: &str) -> Result<PathBuf> {
@@ -707,10 +751,11 @@ impl PreferenceManager {
 
         // don't do an update if the value hasn't changed
         let api_pref: Option<&Yaml> = self.api_prefs.prefs.get(key);
-        let Some(pref_value) = api_pref.or_else(|| self.user_prefs.prefs.get(key)) else {
+        if api_pref.is_none() && !self.user_prefs.prefs.contains_key(key) {
             bail!("{key} is an unknown MathCAT preference!");
-        };
-        if pref_value.as_str().unwrap() == value {
+        }
+        // the old value might not be a string (e.g., "DigitGrouping: 4" in a prefs file is an integer)
+        if self.pref_to_string(key) == value {
             return Ok( () );
         }
         // "LanguageAuto" is set by the caller (the AT), so it is an API preference: as a user preference, reading the prefs
@@ -792,6 +837,12 @@ impl PreferenceManager {
     /// All number-valued preferences are stored with type `f64`.
     pub fn set_api_float_pref(&mut self, key: &str, value: f64) {
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Real(value.to_string()));
+    }
+
+    /// For tests that need a pref without reading a prefs file (nothing is reloaded, unlike [`Self::set_string_pref`]).
+    #[cfg(test)]
+    pub fn set_api_string_pref(&mut self, key: &str, value: &str) {
+        self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
     }
 
     pub fn set_api_boolean_pref(&mut self, key: &str, value: bool) {
@@ -878,7 +929,7 @@ impl TempRulesDir {
         for subdir in ["Languages/en", "Languages/zz", "Intent", "Braille/Nemeth"] {
             copy_dir_all(&from.join(subdir), &dir.path().join(subdir));
         }
-        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Languages/navigate.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
+        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Languages/navigate.yaml", "Languages/calculus.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
             std::fs::copy(from.join(file), dir.path().join(file)).unwrap();
         }
         return TempRulesDir { dir };
@@ -994,6 +1045,22 @@ mod tests {
         assert_eq!(prefs.speech, rules.path().join("Languages/zz/ClearSpeak_Rules.yaml"));
     }
 
+    /// Without a user config directory (e.g., in an Android app), the prefs files should be read only once:
+    /// reading them again for each expression would throw away the language the caller set (#277).
+    #[test]
+    fn language_is_kept_without_config_dir() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.user_prefs_file = None;       // force the files to be read
+            pref_manager.set_preference_files_using(|| None).unwrap();
+            pref_manager.set_string_pref("Language", "es").unwrap();
+            pref_manager.set_preference_files_using(|| panic!("the prefs files are up to date")).unwrap();
+            assert_eq!(&pref_manager.pref_to_string("Language"), "es");
+            pref_manager.user_prefs_file = None;       // other tests on this thread should read the user's file again
+        });
+    }
+
     /// An unset flag reads the user prefs file. Any set value, including empty, skips it.
     #[test]
     fn ignore_user_prefs_follows_the_flag() {
@@ -1046,6 +1113,35 @@ mod tests {
             pref_manager.set_user_prefs("DecimalSeparator", "None").unwrap();
             assert_eq!(&pref_manager.pref_to_string("DecimalSeparators"), ",");
             assert_eq!(&pref_manager.pref_to_string("BlockSeparators"), " ");
+        });
+    }
+
+    /// "DigitGrouping: Auto" follows the language and country; other values override them.
+    #[test]
+    fn digit_grouping() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.set_user_prefs("DigitGrouping", "Auto").unwrap();
+            for (language, grouping) in [
+                ("en", DigitGrouping::Threes), ("en-IN", DigitGrouping::Indian), ("en-gb", DigitGrouping::Threes),
+                ("hi", DigitGrouping::Indian), ("ta-lk", DigitGrouping::Indian), ("te", DigitGrouping::Indian),
+                ("ur", DigitGrouping::Threes), ("kn", DigitGrouping::Threes), ("fa", DigitGrouping::Threes),
+                ("zh-tw", DigitGrouping::Fours), ("ja", DigitGrouping::Fours), ("ko", DigitGrouping::Fours),
+            ] {
+                pref_manager.set_user_prefs("Language", language).unwrap();
+                assert_eq!(pref_manager.digit_grouping(), grouping, "language '{language}'");
+            }
+            pref_manager.set_string_pref("DigitGrouping", "Indian").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Indian);
+            pref_manager.set_string_pref("DigitGrouping", "3").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Threes);
+
+            // an unquoted number in a prefs file isn't a string
+            pref_manager.user_prefs.prefs.insert("DigitGrouping".to_string(), Yaml::Integer(4));
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Fours);
+            pref_manager.set_string_pref("DigitGrouping", "Indian").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Indian);
         });
     }
 

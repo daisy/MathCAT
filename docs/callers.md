@@ -56,7 +56,7 @@ It is also possible to find out what preferences are currently set by calling `G
 
 All functions return a potential error code.
 
-Note: MathCAT does a lot of work to clean up bad MathML. In particular, numbers with commas and periods are often split into pieces by MathML generators. MathCAT tries to put them back together, but to do that, it needs to know the locale's format for block separators and decimal separators. For example, in the US, "1,234.0" is a valid number, but in Europe, it is not a number because the `,` is a decimal separator. The locale is based on the country the document was authored for, not the language being used to speak the math. The two preferences that control what a legal number looks like are `BlockSeparators` and `DecimalSeparators`. Callers should set these values when they are known. They default to the US style of numbers.
+Note: MathCAT does a lot of work to clean up bad MathML. In particular, numbers with commas and periods are often split into pieces by MathML generators. MathCAT tries to put them back together, but to do that, it needs to know the locale's format for block separators and decimal separators. For example, in the US, "1,234.0" is a valid number, but in Europe, it is not a number because the `,` is a decimal separator. The locale is based on the country the document was authored for, not the language being used to speak the math. The two preferences that control what a legal number looks like are `BlockSeparators` and `DecimalSeparators`. Callers should set these values when they are known. They default to the US style of numbers. A third preference, `DigitGrouping`, controls which groups of digits are accepted in addition to groups of three: `Auto` (the default: based on the language), `3` (nothing else), `Indian` (12,34,567), or `4` (1,2345,6789). Set it to `Indian` for readers in India whose language is not set to one that includes the country (e.g., `en` rather than `en-IN`).
 
 ## Rust Users
 
@@ -100,6 +100,8 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String>
 /// The list of known user preferences is in the MathCAT user documentation.
 /// Here are common preferences set by programs (not settable by the user):
 /// * TTS -- SSML, SAPI5, None
+///      Use SSML with any speech engine that accepts it: the IPA for a pronunciation is only in the SSML output.
+///      Windows SAPI5 voices also accept SSML if the program puts the speech inside of a `<speak>` element.
 /// * Pitch -- percentage change from the voice's pitch (default 0: no change)
 /// * Rate -- words per minute (should match current speech rate).
 ///       There is a separate "MathRate" that is user settable that causes a relative percentage change from this rate.

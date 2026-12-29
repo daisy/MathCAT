@@ -921,16 +921,16 @@
 
 - name: chemistry-msub    # audit-ignore
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "nedre indeks"]      # phrase(H 'subscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "senket"]      # phrase(H 'sub' 2)
-  - x: "*[3]"
+  - x: "*[2]"
   - test: 
       if: "$Verbosity='Terse'"
       then: [pause: short]
@@ -946,16 +946,16 @@
       
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "count(*)=3 and *[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "øvre indeks"]      # phrase(H 'superscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "hevet"]      # phrase(H 'super' 2)
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]
@@ -1195,11 +1195,20 @@
         then: [T: "danner"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [T: "reaksjon danner"]      # phrase(hydrogen and oxygen 'reacts to form' water)
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
-      then: [T: "er i likevekt med"]      # phrase(a reactant 'is in equilibrium with' a product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "er i likevekt"]      # phrase(a reactant 'is in equilibrium with' a product)
+        else: [T: "er i likevekt med"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "er i likevekt med, venstre"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "er i likevekt, venstre"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+        else: [T: "er i likevekt med, venstre"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "er i likevekt med, høyre"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "er i likevekt, høyre"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+        else: [T: "er i likevekt med, høyre"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

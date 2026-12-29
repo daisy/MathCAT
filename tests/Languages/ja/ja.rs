@@ -2286,19 +2286,22 @@ fn menclose_arrows() -> Result<()> {
 }
 
 /// 詳しくはこちら is the web phrase "click here for details". The word wanted here
-/// is "above", the partner of the 下 in the rule next to it.
+/// is "above": the base comes first, then 上に z 付き (with z above), like 下に z 付き (with z below).
 /// When the base is more than one token, en starts it with "quantity" so the listener knows
 /// where it begins; 数量 means an amount, so ja says 式 (an expression) there, as pl and nb do.
 #[test]
 fn something_above_and_below_an_expression() -> Result<()> {
     let over = "<math><mover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>z</mi></mover></math>";
-    test("ja", "ClearSpeak", over, "式 x プラス 1 付き z 上")?;
+    test("ja", "ClearSpeak", over, "式 x プラス 1 上に z 付き")?;
     let both = "<math><munderover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>y</mi><mi>z</mi></munderover></math>";
-    test("ja", "ClearSpeak", both, "式 x プラス 1 付き y 下および z 上")?;
+    test("ja", "ClearSpeak", both, "式 x プラス 1 下に y 上に z 付き")?;
     let hat = "<math><mover accent='true'><mrow><mi>x</mi><mi>y</mi></mrow><mo>^</mo></mover></math>";
-    test("ja", "SimpleSpeak", hat, "式 x y 付き ハット 上")?;
+    test("ja", "SimpleSpeak", hat, "式 x y 上に ハット 付き")?;
+    // the pause keeps 付き from running into the next word: 上に f 付き おおもじ b would sound like "b with f"
+    let arrow = "<math><mi>A</mi><mover><mo>&#x2192;</mo><mi>f</mi></mover><mi>B</mi></math>";
+    test("ja", "ClearSpeak", arrow, "おおもじ エー, 右向き矢印 上に f 付き; おおもじ b")?;
     let brace = "<math><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>&#x23DF;</mo></munder><mi>n</mi></munder></math>";
-    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 付き 下側中カッコ 下 付き n 下")?;
+    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 下に 下側中カッコ 付き, 下に n 付き")?;
     return Ok(());
 }
 
@@ -3279,9 +3282,14 @@ fn partial_derivative_intent_non_verbose() -> Result<()> {
 
 #[test]
 fn partial_derivative_intent_verbose() -> Result<()> {
-    // エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数: how many times for each variable, then the total.
+    // エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数: with several variables, how many times for each one, then the total.
     let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
-    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f の x について 1 回 の 1 階 偏導関数")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f の x に関する 1 階 偏導関数")?;
+    // One variable: only the total is said because 2 回 の 2 階 is the same number twice and both are read ニカイ.
+    let second = "<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "f の x に関する 2 階 偏導関数")?;
+    let nth = "<math><mrow intent='partial-derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], nth, "f の x に関する n 階 偏導関数")?;
     let fourth = "<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
     test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], fourth, "f の x について 3 回 y について 1 回 の 4 階 偏導関数")?;
     let symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
@@ -3431,21 +3439,21 @@ fn plain_function_names() -> Result<()> {
     test("ja", "ClearSpeak", "<math><mrow intent='divergence($x)'><mi arg='x'>x</mi></mrow></math>", "発散 オブ x")?;
     // arg max, arg min, ess sup and ess inf written as two names are read as one name, not as 偏角 オブ 最大値 (the argument of the maximum)
     let arg_max = "<math><munder><mrow><mi>arg</mi><mi>max</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></munder><mi>f</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
-    test("ja", "ClearSpeak", arg_max, "式 アーグマックス 付き x げんオブ おおもじ x 下; f オブ x")?;
-    test("ja", "SimpleSpeak", arg_max, "式 アーグマックス 付き x 要素オブ おおもじ x 下; f オブ x")?;
+    test("ja", "ClearSpeak", arg_max, "式 アーグマックス 下に x げんオブ おおもじ x 付き; f オブ x")?;
+    test("ja", "SimpleSpeak", arg_max, "式 アーグマックス 下に x 要素オブ おおもじ x 付き; f オブ x")?;
     let arg_min = "<math><munder><mrow><mi>arg</mi><mi>min</mi></mrow><mrow><mi>y</mi><mo>∈</mo><mi>Y</mi></mrow></munder><mi>g</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></math>";
-    test("ja", "ClearSpeak", arg_min, "式 アーグミン 付き y げんオブ おおもじ y 下; g オブ y")?;
+    test("ja", "ClearSpeak", arg_min, "式 アーグミン 下に y げんオブ おおもじ y 付き; g オブ y")?;
     let ess_sup = "<math><munder><mrow><mi>ess</mi><mi>sup</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>Ω</mi></mrow></munder><mrow><mo>|</mo><mi>f</mi><mo>|</mo></mrow></math>";
-    test("ja", "ClearSpeak", ess_sup, "式 本質的上限 付き x げんオブ おおもじ オメガ 下; 絶対値 f")?;
-    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 付き x 要素オブ おおもじ オメガ 下; 絶対値 オブ f")?;
+    test("ja", "ClearSpeak", ess_sup, "式 本質的上限 下に x げんオブ おおもじ オメガ 付き; 絶対値 f")?;
+    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 下に x 要素オブ おおもじ オメガ 付き; 絶対値 オブ f")?;
     let ess_inf = "<math><munder><mrow><mi>ess</mi><mi>inf</mi></mrow><mrow><mi>x</mi></mrow></munder><mi>f</mi></math>";
-    test("ja", "ClearSpeak", ess_inf, "式 本質的下限 付き x 下, f")?;
+    test("ja", "ClearSpeak", ess_inf, "式 本質的下限 下に x 付き; f")?;
     // the same names as one token, as MathJax writes \operatorname*{arg\,max} (a space inside the <mi> or <mo>)
     for (token, expected) in [
-        ("<mi>arg&#x2006;max</mi>", "アーグマックス 付き x 下, f"),
-        ("<mo>arg max</mo>", "アーグマックス 付き x 下 f"),
-        ("<mi>arg&#x2006;min</mi>", "アーグミン 付き x 下, f"),
-        ("<mi>ess&#x2006;sup</mi>", "本質的上限 付き x 下, f"),
+        ("<mi>arg&#x2006;max</mi>", "アーグマックス 下に x 付き; f"),
+        ("<mo>arg max</mo>", "アーグマックス 下に x 付き, f"),
+        ("<mi>arg&#x2006;min</mi>", "アーグミン 下に x 付き; f"),
+        ("<mi>ess&#x2006;sup</mi>", "本質的上限 下に x 付き; f"),
     ] {
         let expr = format!("<math><munder>{token}<mrow><mi>x</mi></mrow></munder><mi>f</mi></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
@@ -3454,5 +3462,54 @@ fn plain_function_names() -> Result<()> {
     // a subscript "min" is the minimum too; "5 min" is still the unit (5分)
     test("ja", "ClearSpeak", "<math><msub><mi>m</mi><mi>min</mi></msub></math>", "m 下付き 最小値 下付き終了")?;
     test("ja", "ClearSpeak", "<math><mn>5</mn><mi>min</mi></math>", "5分")?;
+    return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    test("ja", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x バー")?;
+    test("ja", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 下に 横線 付き")?;
+    test("ja", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 下に 横線 上に 横線 付き")?;
+    return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("ja", "SimpleSpeak", first, "ディー y バイ ディー x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", second, "ディー の 2 乗 y バイ ディー x の 2 乗")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("ja", "SimpleSpeak", fifth, "ディー の 5 乗 y バイ ディー x の 5 乗")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", nth, "ディー の n 乗 y バイ ディー x の n 乗")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", partial_first, "偏微分 y バイ 偏微分 x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("ja", "SimpleSpeak", partial_second, "偏微分 の 2 乗 y バイ 偏微分 x の 2 乗")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", partial_nth, "偏微分 の n 乗 y バイ 偏微分 x の n 乗")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", plus, "分数, 偏微分 オーバー, 偏微分 x, 分数終了; プラス y")?;
+    return Ok(());
+}
+
+/// The words for derivatives depend on the verbosity.
+#[test]
+fn leibniz_derivative_verbosity() -> Result<()> {
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "y の x に関する 2 階 どう関数")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "y の x に関する n 階 どう関数")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_first, "y の x に関する 1 階 偏導関数")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_second, "y の x に関する 2 階 偏導関数")?;
     return Ok(());
 }

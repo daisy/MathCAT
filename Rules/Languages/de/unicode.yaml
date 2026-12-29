@@ -36,11 +36,8 @@
 
  - "!":                                         	#  0x21
     - test:
-        if: "ancestor-or-self::*[contains(@data-intent-property, ':structure:')]"
-        then_test:
-            if: "$Verbosity = ' '"
-            then: [T: "knall"]                  	#  0x21	(en: 'bang', google translation)
-            else: [T: "ausrufezeichen"]           	#  0x21	(en: 'exclamation point')
+        if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"
+        then: [T: "ausrufezeichen"]
         else: [T: "fakultät"]                   	#  0x21	(en: 'factorial')
           
  - "\"": [T: "anführungszeichen"]	#  0x22	(en: 'quotation mark')

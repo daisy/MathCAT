@@ -29,7 +29,10 @@ fn number_2() -> Result<()> {
 #[test]
 fn number_1a() -> Result<()> {
     let expr = "<math><mn>3,000.12</mn></math>";
-    test_prefs("vi", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "3,000.12")?;
+    // Changed: NEEDS Verification
+    // Reason: "," is the decimal mark here, so "3,000.12" is a number from another locale. Its marks are now swapped so that
+    //   it is spoken with the Vietnamese decimal mark. Before, they were spoken as written.
+    test_prefs("vi", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "3.000,12")?;
     return Ok(());
 
 }
@@ -37,7 +40,10 @@ fn number_1a() -> Result<()> {
 #[test]
 fn number_2a() -> Result<()> {
     let expr = "<math><mn>3.14</mn></math>";
-    test_prefs("vi", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "3.14")?;
+    // Changed: NEEDS Verification
+    // Reason: "," is the decimal mark here and "." can't be separating groups of digits in "3.14", so it is a decimal point from
+    //   another locale. It is now spoken with the Vietnamese decimal mark. Before, it was spoken as written.
+    test_prefs("vi", "ClearSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", ". ")], expr, "3,14")?;
     return Ok(());
 
 }
@@ -231,4 +237,42 @@ fn congruence_modulo() -> Result<()> {
   // NEEDS VERIFICATION
   test("vi", "ClearSpeak", not_congruent, "q là không đồng dư với 1, theo môđun p")?;
   return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Vietnamese speaker
+    test("vi", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x ngang")?;
+    // NEEDS VERIFICATION by a Vietnamese speaker
+    test("vi", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "3 phần hai đáy")?;
+    // NEEDS VERIFICATION by a Vietnamese speaker
+    test("vi", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "3 phần hai đáy và dòng ngang")?;
+    return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("vi", "SimpleSpeak", first, "đạo hàm của y theo x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("vi", "SimpleSpeak", second, "đạo hàm cấp 2 của y theo x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("vi", "SimpleSpeak", fifth, "đạo hàm cấp 5 của y theo x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("vi", "SimpleSpeak", nth, "đạo hàm cấp n của y theo x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("vi", "SimpleSpeak", partial_first, "đạo hàm riêng của y theo x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("vi", "SimpleSpeak", partial_second, "đạo hàm riêng cấp 2 của y theo x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("vi", "SimpleSpeak", partial_nth, "đạo hàm riêng cấp n của y theo x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("vi", "SimpleSpeak", plus, "phân số, đạo hàm riêng trên, đạo hàm riêng x, hết phân số; cộng y")?;
+    return Ok(());
 }
