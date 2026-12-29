@@ -464,3 +464,40 @@ fn degree_sign_other_language() -> Result<()> {
     test_braille("ASCIIMath", "<math><mi>f</mi><mo>∘</mo><mi>g</mi></math>", "f@g")?;
     return Ok(());
 }
+
+#[test]
+fn degree_sign_subsuperscript() -> Result<()> {
+    // A degree above a subscripted variable needs one caret, including collapsed wrappers.
+    for language in ["en", "fr"] {
+        for expr in [
+            "<math><msubsup><mi>x</mi><mn>1</mn><mo>°</mo></msubsup></math>",
+            "<math><msubsup><mi>x</mi><mn>1</mn><mi>°</mi></msubsup></math>",
+            "<math><msubsup><mi>x</mi><mn>1</mn><mrow><mo>°</mo></mrow></msubsup></math>",
+            "<math><msubsup><mi>x</mi><mn>1</mn><mstyle><mi>°</mi></mstyle></msubsup></math>",
+        ] {
+            test_braille_prefs("ASCIIMath", vec![("Language", language)], expr, "x_1^@")?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn degree_sign_subsuperscript_localized() -> Result<()> {
+    // The degree character itself marks the superscript in German and Norwegian.
+    let expr = "<math><msubsup><mi>x</mi><mn>1</mn><mo>°</mo></msubsup></math>";
+    for language in ["de", "nb"] {
+        test_braille_prefs("ASCIIMath", vec![("Language", language)], expr, "x_1°")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn degree_sign_subsuperscript_preserves_other_scripts() -> Result<()> {
+    // Ordinary exponents and primes keep their caret; fractional bases keep their grouping.
+    test_braille("ASCIIMath", "<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>", "x_1^2")?;
+    test_braille("ASCIIMath", "<math><msubsup><mi>x</mi><mn>1</mn><mo>′</mo></msubsup></math>", "x_1^'")?;
+    test_braille("ASCIIMath", "<math><msubsup><mfrac><mi>a</mi><mi>b</mi></mfrac><mn>1</mn><mo>°</mo></msubsup></math>", "{:a/b:}_1^@")?;
+    // A radical whose text is ° still needs the outer exponent.
+    test_braille_prefs("ASCIIMath", vec![("Language", "de")], "<math><msubsup><mi>x</mi><mn>1</mn><msqrt><mo>°</mo></msqrt></msubsup></math>", "x_1^(sqrt(°))")?;
+    return Ok(());
+}

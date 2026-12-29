@@ -387,7 +387,9 @@
   - test:
       if: "self::m:msubsup"
       then:
-      - t: "^"
+      - test:
+          if: "not(*[3][IsNode(., 'leaf') and .='°'])"
+          then: [t: "^"]
       - test:
           if: "*[3][IsNode(., 'leaf') and string-length(.) = 1]"
           then:
