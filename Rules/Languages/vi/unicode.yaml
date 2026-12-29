@@ -418,9 +418,13 @@
          then: [T: ""]
      - T: khác
  - "≡":                                          # 0x2261
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [T: trùng với]
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "đồng dư với"]             # (en: 'congruent to')
+         else:
+         - test: 
+             if: "$Verbosity!='Terse'"
+             then: [T: trùng với]
  - "≤": [T: nhỏ hơn hoặc bằng]                                         # 0x2264
      #- test: 
          #if: "$Verbosity!='Terse'"
@@ -471,7 +475,7 @@
  - "‶": [T: nguyên hàm cấp hai]               # 0x2036
  - "‷": [T: nguyên hàm cấp ba]               # 0x2037
  - "℉": [T: độ F]                  # 0x2109
- - "ℎ": [T: hằng số plankc]                     # 0x210e
+ - "ℎ": [spell: "'h'"]                     # 0x210e
  - "ℓ": [T: l viết tay]                            # 0x2113
  - "Ω": [T: ohms]                                # 0x2126
  - "K": [T: kelvin]                              # 0x212a
@@ -498,7 +502,12 @@
  - "∟": [T: góc vuông]                         # 0x221f
  - "∠": [T: góc]                               # 0x2220
  - "∡": [T: góc được đo]                      # 0x2221
- - "∣": [T: chia hết]                              # 0x2223
+ - "∣":                                          # 0x2223
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: sao cho]
+        else: [T: chia hết]
  - "∤": [T: không chia hết]                      # 0x2224
  - "∧": [T: và]                                 # 0x2227
  - "∨": [T: hoặc]                                  # 0x2228

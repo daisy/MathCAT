@@ -4,6 +4,76 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn literal_exclamation_mark() -> Result<()> {
+    // Literal intent reads ! as punctuation even in terse mode. Otherwise it denotes a factorial.
+    let factorial = "
+        <math>
+            <mn>5</mn>
+            <mo>!</mo>
+        </math>";
+    let literal = "
+        <math>
+            <mn>5</mn>
+            <mo intent=':literal'>!</mo>
+        </math>";
+
+    test("de", "ClearSpeak", factorial, "5 fakultät")?;
+    test("de", "SimpleSpeak", factorial, "5 fakultät")?;
+    test("de", "ClearSpeak", literal, "5 ausrufezeichen")?;
+    test("de", "SimpleSpeak", literal, "5 ausrufezeichen")?;
+    test_prefs("de", "ClearSpeak", vec![("Verbosity", "Terse")], literal, "5 ausrufezeichen")?;
+    test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Terse")], literal, "5 ausrufezeichen")?;
+    return Ok(());
+}
+
+#[test]
+fn transpose_uses_grammatical_german_forms() -> Result<()> {
+    // A superscript T uses the participle, while a function intent names the transpose.
+    let postfix = "<math><msup><mi>A</mi><mi>T</mi></msup></math>";
+    test("de", "ClearSpeak", postfix, "groß a transponiert")?;
+    test("de", "SimpleSpeak", postfix, "groß a transponiert")?;
+
+    let function = "<math><mrow intent='transpose:function($matrix)'><mi arg='matrix'>A</mi></mrow></math>";
+    test("de", "ClearSpeak", function, "die Transponierte von groß a")?;
+    Ok(())
+}
+
+#[test]
+fn ordinary_integer_powers() -> Result<()> {
+    // Ordinary integer exponents use the idiomatic German "hoch" construction.
+    let fourth_power = "<math><msup><mi>x</mi><mn>4</mn></msup></math>";
+    test("de", "ClearSpeak", fourth_power, "x hoch 4")?;
+    test("de", "SimpleSpeak", fourth_power, "x hoch 4")?;
+
+    let zeroth_power = "<math><msup><mi>x</mi><mn>0</mn></msup></math>";
+    test("de", "ClearSpeak", zeroth_power, "x hoch 0")?;
+    test("de", "SimpleSpeak", zeroth_power, "x hoch 0")?;
+    Ok(())
+}
+
+#[test]
+fn variable_powers() -> Result<()> {
+    // Variable exponents should not acquire an English ordinal suffix or a second "hoch".
+    let expr = "<math><msup><mn>2</mn><mi>x</mi></msup></math>";
+    test("de", "ClearSpeak", expr, "2 hoch x")?;
+    test("de", "SimpleSpeak", expr, "2 hoch x")?;
+    Ok(())
+}
+
+#[test]
+fn unary_signs_use_plus_and_minus() -> Result<()> {
+    // Unary signs use their mathematical names rather than adjectival forms.
+    let signed_numbers = "<math><mo>−</mo><mn>5</mn><mo>,</mo><mo>+</mo><mn>5</mn></math>";
+    test("de", "ClearSpeak", signed_numbers, "minus 5 komma plus 5")?;
+    test("de", "SimpleSpeak", signed_numbers, "minus 5 komma plus 5")?;
+
+    let negative_root = "<math><mo>−</mo><msqrt><mi>x</mi></msqrt></math>";
+    test("de", "ClearSpeak", negative_root, "minus die quadratwurzel von x")?;
+    test("de", "SimpleSpeak", negative_root, "minus die quadratwurzel von x")?;
+    Ok(())
+}
+
+#[test]
 fn modified_vars() -> Result<()> {
     let expr = "<math> <mrow>
         <mover> <mi>a</mi> <mo>`</mo> </mover>
@@ -118,21 +188,22 @@ fn tensor_mmultiscripts() -> Result<()> {
             <mi>R</mi> <mi>i</mi><none/> <none/><mi>j</mi> <mi>k</mi><none/> <mi>l</mi><none/> 
         </mmultiscripts></math>";
     test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "groß r durch 4 postskripte, subscript i superscript j subscript k subscript l")?;
+            "groß r mit 4 Postskripten, Index i und Hochstellung nichts Index nichts und Hochstellung j Index k und Hochstellung nichts Index l und Hochstellung nichts")?;
     test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
-            "groß r durch 4 postskripte, sub i super j sub k sub l")?;
+            "groß r mit 4 Postskripten, sub i und super nichts sub nichts und super j sub k und super nichts sub l und super nichts")?;
             return Ok(());
 
 }
 
 #[test]
+// idk really about that one, as we have "None" in the expected speech.
 fn huge_num_mmultiscripts() -> Result<()> {
     let expr = "<math><mmultiscripts>
             <mi>R</mi> <mi>i</mi><none/> <none/><mi>j</mi> <mi>k</mi><none/> <mi>l</mi><none/> <mi>m</mi><none/>
             <mprescripts/> <mi>I</mi><none/> <none/><mi>J</mi> <mi>K</mi><none/> <mi>L</mi><none/>
         </mmultiscripts></math>";
     test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "groß r durch 4 präskripte, pre subscript groß i, pre superscript groß j und abwechselnde präskripte groß k none groß l none ende der präskripte und durch 5 postskripte, subscript i superscript j subscript k subscript l und wechselnde skripte m none ende der skripte")?;
+            "groß r mit 4 Präskripten, vorangestellter Index groß i und vorangestellte Hochstellung nichts, vorangestellter Index nichts und vorangestellte Hochstellung groß j, vorangestellter Index groß k und vorangestellte Hochstellung nichts, vorangestellter Index groß l und vorangestellte Hochstellung nichts und mit 5 Postskripten, Index i und Hochstellung nichts Index nichts und Hochstellung j Index k und Hochstellung nichts Index l und Hochstellung nichts Index m und Hochstellung nichts")?;
             return Ok(());
 
 }
@@ -145,380 +216,38 @@ fn prime() -> Result<()> {
 
 }
 
-/*
 #[test]
-fn given() -> Result<()> {
-    let expr = "<math><mi>P</mi><mo>(</mo><mi>A</mi><mo>|</mo><mi>B</mi><mo>)</mo></math>";
-    test("de", "SimpleSpeak", expr, "cap p, open paren, cap a given cap b, close paren")?;
-    test("de", "ClearSpeak", expr,  "cap p, open paren, cap a given cap b, close paren")?; // not good, but follows the spec
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("de", "ClearSpeak", expr, "5 x plus 1, ist kongruent zu 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("de", "ClearSpeak", not_congruent, "q ist nicht kongruent zu 1, modulo p")?;
+  return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("de", "SimpleSpeak", first, "ableitung von y nach x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", second, "zweite ableitung von y nach x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("de", "SimpleSpeak", fifth, "fünfte ableitung von y nach x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", nth, "n-te ableitung von y nach x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", partial_first, "partielle ableitung von y nach x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("de", "SimpleSpeak", partial_second, "zweite partielle ableitung von y nach x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", partial_nth, "n-te partielle ableitung von y nach x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("de", "SimpleSpeak", plus, "bruch, partielle ableitung über, partielle ableitung x, ende des bruchs; plus y")?;
     return Ok(());
-
 }
-
-#[test]
-fn simple_msubsup() -> Result<()> {
-    let expr = "<math>
-            <mstyle displaystyle='true' scriptlevel='0'>
-            <msubsup>
-                <mi>x</mi>
-                <mrow>
-                <mi>k</mi>
-                </mrow>
-                <mrow>
-                <mi>i</mi>
-                </mrow>
-            </msubsup>
-            </mstyle>
-        </math>";
-    test("de", "ClearSpeak", expr, "x sub k, to the i-th power")?;
-    return Ok(());
-
-}
-
-#[test]
-fn non_simple_msubsup() -> Result<()> {
-  let expr = "<math><msubsup><mi>i</mi><mrow><mi>j</mi><mo>&#x2212;</mo><mn>2</mn></mrow><mi>k</mi></msubsup></math>";
-  test("de", "SimpleSpeak", expr, "i sub j minus 2 end sub, to the k-th")?;
-  test("de", "ClearSpeak", expr, "i sub j minus 2 end sub, to the k-th power")?;
-  test_prefs("de", "SimpleSpeak", vec![("Impairment", "LearningDisability")], expr,
-          "i sub j minus 2, to the k-th")?;
-          return Ok(());
-
-}
-
-#[test]
-fn presentation_mathml_in_semantics() -> Result<()> {
-    let expr = "<math>
-        <semantics>
-            <annotation encoding='application/x-tex'>{\\displaystyle x_k^i}</annotation>
-            <annotation-xml encoding='MathML-Presentation'>
-                <msubsup>
-                    <mi>x</mi>
-                    <mrow>
-                    <mi>k</mi>
-                    </mrow>
-                    <mrow>
-                    <mi>i</mi>
-                    </mrow>
-                </msubsup>
-            </annotation-xml>
-        </semantics>
-    </math>";
-    test("de", "ClearSpeak", expr, "x sub k, to the i-th power")?;
-    return Ok(());
-
-}
-
-#[test]
-fn ignore_period() -> Result<()> {
-    // from https://en.wikipedia.org/wiki/Probability
-    let expr = "<math>
-    <semantics>
-    <annotation encoding='application/x-tex'>{\\displaystyle x_k^i}</annotation>
-    <annotation-xml encoding='MathML-Presentation'>
-      <mrow>
-        <mstyle displaystyle='true' scriptlevel='0'>
-          <mi>P</mi>
-          <mo stretchy='false'>(</mo>
-          <mi>A</mi>
-          <mrow>
-            <mstyle displaystyle='false' scriptlevel='0'>
-              <mtext>&nbsp;and&nbsp;</mtext>
-            </mstyle>
-          </mrow>
-          <mi>B</mi>
-          <mo stretchy='false'>)</mo>
-          <mo>=</mo>
-          <mi>P</mi>
-          <mo stretchy='false'>(</mo>
-          <mi>A</mi>
-          <mo>∩<!-- ∩ --></mo>
-          <mi>B</mi>
-          <mo stretchy='false'>)</mo>
-          <mo>=</mo>
-          <mi>P</mi>
-          <mo stretchy='false'>(</mo>
-          <mi>A</mi>
-          <mo stretchy='false'>)</mo>
-          <mi>P</mi>
-          <mo stretchy='false'>(</mo>
-          <mi>B</mi>
-          <mo stretchy='false'>)</mo>
-          <mo>.</mo>
-        </mstyle>
-      </mrow>
-      </annotation-xml>
-    </semantics>  
-  </math>";
-    test("de", "SimpleSpeak", expr, "cap p; open paren, cap a and cap b; close paren; is equal to; cap p, open paren, cap a intersection cap b; close paren; is equal to, cap p of cap eigh, cap p of cap b")?;
-    return Ok(());
-
-}
-
-#[test]
-fn ignore_mtext_period() -> Result<()> {
-    let expr = "<math><mrow><mrow><mo>{</mo><mn>2</mn><mo>}</mo></mrow><mtext>.</mtext></mrow></math>";
-    test("de", "SimpleSpeak", expr, "the set 2")?;
-    return Ok(());
-
-}
-
-#[test]
-fn ignore_comma() -> Result<()> {
-    // from https://en.wikipedia.org/wiki/Probability
-    let expr = "<math>
-    <mrow>
-      <mstyle displaystyle='true' scriptlevel='0'>
-        <mi>ϕ<!-- ϕ --></mi>
-        <mo stretchy='false'>(</mo>
-        <mi>x</mi>
-        <mo stretchy='false'>)</mo>
-        <mo>=</mo>
-        <mi>c</mi>
-        <msup>
-          <mi>e</mi>
-          <mrow>
-            <mo>−<!-- − --></mo>
-            <msup>
-              <mi>h</mi>
-              <mrow>
-                <mn>2</mn>
-              </mrow>
-            </msup>
-            <msup>
-              <mi>x</mi>
-              <mrow>
-                <mn>2</mn>
-              </mrow>
-            </msup>
-          </mrow>
-        </msup>
-        <mo>,</mo>
-      </mstyle>
-    </mrow>
-</math>";
-    test("de", "SimpleSpeak", expr, "phi of x is equal to; c times, e raised to the negative h squared, x squared power")?;
-    return Ok(());
-
-}
-
-#[test]
-#[ignore] // issue #14
-fn ignore_period_and_space() -> Result<()> {
-    // from https://en.wikipedia.org/wiki/Probability
-    let expr = "<math>
-      <mrow>
-        <mstyle displaystyle='true' scriptlevel='0'>
-          <mi>P</mi>
-          <mo stretchy='false'>(</mo>
-          <mi>A</mi>
-          <mo>∣<!-- ∣ --></mo>
-          <mi>B</mi>
-          <mo stretchy='false'>)</mo>
-          <mo>=</mo>
-          <mrow>
-            <mfrac>
-              <mrow>
-                <mi>P</mi>
-                <mo stretchy='false'>(</mo>
-                <mi>A</mi>
-                <mo>∩<!-- ∩ --></mo>
-                <mi>B</mi>
-                <mo stretchy='false'>)</mo>
-              </mrow>
-              <mrow>
-                <mi>P</mi>
-                <mo stretchy='false'>(</mo>
-                <mi>B</mi>
-                <mo stretchy='false'>)</mo>
-              </mrow>
-            </mfrac>
-          </mrow>
-          <mo>.</mo>
-          <mspace width='thinmathspace'></mspace>
-        </mstyle>
-      </mrow>
-</math>";
-    test("de", "ClearSpeak", expr, "phi of x is equal to; c, e raised to the negative h squared x squared power")?;
-    return Ok(());
-
-}
-
-
-#[test]
-fn bug_199_2pi() -> Result<()> {
-  let expr = "<math>
-      <mrow>
-        <mo stretchy=\"false\" form=\"prefix\">[</mo>
-        <mspace width=\"0.333em\"></mspace>
-        <mn>0</mn>
-        <mspace width=\"0.333em\"></mspace>
-        <mo>,</mo>
-        <mspace width=\"0.333em\"></mspace>
-        <mn>2</mn>
-        <mi>π</mi>
-        <mspace width=\"0.333em\"></mspace>
-        <mo stretchy=\"false\" form=\"postfix\">)</mo>
-      </mrow>
-    </math>";
-  test("de", "SimpleSpeak",expr, "the closed open interval from 0 to 2 pi")?;
-  return Ok(());
-
-}
-
-#[test]
-fn caret_and_hat() -> Result<()> {
-  let expr = "<math><mi>x</mi><mo>^</mo><mn>2</mn><mo>+</mo><mover><mi>y</mi><mo>^</mo></mover></math>";
-  test("de", "SimpleSpeak",expr, "x caret 2 plus y hat")?;
-  return Ok(());
-
-}
-
-#[test]
-fn mn_with_space() -> Result<()> {
-  let expr = "<math><mn>1 234 567</mn></math>";
-  test_prefs("de", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234567")?;
-  return Ok(());
-
-}
-
-#[test]
-fn mn_with_block_and_decimal_separators() -> Result<()> {
-  let expr = "<math><mn>1,234.56</mn></math>";                                       // may want to change this for another language
-  test_prefs("de", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234.56")?;
-  return Ok(());
-
-}
-
-#[test]
-fn divergence() -> Result<()> {
-  let expr = "<math><mo>&#x2207;</mo><mo>&#xB7;</mo><mi mathvariant='normal'>F</mi></math>";                                       // may want to change this for another language
-  test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "dihv cap f")?;
-  test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "divergence of cap f")?;
-  return Ok(());
-
-}
-
-#[test]
-fn curl() -> Result<()> {
-  let expr = "<math><mo>&#x2207;</mo><mo>&#xD7;</mo><mi mathvariant='normal'>F</mi></math>";          
-  // may want to change this for another language
-  test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "curl cap f")?;
-  test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "curl of cap f")?;
-  return Ok(());
-
-}
-
-#[test]
-fn gradient() -> Result<()> {
-  let expr = "<math><mo>&#x2207;</mo><mi mathvariant='normal'>F</mi></math>";          
-  // may want to change this for another language
-  test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "del cap f")?;
-  test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "gradient of cap f")?;
-  return Ok(());
-
-}
-
-#[test]
-fn literal_speak() -> Result<()> {
-  let expr = r#"<math data-latex='\vec{A} \perp \vec{B}' display='block'>
-  <mrow data-changed='added'>
-    <mover data-latex='\vec{A}'>
-      <mi data-latex='A'>A</mi>
-      <mo stretchy='false'>→</mo>
-    </mover>
-    <mo intent='perpendicular-to'>⊥</mo>
-    <mover data-latex='\vec{B}'>
-      <mi data-latex='B'>B</mi>
-      <mo stretchy='false'>→</mo>
-    </mover>
-  </mrow>
- </math>"#; 
-  test("de", "LiteralSpeak", expr, "cap a right arrow, perpendicular to, cap b right arrow")?;
-  return Ok(());
-
-}
-
-#[test]
-fn literal_speak_with_name() -> Result<()> {
-  let expr = r#"<math intent='forced($x)'>
-      <mrow arg="x">
-        <mi>f</mi>
-        <mo data-changed='added'>&#x2061;</mo>
-        <mrow data-changed='added'>
-          <mo>(</mo>
-          <mrow data-changed='added'>
-            <mi>x</mi>
-            <mo>!</mo>
-          </mrow>
-          <mo>)</mo>
-        </mrow>
-      </mrow>
-    </math>"#;
-  test("de", "LiteralSpeak", expr, "forced f, left paren x exclamation point, right paren")?;
-  return Ok(());
-
-}
-
-#[test]
-fn literal_speak_with_property() -> Result<()> {
-  let expr = r#"<math intent=':prefix'>
-      <mrow arg="x">
-        <mi>f</mi>
-        <mo data-changed='added'>&#x2061;</mo>
-        <mrow data-changed='added'>
-          <mo>(</mo>
-          <mrow data-changed='added'>
-            <mi>x</mi>
-            <mo>!</mo>
-          </mrow>
-          <mo>)</mo>
-        </mrow>
-      </mrow>
-    </math>"#; 
-  test("de", "LiteralSpeak", expr, "f, left paren x exclamation point, right paren")?;
-  return Ok(());
-
-}
-
-#[test]
-fn literal_intent_property() -> Result<()> {
-  let expr = r#"<math data-latex='\vec{A} \perp \vec{B}' display='block'>
-  <mrow intent=":literal">
-    <mover data-latex='\vec{A}'>
-      <mi data-latex='A'>A</mi>
-      <mo stretchy='false'>→</mo>
-    </mover>
-    <mo intent='perpendicular-to'>⊥</mo>
-    <mover data-latex='\vec{B}'>
-      <mi data-latex='B'>B</mi>
-      <mo stretchy='false'>→</mo>
-    </mover>
-  </mrow>
- </math>"#; 
-  test("de", "SimpleSpeak", expr, "cap a right arrow, perpendicular to, cap b right arrow")?;
-  return Ok(());
-
-}
-
-#[test]
-fn literal_intent_property_with_name() -> Result<()> {
-  let expr = r#"<math intent='forced:literal($x)'>
-      <mrow arg="x">
-        <mi>f</mi>
-        <mo data-changed='added'>&#x2061;</mo>
-        <mrow data-changed='added'>
-          <mo>(</mo>
-          <mrow data-changed='added'>
-            <mi>x</mi>
-            <mo>!</mo>
-          </mrow>
-          <mo>)</mo>
-        </mrow>
-      </mrow>
-    </math>"#; 
-  test("de", "SimpleSpeak", expr, "forced f, open paren x exclamation point, close paren")?;
-  return Ok(());
-
-}
-*/

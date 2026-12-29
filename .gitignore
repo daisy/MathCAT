@@ -4,7 +4,6 @@ target
 notes/
 build.rs.orig
 Python/libmathcat.pyd
-Cargo.lock
 src-pest.7z
 src.7z
 mp2.7z
@@ -59,4 +58,5 @@ docs/_site
 docs/.jekyll-cache
 docs/Gemfile.lock
 
-docs/nb_of_norway/
+# local copy of the NFB Nemeth lessons
+BrailleDocs/NFB/

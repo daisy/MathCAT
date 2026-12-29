@@ -3,16 +3,8 @@
 
 use sxd_document_no_unsafe::dom::{Element, ChildOfElement, Attribute};
 use sxd_document_no_unsafe::{as_str, as_qname};
+use crate::utils::need_quotes;
 
-// #[allow(dead_code)]
-// pub fn pp_doc(doc: &Document) {
-//     for root_child in doc.root().children() {
-//         if let ChildOfRoot::Element(e) = root_child {
-//             format_element(&e, 0);
-//             break;
-//         }
-//     };
-// }
 
 /// Pretty-print the MathML represented by `element`.
 pub fn mml_to_string(e: Element) -> String {
@@ -89,23 +81,6 @@ fn handle_special_chars(text: &str) -> String {
 }
 
 
-// /// Pretty print an xpath value.
-// /// If the value is a `NodeSet`, the MathML for the node/element is returned.
-// pub fn pp_xpath_value(value: Value) {
-//     use sxd_xpath_no_unsafe::Value;
-//     use sxd_xpath_no_unsafe::nodeset::Node;
-//     debug!("XPath value:");
-//     if let Value::Nodeset(nodeset) = &value {
-//         for node in nodeset.document_order() {
-//             match node {
-//                 Node::Element(el) => {debug!("{}", crate::pretty_print::format_element(&el, 1))},
-//                 Node::Text(t) =>  {debug!("found Text value: {}", t.text())},
-//                 _ => {debug!("found unexpected node type")}
-//             }
-//         }
-//     }
-// }
-
 /// Convert YAML to a string using with `indent` amount of space.
 pub fn yaml_to_string(yaml: &Yaml, indent: usize) -> String {
     let mut result = String::new();
@@ -131,76 +106,31 @@ fn is_scalar(v: &Yaml) -> bool {
     return !matches!(v, Yaml::Hash(_) | Yaml::Array(_));
 }
 
+/// Whether a YAML collection is too complex for compact inline formatting.
 fn is_complex(v: &Yaml) -> bool {
     return match v {
-        Yaml::Hash(h) => {
-            return match h.len() {
-                0 => false,
-                1 => {
-                    let (key,val) = h.iter().next().unwrap();
-                    return !(is_scalar(key) && is_scalar(val))
-                },
-                _ => true,
-            }
-        },
-        Yaml::Array(v) => {
-            return match v.len() {
-                0 => false,
-                1 => {
-                    let hash = v[0].as_hash();
-                    if let Some(hash) = hash {
-                        return match hash.len() {
-                            0 => false,
-                            1 => {
-                                let (key, val) = hash.iter().next().unwrap();
-                                return !(is_scalar(key) && is_scalar(val));
-                            },
-                            _ => true,
-                        }
-                    } else {
-                        return !is_scalar(&v[0]);
-                    }    
-                },
-                _ => true,
-            }
+        Yaml::Hash(hash) => !is_simple_hash(hash),
+        Yaml::Array(values) => match values.as_slice() {
+            [] => false,
+            [Yaml::Hash(hash)] => !is_simple_hash(hash),
+            [value] => !is_scalar(value),
+            _ => true,
         },
         _ => false,
+    };
+
+    /// Whether a hash is empty or contains one scalar key/value pair.
+    fn is_simple_hash(hash: &Hash) -> bool {
+        hash.len() <= 1
+            && hash
+                .iter()
+                .all(|(key, value)| is_scalar(key) && is_scalar(value))
     }
 }
 
-use std::error::Error;
-use std::fmt::{self, Display};
+use std::fmt;
 use yaml_rust::{Yaml, yaml::Hash};
 
-//use crate::yaml::{Hash, Yaml};
-
-#[derive(Copy, Clone, Debug)]
-#[allow(dead_code)] // from original YAML code (isn't used here)
-enum EmitError {
-    FmtError(fmt::Error),
-    BadHashmapKey,
-}
-
-impl Error for EmitError {
-    fn cause(&self) -> Option<&dyn Error> {
-        None
-    }
-}
-
-impl Display for EmitError {
-    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-        match *self {
-            EmitError::FmtError(ref err) => Display::fmt(err, formatter),
-            EmitError::BadHashmapKey => formatter.write_str("bad hashmap key"),
-        }
-    }
-}
-
-impl From<fmt::Error> for EmitError {
-    fn from(f: fmt::Error) -> Self {
-        EmitError::FmtError(f)
-    }
-}
 
 struct YamlEmitter<'a> {
     writer: &'a mut dyn fmt::Write,
@@ -210,10 +140,8 @@ struct YamlEmitter<'a> {
     level: isize,
 }
 
-type EmitResult = Result<(), EmitError>;
-
 // from serialize::json
-fn escape_str(wr: &mut dyn fmt::Write, v: &str) -> Result<(), fmt::Error> {
+fn escape_str(wr: &mut dyn fmt::Write, v: &str) -> fmt::Result {
     wr.write_str("\"")?;
 
     let mut start = 0;
@@ -303,14 +231,8 @@ impl<'a> YamlEmitter<'a> {
         self.compact
     }
 
-    // fn dump(&mut self, doc: &Yaml) -> EmitResult {
-    //     // write DocumentStart
-    //     writeln!(self.writer, "---")?;
-    //     self.level = -1;
-    //     self.emit_node(doc)
-    // }
 
-    fn write_indent(&mut self) -> EmitResult {
+    fn write_indent(&mut self) -> fmt::Result {
         if self.level <= 0 {
             return Ok(());
         }
@@ -322,7 +244,7 @@ impl<'a> YamlEmitter<'a> {
         Ok(())
     }
 
-    fn emit_node(&mut self, node: &Yaml) -> EmitResult {
+    fn emit_node(&mut self, node: &Yaml) -> fmt::Result {
         match *node {
             Yaml::Array(ref v) => self.emit_array(v),
             Yaml::Hash(ref h) => self.emit_hash(h),
@@ -359,7 +281,7 @@ impl<'a> YamlEmitter<'a> {
         }
     }
 
-    fn emit_array(&mut self, v: &[Yaml]) -> EmitResult {
+    fn emit_array(&mut self, v: &[Yaml]) -> fmt::Result {
         if v.is_empty() {
             write!(self.writer, "[]")?;
         } else if v.len() == 1 && !is_complex(&v[0]) {
@@ -383,7 +305,7 @@ impl<'a> YamlEmitter<'a> {
         return Ok(());
     }
 
-    fn emit_hash(&mut self, h: &Hash) -> EmitResult {
+    fn emit_hash(&mut self, h: &Hash) -> fmt::Result {
         if h.is_empty() {
             self.writer.write_str("{}")?;
         } else {
@@ -432,7 +354,7 @@ impl<'a> YamlEmitter<'a> {
     /// If `inline` is true, then the preceding characters are distinct
     /// and short enough to respect the compact flag.
     // changed: use to always emit ' ' for inline -- that is now handled elsewhere
-    fn emit_val(&mut self, inline: bool, val: &Yaml) -> EmitResult {
+    fn emit_val(&mut self, inline: bool, val: &Yaml) -> fmt::Result {
         match *val {
             Yaml::Array(ref v) => {
                 if !((inline && self.compact) || v.is_empty()) {
@@ -460,63 +382,6 @@ impl<'a> YamlEmitter<'a> {
     }
 }
 
-/// Check if the string requires quoting.
-/// Strings starting with any of the following characters must be quoted.
-/// :, &, *, ?, |, -, <, >, =, !, %, @
-/// Strings containing any of the following characters must be quoted.
-/// {, }, [, ], ,, #, `
-///
-/// If the string contains any of the following control characters, it must be escaped with double quotes:
-/// \0, \x01, \x02, \x03, \x04, \x05, \x06, \a, \b, \t, \n, \v, \f, \r, \x0e, \x0f, \x10, \x11, \x12, \x13, \x14, \x15, \x16, \x17, \x18, \x19, \x1a, \e, \x1c, \x1d, \x1e, \x1f, \N, \_, \L, \P
-///
-/// Finally, there are other cases when the strings must be quoted, no matter if you're using single or double quotes:
-/// * When the string is true or false (otherwise, it would be treated as a boolean value);
-/// * When the string is null or ~ (otherwise, it would be considered as a null value);
-/// * When the string looks like a number, such as integers (e.g. 2, 14, etc.), floats (e.g. 2.6, 14.9) and exponential numbers (e.g. 12e7, etc.) (otherwise, it would be treated as a numeric value);
-/// * When the string looks like a date (e.g. 2014-12-31) (otherwise it would be automatically converted into a Unix timestamp).
-fn need_quotes(string: &str) -> bool {
-    fn need_quotes_spaces(string: &str) -> bool {
-        string.starts_with(' ') || string.ends_with(' ')
-    }
-
-    string.is_empty()
-        || need_quotes_spaces(string)
-        || string.starts_with(['&', '*', '?', '|', '-', '<', '>', '=', '!', '%', '@'])
-        || string.contains(|character: char| matches!(character,
-            ':'
-            | '{'
-            | '}'
-            | '['
-            | ']'
-            | ','
-            | '#'
-            | '`'
-            | '\"'
-            | '\''
-            | '\\'
-            | '\0'..='\x06'
-            | '\t'
-            | '\n'
-            | '\r'
-            | '\x0e'..='\x1a'
-            | '\x1c'..='\x1f') )
-        || [
-            // http://yaml.org/type/bool.html
-            // Note: 'y', 'Y', 'n', 'N', is not quoted deliberately, as in libyaml. PyYAML also parse
-            // them as string, not booleans, although it is violating the YAML 1.1 specification.
-            // See https://github.com/dtolnay/serde-yaml/pull/83#discussion_r152628088.
-            "yes", "Yes", "YES", "no", "No", "NO", "True", "TRUE", "true", "False", "FALSE",
-            "false", "on", "On", "ON", "off", "Off", "OFF",
-            // http://yaml.org/type/null.html
-            "null", "Null", "NULL", "~",
-        ]
-        .contains(&string)
-        || string.starts_with('.')
-        || string.starts_with("0x")
-        || string.parse::<i64>().is_ok()
-        || string.parse::<f64>().is_ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -532,6 +397,49 @@ mod tests {
             }
         }
         panic!("No root element found");
+    }
+
+    #[test]
+    fn is_complex_classifies_hashes() {
+        assert!(!is_complex(&Yaml::Hash(Hash::new())));
+
+        let mut simple_hash = Hash::new();
+        simple_hash.insert(
+            Yaml::String("key".to_string()),
+            Yaml::String("value".to_string()),
+        );
+        assert!(!is_complex(&Yaml::Hash(simple_hash)));
+
+        let mut nested_hash = Hash::new();
+        nested_hash.insert(
+            Yaml::String("key".to_string()),
+            Yaml::Array(Vec::new()),
+        );
+        assert!(is_complex(&Yaml::Hash(nested_hash)));
+
+        let mut multi_entry_hash = Hash::new();
+        multi_entry_hash.insert(Yaml::String("first".to_string()), Yaml::Integer(1));
+        multi_entry_hash.insert(Yaml::String("second".to_string()), Yaml::Integer(2));
+        assert!(is_complex(&Yaml::Hash(multi_entry_hash)));
+    }
+
+    #[test]
+    fn is_complex_classifies_arrays() {
+        assert!(!is_complex(&Yaml::Array(Vec::new())));
+        assert!(!is_complex(&Yaml::Array(vec![Yaml::Integer(1)])));
+
+        let mut simple_hash = Hash::new();
+        simple_hash.insert(
+            Yaml::String("key".to_string()),
+            Yaml::String("value".to_string()),
+        );
+        assert!(!is_complex(&Yaml::Array(vec![Yaml::Hash(simple_hash)])));
+
+        assert!(is_complex(&Yaml::Array(vec![Yaml::Array(Vec::new())])));
+        assert!(is_complex(&Yaml::Array(vec![
+            Yaml::Integer(1),
+            Yaml::Integer(2),
+        ])));
     }
 
     #[test]

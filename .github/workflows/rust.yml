@@ -1,27 +1,44 @@
 name: Rust
 
-on: [push, pull_request] # note: pre-release job still only on 'refs/heads/main'
+# PythonScripts-only and docs-only changes must not run Rust (and must not trigger downstream rebuilds).
+on:
+  push:
+    paths-ignore:
+      - 'PythonScripts/**'
+      - 'docs/**'
+  pull_request:
+    paths-ignore:
+      - 'PythonScripts/**'
+      - 'docs/**'
+# note: pre-release job only runs on 'refs/heads/main' and on beta-* / rc-* branches
 
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-Dwarnings"
-  # Until all marketplace actions ship Node 24 runtimes (see GitHub deprecation of Node 20).
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Tests must not read %APPDATA%\MathCAT\prefs.yaml (or the platform equivalent).
+  MATHCAT_IGNORE_USER_PREFS: "1"
 
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
+        # testing on Windows catches path-handling differences (separators, normalization) that Linux misses.
+        os: [ubuntu-latest, windows-latest]
+        name: [default, no-unsafe]
         include:
           - name: default
             features: ""
           - name: no-unsafe
             features: "--features no-unsafe"
-    name: Build and Test (${{ matrix.name }})
-    runs-on: ubuntu-latest
+    name: Build and Test (${{ matrix.os }}, ${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v5
+    - uses: Swatinem/rust-cache@v2
+      with:
+        # the cache key doesn't include cargo features; keep default and no-unsafe artifacts apart
+        key: ${{ matrix.name }}
     - name: Build (${{ matrix.name }})
       run: cargo build ${{ matrix.features }} --verbose
     - name: Run tests (${{ matrix.name }})
@@ -40,54 +57,156 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
+    - uses: Swatinem/rust-cache@v2
+      with:
+        # the cache key doesn't include cargo features; keep default and no-unsafe artifacts apart
+        key: ${{ matrix.name }}
     - name: run clippy (${{ matrix.name }})
       run: cargo clippy ${{ matrix.features }}
+
+  # .gitattributes expects *.rs and *.yaml to be stored with LF. Git stores a file with CRLF when it was committed that way,
+  # and then it shows as modified in every clone (see discussion #841).
+  eol-check:
+    name: Line endings of *.rs and *.yaml
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Fail if a committed *.rs or *.yaml file uses CRLF
+      run: |
+        crlf=$(git ls-files --eol -- '*.rs' '*.yaml' | awk '$1 == "i/crlf"')
+        if [ -n "$crlf" ]; then
+          echo "::error::These files are committed with CRLF. Renormalize them with 'git add --renormalize <file>' and commit."
+          echo "$crlf"
+          exit 1
+        fi
 
   zip-rules:
     name: zip up the rules directory
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v5
-    - name: Remove empty Rules directories
-      run:  find Rules -type d -empty -delete
-    - name: Remove test directory
-      run:  rm -r Rules/Languages/zz
-    - name: create rules.zip
-      uses: thedoctor0/zip-release@0.7.5
-      with:
-        type: 'zip'
-        filename: 'Rules.zip'
-        directory: '.'
-        path: 'Rules'
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+    - name: Create Rules.zip
+      run: cargo run --bin package-rules -- Rules Rules.zip
+    - name: Create Rules-minimized.zip
+      run: cargo run --bin package-rules -- Rules Rules-minimized.zip --minimize
     - name: Upload Rules.zip
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: 'Rules.zip'
         path: 'Rules.zip'
         compression-level: 0
         retention-days: 1
-  
+    - name: Upload Rules-minimized.zip
+      uses: actions/upload-artifact@v7
+      with:
+        name: 'Rules-minimized.zip'
+        path: 'Rules-minimized.zip'
+        compression-level: 0
+        retention-days: 1
+
+  test-rules-package:
+    name: Test (${{ matrix.feature_name }}, ${{ matrix.rules_zip }})
+    needs: zip-rules
+    strategy:
+      fail-fast: false
+      matrix:
+        rules_zip: [Rules.zip, Rules-minimized.zip]
+        include:
+          - feature_name: default
+            features: ""
+          - feature_name: no-unsafe
+            features: "--features no-unsafe"
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Download ${{ matrix.rules_zip }}
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ matrix.rules_zip }}
+    - name: Install packaged Rules
+      run: |
+        rm -rf Rules
+        unzip -q "${{ matrix.rules_zip }}"
+        # Release zips omit the synthetic zz test language; restore it for unit tests only.
+        git checkout HEAD -- Rules/Languages/zz
+    - uses: Swatinem/rust-cache@v2
+      with:
+        # the cache key doesn't include cargo features; keep default and no-unsafe artifacts apart
+        key: ${{ matrix.feature_name }}
+    - name: Run tests (${{ matrix.feature_name }})
+      run: cargo test ${{ matrix.features }} --verbose
+
   pre-release:
     name: Pre Release
     continue-on-error: false
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' # otherwise, job fails on pull requests, as GITHUB_TOKEN is not available
-    needs: [zip-rules]
+    # main, beta-* and rc-* branches publish a pre-release (otherwise, job fails on pull requests, as GITHUB_TOKEN is not available)
+    if: >
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' ||
+       startsWith(github.ref, 'refs/heads/beta-') ||
+       startsWith(github.ref, 'refs/heads/rc-'))
+    needs: [build, clippy, zip-rules, test-rules-package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-    # download the previous build artifacts and put them in their proper places
     - name: download Rules.zip
-      uses: actions/download-artifact@v5
+      uses: actions/download-artifact@v8
       with:
         name: Rules.zip
-    # put the files into the release
-    - name: Automatic release
-      uses: marvinpinto/action-automatic-releases@latest
+    - name: download Rules-minimized.zip
+      uses: actions/download-artifact@v8
       with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        automatic_release_tag: latest
-        prerelease: true
-        title: Development Build
-        files: |
-          Rules.zip
+        name: Rules-minimized.zip
+    # Moving prerelease (replaces marvinpinto/action-automatic-releases).
+    # main publishes 'latest'. Each beta-* branch publishes its own 'latest-<branch>', and each rc-*
+    # branch publishes under the branch name itself (e.g. 'rc-0.7.9'), the same tag that MathCATForPython
+    # and MathCATForC use, so every rc of a version (rc.1, rc.2, ...) replaces the previous one there.
+    # A beta or rc build never replaces the development build on main (and vice versa).
+    - name: Pre-release build
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        BRANCH: ${{ github.ref_name }}
+      run: |
+        REPO="${{ github.repository }}"
+        SHA="${{ github.sha }}"
+        case "$BRANCH" in
+          beta-*)
+            TAG="latest-$BRANCH"
+            TITLE="Beta Build ($BRANCH)"
+            NOTES="Beta build of $BRANCH from ${SHA}"
+            ;;
+          rc-*)
+            TAG="$BRANCH"
+            TITLE="Release Candidate Build ($BRANCH)"
+            NOTES="Release candidate build of $BRANCH from ${SHA}"
+            ;;
+          *)
+            TAG="latest"
+            TITLE="Development Build"
+            NOTES="Development build from ${SHA}"
+            ;;
+        esac
+        # No checkout in this job — always pass --repo.
+        gh release delete "$TAG" --repo "$REPO" --yes --cleanup-tag || true
+        gh api --method DELETE "repos/${REPO}/git/refs/tags/${TAG}" || true
+        # If the branch has release notes (RELEASE_NOTES-<version>.md at the top level), put the
+        # highest-versioned one at the top of the release body.
+        NOTES_FILE=$(gh api "repos/${REPO}/contents?ref=${SHA}" --jq '.[].name | select(test("^RELEASE_NOTES-.*[.]md$"))' | sort -V | tail -n1 || true)
+        if [ -n "$NOTES_FILE" ]; then
+          gh api -H "Accept: application/vnd.github.raw" "repos/${REPO}/contents/${NOTES_FILE}?ref=${SHA}" > release-notes.md
+          printf '\n\n---\n\n%s\n' "$NOTES" >> release-notes.md
+        else
+          printf '%s\n' "$NOTES" > release-notes.md
+        fi
+        gh release create "$TAG" \
+          --repo "$REPO" \
+          --target "$SHA" \
+          --prerelease \
+          --latest=false \
+          --title "$TITLE" \
+          --notes-file release-notes.md \
+          Rules.zip \
+          Rules-minimized.zip

@@ -35,41 +35,6 @@ fn main() {
       .format_level(false)
       .init();
 
-//    let expr = r#"
-//    <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
-//    <mrow>
-//      <msup>
-//        <mi>e</mi>
-//        <mrow>
-//          <mo>&#x2212;</mo>
-//          <mfrac>
-//            <mn>1</mn>
-//            <mn>2</mn>
-//          </mfrac>
-//          <msup>
-//            <mrow>
-//              <mrow>
-//                <mo>(</mo>
-//                <mrow>
-//                  <mfrac>
-//                    <mrow>
-//                      <mi>x</mi>
-//                      <mo>&#x2212;</mo>
-//                      <mi>&#x03BC;</mi>
-//                    </mrow>
-//                    <mi>&#x03C3;</mi>
-//                  </mfrac>
-//                </mrow>
-//                <mo>)</mo>
-//              </mrow>
-//            </mrow>
-//            <mn>2</mn>
-//          </msup>
-//        </mrow>
-//      </msup>
-//    </mrow>
-//  </math>
-// "#;
   // let expr = "<math display='inline' xmlns='http://www.w3.org/1998/Math/MathML'>
   //       <msup intent='power($base(2, $base),silly($exp,-1.))'>
   //       <mi arg='base'>x</mi>
@@ -192,28 +157,35 @@ fn main() {
   //     </mrow>
   //   </math>";
 
-//   let expr = r#"
-// <math><mi>PbS</mi><msub><mn>0</mn><mn>4</mn></msub><mo>&#x2193;</mo><mo>+</mo><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo>&#x2191;</mo></math>
-//                       "#;
-let expr = r#"<math><msubsup><mover><mi>C</mi><mo>&#xAF;</mo></mover><mi>n</mi><mi>k</mi></msubsup><mo>=</mo><mfenced><mtable intent="binomial-coefficient($upper, $lower)"><mtr><mtd arg="upper"><mi>n</mi><mo>+</mo><mi>k</mi><mo>-</mo><mn>1</mn></mtd></mtr><mtr><mtd arg="lower"><mi>k</mi></mtd></mtr></mtable></mfenced></math>"#;
-
+  let expr = r#"
+<math id='nav-0'>
+        <mstack id='mstack'>
+          <msrow id='row-r1'><mn id='mn-1'>8</mn></msrow>
+          <msrow id='row-r2'><mn id='mn-2'>13</mn></msrow>
+          <msrow id='row-r3'><mn id='mn-3'>462</mn></msrow>
+          <msrow id='row-plus'><mo id='row-op'>+</mo><none id='row-pad'/><mn id='row-plus-4'>4</mn><mn id='row-plus-5'>5</mn></msrow>
+          <msline id='row-line'/>
+          <msrow id='row-result'><mn id='row-r'>1</mn><mn id='row-s'>2</mn><mn id='row-t'>8</mn></msrow>
+        </mstack>
+        </math>
+                         "#;
   // let instant = Instant::now();
 
   // let rules_dir = "".to_string();    // Use MathCATRulesDir, potentially pointing to a zipped version
   if let Err(e) = set_rules_dir(get_rules_dir()) {
-    eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);
+    {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);}
   }
   debug!("Languages: {}", libmathcat::interface::get_supported_languages().unwrap_or_default().join(", "));
 
   #[cfg(feature = "include-zip")]
   info!("***********include-zip is present**********");
   info!("Version = '{}' using Rules dir {}", get_version(), get_rules_dir());
-  set_preference("Language", "en").unwrap();
+  set_preference("Language", "nb").unwrap();
   set_preference("DecimalSeparator", "Auto").unwrap();
-  set_preference("BrailleCode", "Polish").unwrap();
+  set_preference("BrailleCode", "Nemeth").unwrap();
   set_preference("BrailleNavHighlight", "On").unwrap();
   set_preference("TTS", "None").unwrap();
-  set_preference("Verbosity", "Verbose").unwrap();
+  set_preference("Verbosity", "Medium").unwrap();
   set_preference("NavVerbosity", "Verbose").unwrap();
   set_preference("NavMode", "Enhanced").unwrap();
   set_preference("Impairment", "Blindness").unwrap();
@@ -233,48 +205,43 @@ let expr = r#"<math><msubsup><mover><mi>C</mi><mo>&#xAF;</mo></mover><mi>n</mi><
   // set_preference("DecimalSeparators", ",").unwrap();
   // set_preference("BlockSeparators", ". ").unwrap();
   if let Err(e) = set_mathml(expr) {
-    eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1); 
+    {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);} 
   };
 
   match do_navigate_command("ZoomIn")  {
     Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
     Ok(speech) => info!("\nZoomIn speech: '{speech}'"),
   }
-  match do_navigate_command("ZoomIn")  {
+  match do_navigate_command("ZoomIn") {
     Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
-    Ok(speech) => info!("\nZoomIn speech: '{speech}'"),
+    Ok(speech) => info!("ZoomIn speech: '{speech}'"),
   }
-  info!("\n");
-  // match do_navigate_command("ToggleZoomLockUp") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
-  //   Ok(speech) => info!("ToggleZoomLockUp speech: '{speech}'"),
-  // }
   // match do_navigate_command("MovePrevious") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MovePrevious speech: '{speech}'"),
   // }
   // match do_navigate_command("MovePrevious") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MovePrevious speech: '{}'", speech),
   // }
   // match do_navigate_command("MovePrevious") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MovePrevious speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match do_navigate_command("MoveNext") {
-  //   Err(e) => eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);,
+  //   Err(e) => {eprintln!("Error: exiting -- {}", errors_to_string(&e)); exit(1);},
   //   Ok(speech) => info!("MoveNext speech: '{}'", speech),
   // }
   // match get_spoken_text() {
@@ -305,7 +272,7 @@ let expr = r#"<math><msubsup><mover><mi>C</mi><mo>&#xAF;</mo></mover><mi>n</mi><
   // info!("#xpath = {}; duplicates = {}", xpath_counts.0, xpath_counts.1);
   // info!("Time taken (second time for speech + braille): {}ms", instant.elapsed().as_millis());
   // debug!("Hashmap sizes:\n{}", libmathcat::speech::SpeechRules::print_sizes());
-  timing_test(expr, 5000);
+  timing_test(expr, 0);
 
 }
 
@@ -324,10 +291,10 @@ fn timing_test(expr: &str, n_loops: usize) {
       Ok(_) =>( ),
       Err(e) => {eprintln!("{}", errors_to_string(&e)); exit(1);},
     }
-    match get_braille("") {
-      Ok(_) => (),
-      Err(e) => {eprintln!("{}", errors_to_string(&e)); exit(1);},
-    }
+    // match get_braille("") {
+    //   Ok(_) => (),
+    //   Err(e) => {eprintln!("{}", errors_to_string(&e)); exit(1);},
+    // }
   }
   info!("Time taken (time for set, speech, {} braille averaged over {} loops): {}ms", get_preference("BrailleCode").unwrap(), n_loops, instant.elapsed().as_millis() as f64/n_loops_float);
 

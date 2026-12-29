@@ -118,9 +118,9 @@ fn tensor_mmultiscripts() -> Result<()> {
             <mi>R</mi> <mi>i</mi><none/> <none/><mi>j</mi> <mi>k</mi><none/> <mi>l</mi><none/> 
         </mmultiscripts></math>";
     test_prefs("el", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "κεφαλαίο r με 4 μετατεταγμένα μέρη, δείκτης i εκθέτης j δείκτης k δείκτης l")?;
+            "κεφαλαίο r με 4 μετατεταγμένα μέρη, δείκτης i και εκθέτης κανένα δείκτης κανένα και εκθέτης j δείκτης k και εκθέτης κανένα δείκτης l και εκθέτης κανένα")?;
     test_prefs("el", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
-            "κεφαλαίο r με 4 μετατεταγμένα μέρη, δείκτης i εκθέτης j δείκτης k δείκτης l")?;
+            "κεφαλαίο r με 4 μετατεταγμένα μέρη, δείκτης i και εκθέτης κανένα δείκτης κανένα και εκθέτης j δείκτης k και εκθέτης κανένα δείκτης l και εκθέτης κανένα")?;
             return Ok(());
 
 }
@@ -132,7 +132,7 @@ fn huge_num_mmultiscripts() -> Result<()> {
             <mprescripts/> <mi>I</mi><none/> <none/><mi>J</mi> <mi>K</mi><none/> <mi>L</mi><none/>
         </mmultiscripts></math>";
     test_prefs("el", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "κεφαλαίο r με 4 προτεταγμένα μέρη, προτεταγμένος δείκτης κεφαλαίο i, προτεταγμένος εκθέτης κεφαλαίο j και εναλλάξ προτεταγμένα μέρη κεφαλαίο k none κεφαλαίο l none τέλος προτεταγμένων μερών και με 5 μετατεταγμένα μέρη, δείκτης i εκθέτης j δείκτης k δείκτης l και εναλλάξ τεταγμένα μέρη m none τέλος τεταγμένων μερών")?;
+            "κεφαλαίο r με 4 προτεταγμένα μέρη, προτεταγμένος δείκτης κεφαλαίο i και προτεταγμένος εκθέτης κανένα, προτεταγμένος δείκτης κανένα και προτεταγμένος εκθέτης κεφαλαίο j, προτεταγμένος δείκτης κεφαλαίο k και προτεταγμένος εκθέτης κανένα, προτεταγμένος δείκτης κεφαλαίο l και προτεταγμένος εκθέτης κανένα και με 5 μετατεταγμένα μέρη, δείκτης i και εκθέτης κανένα δείκτης κανένα και εκθέτης j δείκτης k και εκθέτης κανένα δείκτης l και εκθέτης κανένα δείκτης m και εκθέτης κανένα")?;
             return Ok(());
 //theodora. Το none στις άλλες γλώσσες το έχουν αφήσει έτσι, οπότε το άφησα κι εγώ έτσι.
 }
@@ -296,7 +296,8 @@ fn ignore_comma() -> Result<()> {
       </mstyle>
     </mrow>
 </math>";
-    test("el", "SimpleSpeak", expr, "παραλλαγή του φι, του x; ισούται με; c; e που υψώνεται στη μείον h στο τετράγωνο, x στο τετράγωνο τέλος δύναμης")?;
+    // NEEDS VERIFICATION
+    test("el", "SimpleSpeak", expr, "παραλλαγή του φ, του x; ισούται με; c; e που υψώνεται στη μείον h στο τετράγωνο, x στο τετράγωνο τέλος δύναμης")?;
     return Ok(());
 
 }
@@ -449,14 +450,15 @@ fn literal_speak_perpendicular() -> Result<()> {
       <mi data-latex='A'>A</mi>
       <mo stretchy='false'>→</mo>
     </mover>
-    <mo intent='perpendicular-to'>⊥</mo>
+    <mo intent='perpendicular'>⊥</mo>
     <mover data-latex='\vec{B}'>
       <mi data-latex='B'>B</mi>
       <mo stretchy='false'>→</mo>
     </mover>
   </mrow>
  </math>"#; 
-  test("el", "LiteralSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; perpendicular to, κεφαλαίο b βέλος προς τα δεξιά")?;
+  // NEEDS VERIFICATION
+  test("el", "LiteralSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; είναι κάθετο; κεφαλαίο b βέλος προς τα δεξιά")?;
   return Ok(());
 
 }
@@ -532,14 +534,15 @@ fn literal_intent_property() -> Result<()> {
       <mi data-latex='A'>A</mi>
       <mo stretchy='false'>→</mo>
     </mover>
-    <mo intent='perpendicular-to'>⊥</mo>
+    <mo intent='perpendicular'>⊥</mo>
     <mover data-latex='\vec{B}'>
       <mi data-latex='B'>B</mi>
       <mo stretchy='false'>→</mo>
     </mover>
   </mrow>
  </math>"#; 
-  test("el", "SimpleSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; perpendicular to, κεφαλαίο b βέλος προς τα δεξιά")?;
+  // NEEDS VERIFICATION
+  test("el", "SimpleSpeak", expr, "κεφαλαίο A βέλος προς τα δεξιά; είναι κάθετο; κεφαλαίο b βέλος προς τα δεξιά")?;
   return Ok(());
 }
 
@@ -562,3 +565,54 @@ fn literal_intent_property_with_name() -> Result<()> {
   test("el", "SimpleSpeak", expr, "forced f; ανοίγει παρένθεση, x θαυμαστικό, κλείνει παρένθεση")?;
   return Ok(());
   }
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("el", "ClearSpeak", expr, "5 x συν 1; είναι ισότιμο με 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("el", "ClearSpeak", not_congruent, "q δεν είναι ισότιμο με 1, modulo p")?;
+  return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Greek speaker
+    test("el", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x παύλα")?;
+    // NEEDS VERIFICATION by a Greek speaker
+    test("el", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "παράσταση 3 δεύτερα με γραμμή από κάτω")?;
+    // NEEDS VERIFICATION by a Greek speaker
+    test("el", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "παράσταση 3 δεύτερα με γραμμή από κάτω και γραμμή από πάνω")?;
+    return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("el", "SimpleSpeak", first, "παράγωγος του y ως προς x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", second, "δεύτερη παράγωγος του y ως προς x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("el", "SimpleSpeak", fifth, "πέμπτη παράγωγος του y ως προς x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", nth, "παράγωγος τάξης n του y ως προς x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", partial_first, "μερική παράγωγος του y ως προς x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("el", "SimpleSpeak", partial_second, "δεύτερη μερική παράγωγος του y ως προς x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("el", "SimpleSpeak", partial_nth, "μερική παράγωγος τάξης n του y ως προς x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("el", "SimpleSpeak", plus, "κλάσμα, μερικό διαφορικό προς, μερικό διαφορικό x, τέλος κλάσματος; συν y")?;
+    return Ok(());
+}

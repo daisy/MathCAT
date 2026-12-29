@@ -47,14 +47,14 @@ fn unicode_full_bold_italic_lowercase() -> Result<()> {
 #[test]
 fn unicode_full_script_capitals() -> Result<()> {
     let expr = r#"<math><mi>𝒜𝒝𝒞𝒟𝒠𝒡𝒢𝒣𝒤𝒥𝒦𝒧𝒨𝒩𝒪𝒫𝒬𝒭𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵</mi></math>"#;
-    test_braille("Vietnam", expr, "⠈⠆⠨⠁⠆⠨⠃⠆⠨⠉⠆⠨⠙⠆⠨⠑⠆⠨⠋⠆⠨⠛⠆⠨⠓⠆⠨⠊⠆⠨⠚⠆⠨⠅⠆⠨⠇⠆⠨⠍⠆⠨⠝⠆⠨⠕⠆⠨⠏⠆⠨⠟⠆⠨⠗⠆⠨⠎⠆⠨⠞⠆⠨⠥⠆⠨⠧⠆⠨⠺⠆⠨⠭⠆⠨⠽⠆⠨⠵")?;
+    test_braille("Vietnam", expr, "⠈⠸⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵")?;
     return Ok(())
 }
 
 #[test]
 fn unicode_full_script_lowercase() -> Result<()> {
     let expr = r#"<math><mi>𝒶𝒷𝒸𝒹𝒺𝒻𝒼𝒽𝒾𝒿𝓀𝓁𝓂𝓃𝓄𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏</mi></math>"#;
-    test_braille("Vietnam", expr, "⠈⠆⠁⠆⠃⠆⠉⠆⠙⠆⠑⠆⠋⠆⠛⠆⠓⠆⠊⠆⠚⠆⠅⠆⠇⠆⠍⠆⠝⠆⠕⠆⠏⠆⠟⠆⠗⠆⠎⠆⠞⠆⠥⠆⠧⠆⠺⠆⠭⠆⠽⠆⠵")?;
+    test_braille("Vietnam", expr, "⠈⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵")?;
     return Ok(())
 }
 

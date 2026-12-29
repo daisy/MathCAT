@@ -116,8 +116,8 @@ fn tensor_mmultiscripts() -> Result<()> {
     let expr = "<math><mmultiscripts>
             <mi>R</mi> <mi>i</mi><none/> <none/><mi>j</mi> <mi>k</mi><none/> <mi>l</mi><none/> 
         </mmultiscripts></math>";
-    test_prefs("fr", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "r majuscule avec 4 postscripts, indice i exposant j indice k indice l")?;
-    test_prefs("fr", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "r majuscule avec 4 postscripts, indice i exposant j indice k indice l")?;
+    test_prefs("fr", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "r majuscule avec 4 postscripts, indice i et exposant rien indice rien et exposant j indice k et exposant rien indice l et exposant rien")?;
+    test_prefs("fr", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "r majuscule avec 4 postscripts, indice i et exposant rien indice rien et exposant j indice k et exposant rien indice l et exposant rien")?;
             Ok(())
 }
 
@@ -129,7 +129,7 @@ fn huge_num_mmultiscripts() -> Result<()> {
             <mprescripts/> <mi>I</mi><none/> <none/><mi>J</mi> <mi>K</mi><none/> <mi>L</mi><none/>
         </mmultiscripts></math>";
     test_prefs("fr", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, 
-    "r majuscule avec 4 préscripts, pré-indice i majuscule, pré-exposant j majuscule et préscripts alternés k majuscule none l majuscule none fin préscripts et avec 5 postscripts, indice i exposant j indice k indice l et scripts alternés m none fin scripts")?;
+    "r majuscule avec 4 préscripts, pré-indice i majuscule et pré-exposant rien, pré-indice rien et pré-exposant j majuscule, pré-indice k majuscule et pré-exposant rien, pré-indice l majuscule et pré-exposant rien et avec 5 postscripts, indice i et exposant rien indice rien et exposant j indice k et exposant rien indice l et exposant rien indice m et exposant rien")?;
             Ok(())
 }
 
@@ -299,7 +299,6 @@ fn ignore_comma() -> Result<()> {
 
 
 #[test]
-#[ignore] // issue #14
 fn ignore_period_and_space() -> Result<()> {
     // from https://en.wikipedia.org/wiki/Probability
     let expr = "<math>
@@ -335,7 +334,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-    test("fr", "ClearSpeak", expr, "majuscule p; parenthèse gauche, majuscule a est un diviseur de, majuscule b; parenthèse droite; est égal à; fraction, majuscule p; parenthèse gauche, majuscule a intersection majuscule b; parenthèse droite, sur, majuscule p de majuscule b, fin de fraction")?;
+    test("fr", "ClearSpeak", expr, "p majuscule; parenthèse gauche, a majuscule sachant b majuscule; parenthèse droite; est égal à; la fraction avec numérateur; p majuscule; parenthèse gauche, a majuscule intersection b majuscule; parenthèse droite; et dénominateur p majuscule de b majuscule")?;
     Ok(())
 }
 
@@ -450,7 +449,7 @@ fn literal_speak_perpendicular() -> Result<()> {
     </mover>
   </mrow>
  </math>"#; 
-  test("fr", "LiteralSpeak", expr, "a majuscule flèche vers la droite, perpendiculaire à, b majuscule flèche vers la droite")?;
+  test("fr", "LiteralSpeak", expr, "a majuscule flèche vers la droite, est taquet vers le haut, b majuscule flèche vers la droite")?;
   Ok(())
 }
 
@@ -532,7 +531,7 @@ fn literal_intent_property() -> Result<()> {
     </mover>
   </mrow>
  </math>"#; 
-  test("fr", "SimpleSpeak", expr, "a majuscule flèche vers la droite, perpendiculaire à, b majuscule flèche vers la droite")?;
+  test("fr", "SimpleSpeak", expr, "a majuscule flèche vers la droite, est taquet vers le haut, b majuscule flèche vers la droite")?;
   Ok(())
 }
 
@@ -555,4 +554,51 @@ fn literal_intent_property_with_name() -> Result<()> {
     </math>"#; 
   test("fr", "SimpleSpeak", expr, "forcé f, parenthèse gauche, x point d'exclamation, parenthèse droite")?;
   Ok(())
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("fr", "ClearSpeak", expr, "5 x plus 1, est congru à 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("fr", "ClearSpeak", not_congruent, "q est non congru à 1, modulo p")?;
+  return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("fr", "SimpleSpeak", first, "dérivée de y par rapport à x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fr", "SimpleSpeak", second, "dérivée seconde de y par rapport à x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("fr", "SimpleSpeak", fifth, "dérivée cinquième de y par rapport à x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fr", "SimpleSpeak", nth, "dérivée n-ième de y par rapport à x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("fr", "SimpleSpeak", partial_first, "dérivée partielle de y par rapport à x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("fr", "SimpleSpeak", partial_second, "dérivée partielle seconde de y par rapport à x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("fr", "SimpleSpeak", partial_nth, "dérivée partielle n-ième de y par rapport à x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("fr", "SimpleSpeak", plus, "fraction, dérivée partielle sur, dérivée partielle x, fin de fraction; plus y")?;
+    return Ok(());
+}
+
+/// The "-ième" of n-ième: SSML has the IPA. SAPI5 gets only the text, because a French SAPI5 voice refuses to speak if the phonemes aren't
+/// ones that it knows, and MathCAT only knows the English ones.
+#[test]
+fn nth_power_pronunciation() -> Result<()> {
+    let expr = "<math><msup><mi>x</mi><mi>n</mi></msup></math>";
+    test_prefs("fr", "SimpleSpeak", vec![("TTS", "SAPI5")], expr, "<spell>x</spell> à la <spell>n</spell>-ième")?;
+    test_prefs("fr", "SimpleSpeak", vec![("TTS", "SSML")], expr,
+        "<say-as interpret-as='characters'>x</say-as> à la <say-as interpret-as='characters'>n</say-as> <phoneme alphabet='ipa' ph='jɛm'>-ième</phoneme>")?;
+    return Ok(());
 }

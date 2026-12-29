@@ -13,7 +13,8 @@ use anyhow::Result;
 
 #[test]
 fn augenbit1_1_1 () -> Result<()> {
-    let expr = r#"<math><mo>{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo>}</mo></math>"#;
+    let expr = r#"<math><mo>{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn>
+        <mo>}</mo></math>"#;
     test_braille("ASCIIMath", expr, r"{1, 2, 3, 4}")?;
     return Ok(());
 
@@ -116,7 +117,7 @@ fn augenbit1_6_11() -> Result<()> {
         </msubsup>
         <mrow><mi mathvariant="normal">U</mi></mrow>
         </mrow></math>"#;
-    test_braille("ASCIIMath", expr, r"\ _(95)^(238)U")?;
+    test_braille("ASCIIMath", expr, r"{::}_95^238U")?;
     return Ok(());
 
 }
@@ -126,6 +127,14 @@ fn augenbit1_6_11() -> Result<()> {
 fn augenbit1_7_7 () -> Result<()> {
     let expr = r#"<math><msub><mi>log</mi><mi>a</mi></msub><mi>x</mi></math>"#;
     test_braille("ASCIIMath", expr, r"log_a x")?;
+    return Ok(());
+
+}
+
+#[test]
+fn augenbit1_7_8 () -> Result<()> {
+    let expr = r#"<math><mi>lg</mi><mi>a</mi></math>"#;
+    test_braille("ASCIIMath", expr, r"lg a")?;
     return Ok(());
 
 }
@@ -156,7 +165,8 @@ fn augenbit1_8_2 () -> Result<()> {
 
 #[test]
 fn augenbit1_8_4 () -> Result<()> {
-    let expr = r#"<math><mi>&#x3B1;</mi><mo>,</mo><mi>&#x3B2;</mi><mo>,</mo><mi>&#x3B3;</mi><mo>,</mo><mi>&#x3B4;</mi><mo>,</mo><mi>&#x3B5;</mi></math>"#;
+    let expr = r#"<math><mi>&#x3B1;</mi><mo>,</mo><mi>&#x3B2;</mi><mo>,</mo><mi>&#x3B3;</mi><mo>,</mo><mi>&#x3B4;</mi>
+        <mo>,</mo><mi>&#x3B5;</mi></math>"#;
     test_braille("ASCIIMath", expr, r"alpha, beta, gamma, delta, epsilon")?;
     return Ok(());
 

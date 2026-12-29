@@ -46,10 +46,7 @@ fn fixed_test() -> Result<()> {
       </math>
     "#;
 
-    // Bez jawnej fixity silnik oddaje surową nazwę intentu (zachowanie rdzenia,
-    // identyczne w EN i PL). Poprawne tłumaczenie "zbiór liczb rzeczywistych"
-    // pojawia się przy intencie z ":nofix" (patrz nofix_set_tests).
-    test("pl", "ClearSpeak", expr, "set of reals")?;
+    test("pl", "ClearSpeak", expr, "zbiór liczb rzeczywistych")?;
     Ok(())
 }
 
@@ -62,8 +59,7 @@ fn i_test() -> Result<()> {
       </math>
     "#;
 
-    // Bez jawnej fixity: surowa nazwa intentu (rdzeń, jak w EN).
-    test("pl", "ClearSpeak", expr, "imaginary i")?;
+    test("pl", "ClearSpeak", expr, "i")?;
     Ok(())
 }
 
@@ -95,7 +91,14 @@ fn set_difference_basic() -> Result<()> {
       </math>
     "#;
 
-    test("pl", "ClearSpeak", expr, "i z wielka a przecinek, wielka b")?;
+    // Separator dwuargumentowy: nazwa funkcji + "z" + argumenty spięte słowem "i".
+    // Wcześniej nazwa przepadała i zostawało samo spoiwo ("i z wielka a...").
+    test(
+        "pl",
+        "ClearSpeak",
+        expr,
+        "różnica zbiorów z wielka a i wielka b",
+    )?;
 
     Ok(())
 }
@@ -111,7 +114,9 @@ fn postfix_test() -> Result<()> {
                 <mo>T</mo>
             </msup>
             "#,
-            "transpozycja z x",
+            // Test postfiksowy: bez jawnej fixity silnik bierze PIERWSZĄ z listy
+            // w IntentMappings, a tam (jak w EN) postfix jest pierwszy.
+            "x transponowane",
         ),
         (
             "highlight",
@@ -209,9 +214,11 @@ fn functions_and_inverses_tests() -> Result<()> {
 
         //("fraction", "fraction x over y end fraction"),
         ("mixed-fraction", "x i y"),
-        ("quotient", "podzielone przez z x przecinek, y"),
+        // Separator dwuargumentowy z IntentMappings ("| podzielone przez"):
+        // nazwa funkcji wraca na swoje miejsce, a spoiwo łączy oba argumenty.
+        ("quotient", "część całkowita z x podzielone przez y"),
         ("evaluated-at", "x obliczone w y"),
-        ("remainder", "podzielone przez z x przecinek, y"),
+        ("remainder", "reszta z x podzielone przez y"),
 
         ("max", "maksimum z x przecinek, y przecinek, z"),
         ("min", "minimum z x przecinek, y przecinek, z"),
@@ -232,10 +239,18 @@ fn functions_and_inverses_tests() -> Result<()> {
         ("real-part", "część rzeczywista"),
         ("imaginary-part", "część urojona"),
 
-        ("polar-coordinate", "przecinek z x przecinek, y"),
-        ("spherical-coordinate", "przecinek z x przecinek, y przecinek, z"),
-        ("cartesian-coordinate", "przecinek z x przecinek, y przecinek, z"),
-        ("coordinate", "przecinek, x przecinek y przecinek z"),
+        // Współrzędne: po usunięciu zbędnego "; przecinek" z IntentMappings
+        // nazwa wraca na swoje miejsce (wcześniej wyjście brzmiało "przecinek z x...").
+        ("polar-coordinate", "współrzędna biegunowa z x przecinek, y"),
+        (
+            "spherical-coordinate",
+            "współrzędna sferyczna z x przecinek, y przecinek, z",
+        ),
+        (
+            "cartesian-coordinate",
+            "współrzędna kartezjańska z x przecinek, y przecinek, z",
+        ),
+        ("coordinate", "współrzędna z x przecinek, y przecinek, z"),
 
         ("floor", "podłoga z x"),
         ("ceiling", "sufit z x"),
@@ -407,7 +422,7 @@ fn sequence_and_series_intents() -> Result<()> {
                 <mi arg="x">x</mi>
             </mrow>
             "#,
-            "suma z i przecinek, x",
+            "suma przez i z x",
         ),
         (
             "sum-3",
@@ -419,7 +434,7 @@ fn sequence_and_series_intents() -> Result<()> {
                 <mi arg="x">x</mi>
             </mrow>
             "#,
-            "suma z i przecinek, n przecinek, x",
+            "suma od i do n z x",
         ),
         (
             "product-1",
@@ -440,7 +455,7 @@ fn sequence_and_series_intents() -> Result<()> {
                 <mi arg="x">x</mi>
             </mrow>
             "#,
-            "iloczyn z i przecinek, x",
+            "iloczyn przez i z x",
         ),
         (
             "product-3",
@@ -452,7 +467,7 @@ fn sequence_and_series_intents() -> Result<()> {
                 <mi arg="x">x</mi>
             </mrow>
             "#,
-            "iloczyn z i przecinek, n przecinek, x",
+            "iloczyn od i do n z x",
         ),
     ];
 
@@ -602,6 +617,11 @@ fn linear_algebra_tests() -> Result<()> {
               </math>"
               .to_string()
           }
+          "transpose" => "<math>
+                  <mrow intent='transpose:function($x)'>
+                      <mi arg='x'>x</mi>
+                  </mrow>
+              </math>".to_string(),
           _ => format!(
               "<math>
                   <mrow intent='{intent}($x)'>
@@ -631,7 +651,7 @@ fn nofix_set_tests() -> Result<()> {
     for (intent, symbol, expected) in tests {
         let expr = format!(
             "<math>
-                <mi intent='{}:nofix'>{}</mi>
+                <mi intent='{}'>{}</mi>
             </math>",
             intent,
             symbol
@@ -711,14 +731,12 @@ fn geometry_prefix_tests() -> Result<()> {
 
 #[test]
 fn separator_tests() -> Result<()> {
-  let expr = format!(
-        "<math>
+  let expr = "<math>
             <mrow intent='time-separator($x,$y)'>
                 <mi arg='x'>x</mi>
                 <mi arg='y'>y</mi>
             </mrow>
-        </math>"
-    );
+        </math>".to_string();
 
     test("pl", "ClearSpeak", &expr, "x y")?;
     Ok(())
@@ -870,7 +888,7 @@ fn prefix_default_fixity_tests() -> Result<()> {
         ("measured-angle", "kąt mierzony x"),
         ("not", "nie x"),
         ("number-of", "liczba x"),
-        ("partial-derivative", "cząstkowe x"),
+        ("partial-derivative", "różniczka cząstkowa x"),
         ("right-angle", "kąt prosty x"),
         ("square-root-of", "pierwiastek kwadratowy z x"),
         ("there-does-not-exist", "nie istnieje x"),
@@ -1005,11 +1023,11 @@ fn postfix_default_fixity_tests() -> Result<()> {
 #[test]
 fn nofix_default_fixity_tests() -> Result<()> {
     let tests = vec![
-        ("średnica", "d", "średnica"),
-        ("odległość", "D", "odległość"),
-        ("prawdopodobieństwo", "P", "prawdopodobieństwo"),
-        ("promień", "r", "promień"),
-        ("objętość", "V", "objętość"),
+        ("diameter", "d", "średnica"),
+        ("distance", "D", "odległość"),
+        ("probability", "P", "prawdopodobieństwo"),
+        ("radius", "r", "promień"),
+        ("volume", "V", "objętość"),
         ("exponential-e", "e", "e"),
         ("imaginary-i", "i", "i"),
         ("differential-d", "d", "d"),
@@ -1019,7 +1037,7 @@ fn nofix_default_fixity_tests() -> Result<()> {
     for (intent, symbol, expected) in tests {
         let expr = format!(
             "<math>
-                <mi intent='{}:nofix'>{}</mi>
+                <mi intent='{}'>{}</mi>
             </math>",
             intent,
             symbol
@@ -1029,4 +1047,45 @@ fn nofix_default_fixity_tests() -> Result<()> {
     }
 
     Ok(())
+}
+
+#[test]
+fn mixed_partial_orders() -> Result<()> {
+    // Inflect numeric factors even if the total order is symbolic.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$a,$y,$b)"><mi arg="f">f</mi><mi arg="x">x</mi><mn arg="a">1</mn><mi arg="y">y</mi><mn arg="b">m</mn></mrow></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "pochodna cząstkowa rzędu 1 plus m funkcji f; względem x jednokrotnie, względem y m razy")?;
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$a,$y,$b)"><mi arg="f">f</mi><mi arg="x">x</mi><mn arg="a">2</mn><mi arg="y">y</mi><mi arg="b">n</mi></mrow></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "pochodna cząstkowa rzędu 2 plus n funkcji f; względem x dwukrotnie, względem y n razy")?;
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$a,$y,$b)"><mi arg="f">f</mi><mi arg="x">x</mi><mn arg="a">1</mn><mi arg="y">y</mi><mn arg="b">m</mn></mrow></math>"#;
+        test("pl", style, expr, "pochodna cząstkowa rzędu 1 plus m funkcji f; względem x raz, względem y m razy")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn integral_domain_navigation() -> Result<()> {
+    // The intent has a Polish name; keep the capital marker on its argument.
+    let expr = r#"<math><msub intent="definite-integral($d)"><mo>∫</mo><mi arg="d">D</mi></msub></math>"#;
+    return assert_nav_sequence("pl", expr, &["ZoomIn", "ReadCurrent", "ZoomOut"], &[
+        "przybliż; wejście, całka oznaczona; wielka d",
+        "czytaj bieżący; wielka d",
+        "oddal; wyjście, całka oznaczona; całka po obszarze wielka d",
+    ]);
+}
+
+#[test]
+fn structured_partial_orders() -> Result<()> {
+    // Speak the order as an expression, not as the concatenation of its digits.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$n)"><mi arg="f">f</mi><mi arg="x">x</mi><msup arg="n"><mn>2</mn><mn>3</mn></msup></mrow></math>"#;
+        test("pl", style, expr,
+                "pochodna cząstkowa rzędu 2 do sześcianu funkcji f; względem x 2 do sześcianu razy")?;
+        let expr = r#"<math><mrow intent="partial-derivative($f,$x,$n)"><mi arg="f">f</mi><mi arg="x">x</mi><mfrac arg="n"><mn>1</mn><mn>2</mn></mfrac></mrow></math>"#;
+        test_prefs("pl", style, vec![("Verbosity", "Verbose")], expr,
+                "pochodna cząstkowa rzędu jedna druga funkcji f; względem x jedna druga razy")?;
+    }
+    return Ok(());
 }

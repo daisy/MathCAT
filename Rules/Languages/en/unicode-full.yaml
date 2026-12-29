@@ -420,7 +420,7 @@
     - t: "double struck"
     - spell: "translate('.', 'ℍℙℾℿ', 'HPΓΠ')" 
 
- - "ℎ": [t: "planck constant"]                     # 0x210e
+ - "ℎ": [spell: "'h'"]                     # 0x210e
  - "ℏ": [t: "h bar"]                               # 0x210f
 
  - "ℐℒ℘ℬℰℱℳ":                          # 0x2110, 0x2112, 0x2118, 0x2130, 0x2131, 0x2133
@@ -648,15 +648,16 @@
  - "−": [t: "minus"]                               # 0x2212
  - "∓": [t: "minus or plus"]                       # 0x2213
  - "∔": [t: "dot plus"]                            # 0x2214
- - "∕": [t: "divided by"]                          # 0x2215
  - "∖": [t: "set minus"]                           # 0x2216
  - "∗": [t: "times"]                               # 0x2217
  - "∘": [t: "composed with"]                       # 0x2218
  - "∙":                                            # 0x2219
-    - test: 
-        if: "@data-chem-formula-op"
-        then: [t: "dot"]
-        else: [t: "times"]
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: ""]
+        - else_if: "@data-chem-formula-op"
+          then: [t: "dot"]
+          else: [t: "times"]
 
  - "∛":                                          # 0x221b
      - test: 
@@ -673,7 +674,12 @@
  - "∠": [t: "angle"]                               # 0x2220
  - "∡": [t: "measured angle"]                      # 0x2221
  - "∢": [t: "spherical angle"]                     # 0x2222
- - "∣": [t: "divides"]                              # 0x2223
+ - "∣":                                          # 0x2223
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [t: "given"]
+        else: [t: "divides"]
  - "∤": [t: "does not divide"]                      # 0x2224
  - "∧": [t: "and"]                                 # 0x2227
  - "∨": [t: "or"]                                  # 0x2228
@@ -810,7 +816,11 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [t: "is"]
-     - t: "not identical to"
+     - test:
+         # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         if: "parent::*/parent::m:modulo"
+         then: [t: "not congruent to"]
+         else: [t: "not identical to"]
  - "≣":                                          # 0x2263
      - test: 
          if: "$Verbosity!='Terse'"
@@ -953,11 +963,6 @@
  - "⊢": [t: "proves"]                              # 0x22a2
  - "⊣": [t: "does not yield"]                      # 0x22a3
  - "⊤": [t: "top"]                                 # 0x22a4
- - "⊥":                                          # 0x22a5
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [t: "is"]
-     - t: "bottom"
  - "⊦": [t: "reduces to"]                          # 0x22a6
  - "⊧": [t: "models"]                              # 0x22a7
  - "⊨":                                          # 0x22a8
@@ -1014,10 +1019,12 @@
  - "⋃": [t: "union"]                               # 0x22c3
  - "⋄": [t: "diamond operator"]                    # 0x22c4
  - "⋅":                                             # 0x22c5
-    - test: 
-        if: "@data-chem-formula-op"
-        then: [t: "dot"]
-        else: [t: "times"]
+    - test:
+        - if: "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and preceding-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')] and following-sibling::*[1][self::m:unit or contains(@data-intent-property, ':unit:')]"
+          then: [t: ""]
+        - else_if: "@data-chem-formula-op"
+          then: [t: "dot"]
+          else: [t: "times"]
 
  - "⋆": [t: "times"]                               # 0x22c6
  - "⋇": [t: "division times"]                      # 0x22c7
@@ -1234,11 +1241,11 @@
  - "⏠": [t: "top tortoise shell bracket"]          # 0x23e0
  - "⏡": [t: "bottom tortoise shell bracket"]        # 0x23e1
  - "⏢": [t: "white trapezium"]                    # 0x23e2
- - "⏣": [t: "benzene ring with circle"]          # 0x23e3
+ - "⏣": [t: "benzene right with circle"]          # 0x23e3
  - "⏤": [t: "straightness"]                       # 0x23e4
  - "⏥": [t: "flatness"]                           # 0x23e5
  - "⏦":                                           # 0x23e6
-     - spell: "ac"
+     - spell: "'ac'"
      - t: "current"
  - "⏧": [t: "electrical intersection"]            # 0x23e7
  - "①-⑨":    # 0x2460 - 0x2469
@@ -1297,7 +1304,6 @@
  - "ⓐ-ⓩ":                                         # 0x24d0 - 0x24e9
     - t: "circled"
     - spell: "translate('.', 'ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩ', 'abcdefghijklmnopqrstuvwxyz')"
-
  - "⓪": [t: "circled zero"]                        # 0x24ea
  - "⓫": [t: "black circled eleven"]                # 0x24eb
  - "⓬": [t: "black circled twelve"]                # 0x24ec
@@ -1449,7 +1455,7 @@
  - "⚆": [t: "white circle with dot right"]       # 0x2686
  - "⚇": [t: "white circle wiht two dots"]        # 0x2687
  - "⚈": [t: "black circle with dot right"]       # 0x2688
- - "⚉": [t: "black circle with two dots"]        # 0x2689
+ - "⚉": [t: "black circle wiht two dots"]        # 0x2689
  - "⚪": [t: "medium white circle"]              # 0x26aa
  - "⚫": [t: "medium black circle"]              # 0x26ab
  - "⚬": [t: "medium small white circle"]          # 0x26ac
@@ -1457,7 +1463,7 @@
  - "✓": [t: "check mark"]                        # 0x2713
  - "✠": [t: "maltese cross"]                     # 0x2720
  - "✪": [t: "circled white star"]                # 0x272a
- - "✶": [t: "six pionted black star"]            # 0x2736
+ - "✶": [t: "six pointed black star"]            # 0x2736
  - "❨": [t: "medium left parentheses ornament"]   # 0x2768
  - "❩": [t: "medium right parentheses ornament"]  # 0x2769
  - "❪": [t: "medium flattened left parentheses ornament"] # 0x276a
@@ -1546,11 +1552,15 @@
  - "➾": [t: "open-outlined right arrow"]      # 0x27be
  - "⟀": [t: "three dimensional angle"]             # 0x27c0
  - "⟁": [t: "white triangle containing small white triangle"] # 0x27c1
- - "⟂":                                          # 0x27c2
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [t: "is"]
-     - t: "perpendicular to"
+ - "⟂⊥":                                          # 0x27c2, 22A5 (22A5 wrongly used for perpendicular by most editors)
+     - test:
+        - if: "$SpeechStyle = 'LiteralSpeak' and text()='⊥'"   # 22A5 (up tack/bottom)
+          then: [t: "up tack"]
+        - else:
+          - test:
+              if: "$Verbosity!='Terse'"
+              then: [t: "is"]
+          - t: "perpendicular to"
  - "⟃":                                          # 0x27c3
      - test: 
          if: "$Verbosity!='Terse'"
@@ -2422,7 +2432,7 @@
  - "㎿": [t: "megawatts"]                           # 0x33bf
  - "㏀": [t: "kilo-ohms"]                           # 0x33c0
  - "㏁": [t: "megaohms"]                            # 0x33c1
- - "㏂": [t: "attometers"]                          # 0x33c2
+ - "㏂": [spell: "'am'"]                            # 0x33c2
  - "㏃": [t: "becquerels"]                          # 0x33c3
  - "㏄": [t: "cubic centimeters"]                   # 0x33c4
  - "㏅": [t: "candelas"]                            # 0x33c5
@@ -2444,7 +2454,7 @@
  - "㏕": [t: "mills"]                               # 0x33d5
  - "㏖": [t: "moles"]                               # 0x33d6
  - "㏗": [t: "p h"]                                 # 0x33d7
- - "㏘": [t: "picometers"]                          # 0x33d8
+ - "㏘": [spell: "'pm'"]                            # 0x33d8
  - "㏙": [t: "parts per million"]                   # 0x33d9
  - "㏚": [t: "petaroentgens"]                       # 0x33da
  - "㏛": [t: "steradians"]                          # 0x33db
@@ -3495,6 +3505,12 @@
         then: [t: "bold"]
     - spell: "translate('.', '𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗', '0123456789')"
 
+ - "-":    # 0xf52e - 0xf537  (old MathType)
+    - test:
+        if: "not($IgnoreBold)"
+        then: [t: "bold"]
+    - spell: "translate('.', '', '0123456789')"
+
  - "𝟬-𝟵":    # 0x1D7EC - 0x1D7F5  
     - test:
         if: "not($IgnoreBold)"
@@ -3601,7 +3617,7 @@
  - "￫": [t: "right arrow"]                          # 0xffeb
  - "￬": [t: "down arrow"]                           # 0xffec
  - "￼": [t: "unknown or missing object"]            # 0xfffc
- - "�": [t: "unknown or missing character"]        # 0xfffd
+ - "�": [t: "missing char"]                       # 0xfffd  (used for missing input when entering braille)
 
  - "🣑": [t: "is in equilibrium with"]                      # 0x1F8D1
  - "🣒": [t: "is in equilibrium biased to the right with"]  # 0x1F8D2
@@ -3612,15 +3628,3 @@
  - "\uE411": [t: "double partial bond "]                          # 0xe411 
  - "\uE412": [t: "triple partial bond "]                          # 0xe412 
 
-# MathJax v4 also adopted these PUA values for some arrows thar are in Unicode
-# Hopefully these will be exported properly in future versions of MathJax
- - "\uE428": [spell: "'⟵'"]                      # 0xe428  defer to def of arrow
- - "\uE429": [spell: "'⟶'"]                      # 0xe429  defer to def of arrow 
- - "\uE42A": [spell: "'⟷'"]                      # 0xe42a  defer to def of arrow 
- - "\uE408": [spell: "'🣑'"]                       # 0xe408  defer to def of arrow 
- - "\uE409": [spell: "'🣒'"]                       # 0xe409  defer to def of arrow 
- - "\uE40A": [spell: "'🣓'"]                       # 0xe40a  defer to def of arrow 
- - "\uE42B": [spell: "'⇄'"]                       # 0xe42b  defer to def of arrow 
- - "\uE42C": [spell: "'←'"]                       # 0xe42c  defer to def of arrow 
- - "\uE42D": [spell: "'→'"]                       # 0xe42d  defer to def of arrow 
- - "\uE42E": [spell: "'⇄'"]                       # 0xe42e  defer to def of arrow 

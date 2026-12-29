@@ -1,8 +1,10 @@
 #![allow(non_snake_case)]
+#![allow(clippy::needless_return)]
 
 mod common;
 
 mod braille {
+    mod elem_math;
     mod Nemeth {
         mod rules;
         mod other;
@@ -10,6 +12,9 @@ mod braille {
         mod SRE_Nemeth72;
         mod SRE_NemethBase;
         mod AataNemeth;
+        mod nemeth_2022;
+        mod nemeth_2022_mathjax;
+        mod nemeth_2022_katex;
     }
     mod UEB {
         mod iceb;
@@ -22,6 +27,10 @@ mod braille {
 
     mod Vietnam {
         mod vi;
+    }
+
+    mod Russian {
+        mod russian;
     }
 
     mod Swedish {
@@ -40,6 +49,12 @@ mod braille {
 
     mod Polish {
         mod spec;
+    }
+
+    mod French {
+        mod french;
+        mod chemistry;
+        mod other;
     }
 }
 

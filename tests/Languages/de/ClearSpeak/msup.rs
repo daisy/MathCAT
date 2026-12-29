@@ -76,12 +76,12 @@ fn simple_mi_power() -> Result<()> {
 #[test]
 fn decimal_power() -> Result<()> {
   let expr = "<math>
-                  <msup> <mn>3</mn> <mn>5.0</mn> </msup>
+                  <msup> <mn>3</mn> <mn>5,0</mn> </msup>
               </math>";
-  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Auto")], expr, "3 raised to the 5.0 power")?;
-  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Ordinal")], expr, "3 raised to the 5.0 power")?;
-  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "OrdinalPower")], expr, "3 raised to the 5.0 power")?;
-  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "AfterPower")], expr, "3 raised to the power 5.0")?;
+  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Auto")], expr, "3 raised to the 5,0 power")?;
+  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Ordinal")], expr, "3 raised to the 5,0 power")?;
+  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "OrdinalPower")], expr, "3 raised to the 5,0 power")?;
+  test_prefs("de", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "AfterPower")], expr, "3 raised to the power 5,0")?;
   return Ok(());
 
 }
@@ -113,6 +113,23 @@ fn negative_power() -> Result<()> {
 
 }
 */
+
+#[test]
+fn negative_integer_power() -> Result<()> {
+    // A negative integer exponent uses a single "hoch" before the exponent.
+    let expr = "
+    <math>
+        <msup>
+            <mi>x</mi>
+            <mrow>
+                <mo>−</mo>
+                <mn>2</mn>
+            </mrow>
+        </msup>
+    </math>";
+    test_ClearSpeak("de", "ClearSpeak_Exponents", "Auto", expr, "x hoch minus 2")?;
+    return Ok(());
+}
 
 #[test]
 fn simple_fraction_power() -> Result<()> {

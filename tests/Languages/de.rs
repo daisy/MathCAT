@@ -2,6 +2,7 @@
 
 mod ClearSpeak {
     mod functions;
+    mod intervals;
     mod large_ops;
     mod menclose;
     mod mfrac;
@@ -31,4 +32,4 @@ mod chemistry;
 mod alphabets;
 mod intent;
 mod mtable;
-
+mod elem_math;

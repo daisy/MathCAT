@@ -7,6 +7,17 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn operations_with_functions() -> Result<()> {
+    // OpenStax Precalculus, 1.4: (fg)(x) and (g/f)(x) are functions applied to x
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "open paren f g close paren of x")?;
+    test("en", "SimpleSpeak", expr, "open paren f g close paren of x")?;
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "open paren g over f close paren of x")?;
+    return Ok(());
+}
+
+#[test]
 fn trig_names() -> Result<()> {
     let expr = "<math><mrow>
     <mi>sin</mi><mi>x</mi><mo>+</mo>
@@ -66,6 +77,16 @@ fn inverse_trig_arc() -> Result<()> {
         "arc hyperbolic cosine of x")?;
         return Ok(());
 
+}
+
+#[test]
+fn inverse_hyperbolic_iso_names() -> Result<()> {
+    // The ISO 80000-2 names (arsinh, arcosh, ...) are spoken the same as arcsinh, arccosh, ...
+    let expr = "<math><mi>arsinh</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("en", "ClearSpeak", expr, "arcsinh of x")?;
+    let expr = "<math><mi>arcsch</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("en", "ClearSpeak", expr, "arccsch of x")?;
+    return Ok(());
 }
 
 #[test]
@@ -571,4 +592,22 @@ fn parens_interval_neg_infinity_to_pos_infinity() -> Result<()> {
     "the interval from negative infinity to positive infinity")?;
     return Ok(());
 
+}
+
+#[test]
+fn inverse_function() -> Result<()> {
+    // a function such as f is not a trig function, so ArcTrig doesn't apply
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "f inverse of x")?;
+    test_ClearSpeak("en", "ClearSpeak_Trig", "ArcTrig", expr, "f inverse of x")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_log() -> Result<()> {
+    // log is in TrigFunctionNames, but it is not a trig function: no "arc", and "inverse" goes after it
+    let expr = "<math><msup><mi>log</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "ClearSpeak", expr, "the log inverse of x")?;
+    test_ClearSpeak("en", "ClearSpeak_Trig", "ArcTrig", expr, "the log inverse of x")?;
+    return Ok(());
 }

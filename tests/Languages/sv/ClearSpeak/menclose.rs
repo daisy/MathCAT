@@ -46,7 +46,8 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("sv", "ClearSpeak", expr, "linje ovanför, under, omsluter 3 halva, slut omslutning")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("sv", "ClearSpeak", expr, "kommenterat uttryck 3 halva, med kommentar under, streck, och kommentar över, streck, slut kommentar")?;
     return Ok(());
 
 }
@@ -236,7 +237,20 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("sv", "SimpleSpeak", expr, "linje ovanför, under, omsluter 3 halva, slut omslutning")?;
+    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
+    test("sv", "SimpleSpeak", expr, "kommenterat uttryck 3 halva, med kommentar under, streck, och kommentar över, streck, slut kommentar")?;
     return Ok(());
 
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    // NEEDS VERIFICATION by a Swedish speaker
+    test("sv", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x streck")?;
+    // NEEDS VERIFICATION by a Swedish speaker
+    test("sv", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "kommenterat uttryck 3 halva, med kommentar under, streck, slut kommentar")?;
+    return Ok(());
 }

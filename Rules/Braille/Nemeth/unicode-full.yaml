@@ -19,19 +19,19 @@
      - spell: "translate('.', '𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝚨-𝛀":    # 0x1d6a8 - 0x1d6c0
-     - tc: "BG"
-     - spell: "translate('.', '𝚨𝚩𝚪𝚫𝚬𝚭𝚮𝚯𝚰𝚱𝚲𝚳𝚴𝚵𝚶𝚷𝚸𝚹𝚺𝚻𝚼𝚽𝚾𝚿𝛀', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ')"
+     - tc: "B"
+     - spell: "translate('.', '𝚨𝚩𝚪𝚫𝚬𝚭𝚮𝚯𝚰𝚱𝚲𝚳𝚴𝚵𝚶𝚷𝚸𝚹𝚺𝚻𝚼𝚽𝚾𝚿𝛀', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
  - "𝛂-𝛒":    # 0x1d6c2 - 0x1d6d2
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝛂𝛃𝛄𝛅𝛆𝛇𝛈𝛉𝛊𝛋𝛌𝛍𝛎𝛏𝛐𝛑𝛒', 'αβγδεζηθικλμνξοπρ')"
 
  - "𝛔-𝛖":    # 0x1d6d4 - 0x1d6d6
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝛔𝛕𝛖', 'στυ')"
 
  - "𝛘-𝛚":    # 0x1d6d8 - 0x1d6da
-     - tc: "BG"
+     - tc: "B"
      - spell: "translate('.', '𝛘𝛙𝛚', 'χψω')"
 
  - "𝛁": [tc: "BGL⠫"]             # 0x1d6c1
@@ -61,41 +61,41 @@
 
   # --- Nemeth Default Alphabet bold-italic chars. ---
  - "𝑨-𝒁":    # 0x1d468 - 0x1d481
-     - tc: "BIE"
+     - tc: "BE"
      - spell: "translate('.', '𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝒂-𝒛":    # 0x1d482 - 0x1d49b
-     - tc: "BIE"
+     - tc: "BE"
      - spell: "translate('.', '𝒂𝒃𝒄𝒅𝒆𝒇𝒈𝒉𝒊𝒋𝒌𝒍𝒎𝒏𝒐𝒑𝒒𝒓𝒔𝒕𝒖𝒗𝒘𝒙𝒚𝒛', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝜜-𝜴":    # 0x1d71c - 0x1d734
-     - tc: "BIG"
-     - spell: "translate('.', '𝜜𝜝𝜞𝜟𝜠𝜡𝜢𝜣𝜤𝜥𝜦𝜧𝜨𝜩𝜪𝜫𝜬𝜭𝜮𝜯𝜰𝜱𝜲𝜳𝜴', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ')"
+     - tc: "B"
+     - spell: "translate('.', '𝜜𝜝𝜞𝜟𝜠𝜡𝜢𝜣𝜤𝜥𝜦𝜧𝜨𝜩𝜪𝜫𝜬𝜭𝜮𝜯𝜰𝜱𝜲𝜳𝜴', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
- - "𝜵": [tc: "BIGL⠫"]            # 0x1d735
+ - "𝜵": [tc: "BGL⠫"]            # 0x1d735
 
  - "𝜶-𝝆":    # 0x1d736 - 0x1d746
-     - tc: "BIG"
+     - tc: "B"
      - spell: "translate('.', '𝜶𝜷𝜸𝜹𝜺𝜻𝜼𝜽𝜾𝜿𝝀𝝁𝝂𝝃𝝄𝝅𝝆', 'αβγδεζηθικλμνξοπρ')"
 
- - "𝝇": [tc: "BIVL⠎"]            # 0x1d747
+ - "𝝇": [tc: "BVL⠎"]            # 0x1d747
 
  - "𝝈-𝝊":    # 0x1d748 - 0x1d74a
-     - tc: "BIG"
+     - tc: "B"
      - spell: "translate('.', '𝝈𝝉𝝊', 'στυ')"
 
- - "𝝋": [tc: "BIVL⠋"]            # 0x1d74b
+ - "𝝋": [tc: "BVL⠋"]            # 0x1d74b
 
  - "𝝌-𝝎":    # 0x1d74c - 0x1d74e
-     - tc: "BIG"
+     - tc: "B"
      - spell: "translate('.', '𝝌𝝍𝝎', 'χψω')"
 
  - "𝝏": [tc: "BVL⠙"]             # 0x1d74f
- - "𝝐": [tc: "BIGL⠑"]            # 0x1d750
- - "𝝑": [tc: "BIVL⠹"]            # 0x1d751
+ - "𝝐": [tc: "BGL⠑"]            # 0x1d750
+ - "𝝑": [tc: "BVL⠹"]            # 0x1d751
 
  - "𝝒-𝝕":    # 0x1d752 - 0x1d755
-     - tc: "BIG"
+     - tc: "B"
      - spell: "translate('.', '𝝒𝝓𝝔𝝕', 'κφρπ')"
 
   # --- Nemeth Default Alphabet bold-script chars. ---
@@ -109,18 +109,21 @@
      - spell: "translate('.', '𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝚤-𝚥":    # 0x1d6a4 - 0x1d6a5
-     - tc: ""
+     - tc: "L"
      - spell: "translate('.', '𝚤𝚥', '⠊⠚')"
 
-# Russian Alphabet (from Nemeth book) 
-# NOTE: is this translation needed?
+# Russian (Cyrillic) alphabet: the Russian-letter indicator ⠈⠈ (Nemeth 6.1.3, Appendix C), then the
+# letter's cell from Russian braille (л is ⠇ and ш is ⠱ in the Nemeth book).
  - "А-Я":    # 0x410 - 0x42f
-     - tc: "U"
-     - spell: "translate('.', 'АБВГДЕЗИЙКЛМНОПРСТУФЭ', 'ABVGDEZIYKLMNOPRSTUFE')"
+     - tc: "UCL"
+     - spell: "translate('.', 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', '⠁⠃⠺⠛⠙⠑⠚⠵⠊⠯⠅⠇⠍⠝⠕⠏⠗⠎⠞⠥⠋⠓⠉⠟⠱⠭⠷⠮⠾⠪⠳⠫')"
 
  - "а-я":    # 0x430 - 0x44f
-     - tc: "U"
-     - spell: "translate('.', 'абвгдезийклмнопрстуфэ', 'abvgdeziylkmnoprstufye')"
+     - tc: "UL"
+     - spell: "translate('.', 'абвгдежзийклмнопрстуфхцчшщъыьэюя', '⠁⠃⠺⠛⠙⠑⠚⠵⠊⠯⠅⠇⠍⠝⠕⠏⠗⠎⠞⠥⠋⠓⠉⠟⠱⠭⠷⠮⠾⠪⠳⠫')"
+
+ - "Ё": [t: "UCL⠡"]             # 0x401
+ - "ё": [t: "UL⠡"]              # 0x451
 
  - "①-⑨":    # 0x2460 - 0x2473
     - tc: "⠫⠉⠸⠫⠼"
@@ -172,9 +175,9 @@
  - "㊾": [tc: "⠫⠉⠸⠫⠼⠲⠔⠻"]         # 0x32be
  - "㊿": [tc: "⠫⠉⠸⠫⠼⠢⠴⠻"]         # 0x32bf
 
-#NOTE: uncertainty here
+  # circled letters: Nemeth 2022 Example 17-17 (circled "A")
  - "Ⓐ-Ⓩ":    # 0x24b6 - 0x24cf
-     - tc: "⠫⠉⠸⠫⠠"
+     - tc: "⠫⠉⠸⠫"     # spelling the capital letter adds the capitalization indicator
      - spell: "translate('.', 'ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
      - tc: "⠻"
 
@@ -255,35 +258,36 @@
   # --- Nemeth Default Alphabet fullwidth chars. ---
 
  - "Ａ-Ｚ":    # 0xff21 - 0xff3a
-     - tc: ""
      - spell: "translate('.', 'ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "ａ-ｚ":    # 0xff41 - 0xff5a
-     - tc: ""
      - spell: "translate('.', 'ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "０-９":    # 0xff10 - 0xff19
-     - tc: ""
      - spell: "translate('.', '０１２３４５６７８９', '0123456789')"
 
-  # --- Nemeth Default Alphabet italic chars -- treat as non-italic. ---
+  # --- Nemeth Default Alphabet italic chars. ---
+  # "I" is dropped (src/braille.rs) if it is just the default typeform of the variables (Nemeth 7.4.3)
 
  - "𝐴-𝑍":    # 0x1d434 - 0x1d44d
-     - tc: "E"
+     - tc: "I"
      - spell: "translate('.', '𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝑎-𝑧":    # 0x1d44e - 0x1d467
-     - tc: "E"
+     - tc: "I"
      - spell: "translate('.', '𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧', 'abcdefghijklmnopqrstuvwxyz')"
+ - "ℎ":    # 0x210e (italic h, as LaTeX writes it; not in the 𝑎-𝑧 block)
+     - tc: "I"
+     - spell: "'h'"
 
  - "𝛢-𝛺":    # 0x1d6e2 - 0x1d6fa
-     - tc: "IG"
-     - spell: "translate('.', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹𝛺', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ')"
+     - tc: "I"
+     - spell: "translate('.', '𝛢𝛣𝛤𝛥𝛦𝛧𝛨𝛩𝛪𝛫𝛬𝛭𝛮𝛯𝛰𝛱𝛲𝛳𝛴𝛵𝛶𝛷𝛸𝛹𝛺', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
  - "𝛻": [tc: "IGL⠫"]             # 0x1d6fb
 
  - "𝛼-𝜌":    # 0x1d6fc - 0x1d70c
-     - tc: "IG"
+     - tc: "I"
      - spell: "translate('.', '𝛼𝛽𝛾𝛿𝜀𝜁𝜂𝜃𝜄𝜅𝜆𝜇𝜈𝜉𝜊𝜋𝜌', 'αβγδεζηθικλμνξοπρ')"
  - "𝜍": [tc: "IVL⠎"]             # 0x1d70d
 
@@ -297,7 +301,7 @@
  - "𝜓": [tc: "IGL⠽"]             # 0x1d713
  - "𝜔": [tc: "IGL⠺"]             # 0x1d714
 
- - "𝜕": [tc: "VL⠙"]              # 0x1d715
+ - "𝜕": [tc: "IVL⠙"]              # 0x1d715
 
  - "𝜖": [tc: "IGL⠑"]             # 0x1d716
 
@@ -311,15 +315,12 @@
   # --- Nemeth Default Alphabet monospace chars. ---
 
  - "𝙰-𝚉":    # 0x1d670 - 0x1d689
-     - tc: ""
      - spell: "translate('.', '𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝚊-𝚣":    # 0x1d68a - 0x1d6a3
-     - tc: ""
      - spell: "translate('.', '𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝟶-𝟿":    # 0x1d7f6 - 0x1d7ff
-     - tc: ""
      - spell: "translate('.', '𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿', '0123456789')"
 
 
@@ -388,7 +389,7 @@
 
   # --- Nemeth Default Alphabet negative-squared chars. ---
  - "🅰-🆉":    # 0x1f170 - 0x1f189
-     - tc: "⠫⠸⠲⠸⠫⠠"
+     - tc: "⠫⠸⠲⠸⠫"
      - spell: "translate('.', '🅰🅱🅲🅳🅴🅵🅶🅷🅸🅹🅺🅻🅼🅽🅾🅿🆀🆁🆂🆃🆄🆅🆆🆇🆈🆉', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
      - tc: "⠻"
 
@@ -412,7 +413,7 @@
  - "⒇": [t: "⠷⠆⠴⠾"]             # 0x2487
 
  - "🄐-🄩":    # 0x1f110 - 0x1f129
-     - tc: "⠷⠠"
+     - tc: "⠷"
      - spell: "translate('.', '🄐🄑🄒🄓🄔🄕🄖🄗🄘🄙🄚🄛🄜🄝🄞🄟🄠🄡🄢🄣🄤🄥🄦🄧🄨🄩', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
      - tc: "⠾"
 
@@ -468,11 +469,11 @@
      - spell: "translate('.', '𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝝖-𝝮":    # 0x1d756 - 0x1d76e
-     - tc: "SBG"
-     - spell: "translate('.', '𝝖𝝗𝝘𝝙𝝚𝝛𝝜𝝝𝝞𝝟𝝠𝝡𝝢𝝣𝝤𝝥𝝦𝝧𝝨𝝩𝝪𝝫𝝬𝝭𝝮', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ')"
+     - tc: "SB"
+     - spell: "translate('.', '𝝖𝝗𝝘𝝙𝝚𝝛𝝜𝝝𝝞𝝟𝝠𝝡𝝢𝝣𝝤𝝥𝝦𝝧𝝨𝝩𝝪𝝫𝝬𝝭𝝮', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
  - "𝝰-𝞀":    # 0x1d770 - 0x1d780
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝝰𝝱𝝲𝝳𝝴𝝵𝝶𝝷𝝸𝝹𝝺𝝻𝝼𝝽𝝾𝝿𝞀', 'αβγδεζηθικλμνξοπρ')"
  
  - "𝝯": [tc: "SBGL⠫"]            # 0x1d76f
@@ -480,13 +481,13 @@
  - "𝞁": [tc: "SBVL⠎"]            # 0x1d781
 
  - "𝞂-𝞄":    # 0x1d782 - 0x1d784
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝞂𝞃𝞄', 'στυ')"
 
  - "𝞅": [tc: "SBVL⠋"]            # 0x1d785
 
  - "𝞆-𝞈":    # 0x1d786 - 0x1d788
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝞆𝞇𝞈', 'χψω')"
 
  - "𝞉": [tc: "⠠⠨⠸⠈⠙"]            # 0x1d789
@@ -494,7 +495,7 @@
  - "𝞋": [tc: "SBVL⠹"]            # 0x1d78b
 
  - "𝞌-𝞏":    # 0x1d78c - 0x1d78f
-     - tc: "SBG"
+     - tc: "SB"
      - spell: "translate('.', '𝞌𝞍𝞎𝞏', 'κφρπ')"
 
  - "𝟬-𝟵":    # 0x1d7ec - 0x1d7f5
@@ -504,49 +505,49 @@
   # --- Nemeth Default Alphabet sans-serif-bold-italic chars. ---
 
  - "𝘼-𝙕":    # 0x1d63c - 0x1d655
-     - tc: "SBIE"
+     - tc: "SBE"
      - spell: "translate('.', '𝘼𝘽𝘾𝘿𝙀𝙁𝙂𝙃𝙄𝙅𝙆𝙇𝙈𝙉𝙊𝙋𝙌𝙍𝙎𝙏𝙐𝙑𝙒𝙓𝙔𝙕', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝙖-𝙯":    # 0x1d656 - 0x1d66f
-     - tc: "SBIE"
+     - tc: "SBE"
      - spell: "translate('.', '𝙖𝙗𝙘𝙙𝙚𝙛𝙜𝙝𝙞𝙟𝙠𝙡𝙢𝙣𝙤𝙥𝙦𝙧𝙨𝙩𝙪𝙫𝙬𝙭𝙮𝙯', 'abcdefghijklmnopqrstuvwxyz')"
 
  - "𝞐-𝞨":    # 0x1d790 - 0x1d7a8
-     - tc: "SBIG"
-     - spell: "translate('.', '𝞐𝞑𝞒𝞓𝞔𝞕𝞖𝞗𝞘𝞙𝞚𝞛𝞜𝞝𝞞𝞟𝞠𝞡𝞢𝞣𝞤𝞥𝞦𝞧𝞨', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ')"
+     - tc: "SB"
+     - spell: "translate('.', '𝞐𝞑𝞒𝞓𝞔𝞕𝞖𝞗𝞘𝞙𝞚𝞛𝞜𝞝𝞞𝞟𝞠𝞡𝞢𝞣𝞤𝞥𝞦𝞧𝞨', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ')"
 
- - "𝞩": [t: "SBIGL⠫"]           # 0x1d7a9
+ - "𝞩": [t: "SBGL⠫"]           # 0x1d7a9
 
  - "𝞪-𝞺":    # 0x1d7aa - 0x1d7ba
-     - tc: "SBIG"
+     - tc: "SB"
      - spell: "translate('.', '𝞪𝞫𝞬𝞭𝞮𝞯𝞰𝞱𝞲𝞳𝞴𝞵𝞶𝞷𝞸𝞹𝞺', 'αβγδεζηθικλμνξοπρ')"
 
- - "𝞻": [t: "SBIVL⠎"]           # 0x1d7bb
- - "𝞼": [t: "SBIGL⠎"]           # 0x1d7bc
- - "𝞽": [t: "SBIGL⠞"]           # 0x1d7bd
- - "𝞾": [t: "SBIGL⠥"]           # 0x1d7be
- - "𝞿": [t: "SBIVL⠋"]           # 0x1d7bf
+ - "𝞻": [t: "SBVL⠎"]           # 0x1d7bb
+ - "𝞼": [t: "SBGL⠎"]           # 0x1d7bc
+ - "𝞽": [t: "SBGL⠞"]           # 0x1d7bd
+ - "𝞾": [t: "SBGL⠥"]           # 0x1d7be
+ - "𝞿": [t: "SBVL⠋"]           # 0x1d7bf
 
- - "𝟀": [t: "SBIGL⠯"]           # 0x1d7c0
- - "𝟁": [t: "SBIGL⠽"]           # 0x1d7c1
- - "𝟂": [t: "SBIGL⠺"]           # 0x1d7c2
+ - "𝟀": [t: "SBGL⠯"]           # 0x1d7c0
+ - "𝟁": [t: "SBGL⠽"]           # 0x1d7c1
+ - "𝟂": [t: "SBGL⠺"]           # 0x1d7c2
  - "𝟃": [t: "SBVL⠙"]            # 0x1d7c3
 
- - "𝟄": [t: "SBIGL⠑"]           # 0x1d7c4
- - "𝟅": [t: "SBIVL⠹"]           # 0x1d7c5
+ - "𝟄": [t: "SBGL⠑"]           # 0x1d7c4
+ - "𝟅": [t: "SBVL⠹"]           # 0x1d7c5
 
- - "𝟆": [t: "SBIGL⠅"]           # 0x1d7c6
- - "𝟇": [t: "SBIGL⠋"]           # 0x1d7c7
- - "𝟈": [t: "SBIGL⠗"]           # 0x1d7c8
- - "𝟉": [t: "SBIGL⠏"]           # 0x1d7c9
+ - "𝟆": [t: "SBGL⠅"]           # 0x1d7c6
+ - "𝟇": [t: "SBGL⠋"]           # 0x1d7c7
+ - "𝟈": [t: "SBGL⠗"]           # 0x1d7c8
+ - "𝟉": [t: "SBGL⠏"]           # 0x1d7c9
 
   # --- Nemeth Default Alphabet sans-serif-italic chars. ---
  - "𝘈-𝘡":    # 0x1d608 - 0x1d621
-     - tc: "SIE"
+     - tc: "SE"
      - spell: "translate('.', '𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"
 
  - "𝘢-𝘻":    # 0x1d622 - 0x1d63b
-     - tc: "SIE"
+     - tc: "SE"
      - spell: "translate('.', '𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻', 'abcdefghijklmnopqrstuvwxyz')"
 
   # --- Nemeth Default Alphabet script chars. ---
@@ -636,19 +637,33 @@
  - "│": [t: "⠳"]                # 0x2502
  - "▰": [t: "⠫⠸⠛"]              # 0x25b0
  - "▱": [t: "⠫⠛"]               # 0x25b1
- - "▽": [t: "⠨⠫"]               # 0x25bd
- - "◆": [t: "⠫⠸⠙"]              # 0x25c6
- - "◇": [t: "⠫⠙"]               # 0x25c7
+
+  # shapes (Nemeth 2022 17.1, 17.3) -- chars that differ only in size, or in being vertical, are the same shape
+ - "○◯⚪⚬⭘⭕": [t: "⠫⠉"]            # circles (◯ is 8-17)
+ - "●⬤⚫": [t: "⠫⠸⠉"]              # filled-in circles
+ - "△▵": [t: "⠫⠞"]                # triangles
+ - "▲▴": [t: "⠫⠸⠞"]               # filled-in triangles
+ - "▽▿": [t: "⠨⠫"]                # inverted triangles
+ - "▼▾": [t: "⠸⠨⠫"]               # filled-in inverted triangles
+ - "□▫◻◽⬜⬞": [t: "⠫⠲"]            # squares
+ - "■▪◼◾⬛⬝": [t: "⠫⠸⠲"]           # filled-in squares
+ - "▭▯": [t: "⠫⠗"]                # rectangles
+ - "▬▮": [t: "⠫⠸⠗"]               # filled-in rectangles
+ - "◇◊⬦⬨⬫": [t: "⠫⠙"]             # diamonds
+ - "◆⬥⬩⧫⬧⬪": [t: "⠫⠸⠙"]           # filled-in diamonds
+ - "⏢": [t: "⠫⠵"]                 # trapezoid
+ - "⬟": [t: "⠫⠸⠢"]                # filled-in pentagon
+ - "⬠": [t: "⠫⠢"]                 # pentagon
+ - "⬡": [t: "⠫⠖"]                 # hexagon
+ - "⬢⬣": [t: "⠫⠸⠖"]               # filled-in hexagons
+ - "⯃⯄": [t: "⠫⠸⠦"]               # filled-in octagons (17-13)
+ - "⬭⬯": [t: "⠫⠑"]                # ellipses
+ - "⬬⬮": [t: "⠫⠸⠑"]               # filled-in ellipses
+ - "☆✩⭐⭒": [t: "⠫⠎"]              # stars (✩ is 20-30)
+ - "★⭑": [t: "⠫⠸⠎"]               # filled-in stars
+
  - "◈": [t: "⠫⠸⠙"]              # 0x25c8
  - "◉": [t: "⠫⠸⠉"]              # 0x25c9
- - "◊": [t: "⠫⠙"]               # 0x25ca
- - "⬟": [t: "⠫⠸⠢"]              # 0x2b1f
- - "⬠": [t: "⠫⠢"]               # 0x2b20
- - "⬡": [t: "⠫⠖"]               # 0x2b21
- - "⬢": [t: "⠫⠸⠖"]              # 0x2b22
- - "⬣": [t: "⠫⠸⠖"]              # 0x2b23
- - "⬤": [t: "⠫⠸⠉"]              # 0x2b24
- - "⬥": [t: "⠫⠸⠙"]              # 0x2b25
 
   # --- Nemeth Default Characters math_symbols chars. ---
 
@@ -670,12 +685,13 @@
  - "ʹ": [t: "⠄"]                # 0x2b9
  - "ʺ": [t: "⠄⠄"]               # 0x2ba
  - "˙": [t: "⠡"]                # 0x2d9
+ - "¨": [t: "⠡⠡"]               # 0xa8 (two dots: Nemeth 2022 15-79)
+ - "⃛": [t: "⠡⠡⠡"]              # 0x20db (three dots: Nemeth 2022 15-80)
  - "˜": [t: "⠈⠱"]               # 0x2dc
- - "‐": [t: "⠤"]                # 0x2010
- - "‑": [t: "⠤"]                # 0x2011
+ - "ˇ": [t: "⠸⠩"]               # 0x2c7 (caron: the inverted caret, Nemeth 2022 15-72)
+ - "‐‑": [t: "P⠤"]              # 0x2010, 0x2011 (Hyphen, non-breaking hyphen: punctuation, so a numeral after one has the numeric indicator -- 3.3.8)
  - "‒": [t: "⠤⠤"]               # 0x2012
- - "–": [t: "⠤⠤"]               # 0x2013
- - "‖": [t: "⠳⠳"]               # 0x2016
+ - "–": [t: "P⠤⠤"]              # 0x2013 (En dash: a short dash, which is punctuation -- 3.3.2, 8-37)
  - "†": [t: "⠸⠻"]               # 0x2020
  - "‡": [t: "⠸⠸⠻"]              # 0x2021
  - "•": [t: "⠡"]                # 0x2022
@@ -683,13 +699,14 @@
  - "‥": [t: "⠄⠄"]               # 0x2025
  - "′": [t: "⠄"]                # 0x2032
  - "″": [t: "⠄⠄"]               # 0x2033
- - "‴": [t: "⠄⠄."]              # 0x2034 (Triple prime)
- - "⁗": [t: "⠄⠄.."]             # 0x2057 (Quadruple prime)
+ - "‴": [t: "⠄⠄⠄"]              # 0x2034 (Triple prime)
+ - "⁗": [t: "⠄⠄⠄⠄"]             # 0x2057 (Quadruple prime)
  - "‼": [t: "⠖⠖"]               # 0x203c
  - "‾": [t: "⠱"]                # 0x203e
  - "⁇": [t: "⠹⠹"]               # 0x2047
  - "⁈": [t: "⠹⠖"]               # 0x2048
  - "⁉": [t: "⠖⠹"]               # 0x2049
+ - "⁎": [t: "⠈⠼"]               # 0x204e (low asterisk: same as the asterisk, Nemeth 2022 20-22)
  - "∀": [t: "⠈⠯"]               # 0x2200
  - "∃": [t: "⠈⠿"]               # 0x2203
  - "∄": [t: "⠌⠈⠿"]              # 0x2204
@@ -700,10 +717,9 @@
  - "∋": [t: "⠈⠢"]               # 0x220b
  - "∌": [t: "⠌⠈⠢"]              # 0x220c
  - "∍": [t: "⠈⠢"]               # 0x220d
- - "∎": [t: "⠸⠳"]               # 0x220e
+ - "∎": [t: "⠀⠈⠫⠟⠑⠙"]            # 0x220e (end of proof icon, preceded by a space: Nemeth 2022 23.8)
  - "−": [t: "⠤"]                # 0x2212
  - "∓": [t: "⠤⠬"]               # 0x2213
- - "∕": [t: "⠸⠌"]               # 0x2215
  - "∖": [t: "⠸⠡"]               # 0x2216
  - "∗": [t: "⠈⠼"]               # 0x2217
  - "∘": [t: "⠨⠡"]               # 0x2218
@@ -711,8 +727,7 @@
  - "∞": [t: "⠠⠿"]               # 0x221e
  - "∟": [t: "⠫⠪⠨⠗⠻"]            # 0x221f
  - "∠": [t: "⠫⠪"]               # 0x2220
- - "∢": [t: "⠫⠪⠸⠫⠫⠁⠻"]          # 0x2222
- - "∣": [t: "⠳"]                # 0x2223
+ - "∢": [t: "⠫⠪⠈⠫⠁⠻"]           # 0x2222 (the arc goes past the sides of the angle, so it is superposed: Nemeth 2022 15-52)
  - "∤": [t: "⠌⠳"]               # 0x2224
  - "∥": [t: "⠫⠇"]               # 0x2225
  - "∦": [t: "⠌⠫⠇"]              # 0x2226
@@ -781,11 +796,13 @@
  - "≺": [t: "⠨⠐⠅"]              # 0x227a
  - "≻": [t: "⠨⠨⠂"]              # 0x227b
  - "≼": [t: "⠨⠐⠅⠱"]             # 0x227c
- - "≽": [t: "⠨⠨⠐⠱"]             # 0x227d
+ - "≽": [t: "⠨⠨⠂⠱"]             # 0x227d
  - "≾": [t: "⠨⠐⠅⠈⠱"]            # 0x227e
  - "≿": [t: "⠨⠨⠂⠈⠱"]            # 0x227f
  - "⊀": [t: "⠌⠨⠐⠅"]             # 0x2280
- - "⊁": [t: "⠌⠨⠐⠅"]             # 0x2281
+ - "⊁": [t: "⠌⠨⠨⠂"]             # 0x2281
+ - "⋠": [t: "⠌⠨⠐⠅⠱"]            # 0x22e0 (does not precede or equal)
+ - "⋡": [t: "⠌⠨⠨⠂⠱"]            # 0x22e1 (does not succeed or equal)
  - "⊂": [t: "⠸⠐⠅"]              # 0x2282
  - "⊃": [t: "⠸⠨⠂"]              # 0x2283
  - "⊄": [t: "⠌⠸⠐⠅"]             # 0x2284
@@ -801,7 +818,7 @@
  - "⋁": [t: "⠈⠬"]               # 0x22c1
  - "⋂": [t: "⠨⠩"]               # 0x22c2
  - "⋃": [t: "⠨⠬"]               # 0x22c3
- - "⋄": [t: "⠫⠩"]                # 0x22c4
+ - "⋄": [t: "⠫⠙"]                # 0x22c4
  - "⋜": [t: "⠱⠐⠅"]              # 0x22dc
  - "⋝": [t: "⠱⠨⠂"]              # 0x22dd
  - "⟂": [t: "⠫⠏"]               # 0x27c2
@@ -838,6 +855,8 @@
  - "￡": [t: "⠈⠇"]               # 0xffe1
  - "￣": [t: "⠱"]                # 0xffe3
  - "￥": [t: "⠈⠽"]               # 0xffe5
+ - "￩": [t: "⠀⠫⠪⠒⠀"]            # 0xffe9 (used as a short left arrow: Nemeth 2022 22-23)
+ - "￫": [t: "⠀⠫⠒⠕⠀"]            # 0xffeb (used as a short right arrow: Nemeth 2022 22-22)
 
   # --- Nemeth Default Characters rest chars. ---
 
@@ -878,7 +897,7 @@
  - "Â": [t: "⠠⠈⠁"]              # 0xc2
  - "Ã": [t: "⠠⠈⠁"]              # 0xc3
  - "Ä": [t: "⠠⠈⠁"]              # 0xc4
- - "Å": [t: "⠠⠈⠁"]              # 0xc5
+ - "Å": [t: "⠈⠠⠁"]              # 0xc5 (Angstrom, Nemeth 2022 23-1)
  - "Ç": [t: "⠠⠈⠉"]              # 0xc7
  - "È": [t: "⠠⠈⠑"]              # 0xc8
  - "É": [t: "⠠⠈⠑"]              # 0xc9
@@ -898,6 +917,112 @@
  - "Û": [t: "⠠⠈⠥"]              # 0xdb
  - "Ü": [t: "⠠⠈⠥"]              # 0xdc
  - "Ý": [t: "⠠⠈⠽"]              # 0xdd
+
+ # The other accented Latin letters: like the ones above, the accent is ⠈ before the letter, whichever accent (or how many) it is
+ - "āăąǎǟǡǻȁȃȧḁạảấầẩẫậắằẳẵặ": [t: "⠈⠁"]
+ - "ḃḅḇ": [t: "⠈⠃"]
+ - "ćĉċčḉ": [t: "⠈⠉"]
+ - "ďḋḍḏḑḓ": [t: "⠈⠙"]
+ - "ēĕėęěȅȇȩḕḗḙḛḝẹẻẽếềểễệ": [t: "⠈⠑"]
+ - "ḟ": [t: "⠈⠋"]
+ - "ĝğġģǧǵḡ": [t: "⠈⠛"]
+ - "ĥȟḣḥḧḩḫẖ": [t: "⠈⠓"]
+ - "ĩīĭįǐȉȋḭḯỉị": [t: "⠈⠊"]
+ - "ĵǰ": [t: "⠈⠚"]
+ - "ķǩḱḳḵ": [t: "⠈⠅"]
+ - "ĺļľłḷḹḻḽ": [t: "⠈⠇"]
+ - "ḿṁṃ": [t: "⠈⠍"]
+ - "ńņňǹṅṇṉṋ": [t: "⠈⠝"]
+ - "ōŏőơǒǫǭǿȍȏȫȭȯȱṍṏṑṓọỏốồổỗộớờởỡợ": [t: "⠈⠕"]
+ - "ṕṗ": [t: "⠈⠏"]
+ - "ŕŗřȑȓṙṛṝṟ": [t: "⠈⠗"]
+ - "śŝşšșṡṣṥṧṩ": [t: "⠈⠎"]
+ - "ţťțṫṭṯṱẗ": [t: "⠈⠞"]
+ - "ũūŭůűųưǔǖǘǚǜȕȗṳṵṷṹṻụủứừửữự": [t: "⠈⠥"]
+ - "ṽṿ": [t: "⠈⠧"]
+ - "ŵẁẃẅẇẉẘ": [t: "⠈⠺"]
+ - "ẋẍ": [t: "⠈⠭"]
+ - "ŷȳẏẙỳỵỷỹ": [t: "⠈⠽"]
+ - "źżžẑẓẕ": [t: "⠈⠵"]
+ - "ĀĂĄǍǞǠǺȀȂȦḀẠẢẤẦẨẪẬẮẰẲẴẶ": [t: "⠠⠈⠁"]
+ - "ḂḄḆ": [t: "⠠⠈⠃"]
+ - "ĆĈĊČḈ": [t: "⠠⠈⠉"]
+ - "ĎḊḌḎḐḒ": [t: "⠠⠈⠙"]
+ - "ĒĔĖĘĚȄȆȨḔḖḘḚḜẸẺẼẾỀỂỄỆ": [t: "⠠⠈⠑"]
+ - "Ḟ": [t: "⠠⠈⠋"]
+ - "ĜĞĠĢǦǴḠ": [t: "⠠⠈⠛"]
+ - "ĤȞḢḤḦḨḪ": [t: "⠠⠈⠓"]
+ - "ĨĪĬĮİǏȈȊḬḮỈỊ": [t: "⠠⠈⠊"]
+ - "Ĵ": [t: "⠠⠈⠚"]
+ - "ĶǨḰḲḴ": [t: "⠠⠈⠅"]
+ - "ĹĻĽŁḶḸḺḼ": [t: "⠠⠈⠇"]
+ - "ḾṀṂ": [t: "⠠⠈⠍"]
+ - "ŃŅŇǸṄṆṈṊ": [t: "⠠⠈⠝"]
+ - "ÕØŌŎŐƠǑǪǬǾȌȎȪȬȮȰṌṎṐṒỌỎỐỒỔỖỘỚỜỞỠỢ": [t: "⠠⠈⠕"]
+ - "ṔṖ": [t: "⠠⠈⠏"]
+ - "ŔŖŘȐȒṘṚṜṞ": [t: "⠠⠈⠗"]
+ - "ŚŜŞŠȘṠṢṤṦṨ": [t: "⠠⠈⠎"]
+ - "ŢŤȚṪṬṮṰ": [t: "⠠⠈⠞"]
+ - "ŨŪŬŮŰŲƯǓǕǗǙǛȔȖṲṴṶṸṺỤỦỨỪỬỮỰ": [t: "⠠⠈⠥"]
+ - "ṼṾ": [t: "⠠⠈⠧"]
+ - "ŴẀẂẄẆẈ": [t: "⠠⠈⠺"]
+ - "ẊẌ": [t: "⠠⠈⠭"]
+ - "ŶŸȲẎỲỴỶỸ": [t: "⠠⠈⠽"]
+ - "ŹŻŽẐẒẔ": [t: "⠠⠈⠵"]
+
+ # Accented Greek letters: the accent is ⠈, whichever accent (or how many) it is, as for the Latin letters above.
+ #   It goes before the Greek-letter indicator, as in ⠈⠨⠇ (crossed lambda, Nemeth 2022 23-5), because ⠨⠈ is the indicator for the
+ #   alternative forms of the letters (6.1.5: ⠨⠈⠁ is an alternative alpha).
+ - "άἀἁἂἃἄἅἆἇὰάᾀᾁᾂᾃᾄᾅᾆᾇᾰᾱᾲᾳᾴᾶᾷ": [t: "⠈⠨⠁"]
+ - "έἐἑἒἓἔἕὲέ": [t: "⠈⠨⠑"]
+ - "ήἠἡἢἣἤἥἦἧὴήᾐᾑᾒᾓᾔᾕᾖᾗῂῃῄῆῇ": [t: "⠈⠨⠱"]
+ - "ΐίϊἰἱἲἳἴἵἶἷὶίῐῑῒΐῖῗ": [t: "⠈⠨⠊"]
+ - "όὀὁὂὃὄὅὸό": [t: "⠈⠨⠕"]
+ - "ῤῥ": [t: "⠈⠨⠗"]
+ - "ΰϋύὐὑὒὓὔὕὖὗὺύῠῡῢΰῦῧ": [t: "⠈⠨⠥"]
+ - "ώὠὡὢὣὤὥὦὧὼώᾠᾡᾢᾣᾤᾥᾦᾧῲῳῴῶῷ": [t: "⠈⠨⠺"]
+ - "ΆἈἉἊἋἌἍἎἏᾈᾉᾊᾋᾌᾍᾎᾏᾸᾹᾺΆᾼ": [t: "⠈⠨⠠⠁"]
+ - "ΈἘἙἚἛἜἝῈΈ": [t: "⠈⠨⠠⠑"]
+ - "ΉἨἩἪἫἬἭἮἯᾘᾙᾚᾛᾜᾝᾞᾟῊΉῌ": [t: "⠈⠨⠠⠱"]
+ - "ΊΪἸἹἺἻἼἽἾἿῘῙῚΊ": [t: "⠈⠨⠠⠊"]
+ - "ΌὈὉὊὋὌὍῸΌ": [t: "⠈⠨⠠⠕"]
+ - "Ῥ": [t: "⠈⠨⠠⠗"]
+ - "ΎΫϓϔὙὛὝὟῨῩῪΎ": [t: "⠈⠨⠠⠥"]
+ - "ΏὨὩὪὫὬὭὮὯᾨᾩᾪᾫᾬᾭᾮᾯῺΏῼ": [t: "⠈⠨⠠⠺"]
+ - "ι": [t: "GL⠊"]              # 0x1fbe (Greek prosgegrammeni: a plain iota)
+ - "ϐ": [t: "VL⠃"]              # 0x3d0 (alternative form of beta: Nemeth 2022 6.1.5)
+ - "ϒ": [t: "GCL⠥"]             # 0x3d2 (Upsilon with hook)
+
+ # Crossed d and h (NFB lesson 13.1.2). "ð" is a crossed d, and its capital looks the same as "Đ". "ħ" is the same as "ℏ".
+ - "đð": [t: "⠈⠫"]
+ - "ĐÐ": [t: "⠠⠈⠫"]
+ - "ħ": [t: "⠈⠓"]
+ - "Ħ": [t: "⠠⠈⠓"]
+ # The other letters with a stroke or a dot are like accented letters
+ - "ŀ": [t: "⠈⠇"]
+ - "Ŀ": [t: "⠠⠈⠇"]
+ - "ŧ": [t: "⠈⠞"]
+ - "Ŧ": [t: "⠠⠈⠞"]
+
+ # Dotless "i" and "j" are written that way so that an accent can go above them: they are ordinary letters
+ - "ı": [t: "L⠊"]
+ - "ȷ": [t: "L⠚"]
+
+ # The Nemeth books don't say how to braille these letters. They are written with the letters that replace them when they
+ #   aren't available (e.g., "Strasse" for "Straße"; the same letters are used in passports: ICAO Doc 9303)
+ - "æ": [t: "⠁⠑"]
+ - "Æ": [t: "⠠⠁⠠⠑"]
+ - "ǣǽ": [t: "⠈⠁⠑"]
+ - "ǢǼ": [t: "⠠⠈⠁⠠⠑"]
+ - "œ": [t: "⠕⠑"]
+ - "Œ": [t: "⠠⠕⠠⠑"]
+ - "ĳ": [t: "⠊⠚"]
+ - "Ĳ": [t: "⠠⠊⠠⠚"]
+ - "ß": [t: "⠎⠎"]
+ - "ẞ": [t: "⠠⠎⠠⠎"]
+ - "þ": [t: "⠞⠓"]
+ - "Þ": [t: "⠠⠞⠓"]
+
  - "←": [t: "⠫⠪⠒⠒"]             # 0x2190
 
  - "↑":                          # 0x2191
@@ -913,13 +1038,13 @@
         else: [t: "⠫⠩⠒⠒⠕"]
 
  - "↔": [t: "⠫⠪⠒⠒⠕"]            # 0x2194
- - "↕": [t: "⠫⠣⠩⠪⠒⠒⠕"]          # 0x2195
+ - "↕": [t: "⠫⠣⠪⠒⠒⠕"]          # 0x2195
  - "↖": [t: "⠫⠘⠪⠒⠒"]            # 0x2196
  - "↗": [t: "⠫⠘⠒⠒⠕"]            # 0x2197
  - "↘": [t: "⠫⠰⠒⠒⠕"]            # 0x2198
  - "↙": [t: "⠫⠰⠪⠒⠒"]            # 0x2199
- - "↚": [t: "⠳⠈⠫⠪⠒⠒⠻"]          # 0x219a
- - "↛": [t: "⠳⠈⠫⠒⠒⠕⠻"]          # 0x219b
+ - "↚": [t: "⠌⠫⠪⠒⠒"]            # 0x219a (Rule 21.1: a negated comparison sign has ⠌ before it)
+ - "↛": [t: "⠌⠫⠒⠒⠕"]            # 0x219b
  - "↜": [t: "⠫⠪⠔⠒⠢"]            # 0x219c
  - "↝": [t: "⠫⠔⠒⠢⠕"]            # 0x219d
  - "↞": [t: "⠫⠪⠪⠒⠒"]            # 0x219e
@@ -932,13 +1057,13 @@
  - "↥": [t: "⠫⠣⠳⠒⠒⠕"]           # 0x21a5
  - "↦": [t: "⠫⠳⠒⠒⠕"]            # 0x21a6
  - "↧": [t: "⠫⠩⠳⠒⠒⠕"]           # 0x21a7
- - "↨": [t: "⠫⠪⠒⠳⠒⠕"]           # 0x21a8
+ - "↨": [t: "⠫⠣⠪⠒⠳⠒⠕"]         # 0x21a8 (Rule 22.4.2: a vertical arrow has the directly-over indicator)
  - "↩": [t: "⠫⠪⠒⠒⠠⠕"]           # 0x21a9
  - "↪": [t: "⠫⠠⠪⠒⠒⠕"]           # 0x21aa
  - "↫": [t: "⠫⠪⠒⠒⠨⠡"]           # 0x21ab
  - "↬": [t: "⠫⠨⠡⠒⠒⠕"]           # 0x21ac
  - "↭": [t: "⠫⠪⠔⠒⠢⠕"]           # 0x21ad
- - "↮": [t: "⠳⠈⠫⠪⠒⠒⠕"]          # 0x21ae
+ - "↮": [t: "⠌⠫⠪⠒⠒⠕"]          # 0x21ae
  - "↯": [t: "⠫⠩⠔⠢⠔"]            # 0x21af
  - "↴": [t: "⠫⠠⠳⠒⠒⠕"]           # 0x21b4
  - "↵": [t: "⠫⠩⠠⠳⠒⠒⠕"]          # 0x21b5
@@ -949,33 +1074,33 @@
  - "⇄": [t: "⠫⠒⠒⠕⠫⠪⠒⠒"]         # 0x21c4
  - "⇅": [t: "⠫⠣⠒⠒⠕⠐⠫⠩⠒⠒⠕"]      # 0x21c5
  - "⇆": [t: "⠫⠪⠒⠒⠫⠒⠒⠕"]         # 0x21c6
- - "⇇": [t: "⠫⠚⠒⠒⠫⠚⠒⠒"]         # 0x21c7
+ - "⇇": [t: "⠫⠪⠒⠒⠫⠪⠒⠒"]         # 0x21c7
  - "⇈": [t: "⠫⠣⠒⠒⠕⠐⠫⠣⠒⠒⠕"]      # 0x21c8
  - "⇉": [t: "⠫⠒⠒⠕⠫⠒⠒⠕"]         # 0x21c9
  - "⇊": [t: "⠫⠩⠒⠒⠕⠐⠫⠩⠒⠒⠕"]      # 0x21ca
- - "⇍": [t: "⠳⠈⠫⠪⠪⠒⠒"]          # 0x21cd
- - "⇎": [t: "⠳⠈⠫⠪⠪⠒⠒⠕⠕"]        # 0x21ce
- - "⇏": [t: "⠳⠈⠫⠒⠒⠕⠕"]          # 0x21cf
+ - "⇍": [t: "⠌⠫⠪⠶⠶"]            # 0x21cd
+ - "⇎": [t: "⠌⠫⠪⠶⠶⠕"]          # 0x21ce
+ - "⇏": [t: "⠌⠫⠶⠶⠕"]            # 0x21cf
  - "⇐": [t: "⠫⠪⠶⠶"]             # 0x21d0
  - "⇑": [t: "⠫⠣⠶⠶⠕"]           # 0x21d1
  - "⇒": [t: "⠫⠶⠶⠕"]            # 0x21d2
- - "⇓": [t: "⠫⠣⠶⠶⠕"]           # 0x21d3
+ - "⇓": [t: "⠫⠩⠶⠶⠕"]           # 0x21d3
  - "⇔": [t: "⠫⠪⠶⠶⠕"]          # 0x21d4
  - "⇕": [t: "⠫⠣⠪⠶⠶⠕"]         # 0x21d5
  - "⇖": [t: "⠫⠘⠪⠶⠶"]           # 0x21d6
  - "⇗": [t: "⠫⠘⠶⠶⠕"]           # 0x21d7
  - "⇘": [t: "⠫⠰⠶⠶⠕"]           # 0x21d8
- - "⇙": [t: "⠫⠰⠪⠪⠒⠒"]           # 0x21d9
+ - "⇙": [t: "⠫⠰⠪⠶⠶"]            # 0x21d9
  - "⇚": [t: "⠫⠪⠪⠶⠶"]           # 0x21da  FIX: how to represent triple shafts?
  - "⇛": [t: "⠫⠶⠶⠕⠕"]           # 0x21db  FIX: how to represent triple shafts?
  - "⇜": [t: "⠫⠪⠢⠤⠔⠒⠢"]          # 0x21dc
  - "⇝": [t: "⠫⠢⠤⠔⠒⠢⠕"]          # 0x21dd
  - "⇞": [t: "⠳⠳⠈⠫⠣⠒⠒⠕⠻"]        # 0x21de
  - "⇟": [t: "⠳⠳⠈⠫⠩⠒⠒⠕⠻"]        # 0x21df
- - "⇠": [t: "⠫⠪⠒⠒"]             # 0x21e0
- - "⇡": [t: "⠫⠣⠒⠒⠕"]            # 0x21e1
- - "⇢": [t: "⠫⠒⠒⠕"]             # 0x21e2
- - "⇣": [t: "⠫⠩⠒⠒⠕"]            # 0x21e3
+ - "⇠": [t: "⠫⠪⠒⠀⠒"]             # 0x21e0
+ - "⇡": [t: "⠫⠣⠒⠀⠒⠕"]            # 0x21e1
+ - "⇢": [t: "⠫⠒⠀⠒⠕"]             # 0x21e2
+ - "⇣": [t: "⠫⠩⠒⠀⠒⠕"]            # 0x21e3
  - "⇤": [t: "⠫⠳⠪⠒⠒"]            # 0x21e4
  - "⇥": [t: "⠫⠒⠒⠕⠳"]            # 0x21e5
  - "⇦": [t: "⠫⠸⠪⠒⠒"]            # 0x21e6
@@ -986,9 +1111,9 @@
  - "⇴": [t: "⠫⠒⠒⠕⠨⠡"]           # 0x21f4
  - "⇵": [t: "⠫⠩⠒⠒⠕⠐⠫⠣⠒⠒⠕"]      # 0x21f5
  - "⇶": [t: "⠫⠒⠒⠕⠫⠒⠒⠕⠫⠒⠒⠕"]     # 0x21f6
- - "⇷": [t: "⠳⠈⠫⠪⠒⠒⠻"]          # 0x21f7
- - "⇸": [t: "⠳⠈⠫⠒⠒⠕⠻"]          # 0x21f8
- - "⇹": [t: "⠳⠈⠫⠪⠒⠒⠕"]          # 0x21f9
+ - "⇷": [t: "⠌⠫⠪⠒⠒"]            # 0x21f7 (Rule 21.1: a vertical stroke is also ⠌)
+ - "⇸": [t: "⠌⠫⠒⠒⠕"]            # 0x21f8
+ - "⇹": [t: "⠌⠫⠪⠒⠒⠕"]          # 0x21f9
  - "⇺": [t: "⠳⠳⠈⠫⠪⠒⠒⠻"]         # 0x21fa
  - "⇻": [t: "⠳⠳⠈⠫⠒⠒⠕⠻"]         # 0x21fb
  - "⇼": [t: "⠳⠳⠈⠫⠪⠒⠒⠕"]         # 0x21fc
@@ -996,9 +1121,10 @@
  - "⇾": [t: "⠫⠒⠒⠳"]             # 0x21fe
  - "⇿": [t: "⠫⠳⠒⠒⠳"]            # 0x21ff
 
- - "ⅆ": [t: "⠙"]                # 0x2146
- - "ⅇ": [t: "⠑"]                # 0x2147
- - "ⅈ": [t: "⠊"]                # 0x2148
+ - "ⅆ": [t: "L⠙"]               # 0x2146
+ - "ⅇ": [t: "L⠑"]               # 0x2147
+ - "ⅈ": [t: "L⠊"]               # 0x2148
+ - "ⅉ": [t: "L⠚"]               # 0x2149
  - "⌜": [t: "⠈⠘⠷"]              # 0x231c
  - "⌝": [t: "⠈⠘⠾"]              # 0x231d
  - "⌞": [t: "⠈⠰⠷"]              # 0x231e
@@ -1023,36 +1149,25 @@
  - "↿": [t: "⠫⠣⠒⠒⠈⠕"]           # 0x21bf
  - "⇀": [t: "⠫⠒⠒⠈⠕"]            # 0x21c0
  - "⇁": [t: "⠫⠒⠒⠠⠕"]            # 0x21c1
- - "⇂": [t: "⠫⠪⠒⠒⠈⠕"]           # 0x21c2
+ - "⇂": [t: "⠫⠩⠒⠒⠈⠕"]           # 0x21c2
  - "⇃": [t: "⠫⠩⠒⠒⠠⠕"]           # 0x21c3
  - "⇋":                          # 0x21cb
 
      - test:
         if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
         then: [t: "⠫⠪⠒⠫⠒⠕"]
-        else: [t: "⠫⠈⠪⠒⠒⠫⠒⠒⠈⠕"]
+        else: [t: "⠫⠈⠪⠒⠒⠫⠒⠒⠠⠕"]
  - "⇌":                          # 0x21cc
      - test:
         if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
         then: [t: "⠫⠒⠕⠫⠪⠒"]
-        else: [t: "⠫⠒⠒⠈⠕⠫⠈⠪⠒⠒"]
+        else: [t: "⠫⠒⠒⠈⠕⠫⠠⠪⠒⠒"]       # the list in Rule 21: right-pointing with upper barb over left-pointing with lower barb
 
  - "℔": [t: "⠳"]                # 0x2114
  - "™": [t: "⠘⠞"]               # 0x2122
  - "Å": [t: "⠈⠠⠁"]              # 0x212b
  - "­": [t: "⠤"]                # 0xad
- - " ": [t: "W"]                # 0x2000
- - " ": [t: "W"]                # 0x2001
- - " ": [t: "W"]                # 0x2002
- - " ": [t: "W"]                # 0x2003
- - " ": [t: "W"]                # 0x2004
- - " ": [t: "W"]                # 0x2005
- - " ": [t: "W"]                # 0x2006
- - " ": [t: "W"]                # 0x2007
- - " ": [t: "W"]                # 0x2008
- - " ": [t: "W"]                # 0x2009
- - " ": [t: "W"]                # 0x200a
- - "​": [t: "W"]                # 0x200b
+ - " -​": [t: "W"]               # 0x2000 - 0x200b (various spaces / ZWSP)
  - " ": [t: "W"]                # 0x2028
  - " ": [t: "W"]                # 0x2029
  - " ": [t: "W"]                # 0x202f
@@ -1062,7 +1177,6 @@
  - "₩": [t: "⠈⠺"]               # 0x20A9 (Won sign)
  - "€": [t: "⠈⠑"]               # 0x20AC (Euro sign)
  - "﻿": [t: "W"]                # 0xfeff
- - "☆": [t: "⠫⠎"]               # 0x2606
  - "✕": [t: "⠈⠡"]               # 0x2715
  - "¼": [t: "⠹⠂⠌⠲⠼"]            # 0xbc
  - "½": [t: "⠹⠂⠌⠆⠼"]            # 0xbd
@@ -1098,8 +1212,12 @@
  - "’": [t: "P⠠⠴"]               # 0x2019 (Right single quotation mark)
  - "“": [t: "P⠦"]                # 0x201C (Left double quotation mark)
  - "”": [t: "P⠴"]                # 0x201D (Right double quotation mark)
- - "‰": [t: "`00"]
+ - "‰": [t: "⠈⠴⠴"]              # 0x2030 (Per mille, Nemeth 2022 23-33)
  - "ℏ": [t: "⠈⠓"]               # 0x210F (Planck constant over two pi)
+ - "℞": [t: "⠈⠠⠗"]              # 0x211E (Prescription take: Nemeth 2022 23-4)
+ - "ƛ": [t: "⠈⠨⠇"]              # 0x19B (Crossed lambda: Nemeth 2022 23-5)
+ - "‸": [t: "⠸⠣"]               # 0x2038 (Caret: Nemeth 2022 23-3)
+ - "〰": [t: "⠈⠠⠱"]              # 0x3030 (Wavy dash, extended tilde: Nemeth 2022 21-17)
  - "ℓ": [t: "TE⠇"]               # 0x2113 (Script small l (differs from 1d4c1: 4-56-123))
  - "℘": [tc: "TCL⠏"]             # 0x2118 (Script Capital P) 
 #  - "ℝ": [t: ""]                 # 0x211D (Double-struck capital R (no nemeth double struck))
@@ -1111,7 +1229,7 @@
  - "√": [t: "⠜"]                # 0x221A (Square root)
  - "∛": [t: "⠣⠒⠜"]              # 0x221B (Cube root)
  - "∜": [t: "⠣⠲⠜"]              # 0x221C (Fourth root)
- - "∡": [t: "⠫⠪⠸⠫⠫⠁⠻"]           # 0x2221 (Measured angle)
+ - "∡": [t: "⠫⠪⠈⠫⠁⠻"]            # 0x2221 (Measured angle; the arc is superposed: Nemeth 2022 15-52)
  - "∹": [t: "⠤⠐⠂"]            # 0x2239 (Excess)
  - "∺": [t: "⠐⠤⠩⠡⠡⠣⠡⠡⠻"]      # 0x223A (Geometric proportion)
  - "∻": [t: "⠐⠈⠱⠩⠡⠣⠡⠻"]       # 0x223B (Homothetic)
@@ -1138,7 +1256,6 @@
  - "⊟": [t: "⠫⠲⠸⠫⠤⠻"]           # 0x229F (Squared minus)
  - "⊠": [t: "⠫⠲⠸⠫⠈⠡⠻"]          # 0x22A0 (Squared times)
  - "⊡": [t: "⠫⠲⠸⠫⠡⠻"]           # 0x22A1 (Squared dot operator)
- - "⊢": [t: "⠫⠳⠒"]            # 0x22A2 (Right tack)
  - "⊣": [t: "⠫⠒⠳"]            # 0x22A3 (Left tack)
  - "⊤": [t: "⠫⠩⠳⠒"]           # 0x22A4 (Down tack)
 #  - "⊥": [t: "⠀⠫⠏⠀ or ⠀⠫⠣⠳⠒⠀"]   # 0x22A5 (Up tack (See also 27C2))
@@ -1151,6 +1268,9 @@
  - "⊶": [t: "⠫⠨⠡⠒⠡"]          # 0x22B6 (Original of)
  - "⊷": [t: "⠫⠡⠒⠨⠡"]          # 0x22B7 (Image of)
  - "⊸": [t: "⠫⠒⠨⠡"]           # 0x22B8 (Multimap)
+ - "⊻⩡": [t: "⠈⠬⠱"]            # 0x22BB (Xor), 0x2A61 (Small vee w underbar) -- logical sum w bar under
+ - "⊼": [t: "⠱⠈⠩"]             # 0x22BC (Nand) -- logical product w bar over
+ - "⊽": [t: "⠱⠈⠬"]             # 0x22BD (Nor) -- logical sum w bar over
 #  - "⊾": [t: ""]                 # 0x22BE (Right angle w arc)
  - "⊿": [t: "⠫⠞⠨⠗⠻"]            # 0x22BF (Right triangle)
  - "⋅": [t: "⠡"]                # 0x22C5 (Dot operator)
@@ -1170,19 +1290,10 @@
  - "⌉": [t: "⠈⠘⠾"]              # 0x2309 (Right ceiling)
  - "⌊": [t: "⠈⠰⠷"]              # 0x230A (Left floor)
  - "⌋": [t: "⠈⠰⠾"]              # 0x230B (Right floor)
+ - "⌽": [t: "⠳⠈⠫⠉⠻"]            # 0x233D (Circle with vertical bar through it: Nemeth 2022 17-33)
+ - "⌒": [t: "⠫⠁"]             # 0x2312 (Arc)
  - "⌢": [t: "⠫⠁"]             # 0x2322 (Frown)
  - "⌣": [t: "⠫⠄"]             # 0x2323 (Smile)
- - "■": [t: "⠫⠸⠲"]              # 0x25A0 (Filled square)
- - "▫": [t: "⠫⠲"]               # 0x25AB (Small white Square)
- - "□": [t: "⠫⠲"]               # 0x25A1 (Square)
- - "◻": [t: "⠫⠲"]               # 0x25FB (Square)
- - "▬": [t: "⠫⠸⠗"]              # 0x25AC (Filled rectangle)
- - "▭": [t: "⠫⠗"]               # 0x25AD (Rectangle)
- - "▲": [t: "⠫⠸⠞"]              # 0x25B2 (Black up-pointing triangle)
- - "△": [t: "⠫⠞"]               # 0x25B3 (White up-pointing triangle)
- - "▼": [t: "⠸⠨⠫"]              # 0x25BC (Black down-pointing triangle)
- - "○": [t: "⠫⠉"]               # 0x25CB (White circle)
- - "●": [t: "⠫⠸⠉"]              # 0x25CF (Black circle)
  - "◫": [t: "⠫⠲⠸⠫⠳⠻"]           # 0x25EB (White square w vertical bisecting line)
 #  - "⊥": [t: "⠫⠏"]             # 0x27C2 (Perpendicular)
  - "⟃": [t: "⠨⠡⠈⠸⠐⠅⠻"]        # 0x27C3 (Open subset)
@@ -1195,6 +1306,8 @@
  - "⟧": [t: "⠈⠸⠾"]              # 0x27E7 (Mathematical right white square bracket)
  - "⟨": [t: "⠨⠨⠷"]              # 0x27E8 (Mathematical left angle bracket)
  - "⟩": [t: "⠨⠨⠾"]              # 0x27E9 (Mathematical right angle bracket)
+ - "⟲": [t: "⠫⠢⠔⠕"]             # 0x27F2 (Anticlockwise gapped circle arrow)
+ - "⟳": [t: "⠫⠪⠢⠔"]             # 0x27F3 (Clockwise gapped circle arrow)
  - "⟵": [t: "⠀⠫⠪⠒⠒⠒⠀"]          # 0x27F5 (Long leftwards arrow )
  - "⟶": [t: "⠀⠫⠒⠒⠒⠕⠀"]          # 0x27F6 (Long rightwards arrow)
  - "⟷": [t: "⠀⠫⠪⠒⠒⠒⠕⠀"]         # 0x27F7 (Long left right arrow)
@@ -1208,51 +1321,44 @@
  - "⟿": [t: "⠀⠫⠢⠤⠔⠒⠢⠤⠔⠒⠢⠕⠀"]    # 0x27FF (Long rightwards squiggle arrow)
  - "⤡": [t: "⠀⠫⠘⠪⠒⠒⠕⠀"]         # 0x2921 (North west and south east arrow)
  - "⤢": [t: "⠀⠫⠰⠪⠒⠒⠕⠀"]         # 0x2922 (North east and south west arrow)
+ # Outside chemistry: the long arrows have a long shaft (⠒⠒⠒), and the lower harpoon has its lower barb (the list in Rule 21).
  - "🣐":                            # 0x1f8d0 (Long rightwards arrow over leftwards arrow (equilibrium))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠠⠪⠒⠒"]
+          else: [t: "⠫⠒⠒⠒⠕⠫⠪⠒⠒⠒"]
  - "🣑":                            # 0x1f8d1 (Long rightwards harpoon over leftwards harpoon (equilibrium))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠠⠪⠒⠒"]
+          else: [t: "⠫⠒⠒⠒⠈⠕⠫⠠⠪⠒⠒⠒"]
  - "🣒":                            # 0x1f8d2 (Long rightwards harpoon over short leftwards harpoon (equilibrium))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠈⠪⠒⠒"]
+          else: [t: "⠫⠒⠒⠒⠈⠕⠫⠠⠪⠒"]
  - "🣓":                            # 0x1f8d3 (Short rightwards harpoon over long leftwards harpoon (equilibrium, trend to the right))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠒⠕⠫⠪⠒⠒"]
-          else: [t: "⠫⠒⠈⠕⠫⠠⠪⠒⠒"]
+          else: [t: "⠫⠒⠈⠕⠫⠠⠪⠒⠒⠒"]
  - "🣔":                            # 0x1f8d4 (Long leftwards harpoon over short rightwards harpoon (equilibrium, trend to the left))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠪⠒⠒⠫⠒⠕"]
-          else: [t: "⠫⠈⠪⠒⠒⠫⠒⠠⠕"]
+          else: [t: "⠫⠈⠪⠒⠒⠒⠫⠒⠠⠕"]
  - "🣕":                             # 0x1f8d5 (Short leftwards harpoon over long rightwards harpoon (equilibrium, trend to the left))
       - test:
           if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
           then: [t: "⠫⠪⠒⠫⠒⠒⠕"]
-          else: [t: "⠫⠈⠪⠒⠫⠒⠒⠠⠕"]
- - "⥂":                            # 0x2942 (Long rightwards harpoon over short leftwards harpoon (equilibrium))
-      - test:
-          if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
-          then: [t: "⠫⠒⠒⠕⠫⠪⠒"]
-          else: [t: "⠫⠒⠒⠈⠕⠫⠈⠪⠒⠒"]
- - "⥄":                            # 0x2944 (Short rightwards harpoon over long leftwards harpoon (equilibrium, trend to the right))
-      - test:
-          if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
-          then: [t: "⠫⠒⠕⠫⠪⠒⠒"]
-          else: [t: "⠫⠒⠈⠕⠫⠠⠪⠒⠒"]
- - "⥃":                            # 0x2943 (Long leftwards harpoon over short rightwards harpoon (equilibrium, trend to the left))
-      - test:
-          if: "@data-chem-equation-op or ancestor-or-self::*[contains(@intent, ':chemical-equation')]"
-          then: [t: "⠫⠪⠒⠒⠫⠒⠕"]
-          else: [t: "⠫⠈⠪⠒⠒⠫⠒⠠⠕"]
+          else: [t: "⠫⠈⠪⠒⠫⠒⠒⠒⠠⠕"]
+ - "⥂": [t: "⠫⠒⠒⠕⠫⠪⠒"]          # 0x2942 (Rightwards arrow above short leftwards arrow)
+ - "⥄": [t: "⠫⠒⠕⠫⠪⠒⠒"]          # 0x2944 (Short rightwards arrow above leftwards arrow)
+ - "⥃": [t: "⠫⠪⠒⠒⠫⠒⠕"]          # 0x2943 (Leftwards arrow above short rightwards arrow)
+ - "⥊": [t: "⠫⠈⠪⠒⠒⠠⠕"]          # 0x294A (Left barb up right barb down harpoon: Nemeth 2022 22-46)
+ - "⥋": [t: "⠫⠠⠪⠒⠒⠈⠕"]          # 0x294B (Left barb down right barb up harpoon: Nemeth 2022 22-47)
+ - "⥎": [t: "⠫⠈⠪⠒⠒⠈⠕"]          # 0x294E (Left barb up right barb up harpoon: Nemeth 2022 22-44)
+ - "⥐": [t: "⠫⠠⠪⠒⠒⠠⠕"]          # 0x2950 (Left barb down right barb down harpoon: Nemeth 2022 22-45)
  - "🣖": [t: "⠌⠫⠒⠒⠕"]            # 0x1f8d6 (long rightwards arrow with through X)
  - "🣗": [t: "⠌⠫⠒⠒⠕"]            # 0x1f8d7 (long rightwards arrow with double slash) chem code says it is same as 0x1f8d6
 
@@ -1261,12 +1367,22 @@
  - "⦄": [t: "⠨⠸⠾"]              # 0x2984 (Right white curly bracket)
  - "⦑": [t: "⠡⠈⠨⠨⠷⠻"]           # 0x2991 (Left angle bracket w dot)
  - "⦒": [t: "⠡⠈⠨⠨⠾⠻"]           # 0x2992 (Right angle bracket w dot)
+ - "⦞":                         # 0x299E (Angle w s inside)
+    - t: "⠫⠪⠎"
+    - test:   # 17.10.1: a space between a shape and its identification (as for ⧌, below)
+        if: "following-sibling::*[not(self::m:mo and .='⁢')][1][not(self::m:mo)]"
+        then: [t: "W"]
  - "⧄": [t: "⠫⠲⠸⠫⠔⠻"]           # 0x29C4 (Square rising diagonal slash)
  - "⧅": [t: "⠫⠲⠸⠫⠢⠻"]           # 0x29C5 (Square falling diagonal slash)
  - "⧆": [t: "⠫⠲⠸⠫⠈⠼⠻"]          # 0x29C6 (Squared asterisk)
  - "⧊": [t: "⠐⠫⠞⠣⠡⠻"]           # 0x29CA (Triangle w dot above)
  - "⧋": [t: "⠫⠞⠱"]              # 0x29CB (Triangle w underbar)
- - "⧌": [t: "⠫⠞⠎"]              # 0x29CC (s in triangle §114)
+ - "⧌":                         # 0x29CC (s in triangle §114)
+    - t: "⠫⠞⠎"
+    - test:   # 17.10.1: a space between a shape and its identification (17-40 "⧌ UVW")
+        if: "following-sibling::*[not(self::m:mo and .='⁢')][1][not(self::m:mo)]"
+        then: [t: "W"]
+ - "⧟": [t: "⠫⠨⠡⠒⠒⠨⠡"]        # 0x29DF (Double-ended multimap: Nemeth 2022 15-62)
  - "⧦": [t: "⠫⠳⠶⠶⠳"]            # 0x29E6 (Gleich stark)
  - "⨌": [t: "⠮⠮⠮⠮"]             # 0x2A0C (Quadruple integral operator)
  - "⨍": [t: "⠮⠈⠱⠻"]             # 0x2A0D (Finite part integral)
@@ -1296,11 +1412,11 @@
  - "⩒": [t: "⠐⠈⠬⠣⠡⠻"]           # 0x2A52 (Logical OR w dot above)
  - "⩜": [t: "⠱⠈⠈⠩⠻"]            # 0x2A5C (Logical AND with horizontal dash)
  - "⩝": [t: "⠱⠈⠈⠬⠻"]            # 0x2A5D (Logical OR with horizontal dash)
- - "⩞": [t: "⠱⠱⠈⠩"]             # 0x2A5E (Logical AND w double overbar)
+ - "⩞": [t: "⠨⠅⠈⠩"]             # 0x2A5E (Logical AND w double overbar)
  - "⩟": [t: "⠈⠩⠱"]              # 0x2A5F (Logical AND w underbar)
- - "⩠": [t: "⠈⠩⠱⠱"]             # 0x2A60 (Logical AND w double underbar)
- - "⩢": [t: "⠱⠱⠈⠬"]             # 0x2A62 (Logical OR w double overbar)
- - "⩣": [t: "⠈⠬⠱⠱"]             # 0x2A63 (Logical OR w double underbar)
+ - "⩠": [t: "⠈⠩⠨⠅"]             # 0x2A60 (Logical AND w double underbar)
+ - "⩢": [t: "⠨⠅⠈⠬"]             # 0x2A62 (Logical OR w double overbar)
+ - "⩣": [t: "⠈⠬⠨⠅"]             # 0x2A63 (Logical OR w double underbar)
  - "⩦": [t: "⠐⠨⠅⠩⠡⠻"]         # 0x2A66 (Equals sign w dot below)
  - "⩧": [t: "⠐⠸⠇⠣⠡⠻"]         # 0x2A67 (Identical w dot above)
  - "⩪": [t: "⠐⠈⠱⠣⠡⠻"]         # 0x2A6A (Tilde operator w dot above)
@@ -1357,19 +1473,17 @@
  - "⫕": [t: "⠸⠐⠅⠸⠐⠅"]         # 0x2AD5 (Subset above subset)
  - "⫖": [t: "⠸⠨⠂⠸⠨⠂"]         # 0x2AD6 (Superset above superset)
  - "⫗": [t: "⠸⠨⠂⠐⠸⠐⠅"]        # 0x2AD7 (Superset beside subset)
+ - "⫮": [t: "⠌⠳"]              # 0x2AEE (Does not divide with reversed negation slash: same as ∤, Nemeth 2022 4-21)
  - "⫯": [t: "⠫⠩⠨⠡⠒⠒"]         # 0x2AEF (Vertical line w circle above)
  - "⫰": [t: "⠫⠣⠨⠡⠒⠒"]         # 0x2AF0 (Vertical line w circle below)
  - "⫱": [t: "⠫⠣⠨⠡⠒⠒⠳"]        # 0x2AF1 (Down tack w circle below)
  - "⫲": [t: "⠱⠈⠫⠇⠻"]          # 0x2AF2 (Parallel w horizontal stroke)
  - "⫳": [t: "⠈⠱⠈⠫⠇⠻"]         # 0x2AF3 (Parallel w tilde operator)
  - "⫴": [t: "⠳⠳⠳"]            # 0x2AF4 (Triple vertical bar binary relation)
- - "⬬": [t: "⠫⠸⠑"]              # 0x2B2C (Black ellipse)
- - "⬭": [t: "⠫⠑"]               # 0x2B2D (White ellipse)
  - "⬰": [t: "⠨⠡⠈⠫⠪⠒⠒⠻"]       # 0x2B30 (Left arrow w small circle)
  - "⬱": [t: "⠫⠪⠒⠒⠫⠪⠒⠒⠫⠪⠒⠒"]   # 0x2B31 (Three leftwards arrows)
  - "⬲": [t: "⠫⠪⠒⠒⠈⠫⠉⠸⠫⠬⠻"]    # 0x2B32 (Left arrow w circled plus)
  - "⮖": [t: "⠨⠡"]              # 0x2B96 (Standard State Symbol)
- - "⯃": [t: "⠫⠸⠦"]              # 0x2BC3 (Horizontal black octagon)
 
  # SRE lists this as a custom transcription
  - "⋊": [t: "⠈⠡⠳"]                 # 0x22ca (RIGHT NORMAL FACTOR SEMIDIRECT PRODUCT)

@@ -8,7 +8,7 @@ import pytest
 
 from ..auditor import audit_language, compare_files, get_yaml_files, list_languages
 from ..line_resolver import resolve_diff_lines
-from ..models import ComparisonResult, DiffType, RuleDifference, RuleInfo, UntranslatedEntry
+from ..models.rules import ComparisonResult, DiffType, RuleDifference, RuleInfo, UntranslatedEntry
 from ..renderer import console, print_warnings
 from .conftest import strip_ansi
 
@@ -44,6 +44,163 @@ def resolved_diff_lines_by_type(result: ComparisonResult) -> dict[str, list[tupl
 
 def fixture_rules_dir() -> Path:
     return Path(__file__).resolve().parent / "fixtures" / "Rules" / "Languages"
+
+
+def test_rule_order_reports_first_shared_difference(tmp_path) -> None:
+    """A swapped pair records the first shared rule position without adding an issue."""
+    source = tmp_path / "source.yaml"
+    target = tmp_path / "target.yaml"
+    source.write_text(
+        """- name: a
+  tag: mi
+- name: b
+  tag: mi
+- name: c
+  tag: mi
+""",
+        encoding="utf-8",
+    )
+    target.write_text(
+        """- name: a
+  tag: mi
+- name: c
+  tag: mi
+- name: b
+  tag: mi
+""",
+        encoding="utf-8",
+    )
+
+    result = compare_files(source, target)
+    assert result.first_order_mismatch_position == 2
+    assert not result.has_issues
+
+
+def test_missing_and_ignored_rules_do_not_shift_order(tmp_path) -> None:
+    """Only shared rules without audit-ignore markers participate in ordering."""
+    source = tmp_path / "source.yaml"
+    target = tmp_path / "target.yaml"
+    source.write_text(
+        """- name: a
+  tag: mi
+- name: missing
+  tag: mi
+- name: b
+  tag: mi
+""",
+        encoding="utf-8",
+    )
+    target.write_text(
+        """- name: a
+  tag: mi
+- name: extra
+  tag: mi
+- name: b
+  tag: mi
+""",
+        encoding="utf-8",
+    )
+    assert compare_files(source, target).first_order_mismatch_position is None
+
+    source.write_text(
+        """- name: a
+  tag: mi
+- name: b
+  tag: mi
+# audit-ignore
+- name: c
+  tag: mi
+""",
+        encoding="utf-8",
+    )
+    target.write_text(
+        """# audit-ignore
+- name: c
+  tag: mi
+- name: a
+  tag: mi
+- name: b
+  tag: mi
+""",
+        encoding="utf-8",
+    )
+    assert compare_files(source, target).first_order_mismatch_position is None
+
+
+def test_include_placement_is_not_checked(tmp_path) -> None:
+    """An include moving around a named rule has no effect on named rule order."""
+    source = tmp_path / "source.yaml"
+    target = tmp_path / "target.yaml"
+    source.write_text(
+        """- include: shared.yaml
+- name: a
+  tag: mi
+""",
+        encoding="utf-8",
+    )
+    target.write_text(
+        """- name: a
+  tag: mi
+- include: shared.yaml
+""",
+        encoding="utf-8",
+    )
+    result = compare_files(source, target)
+    assert result.first_order_mismatch_position is None
+    assert result.english_rule_count == result.translated_rule_count == 1
+    assert not result.missing_rules and not result.extra_rules
+    assert compare_files(source, target, {"missing"}).first_order_mismatch_position is None
+
+
+def test_unicode_entries_are_not_checked_for_order(tmp_path) -> None:
+    """The order check only covers named rules, not Unicode character entries."""
+    source = tmp_path / "unicode.yaml"
+    target = tmp_path / "target" / "unicode.yaml"
+    target.parent.mkdir()
+    source.write_text(
+        """- "←": [t: left]
+- "∥": [t: parallel]
+""",
+        encoding="utf-8",
+    )
+    target.write_text(
+        """- "∥": [T: parallel]
+- "←": [T: left]
+""",
+        encoding="utf-8",
+    )
+
+    assert compare_files(source, target).first_order_mismatch_position is None
+
+
+def test_order_findings_appear_after_summary_without_affecting_totals(tmp_path, capsys) -> None:
+    """Each affected file gets one final line while the audit issue count stays zero."""
+    rules_dir = tmp_path / "Rules" / "Languages"
+    source_dir = rules_dir / "en"
+    target_dir = rules_dir / "de"
+    source_dir.mkdir(parents=True)
+    target_dir.mkdir(parents=True)
+    source = """- name: a
+  tag: mi
+- name: b
+  tag: mi
+"""
+    target = """- name: b
+  tag: mi
+- name: a
+  tag: mi
+"""
+    for filename in ("first.yaml", "second.yaml"):
+        (source_dir / filename).write_text(source, encoding="utf-8")
+        (target_dir / filename).write_text(target, encoding="utf-8")
+
+    assert audit_language("de", rules_dir=str(rules_dir)) == 0
+    output = strip_ansi(capsys.readouterr().out)
+    assert "Files with issues                 0" in output
+    assert "Rule order differences" not in output
+    assert output.count("first difference at shared rule position 1") == 2
+    assert output.index("SUMMARY") < output.index("Rule order differs in first.yaml")
+    assert output.index("Rule order differs in first.yaml") < output.index("Rule order differs in second.yaml")
 
 
 def aggregate_issue_counts(
@@ -320,6 +477,82 @@ def test_get_yaml_files_includes_region(tmp_path) -> None:
 
     files = get_yaml_files(lang_dir, region_dir)
     assert set(files) == {Path("base.yaml"), Path("SharedRules/shared.yaml"), Path("unicode.yaml")}
+
+
+def test_get_yaml_files_includes_definitions_but_ignores_prefs(tmp_path) -> None:
+    """Definitions use automatic discovery while prefs remains excluded."""
+    lang_dir = tmp_path / "lang"
+    shared_dir = lang_dir / "SharedRules"
+    shared_dir.mkdir(parents=True)
+    (lang_dir / "rules.yaml").write_text("---", encoding="utf-8")
+    (lang_dir / "definitions.yaml").write_text("---", encoding="utf-8")
+    (lang_dir / "prefs.yaml").write_text("---", encoding="utf-8")
+    (shared_dir / "definitions.yaml").write_text("---", encoding="utf-8")
+
+    assert get_yaml_files(lang_dir) == [
+        Path("SharedRules/definitions.yaml"),
+        Path("definitions.yaml"),
+        Path("rules.yaml"),
+    ]
+
+
+def test_audit_language_supports_explicit_definitions_file(tmp_path, fixed_console_width) -> None:
+    """Passing definitions.yaml through --file audits that file only."""
+    rules_dir = tmp_path / "Rules" / "Languages"
+    (rules_dir / "en").mkdir(parents=True)
+    (rules_dir / "de").mkdir(parents=True)
+    (rules_dir / "en" / "definitions.yaml").write_text("- Foo: [one]\n", encoding="utf-8")
+    (rules_dir / "de" / "definitions.yaml").write_text('- include: "other.yaml"\n', encoding="utf-8")
+
+    with console.capture() as capture:
+        total_issues = audit_language("de", specific_file="definitions.yaml", rules_dir=str(rules_dir))
+    output = strip_ansi(capture.get())
+
+    assert total_issues == 1
+    assert "Files to check: 1" in output
+    assert "definitions.yaml" in output
+    assert "Definition Issues [1]" in output
+    assert "Missing definitions" in output
+
+
+def test_audit_language_discovers_definitions_by_default(tmp_path, fixed_console_width) -> None:
+    """A normal audit includes definitions.yaml without a feature flag."""
+    rules_dir = tmp_path / "Rules" / "Languages"
+    (rules_dir / "en").mkdir(parents=True)
+    (rules_dir / "de").mkdir(parents=True)
+    (rules_dir / "en" / "definitions.yaml").write_text("- Foo: [one]\n", encoding="utf-8")
+    (rules_dir / "de" / "definitions.yaml").write_text("- Foo: {key: value}\n", encoding="utf-8")
+
+    with console.capture() as capture:
+        total_issues = audit_language("de", rules_dir=str(rules_dir))
+    output = strip_ansi(capture.get())
+
+    assert total_issues == 1
+    assert "Files to check: 1" in output
+    assert "Definition Type Mismatch" in output
+    assert "Definition type mismatches" in output
+
+
+def test_extra_definitions_are_informational_only(tmp_path, fixed_console_width) -> None:
+    """Target-only definitions render without increasing issue or file-issue counts."""
+    rules_dir = tmp_path / "Rules" / "Languages"
+    (rules_dir / "en").mkdir(parents=True)
+    (rules_dir / "de").mkdir(parents=True)
+    (rules_dir / "en" / "definitions.yaml").write_text("- Foo: [one]\n", encoding="utf-8")
+    (rules_dir / "de" / "definitions.yaml").write_text(
+        "- Foo: [eins]\n- GermanSpecific: {key: value}\n",
+        encoding="utf-8",
+    )
+
+    with console.capture() as capture:
+        total_issues = audit_language("de", rules_dir=str(rules_dir))
+    output = strip_ansi(capture.get())
+
+    assert total_issues == 0
+    assert "Info: Extra Definitions [1]" in output
+    assert "Files with issues                 0" in output
+    assert "Files OK                          1" in output
+    assert "Extra definitions                 1" in output
 
 
 def test_list_languages_includes_region_codes(tmp_path) -> None:

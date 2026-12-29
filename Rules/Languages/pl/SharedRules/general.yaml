@@ -1,5 +1,13 @@
 ---
 
+# Parentheses that only group a unit numerator or denominator. Canonicalize sets data-unit-grouping;
+# the nodes stay in the tree for braille. Literal speech still reads them.
+- name: unit-grouping-paren
+  tag: mo
+  match: "@data-unit-grouping and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - t: ""
+
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
 - name: pos-neg-number-sets
   tag: number-sets
@@ -17,15 +25,15 @@
   - bookmark: "*[1]/@id"
   - test:
     - if: "*[1][.='ℂ']"
-      then: [t: "liczby zespolone"]      # phrase('complex numbers' consist of two parts)
+      then: [T: "liczby zespolone"]      # phrase('complex numbers' consist of two parts)
     - else_if: "*[1][.='ℕ']"
-      then: [t: "liczby naturalne"]      # phrase('natural numbers' are numbers from 1 to infinity)
+      then: [T: "liczby naturalne"]      # phrase('natural numbers' are numbers from 1 to infinity)
     - else_if: "*[1][.='ℚ']"
-      then: [t: "liczby wymierne"]      # phrase('rational numbers' are the fraction of 2 integers)
+      then: [T: "liczby wymierne"]      # phrase('rational numbers' are the fraction of 2 integers)
     - else_if: "*[1][.='ℝ']"
-      then: [t: "liczby rzeczywiste"]      # phrase('real numbers' can be both positive and negative)
+      then: [T: "liczby rzeczywiste"]      # phrase('real numbers' can be both positive and negative)
     - else_if: "*[1][.='ℤ']"
-      then: [t: "liczby całkowite"]      # phrase(positive 'integers' are natural numbers above 0)
+      then: [T: "liczby całkowite"]      # phrase(positive 'integers' are natural numbers above 0)
       else: [x: "*[1][text()]"] # shouldn't happen
 
 - name: dimension-number-sets
@@ -57,15 +65,15 @@
   - bookmark: "@id"
   - test:
     - if: ".='ℂ'"
-      then: [t: "liczby zespolone"]      # phrase('the complex numbers' include 2 parts)
+      then: [T: "liczby zespolone"]      # phrase('the complex numbers' include 2 parts)
     - else_if: ".='ℕ'"
-      then: [t: "liczby naturalne"]      # phrase('the natural numbers' begin at 1)
+      then: [T: "liczby naturalne"]      # phrase('the natural numbers' begin at 1)
     - else_if: ".='ℚ'"
-      then: [t: "liczby wymierne"]      # phrase('the rational numbers' are the fraction of 2 integers)
+      then: [T: "liczby wymierne"]      # phrase('the rational numbers' are the fraction of 2 integers)
     - else_if: ".='ℝ'"
-      then: [t: "liczby rzeczywiste"]      # phrase('the real numbers' can be both positive and negative)
+      then: [T: "liczby rzeczywiste"]      # phrase('the real numbers' can be both positive and negative)
     - else_if: ".='ℤ'"
-      then: [t: "liczby całkowite"]      # phrase('the integers' are natural numbers above 0)
+      then: [T: "liczby całkowite"]      # phrase('the integers' are natural numbers above 0)
       else: [x: "text()"] # shouldn't happen
 
 - name: word-degree-celsius-fahrenheit-unit
@@ -79,6 +87,7 @@
   - TakesPaucal: "$Number mod 10 >= 2 and $Number mod 10 <= 4 and not($Number mod 100 >= 12 and $Number mod 100 <= 14)"
   replace:
   - x: "*[1]"
+  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - test:
     - if: "*[3]/*[1][.='C']"
       then:
@@ -101,14 +110,29 @@
   match: "."
   replace:
   - bookmark: "@id"
-  - t: "część rzeczywista"      # phrase('the real part' of a complex number does not include the imaginary part)
+  - T: "część rzeczywista"      # phrase('the real part' of a complex number does not include the imaginary part)
 
 - name: imaginary-part
   tag: imaginary-part
   match: "."
   replace:
   - bookmark: "@id"
-  - t: "część urojona"      # phrase('the imaginary part' is part of a complex number)
+  - T: "część urojona"      # phrase('the imaginary part' is part of a complex number)
+
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [x: "*[2]"]     # "mod n"
+      else:
+      - t: "modulo"         # (en: 'modulo')
+      - x: "*[2]/*[2]"
 
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
@@ -117,7 +141,7 @@
   replace:
   - x: "*[1]"
   - pause: auto
-  - t: "obliczone w"      # phrase(results were 'evaluated at' a given point)
+  - T: "obliczone w"      # phrase(results were 'evaluated at' a given point)
   - pause: auto
   - x: "*[2]"
 
@@ -127,10 +151,10 @@
   replace:
   - x: "*[1]"
   - pause: auto
-  - t: "obliczone w"      # phrase(results were 'evaluated at' this point)
+  - T: "obliczone w"      # phrase(results were 'evaluated at' this point)
   - pause: auto
   - x: "*[3]"
-  - t: "minus to samo wyrażenie obliczone w"      # phrase(this result is 'minus the same expression evaluated at' an earlier point)
+  - T: "minus to samo wyrażenie obliczone w"      # phrase(this result is 'minus the same expression evaluated at' an earlier point)
   - x: "*[2]"
 
 - name: permutation
@@ -139,7 +163,7 @@
   match: "count(*)=2 and contains(@data-intent-property, ':infix:')"
   replace:
   - x: "*[2]"
-  - t: "permutacji z"      # phrase(the solution involves several 'permutations of' values)
+  - T: "permutacji z"      # phrase(the solution involves several 'permutations of' values)
   - x: "*[1]"
 
 - name: intervals
@@ -216,13 +240,40 @@
   - pause: short
   - x: "*[2]"
 
+# Navigation may speak just the repetend. Do not spell the prefix or unrelated numbers.
+- name: repeating-decimal-digits
+  tag: mn
+  # Character navigation uses presentation MathML, not the intent tree. Only match
+  # the named last argument, never the number before the overbar or the prefix.
+  match: "(parent::m:repeating-decimal and not(following-sibling::*) and count(../*) <= 2) or
+          ($NavMode='Character' and @arg and
+           (starts-with(translate(normalize-space(../@intent), ' ', ''), 'repeating-decimal(') or
+            starts-with(normalize-space(../@intent), 'repeating-decimal:')) and
+           substring(translate(normalize-space(../@intent), ' ', ''),
+             string-length(translate(normalize-space(../@intent), ' ', '')) - string-length(@arg) - 1) = concat('$', @arg, ')'))"
+  replace: [bookmark: "@id", spell: "text()"]
+
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "(count(*)=1 or count(*)=2)"
   replace:
-  - x: "*[1]"
-  - t: "z okresem"      # phrase('with repeating digits')
-  - spell: "*[2]"
+  - test:
+    - if: "contains(@data-intent-property, ':silent:')"
+      then_test:
+        if: "count(*)=2"
+        then: [x: "*[1]"]
+    - else_if: "count(*)=2"
+      then: [x: "*[1]", T: "z okresem"]
+    # An explicitly annotated overbar can leave the decimal prefix in the surrounding row.
+    - else_if: "@data-from-mathml='mover' and
+                (preceding-sibling::*[1][self::m:mn] or
+                 preceding-sibling::*[1][self::m:mo and .='\u2062']/preceding-sibling::*[1][self::m:mn])"
+      then: [T: "z okresem"]
+      else: [t: "ułamek dziesiętny okresowy, okres"]
+  - test:
+      if: "*[last()][self::m:mn]"
+      then: [x: "*[last()]"]
+      else: [spell: "*[last()]"]
 
 - name: msubsup-skip-super
   # handles single, double, etc., prime
@@ -256,6 +307,22 @@
   - pause: short
 
 # in terse mode, we just say "m" or "s", etc., not meters or seconds
+- name: currency-symbol
+  tag: [unit, mi, mo, mtext]
+  variables:
+  - CurrencyWord: "DefinitionValue(., 'Speech', 'CurrencySymbols')"
+  match: "$CurrencyWord != '' and ../*[self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by]"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "UnitNumber(.) = 'one'"
+      then: [x: "$CurrencyWord"]
+    - else_if: "UnitNumber(.) = 'few' and DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
+      then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
+    - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralGenitive') != ''"
+      then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralGenitive')"]
+      else: [x: "$CurrencyWord"]
+
 - name: unit-terse
   tag: unit
   match: "$Verbosity = 'Terse' and string-length(.)=1"
@@ -280,12 +347,15 @@
     # Note: we have a special case for pseudo-scripts like "°" (degrees) which are not powers -- they are essentially "1^°"
     # The following "IfThenElse" logic returns the mrow that potentially contains the coefficient, if it exists
     # The tests are in the order A, B & E, C, D
-  - MRowForCoefficient: "IfThenElse(parent::m:mrow, parent::m:mrow,
-                         IfThenElse(parent::m:power, ancestor::*[2][self::m:mrow],
-                         IfThenElse(parent::m:fraction and not(preceding-sibling::*), ancestor::*[2][self::m:mrow],
-                         IfThenElse(parent::m:power[parent::m:fraction and not(preceding-sibling::*)], ancestor::*[3][self::m:mrow], false()) ) ) )"
-  - IsSingular: "(not($MRowForCoefficient) and parent::*[name(.)!='skip-super' or *[1][.=1]]) or
-                 ($MRowForCoefficient and $MRowForCoefficient[(count(*) = 3 and *[1][self::m:mn and .=1] and *[2]='\u2062')])"
+    # Polish plural category comes from UnitNumber (one / few / many).
+    # The 'per-fraction' rule speaks the denominator after the preposition "na",
+    # which governs the accusative: "na godzinę", not "na godzina". Only feminine
+    # nouns change form, so AccusativeCase holds just those; a missing entry
+    # means the accusative equals the nominative (as for "na litr", "na mol").
+    # The second test covers a denominator raised to a power, as in m/s^2, where
+    # the unit's parent is the 'power' element rather than the fraction itself.
+  - IsFractionDenominator: "(parent::m:fraction and preceding-sibling::*) or
+                            (parent::m:power and parent::*[parent::m:fraction and preceding-sibling::*])"
   - Prefix: "''"
   - Word: "''"  
   replace:
@@ -301,6 +371,9 @@
     - else_if: "DefinitionValue(., 'Speech', 'EnglishUnits') != ''"
       then:
       - set_variables: [Word: "DefinitionValue(., 'Speech', 'EnglishUnits')"]
+    - else_if: "DefinitionValue(., 'Speech', 'CurrencySymbols') != ''"
+      then:
+      - set_variables: [Word: "DefinitionValue(., 'Speech', 'CurrencySymbols')"]
 
     # do the first two chars match "da" and the remainder match an SIUnit
     - else_if: "string-length(.) >= 3 and 
@@ -330,40 +403,70 @@
       if: "$Prefix = ''"
       then:
       - test:
-        - if: "$IsSingular"
+        - if: "UnitNumber(.) = 'one' and $IsFractionDenominator and DefinitionValue($Word, 'Speech', 'AccusativeCase') != ''"
+          then: [x: "DefinitionValue($Word, 'Speech', 'AccusativeCase')"]
+        - else_if: "UnitNumber(.) = 'one'"
           # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
           then: [x: "$Word"]
-        - else_if: "DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
+        - else_if: "UnitNumber(.) = 'few' and DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
           then: [x: "DefinitionValue($Word, 'Speech', 'PluralForms')"]
-          else: [x: "$Word", ct: "s"]
+        - else_if: "DefinitionValue($Word, 'Speech', 'PluralGenitive') != ''"
+          then: [x: "DefinitionValue($Word, 'Speech', 'PluralGenitive')"]
+          # No inflected form is known: speak the singular, because a wrong
+          # ending is worse for a screen reader user than a missing one.
+          else: [x: "$Word"]
       else:
       - x: "$Prefix"
       - ct: "-"
       - test:
-        - if: "$IsSingular"
+        - if: "UnitNumber(.) = 'one' and $IsFractionDenominator and DefinitionValue($Word, 'Speech', 'AccusativeCase') != ''"
+          then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'AccusativeCase'))"]
+        - else_if: "UnitNumber(.) = 'one'"
           # HACK: '\uF8FE' is used internally for the concatenation char by 'ct' -- this gets the prefix concatenated to the base
           then: [x: "concat('\uF8FE', $Word)"]
-        - else_if: "DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
+        - else_if: "UnitNumber(.) = 'few' and DefinitionValue($Word, 'Speech', 'PluralForms') != ''"
           then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'PluralForms'))"]
-          else: [x: "concat('\uF8FE', $Word)", ct: "s"]
+        - else_if: "DefinitionValue($Word, 'Speech', 'PluralGenitive') != ''"
+          then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'PluralGenitive'))"]
+          else: [x: "concat('\uF8FE', $Word)"]
 
 # need to reverse the order of speech: $ 3 -> 3 dollars
 - name: currency
   tag: mrow
-  match: "count(*)=3 and DefinitionValue(*[1], 'Speech', 'CurrencySymbols') != ''"
   variables:
     # If the amount is singular, we don't add the plural ending.
-  - IsSingular: "*[3][self::m:mn and .=1] and *[2]='\u2062'"
   - CurrencyWord: "DefinitionValue(*[1], 'Speech', 'CurrencySymbols')"
+  match: "count(*)=3 and $CurrencyWord != '' and *[3][self::m:mn or self::m:mi or self::m:mtext or self::m:msub or self::m:msup or self::m:msubsup or self::m:power or self::m:indexed-by]"
   replace:
   - bookmark: "*[3]/@id"
   - x: "*[3]"
+  - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
+  - bookmark: "*[1]/@id"
+  - x: "*[1]"
+
+# Name the operator without changing the application or the lower index.
+- name: injective-projective-limit-name
+  tag: [mi, mo]
+  match:
+  - "(.='injlim' or .='inj lim' or .='inj\u2006lim' or
+      .='projlim' or .='proj lim' or .='proj\u2006lim') and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "(following-sibling::*[1][self::m:mo and .='\u2061'] or"
+  - " (not(preceding-sibling::*) and parent::*[self::m:munder or self::m:indexed-by]"
+  - "  and ../following-sibling::*[1][self::m:mo and .='\u2061']))"
+  replace:
+  - bookmark: "@id"
   - test:
-    - if: "$IsSingular"
-      then: [x: "$CurrencyWord"]
-    - else_if: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms') != ''"
-      then: [x: "DefinitionValue($CurrencyWord, 'Speech', 'PluralForms')"]
-      else: [x: "DefinitionValue(*[1], 'Speech', 'CurrencySymbols')", ct: "s"]
+      if: "starts-with(., 'inj')"
+      then: [T: "granica induktywna"]
+      else: [T: "granica projektywna"]
+
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
 
 - name: sin
   tag: mi
@@ -378,7 +481,7 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "cosinus"]      # phrase('cos' is the abbreviation for cosine)
+      then: [T: "cosinus"]      # phrase('cos' is the abbreviation for cosine)
       else: [T: "cosinus"]      # phrase(find the 'cosine' in a right-angle triangle)
 - name: tan
   tag: mi
@@ -387,7 +490,7 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "tangens"]      # phrase(the 'tan' is the ratio of the opposite to the adjacent side of a right-angled triangle)
+      then: [T: "tangens"]      # phrase(the 'tan' is the ratio of the opposite to the adjacent side of a right-angled triangle)
       else: [T: "tangens"]      # phrase(a 'tangent' is a straight line that touches a curve)
 - name: sec
   tag: mi
@@ -396,8 +499,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "sekans"]      # phrase(to 'seek' a solution)
-      else: [t: "sekans"]      # phrase(a 'secant' intersects a curve at two or more points)
+      then: [T: "sekans"]      # phrase(to 'seek' a solution)
+      else: [T: "sekans"]      # phrase(a 'secant' intersects a curve at two or more points)
 - name: csc
   tag: mi
   match: ".='csc'"
@@ -405,8 +508,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "kosekans"]      # phrase(we will 'cosecant' a solution)
-      else: [t: "kosekans"]      # phrase(the 'cosecant' is the reciprocal of the secant)
+      then: [T: "kosekans"]      # phrase(we will 'cosecant' a solution)
+      else: [T: "kosekans"]      # phrase(the 'cosecant' is the reciprocal of the secant)
 - name: cot
   tag: mi
   match: ".='cot'"
@@ -414,8 +517,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "cotangens"]      # phrase(find the 'cotangent' in a right-angle triangle)
-      else: [t: "cotangens"]      # phrase(the 'cotangent' is the reciprocal of the tangent)
+      then: [T: "cotangens"]      # phrase(find the 'cotangent' in a right-angle triangle)
+      else: [T: "cotangens"]      # phrase(the 'cotangent' is the reciprocal of the tangent)
 
 - name: sinh
   tag: mi
@@ -424,8 +527,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "sinus hiperboliczny"]      # phrase(the word 'sinch' is an abbreviation for hyperbolic sine)
-      else: [t: "sinus hiperboliczny"]      # phrase(the 'hyperbolic sine' is used in mathematics)
+      then: [T: "sinus hiperboliczny"]      # phrase(the word 'sinch' is an abbreviation for hyperbolic sine)
+      else: [T: "sinus hiperboliczny"]      # phrase(the 'hyperbolic sine' is used in mathematics)
 - name: cosh
   tag: mi
   match: ".='cosh'"
@@ -433,8 +536,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "cosinus hiperboliczny"]      # phrase('cosh' is an abbreviation of hyperbolic cosine)
-      else: [t: "cosinus hiperboliczny"]      # phrase(the 'hyperbolic cosine' is a mathematical function)
+      then: [T: "cosinus hiperboliczny"]      # phrase('cosh' is an abbreviation of hyperbolic cosine)
+      else: [T: "cosinus hiperboliczny"]      # phrase(the 'hyperbolic cosine' is a mathematical function)
 - name: tanh
   tag: mi
   match: ".='tanh'"
@@ -442,8 +545,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "tangens hiperboliczny"]      # phrase('tanch' is shorthand for hyperbolic tangent)
-      else: [t: "tangens hiperboliczny"]      # phrase('hyperbolic tangent' is a mathematical function)
+      then: [T: "tangens hiperboliczny"]      # phrase('tanch' is shorthand for hyperbolic tangent)
+      else: [T: "tangens hiperboliczny"]      # phrase('hyperbolic tangent' is a mathematical function)
 - name: sech
   tag: mi
   match: ".='sech'"
@@ -451,8 +554,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "sekans hiperboliczny"]      # phrase('sheck' is shorthand for hyperbolic secant)
-      else: [t: "sekans hiperboliczny"]      # phrase('hyperbolic secant' is a mathematical function)
+      then: [T: "sekans hiperboliczny"]      # phrase('sheck' is shorthand for hyperbolic secant)
+      else: [T: "sekans hiperboliczny"]      # phrase('hyperbolic secant' is a mathematical function)
 - name: csch
   tag: mi
   match: ".='csch'"
@@ -460,8 +563,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "kosekans hiperboliczny"]      # phrase('cosheck' is shorthand for hyperbolic cosecant)
-      else: [t: "kosekans hiperboliczny"]      # phrase('hyperbolic cosecant' is a mathematical function)
+      then: [T: "kosekans hiperboliczny"]      # phrase('cosheck' is shorthand for hyperbolic cosecant)
+      else: [T: "kosekans hiperboliczny"]      # phrase('hyperbolic cosecant' is a mathematical function)
 - name: coth
   tag: mi
   match: ".='coth'"
@@ -469,8 +572,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "cotangens hiperboliczny"]      # phrase('cotanch' is shorthand for hyperbolic cotangent)
-      else: [t: "cotangens hiperboliczny"]      # phrase(the 'hyperbolic cotangent' is a mathematical function)
+      then: [T: "cotangens hiperboliczny"]      # phrase('cotanch' is shorthand for hyperbolic cotangent)
+      else: [T: "cotangens hiperboliczny"]      # phrase(the 'hyperbolic cotangent' is a mathematical function)
 - name: exponential
   tag: mi
   match: ".='exp'"
@@ -478,8 +581,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "eksponenta"]      # phrase('exp' means exponential function)
-      else: [t: "funkcja wykładnicza"]      # phrase('exponential' function)
+      then: [T: "eksponenta"]      # phrase('exp' means exponential function)
+      else: [T: "funkcja wykładnicza"]      # phrase('exponential' function)
 - name: covariance
   tag: mi
   match: ".='Cov'"
@@ -487,8 +590,8 @@
   - bookmark: "@id"
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "kowariancja"]      # phrase('Cov' is shorthand for the covariance function)
-      else: [t: "kowariancja"]      # phrase('covariance' function)
+      then: [T: "kowariancja"]      # phrase('Cov' is shorthand for the covariance function)
+      else: [T: "kowariancja"]      # phrase('covariance' function)
 
 - name: maximum
   tag: mi
@@ -551,25 +654,25 @@
       then:
       - test:
         - if: "self::m:piecewise"
-          then: [t: "przypadek"]      # phrase(this is the first 'case' of three cases)
+          then: [T: "przypadek"]      # phrase(this is the first 'case' of three cases)
         - else_if: "self::m:system-of-equations"
-          then: [t: "równanie"]      # phrase(this is the first 'equation' of three equations)
-          else: [t: "linia"]      # phrase(this is the first 'line' of three lines)
+          then: [T: "równanie"]      # phrase(this is the first 'equation' of three equations)
+          else: [T: "linia"]      # phrase(this is the first 'line' of three lines)
     - else_if: "($LineCount mod 10 = 2 or $LineCount mod 10 = 3 or $LineCount mod 10 = 4) and not($LineCount mod 100 = 12 or $LineCount mod 100 = 13 or $LineCount mod 100 = 14)"
       then:
       - test:
         - if: "self::m:piecewise"
-          then: [t: "przypadki"]      # phrase(there are 'two cases' to consider)
+          then: [T: "przypadki"]      # phrase(there are 'two cases' to consider)
         - else_if: "self::m:system-of-equations"
-          then: [t: "równania"]      # phrase(there are 'two equations' to solve)
-          else: [t: "linie"]      # phrase(there are 'two lines' shown)
+          then: [T: "równania"]      # phrase(there are 'two equations' to solve)
+          else: [T: "linie"]      # phrase(there are 'two lines' shown)
     - else:
       - test:
         - if: "self::m:piecewise"
-          then: [t: "przypadków"]      # phrase(there are 'five cases' to consider)
+          then: [T: "przypadków"]      # phrase(there are 'five cases' to consider)
         - else_if: "self::m:system-of-equations"
-          then: [t: "równań"]      # phrase(there are 'five equations' to solve)
-          else: [t: "linii"]      # phrase(there are 'five lines' shown)
+          then: [T: "równań"]      # phrase(there are 'five equations' to solve)
+          else: [T: "linii"]      # phrase(there are 'five lines' shown)
   - pause: short
   - x: "*"
   - pause: long
@@ -586,10 +689,10 @@
       - pause: medium
       - test:
         - if: "parent::m:piecewise"
-          then: [t: "przypadek"]     # phrase('case' 1 of 10 cases)
+          then: [T: "przypadek"]     # phrase('case' 1 of 10 cases)
         - else_if: "parent::m:system-of-equations"
-          then: [t: "równanie"] # phrase('equation' 1 of 10 equations)
-          else: [t: "linia"]     # phrase('line 1 of 10 lines)
+          then: [T: "równanie"] # phrase('equation' 1 of 10 equations)
+          else: [T: "linia"]     # phrase('line 1 of 10 lines)
       - x: "count(preceding-sibling::*[not(contains(@data-intent-property, ':continued-row:'))]) + 1"
   - test:
       if: "self::m:mlabeledtr"
@@ -638,13 +741,13 @@
   variables: [IsColumnSilent: true()]
   match: "count(*)=1 and *[self::m:mtr][count(*) = 1]"
   replace:
-  - t: "jeden na jeden"      # phrase(the '1 by 1' matrix)
+  - T: "jeden na jeden"      # phrase(the '1 by 1' matrix)
   - test:
       if: "self::m:determinant" # just need to check the first bracket since we know it must be (, [, or |
       then: [T: "wyznacznik"]      # phrase(the 2 by 2 'determinant'))
       else: [T: "macierz"]      # phrase(the 2 by 2 'matrix')
       
-  - t: "z elementem"      # phrase(the 2 by 2 matrix 'with entry' x)
+  - T: "z elementem"      # phrase(the 2 by 2 matrix 'with entry' x)
   - x: "*[1]/*"
 
 # simpler reading methods for special case matrices
@@ -657,7 +760,7 @@
   - x: count(*)
   - T: "na"       # phrase(the 1 'by' 2 matrix)
   - x: count(*[self::m:mtr][1]/*)
-  - t: "macierz zerowa"   # phrase(the 2 by 2 'zero matrix')
+  - T: "macierz zerowa"   # phrase(the 2 by 2 'zero matrix')
   - pause: long
 
 - name: identity-matrix
@@ -672,7 +775,7 @@
   - x: count(*)
   - T: "na"       # phrase(the 1 'by' 2 matrix)
   - x: count(*[self::m:mtr][1]/*)
-  - t: "macierz jednostkowa"   # phrase(the 2 by 2 'identity matrix')
+  - T: "macierz jednostkowa"   # phrase(the 2 by 2 'identity matrix')
   - pause: long
 
 - name: diagonal-matrix
@@ -689,7 +792,7 @@
   - x: count(*)
   - T: "na"       # phrase(the 1 'by' 2 matrix)
   - x: count(*[self::m:mtr][1]/*)
-  - t: "macierz diagonalna"   # phrase(the 2 by 2 'diagonal matrix')
+  - T: "macierz diagonalna"   # phrase(the 2 by 2 'diagonal matrix')
   - pause: long
   - insert:
       # this lists the diagonal 'mtd's to be read, and they say "column nnn" before reading the contents
@@ -711,7 +814,7 @@
   replace:
   - T: ""      # phrase('the' 2 by 2 matrix M)
   - x: count(*)
-  - t: "na jedną kolumnę"      # phrase(the 2 'by 1 column' matrix)
+  - T: "na jedną kolumnę"      # phrase(the 2 'by 1 column' matrix)
   - test:
       if: "$ClearSpeak_Matrix = 'Vector' or $ClearSpeak_Matrix = 'EndVector'"
       then: [T: "wektor"]      # phrase(the 2 by 2 'vector')
@@ -733,7 +836,7 @@
   replace:
   - T: ""      # phrase('the' 2 by 2 matrix M)
   - x: "count(*)"
-  - t: "na jedną kolumnę"      # phrase(the 2 'by 1 column' matrix)
+  - T: "na jedną kolumnę"      # phrase(the 2 'by 1 column' matrix)
   - test:
       if: "$ClearSpeak_Matrix = 'Vector' or $ClearSpeak_Matrix = 'EndVector'"
       then: [T: "wektor"]      # phrase(the 2 column 'vector')
@@ -742,7 +845,7 @@
   - x: "*" # select the rows (mtr)
   - test:
       if: "$ClearSpeak_Matrix = 'EndMatrix' or $ClearSpeak_Matrix = 'EndVector'"
-      then: [t: "koniec macierzy"]      # phrase(the 'end of matrix' has been reached)
+      then: [T: "koniec macierzy"]      # phrase(the 'end of matrix' has been reached)
 
 - name: 1x2-or-3-matrix
   tag: matrix
@@ -753,7 +856,7 @@
   - count(*[1]/*)<=3 and # at least two cols
   - IsNode(*/*/*,'simple') # IsNode() returns true if all the nodes are simple
   replace:
-  - t: "jeden na"      # phrase('the 1 by' 2 matrix)
+  - T: "jeden na"      # phrase('the 1 by' 2 matrix)
   - x: count(*/*)
   - T: "wiersz"      # phrase(the 1 by 4 'row' matrix)
   - test:
@@ -775,7 +878,7 @@
   variables: [IsColumnSilent: "$SpeechStyle = 'ClearSpeak' and $ClearSpeak_Matrix = 'SilentColNum'"]
   match: "count(*)=1" # one row
   replace:
-  - t: "jeden na"      # phrase('the 1 by' 2 matrix)
+  - T: "jeden na"      # phrase('the 1 by' 2 matrix)
   - x: "count(*/*)"
   - T: "wiersz"      # phrase(the 1 by 2 'row' matrix)
   - test:
@@ -811,7 +914,7 @@
       else:
       - test:
           if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
-          then: [t: "macierz rozszerzona"]      # phrase(the 2 by 2 'augmented matrix')
+          then: [T: "macierz rozszerzona"]      # phrase(the 2 by 2 'augmented matrix')
           else: [T: "macierz"]      # phrase(the 2 by 2 'matrix')
   - pause: long
   - x: "*"
@@ -838,7 +941,7 @@
       else:
       - test:
           if: "@columnlines and (contains(normalize-space(@columnlines), 'solid') or contains(normalize-space(@columnlines), 'dashed'))"
-          then: [t: "macierz rozszerzona"]      # phrase(the 2 by 2 'augmented matrix')
+          then: [T: "macierz rozszerzona"]      # phrase(the 2 by 2 'augmented matrix')
           else: [T: "macierz"]      # phrase(the 2 by 2 'matrix')
   - pause: long
   - x: "*"
@@ -852,16 +955,16 @@
 
 - name: chemistry-msub
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "indeks dolny"]      # phrase(H 'subscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "indeks dolny"]      # phrase(H 'sub' 2)
-  - x: "*[3]"
+  - x: "*[2]"
 
 - name: dimension-by
   tag: mrow
@@ -873,16 +976,16 @@
 
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "count(*)=3 and *[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "indeks górny"]      # phrase(H 'superscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "indeks górny"]      # phrase(H 'super' 2)
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]
@@ -1077,12 +1180,12 @@
   - bookmark: "*[1]/@id"
   - test:
     - if: ".='s'"
-      then: [t: "ciało stałe"]      # phrase(Boron is a 'solid' in its natural state)
+      then: [T: "ciało stałe"]      # phrase(Boron is a 'solid' in its natural state)
     - else_if: ".='l'"
-      then: [t: "ciecz"]      # phrase(water is a 'liquid')
+      then: [T: "ciecz"]      # phrase(water is a 'liquid')
     - else_if: ".='g'"
-      then: [t: "gaz"]      # phrase(hydrogen is a 'gas' )
-      else: [t: "wodny"]      # phrase(an 'aqueous' solution is contained in water)
+      then: [T: "gaz"]      # phrase(hydrogen is a 'gas' )
+      else: [T: "wodny"]      # phrase(an 'aqueous' solution is contained in water)
   - pause: short
 
 - name: chemical-formula-operator-bond
@@ -1093,13 +1196,13 @@
   - bookmark: "@id"
   - test:
     - if: ".='-' or .=':'"
-      then: [t: "wiązanie pojedyncze"]      # phrase(a 'single bond' is formed when two atoms share one pair of electrons)
+      then: [T: "wiązanie pojedyncze"]      # phrase(a 'single bond' is formed when two atoms share one pair of electrons)
     - else_if: ".='=' or .='∷'"
-      then: [t: "wiązanie podwójne"]      # phrase(a 'double bond' may occur when two atoms share two pairs of electrons)
+      then: [T: "wiązanie podwójne"]      # phrase(a 'double bond' may occur when two atoms share two pairs of electrons)
     - else_if: ".='≡'"
-      then: [t: "wiązanie potrójne"]      # phrase(a 'triple bond' occurs when two atoms share three pairs of electrons)
+      then: [T: "wiązanie potrójne"]      # phrase(a 'triple bond' occurs when two atoms share three pairs of electrons)
     - else_if: ".='≣'"
-      then: [t: "wiązanie poczwórne"]      # phrase(a 'quadruple bond' occurs when two atoms share four pairs of electrons)
+      then: [T: "wiązanie poczwórne"]      # phrase(a 'quadruple bond' occurs when two atoms share four pairs of electrons)
       else: [x: "text()"]
 
 - name: chemical-formula-operator
@@ -1115,18 +1218,27 @@
   # FIX: this might be better/more efficient if in unicode.yaml
   - bookmark: "@id"
   - test:
-    - if: ".='→' or .='⟶'"
+    - if: "(.='→' or .='⟶') and
+           (ancestor-or-self::*[contains(@data-intent-property, ':literal:')] or
+            descendant::*[contains(@data-intent-property, ':literal:')])"
+      then_test:
+        if: "*"
+        then: [x: "*"]
+        else: [x: "text()"]
+    - else_if: ".='→' or .='⟶'"
       then_test:
         if: "$Verbosity='Terse'"
-        then: [t: "tworzy"]      # phrase(hydrogen and oxygen 'forms' water )
-        else: [t: "reaguje tworząc"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='🣑'" # U+01F8D1
-      then: [t: "jest w równowadze z"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='🣓'" # U+1F8D3
-      then: [t: "jest w równowadze przesuniętej w lewo z"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒'" # U+1F8D2
-      then: [t: "jest w równowadze przesuniętej w prawo z"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
-      else: [x: "*"]
+        then: [T: "tworzy"]      # phrase(hydrogen and oxygen 'forms' water )
+        else: [T: "reaguje tworząc"]      # phrase(hydrogen and oxygen 'reacts to form' water)
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
+      then: [T: "jest w równowadze z"]      # phrase(a reactant 'is in equilibrium with' a product)
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
+      then: [T: "jest w równowadze przesuniętej w lewo z"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
+      then: [T: "jest w równowadze przesuniętej w prawo z"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator
@@ -1146,3 +1258,18 @@
   match: "."
   replace:
   - x: "*"
+
+- name: blank-intent
+  tag: blank
+  match: "count(*)=0"
+  replace: [bookmark: "@id", t: "puste miejsce"]
+
+- name: invisible-operator-intent
+  tag: [invisible-times, invisible-separator]
+  match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [t: ""]
+

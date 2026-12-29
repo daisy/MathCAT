@@ -80,7 +80,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          #- pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          #- pronounce: [text: "-th", ipa: "θ"]
           else: [x: "*[2]"]
       - t: "次方根"      # phrase(the square 'root' of 36)
   - pause: long
@@ -323,7 +323,7 @@
   - x: "*[1]"
   - t: "到"      # phrase(3 raised 'to the' power 7)
   - x: "*[2]"
-  - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+  - pronounce: [text: "-th", ipa: "θ"]
   - test:
       if: "$ClearSpeak_Exponents != 'Ordinal'"
       then: [t: "力量"]      # phrase(2 raised to the 'power' 7)

@@ -379,15 +379,17 @@
   variables: [Abbreviations: "DefinitionValue(., 'Braille', 'Abbreviations')"]
   replace:
   - test:
-      # Abbreviations take precedence over units and currency symbols (see "rad" on p51), unless they are marked as units
-    - if: "$Abbreviations != '' and not(@class='MathML-unit' or contains(@intent, ':unit'))" 
+      # Abbreviations take precedence over units and currency symbols, unless they are marked as units.
+      # "rad" is an exception: canonicalization marks it as a unit after a number, but p51 allows the abbreviation there
+    - if: "$Abbreviations != '' and (.='rad' or .='radian' or not(@class='MathML-unit' or contains(@intent, ':unit')))"
       then:
       - test:
           if: "not(.='const' or .='sgn' or .= 'lim')"
           then: [t: 'f']    # forces function mode (lower case Roman letter)
       - x: "$Abbreviations"
       # add unit indicator
-    - else_if: "@class='MathML-unit' or contains(@intent, ':unit') or
+      # (canonicalization also marks currency symbols as units, but they don't have the indicator)
+    - else_if: "((@class='MathML-unit' or contains(@intent, ':unit')) and not(IsInDefinition(., 'Braille', 'CurrencySymbols'))) or
            (not(@data-chem-element) and
             (self::m:mtext or string-length(.) > 1 or @mathvariant='normal') and
             (parent::*[1][self::m:mrow and count(*)=3 and *[2][.='\u2062'] and
@@ -598,7 +600,7 @@
   # use drop numbers with no subscript indicator for chemical formulae
   name: chemical-subscript
   tag: msub
-  match: "@data-chem-formula and
+  match: "(@data-chem-formula or *[1][contains(@intent, ':chemical-element')]) and
           *[2][self::m:mn and translate(., '0123456789', '') = '']"
   replace:
   - x: "*[1]"
@@ -686,7 +688,7 @@
   - test:
       - if: "self::m:msub or self::m:msubsup"
         then: [t: "<⠡"]
-      - else_if: "@data-chem-formula or $BaseNeedsSuperscript"    # must be a superscript
+      - else_if: "@data-chem-formula or @data-chem-equation or $BaseNeedsSuperscript"    # must be a superscript
         then: [t: "<⠌"]
         else: [t: "<⠬"]
   - test:
@@ -701,7 +703,7 @@
       if: "self::m:msubsup"
       then:
       - test:
-          if: "@data-chem-formula or $BaseNeedsSuperscript"    # must be a superscript
+          if: "@data-chem-formula or @data-chem-equation or $BaseNeedsSuperscript"    # must be a superscript
           then: [t: ">⠱<⠌"]
           else: [t: ">⠱<⠬"]
       - test:

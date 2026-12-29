@@ -10,8 +10,11 @@ The tool analyzes rule files to detect the following issues:
 * **Extra Rules:** Rules present in the target translation but absent in the source (flagged as potentially intentional language-specific additions).
 * **Untranslated Text:** Detects text keys that still use **lowercase** formatting, indicating they haven't been verified or translated yet.
 * **Rule Differences:** Structural changes (match expressions, conditions, variables, or test/replace layout) between the source and target translation.
+* **Rule Order:** After the summary, reports the first differing position of shared named rules in each affected file. Missing, extra, and `# audit-ignore` rules do not shift the comparison. Include entries are not checked.
+* **Definition Coverage:** Compares literal `definitions.yaml` entries by name and collection kind (`vector`, `set`, or `map`).
 
-Add `# audit-ignore` to a rule block to suppress auditing that rule.
+After a blank line, add `# audit-ignore` immediately before a rule to suppress
+auditing that rule. Existing markers inside a rule block are also supported.
 
 ---
 
@@ -49,6 +52,11 @@ The tool automatically adjusts its matching logic based on the file type:
 2.  **Unicode Files:**
     * Matches rules based on character/range keys.
     * *Examples:* `unicode.yaml`, `unicode-full.yaml` (keys like `a-z`, `!`, `0-9`).
+3.  **Definition Files:**
+    * `definitions.yaml` is audited by default and can be selected with `--file definitions.yaml`.
+    * Definitions are matched by name. Missing definitions and collection-kind mismatches are issues; target-only definitions are informational.
+    * Definition contents are not compared, includes are not resolved, and translation verification is not available for definitions.
+
 
 ---
 
@@ -59,11 +67,13 @@ The tool automatically adjusts its matching logic based on the file type:
 uv run audit-translations <language> [--file <specific_file>]
 uv run audit-translations <language> --source <source-language>
 uv run audit-translations --list
+uv run audit-translations --rule-coverage
 
 # If running from the repo root, point uv at the project:
 uv run --project PythonScripts audit-translations <language>
 uv run --project PythonScripts audit-translations <language> --source <source-language>
 uv run --project PythonScripts audit-translations --list
+uv run --project PythonScripts audit-translations --rule-coverage
 ```
 
 **Convenience Features:**
@@ -74,6 +84,7 @@ uv run --project PythonScripts audit-translations --list
 * `--rules-dir`: Override the Rules/Languages directory path.
 * `--only`: Filter issue types (comma-separated): `missing`, `untranslated`, `extra`, `diffs`, `all`.
 * `--verbose`: Show detailed output including source/target snippets for rule differences.
+* `--rule-coverage`: See which tests exercise each rule in the [YAML rule coverage report](#yaml-rule-coverage).
 * **Summary Stats:** Provides a statistical summary after every run.
 
 **Examples:**
@@ -110,6 +121,19 @@ uv run --project PythonScripts audit-translations es
 uv run --project PythonScripts audit-translations nb --source sv
 uv run --project PythonScripts audit-translations --list
 ```
+
+### YAML rule coverage
+
+From the repository root, run `uv run --project PythonScripts audit-translations --rule-coverage`.
+This runs the full Rust test suite independently of a translation audit and opens `target/rule-coverage/index.html`.
+
+Filter by language or braille code (e.g. `zh-tw` for a regional variant) and select **No match** to find untested rules.
+Expand a file to see rule names, tags and hit counts. Focus or hover over a rule to see which tests matched it.
+
+Choose **Potential English matches** to find untested rules whose name and tag match an English rule with test coverage.
+Focus or hover over a rule to see examples from all matching English files. Check that the examples apply to your translation, since rules can behave differently across speech styles.
+
+The report shows counts and percentages for active rules and files containing them. A file counts as matched if at least one rule in it completes its replacement successfully.
 
 ### Testing
 

@@ -2,6 +2,7 @@
 //! Either source can set any preference, but users and AT typically set different preferences.
 //!
 //! User prefs are read in from a YAML file (prefs.yaml). They can be written by hand.
+//! Set `MATHCAT_IGNORE_USER_PREFS` (any value, including empty) to skip the per-user file.
 //! In the future, there will hopefully be a nice UI that writes out the YAML file.
 //!
 //! AT prefs are set via the API given in the [crate::interface] module.
@@ -26,7 +27,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use log::{debug, error, warn};
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 use crate::speech::{as_str_checked, RulesFor, FileAndTime};
 use std::collections::{HashMap, HashSet};
 use phf::phf_set;
@@ -36,7 +36,6 @@ use crate::errors::*;
 /// Use to indicate preference not found with Preference::to_string()
 pub static NO_PREFERENCE: &str = "\u{FFFF}";
 
-static DEFAULT_LANG: LazyLock<Yaml> = LazyLock::new(|| Yaml::String("en".to_string()));
 
 
 // Preferences are recorded here
@@ -57,6 +56,17 @@ impl fmt::Display for Preferences {
         }
         return Ok(());
     }
+}
+
+/// How the digits of large numbers are grouped, in addition to groups of three digits (which are accepted everywhere).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DigitGrouping {
+    /// Only groups of three digits (e.g., "1,234,567")
+    Threes,
+    /// The last three digits and then groups of two digits (e.g., "12,34,567")
+    Indian,
+    /// Groups of four digits (e.g., "1,2345,6789")
+    Fours,
 }
 
 impl Preferences{
@@ -81,6 +91,7 @@ impl Preferences{
         prefs.insert("UEB_START_MODE".to_string(), Yaml::String("Grade2".to_string()));
         prefs.insert("DecimalSeparators".to_string(), Yaml::String(".".to_string()));
         prefs.insert("BlockSeparators".to_string(), Yaml::String(", \u{00A0}\u{202F}".to_string()));
+        prefs.insert("DigitGrouping".to_string(), Yaml::String("Auto".to_string()));
     
         return Preferences{ prefs };
     }
@@ -106,39 +117,25 @@ impl Preferences{
 
     fn read_prefs_file(file: &Path, mut base_prefs: Preferences) -> Result<Preferences> {
         let file_name = file.to_str().unwrap();
-        let docs;
-        match read_to_string_shim(file) {
-            Err(e) => {
-                bail!("Couldn't read file {}\n{}", file_name, e);
-            },
-            Ok( file_contents) => {
-                match YamlLoader::load_from_str(&file_contents) {
-                    Err(e) => {
-                        bail!("Yaml parse error ('{}') in preference file {}.", e, file_name);
-                    },
-                    Ok(d) => docs = d,
-                }
-
-            }
-        }
+        let file_contents = read_to_string_shim(file)
+            .with_context(|| format!("Couldn't read file {file_name}"))?;
+        let docs = YamlLoader::load_from_str(&file_contents)
+            .with_context(|| format!("Yaml parse error in preference file {file_name}."))?;
         if docs.len() != 1 {
             bail!("MathCAT: error in prefs file '{}'.\nFound {} 'documents' -- should only be 1.", file_name, docs.len());
         }
 
         let doc = &docs[0];
+        const SECTIONS: [&str; 4] = ["Speech", "Navigation", "Braille", "Other"];
         if cfg!(debug_assertions) {
-            verify_keys(doc, "Speech", file_name)?;
-            verify_keys(doc, "Navigation", file_name)?;
-            verify_keys(doc, "Braille", file_name)?;
-            verify_keys(doc, "Other", file_name)?;
+            for section in SECTIONS {
+                verify_keys(doc, section, file_name)?;
+            }
         }
-
-        let prefs = &mut base_prefs.prefs;
-        add_prefs(prefs, &doc["Speech"], "", file_name);
-        add_prefs(prefs, &doc["Navigation"], "", file_name);
-        add_prefs(prefs, &doc["Braille"], "", file_name);
-        add_prefs(prefs, &doc["Other"], "", file_name);
-        return Ok( Preferences{ prefs: prefs.to_owned() } );
+        for section in SECTIONS {
+            add_prefs(&mut base_prefs.prefs, &doc[section], "", file_name);
+        }
+        return Ok(base_prefs);
 
 
 
@@ -184,16 +181,6 @@ impl Preferences{
             }
         }
     }
-
-    #[allow(dead_code)]     // used in testing
-    fn set_string_value(&mut self, name: &str, value: &str) {
-        self.prefs.insert(name.to_string(), Yaml::String(value.trim().to_string()));
-    }
-
-    #[allow(dead_code)]     // used in testing
-    fn set_bool_value(&mut self, name: &str, value: bool) {
-        self.prefs.insert(name.to_string(), Yaml::Boolean(value));
-    }
 }
 
 
@@ -216,7 +203,6 @@ thread_local!{
 #[derive(Debug, Default)]
 pub struct PreferenceManager {
     rules_dir: PathBuf,                   // full path to rules dir
-    error: String,                        // empty/default string if fields are set, otherwise error message
     user_prefs: Preferences,              // prefs that come from reading prefs.yaml (system and user locations)
     api_prefs: Preferences,               // prefs set by API calls (along with some defaults not in the user settings such as "pitch")
     sys_prefs_file: Option<FileAndTime>,  // the system prefs.yaml file
@@ -238,17 +224,13 @@ pub struct PreferenceManager {
 impl fmt::Display for PreferenceManager {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(f, "PreferenceManager:")?;
-        if self.error.is_empty() {
-            writeln!(f, "  not initialized!!! Error is {}", self.error)?;
-        } else {
-            writeln!(f, "  user prefs:\n{}", self.user_prefs)?;
-            writeln!(f, "  api prefs:\n{}", self.api_prefs)?;
-            writeln!(f, "  style files: {:?}", self.speech.as_path())?;
-            writeln!(f, "  unicode files: {:?}", self.speech_unicode.as_path())?;
-            writeln!(f, "  intent files: {:?}", self.intent.as_path())?;
-            writeln!(f, "  speech definition files: {:?}", self.speech_defs)?;
-            writeln!(f, "  braille definition files: {:?}", self.braille_defs)?;
-        }
+        writeln!(f, "  user prefs:\n{}", self.user_prefs)?;
+        writeln!(f, "  api prefs:\n{}", self.api_prefs)?;
+        writeln!(f, "  style files: {:?}", self.speech.as_path())?;
+        writeln!(f, "  unicode files: {:?}", self.speech_unicode.as_path())?;
+        writeln!(f, "  intent files: {:?}", self.intent.as_path())?;
+        writeln!(f, "  speech definition files: {:?}", self.speech_defs)?;
+        writeln!(f, "  braille definition files: {:?}", self.braille_defs)?;
         return Ok(());
     }
 }
@@ -266,18 +248,8 @@ impl PreferenceManager {
         // Note: if current_dir() also fails, unwrap_or_default yields an empty PathBuf,
         //       and the result may remain relative.
         #[cfg(not(feature = "include-zip"))]
-        let rules_dir = match rules_dir.canonicalize() {
-            Err(_e) => {
-                if rules_dir.is_absolute() {
-                    rules_dir
-                } else {
-                    std::env::current_dir()
-                        .unwrap_or_default()
-                        .join(&rules_dir)
-                }
-            },
-            Ok(rules_dir) =>  rules_dir,
-        };
+        let rules_dir = canonicalize_shim(&rules_dir)
+            .with_context(|| format!("set_rules_dir: could not canonicalize path {}", rules_dir.display()))?;
 
         self.set_rules_dir(&rules_dir)?;
         self.set_preference_files()?;
@@ -290,14 +262,13 @@ impl PreferenceManager {
         return PREF_MANAGER.with( |pm| pm.clone() );
     }
 
-    pub fn get_error(&self) -> &str {
-        return &self.error;
-    }
-
     /// Return a `PreferenceHashMap` that is the merger of the api prefs onto the user prefs.
     pub fn merge_prefs(&self) -> PreferenceHashMap {
         let mut merged_prefs = self.user_prefs.prefs.clone();
         merged_prefs.extend(self.api_prefs.prefs.clone());
+        debug!("user: NavVerbosity {}, merged {}",
+                self.user_prefs.prefs.get("NavVerbosity").unwrap().as_str().unwrap(),
+                merged_prefs.get("NavVerbosity").unwrap().as_str().unwrap());
         return merged_prefs;
     }
 
@@ -320,6 +291,19 @@ impl PreferenceManager {
     /// Read the preferences from the files (if not up to date) and set the preferences and preference files
     /// Returns failure if the files don't exist or have errors
     pub fn set_preference_files(&mut self) -> Result<()> {
+        return self.set_preference_files_using(user_config_dir);
+
+        /// The directory with the user's preferences: None if they are ignored or if there is no such directory (typical for Android apps)
+        fn user_config_dir() -> Option<PathBuf> {
+            if PreferenceManager::ignore_user_prefs(std::env::var_os("MATHCAT_IGNORE_USER_PREFS").as_deref()) {
+                return None;
+            }
+            return dirs::config_dir();
+        }
+    }
+
+    /// Does the work of `set_preference_files`. `user_config_dir` is only called if the files need to be read.
+    fn set_preference_files_using(&mut self, user_config_dir: impl FnOnce() -> Option<PathBuf>) -> Result<()> {
         // first, read in the preferences -- need to determine which files to read next
         // the prefs files are in the rules dir and the user dir; differs from other files
         if self.api_prefs.prefs.is_empty() {
@@ -334,8 +318,7 @@ impl PreferenceManager {
 
         let mut prefs = Preferences::default();
 
-        let mut system_prefs_file = self.rules_dir.to_path_buf();
-        system_prefs_file.push("prefs.yaml");
+        let system_prefs_file: PathBuf = self.rules_dir.join("prefs.yaml");
         if is_file_shim(&system_prefs_file) {
             let defaults = DEFAULT_USER_PREFERENCES.with(|defaults| defaults.clone());
             prefs = Preferences::read_prefs_file(&system_prefs_file, defaults)?;
@@ -345,16 +328,13 @@ impl PreferenceManager {
                         system_prefs_file.to_str().unwrap());
         };
 
-        let mut user_prefs_file = dirs::config_dir();
-        if let Some(mut user_prefs_file_path_buf) = user_prefs_file {
-            user_prefs_file_path_buf.push("MathCAT/prefs.yaml");
-            if is_file_shim(&user_prefs_file_path_buf) {
-                prefs = Preferences::read_prefs_file(&user_prefs_file_path_buf, prefs)?;
-            }
-            // set the time otherwise keeps needing to do updates
-            self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file_path_buf.clone()) );
-            user_prefs_file = Some(user_prefs_file_path_buf);
+        let user_prefs_file = user_config_dir().map(|dir| dir.join("MathCAT/prefs.yaml"));
+        if let Some(user_prefs_file) = &user_prefs_file && is_file_shim(user_prefs_file) {
+            prefs = Preferences::read_prefs_file(user_prefs_file, prefs)?;
         }
+        // Always set the file and time (with an empty path if there is no config dir). Otherwise, the files would be read again
+        // on every call, which throws away the preferences that were set by the caller, such as "Language" (#277).
+        self.user_prefs_file = Some( FileAndTime::new_with_time(user_prefs_file.clone().unwrap_or_default()) );
 
         if prefs.prefs.is_empty() {
             let user_prefs_file_name = match user_prefs_file {
@@ -366,39 +346,42 @@ impl PreferenceManager {
         self.set_files_based_on_changes(&prefs)?;
         self.user_prefs = prefs;
 
-        // set computed values for BLOCK_SEPARATORS and DECIMAL_SEPARATORS (a little messy about the language due immutable and mutable borrows)
-        let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-        let language = language.as_str().unwrap();
-        self.set_separators(language)?;
+        // with "Language: Auto", the separators come from "LanguageAuto" (set by the caller), not from the prefs file
+        self.set_separators(&self.speech_language())?;
         
         return Ok( () );
+    }
+
+    /// True when `MATHCAT_IGNORE_USER_PREFS` is present. An empty value still counts as set.
+    fn ignore_user_prefs(flag: Option<&std::ffi::OsStr>) -> bool {
+        flag.is_some()
     }
 
     fn set_all_files(&mut self, rules_dir: &Path) -> Result<()> {
         // try to find ./Rules/lang/style.yaml and ./Rules/lang/style.yaml
         // we go through a series of fallbacks -- we try to maintain the language if possible
 
-        let language = self.pref_to_string("Language");
-        let language = if language.as_str() == "Auto" {"en"} else {language.as_str()};       // avoid 'temp value dropped while borrowed' error
-        let language_dir = rules_dir.to_path_buf().join("Languages");
-        self.set_speech_files(&language_dir, language, None)?;  // also sets style file
+        let language = self.speech_language();
+        let language_dir = rules_dir.join("Languages");
+        self.set_speech_files(&language_dir, &language, None)?;  // also sets style file
 
         let braille_code = self.pref_to_string("BrailleCode");
-        let braille_dir = rules_dir.to_path_buf().join("Braille");
+        let braille_dir = rules_dir.join("Braille");
         self.set_braille_files(&braille_dir, &braille_code)?;
         return Ok(());
     }
 
     fn set_speech_files(&mut self, language_dir: &Path, language: &str, new_speech_style: Option<&str>) -> Result<()> {
         PreferenceManager::unzip_files(language_dir, language, Some("en"))?;
-        self.intent = PreferenceManager::find_file(language_dir, language, Some("en"), "intent.yaml")?;
-        self.overview = PreferenceManager::find_file(language_dir, language, Some("en"), "overview.yaml")?;
-        self.navigation = PreferenceManager::find_file(language_dir, language, Some("en"), "navigate.yaml")?;
+        let find = |file_name: &str| PreferenceManager::find_file(language_dir, language, Some("en"), file_name);
+        self.intent = find("intent.yaml")?;
+        self.overview = find("overview.yaml")?;
+        self.navigation = find("navigate.yaml")?;
 
-        self.speech_unicode = PreferenceManager::find_file(language_dir, language, Some("en"), "unicode.yaml")?;
-        self.speech_unicode_full = PreferenceManager::find_file(language_dir, language, Some("en"), "unicode-full.yaml")?;
+        self.speech_unicode = find("unicode.yaml")?;
+        self.speech_unicode_full = find("unicode-full.yaml")?;
 
-        self.speech_defs = PreferenceManager::find_file(language_dir, language, Some("en"), "definitions.yaml")?;
+        self.speech_defs = find("definitions.yaml")?;
 
         match new_speech_style {
             Some(style_name) => self.set_style_file(language_dir, language, style_name)?,
@@ -406,6 +389,15 @@ impl PreferenceManager {
             None => self.set_style_file(language_dir, language, &self.pref_to_string("SpeechStyle"))?,
         }
         return Ok( () );
+    }
+
+    /// The speech files that `set_speech_files` sets (the ones `invalidate_speech_language_caches` invalidates the caches of)
+    fn speech_files(&self) -> [PathBuf; 7] {
+        return [
+            self.intent.clone(), self.overview.clone(), self.navigation.clone(),
+            self.speech_unicode.clone(), self.speech_unicode_full.clone(),
+            self.speech_defs.clone(), self.speech.clone(),
+        ];
     }
 
     fn set_style_file(&mut self, language_dir: &Path, language: &str, style_file_name: &str) -> Result<()> {
@@ -420,14 +412,13 @@ impl PreferenceManager {
         // Fix: Currently the braille code and the directory it lives in have to have the same name
         PreferenceManager::unzip_files(braille_rules_dir, braille_code_name, Some("UEB"))?;
 
-        let braille_file = braille_code_name.to_string() + "_Rules.yaml";
+        let find = |file_name: &str| PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), file_name);
+        self.braille = find(&(braille_code_name.to_string() + "_Rules.yaml"))?;
 
-        self.braille = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), &(braille_file))?;
+        self.braille_unicode = find("unicode.yaml")?;
+        self.braille_unicode_full = find("unicode-full.yaml")?;
 
-        self.braille_unicode = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), "unicode.yaml")?;
-        self.braille_unicode_full = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), "unicode-full.yaml")?;
-
-        self.braille_defs = PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), "definitions.yaml")?;
+        self.braille_defs = find("definitions.yaml")?;
         return Ok( () );
     }
 
@@ -442,22 +433,23 @@ impl PreferenceManager {
         let old_language = old_language.unwrap();
         let new_language = new_prefs.prefs.get("Language").unwrap();
         debug!("set_files_based_on_changes: old_language={old_language:?}, new_language={new_language:?}");
+        let language = self.resolve_speech_language(new_language.as_str().unwrap().to_string());
         if old_language != new_language {
-            let language_dir = self.rules_dir.to_path_buf().join("Languages");
-            self.set_speech_files(&language_dir, new_language.as_str().unwrap(), None)?;  // also sets style file
+            let language_dir = self.rules_dir.join("Languages");
+            self.set_speech_files(&language_dir, &language, None)?;  // also sets style file
         } else {
             let old_speech_style = self.user_prefs.prefs.get("SpeechStyle").unwrap();
             let new_speech_style = new_prefs.prefs.get("SpeechStyle").unwrap();
-            let language_dir = self.rules_dir.to_path_buf().join("Languages");
+            let language_dir = self.rules_dir.join("Languages");
             if old_speech_style != new_speech_style {
-                self.set_speech_files(&language_dir, new_language.as_str().unwrap(), new_speech_style.as_str())?;
+                self.set_speech_files(&language_dir, &language, new_speech_style.as_str())?;
             }
         }
 
         let old_braille_code = self.user_prefs.prefs.get("BrailleCode").unwrap();
         let new_braille_code = new_prefs.prefs.get("BrailleCode").unwrap();
         if old_braille_code != new_braille_code {
-            let braille_code_dir = self.rules_dir.to_path_buf().join("Braille");
+            let braille_code_dir = self.rules_dir.join("Braille");
             self.set_braille_files(&braille_code_dir, new_braille_code.as_str().unwrap())?;  // also sets style file
         }
 
@@ -467,6 +459,10 @@ impl PreferenceManager {
     /// Unzip the files if needed
     /// Returns true if it unzipped them
     pub fn unzip_files(path: &Path, lang: &str, default_lang: Option<&str>) -> Result<bool> {
+        return PreferenceManager::unzip_files_locked(path, lang, default_lang);
+    }
+
+    fn unzip_files_locked(path: &Path, lang: &str, default_lang: Option<&str>) -> Result<bool> {
         thread_local!{
             /// when a language/braille code dir is unzipped, it is recorded here
             static UNZIPPED_FILES: RefCell<HashSet<String>> = RefCell::new( HashSet::with_capacity(31));
@@ -488,7 +484,7 @@ impl PreferenceManager {
                     // try again in parent dir of regional language
                     let language = lang.split_once('-').unwrap_or((lang, "")).0; // get the parent language
                     // debug!("unzip_files: trying again in parent language: {}", language);
-                    PreferenceManager::unzip_files(path, language, default_lang)
+                    PreferenceManager::unzip_files_locked(path, language, default_lang)
                                                 .with_context(|| format!("Couldn't open zip file {zip_file_string} in parent {language}: {e}."))?
                 } else {
                     // maybe just regional dialects
@@ -497,7 +493,7 @@ impl PreferenceManager {
                     for dir in regional_dirs {
                         // debug!("unzip_files: trying again in subdir: {}", dir.display());
                         let language = format!("{}-{}", lang, dir.file_name().unwrap().to_str().unwrap());
-                        if let Ok(result) =PreferenceManager::unzip_files(path, &language, default_lang) {
+                        if let Ok(result) =PreferenceManager::unzip_files_locked(path, &language, default_lang) {
                             return Ok(result);
                         }
                     }
@@ -510,11 +506,6 @@ impl PreferenceManager {
         };
 
         UNZIPPED_FILES.with( |unzipped_files| unzipped_files.borrow_mut().insert(zip_file_string.clone()) );
-        // debug!("  unzip_files: unzipped {} files from {}", result, &zip_file_string);
-        // UNZIPPED_FILES.with( |unzipped_files| {
-        //     debug!("unzip_files: unzipped_files: {:?}", unzipped_files.borrow());
-        // });
-        
         return Ok(result);
     }
 
@@ -535,6 +526,7 @@ impl PreferenceManager {
             "en", "bn", "km", "el-cy", "tr-cy", "zh", "es-do", "ar", "es-sv", "es-gt", "es-hn", "hi", "as", "gu", "kn", "ks",
             "ml", "mr", "ne", "or", "pa", "sa", "sd", "ta", "te", "ur", "he", "ja", "sw", "ko", "de-li", "ms", "dv", "mt", "es-mx", "my",
             "af-na", "es-ni", "es-pa", "fil", "ms-sg", "si", "th",
+            "fa",   // Persian: '٫' with Persian digits, '.' with Latin digits -- never ','
             "es-419", // latin america
         };
         
@@ -568,6 +560,35 @@ impl PreferenceManager {
     }
 
 
+    /// The value of the "DigitGrouping" preference. "Auto" (or an unknown value) is based on the language used for speech.
+    pub(crate) fn digit_grouping(&self) -> DigitGrouping {
+        // The languages whose numbers use the pattern "#,##,##0" in the Unicode CLDR.
+        // Kannada, Sinhala, and Urdu are not listed because the CLDR has groups of three digits for them.
+        static USE_INDIAN_GROUPING: phf::Set<&str> = phf_set! {
+            "as", "bn", "brx", "ccp", "dz", "gu", "hi", "kok", "kxv", "ml", "mr", "ne", "or", "pa", "sa", "ta", "te", "xnr",
+            "en-in",
+        };
+        // The CLDR has groups of three digits for these, but numbers are named by ten thousands, so groups of four are also used.
+        static USE_GROUPS_OF_FOUR: phf::Set<&str> = phf_set! { "zh", "ja", "ko" };
+
+        return match self.pref_to_string("DigitGrouping").as_str() {
+            "3" => DigitGrouping::Threes,
+            "Indian" => DigitGrouping::Indian,
+            "4" => DigitGrouping::Fours,
+            _ => {
+                let language_country = self.speech_language().to_ascii_lowercase();
+                let language = language_country.split('-').next().unwrap_or_default();
+                if USE_INDIAN_GROUPING.contains(&language_country) || USE_INDIAN_GROUPING.contains(language) {
+                    DigitGrouping::Indian
+                } else if USE_GROUPS_OF_FOUR.contains(language) {
+                    DigitGrouping::Fours
+                } else {
+                    DigitGrouping::Threes
+                }
+            },
+        };
+    }
+
     /// Find a file matching `file_name` by starting in the regional directory and looking to the language.
     /// If that fails, fall back to looking for the default repeating the same process -- something needs to be found or MathCAT crashes
     fn find_file(rules_dir: &Path, lang: &str, default_lang: Option<&str>, file_name: &str) -> Result<PathBuf> {
@@ -584,7 +605,7 @@ impl PreferenceManager {
         let mut alternative_style_file = None;      // back up in case we don't find the target style in lang_dir
         let looking_for_style_file = file_name.ends_with("_Rules.yaml");
         for os_path in lang_dir.ancestors() {   // ancestor returns self and ancestors
-            let path = PathBuf::from(os_path).join(file_name);
+            let path = os_path.join(file_name);
             // debug!("find_file: checking file: {}", path.to_string_lossy());
             if is_file_shim(&path) {
                 // we make an exception for definitions.yaml -- there a language specific checks for Hundreds, etc
@@ -652,8 +673,7 @@ impl PreferenceManager {
     fn get_language_dir(rules_dir: &Path, lang: &str, default_lang: Option<&str>) -> Result<PathBuf> {
         // return 'Rules/Language/fr', 'Rules/Language/en/gb', etc, if they exist.
         // fall back to main language, and then to default_dir if language dir doesn't exist
-        let mut full_path = rules_dir.to_path_buf();
-        full_path.push(lang.replace('-', std::path::MAIN_SEPARATOR_STR));
+        let full_path = rules_dir.join(lang.replace('-', std::path::MAIN_SEPARATOR_STR));
         for parent in full_path.ancestors() {
             if parent == rules_dir {
                 break;
@@ -680,10 +700,6 @@ impl PreferenceManager {
     
     /// Return the speech rule style file locations.
     pub fn get_rule_file(&self, name: &RulesFor) -> &Path {
-        if !self.error.is_empty() {
-            panic!("Internal error: get_rule_file called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
-
         let files = match name {
             RulesFor::Intent => &self.intent,
             RulesFor::Speech => &self.speech,
@@ -696,46 +712,27 @@ impl PreferenceManager {
 
     /// Return the unicode.yaml file locations.
     pub fn get_speech_unicode_file(&self) ->(&Path, &Path) {
-        if !self.error.is_empty() {
-            panic!("Internal error: get_speech_unicode_file called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
         return (self.speech_unicode.as_path(), self.speech_unicode_full.as_path());
     }
 
     /// Return the unicode.yaml file locations.
     pub fn get_braille_unicode_file(&self) -> (&Path, &Path) {
-        if !self.error.is_empty() {
-            panic!("Internal error: get_braille_unicode_file called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
-
         return (self.braille_unicode.as_path(), self.braille_unicode_full.as_path());
     }
 
     /// Return the definitions.yaml file locations.
     pub fn get_definitions_file(&self, use_speech_defs: bool) -> &Path {
-        if !self.error.is_empty() {
-            panic!("Internal error: get_definitions_file called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
-
         let defs_file = if use_speech_defs {&self.speech_defs} else {&self.braille_defs};
         return defs_file;
     }
 
     /// Return the TTS engine currently in use.
     pub fn get_tts(&self) -> TTS {
-        if !self.error.is_empty() {
-            panic!("Internal error: get_tts called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
-
-        return match self.pref_to_string("TTS").as_str().to_ascii_lowercase().as_str() {
-            "none" => TTS::None,
-            "ssml" => TTS::SSML,
-            "sapi5" => TTS::SAPI5,
-            _ => {
-                warn!("found unknown value for TTS: '{}'", self.pref_to_string("TTS").as_str());
-                TTS::None
-            }
-        }
+        let tts: String = self.pref_to_string("TTS");
+        return tts.parse().unwrap_or_else(|_| {
+            warn!("found unknown value for TTS: '{tts}'");
+            TTS::None
+        })
     }
 
     /// Set the string-valued preference.
@@ -744,9 +741,6 @@ impl PreferenceManager {
     ///   If this happens, the preference is not set and an error is returned.
     /// If "LanguageAuto" is set, we assume "Language" has already be checked to be "Auto"
     pub fn set_string_pref(&mut self, key: &str, value: &str) -> Result<()> {
-        if !self.error.is_empty() {
-            panic!("Internal error: set_string_pref called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
 
         // verify language, braille, and SpeechStyle because these are used as access into the file system
         // should be an ascii string with only letters, dashes, and underscores
@@ -754,65 +748,83 @@ impl PreferenceManager {
            !value.chars().all(|c| matches!(c, 'a'..='z' | 'A'..='Z' | '_' | '-')) {
             bail!("{} is an invalid value! Must contains only ascii letters, '_', or'-'", key);
         }
-        
+
         // don't do an update if the value hasn't changed
-        let mut is_user_pref = true;
-        if let Some(pref_value) = self.api_prefs.prefs.get(key) {
-            if pref_value.as_str().unwrap() != value {
-                is_user_pref = false;
-                self.reset_files_from_preference_change(key, value)?;
-            }
-        } else if let Some(pref_value) = self.user_prefs.prefs.get(key) {
-            if pref_value.as_str().unwrap() != value {
-                self.reset_files_from_preference_change(key, value)?;
-            }
-        } else {
-            bail!("{} is an unknown MathCAT preference!", key);
+        let api_pref: Option<&Yaml> = self.api_prefs.prefs.get(key);
+        if api_pref.is_none() && !self.user_prefs.prefs.contains_key(key) {
+            bail!("{key} is an unknown MathCAT preference!");
         }
+        // the old value might not be a string (e.g., "DigitGrouping: 4" in a prefs file is an integer)
+        if self.pref_to_string(key) == value {
+            return Ok( () );
+        }
+        // "LanguageAuto" is set by the caller (the AT), so it is an API preference: as a user preference, reading the prefs
+        // file again would throw it away. It is only an API preference already if "Language" was changed to "Auto".
+        let is_user_pref = api_pref.is_none() && key != "LanguageAuto";
+        self.reset_files_from_preference_change(key, value)?;
+
+        // the value is known to differ from the old one (see above)
+        let is_decimal_separators_changed = key == "DecimalSeparator";
+        let is_language_changed = matches!(key, "Language" | "LanguageAuto");
+        let current_decimal_separator = self.pref_to_string("DecimalSeparator");
 
         // debug!("Setting ({}) {} to '{}'", if is_user_pref {"user"} else {"sys"}, key, value);
         if is_user_pref {
-            // a little messy about the DecimalSeparator due immutable and mutable borrows
-            let current_decimal_separator = self.user_prefs.prefs.get("DecimalSeparator").unwrap().clone();
-            let current_decimal_separator = current_decimal_separator.as_str().unwrap();
-            let is_decimal_separators_changed = key == "DecimalSeparator" && current_decimal_separator != value;
-            let is_language_changed = key == "Language" && self.user_prefs.prefs.get("Language").unwrap().as_str().unwrap() != value;
             self.user_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
             if is_decimal_separators_changed || (current_decimal_separator == "Auto" && is_language_changed) {
-                // a little messy about the language due immutable and mutable borrows)
-                let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-                let language = language.as_str().unwrap();
-                self.set_separators(language)?;
+                self.set_separators(&self.speech_language())?;
             }
         } else {
+            // "LanguageAuto" can be here (see reset_files_from_preference_change)
             self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
         }
+        // the code above only updates the separators for user preferences
+        if key == "LanguageAuto" && self.pref_to_string("DecimalSeparator") == "Auto" {
+            self.set_separators(value)?;
+        }
         return Ok( () );
+    }
+
+    /// The language used for speech: "Language", or "LanguageAuto" when "Language" is "Auto" ("en" if that isn't set either).
+    pub(crate) fn speech_language(&self) -> String {
+        return self.resolve_speech_language(self.pref_to_string("Language"));
+    }
+
+    fn resolve_speech_language(&self, mut language: String) -> String {
+        if language == "Auto" {
+            language = self.pref_to_string("LanguageAuto");
+            if language.is_empty() || language == "Auto" {
+                return "en".to_string();
+            }
+        }
+        return language;
     }
 
     fn reset_files_from_preference_change(&mut self, changed_pref: &str, changed_value: &str) -> Result<()> {       
         if changed_pref == "Language" && changed_value == "Auto" {
             // Language must have had a non-Auto value -- set LanguageAuto to old value so (probable) next change to LanguageAuto works well
-            self.api_prefs.prefs.insert("LanguageAuto".to_string(),
-                                self.api_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone() );
+            self.api_prefs.prefs.insert("LanguageAuto".to_string(), Yaml::String(self.speech_language()));
             return Ok( () );
         }
 
         let changed_pref = if changed_pref == "LanguageAuto" {"Language"} else {changed_pref};
-        let language_dir = self.rules_dir.to_path_buf().join("Languages");
+        let language_dir = self.rules_dir.join("Languages");
         match changed_pref {
             "Language" => {
+                let old_speech_files = self.speech_files();
                 self.set_speech_files(&language_dir, changed_value, None)?;
-                crate::speech::invalidate_speech_language_caches();
+                // Reading the rule files is slow. A new language often uses the same files
+                // (e.g., "en-us" after "en", since there is no "en/us" dir), and then the cached rules are still good.
+                if self.speech_files() != old_speech_files {
+                    crate::speech::invalidate_speech_language_caches();
+                }
             },
             "SpeechStyle" => {
-                let language = self.pref_to_string("Language");
-                let language = if language.as_str() == "Auto" {"en"} else {language.as_str()};       // avoid 'temp value dropped while borrowed' error
-                self.set_style_file(&language_dir, language, changed_value)?;
+                self.set_style_file(&language_dir, &self.speech_language(), changed_value)?;
                 crate::speech::invalidate_speech_style_caches();
             },
             "BrailleCode" => {
-                let braille_dir = self.rules_dir.to_path_buf().join("Braille");
+                let braille_dir = self.rules_dir.join("Braille");
                 self.set_braille_files(&braille_dir, changed_value)?;
                 crate::speech::invalidate_braille_caches();
             },
@@ -824,27 +836,21 @@ impl PreferenceManager {
     /// Set the number-valued preference.
     /// All number-valued preferences are stored with type `f64`.
     pub fn set_api_float_pref(&mut self, key: &str, value: f64) {
-        if !self.error.is_empty() {
-            panic!("Internal error: set_api_float_pref called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
-
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Real(value.to_string()));
     }
 
-    pub fn set_api_boolean_pref(&mut self, key: &str, value: bool) {
-        if !self.error.is_empty() {
-            panic!("Internal error: set_api_boolean_pref called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
+    /// For tests that need a pref without reading a prefs file (nothing is reloaded, unlike [`Self::set_string_pref`]).
+    #[cfg(test)]
+    pub fn set_api_string_pref(&mut self, key: &str, value: &str) {
+        self.api_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
+    }
 
+    pub fn set_api_boolean_pref(&mut self, key: &str, value: bool) {
         self.api_prefs.prefs.insert(key.to_string(), Yaml::Boolean(value));
     }
 
     /// Return the current speech rate.
     pub fn get_rate(&self) -> f64 {
-        if !self.error.is_empty() {
-            panic!("Internal error: get_rate called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
-
         return match &self.pref_to_string("Rate").parse::<f64>() {
             Ok(val) => *val,
             Err(_) => {
@@ -887,25 +893,81 @@ impl PreferenceManager {
     ///  set_preference() is the function that should be called.
     /// This differs from set_preference in that the user preferences are changed, not the api ones
     pub fn set_user_prefs(&mut self, key: &str, value: &str) -> Result<()> {
-        if !self.error.is_empty() {
-            panic!("Internal error: set_user_prefs called on invalid PreferenceManager -- error message\n{}", self.error);
-        };
-        
         self.reset_files_from_preference_change(key, value)?;
         let is_decimal_separators_changed = key == "DecimalSeparator" && self.user_prefs.prefs.get("DecimalSeparator").unwrap().as_str().unwrap() != value;
         let is_language_changed = key == "Language" && self.user_prefs.prefs.get("Language").unwrap().as_str().unwrap() != value;
         self.user_prefs.prefs.insert(key.to_string(), Yaml::String(value.to_string()));
         if is_decimal_separators_changed || is_language_changed {
-            // set computed values for BLOCK_SEPARATORS and DECIMAL_SEPARATORS (a little messy about the language due immutable and mutable borrows)
-            let language = self.user_prefs.prefs.get("Language").unwrap_or(&DEFAULT_LANG).clone();
-            let language = language.as_str().unwrap();
-            self.set_separators(language)?;
+            self.set_separators(&self.speech_language())?;
         }
 
         return Ok(());
     }
 }
 
+
+/// A copy of some of the rules in a uniquely-named temp dir, so that a test can modify files without touching the real Rules dir
+/// (other tests or programs might be reading those files).
+/// When this is dropped (even on a panic), all thread-local global state (rules dir, prefs, caches) is restored
+/// so other tests sharing the thread are unaffected.
+#[cfg(all(test, not(feature = "include-zip")))]
+pub(crate) struct TempRulesDir {
+    dir: tempfile::TempDir,
+}
+
+#[cfg(all(test, not(feature = "include-zip")))]
+impl TempRulesDir {
+    /// Only the "en" (fallback), "zz" (test language), and "Nemeth" (braille) rules are copied,
+    /// plus the top-level files they include (incl. the full system prefs.yaml — partial YAML
+    /// left keys like DecimalSeparator missing and crashed on CI with no user AppData prefs).
+    pub(crate) fn new() -> TempRulesDir {
+        let dir = tempfile::Builder::new()
+            .prefix("mathcat-test-rules-")
+            .tempdir()
+            .expect("create temp rules dir");
+        let from = PathBuf::from(crate::abs_rules_dir_path());
+        for subdir in ["Languages/en", "Languages/zz", "Intent", "Braille/Nemeth"] {
+            copy_dir_all(&from.join(subdir), &dir.path().join(subdir));
+        }
+        for file in ["definitions.yaml", "intent.yaml", "prefs.yaml", "Languages/navigate.yaml", "Languages/calculus.yaml", "Braille/definitions.yaml", "Braille/shared_rules.yaml"] {
+            std::fs::copy(from.join(file), dir.path().join(file)).unwrap();
+        }
+        return TempRulesDir { dir };
+
+        /// Recursively copy `src` into `dst` (creating `dst`).
+        fn copy_dir_all(src: &Path, dst: &Path) {
+            std::fs::create_dir_all(dst).unwrap();
+            for entry in std::fs::read_dir(src).unwrap() {
+                let entry = entry.unwrap();
+                let from = entry.path();
+                let to = dst.join(entry.file_name());
+                if from.is_dir() {
+                    copy_dir_all(&from, &to);
+                } else {
+                    std::fs::copy(&from, &to).unwrap();
+                }
+            }
+        }
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        return self.dir.path();
+    }
+}
+
+#[cfg(all(test, not(feature = "include-zip")))]
+impl Drop for TempRulesDir {
+    fn drop(&mut self) {
+        let _ = crate::interface::set_preference("CheckRuleFiles", "Prefs");
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            // Force a full re-read: the stale temp paths would otherwise fool the up-to-date check.
+            pref_manager.sys_prefs_file = None;
+            pref_manager.user_prefs_file = None;
+            let _ = pref_manager.initialize(PathBuf::from(crate::abs_rules_dir_path()));
+        });
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -940,6 +1002,72 @@ mod tests {
 
     fn speech_definitions_files_cache_path() -> PathBuf {
         crate::speech::SPEECH_RULES.with(|rules| rules.borrow().definitions_files_cache_path())
+    }
+
+    /// With "Language: Auto", the speech files and the separators follow "LanguageAuto", also when the speech style changes.
+    #[test]
+    fn automatic_language_style_change() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.set_user_prefs("Language", "en").unwrap();
+            pref_manager.set_user_prefs("SpeechStyle", "ClearSpeak").unwrap();
+            pref_manager.set_user_prefs("DecimalSeparator", "Auto").unwrap();
+            pref_manager.set_user_prefs("Language", "Auto").unwrap();
+            assert_eq!(&pref_manager.pref_to_string("LanguageAuto"), "en");     // the language before "Auto"
+            pref_manager.set_string_pref("LanguageAuto", "fr").unwrap();
+            assert_eq!(&pref_manager.pref_to_string("DecimalSeparators"), ",");
+            assert_eq!(rel_path(&pref_manager.rules_dir, pref_manager.speech.as_path()), PathBuf::from("Languages/fr/ClearSpeak_Rules.yaml"));
+            pref_manager.set_string_pref("SpeechStyle", "SimpleSpeak").unwrap();
+            assert_eq!(rel_path(&pref_manager.rules_dir, pref_manager.speech.as_path()), PathBuf::from("Languages/fr/SimpleSpeak_Rules.yaml"));
+            assert_eq!(&pref_manager.pref_to_string("DecimalSeparators"), ",");
+        });
+    }
+
+    /// A prefs file reload in Auto mode should not reset the caller's detected language or its decimal mark.
+    #[cfg(not(feature = "include-zip"))]
+    #[test]
+    fn automatic_language_survives_prefs_reload() {
+        use crate::interface::{set_preference, set_rules_dir};
+        let rules = TempRulesDir::new();
+        set_rules_dir(rules.path().to_str().unwrap()).unwrap();
+        set_preference("Language", "Auto").unwrap();
+        set_preference("LanguageAuto", "zz").unwrap();
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        set_preference("SpeechStyle", "SimpleSpeak").unwrap();
+        let manager = PreferenceManager::get();
+        let mut prefs = manager.borrow_mut();
+        // Reload the default ClearSpeak style, independent of filesystem timestamp resolution.
+        prefs.sys_prefs_file = None;
+        prefs.set_preference_files().unwrap();
+        assert_eq!(prefs.pref_to_string("LanguageAuto"), "zz");
+        assert_eq!(prefs.pref_to_string("DecimalSeparators"), ",");
+        assert_eq!(prefs.speech, rules.path().join("Languages/zz/ClearSpeak_Rules.yaml"));
+    }
+
+    /// Without a user config directory (e.g., in an Android app), the prefs files should be read only once:
+    /// reading them again for each expression would throw away the language the caller set (#277).
+    #[test]
+    fn language_is_kept_without_config_dir() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.user_prefs_file = None;       // force the files to be read
+            pref_manager.set_preference_files_using(|| None).unwrap();
+            pref_manager.set_string_pref("Language", "es").unwrap();
+            pref_manager.set_preference_files_using(|| panic!("the prefs files are up to date")).unwrap();
+            assert_eq!(&pref_manager.pref_to_string("Language"), "es");
+            pref_manager.user_prefs_file = None;       // other tests on this thread should read the user's file again
+        });
+    }
+
+    /// An unset flag reads the user prefs file. Any set value, including empty, skips it.
+    #[test]
+    fn ignore_user_prefs_follows_the_flag() {
+        use std::ffi::OsStr;
+        assert!(!PreferenceManager::ignore_user_prefs(None));
+        assert!(PreferenceManager::ignore_user_prefs(Some(OsStr::new("1"))));
+        assert!(PreferenceManager::ignore_user_prefs(Some(OsStr::new(""))));
     }
 
     #[test]
@@ -985,6 +1113,35 @@ mod tests {
             pref_manager.set_user_prefs("DecimalSeparator", "None").unwrap();
             assert_eq!(&pref_manager.pref_to_string("DecimalSeparators"), ",");
             assert_eq!(&pref_manager.pref_to_string("BlockSeparators"), " ");
+        });
+    }
+
+    /// "DigitGrouping: Auto" follows the language and country; other values override them.
+    #[test]
+    fn digit_grouping() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.set_user_prefs("DigitGrouping", "Auto").unwrap();
+            for (language, grouping) in [
+                ("en", DigitGrouping::Threes), ("en-IN", DigitGrouping::Indian), ("en-gb", DigitGrouping::Threes),
+                ("hi", DigitGrouping::Indian), ("ta-lk", DigitGrouping::Indian), ("te", DigitGrouping::Indian),
+                ("ur", DigitGrouping::Threes), ("kn", DigitGrouping::Threes), ("fa", DigitGrouping::Threes),
+                ("zh-tw", DigitGrouping::Fours), ("ja", DigitGrouping::Fours), ("ko", DigitGrouping::Fours),
+            ] {
+                pref_manager.set_user_prefs("Language", language).unwrap();
+                assert_eq!(pref_manager.digit_grouping(), grouping, "language '{language}'");
+            }
+            pref_manager.set_string_pref("DigitGrouping", "Indian").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Indian);
+            pref_manager.set_string_pref("DigitGrouping", "3").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Threes);
+
+            // an unquoted number in a prefs file isn't a string
+            pref_manager.user_prefs.prefs.insert("DigitGrouping".to_string(), Yaml::Integer(4));
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Fours);
+            pref_manager.set_string_pref("DigitGrouping", "Indian").unwrap();
+            assert_eq!(pref_manager.digit_grouping(), DigitGrouping::Indian);
         });
     }
 
@@ -1127,6 +1284,49 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         });
     }
 
+    /// With "Language: Auto", the separators come from "LanguageAuto"
+    #[test]
+    fn separators_follow_language_auto() {
+        use crate::interface::{set_preference, get_preference};
+        PREF_MANAGER.with(|pref_manager| {
+            pref_manager.borrow_mut().initialize(abs_rules_dir_path()).unwrap();
+        });
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        set_preference("Language", "en").unwrap();
+        set_preference("Language", "Auto").unwrap();
+        // "Auto" alone doesn't say what the separators are, so they are left alone
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+
+        set_preference("LanguageAuto", "es").unwrap();
+        assert_eq!(get_preference("Language").unwrap(), "Auto");
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+        assert_eq!(get_preference("BlockSeparators").unwrap(), ". \u{00A0}\u{202F}");
+
+        set_preference("LanguageAuto", "en").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        assert_eq!(get_preference("BlockSeparators").unwrap(), ", \u{00A0}\u{202F}");
+
+        set_preference("LanguageAuto", "fr").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+
+        // country override
+        set_preference("LanguageAuto", "es-mx").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+
+        // changing DecimalSeparator back to Auto uses LanguageAuto too
+        set_preference("LanguageAuto", "sv").unwrap();
+        set_preference("DecimalSeparator", ".").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        set_preference("DecimalSeparator", "Auto").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ",");
+
+        // an explicit DecimalSeparator is not changed by LanguageAuto
+        set_preference("DecimalSeparator", ".").unwrap();
+        set_preference("LanguageAuto", "de").unwrap();
+        assert_eq!(get_preference("DecimalSeparators").unwrap(), ".");
+        set_preference("DecimalSeparator", "Auto").unwrap();
+    }
+
     #[test]
     fn test_language_change() {
         // set_preference borrows the pref manager, so the previous borrow's lifetime needs to be ended before using it
@@ -1195,6 +1395,37 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
     }
 
     #[test]
+    fn test_language_change_to_same_files_keeps_caches() {
+        use crate::speech::SPEECH_RULES;
+
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            pref_manager.set_user_prefs("SpeechStyle", "ClearSpeak").unwrap();
+            pref_manager.set_user_prefs("Language", "zz").unwrap();
+        });
+        SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+        assert!(!speech_rule_files_cache_is_empty());
+        assert!(!speech_definitions_files_cache_is_empty());
+
+        // there is no zz/ab dir, so zz-ab uses the zz files: nothing needs to be read again
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.set_user_prefs("Language", "zz-ab").unwrap();
+            assert_eq!(&pref_manager.pref_to_string("Language"), "zz-ab");
+        });
+        assert!(!speech_rule_files_cache_is_empty());
+        assert!(!speech_definitions_files_cache_is_empty());
+
+        // zz/aa has its own ClearSpeak_Rules.yaml and definitions.yaml, so zz-aa must read them
+        PREF_MANAGER.with(|pref_manager| {
+            pref_manager.borrow_mut().set_user_prefs("Language", "zz-aa").unwrap();
+        });
+        assert!(speech_rule_files_cache_is_empty());
+        assert!(speech_definitions_files_cache_is_empty());
+    }
+
+    #[test]
     fn test_some_changes() {
         PREF_MANAGER.with(|pref_manager| {
             let mut pref_manager = pref_manager.borrow_mut();
@@ -1230,40 +1461,91 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
         });
     }
 
+    /// Setting `TTS` to its existing value should not copy it from API preferences into user preferences.
     #[test]
-    #[ignore]   // this is an ugly test for #262 -- it changes the prefs file and so is a bad thing in general
+    fn unchanged_api_string_pref_is_noop() {
+        let mut pref_manager = PreferenceManager {
+            api_prefs: Preferences::api_defaults(),
+            ..PreferenceManager::default()
+        };
+
+        pref_manager.set_string_pref("TTS", "none").unwrap();
+
+        assert!(!pref_manager.user_prefs.prefs.contains_key("TTS"));
+    }
+
+    /// #262: MathCAT must notice when a rule file on disk changes and reload it.
+    /// This copies the rule files it needs (`en`, `zz`, and `Nemeth`) into a uniquely-named
+    /// temp dir, so the test can freely modify files and run in parallel without touching the
+    /// real Rules dir or the user's prefs file. All global state is restored on the way out.
+    #[test]
     fn test_up_to_date() {
         use std::fs;
         use std::thread::sleep;
         use std::time::Duration;
         use crate::interface;
+
+        let temp_dir = TempRulesDir::new();     // also restores the state when the test exits
+        let temp_rules_dir = temp_dir.path();
+        // Override only what this test needs (rest of prefs.yaml keeps defaults like DecimalSeparator).
+        let prefs_path = temp_rules_dir.join("prefs.yaml");
+        let prefs_text = fs::read_to_string(&prefs_path).unwrap()
+            .replace("Language: Auto", "Language: zz");
+        assert!(prefs_text.contains("Language: zz"), "failed to set Language: zz in copied prefs.yaml");
+        fs::write(&prefs_path, prefs_text).unwrap();
+
+        interface::set_rules_dir(temp_rules_dir.to_str().unwrap()).unwrap();
+
+        // Pin in memory so a user prefs.yaml in the config dir cannot override Language/SpeechStyle
+        // (and so SpeechStyle stays ClearSpeak until we change it for the reload check).
         PREF_MANAGER.with(|pref_manager| {
             let mut pref_manager = pref_manager.borrow_mut();
-            pref_manager.initialize(abs_rules_dir_path()).unwrap();
-            assert_eq!(&pref_manager.pref_to_string("SpeechStyle"), "ClearSpeak");
+            pref_manager.set_string_pref("Language", "zz").unwrap();
+            pref_manager.set_string_pref("SpeechStyle", "ClearSpeak").unwrap();
+            pref_manager.set_string_pref("BrailleCode", "Nemeth").unwrap();
             assert_eq!(rel_path(&pref_manager.rules_dir, pref_manager.speech.as_path()), PathBuf::from("Languages/zz/ClearSpeak_Rules.yaml"));
+            assert_ne!(&pref_manager.pref_to_string("DecimalSeparator"), NO_PREFERENCE,
+                       "DecimalSeparator missing — system prefs.yaml incomplete");
         });
-        interface::set_mathml("<math><mo>+</mo><mn>10</mn></math>").unwrap();
+        // "All" makes MathCAT check rule-file timestamps (not just prefs), so content edits are noticed.
+        interface::set_preference("CheckRuleFiles", "All").unwrap();
+
+        // ---- speech rule file: change its content and confirm the new speech is used ----
+        interface::set_mathml("<math><mrow intent='positive($n)'><mo>+</mo><mn arg='n'>10</mn></mrow></math>").unwrap();
         assert_eq!(interface::get_spoken_text().unwrap(), "ClearSpeak positive from zz 10");
-        
-        let mut file_path = PathBuf::default();
-        let mut contents = vec![];
+
+        let speech_rule_file = temp_rules_dir.join("Languages/zz/ClearSpeak_Rules.yaml");
+        let speech_contents = fs::read_to_string(&speech_rule_file).unwrap();
+        fs::write(&speech_rule_file, speech_contents.replace("ClearSpeak positive from zz", "changed positive from zz")).unwrap();
+        sleep(Duration::from_millis(5));  // make sure the modification time changes enough to be recognized
+        assert_eq!(interface::get_spoken_text().unwrap(), "changed positive from zz 10",
+                   "modified speech rule file was not reloaded");
+
+        // ---- changing SpeechStyle must not change the language (still "zz") ----
+        interface::set_preference("SpeechStyle", "SimpleSpeak").unwrap();
         PREF_MANAGER.with(|pref_manager| {
             let pref_manager = pref_manager.borrow();
-            if let Some(file_name) = pref_manager.user_prefs_file.as_ref().unwrap().debug_get_file() {
-                file_path = PathBuf::from(file_name);
-                contents = fs::read(&file_path).expect(&format!("Failed to write file {} during test", file_name));
-                let changed_contents = String::from_utf8(contents.clone()).unwrap()
-                                .replace("SpeechStyle: ClearSpeak", "SpeechStyle: SimpleSpeak");
-                fs::write(&file_path, changed_contents).unwrap();
-                sleep(Duration::from_millis(5));  // make sure the time changes enough to be recognized
-            }
+            assert_eq!(&pref_manager.pref_to_string("Language"), "zz", "changing SpeechStyle changed the language");
+            assert_eq!(rel_path(&pref_manager.rules_dir, pref_manager.speech.as_path()), PathBuf::from("Languages/zz/SimpleSpeak_Rules.yaml"));
         });
+        // the (unmodified) zz SimpleSpeak rules produce their own distinctive text
         assert_eq!(interface::get_spoken_text().unwrap(), "SimpleSpeak positive from zz 10");
-        fs::write(&file_path, contents).unwrap();
 
-                // assert_eq!(&pref_manager.pref_to_string("SpeechStyle"), "SimpleSpeak");
-                // assert_eq!(rel_path(&pref_manager.rules_dir, pref_manager.speech.as_path()), PathBuf::from("Languages/zz/SimpleSpeak_Rules.yaml"));
+        // ---- braille (Nemeth) unicode file: change a char and confirm the new braille is used ----
+        let braille_before = interface::get_braille("").unwrap();
+        let unicode_file = temp_rules_dir.join("Braille/Nemeth/unicode.yaml");
+        let unicode_contents = fs::read_to_string(&unicode_file).unwrap();
+        // Remap digit '1' to the distinctive full braille cell '⠿'.
+        // Source Rules use block style (`"1": [t: "N⠂"]`); Rules-minimized.zip uses flow (`{"1": [{t: N⠂}]}`).
+        let changed_unicode = unicode_contents
+            .replace("\"1\": [t: \"N⠂\"]", "\"1\": [t: \"N⠿\"]")
+            .replace("{\"1\": [{t: N⠂}]}", "{\"1\": [{t: N⠿}]}");
+        assert_ne!(changed_unicode, unicode_contents, "expected to find the Nemeth mapping for '1'");
+        fs::write(&unicode_file, changed_unicode).unwrap();
+        sleep(Duration::from_millis(5));
+        let braille_after = interface::get_braille("").unwrap();
+        assert_ne!(braille_after, braille_before, "modified Nemeth unicode file was not reloaded");
+        assert!(braille_after.contains('⠿'), "new Nemeth mapping for '1' not reflected in braille: {braille_after}");
     }
 
 }}

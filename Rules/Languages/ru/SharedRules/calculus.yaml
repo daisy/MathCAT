@@ -1,16 +1,137 @@
 ---
 
+# W3C definite-integral arguments are the integration domain or the two bounds, not the sign.
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "интеграл"
+  - test:
+      if: "count(*)=1"
+      then: [T: "по", x: "*[1]"]
+      else:
+      - T: "от"
+      - test:
+        - if: "*[1][self::m:minus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "минус бесконечности"]
+        - else_if: "*[1][self::m:plus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "плюс бесконечности"]
+        - else_if: "*[1][.='∞']"
+          then: [T: "бесконечности"]
+          else: [x: "*[1]"]
+      - T: "до"
+      - test:
+        - if: "*[2][self::m:minus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "минус бесконечности"]
+        - else_if: "*[2][self::m:plus and count(*)=1 and *[1][.='∞']]"
+          then: [T: "плюс бесконечности"]
+        - else_if: "*[2][.='∞']"
+          then: [T: "бесконечности"]
+          else: [x: "*[2]"]
+
+# A semantic reading also works for prime notation; the numeric-order phrase avoids case-dependent ordinals.
+- name: derivative-intent
+  tag: derivative
+  match: "count(*)=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "производная"
+  - test:
+      if: "not(*[3][self::m:mn and .='1'])"
+      then: [T: "порядка", x: "*[3]"]
+  - test:
+      if: "not(IsNode(*[1], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]"
+  - T: "по"
+  - x: "*[2]"
+
+
+# Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
+- include: "../../calculus.yaml"
+
+# A superscript sign denotes a direction only at the endpoint of a limit condition.
+- name: one-sided-limit
+  tag: [say-super, msup, power]
+  match: "count(*)=2 and *[2][self::m:mo and (.='-' or .='−' or .='+')] and
+          preceding-sibling::*[1][.='→'] and not(following-sibling::*) and
+          ancestor::*[self::m:limit or self::m:limit-sup or self::m:limit-inf] and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - x: "*[1]"
+  - test:
+      if: "*[2]='+'"
+      then: [T: "справа"]
+      else: [T: "слева"]
+
+# The one-argument W3C form names the partial operator applied to a variable.
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - x: "*[1]"
+
+- name: core-sum-product
+  tag: [sum, product]
+  match: "count(*)>=1 and count(*)<=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - x: "SpeakIntentName(name(.), $Verbosity, 'function')"
+  - test:
+    - if: "count(*)=2"
+      then: [T: "по", x: "*[1]"]
+    - else_if: "count(*)=3"
+      then: [T: "от", x: "*[1]", T: "до", x: "*[2]"]
+  - test:
+      if: "count(*)>1 or not(IsNode(*[last()], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[last()]"
+  - test:
+      if: "$Impairment='Blindness' and not(IsNode(*[last()], 'simple') or IsBracketed(*[last()], '', ''))"
+      then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'function', 'end')"]
+
+# This covers the English partial-derivative and partial-derivative-verbose rules.
+# Russian names each variable and its order explicitly at every verbosity.
+# Pair each variable with its following order. InsertIndex is supplied by insert;
+# the previous variable's order is at 2*InsertIndex-1 in the full child list.
+
+- name: core-partial-derivative
+  tag: partial-derivative
+  match: "count(*)>=3 and count(*) mod 2=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - test:
+      if: "not(IsNode(*[1], 'simple'))"
+      then: [T: "выражения"]
+  - x: "*[1]"
+  - T: "по"
+  - insert:
+      nodes: "*[position() mod 2=0]"
+      replace:
+      - test:
+          if: "not(*[2*$InsertIndex - 1][self::m:mn and .='1'])"
+          then: [T: "порядка", x: "*[2*$InsertIndex - 1]"]
+      - T: "и по"
+  - test:
+      if: "not(*[last()][self::m:mn and .='1'])"
+      then: [T: "порядка", x: "*[last()]"]
+
 - name: laplacian
   tag: laplacian
   match: "count(*) <= 1"   # can be on ∇^2 or on enclosing mrow
   replace:
-  - t: "лапласиан"      # phrase('laplacian' of x)  -- "LahPlahsian" sounds better with speech engines tested
+  - T: "лапласиан"      # phrase(the 'laplacian' of a scalar field)
   - test:
       if: "count(*) = 1"
       then:
       - test:
           if: "$Verbosity!='Terse'"
-          then: [t: "от"]             # phrase(function 'of' one variable) -- note OneCore voices spell out "div"
+          then: [T: "от"]             # phrase(the laplacian 'of' a scalar field)
       - test:
           if: "not(IsNode(*[1], 'leaf'))"
           then: [pause: short]
@@ -22,34 +143,28 @@
   replace:
   - test:
       if: "$Verbosity='Terse'"
-      then: [t: "див"]             # phrase('div' is short for divergence)
-      else: [t: "дивергенция"]      # phrase('divergence of' this function from the mean)
+      then: [T: "див"]             # phrase('div' is short for divergence)
+      else: [T: "дивергенция"]      # phrase(the 'divergence' of a vector field)
   - test:
-      if: "$Verbosity!='Terse' and *[1][self::m:mi[contains('ABCDEFGHIJKLMNOPQRSTUVWXYZ', text())]]"
-      then: [t: "заглавной"]
+      if: "not(IsNode(*[1], 'simple'))"
+      then: [T: "выражения"]      # Introduce a compound operand with the genitive form
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
       then: [pause: short]
-  - test:
-      if: "$Verbosity!='Terse' and *[1][self::m:mi[contains('ABCDEFGHIJKLMNOPQRSTUVWXYZ', text())]]"
-      then: [x: "translate(*[1], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"]
-      else: [x: "*[1]"]
+  - x: "*[1]"
 
 - name: curl
   tag: curl
   match: "count(*) = 1"
   replace:
-  - t: "ротор"      # phrase(the 'curl of' a field)
+  - T: "ротор"      # phrase(the 'curl of' a field)
   - test:
-      if: "$Verbosity!='Terse' and *[1][self::m:mi[contains('ABCDEFGHIJKLMNOPQRSTUVWXYZ', text())]]"
-      then: [t: "заглавной"]
+      if: "not(IsNode(*[1], 'simple'))"
+      then: [T: "выражения"]      # Introduce a compound operand with the genitive form
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
       then: [pause: short]
-  - test:
-      if: "$Verbosity!='Terse' and *[1][self::m:mi[contains('ABCDEFGHIJKLMNOPQRSTUVWXYZ', text())]]"
-      then: [x: "translate(*[1], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"]
-      else: [x: "*[1]"]
+  - x: "*[1]"
 
 - name: gradient
   tag: gradient
@@ -57,15 +172,12 @@
   replace:
   - test:
       if: "$Verbosity!='Terse'"
-      then: [t: "градиент"]      # phrase(the hill has a 'gradient of' five percent)
-      else: [t: "набла"]      # phrase(the delete key is labeled 'del')
+      then: [T: "градиент"]      # phrase(the 'gradient' of a scalar field)
+      else: [T: "набла"]      # Nabla is the Russian name of the gradient symbol
   - test:
-      if: "$Verbosity!='Terse' and *[1][self::m:mi[contains('ABCDEFGHIJKLMNOPQRSTUVWXYZ', text())]]"
-      then: [t: "заглавной"]
+      if: "not(IsNode(*[1], 'simple'))"
+      then: [T: "выражения"]      # Introduce a compound operand with the genitive form
   - test:
       if: "not(IsNode(*[1], 'leaf'))"
       then: [pause: short]
-  - test:
-      if: "$Verbosity!='Terse' and *[1][self::m:mi[contains('ABCDEFGHIJKLMNOPQRSTUVWXYZ', text())]]"
-      then: [x: "translate(*[1], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')"]
-      else: [x: "*[1]"]
+  - x: "*[1]"

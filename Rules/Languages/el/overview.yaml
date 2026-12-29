@@ -57,7 +57,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [{text: " οστή"}]   #theodora. english version: -pronounce: [{text: "-th"}, {ipa: "θ"}, {sapi5: "th"}, {eloquence: "T"}]
+          - pronounce: "OrdinalSuffix"
           else: {x: "*[2]"}
       - t: "ρίζα"
   - test:
@@ -88,9 +88,9 @@
   match: "."
   replace:
   - t: ""
-  - x: count(*[2]/*)
+  - x: count(*)
   - t: "με"
-  - x: count(*[2]/*[self::m:mtr][1]/*)
+  - x: "count(*[1]/*) - count(*[1][self::m:mlabeledtr])"
   - t: "πίνακας"
 
 - name: short-mrow

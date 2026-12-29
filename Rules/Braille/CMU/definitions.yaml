@@ -16,6 +16,8 @@
 - CMUFunctionNames: {
     "Dom", "Or", "Img", "Im", "conc", "conv", "crec", "dec", "arg", "rot",
     "div", "grad", "Re", "Rec",
+    "Mo", "Me", "IQR", "Var", "QV", "CV", "Cov", "IC", "Be",   # statistics (chapter 12)
+    "VA",   # finance (chapter 13)
     "máx", "mín", "mcd", "mcm", "ínf", "sup",   # from 5.5.3
     "lim", "exp", 
     "Antilog", "antilog", "Alog", "alog", "Colog", "colog", "Ln", "Aln", "aln", 

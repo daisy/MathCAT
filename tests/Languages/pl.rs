@@ -2,6 +2,9 @@
 
 // Existing hand-written Polish tests (norms, degrees, relations, etc.)
 mod pl;
+mod number_sets;
+mod unit_plurals;
+mod preposition_case;
 
 // Tests mirrored from the English suite, with expected speech localized to Polish.
 mod ClearSpeak {
@@ -33,3 +36,4 @@ mod chemistry;
 mod alphabets;
 mod definitions;
 mod mtable;
+mod elem_math;

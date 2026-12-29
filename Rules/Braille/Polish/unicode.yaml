@@ -104,124 +104,124 @@
 
  - "A":                        # 0x41 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠁"]
         else: [T: "L⠁"]
  - "B":                         # 0x42 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠃"]
         else: [T: "L⠃"]
  - "C":                         # 0x43 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠉"]
         else: [T: "L⠉"]
  - "D":                        # 0x44 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠙"]
         else: [T: "L⠙"]
  - "E":                        # 0x45 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠑"]
         else: [T: "L⠑"]
  - "F":                        # 0x46 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠋"]
         else: [T: "L⠋"]
  - "G":                        # 0x47 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠛"]
         else: [T: "L⠛"]
  - "H":                         # 0x48 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠓"]
         else: [T: "L⠓"]
  - "I":                         # 0x49 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠊"]
         else: [T: "L⠊"]
  - "J": [T: "L⠚"]              # 0x4a 
  - "K":                         # 0x4b 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠅"]
         else: [T: "L⠅"]
  - "L":                        # 0x4c 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠇"]
         else: [T: "L⠇"]
  - "M":                        # 0x4d 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠍"]
         else: [T: "L⠍"]
  - "N":                         # 0x4e 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠝"]
         else: [T: "L⠝"]
  - "O":                         # 0x4f 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠕"]
         else: [T: "L⠕"]
  - "P":                         # 0x50 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠏"]
         else: [T: "L⠏"]
  - "Q": [T: "L⠟"]              # 0x51 
  - "R":                        # 0x52 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠗"]
         else: [T: "L⠗"]
  - "S":                         # 0x53 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠎"]
         else: [T: "L⠎"]
  - "T":                         # 0x54 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠞"]
         else: [T: "L⠞"]
  - "U":                         # 0x55 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠥"]
         else: [T: "L⠥"]
  - "V":                         # 0x56 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠧"]
         else: [T: "L⠧"]
  - "W":                         # 0x57 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠺"]
         else: [T: "L⠺"]
  - "X":                        # 0x58 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠭"]
         else: [T: "L⠭"]
  - "Y":                         # 0x59 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠽"]
         else: [T: "L⠽"]
  - "Z":                       # 0x5a 
     - test:
-        if: "@data-chem-element"
+        if: "@data-chem-element or contains(@intent, ':chemical-element')"
         then: [T: "𝐿⠵"]
         else: [T: "L⠵"]
 
@@ -359,9 +359,11 @@
  - ":":                           # 0x3a  
 # FIX:               # when ":" serves as a division sign; see p. 10
     - test:
-        if: "@data-chem-equation-op or ancestor::*[2][self::m:mrow and IsBracketed(., '{', '}')]"
+      - if: "ancestor::*[contains(@intent, ':time')]"
+        then: [T: "N⠒"]                      # time (p. 9)
+      - else_if: "@data-chem-equation-op or ancestor::*[2][self::m:mrow and IsBracketed(., '{', '}')]"
         then: [T: "P⠒W"]                     # in chemistry (p84), sets (such that)
-        else: [T: "W⠲"]                      # division, time, others?
+        else: [T: "W⠲"]                      # division, others?
 
  - "/": [T: "/"]                      # 0x002F SOLIDUS (Slash)
  - "?": [T: "P⠢W"]                    # 0x003F QUESTION MARK
@@ -420,6 +422,7 @@
  - "⌢": [T: "⠣"]               #  0x2322  mover -- adds a prefix
  - "⌣": [t: "⠣"]           	   #  0x2323  munder -- adds a prefix
  - "⏜": [T: "⠣"]                #  0x232DC (TOP PARENTHESIS)   mover -- adds a prefix
+ - "⌒": [T: "⠣"]                #  0x2312 (ARC)   mover -- adds a prefix; canonicalization uses it for an arc over two or three capital letters
  - "⏝": [T: "⠣"]           	    #  0x23DD (BOTTOM PARENTHESIS) munder -- adds a prefix
 
  - "⦜": [t: "⠸⠤"]                # 0x299C (ángulo recto)
