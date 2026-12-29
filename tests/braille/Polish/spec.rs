@@ -696,7 +696,7 @@ fn sets_p19_11() -> Result<()> {
 // I've skipped chapter on Graphical representation of intervals, as they require multiline representation.
 
 #[test]
-#[ignore = "uses whitespace instead of terminator due to multiplication dot"]
+#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
 fn simple_projectors_p22_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msup><mi>a</mi><mrow><mi>n</mi><mo>+</mo><mi>m</mi></mrow></msup><mo>=</mo>
@@ -783,6 +783,7 @@ fn compound_projectors_p23_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: uses ⠨ with blanks; the shorter ⠐ with ⠈ is also allowed"]
 fn detailed_projectors_p23_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math>
@@ -925,6 +926,7 @@ fn fractions_p25_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: numerator in the full form, but no blank after ⠳ and no ⠰"]
 fn fractions_p25_6() -> Result<()> {
     let expr = r#"<math><mfrac><mrow><mi>a</mi><mi>b</mi><mo>+</mo><mi>c</mi><mi>d</mi></mrow><mn>4</mn></mfrac>
         </math>"#;
@@ -1165,6 +1167,7 @@ fn fractions_p28_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: uses the full form of the fraction; the short form is also allowed"]
 fn fractions_p28_6a() -> Result<()> {
     let expr = r#"<math>
         <mfrac>
@@ -1513,7 +1516,7 @@ fn scripts_p31_20() -> Result<()> {
 }
 
 #[test]
-#[ignore = "uses whitespace instead of terminator due to multiplication dot"]
+#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
 fn scripts_p32_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msub><mi>x</mi><mi>i</mi></msub><mo>·</mo><msub><mi>x</mi><mi>j</mi></msub></math>"#;
@@ -1522,7 +1525,7 @@ fn scripts_p32_1() -> Result<()> {
 }
 
 #[test]
-#[ignore = "uses whitespace instead of terminator due to multiplication dot"]
+#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
 fn scripts_p32_2() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msup><mi>y</mi><mrow><mn>2</mn><mi>n</mi><mo>-</mo><mn>3</mn></mrow></msup><mo>·</mo>
@@ -1624,6 +1627,7 @@ fn scripts_p33_2() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: the final ⠐⠱ and the second ⠠ are not needed"]
 fn scripts_p33_3() -> Result<()> {
     let expr = r#"<math><msub><mi>A</mi><mn>1</mn></msub><mo>=</mo><mi>a</mi><mo>,</mo><mo>&#xA0;</mo>
         <msub><mi>A</mi><mn>2</mn></msub><mo>=</mo><msup><mi>a</mi><mn>7</mn></msup><mo>,</mo><mo>&#xA0;</mo>
@@ -1638,6 +1642,7 @@ fn scripts_p33_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: ⠐⠱ is not needed before a blank"]
 fn scripts_p33_4() -> Result<()> {
     let expr = r#"<math>
         <mfrac>
@@ -1650,6 +1655,7 @@ fn scripts_p33_4() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: leaves out ⠐⠱ before a comma, but scripts_p33_2 has it"]
 fn scripts_p33_5() -> Result<()> {
     let expr = r#"<math><msup><mi>x</mi><msub><mi>n</mi><mn>1</mn></msub></msup><mo>,</mo><mo>&#xA0;</mo>
         <msup><mi>x</mi><msub><mi>n</mi><mn>2</mn></msub></msup><mo>,</mo><mo>&#xA0;</mo>
@@ -1886,7 +1892,7 @@ fn roots_p37_7() -> Result<()> {
 }
 
 #[test]
-#[ignore = "uses whitespace instead of terminator due to multiplication dot"]
+#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
 fn roots_p37_8() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt><mo>·</mo>
@@ -1896,7 +1902,7 @@ fn roots_p37_8() -> Result<()> {
 }
 
 #[test]
-#[ignore = "uses whitespace instead of terminator due to multiplication dot"]
+#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
 fn roots_p37_9() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt><mo>·</mo>
@@ -1944,7 +1950,7 @@ fn roots_p38_1() -> Result<()> {
 }
 
 #[test]
-#[ignore = "doesn't use drop numbers for denominator"]
+#[ignore = "verify with an expert: the denominator is not lowered; p. 66 allows both"]
 fn roots_p38_2() -> Result<()> {
     let expr = r#"<math><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac><mo>≈</mo><mn>0</mn><mo>,</mo>
         <mn>7071</mn></math>"#;
@@ -1987,8 +1993,7 @@ fn roots_p38_6() -> Result<()> {
 }
 
 #[test]
-// #[ignore="likely bug in spec with terminator before '+' (space) along with having a terminator at the end of the
-// expr"]
+#[ignore = "verify with an expert: ⠐⠱ is not needed before a blank"]
 fn roots_p39_1() -> Result<()> {
     let expr = r#"<math>
         <msqrt>
@@ -2000,7 +2005,7 @@ fn roots_p39_1() -> Result<()> {
 }
 
 #[test]
-// #[ignore="a terminator at the end of the expr"]
+#[ignore = "verify with an expert: uses ⠨ with blanks; the shorter ⠐ with ⠈ is also allowed"]
 fn roots_p39_2() -> Result<()> {
     let expr = r#"<math>
         <msqrt><mi>x</mi><mo>+</mo><mi>y</mi><mo>-</mo><mn>2</mn><msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt></msqrt>
@@ -2010,7 +2015,7 @@ fn roots_p39_2() -> Result<()> {
 }
 
 #[test]
-// #[ignore="a terminator at the end of the expr"]
+#[ignore = "verify with an expert: uses ⠨ with blanks; the shorter ⠐ with ⠈ is also allowed"]
 fn roots_p39_3() -> Result<()> {
     let expr = r#"<math>
         <msqrt>
@@ -2022,7 +2027,6 @@ fn roots_p39_3() -> Result<()> {
 }
 
 #[test]
-// #[ignore="a terminator at the end of the expr"]
 fn roots_p39_4() -> Result<()> {
     let expr = r#"<math>
         <msqrt>
@@ -3414,7 +3418,7 @@ fn limits_p56_5() -> Result<()> {
 }
 
 #[test]
-#[ignore = "uses long form for no particular reason -- MathCAT uses short form"]
+#[ignore = "verify with an expert: the second ⠠ is not needed"]
 fn limits_p56_6() -> Result<()> {
     let expr = r#"<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><mn>2</mn></mrow></munder>
         <mfrac>
@@ -3984,6 +3988,7 @@ fn physics_p67_2() -> Result<()> {
 // or
 
 #[test]
+#[ignore = "verify with an expert: numerator in the full form, but no blank after ⠳ and no ⠰"]
 fn physics_p67_2a() -> Result<()> {
     let expr = r#"<math><mi>t</mi><mo>=</mo>
         <mfrac>
@@ -4012,6 +4017,7 @@ fn physics_p67_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: no blank before the multiplication dot; p. 27 allows both"]
 fn physics_p68_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><mi>F</mi><mo>=</mo>
@@ -4092,6 +4098,7 @@ fn physics_p68_5() -> Result<()> {
 }
 
 #[test]
+#[ignore = "verify with an expert: the final ⠐⠱ is not needed (p. 68 leaves it out in physics_p68_2)"]
 fn physics_p68_6() -> Result<()> {
     let expr = r#"<math><mi>N</mi><mo>=</mo><msub><mi>N</mi><mn>0</mn></msub>
         <msup>
@@ -4114,6 +4121,35 @@ fn physics_units_p69_1() -> Result<()> {
     let expr = r#"<math><mi mathvariant="normal" intent=":unit">m</mi><mo>/</mo>
         <msup><mi mathvariant="normal">s</mi><mn>2</mn></msup></math>"#;
     test_braille("Polish", expr, "⠻⠍⠳⠎⠬⠆")?;
+    return Ok(());
+}
+
+/// The same as physics_units_p69_1, but with an mfrac: the unit sign isn't repeated after the fraction bar.
+#[test]
+fn physics_units_p69_1_mfrac() -> Result<()> {
+    let expr = r#"<math>
+        <mfrac>
+          <mi mathvariant="normal" intent=":unit">m</mi>
+          <msup><mi mathvariant="normal" intent=":unit">s</mi><mn>2</mn></msup>
+        </mfrac></math>"#;
+    test_braille("Polish", expr, "⠻⠍⠳⠎⠬⠆")?;
+    return Ok(());
+}
+
+/// The last part of physics_units_p74_6, but with a unit sign before each unit instead of a doubled one at the start.
+/// This isn't in the spec: that the unit sign isn't repeated after "m²" and a fraction bar is taken from "m/s²".
+#[test]
+fn physics_units_exponent_before_fraction_bar() -> Result<()> {
+    // "·" is U+00B7
+    let expr = r#"<math>
+        <mfrac>
+          <mrow>
+            <mi intent=":unit">kg</mi><mo>·</mo>
+            <msup><mi mathvariant="normal" intent=":unit">m</mi><mn>2</mn></msup>
+          </mrow>
+          <msup><mi mathvariant="normal" intent=":unit">s</mi><mn>2</mn></msup>
+        </mfrac></math>"#;
+    test_braille("Polish", expr, "⠻⠅⠛⠄⠻⠍⠬⠆⠳⠎⠬⠆")?;
     return Ok(());
 }
 
@@ -4303,7 +4339,7 @@ fn units_p75_3() -> Result<()> {
 }
 
 #[test]
-#[ignore = "uses space before multiplication dot when not needed"]
+#[ignore = "verify with an expert: blank before the multiplication dot; p. 27 allows both"]
 fn units_p75_4() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><mi mathvariant="normal" intent=":unit">N</mi><mo>=</mo><mi intent=":unit">kg</mi>

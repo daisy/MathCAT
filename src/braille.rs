@@ -2961,7 +2961,7 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(>[^⠰])(n.)").unwrap());
     static REMOVE_CLOSE_INDICATORS_AFTER_DROP_NUMBERS: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(n.)(>[^W⠰])").unwrap());
+        LazyLock::new(|| Regex::new(r"([⠡⠬⠌]⠤?(?:N.)*(?:n.)+)(>[^W⠰])").unwrap());
 
     // This rule is not in the spec, but discussion with the Polish team said close indicators before commas should go away
     static REMOVE_SCRIPT_CLOSE_INDICATORS_BEFORE_COMMA: LazyLock<Regex> =
@@ -3243,7 +3243,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     mode = BrailleMode::Letter;
                     letter_mode = BrailleMode::Letter;
                     unit_mode = true;
-                    result.push(ch);
+                    if !(result.ends_with('/') && is_after_unit_and_fraction_bar(&chars[..i])) {
+                        result.push(ch);
+                    }
                 }
                 i += 1;
             },
@@ -3320,9 +3322,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     // full form: still fill blanks inside nested roots/scripts, not at fraction baseline
                     || (use_long_fraction_form
                         && projector_nesting > *fraction_projector_bases.last().unwrap_or(&0))
-                    // full form exception: factorial needs a filler before the fraction end (p55_5)
+                    // full form exception: the blank after a factorial is a filler unless it is before the fraction bar (p. 55)
                     || (use_long_fraction_form && i > 0 && chars[i-1] == '⠫'
-                        && i+1 < chars.len() && chars[i+1] == '>')
+                        && chars[i+1..].iter().find(|&&ch| ch != 'W').is_some_and(|&ch| ch != '/'))
                 ) {
                     result.push('⠈');               // substitute "filler" character
                 } else {
@@ -3351,18 +3353,23 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     // Look for '<⠆⠤' -- all other patterns can drop fraction start ('⠆') -- p26, rule 4b
                     // Also keep '⠆' when the numerator is long (p27: "when the numerator is long...")
                     const LONG_NUMERATOR: usize = 4;  // # of letter/number atoms in numerator (see count_fraction_numerator_atoms)
+                    let i_numerator_end = i+2 + chars[i+2..].iter().position(|&ch| ch == '/').unwrap_or(0);
+                    let numerator = &chars[i+2..i_numerator_end];
+                    let is_long_numerator = count_fraction_numerator_atoms(numerator) >= LONG_NUMERATOR;
                     if chars[i+2] == '-' {      // hack to signal not to use start fraction indicator (for open, always more chars)
                         i += 1;
                     } else if fraction_depth < 2 && parent_fraction_depth < 2 {
-                        if chars[i+2] == '⠤' || use_long_fraction_form || has_keep_fraction_start_char {
+                        if chars[i+2] == '⠤' || use_long_fraction_form || has_keep_fraction_start_char || is_long_numerator {
                             result.push('⠆');
-                        } else {
-                            let i_numerator_end = i+2 + chars[i+2..].iter().position(|&ch| ch == '/').unwrap_or(0);
-                            if count_fraction_numerator_atoms(&chars[i+2..i_numerator_end]) >= LONG_NUMERATOR {
-                                result.push('⠆');
-                            }
                         }
+                    } else if parent_fraction_depth >= 2 &&
+                              projector_nesting - 1 > fraction_projector_bases[fraction_projector_bases.len()-2] &&
+                              !is_long_numerator && !numerator.contains(&'<') {
+                        // short fraction in a root or script that is inside another fraction: no '⠆' (v/c in physics_p68_5)
                     } else {
+                        if i > 0 && matches!(chars[i-1], '⠡' | '⠬' | '⠌') {
+                            result.push('⠈');       // otherwise, "⠬⠆" is "squared" (p. 33)
+                        }
                         result.push('<');
                         result.push('⠆');
                     }
@@ -3565,7 +3572,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 if braille_level == BrailleLevel::Advanced ||
                    !((any_start_indicator && depths.is_empty() && i - i_start > MAX_CHARS_FOR_INTERMEDIATE) ||
                      has_whitespace_ignoring_fraction_bar(&chars[i_start..i])) {
-                    new_depth = depths.iter().copied().max().unwrap_or(0) + 1
+                    new_depth = depth_from_children(&chars[i_start..i], &depths, any_start_indicator);
                 }
                 debug!("i_start={i_start}, i={i}, chars='{}', depths={:?}, new_depth={new_depth}",
                         chars[i_start..i].iter().copied().collect::<String>(), depths);
@@ -3582,6 +3589,8 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 if any_start_indicator {
                     if result.iter().any(|&d| d > 1) {
                         result.iter_mut().for_each(|d| *d = 3);
+                    } else {
+                        result.iter_mut().for_each(|d| *d = 1);     // a simple start sign needs fillers (p. 22, p. 56)
                     }
                 } else {
                     result.iter_mut().for_each(|d| *d = 2);
@@ -3594,6 +3603,16 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
             BrailleLevel::Advanced => {}
         }
         return result;
+
+        /// Returns the depth of 'chars' ("<...>"), given the depths of what is in it.
+        /// A fraction isn't a projector, so it isn't a level of its own unless there is another fraction in it.
+        /// A projector with a fraction in it is at least compound (p. 23, p. 32).
+        fn depth_from_children(chars: &[char], depths: &[usize], any_start_indicator: bool) -> usize {
+            let max_depth = depths.iter().copied().max().unwrap_or(0);
+            let is_simple_fraction = any_start_indicator && chars[1] == '⠆' &&
+                                     !chars[2..].windows(2).any(|pair| pair == ['<', '⠆']);
+            return if is_simple_fraction {max_depth.max(1)} else {max_depth + 1};
+        }
 
         /// Recursive call that returns depths of the open and close up to the matching close.
         /// Starts at character after '<' and returns after processing '>'
@@ -3612,7 +3631,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                             if braille_level == BrailleLevel::Advanced ||
                                !((any_start_indicator && depths.is_empty() && *i - i_start > MAX_CHARS_FOR_INTERMEDIATE) ||
                                  has_whitespace_ignoring_fraction_bar(&chars[i_start..*i])) {
-                                new_depth = depths.iter().copied().max().unwrap_or(0) + 1
+                                new_depth = depth_from_children(&chars[i_start..*i], &depths, any_start_indicator);
                             }
                             debug!("...i_start={i_start}, i={}, chars='{}', depths={:?}, new_depth={new_depth}",
                                     *i, chars[i_start..*i].iter().copied().collect::<String>(), depths);
@@ -3717,6 +3736,20 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
             }
         }
         false
+    }
+
+    /// Return true if 'chars' ends with a unit (maybe with an exponent) and a fraction bar.
+    /// The spec doesn't repeat the unit sign after the bar: "m/s²" is "⠻⠍⠳⠎⠬⠆" (p. 69, p. 74, p. 75, p. 76)
+    fn is_after_unit_and_fraction_bar(chars: &[char]) -> bool {
+        let Some(i_bar) = chars.iter().rposition(|&ch| ch != 'W') else {return false;};
+        let Some(mut i_end) = chars[..i_bar].iter().rposition(|&ch| ch != 'W') else {return false;};
+        if i_end > 0 && chars[i_end-1] == '>' {     // skip the exponent ("<⠬...>⠱")
+            match chars[..i_end].iter().rposition(|&ch| ch == '<') {
+                Some(i_start) if i_start > 0 => i_end = i_start - 1,
+                _ => return false,
+            }
+        }
+        return chars[i_bar] == '/' && chars[i_end] == 'u';
     }
 
     /// Count letter/number atoms in a fraction numerator stream (mode letter + cell).

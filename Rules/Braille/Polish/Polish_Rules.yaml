@@ -177,7 +177,7 @@
       # Keep fraction start (p26 rule 4b): numerator begins with minus, or a unary minus precedes the fraction.
       # Do NOT keep merely because a binary +/- precedes the fraction (p28_3 omits start after binary minus).
       if: "(*[1][self::m:mo and .='-'] or *[1][self::m:mrow][*[1][self::m:mo and .='-']]) or
-           (preceding-sibling::*[1][self::m:mo and .='-'] and not(preceding-sibling::*[2]))"
+           (preceding-sibling::*[1][self::m:mo and .='-'] and not(preceding-sibling::*[2]) and *[1][self::m:mrow]/m:mo[translate(., '+-±∓', '')=''])"
       then: [t: "+"]   # "+" says to keep the indicator
   - x: "*[1]"
   - t: "W/"
