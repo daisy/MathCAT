@@ -14,6 +14,7 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * A large Nemeth update, tested with the examples in the 2022 Nemeth code book
   * Equilibrium arrows have spaces around them in several braille codes
   * CMU supports chemistry braille from the ONCE linear chemistry guide
+  * New Japanese math braille follows the 2019 Japanese code
 * **Navigation**
   * You can zoom in to chemical formulas and move past silent items without an error
   * Shift+Home and Shift+End move to the first and last cell of a table column
@@ -42,10 +43,13 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 * **Long division** — A problem with no quotient no longer says "none". (#1371)
 * **Chemical equilibrium arrows** — Equilibrium arrows have their chemical names in all languages, including outside chemical equations. They are treated as relations, giving expressions such as “3 H₂ ⇌ 2 NH₃” clearer pauses. (#1457, #1477)
   * A labeled equilibrium arrow is no longer spoken with “with” twice.
-* **Chemical notation** — More chemical notation is recognized across languages and braille codes. (#1477)
+* **Chemical notation** — More chemical notation is recognized across languages and braille codes, including formulas embedded in other math. (#1477, #1489)
   * A plus sign, minus sign, or bar over an element or formula is recognized as a charge; a charge bar is spoken as “minus”.
   * Longer dashes and “═” are recognized as bonds, “·” in a superscript as a radical, and “(aq)” and similar subscripts as states.
   * SO₄²⁻ written with subscript and superscript together is spoken with “sub” and “super” rather than as a power.
+  * Formulas such as NaCl are recognized in subscripts, parentheses or brackets, and beside commas, semicolons or colons. For example, NaCl in a subscript is read as element names rather than as a word.
+  * General formulas such as CₙH₂ₙ₊₂, oxidation states written above elements, and nuclear particles with mass and charge numbers are recognized.
+  * An element written with only its atomic number, such as ₁₁Na, is recognized. In “Al − 3e⁻”, the minus sign is not treated as a bond.
 
 ### Languages
 
@@ -98,6 +102,10 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * A condition above a reaction arrow is written in parentheses after the arrow.
   * “·” and “…” have braille signs, and arccos has the correct short form.
   * A period used as a multiplication sign, as in “m.s⁻¹”, is written as a multiplication sign.
+* **Japanese** — Japanese math braille is available, following the 2019 Japanese mathematics and information-processing braille code. (#1485)
+  * It covers numbers, letters, operators, fractions, roots, scripts, sums, integrals, matrices, sets, geometry, functions, arrows, units and blanks to fill in.
+  * Kana are written in Japanese braille; kanji are written as full cells because their readings are not known.
+  * Chemistry braille is not included.
 * **LaTeX and ASCIIMath** — When something is both above and below an expression, the part above is no longer left out. (#1407)
 * **Nemeth** — Checked against more than 1,000 examples from the 2022 Nemeth code book, using the MathML that Temml, MathJax and KaTeX each make for them. A few examples do not pass, mostly because the MathML does not say enough or the code is unclear. (#1375, #1376, #1408)
   * **Numbers**: numbers grouped with spaces, numerals that use letters as digits, and typeform changes inside a number
@@ -133,4 +141,4 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 
 Thanks to DanielMSK1202, hammera, jay23606, michaldziwisz, moritz-gross, NSoiffer, opetron, pablgonz, pando-b, yasumorishima.
 
-<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1299 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1469 1474 1476 1477 1479 1480 1483 1484 -->
+<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1299 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1469 1474 1476 1477 1479 1480 1483 1484 1485 1489 -->
