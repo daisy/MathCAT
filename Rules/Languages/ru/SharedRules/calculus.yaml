@@ -204,7 +204,35 @@
   - T: "по"
   - x: "*[1]/*[2]/*[last()]"
 
-# The one-argument W3C form names the partial operator applied to a variable.
+# Backport #1453 for this branch's language-local calculus rules: ∂ₓ f and ∂ₓ² f.
+# A missing operand, an inverse, multiple variables, and literal notation retain their written form.
+- name: partial-derivative-subscript
+  tag: mrow
+  match:
+  - "(count(*)=2 or (count(*)=3 and *[2]='\u2062')) and"
+  - "(*[1] | *[1][self::m:msup or self::m:power]/*[1])[(self::m:msub or self::m:indexed-by) and count(*)=2 and"
+  - "      *[1][.='∂' or .='𝜕'] and *[2][self::m:mi and string-length(.)=1]] and"
+  - "(not(*[1][self::m:msup or self::m:power]) or *[1]/*[2][self::m:mn or self::m:mi or self::m:mrow]) and"
+  - "not(*[last()][self::m:mo or self::m:plus or self::m:minus or"
+  - "              self::m:mrow[*[1][self::m:mo and translate(., '+-−±∓∘·⋅×\u2061', '')='']]]) and"
+  - "not((*[1] | *[1]/* | *[1]/*/*)[contains(@data-intent-property, ':literal:')]) and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  - Function: "*[last()]"
+  - Variable: "(*[1] | *[1][self::m:msup or self::m:power]/*[1])[self::m:msub or self::m:indexed-by]/*[2]"
+  - Order: "*[1][self::m:msup or self::m:power]/*[2]"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - test:
+      if: "$Order and not($Order[self::m:mn and .='1'])"
+      then: [T: "порядка", x: "$Order"]
+  - test:
+      if: "not(IsNode($Function, 'simple'))"
+      then: [T: "выражения"]
+  - x: "$Function"
+  - T: "по"
+  - x: "$Variable"
 
 # A superscript sign denotes a direction only at the endpoint of a limit condition.
 - name: one-sided-limit
