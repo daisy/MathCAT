@@ -744,3 +744,100 @@ fn congruence_modulo() -> Result<()> {
   test("ru", "ClearSpeak", not_congruent, "ку не сравнимо с 1, по модулю пэ")?;
   return Ok(());
 }
+
+#[test]
+fn localized_partial_derivative_subscript() -> Result<()> {
+    // PRs #1448 and #1453: subscript notation has the same Russian reading in every speech mode.
+    localized_speech("<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>",
+        "частная производная эф по икс")?;
+    localized_speech("<math><msub><mi>𝜕</mi><mi>𝑥</mi></msub><mi>f</mi></math>",
+        "частная производная эф по икс")?;
+    return localized_speech("<math><msubsup><mo>∂</mo><mi>x</mi><mn>2</mn></msubsup><mi>f</mi></math>",
+        "частная производная порядка 2 эф по икс");
+}
+
+#[test]
+fn localized_partial_derivative_subscript_orders() -> Result<()> {
+    // First order is implicit; numeric and symbolic higher orders are spoken once, without an ordinal suffix.
+    localized_speech("<math><msubsup><mo>∂</mo><mi>x</mi><mn>1</mn></msubsup><mi>f</mi></math>",
+        "частная производная эф по икс")?;
+    localized_speech("<math><msubsup><mo>∂</mo><mi>x</mi><mn>5</mn></msubsup><mi>f</mi></math>",
+        "частная производная порядка 5 эф по икс")?;
+    return localized_speech("<math><msubsup><mo>∂</mo><mi>x</mi><mi>n</mi></msubsup><mi>f</mi></math>",
+        "частная производная порядка эн эф по икс");
+}
+
+#[test]
+fn localized_derivative_compound_operand() -> Result<()> {
+    // The shared phrase slot must introduce a compound operand with the genitive "выражения".
+    for expr in [
+        "<math><mfrac><mrow><mi>d</mi><mrow><mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo></mrow></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>",
+        "<math><msub><mo>∂</mo><mi>x</mi></msub><mrow><mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo></mrow></math>",
+    ] {
+        for style in ["ClearSpeak", "SimpleSpeak"] {
+            for verbosity in ["Terse", "Medium", "Verbose"] {
+                init_nav("ru", expr)?;
+                set_preference("SpeechStyle", style)?;
+                set_preference("Verbosity", verbosity)?;
+                let speech = get_spoken_text()?;
+                assert!(speech.contains("производная выражения"), "{style}/{verbosity}: {speech}");
+                assert!(speech.contains("икс плюс игрек"), "{style}/{verbosity}: {speech}");
+                assert!(speech.ends_with("по икс"), "{style}/{verbosity}: {speech}");
+            }
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn localized_derivative_invisible_times() -> Result<()> {
+    // An authored U+2062 can encode Leibniz notation; an explicit multiplication dot cannot.
+    localized_speech("<math><mfrac><mrow><mi>d</mi><mo>⁢</mo><mi>y</mi></mrow><mrow><mi>d</mi><mo>⁢</mo><mi>x</mi></mrow></mfrac></math>",
+        "производная игрек по икс")?;
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        init_nav("ru", "<math><mfrac><mrow><mi>d</mi><mo>⋅</mo><mi>y</mi></mrow><mrow><mi>d</mi><mo>⋅</mo><mi>x</mi></mrow></mfrac></math>")?;
+        set_preference("SpeechStyle", style)?;
+        let speech = get_spoken_text()?;
+        assert!(!speech.contains("производная"), "{style}: {speech}");
+        assert!(speech.contains("игрек") && speech.contains("икс"), "{style}: {speech}");
+    }
+    return Ok(());
+}
+
+#[test]
+fn localized_partial_derivative_subscript_boundaries() -> Result<()> {
+    // A standalone operator, inverse, mixed variable, or literal notation must retain its written structure.
+    let expressions = [
+        "<math><msub><mo>∂</mo><mi>x</mi></msub><mo>+</mo><mi>f</mi></math>",
+        "<math><msup><msub><mo>∂</mo><mi>x</mi></msub><mrow><mo>-</mo><mn>1</mn></mrow></msup><mi>f</mi></math>",
+        "<math><msub><mo>∂</mo><mrow><mi>x</mi><mi>x</mi></mrow></msub><mi>f</mi></math>",
+        "<math><mrow intent=':literal'><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></mrow></math>",
+    ];
+    for expr in expressions {
+        for style in ["ClearSpeak", "SimpleSpeak"] {
+            init_nav("ru", expr)?;
+            set_preference("SpeechStyle", style)?;
+            let speech = get_spoken_text()?;
+            assert!(!speech.contains("по икс"), "{style}: {speech}");
+            assert!(speech.contains("эф") && speech.contains("икс"), "{style}: {speech}");
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn localized_inferred_derivative_navigation() -> Result<()> {
+    // ReadCurrent must agree with full speech for inferred notation as well as explicit derivative intents.
+    for expr in [
+        "<math><mfrac><mrow><mo>∂</mo><mi>f</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac></math>",
+        "<math><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></math>",
+    ] {
+        for style in ["ClearSpeak", "SimpleSpeak"] {
+            init_nav("ru", expr)?;
+            set_preference("SpeechStyle", style)?;
+            let speech = do_navigate_command("ReadCurrent")?.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(speech.contains("частная производная эф по икс"), "{style}: {speech}");
+        }
+    }
+    return Ok(());
+}

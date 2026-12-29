@@ -223,7 +223,8 @@
     "ordered-pair": "function=упорядоченная пара: и",
     "outer-product": "infix=внешнее произведение",
     "parallel-to": "infix=параллельно",
-    # Speech rules defined elsewhere: SharedRules/calculus.yaml (core-partial-derivative).
+    # Speech rules defined elsewhere: SharedRules/calculus.yaml
+    # (partial-derivative-variable, partial-derivative, partial-derivative-verbose).
     # "partial-derivative": "other=частная производная",
     "percent": "postfix=процентов",
     "permutation-cycle": "function=цикл перестановки",

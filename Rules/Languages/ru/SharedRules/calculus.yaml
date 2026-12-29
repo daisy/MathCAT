@@ -249,14 +249,12 @@
       if: "$Impairment='Blindness' and not(IsNode(*[last()], 'simple') or IsBracketed(*[last()], '', ''))"
       then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'function', 'end')"]
 
-# This covers the English partial-derivative and partial-derivative-verbose rules.
-# Russian names each variable and its order explicitly at every verbosity.
+# Compact speech names each variable and its order without repeating a total order.
 # Pair each variable with its following order. InsertIndex is supplied by insert;
 # the previous variable's order is at 2*InsertIndex-1 in the full child list.
-
-- name: core-partial-derivative
+- name: partial-derivative
   tag: partial-derivative
-  match: "count(*)>=3 and count(*) mod 2=1 and not(contains(@data-intent-property, ':silent:'))"
+  match: "$Verbosity!='Verbose' and count(*)>=3 and count(*) mod 2=1 and not(contains(@data-intent-property, ':silent:'))"
   replace:
   - bookmark: "@id"
   - T: "частная производная"
@@ -275,6 +273,81 @@
   - test:
       if: "not(*[last()][self::m:mn and .='1'])"
       then: [T: "порядка", x: "*[last()]"]
+
+# Verbose speech adds the total order and the multiplicity for each variable.
+# XPath sum() sees an expression such as 2³ as the string "23", so only digit-only
+# mn leaves may be added. Above the exact integer range of XPath's f64 numbers,
+# preserve the written summands instead of rounding a total.
+- name: partial-derivative-verbose
+  tag: partial-derivative
+  match: "$Verbosity='Verbose' and count(*)>=3 and count(*) mod 2=1 and not(contains(@data-intent-property, ':silent:'))"
+  variables:
+  - Orders: "*[position()>1 and position() mod 2=1]"
+  - NumericOrders: "not($Orders[not(self::m:mn) or * or string-length(.)=0 or translate(., '0123456789', '')!=''])"
+  - NumericTotal: "sum($Orders)"
+  - ExactTotal: "$NumericOrders and $NumericTotal<=9007199254740991"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная общего порядка"
+  - test:
+      if: "$ExactTotal"
+      then: [x: "$NumericTotal"]
+      else:
+      - insert:
+          nodes: "$Orders"
+          replace: [T: "плюс"]
+  - test:
+      if: "IsNode(*[1], 'simple')"
+      then: [T: "функции", x: "*[1]"]
+      else:
+      - T: "выражения"
+      - x: "*[1]"
+      - pause: short
+      - T: "конец выражения"
+  - pause: short
+  - with:
+      variables: [CurrentOrder: "*[3]"]
+      replace: &SayPartialMultiplicity
+      - with:
+          variables:
+          - OrderText: "string($CurrentOrder)"
+          - OrderIsNumber: "$CurrentOrder[self::m:mn and not(*)] and string-length($OrderText)>0 and translate($OrderText, '0123456789', '')=''"
+          # Inspect decimal digits rather than using mod on an inexact large integer.
+          - LastTwoDigits: "number(substring($OrderText, string-length($OrderText)-1))"
+          - LastDigit: "number(substring($OrderText, string-length($OrderText)))"
+          replace:
+          - test:
+            - if: "$OrderIsNumber and number($CurrentOrder)=1"
+              then: [T: "один раз"]
+            - else_if: "$OrderIsNumber and number($CurrentOrder)=2"
+              then: [T: "дважды"]
+            - else_if: "$OrderIsNumber and number($CurrentOrder)=3"
+              then: [T: "трижды"]
+            - else_if: "$OrderIsNumber"
+              then:
+              - x: "$CurrentOrder"
+              - test:
+                - if: "$LastTwoDigits>=11 and $LastTwoDigits<=14"
+                  then: [T: "раз"]
+                - else_if: "$LastDigit>=2 and $LastDigit<=4"
+                  then: [T: "раза"]
+                - else: [T: "раз"]
+            - else:
+              - T: "порядка"
+              - x: "$CurrentOrder"
+              - test:
+                  if: "not(IsNode($CurrentOrder, 'simple'))"
+                  then: [pause: short]
+  - T: "по"
+  - insert:
+      nodes: "*[position() mod 2=0]"
+      replace:
+      - T: "и"
+      - with:
+          # Separators run before variable InsertIndex, whose order is at 2*i+1.
+          variables: [CurrentOrder: "*[2*$InsertIndex+1]"]
+          replace: *SayPartialMultiplicity
+      - T: "по"
 
 - name: laplacian
   tag: laplacian
