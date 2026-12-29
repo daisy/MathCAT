@@ -107,6 +107,7 @@ You can choose between the following settings for braille. Below each setting yo
 
 - Braille notation for mathematics to be shown on the braille display:
   - CMU.
+  - Japanese.
   - \[Nemeth.\]
   - Swedish.
   - UEB.
