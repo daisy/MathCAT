@@ -4534,6 +4534,27 @@ mod tests {
         return report_any_panic(result);
     }
 
+    /// Highlighting and finding the position need each cell to be a braille character. A character that isn't defined
+    /// in the braille code used to stay a print character if it was ASCII, which was a crash. Now it is spelled in hex.
+    #[test]
+    fn no_print_characters_in_braille() -> Result<()> {
+        return braille_test(|| {
+        for code in ["French", "Russian", "Swedish"] {
+            for ch in ('!'..='~').chain(['∝']) {
+                let text = ch.to_string().replace('&', "&amp;").replace('<', "&lt;");
+                init_braille_mathml(&format!("<math id='m'><mfrac id='f'><mtext id='t'>{text}</mtext><mn id='n'>2</mn></mfrac><mo id='o'>+</mo><mi id='b'>b</mi></math>"))?;
+                set_preference("BrailleCode", code)?;
+                set_preference("BrailleNavHighlight", "All")?;
+                let braille = get_braille("b")?;
+                assert!(braille.chars().all(|cell| ('\u{2800}'..='\u{28FF}').contains(&cell)), "{code} '{ch}': {braille}");
+                set_navigation_node("b", 0)?;
+                get_braille_position()?;
+            }
+        }
+        return Ok( () );
+        });
+    }
+
     #[test]
     fn ueb_highlight_24() -> Result<()> {       // issue 24
         return braille_test(|| {

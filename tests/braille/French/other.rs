@@ -377,3 +377,12 @@ fn script_letters_outside_the_alphabet_block() -> Result<()> {
     test_braille("French", "<math><mi>ℐ</mi></math>", "⠈⠨⠊")?;
     return Ok(());
 }
+
+/// The backslash is in "Code braille français uniformisé". It was a print character, which was a crash when "C" was highlighted.
+/// It is also used for the hex spelling of characters that aren't defined.
+#[test]
+fn backslash() -> Result<()> {
+    test_braille("French", "<math><mi>a</mi><mtext>\\</mtext><mi>b</mi></math>", "⠁⠐⠌⠃")?;
+    test_braille("French", "<math><mi>a</mi><mo>∝</mo><mi>b</mi></math>", "⠁⠐⠌⠭⠣⠣⠡⠙⠃")?;   // \x221d
+    return Ok(());
+}
