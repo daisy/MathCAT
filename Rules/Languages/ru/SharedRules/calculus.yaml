@@ -47,6 +47,34 @@
   - T: "по"
   - x: "*[2]"
 
+
+# Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
+- include: "../../calculus.yaml"
+
+# A superscript sign denotes a direction only at the endpoint of a limit condition.
+- name: one-sided-limit
+  tag: [say-super, msup, power]
+  match: "count(*)=2 and *[2][self::m:mo and (.='-' or .='−' or .='+')] and
+          preceding-sibling::*[1][.='→'] and not(following-sibling::*) and
+          ancestor::*[self::m:limit or self::m:limit-sup or self::m:limit-inf] and
+          not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - x: "*[1]"
+  - test:
+      if: "*[2]='+'"
+      then: [T: "справа"]
+      else: [T: "слева"]
+
+# The one-argument W3C form names the partial operator applied to a variable.
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - T: "частная производная"
+  - x: "*[1]"
+
 - name: core-sum-product
   tag: [sum, product]
   match: "count(*)>=1 and count(*)<=3 and not(contains(@data-intent-property, ':silent:'))"
@@ -66,6 +94,8 @@
       if: "$Impairment='Blindness' and not(IsNode(*[last()], 'simple') or IsBracketed(*[last()], '', ''))"
       then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'function', 'end')"]
 
+# This covers the English partial-derivative and partial-derivative-verbose rules.
+# Russian names each variable and its order explicitly at every verbosity.
 # Pair each variable with its following order. InsertIndex is supplied by insert;
 # the previous variable's order is at 2*InsertIndex-1 in the full child list.
 

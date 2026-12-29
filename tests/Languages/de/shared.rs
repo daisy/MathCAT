@@ -4,6 +4,29 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn literal_exclamation_mark() -> Result<()> {
+    // Literal intent reads ! as punctuation even in terse mode. Otherwise it denotes a factorial.
+    let factorial = "
+        <math>
+            <mn>5</mn>
+            <mo>!</mo>
+        </math>";
+    let literal = "
+        <math>
+            <mn>5</mn>
+            <mo intent=':literal'>!</mo>
+        </math>";
+
+    test("de", "ClearSpeak", factorial, "5 fakultät")?;
+    test("de", "SimpleSpeak", factorial, "5 fakultät")?;
+    test("de", "ClearSpeak", literal, "5 ausrufezeichen")?;
+    test("de", "SimpleSpeak", literal, "5 ausrufezeichen")?;
+    test_prefs("de", "ClearSpeak", vec![("Verbosity", "Terse")], literal, "5 ausrufezeichen")?;
+    test_prefs("de", "SimpleSpeak", vec![("Verbosity", "Terse")], literal, "5 ausrufezeichen")?;
+    return Ok(());
+}
+
+#[test]
 fn transpose_uses_grammatical_german_forms() -> Result<()> {
     // A superscript T uses the participle, while a function intent names the transpose.
     let postfix = "<math><msup><mi>A</mi><mi>T</mi></msup></math>";
@@ -191,4 +214,40 @@ fn prime() -> Result<()> {
     test("de", "SimpleSpeak", expr, "x strich")?;
     return Ok(());
 
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("de", "ClearSpeak", expr, "5 x plus 1, ist kongruent zu 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("de", "ClearSpeak", not_congruent, "q ist nicht kongruent zu 1, modulo p")?;
+  return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("de", "SimpleSpeak", first, "ableitung von y nach x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", second, "zweite ableitung von y nach x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("de", "SimpleSpeak", fifth, "fünfte ableitung von y nach x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", nth, "n-te ableitung von y nach x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", partial_first, "partielle ableitung von y nach x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("de", "SimpleSpeak", partial_second, "zweite partielle ableitung von y nach x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("de", "SimpleSpeak", partial_nth, "n-te partielle ableitung von y nach x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("de", "SimpleSpeak", plus, "bruch, partielle ableitung über, partielle ableitung x, ende des bruchs; plus y")?;
+    return Ok(());
 }

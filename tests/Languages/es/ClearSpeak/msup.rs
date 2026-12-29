@@ -76,10 +76,10 @@ fn decimal_power() -> Result<()> {
   let expr = "<math>
                   <msup> <mn>3</mn> <mn>5,0</mn> </msup>
               </math>";
-  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Auto")], expr, "3 elevado a 5,0")?;
-  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Ordinal")], expr, "3 elevado a 5,0")?;
-  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "OrdinalPower")], expr, "3 elevado a 5,0")?;
-  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "AfterPower")], expr, "3 elevado a la potencia 5,0")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Auto")], expr, "3 elevado a 5 coma 0")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "Ordinal")], expr, "3 elevado a 5 coma 0")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "OrdinalPower")], expr, "3 elevado a 5 coma 0")?;
+  test_prefs("es", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Exponents", "AfterPower")], expr, "3 elevado a la potencia 5 coma 0")?;
   return Ok(());
 
 }

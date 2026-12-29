@@ -161,8 +161,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "sama dengan"]
-  - x: "*[2]"
+      then: [t: "sama dengan", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - t: "akhir pembagian bersusun"
@@ -186,9 +185,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "sama dengan"]
-  - pause: 100
-  - x: "*[2]"
+      then: [t: "sama dengan", pause: 100, x: "*[2]"]
   - pause: 600
   - t: "berikut langkah-langkahnya"
   - pause: 300

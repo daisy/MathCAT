@@ -110,7 +110,8 @@ fn double_tilde_prefix_bug_244() -> Result<()> {
 #[test]
 fn space_hack_between_digits() -> Result<()> {
     // https://github.com/daisy/MathCAT/issues/144
-    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext><mn>5</mn></math>";
+    let expr = "<math><mn>1</mn><mtext>&#x00a0;&#x2063;</mtext><mn>3</mn><mtext>&#x00a0;&#x2063;</mtext>
+        <mn>5</mn></math>";
     test_braille("UEB", expr, "⠼⠁⠀⠼⠉⠀⠼⠑")?;
     return Ok(());
 
@@ -119,7 +120,8 @@ fn space_hack_between_digits() -> Result<()> {
 #[test]
 fn space_hack_around_operator() -> Result<()> {
     // https://github.com/daisy/MathCAT/issues/144
-    let expr = "<math><mi>y</mi><mtext>&#x00a0;&#x2063;</mtext><mo>=</mo><mtext>&#x00a0;&#x2063;</mtext><mn>5</mn></math>";
+    let expr = "<math><mi>y</mi><mtext>&#x00a0;&#x2063;</mtext><mo>=</mo><mtext>&#x00a0;&#x2063;</mtext>
+        <mn>5</mn></math>";
     test_braille("UEB", expr, "⠰⠽⠀⠐⠶⠀⠼⠑")?;
     return Ok(());
 
@@ -321,7 +323,9 @@ fn polygon_shapes() -> Result<()> {
 #[test]
 fn multiple_lines() -> Result<()> {
     // Bare equation-line mtable: `⠸⠀` between rows, no start/end bounds.
-    let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd><mtd><mrow><mo>=</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>y</mi></mtd><mtd><mrow><mo>=</mo><mi>g</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr></mtable></math>";
+    let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd>
+        <mtd><mrow><mo>=</mo><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>y</mi></mtd>
+        <mtd><mrow><mo>=</mo><mi>g</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mtd></mtr></mtable></math>";
     test_braille(
         "UEB",
         expr,
@@ -398,9 +402,78 @@ fn no_concat_indicator_in_mo() -> Result<()> {
 #[test]
 fn mathjax4_private_use_equilibrium_arrow() -> Result<()> {
     // MathJax 4 writes mhchem's "<=>" as the private-use char U+E408; canonicalization changes it to U+1F8D1
-    let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
-    test_braille("UEB", expr, "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
+    let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn>
+        <msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn>
+        <mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
+    test_braille("UEB", expr, "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠀⠘⠸⠶⠀⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
     // the same braille as the real character
-    test_braille("UEB", &expr.replace("&#xE408;", "🣑"), "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠘⠸⠶⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
+    test_braille("UEB", &expr.replace("&#xE408;", "🣑"), "⠠⠝⠰⠢⠼⠃⠐⠖⠼⠉⠠⠓⠢⠼⠃⠀⠘⠸⠶⠀⠼⠃⠠⠝⠠⠓⠢⠼⠉")?;
+    return Ok(());
+}
+
+#[test]
+fn separate_letters_not_contracted_st() -> Result<()> {
+    // RUEB 10.12.1: letters that are read separately are not contracted.
+    // "st" here is the product of the variables s and t, so it must not become ⠌ ("still").
+    let expr = "<math><mi>v</mi><mo>=</mo><mi>s</mi><mo>⁢</mo><mi>t</mi></math>";
+    test_braille("UEB", expr, "⠰⠧⠀⠐⠶⠀⠎⠞")?;
+    return Ok(());
+}
+
+#[test]
+fn separate_letters_not_contracted_ar() -> Result<()> {
+    // RUEB 10.12.1: the product of the variables a and r is not contracted to ⠜ ("ar").
+    // The standing-alone capital S still needs a grade 1 indicator (⠠⠎ alone is "So").
+    let expr = "<math><mi>S</mi><mo>=</mo><mi>a</mi><mo>⁢</mo><mi>r</mi></math>";
+    test_braille("UEB", expr, "⠰⠠⠎⠀⠐⠶⠀⠁⠗")?;
+    return Ok(());
+}
+
+#[test]
+fn separate_letters_not_contracted_three_letters() -> Result<()> {
+    // RUEB 10.12.1: the product of a, n and d is not the word "and" (⠯), and "th" in the product of t and h is not ⠹.
+    let expr = "<math><mi>a</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>d</mi><mo>+</mo><mi>t</mi><mo>⁢</mo>
+        <mi>h</mi></math>";
+    test_braille("UEB", expr, "⠁⠝⠙⠐⠖⠞⠓")?;
+    return Ok(());
+}
+
+#[test]
+fn separate_letters_not_contracted_in_script_base() -> Result<()> {
+    // RUEB 10.12.1: the variables e and d are separate letters even when d is the base of a script, so no ⠫ ("ed").
+    // The superscript indicator after letters needs grade 1 (⠔ could be read as "in").
+    let expr = "<math><mi>e</mi><mo>⁢</mo><msup><mi>d</mi><mn>2</mn></msup></math>";
+    test_braille("UEB", expr, "⠑⠙⠰⠔⠼⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn multi_letter_mi_is_contracted() -> Result<()> {
+    // A multi-letter mi is a word, so it is contracted: "<mi>st</mi>" is not the product of separate letters.
+    let expr = "<math><mi>v</mi><mo>=</mo><mi>st</mi></math>";
+    test_braille("UEB", expr, "⠰⠧⠀⠐⠶⠀⠌")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_hyperbolic_function_names_not_contracted() -> Result<()> {
+    // GTM 1.7.5: function abbreviations are not words, so "arsinh" is not contracted to ⠜⠎⠔⠓.
+    // GTM 9.3.2: a space follows the function name before a lowercase letter;
+    // the x then stands alone and needs a grade 1 indicator (⠭ alone is "it").
+    let expr = "<math><mi>arsinh</mi><mo>⁡</mo><mi>x</mi></math>";
+    test_braille("UEB", expr, "⠁⠗⠎⠊⠝⠓⠀⠰⠭")?;
+    let expr = "<math><mi>artanh</mi><mo>⁡</mo><mi>x</mi></math>";
+    test_braille("UEB", expr, "⠁⠗⠞⠁⠝⠓⠀⠰⠭")?;
+    return Ok(());
+}
+
+#[test]
+fn mod_prefix_and_infix() -> Result<()> {
+    // "mod" must not run into the letters around it.
+    // Prefix "(mod n)": a space after "mod", as in print (GTM 3 has "5(mod 4)" with a space before the 4: gtm3_1_1_l).
+    test_braille("UEB", "<math><mn>10</mn><mo>≡</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>n</mi><mo>)</mo></math>", "⠼⠁⠚⠀⠸⠿⠀⠼⠁⠐⠣⠍⠕⠙⠀⠰⠝⠐⠜")?;
+    // Infix "a mod n" and "10 mod 3": spaced on both sides, as in print.
+    test_braille("UEB", "<math><mi>a</mi><mo>mod</mo><mi>n</mi></math>", "⠁⠀⠍⠕⠙⠀⠰⠝")?;
+    test_braille("UEB", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", "⠼⠁⠚⠀⠍⠕⠙⠀⠼⠉⠀⠐⠶⠀⠼⠁")?;
     return Ok(());
 }

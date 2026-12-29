@@ -344,3 +344,54 @@ fn mn_with_space() -> Result<()> {
     return Ok(());
 
 }
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("pt", "ClearSpeak", expr, "5 x mais 1, é congruente a 13, módulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("pt", "ClearSpeak", not_congruent, "q não é congruente a 1, módulo p")?;
+  return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Portuguese speaker
+    test("pt", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x barra")?;
+    // NEEDS VERIFICATION by a Portuguese speaker
+    test("pt", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "modificado 3 meios com linha superior abaixo")?;
+    // NEEDS VERIFICATION by a Portuguese speaker
+    test("pt", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "modificado 3 meios com linha superior e abaixo linha superior acima de")?;
+    return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("pt", "SimpleSpeak", first, "derivada de y em relação a x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pt", "SimpleSpeak", second, "derivada segunda de y em relação a x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("pt", "SimpleSpeak", fifth, "derivada de ordem 5 de y em relação a x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pt", "SimpleSpeak", nth, "derivada enésima de y em relação a x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("pt", "SimpleSpeak", partial_first, "derivada parcial de y em relação a x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("pt", "SimpleSpeak", partial_second, "derivada parcial segunda de y em relação a x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("pt", "SimpleSpeak", partial_nth, "derivada parcial enésima de y em relação a x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("pt", "SimpleSpeak", plus, "fração, derivada parcial sobre, derivada parcial x, fim da fração; mais y")?;
+    return Ok(());
+}

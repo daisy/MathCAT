@@ -66,7 +66,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"]
+          - pronounce: "OrdinalSuffix"
           else: [x: "*[2]"]
       - T: "gyöke"        # phrase(the square 'root' of)
   - test:
@@ -404,7 +404,7 @@
   - x: "*[1]"
   - T: "a(z)"      # phrase(3 raised 'to the' power 7)
   - x: "*[2]"
-  - pronounce: [text: "-edik", ipa: "ɛdik", sapi5: "edik", eloquence: "edik"]
+  - pronounce: "OrdinalSuffix"
   - T: "hatványon"
 
 - name: nested-squared-or-cubed # audit-ignore

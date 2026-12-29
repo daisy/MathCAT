@@ -51,7 +51,7 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("hu", "ClearSpeak", expr, "vonal felső, alsó, kezdet: 3 ketted végpont vége")?;
+    test("hu", "ClearSpeak", expr, "mennyiség 3 ketted, vonal alatt és vonal felett")?;
     return Ok(());
 
 }
@@ -260,7 +260,17 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "vonal felső, alsó, kezdet: 3 ketted végpont vége")?;
+    test("hu", "SimpleSpeak", expr, "mennyiség 3 ketted, vonal alatt és vonal felett")?;
     return Ok(());
 
+}
+
+/// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
+#[test]
+fn menclose_only_top_or_bottom() -> Result<()> {
+    test("hu", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x sáv")?;
+    test("hu", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "mennyiség 3 ketted, vonal alatt")?;
+    return Ok(());
 }

@@ -7,6 +7,17 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn operations_with_functions() -> Result<()> {
+    // OpenStax Precalculus, 1.4: (fg)(x) and (g/f)(x) are functions applied to x
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "f g av x")?;
+    test("sv", "SimpleSpeak", expr, "f g av x")?;
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "vänster-parentes; bråk, g genom f, slut bråk; höger-parentes av x")?;
+    return Ok(());
+}
+
+#[test]
 fn trig_names() -> Result<()> {
     let expr = "<math><mrow>
     <mi>sin</mi><mi>x</mi><mo>+</mo>
@@ -558,4 +569,22 @@ fn parens_interval_neg_infinity_to_pos_infinity() -> Result<()> {
     "det öppna intervallet från minus oändligheten till plus oändligheten")?;
     return Ok(());
 
+}
+
+#[test]
+fn inverse_function() -> Result<()> {
+    // a function such as f is not a trig function, so ArcTrig doesn't apply
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "invers f av x")?;
+    test_ClearSpeak("sv", "ClearSpeak_Trig", "ArcTrig", expr, "invers f av x")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_log() -> Result<()> {
+    // log is in TrigFunctionNames, but it is not a trig function: no "arc", and "inverse" goes after it
+    let expr = "<math><msup><mi>log</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "invers logg av x")?;
+    test_ClearSpeak("sv", "ClearSpeak_Trig", "ArcTrig", expr, "invers logg av x")?;
+    return Ok(());
 }

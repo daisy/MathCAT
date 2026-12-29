@@ -280,6 +280,22 @@
   - x: "text()"
 
 -
+  # "mod" (canonicalization makes it an mo). Infix ("a mod n") is spaced on both sides as in print.
+  # Prefix ("(mod n)") is followed by a space as in print, also before a number: GTM 3 (2018) brailles
+  # 1 ≡ 5(mod 4) as ⠼⠁⠀⠸⠿⠀⠼⠑⠐⠣⠍⠕⠙⠀⠼⠙⠐⠜. So "mod" is not spaced like a function name (GTM 9.3.1).
+  name: mod
+  tag: mo
+  match: ".='mod' and parent::m:mrow"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "W"]
+  - x: "text()"
+  - test:
+      if: "following-sibling::*"
+      then: [t: "W"]
+
+-
    name: default
    tag: mo
      # add spaces around comparison operators unless they are in a script position,
@@ -325,25 +341,6 @@
       if: "*"
       then: [x: "*"]
       # else do nothing -- no content
-
--
-  name: mhchem-hack
-  # this captures the output for the mhchem's "<=>", "<<=>", and "<=>>" output (there are no Unicode arrows for them)
-  # this isn't a perfect match, but should be good enough and allows merging all three (see github.com/daisy/MathCAT/issues/60)
-  tag: mover
-  match:
-  -    "*[1][substring(., 1, 1)='↽'] and"
-  -    "*[2][substring(., string-length(), 1)='⇀']"
-  replace:
-  - t: "W"
-  - test:
-      if: "*[1][self::m:mrow]"
-      then_test:
-          if: "*[2][self::m:mrow]"
-          then: [x: "'🣑'"]    # U+1F8D1 (<=>), new in Unicode 17.0
-          else: [x: "'🣓'"]    # U+1F8D3 (<<=>), new in Unicode 17.0
-      else: [x: "'🣒'"]        # U+1F8D2 (<=>>), new in Unicode 17.0
-  - t: "W"
 
 -
    name: single-char-exceptions    # GTM 12

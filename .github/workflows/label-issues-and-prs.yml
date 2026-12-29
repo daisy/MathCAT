@@ -1,0 +1,48 @@
+name: Label issues and pull requests
+
+# Every hour, add labels to open issues and pull requests that nobody has labeled by hand within a day of opening them.
+# The labels come from a model on the OpenAI platform; the key is the OPENAI_API_KEY repo secret.
+# See .github/scripts/label_issues_and_prs.py for which ones are picked and which labels are allowed.
+# It runs from main on a schedule and never checks out pull request code, so it also labels pull requests from forks.
+
+on:
+  schedule:
+    - cron: '23 * * * *' # every hour, at minute 23
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only print the labels, do not add them'
+        type: boolean
+        default: true
+      issues:
+        description: 'For testing: issue or pull request numbers to try (space separated), even if labeled. Always a dry run.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: label-issues-and-prs
+
+jobs:
+  label:
+    if: github.repository == 'daisy/MathCAT'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Label issues
+        run: python3 .github/scripts/label_issues_and_prs.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODEL: gpt-6-luna
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          ISSUES: ${{ inputs.issues }}

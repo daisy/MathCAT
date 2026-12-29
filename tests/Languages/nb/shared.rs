@@ -205,6 +205,15 @@ fn derivative_operator_first_order_no_intent() -> Result<()> {
 }
 
 #[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+    // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+    // fraction is not read as a derivative operator and the plus is spoken (not "d y over d x").
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "brøk, d over, d x, slutt brøk; pluss y")?;
+    return Ok(());
+}
+
+#[test]
 fn derivative_operator_second_order_no_intent() -> Result<()> {
     // d^2/dx^2 followed by y.
     let expr = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
@@ -507,7 +516,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-    test("nb", "ClearSpeak", expr, "stor p; startparentes; stor a deler stor b; sluttparentes; er lik; brøken med teller; stor p; startparentes; stor a snitt stor b; sluttparentes; og nevner stor p av stor b")?;
+    test("nb", "ClearSpeak", expr, "stor p; startparentes; stor a, gitt stor b; sluttparentes; er lik; brøken med teller; stor p; startparentes; stor a snitt stor b; sluttparentes; og nevner stor p av stor b")?;
     return Ok(());
 
 }
@@ -783,4 +792,54 @@ fn literal_intent_property_with_name() -> Result<()> {
   test("nb", "SimpleSpeak", expr, "forced f; startparentes; x utropstegn; sluttparentes")?;
   return Ok(());
 
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("nb", "ClearSpeak", expr, "5 x pluss 1, er kongruent med 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("nb", "ClearSpeak", not_congruent, "q er ikke kongruent med 1, modulo p")?;
+  return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("nb", "SimpleSpeak", first, "den deriverte av y, med hensyn på x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", second, "den andre deriverte av y, med hensyn på x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("nb", "SimpleSpeak", fifth, "den femte deriverte av y, med hensyn på x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", nth, "den deriverte av orden n, av y, med hensyn på x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", partial_first, "partiellderivert av y med hensyn på x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("nb", "SimpleSpeak", partial_second, "andreordens partiellderivert av y med hensyn på x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", partial_nth, "partiellderivert av y, av orden n med hensyn på x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", plus, "brøk, partiell derivert over, partiell derivert x, slutt brøk; pluss y")?;
+    return Ok(());
+}
+
+/// The words for derivatives depend on the verbosity.
+#[test]
+fn leibniz_derivative_verbosity() -> Result<()> {
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], second, "d i andre, y, over d x i andre")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], nth, "d opphøyd i n, y, over d x opphøyd i n")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], partial_first, "dell y, over, dell x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], partial_second, "dell i andre y, over, dell x i andre")?;
+    return Ok(());
 }

@@ -508,7 +508,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: ""]
-     - T: "恒等于"
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "同余"]                   # (en: 'congruent to')
+         else: [T: "恒等于"]
  - "⊂":                                          # 0x2282
      - test: 
          if: "$Verbosity!='Terse'"

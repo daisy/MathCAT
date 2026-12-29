@@ -8,8 +8,7 @@
 //!   in some way so they can be written at runtime when the files are read.
 //!   This is done by putting them inside of a lock (`thread_local`).
 //!
-//! Furthermore, it was necessary to use `RefCell` and `Rc` to deal with interior mutability.
-//! All of this means that a lock needs to be obtained _and_ the contents borrowed to access a definition.
+//! Each global is a `RefCell<Definitions>`, so access means calling `with` on the global and then borrowing it.
 //!
 //! The definitions are put inside of two global variables: [`SPEECH_DEFINITIONS`] and [`BRAILLE_DEFINITIONS`].
 //!
@@ -28,16 +27,19 @@ use yaml_rust::yaml::Hash;
 use yaml_rust::Yaml;
 use crate::errors::*;
 use crate::prefs::*;
-use std::{cell::RefCell, cell::Ref, cell::RefMut, rc::Rc};
+use std::{cell::RefCell, cell::RefMut};
 use std::path::{Path, PathBuf};
 use std::collections::{HashMap, HashSet};
 use crate::shim_filesystem::read_to_string_shim;
 
+/// The name of the map of pronunciations in definitions.yaml. It is the only definition that is a map of maps.
+pub const PRONUNCIATIONS: &str = "Pronunciations";
+
 #[derive(Debug, Clone)]
 pub enum DefinitionCollection {
-    Vec(Rc<RefCell<Vec<String>>>),
-    Set(Rc<RefCell<HashSet<String>>>),
-    Map(Rc<RefCell<HashMap<String, String>>>),
+    Vec(Vec<String>),
+    Set(HashSet<String>),
+    Map(HashMap<String, String>),
 }
 
 /// Global structure containing all of the definitions.
@@ -61,23 +63,23 @@ impl Default for Definitions {
 }
 
 impl Definitions {
-    pub fn get_hashset(&self, name: &str) -> Option<Ref<'_, HashSet<String>>> {
+    pub fn get_hashset(&self, name: &str) -> Option<&HashSet<String>> {
         match self.name_to_var_mapping.get(name)? {
-            DefinitionCollection::Set(set) => Some(set.borrow()),
+            DefinitionCollection::Set(set) => Some(set),
             _ => None,
         }
     }
 
-    pub fn get_hashmap(&self, name: &str) ->  Option<Ref<'_, HashMap<String, String>>> {
+    pub fn get_hashmap(&self, name: &str) -> Option<&HashMap<String, String>> {
         match self.name_to_var_mapping.get(name)? {
-            DefinitionCollection::Map(map) => Some(map.borrow()),
+            DefinitionCollection::Map(map) => Some(map),
             _ => None,
         }
     }
 
-    pub fn get_vec(&self, name: &str) -> Option<Ref<'_, Vec<String>>> {
+    pub fn get_vec(&self, name: &str) -> Option<&Vec<String>> {
         match self.name_to_var_mapping.get(name)? {
-            DefinitionCollection::Vec(vec) => Some(vec.borrow()),
+            DefinitionCollection::Vec(vec) => Some(vec),
             _ => None,
         }
     }
@@ -128,12 +130,12 @@ pub fn read_definitions_file(use_speech_defs: bool) -> Result<Vec<PathBuf>> {
         // let name_to_mapping = defs.name_to_var_mapping.borrow_mut();
         for set_name in used_set_names {
             if defs.get_hashset(set_name).is_none() {
-                defs.name_to_var_mapping.insert(set_name.to_string(), DefinitionCollection::Set( Rc::new( RefCell::new( HashSet::with_capacity(0) ) ) ));
+                defs.name_to_var_mapping.insert(set_name.to_string(), DefinitionCollection::Set(HashSet::new()));
             }
         }
         if defs.get_hashset("FunctionNames").is_none() {
             let all_functions = build_all_functions_set(defs);
-            defs.name_to_var_mapping.insert("FunctionNames".to_string(), DefinitionCollection::Set( Rc::new( RefCell::new( all_functions ) ) ));
+            defs.name_to_var_mapping.insert("FunctionNames".to_string(), DefinitionCollection::Set(all_functions));
         }
     }
 
@@ -190,6 +192,7 @@ fn read_one_definitions_file(use_speech_defs: bool, path: &Path) -> Result<Vec<P
 /// name: [a, b, c] -- assume an indexed vector
 /// name: {a, b, c} -- assume a hash set
 /// name: {a: A, b: B, c: C} -- assume a hashmap
+/// Pronunciations: {a: {...}, b: {...}} -- each entry becomes its own hashmap, named "Pronunciations:a", "Pronunciations:b"
 /// Returns all the files that were read
 fn build_values(definition: &Yaml, use_speech_defs: bool, path: &Path) -> Result<Option<Vec<PathBuf>>> {
     // Rule::Definition
@@ -207,31 +210,44 @@ fn build_values(definition: &Yaml, use_speech_defs: bool, path: &Path) -> Result
         return Ok( Some(crate::speech::process_include(path, include_file_name, do_include_fn)?) );
     }
 
+    if def_name == PRONUNCIATIONS {
+        for (entry_name, entry) in crate::speech::as_hash_checked(value)? {
+            let name = format!("{def_name}:{}", yaml_string(entry_name)?);
+            let entry = entry.as_hash().ok_or_else(|| anyhow!("value for '{name}' is not a dictionary"))?;
+            let map = get_map_values(entry).with_context(||format!("while reading value '{name}'"))?;
+            insert_definition(use_speech_defs, &name, DefinitionCollection::Map(map));
+        }
+        return Ok(None);
+    }
+
     let result = if let Some(vec) = value.as_vec() {
-        DefinitionCollection::Vec( Rc::new( RefCell::new( get_vec_values(vec)? ) ) )
+        DefinitionCollection::Vec(get_vec_values(vec)?)
     } else {
         let dict = value.as_hash().ok_or_else(|| anyhow!("definition list value '{}' is not an array or dictionary", yaml_to_type(value)))?;
         if dict.is_empty() {
-            DefinitionCollection::Set( Rc::new( RefCell::new( HashSet::with_capacity(0) ) ) )
+            DefinitionCollection::Set(HashSet::new())
         } else {
             // peak and see if this is a set or a map
             let (_, entry_value) = dict.iter().next().unwrap();
             if entry_value.is_null() {
-                DefinitionCollection::Set( Rc::new( RefCell::new( get_set_values(dict)
-                            .with_context(||format!("while reading value '{def_name}'"))? ) ) )
+                DefinitionCollection::Set(get_set_values(dict)
+                            .with_context(||format!("while reading value '{def_name}'"))?)
             } else {
-                DefinitionCollection::Map( Rc::new( RefCell::new( get_map_values(dict)
-                            .with_context(||format!("while reading value '{def_name}'"))? ) ) )
+                DefinitionCollection::Map(get_map_values(dict)
+                            .with_context(||format!("while reading value '{def_name}'"))?)
             }
         }
     };
 
-    let definitions = if use_speech_defs {&SPEECH_DEFINITIONS} else {&BRAILLE_DEFINITIONS};
-    return definitions.with(|definitions| {
-        let name_definition_map = &mut definitions.borrow_mut().name_to_var_mapping;
-        name_definition_map.insert(def_name.to_string(), result);
-        return Ok(None);
-    });
+    insert_definition(use_speech_defs, def_name, result);
+    return Ok(None);
+
+    fn insert_definition(use_speech_defs: bool, name: &str, value: DefinitionCollection) {
+        let definitions = if use_speech_defs {&SPEECH_DEFINITIONS} else {&BRAILLE_DEFINITIONS};
+        definitions.with(|definitions| {
+            definitions.borrow_mut().name_to_var_mapping.insert(name.to_string(), value);
+        });
+    }
 
     /// Convert a YAML string to an owned string; fail if the value is not a string.
     fn yaml_string(value: &Yaml) -> Result<String> {
@@ -363,6 +379,26 @@ mod tests {
             assert_eq!(names.get("A").unwrap(), "amp");
             assert_eq!(names.get("sec").unwrap(), "second");
             assert_eq!(names.get("xxx"), None);
+        });
+    }
+
+    /// The entries of Pronunciations are each a hashmap with the name "Pronunciations:entry".
+    #[test]
+    fn test_pronunciations() {
+        let pronunciations = r#"[Pronunciations: {"OrdinalSuffix": {text: "-th", ipa: "θ"}, "Other": {text: "x"}}]"#;
+        let defs_build_fn = |variable_def_list: &Yaml| {
+            for variable_def in variable_def_list.as_vec().unwrap() {
+                build_values(variable_def, true, Path::new(""))?;
+            }
+            return Ok(vec![]);
+        };
+        compile_rule(pronunciations, defs_build_fn).unwrap();
+        SPEECH_DEFINITIONS.with(|defs| {
+            let defs = defs.borrow();
+            let suffix = defs.get_hashmap("Pronunciations:OrdinalSuffix").unwrap();
+            assert_eq!(suffix.get("text").unwrap(), "-th");
+            assert_eq!(suffix.get("ipa").unwrap(), "θ");
+            assert_eq!(defs.get_hashmap("Pronunciations:Other").unwrap().len(), 1);
         });
     }
 }

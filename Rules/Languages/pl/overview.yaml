@@ -83,14 +83,42 @@
       else: [T: "macierz"]
 
 - name: overview-default
-  tag: mtable
+  tag: [mtable, array]
   match: "."
+  variables:
+  - Rows: "count(*)"
+  - Columns: "CountTableColumns(.)"
+  # Compare widths, not cell counts. Skip row labels; colspan takes precedence.
+  - Cells: "*/*[position() > count(../self::m:mlabeledtr)]"
+  - Spans: "($Cells/@colspan | $Cells[not(@colspan)]/@columnspan)[number(.) > 1 and number(.) = floor(number(.))]"
+  - Ragged: "count($Cells) + sum($Spans) - count($Spans) != $Rows * $Columns"
   replace:
-  - t: ""
-  - x: count(*)
-  - T: "na"
-  - x: "count(*[1]/*) - count(*[1][self::m:mlabeledtr])"
-  - T: "tabela"
+  - test:
+      if: "preceding-sibling::*[1][self::m:mo and .='{']"
+      then: [x: "count(*)", T: "na", x: "count(*[1]/*) - count(*[1][self::m:mlabeledtr])", T: "tabela"]
+      else:
+      - t: "tabela:"
+      - x: "$Rows"
+      - test:
+        - if: "$Rows=1"
+          then: [t: "wiersz"]
+        - else_if: "$Rows mod 10 >= 2 and $Rows mod 10 <= 4 and not($Rows mod 100 >= 12 and $Rows mod 100 <= 14)"
+          then: [t: "wiersze"]
+          else: [t: "wierszy"]
+      - pause: short
+      - test:
+          if: "$Ragged"
+          then: [t: "do"]
+      - x: "$Columns"
+      - test:
+        - if: "$Ragged"
+          then: [t: "kolumn"]
+        - else_if: "$Columns=1"
+          then: [t: "kolumna"]
+        - else_if: "$Columns mod 10 >= 2 and $Columns mod 10 <= 4 and not($Columns mod 100 >= 12 and $Columns mod 100 <= 14)"
+          then: [t: "kolumny"]
+          else: [t: "kolumn"]
+
 
 - name: short-mrow
   tag: mrow

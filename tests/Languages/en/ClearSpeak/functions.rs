@@ -80,6 +80,16 @@ fn inverse_trig_arc() -> Result<()> {
 }
 
 #[test]
+fn inverse_hyperbolic_iso_names() -> Result<()> {
+    // The ISO 80000-2 names (arsinh, arcosh, ...) are spoken the same as arcsinh, arccosh, ...
+    let expr = "<math><mi>arsinh</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("en", "ClearSpeak", expr, "arcsinh of x")?;
+    let expr = "<math><mi>arcsch</mi><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("en", "ClearSpeak", expr, "arccsch of x")?;
+    return Ok(());
+}
+
+#[test]
 fn trig_squared() -> Result<()> {
     let expr = "<math><msup><mi>sin</mi><mn>2</mn></msup><mi>x</mi></math>";
     test("en", "ClearSpeak", expr, "sine squared of x")?;

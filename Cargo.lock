@@ -481,7 +481,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "mathcat"
-version = "0.7.15-alpha.1"
+version = "0.8.0-alpha.1"
 dependencies = [
  "android_logger",
  "anyhow",
@@ -860,9 +860,9 @@ dependencies = [
 
 [[package]]
 name = "sxd-xpath-no-unsafe"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0ff5bfe9c78786014d5a76d9328ea6508b0b74b7dc4a7c4d9b881ace23ce50d"
+checksum = "70b4346669123a7e6920c4c155963f30d9a7793b2676a19b820486ebcd9a5d81"
 dependencies = [
  "peresil",
  "snafu",
@@ -1062,9 +1062,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.9.0"
+version = "9.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
 dependencies = [
  "bzip2",
  "constant_time_eq",

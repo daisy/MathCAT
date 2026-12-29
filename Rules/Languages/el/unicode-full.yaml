@@ -973,10 +973,18 @@
          then: [t: "είναι"]                     	# 	(en: 'is', google translation)
      - t: "ταυτόσημο με"                        	# 	(en: 'identical to', google: 'ολόιδιος με')
  - "≢":                                         	#  0x2262
-     - test: 
-         if: "$Verbosity!='Terse'"
-         then: [t: "δεν είναι ταυτόσημο με"]                     	# 	(en: 'is', google translation) 
-         else: [t: "όχι ταυτόσημο με"] # 	(en: 'not identical to', google: 'δεν είναι πανομοιότυπο με')
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≢ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then:
+         - test:
+             if: "$Verbosity!='Terse'"
+             then: [t: "δεν είναι ισότιμο με"]                    # (en: 'is not congruent to')
+             else: [t: "όχι ισότιμο με"]                          # (en: 'not congruent to')
+         else:
+         - test: 
+             if: "$Verbosity!='Terse'"
+             then: [t: "δεν είναι ταυτόσημο με"]                     	# 	(en: 'is', google translation) 
+             else: [t: "όχι ταυτόσημο με"] # 	(en: 'not identical to', google: 'δεν είναι πανομοιότυπο με')
 # theodora. changed these lines slightly to match the greek syntax. the "medium" and "verbose" expression 
 # here cannot be properly expressed in greek as an enhancement of the "terse" version. 
 # this is also true for all negated symbols below.

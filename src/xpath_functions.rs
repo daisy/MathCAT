@@ -26,12 +26,12 @@ use crate::definitions::{Definitions, SPEECH_DEFINITIONS, BRAILLE_DEFINITIONS};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use crate::pretty_print::mml_to_string;
-use std::{cell::{Ref, RefCell}, collections::HashMap};
+use std::{cell::RefCell, collections::HashMap};
 use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
-use crate::canonicalize::{as_element, name, get_parent, MATHML_FROM_NAME_ATTR, LongDivLayout};
+use crate::canonicalize::{as_element, mathml_element_children, name, get_parent, get_possible_embellished_node, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
 // useful utility functions
 // note: child of an element is a ChildOfElement, so sometimes it is useful to have parallel functions,
@@ -294,14 +294,17 @@ impl IsNode {
         return children.iter().all(|child| child.element().is_none_or(IsNode::is_silent));    // not an element: whitespace
     }
 
-    /// True if the element is an `mo` with only invisible operators (U+2061-U+2064) in it
+    /// True if the element is an `mo` with only invisible operators (U+2061-U+2064) in it, or an `mtext` with those and spaces
+    /// (but not one with only spaces: that can be spoken, e.g., as an "empty" base)
     fn is_invisible_operator(elem: Element) -> bool {
-        if name(elem) != "mo" {
+        let is_mtext = name(elem) == "mtext";
+        if !is_mtext && name(elem) != "mo" {
             return false;
         }
         let leaf_text = crate::canonicalize::as_text(elem);       // only called on leaves
         let text = as_str!(leaf_text);
-        return !text.is_empty() && text.chars().all(|ch| ('\u{2061}'..='\u{2064}').contains(&ch));
+        let is_invisible = |ch: char| ('\u{2061}'..='\u{2064}').contains(&ch);
+        return text.contains(is_invisible) && text.chars().all(|ch| is_invisible(ch) || (is_mtext && ch.is_whitespace()));
     }
     }
 
@@ -591,7 +594,7 @@ impl ToOrdinal {
     }
 
 
-    fn hundreds_to_words(number: &[usize], words: &[Ref<Vec<String>>; 3]) -> Option<String> {
+    fn hundreds_to_words(number: &[usize], words: &[&Vec<String>; 3]) -> Option<String> {
         assert!( number.len() == 3 );
         return SPEECH_DEFINITIONS.with(|definitions| {
             let definitions = definitions.borrow();
@@ -762,16 +765,6 @@ struct BaseNode;
  * Returns the base of a scripted element (msub, msup, munder, ...), looking through nested scripts
  * @param(node)     -- the node whose base is wanted
  */
- impl BaseNode {
-    /// Find the base node by following the first child of scripted elements
-    /// The base node of a non scripted element is the element itself
-    fn base_node(mut node: Element) -> Element {
-        while IsNode::is_modified(node) {
-            node = as_element(node.children()[0]);
-        }
-        return node;
-    }
- }
  impl Function for BaseNode {
 
     fn evaluate<'d>(&self,
@@ -784,7 +777,7 @@ struct BaseNode;
         let node = validate_one_node(args.pop_nodeset()?, "BaseNode")?;
         if let Node::Element(e) = node {
             let mut node_set = Nodeset::new();
-            node_set.add(BaseNode::base_node(e));
+            node_set.add(get_possible_embellished_node(e));
             return Ok( Value::Nodeset(node_set) );
         } else {
             // xpath is something besides an element, so no match
@@ -881,8 +874,10 @@ impl IsBracketed {
             return false;
         }
 
-        let first_child = as_element(children[0]);
-        let last_child = as_element(children[children.len()-1]);
+        // a leaf (e.g., an intent with no arguments, such as intent='g' on an mrow) has a text child
+        let (Some(first_child), Some(last_child)) = (children[0].element(), children[n_children-1].element()) else {
+            return false;
+        };
         // debug!("first_child: {}", crate::pretty_print::mml_to_string(first_child));
         // debug!("last_child: {}", crate::pretty_print::mml_to_string(last_child));
         if (left.is_empty()  && (name(first_child) != "mo" || !is_fence(first_child))) ||
@@ -1031,13 +1026,22 @@ pub struct DefinitionValue;
 impl DefinitionValue {
     /// Returns the value associated with `key` in `set_name`. If `key` is not in `set_name`, an empty string is returned
     /// Returns an error if `set_name` is not defined
+    ///
+    /// An abbreviation keeps its periods in its text ("yd.", "m.p.h."; see canonicalize), so if `key` isn't found
+    /// and ends with a period, it is looked up again without its periods.
     pub fn definition_value(key: &str, defs: &'static LocalKey<RefCell<Definitions>>, set_name: &str) -> Result<String, Error> {
         return defs.with(|definitions| {
             if let Some(map) = definitions.borrow().get_hashmap(set_name) {
-                return Ok( match map.get(key) {
-                    None => "".to_string(),
-                    Some(str) => str.clone(),
-                });
+                if let Some(str) = map.get(key) {
+                    return Ok( str.clone() );
+                }
+                if key.len() > 1 && let Some(stripped) = key.strip_suffix('.') {
+                    let without_periods = stripped.replace('.', "");        // deal with "m.p.h."
+                    if !without_periods.is_empty() && let Some(str) = map.get(&without_periods) {
+                        return Ok( str.clone() );
+                    }
+                }
+                return Ok( "".to_string() );
             }
             // an empty dictionary in definitions.yaml is stored as an empty set: it has no values, so there is nothing to find
             if definitions.borrow().get_hashset(set_name).is_some_and(|set| set.is_empty()) {
@@ -1246,7 +1250,7 @@ impl LongDivNeighbor {
     /// to right. The divisor is child 0, the result child 1, and the dividend child 2. The other children are each on their
     /// own line, except for the first row under the dividend when the result is beside the stack.
     fn lines(mlongdiv: Element, layout: LongDivLayout) -> Vec<Vec<usize>> {
-        let children: Vec<Element> = mlongdiv.children().iter().filter_map(|child| child.element()).collect();
+        let children = mathml_element_children(mlongdiv);
         if children.len() < 3 {
             return (0..children.len()).map(|i| vec![i]).collect();
         }
@@ -1282,7 +1286,7 @@ impl LongDivNeighbor {
         if name(parent) != "mlongdiv" {
             return None;
         }
-        let children: Vec<Element> = parent.children().iter().filter_map(|child| child.element()).collect();
+        let children = mathml_element_children(parent);
         let index = children.iter().position(|&child| child == node)?;
         let layout = LongDivLayout::of(parent);
         let neighbor_index = match direction {
@@ -1849,16 +1853,12 @@ impl Function for HasVisibleRowLine {
 const UNIT_TIMES: &[&str] = &["\u{2062}", "·", "⋅", "∙", "×"];
 const UNIT_DIV: &[&str] = &["/", "∕"];
 
-fn unit_children(element: Element) -> Vec<Element> {
-    return element.children().iter().filter_map(|child| child.element()).collect();
-}
-
 fn parent_element(element: Element) -> Option<Element> {
     return element.parent()?.element();
 }
 
 fn child_index(parent: Element, child: Element) -> Option<usize> {
-    return unit_children(parent).iter().position(|element| element == &child);
+    return mathml_element_children(parent).iter().position(|element| element == &child);
 }
 
 fn leaf_text(element: Element) -> String {
@@ -1923,7 +1923,7 @@ fn is_currency_leaf(element: Element) -> bool {
 /// * before `3` → `None`, because nothing comes before it
 fn neighbor_factor(element: Element, forward: bool) -> Option<Element> {
     let parent = parent_element(element)?;
-    let children = unit_children(parent);
+    let children = mathml_element_children(parent);
     let index = children.iter().position(|child| child == &element)?;
     let is_not_times = |child: &&Element| !is_times_op(**child);
     let neighbor = if forward {
@@ -1974,7 +1974,7 @@ fn variable_coefficient(element: Element) -> Option<Element> {
                 return !has_unit_property(element);
             },
             "power" | "indexed-by" | "msup" | "msub" | "msubsup" => {
-                let children = unit_children(element);
+                let children = mathml_element_children(element);
                 let Some(base) = children.first().copied() else {
                     return false;
                 };
@@ -2034,7 +2034,7 @@ fn unit_leaf_in(element: Element) -> Option<Element> {
     if name(element) == "unit" || (is_leaf_tag(element) && has_unit_property(element)) {
         return Some(element);
     }
-    let children = unit_children(element);
+    let children = mathml_element_children(element);
     let tag = as_str!(name(element));
     if tag == "power" || tag == "indexed-by" || tag == "fraction" || has_unit_property(element) {
         return children.first().copied().and_then(unit_leaf_in);
@@ -2066,7 +2066,7 @@ fn following_unit(element: Element) -> Option<Element> {
     }
     // Mixed number: the "1" sits inside mrow(1, invisible-plus, fraction); the unit follows that mrow.
     let parent = parent_element(element)?;
-    let inside_mixed = unit_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
+    let inside_mixed = mathml_element_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
     if inside_mixed {
         return scan_after(parent);
     }
@@ -2080,7 +2080,7 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
     }
     // Mixed number: the "1" sits inside mrow(1, invisible-plus, fraction); the unit follows that mrow.
     let parent = parent_element(element)?;
-    let inside_mixed = unit_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
+    let inside_mixed = mathml_element_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
     if inside_mixed && let Some(unit) = scan_beside_unit_or_currency(parent, true) {
         return Some(unit);
     }
@@ -2250,7 +2250,7 @@ impl UnitNumber {
         if name(parent) == "fraction" {
             return false;
         }
-        let children = unit_children(parent);
+        let children = mathml_element_children(parent);
         let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
         return index > 0 && is_div_op(children[index - 1]);
     }
@@ -3216,7 +3216,7 @@ mod tests {
         {
             return Some(root);
         }
-        for child in unit_children(root) {
+        for child in mathml_element_children(root) {
             if let Some(found) = find_leaf_by_text(child, text) {
                 return Some(found);
             }

@@ -98,6 +98,7 @@
     "minus": "infix=miinus || prefix=negatiivinen",
     "plus": "infix=plus || prefix=positiivinen",
  
+    "there-exists-unique": !t "prefix=on olemassa täsmälleen yksi", # "∃!"
     "transpose": "postfix=transpoosi || function=transpoosi",
     "norm": "function=; normi; loppu normi",
     "trace": "function=;jälki; loppu jälki",
@@ -344,6 +345,18 @@
     # ------ Where am I -------
     "Inside": !T "sisällä",                                  # phrase('inside' a big expression)
     "InsideNothingMore": !T "ei mitään muuta",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "{4} derivaatta funktiosta {1} muuttujan {2} suhteen",
+    "derivative:1": !t "derivaatta funktiosta {1} muuttujan {2} suhteen",
+    "derivative:n": !t "kertaluvun {3} derivaatta funktiosta {1} muuttujan {2} suhteen",
+    "derivative:other": !t "kertaluvun {3} derivaatta funktiosta {1} muuttujan {2} suhteen",
+    # ∂/∂x
+    "partial": !t "{4} osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
+    "partial:1": !t "osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
+    "partial:n": !t "kertaluvun {3} osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
+    "partial:other": !t "kertaluvun {3} osittaisderivaatta funktiosta {1} muuttujan {2} suhteen",
   }
 
 # =============================================================================
@@ -878,4 +891,11 @@
     "-9": !t "sadasmiljoonasosien",
     "-10": !t "miljardisosien",
     "-11": !t "kymmenesmiljardisosien",
+  }
+
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed and 'ipa' (optional) is how it is
+# pronounced. Some speech engines can't use the IPA and speak 'text' instead, so 'text' must also sound acceptable.
+# In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+- Pronunciations: {
+    "OrdinalSuffix": {text: "nes", ipa: "nes"},      # phrase(the n'-th' root of x)
   }

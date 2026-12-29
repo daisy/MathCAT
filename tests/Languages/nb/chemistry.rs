@@ -653,7 +653,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "stor h, 2, gass; pluss; stor i, 2, gass; er i likevekt med 2, stor h, stor i, gass")?;
+      expr, "stor h, 2, gass; pluss; stor i, 2, gass; er i likevekt med; 2, stor h, stor i, gass")?;
       return Ok(());
 
 }
@@ -761,7 +761,7 @@ fn dropped_msubsup_bug_358() -> Result<()> {
           </mrow>
       </math>"#;
   test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "2, stor s, stor o, 2; pluss; stor o, 2, er i likevekt med 2, stor s, stor o, 3")?;
+      expr, "2, stor s, stor o, 2; pluss stor o, 2; er i likevekt med; 2, stor s, stor o, 3")?;
       return Ok(());
 
 }

@@ -132,7 +132,7 @@ fn parts_silent_skip_super() -> Result<()> {
 
 #[test]
 fn no_parts_prefix_unary_minus() -> Result<()> {
-    // minus:prefix (Intent/general.yaml positive-or-negative) — silent "in"
+    // minus:prefix (Intent/general.yaml positive-or-negative) drops the "-": zoom in lands on it (issue #997)
     let expr = r#"
       <math>
         <mrow id="neg">
@@ -141,7 +141,7 @@ fn no_parts_prefix_unary_minus() -> Result<()> {
         </mrow>
       </math>
     "#;
-    assert_zoom_in("ZoomIn", expr, "nagyítás; b")
+    assert_zoom_in("ZoomIn", expr, "nagyítás; negatív")
 }
 
 #[test]
@@ -717,4 +717,22 @@ fn all_silent_navigation() -> Result<()> {
               "teljesen ráközelített", "ugrás a matematikai blokk végére"])?;
     }
     return Ok(());
+}
+
+#[test]
+fn congruence_modulo_parts() -> Result<()> {
+    // Az "a ≡ b (mod n)" két részből áll: a relációból és a "mod n"-ből (a modulust "mod"-dal mondjuk, nem önmagában)
+    let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+    return assert_nav_sequence("hu", expr,
+        &["ZoomIn", "MoveNext", "ZoomIn", "MoveNext", "ZoomOut"],
+        &["nagyítás; rész 1; 5 x plusz 1, kongruens 13", "ugrás jobbra; rész 2; mod 26",
+          "nagyítás; mod", "ugrás jobbra; 26", "kicsinyítés; mod 26"]);
+}
+
+#[test]
+fn placemarker_cleared_by_new_expression() -> Result<()> {
+    assert_nav_sequence("hu", "<math><mi>x</mi><mo>+</mo><mi>y</mi></math>",
+        &["ZoomIn", "SetPlacemarker0"], &["nagyítás; x", "helyjelző 0 beállítása; x"])?;
+    return assert_nav_sequence("hu", "<math><mi>a</mi><mo>-</mo><mi>b</mi></math>",
+        &["MoveTo0", "MoveNext"], &["ugrás a helyjelzőre 0", "nem tud jobbra mozogni; matematikai blokk vége"]);
 }

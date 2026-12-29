@@ -82,7 +82,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [text: " οστή"] 
+          - pronounce: "OrdinalSuffix"
           else: [x: "*[2]"]
       - t: "ρίζα"        # phrase(the square 'root' of)
   - test:
@@ -93,6 +93,9 @@
   - test:
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
       then: [t: "τέλος ρίζας", pause: medium]  # phrase(start the square root of x 'end of root')
+
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
@@ -253,7 +256,7 @@
   - x: "*[1]"
   - t: "στην"      # phrase(15 raised 'to the' second power equals 225)
   - x: "*[2]"
-  - pronounce: [text: " οστή"] 
+  - pronounce: "OrdinalSuffix"
 
 - name: simple
   tag: power

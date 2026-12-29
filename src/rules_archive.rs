@@ -17,6 +17,8 @@ use yaml_rust::{Yaml, YamlLoader};
 use zip::write::{SimpleFileOptions, ZipWriter};
 use zip::CompressionMethod;
 
+include!("utils.rs");   // need_quotes()
+
 const YAML_SUFFIXES: [&str; 2] = ["yaml", "yml"];
 const SKIP_LANGUAGE_DIR: &str = "zz";
 const ARCHIVE_ROOT: &str = "Rules";
@@ -185,37 +187,6 @@ fn emit_yaml_string(out: &mut String, s: &str) {
     } else {
         out.push_str(s);
     }
-}
-
-/// Same quoting rules as yaml-rust 0.4's emitter, so load/emit round-trips.
-fn need_quotes(string: &str) -> bool {
-    string.is_empty()
-        || string.starts_with(' ')
-        || string.ends_with(' ')
-        || string.starts_with(|character: char| {
-            matches!(character, '&' | '*' | '?' | '|' | '-' | '<' | '>' | '=' | '!' | '%' | '@')
-        })
-        || string.contains(|character: char| {
-            matches!(
-                character,
-                ':' | '{' | '}' | '[' | ']' | ',' | '#' | '`' | '"' | '\'' | '\\'
-                    | '\0'..='\x06'
-                    | '\t'
-                    | '\n'
-                    | '\r'
-                    | '\x0e'..='\x1a'
-                    | '\x1c'..='\x1f'
-            )
-        })
-        || [
-            "yes", "Yes", "YES", "no", "No", "NO", "True", "TRUE", "true", "False", "FALSE",
-            "false", "on", "On", "ON", "off", "Off", "OFF", "null", "Null", "NULL", "~",
-        ]
-        .contains(&string)
-        || string.starts_with('.')
-        || string.starts_with("0x")
-        || string.parse::<i64>().is_ok()
-        || string.parse::<f64>().is_ok()
 }
 
 fn escape_yaml_string(out: &mut String, v: &str) {

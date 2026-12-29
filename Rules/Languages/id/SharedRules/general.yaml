@@ -90,6 +90,21 @@
   - bookmark: "@id"
   - T: bagian imajiner
 
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [x: "*[2]"]     # "mod n"
+      else:
+      - t: "modulo"         # (en: 'modulo')
+      - x: "*[2]/*[2]"
+
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
   tag: evaluate
@@ -333,6 +348,13 @@
           then: [x: "concat('\uF8FE', DefinitionValue($Word, 'Speech', 'PluralForms'))"]
           else: [x: "concat('\uF8FE', $Word)"]
 
+
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
 
 - name: sin
   tag: mi
@@ -705,29 +727,29 @@
 - name: chemistry-msub
 
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "subskrip"]
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "sub"]
-  - x: "*[3]"
+  - x: "*[2]"
 
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "*[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [T: "superskrip"]
       else_test:
         if: "$Verbosity='Medium'"
         then: [T: "super"]
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]
@@ -960,13 +982,24 @@
         if: "name(preceding-sibling::*[1]) = 'chemical-nuclide'"
         then: [T: "membusuk menjadi"]
         else: [T: "hasil"]
-    - else_if: ".='⇌' or .='🣑'" # U+01F8D1
-      then: [T: "berada dalam kesetimbangan dengan"]
-    - else_if: ".='🣓'" # U+1F8D3
-      then: [T: "berada dalam kesetimbangan bias ke kiri dengan"]
-    - else_if: ".='🣒'" # U+1F8D2
-      then: [T: "berada dalam kesetimbangan bias ke kanan dengan"]
-      else: [x: .]
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+01F8D1
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan"]
+        else: [T: "berada dalam kesetimbangan dengan"]
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan bias ke kiri"]
+        else: [T: "berada dalam kesetimbangan bias ke kiri dengan"]
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "berada dalam kesetimbangan bias ke kanan"]
+        else: [T: "berada dalam kesetimbangan bias ke kanan dengan"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator

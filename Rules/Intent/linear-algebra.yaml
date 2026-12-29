@@ -17,8 +17,10 @@
 -
   name: norm
   tag: mrow
+  # count(*)=3: a row that wasn't parsed (e.g., "∥x∥ + ∥y∥", where "∥" is the parallel sign) also starts and ends with "∥",
+  #   and taking *[2] as the contents would lose the rest
   match: 
-    - "IsBracketed(., '∥', '∥')"
+    - "count(*)=3 and IsBracketed(., '∥', '∥')"
   replace:
   - intent:
       name: "norm"

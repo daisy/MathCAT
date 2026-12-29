@@ -161,8 +161,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "ist gleich"]
-  - x: "*[2]"
+      then: [t: "ist gleich", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - t: "Ende der schriftlichen Division"
@@ -186,9 +185,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "ist gleich"]
-  - pause: 100
-  - x: "*[2]"
+      then: [t: "ist gleich", pause: 100, x: "*[2]"]
   - pause: 600
   - t: "so wird gerechnet"
   - pause: 300

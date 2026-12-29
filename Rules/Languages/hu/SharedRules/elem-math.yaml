@@ -160,8 +160,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [T: "egyenlő"]
-  - x: "*[2]"
+      then: [T: "egyenlő", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - T: "hosszú osztás vége"
@@ -185,9 +184,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [T: "egyenlő"]
-  - pause: 100
-  - x: "*[2]"
+      then: [T: "egyenlő", pause: 100, x: "*[2]"]
   - pause: 600
   - T: "Íme az oka"
   - pause: 300

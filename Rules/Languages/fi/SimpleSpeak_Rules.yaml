@@ -57,7 +57,7 @@
           then:
           - x: "*[2]"
           # How to handle pronounce?
-          - PRONOUNCE: [text: "nes", ipa: "nes", sapi5: "nes", eloquence: "nes"]
+          - PRONOUNCE: "OrdinalSuffix"
           else: [x: "*[2]"]
       - T: "juuri"        # phrase(the square 'root' of)
   - test:
@@ -68,6 +68,9 @@
       if: IsNode(*[1], 'leaf')
       then: [pause: short]
       else: [T: "loppu juuri", pause: short]      # phrase(start the fifth root of x 'end of root')
+
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
@@ -221,7 +224,7 @@
   - x: "*[1]"
   - T: "potenssiin"      # phrase(15 raised 'to the' second power equals 225)
   - x: "*[2]"
-  # - PRONOUNCE: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+  # - PRONOUNCE: [text: "-th", ipa: "θ"]
 
 - name: simple
   tag: power
@@ -331,7 +334,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

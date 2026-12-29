@@ -149,6 +149,45 @@ fn vector_calculus_operators() -> Result<()> {
     return Ok(());
 }
 
+/// An operator used as a superscript (the + of 0⁺ in a one-sided limit) is
+/// announced with 上付き, the word the other superscript rules use, instead of
+/// the katakana スーパースクリプト. The volume intent says 体積 (the math word
+/// for volume); Terse keeps the letter ブイ.
+#[test]
+fn superscript_operator_and_volume() -> Result<()> {
+    let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><msup><mn>0</mn><mo>+</mo></msup></mrow></munder><mfrac><mn>1</mn><mi>x</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "極限 x 近づく, 0 上付き プラス; 1 オーバー x")?;
+    let expr = "<math><mrow intent='volume($x)'><mi arg='x'>x</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "体積 オブ x")?;
+    let expr = "<math><mi intent='volume'>V</mi></math>";
+    test("ja", "ClearSpeak", expr, "体積")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "ブイ")?;
+    return Ok(());
+}
+
+/// US customary units had no Japanese names (EnglishUnits held only "in"), so they were
+/// read as letters ("1 gal", "3 lb", "60 mph"), and "ft" was split into the SI prefix f and
+/// the tonne t ("5 フェムトトン"). mph and mpg keep 毎 as its own word: Open JTalk reads
+/// マイル毎ガロン as マイルゴトガロン.
+#[test]
+fn english_units() -> Result<()> {
+    for (expr, expected) in [
+        (r#"<math><mn>5</mn><mi intent=":unit">ft</mi></math>"#, "5 フィート"),
+        (r#"<math><mn>5</mn><mi>ft</mi></math>"#, "5 フィート"),
+        (r#"<math><mn>1</mn><mi intent=":unit">gal</mi></math>"#, "1 ガロン"),
+        (r#"<math><mn>3</mn><mi intent=":unit">lb</mi></math>"#, "3 ポンド"),
+        (r#"<math><mn>8</mn><mi intent=":unit">fl oz</mi></math>"#, "8 液量オンス"),
+        (r#"<math><mn>150</mn><mi intent=":unit">hp</mi></math>"#, "150 馬力"),
+        (r#"<math><mn>60</mn><mi intent=":unit">mph</mi></math>"#, "60 マイル 毎時"),
+        (r#"<math><mn>30</mn><mi intent=":unit">mpg</mi></math>"#, "30 マイル 毎 ガロン"),
+    ] {
+        test("ja", "ClearSpeak", expr, expected)?;
+    }
+    let expr = r#"<math><mn>1</mn><mfrac><mi intent=":unit">gal</mi><mi intent=":unit">mi</mi></mfrac></math>"#;
+    test("ja", "SimpleSpeak", expr, "1 ガロン 毎 マイル")?;
+    return Ok(());
+}
+
 /// Verifies that multiplication and division symbols use Japanese operator names.
 #[test]
 fn multiplication_and_division() -> Result<()> {
@@ -320,6 +359,26 @@ fn variable_index_root() -> Result<()> {
     let expr = "<math><mroot><mi>x</mi><mi>n</mi></mroot></math>";
     test("ja", "ClearSpeak", expr, "n じょうこん オブ x")?;
     test("ja", "SimpleSpeak", expr, "n じょうこん オブ x")?;
+    return Ok(());
+}
+
+/// A root read as written (intent=":literal") goes through the default mroot rule.
+/// It said 根指数, then the base, then オブ and the index -- the wrong way round --
+/// and Open JTalk reads 根指数 ネシスー. It now says the index first, as above.
+#[test]
+fn literal_root_says_the_index_first() -> Result<()> {
+    let expr = r#"<math><mrow intent=":literal"><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></mrow></math>"#;
+    test("ja", "SimpleSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
+    test("ja", "ClearSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
+    return Ok(());
+}
+
+/// An empty box is からの四角. Written 空の四角, Open JTalk reads 空 as ソラ (sky).
+#[test]
+fn empty_box() -> Result<()> {
+    let expr = r#"<math><menclose notation="box"><mrow/></menclose></math>"#;
+    test("ja", "SimpleSpeak", expr, "からの四角")?;
+    test("ja", "ClearSpeak", expr, "からの四角")?;
     return Ok(());
 }
 
@@ -501,6 +560,23 @@ fn subset_and_superset() -> Result<()> {
     ] {
         let expr = format!("<math><mi>x</mi><mo>{ch}</mo><mi>y</mi></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// The source gives 真部分集合オブ (or 部分集合オブ しかし ノット イコール) for ⊊; the seed's
+/// アンド ノット イコール ("and not equal") is a word-for-word English form. Open JTalk reads 真部分集合 as
+/// マブブンシューゴー, so it is written 真の部分集合 (シンノブブンシューゴー), which is also common;
+/// ⊋ follows it as 真の上位集合.
+#[test]
+fn proper_subset_and_superset() -> Result<()> {
+    for (ch, expected) in [
+        ("&#x228A;", "x 真の部分集合オブ y"),
+        ("&#x228B;", "x 真の上位集合オブ y"),
+    ] {
+        let expr = format!("<math><mi>x</mi><mo>{ch}</mo><mi>y</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
     }
     return Ok(());
 }
@@ -1018,6 +1094,100 @@ fn inverse_trigonometric_names() -> Result<()> {
     ] {
         let expr = format!("<math><mrow intent='{intent}($x)'><mi arg='x'>x</mi></mrow></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// MathJax writes \arcsin as <mi>arcsin</mi>. Without a ja rule the name was spoken as
+/// English text, which Open JTalk spells out letter by letter (エーアールシーエスアイエヌ).
+/// The words are the same as for the arcsine ... intents above; the ISO names (arsinh, ...)
+/// read the same as arcsinh, ...  The "," or ";" after the long hyperbolic names is the
+/// automatic pause, which grows with the length of the word before it (compute_auto_pause in tts.rs).
+#[test]
+fn inverse_function_names_as_text() -> Result<()> {
+    for (name, expected) in [
+        ("arcsin", "逆正弦 オブ x"),
+        ("arccos", "逆余弦 オブ x"),
+        ("arctan", "逆正接 オブ x"),
+        ("arcsec", "逆正割 オブ x"),
+        ("arccsc", "逆よかつ オブ x"),
+        ("arccot", "逆余接 オブ x"),
+        ("arcsinh", "アークハイパーボリックサイン, オブ x"),
+        ("arccosh", "アークハイパーボリックコサイン; オブ x"),
+        ("arctanh", "アークハイパーボリックタンジェント; オブ x"),
+        ("arcsech", "アークハイパーボリックセカント; オブ x"),
+        ("arccsch", "アークハイパーボリックコセカント; オブ x"),
+        ("arccoth", "アークハイパーボリックコタンジェント; オブ x"),
+        ("arsinh", "アークハイパーボリックサイン, オブ x"),
+        ("arcosh", "アークハイパーボリックコサイン; オブ x"),
+        ("artanh", "アークハイパーボリックタンジェント; オブ x"),
+        ("arsech", "アークハイパーボリックセカント; オブ x"),
+        ("arcsch", "アークハイパーボリックコセカント; オブ x"),
+        ("arcoth", "アークハイパーボリックコタンジェント; オブ x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    // Terse uses the katakana name, as the arcsine ... intents do; the "," is the automatic pause after a longer name
+    for (name, expected) in [
+        ("arcsin", "アークサイン x"),
+        ("arccos", "アークコサイン, x"),
+        ("arctan", "アークタンジェント, x"),
+        ("arcsec", "アークセカント, x"),
+        ("arccsc", "アークコセカント, x"),
+        ("arccot", "アークコタンジェント, x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// cosec, cotan, tang, ... are other spellings of csc, cot, tan, ... that MathCAT already treats as
+/// function names (TrigFunctionNames, AdditionalFunctionNames). Without a ja rule they were spoken as
+/// English text ("cosec オブ x"), which Open JTalk spells out. They now read the same as csc, cot, tan, ...
+/// ClearSpeak still says オブ after cosec and cotan (but not after csc and cot), because only tang of
+/// these is in ClearSpeakTrigFunctionNames.
+#[test]
+fn trig_name_spelling_variants() -> Result<()> {
+    for (name, clear_speak, simple_speak, terse) in [
+        ("tang", "タンジェント x", "タンジェント オブ x", "タンジェント x"),
+        ("cosec", "コセカント オブ x", "コセカント オブ x", "コセカント x"),
+        ("cotan", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("cosech", "双曲線よかつ オブ x", "双曲線よかつ オブ x", "ハイパーボリックコセカント, x"),
+        ("cotanh", "双曲線よせつ オブ x", "双曲線よせつ オブ x", "ハイパーボリックコタンジェント; x"),
+        ("arctang", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
+        ("arccosec", "逆よかつ オブ x", "逆よかつ オブ x", "アークコセカント, x"),
+        ("arccotan", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+        ("arccosech", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; x"),
+        ("arccotanh", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, clear_speak)?;
+        test("ja", "SimpleSpeak", &expr, simple_speak)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
+    }
+    return Ok(());
+}
+
+/// ctg, cotg, arctg, arcctg and arccotg are the cot, arctan and arccot spellings used in Russian and
+/// Spanish texts (tg already read as タンジェント). They were spoken as English text ("arctg オブ x"),
+/// which Open JTalk spells out letter by letter; they now read the same as cot, arctan and arccot.
+/// As with cotan, ClearSpeak says オブ after ctg and cotg, because they are not in ClearSpeakTrigFunctionNames.
+#[test]
+fn trig_names_with_tg() -> Result<()> {
+    for (name, clear_speak, simple_speak, terse) in [
+        ("ctg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("cotg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
+        ("arctg", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
+        ("arcctg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+        ("arccotg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, clear_speak)?;
+        test("ja", "SimpleSpeak", &expr, simple_speak)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
     }
     return Ok(());
 }
@@ -1905,6 +2075,36 @@ fn chemical_arrows() -> Result<()> {
     return Ok(());
 }
 
+/// src/chemistry.rs treats ⇋ ⇄ ⇆ ⥂ ⥃ ⥄ as equilibrium arrows, but the ja chemical-arrow-operator rule only
+/// had ⇌ and the 🣑 🣒 🣓 arrows, so for the others it fell through to its children and the whole expression
+/// failed to speak. ⇋ ⥂ ⥄ are recognized in a plain equation, so this happened without any intent;
+/// ⇄ ⇆ ⥃ only with the intent. ⇋ ⇄ ⇆ now read like ⇌, ⥂ (long arrow to the right) like 🣒,
+/// and ⥄ ⥃ (long arrow to the left) like 🣓.
+#[test]
+fn chemical_arrows_equilibrium() -> Result<()> {
+    for (arrow, expected) in [
+        ("&#x21CB;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x21C4;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x21C6;", "おおもじ エー, と平衡にある, おおもじ b"),
+        ("&#x2942;", "おおもじ エー, と右に偏った平衡にある, おおもじ b"),
+        ("&#x2944;", "おおもじ エー, と左に偏った平衡にある, おおもじ b"),
+        ("&#x2943;", "おおもじ エー, と左に偏った平衡にある, おおもじ b"),
+    ] {
+        let expr = format!("<math><mrow><mi>A</mi><mo intent='chemical-arrow-operator'>{arrow}</mo><mi>B</mi></mrow></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], &expr, expected)?;
+    }
+    for (arrow, expected) in [
+        ("&#x21CB;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+        ("&#x2942;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と右に偏った平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+        ("&#x2944;", "2, おおもじ h; おおもじ c l; プラス, 2 おおもじ n エー; と左に偏った平衡にある; 2, おおもじ n エー; おおもじ c l; プラス, おおもじ h, 下付き文字 2"),
+    ] {
+        let expr = format!("<math><mrow><mn>2</mn><mi>H</mi><mi>Cl</mi><mo>+</mo><mn>2</mn><mtext>Na</mtext>
+            <mo>{arrow}</mo><mn>2</mn><mtext>Na</mtext><mi>Cl</mi><mo>+</mo><msub><mi>H</mi><mn>2</mn></msub></mrow></math>");
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], &expr, expected)?;
+    }
+    return Ok(());
+}
+
 /// Bond names are 単結合 二重結合 3重結合 四重結合, not transliterations;
 /// 四倍の結束 is "quadruple solidarity", not a chemistry term.
 #[test]
@@ -2086,19 +2286,22 @@ fn menclose_arrows() -> Result<()> {
 }
 
 /// 詳しくはこちら is the web phrase "click here for details". The word wanted here
-/// is "above", the partner of the 下 in the rule next to it.
+/// is "above": the base comes first, then 上に z 付き (with z above), like 下に z 付き (with z below).
 /// When the base is more than one token, en starts it with "quantity" so the listener knows
 /// where it begins; 数量 means an amount, so ja says 式 (an expression) there, as pl and nb do.
 #[test]
 fn something_above_and_below_an_expression() -> Result<()> {
     let over = "<math><mover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>z</mi></mover></math>";
-    test("ja", "ClearSpeak", over, "式 x プラス 1 付き z 上")?;
+    test("ja", "ClearSpeak", over, "式 x プラス 1 上に z 付き")?;
     let both = "<math><munderover><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mi>y</mi><mi>z</mi></munderover></math>";
-    test("ja", "ClearSpeak", both, "式 x プラス 1 付き y 下および z 上")?;
+    test("ja", "ClearSpeak", both, "式 x プラス 1 下に y 上に z 付き")?;
     let hat = "<math><mover accent='true'><mrow><mi>x</mi><mi>y</mi></mrow><mo>^</mo></mover></math>";
-    test("ja", "SimpleSpeak", hat, "式 x y 付き ハット 上")?;
+    test("ja", "SimpleSpeak", hat, "式 x y 上に ハット 付き")?;
+    // the pause keeps 付き from running into the next word: 上に f 付き おおもじ b would sound like "b with f"
+    let arrow = "<math><mi>A</mi><mover><mo>&#x2192;</mo><mi>f</mi></mover><mi>B</mi></math>";
+    test("ja", "ClearSpeak", arrow, "おおもじ エー, 右向き矢印 上に f 付き; おおもじ b")?;
     let brace = "<math><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>&#x23DF;</mo></munder><mi>n</mi></munder></math>";
-    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 付き 下側中カッコ 下 付き n 下")?;
+    test("ja", "ClearSpeak", brace, "式 式 エー プラス b 下に 下側中カッコ 付き, 下に n 付き")?;
     return Ok(());
 }
 
@@ -2509,6 +2712,27 @@ fn metre_units_squared_and_cubed_say_heihou_and_rippou() -> Result<()> {
     return Ok(());
 }
 
+/// The US length units that EnglishUnits also lists as square and cubic forms (sq ft, cu ft, ...)
+/// take 平方/立方 like the metre units, so ft² is 平方フィート, not フィート の 2 乗. Other US units
+/// (lb²) and other powers keep の N 乗.
+#[test]
+fn us_length_units_squared_and_cubed() -> Result<()> {
+    for (expr, expected) in [
+        (r#"<math><mn>2</mn><msup><mi intent=":unit">ft</mi><mn>2</mn></msup></math>"#, "2 平方フィート"),
+        (r#"<math><mn>2</mn><msup><mi>ft</mi><mn>2</mn></msup></math>"#, "2 平方フィート"),
+        (r#"<math><mn>3</mn><msup><mi intent=":unit">in</mi><mn>3</mn></msup></math>"#, "3 立方インチ"),
+        (r#"<math><mn>4</mn><msup><mi intent=":unit">yd</mi><mn>2</mn></msup></math>"#, "4 平方ヤード"),
+        (r#"<math><mn>5</mn><msup><mi intent=":unit">mi</mi><mn>2</mn></msup></math>"#, "5 平方マイル"),
+        (r#"<math><mn>5</mn><mi intent=":unit">lb</mi><mo>/</mo><msup><mi intent=":unit">ft</mi><mn>2</mn></msup></math>"#, "5, ポンド 毎 平方フィート"),
+        (r#"<math><mn>2</mn><msup><mi intent=":unit">lb</mi><mn>2</mn></msup></math>"#, "2 ポンド の 2 乗"),
+        (r#"<math><mn>2</mn><msup><mi intent=":unit">ft</mi><mn>4</mn></msup></math>"#, "2 フィート の 4 乗"),
+    ] {
+        test("ja", "SimpleSpeak", expr, expected)?;
+        test("ja", "ClearSpeak", expr, expected)?;
+    }
+    return Ok(());
+}
+
 /// After another unit in a product the hour is 時 said together with that unit (ワット時, as in
 /// 計量単位令), not 時間. Open JTalk reads a lone 時 after a space or a pause as トキ, so the unit
 /// before it says 時 and the hour itself says nothing. The hour alone, after a power, after "/"
@@ -2863,6 +3087,24 @@ fn supplemental_operators() -> Result<()> {
     return Ok(());
 }
 
+/// The intersection and union intents say 交わり and ユニオン, the words ∩ and ∪ (and ⋂, ⋃, ⊓, ⊔ and the
+/// other verified names built on them) are already read with, so the operation sounds the same whether it
+/// is written as a symbol or as an intent. They used to say 共通部分 and 和集合.
+#[test]
+fn intersection_and_union_intents() -> Result<()> {
+    let expr = "<math><mrow intent='intersection($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "x 交わり y")?;
+    test("ja", "SimpleSpeak", expr, "x 交わり y")?;
+    let expr = "<math><mrow intent='union($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>";
+    test("ja", "ClearSpeak", expr, "x ユニオン y")?;
+    test("ja", "SimpleSpeak", expr, "x ユニオン y")?;
+    let expr = "<math><mi>A</mi><mo>∩</mo><mi>B</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ エー, 交わり おおもじ b")?;
+    let expr = "<math><mi>A</mi><mo>∪</mo><mi>B</mi></math>";
+    test("ja", "ClearSpeak", expr, "おおもじ エー, ユニオン おおもじ b")?;
+    return Ok(());
+}
+
 /// ⧓ uses the ボウタイ of ⋈, ⥈ the 小さい円 of SMALL CIRCLE, and ⦦ ⧖ ⥌ avoid words that Open JTalk
 /// misreads (斜角 as ハスカク, 白砂時計 as ハクシャトケー, 下端 as カタン).
 #[test]
@@ -3040,9 +3282,14 @@ fn partial_derivative_intent_non_verbose() -> Result<()> {
 
 #[test]
 fn partial_derivative_intent_verbose() -> Result<()> {
-    // エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数: how many times for each variable, then the total.
+    // エフ の エックス について 3 回 ワイ について 1 回 の 4 階 偏導関数: with several variables, how many times for each one, then the total.
     let first = "<math><mrow intent='partial-derivative($f,$x,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>1</mn></mrow></math>";
-    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f の x について 1 回 の 1 階 偏導関数")?;
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "f の x に関する 1 階 偏導関数")?;
+    // One variable: only the total is said because 2 回 の 2 階 is the same number twice and both are read ニカイ.
+    let second = "<math><mrow intent='partial-derivative($f,$x,2)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>2</mn></mrow></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "f の x に関する 2 階 偏導関数")?;
+    let nth = "<math><mrow intent='partial-derivative($f,$x,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='n'>n</mi></mrow></math>";
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], nth, "f の x に関する n 階 偏導関数")?;
     let fourth = "<math><mrow intent='partial-derivative($f,$x,3,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn>3</mn><mi arg='y'>y</mi><mn>1</mn></mrow></math>";
     test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], fourth, "f の x について 3 回 y について 1 回 の 4 階 偏導関数")?;
     let symbolic = "<math><mrow intent='partial-derivative($f,$x,$m,$y,$n)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='m'>m</mi><mi arg='y'>y</mi><mi arg='n'>n</mi></mrow></math>";
@@ -3146,5 +3393,123 @@ fn partial_derivative_leaf_and_bold_order() -> Result<()> {
     // A bold 2 does not convert to a number, so the orders are said as a sum instead of NaN.
     let bold = "<math><mrow intent='partial-derivative($f,$x,$a,$y,$b)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mn arg='a'>&#x1D7D0;</mn><mi arg='y'>y</mi><mn arg='b'>1</mn></mrow></math>";
     test("ja", "ClearSpeak", bold, "偏微分 の 太字 2 プラス 1 乗 f バイ 偏微分 x の 太字 2 乗 偏微分 y")?;
+    return Ok(());
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // Standard Japanese phrasing (e.g. Wikibooks 初等整数論/合同式) is "n を法として a は b と合同"; read left to right, the phrase comes at the end. Open JTalk reads it correctly (ヲホートシテ).
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  test("ja", "ClearSpeak", expr, "5 x プラス 1, 合同 13, 26 を法として")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  test("ja", "ClearSpeak", not_congruent, "q ノット 合同 1, p を法として")?;
+  return Ok(());
+}
+
+/// max, min, sup, inf, det, rank, arg, sgn, div, rot, ... are in AdditionalFunctionNames, but without a ja rule
+/// a plain <mi>max</mi> was passed on in Latin letters, which Open JTalk spells out (エムエーエックス).
+/// Where IntentMappings has the same function, the word is the same, so max(x) reads the same with intent.
+/// The "," after アーグマックス and ダイバージェンス is the automatic pause after a longer name.
+#[test]
+fn plain_function_names() -> Result<()> {
+    for (name, medium, terse) in [
+        ("max", "最大値 オブ x", "最大値 x"),
+        ("min", "最小値 オブ x", "最小値 x"),
+        ("sup", "上限 オブ x", "上限 x"),
+        ("inf", "下限 オブ x", "下限 x"),
+        ("argmax", "アーグマックス, オブ x", "アーグマックス, x"),
+        ("argmin", "アーグミン オブ x", "アーグミン x"),
+        ("det", "行列式 オブ x", "行列式 x"),
+        ("rank", "ランク オブ x", "ランク x"),
+        ("rg", "ランク オブ x", "ランク x"),
+        ("arg", "偏角 オブ x", "偏角 x"),
+        ("sgn", "符号関数 オブ x", "符号関数 x"),
+        ("div", "発散 オブ x", "ダイバージェンス, x"),
+        ("rot", "回転 オブ x", "回転 x"),
+    ] {
+        let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
+        test("ja", "ClearSpeak", &expr, medium)?;
+        test("ja", "SimpleSpeak", &expr, medium)?;
+        test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
+    }
+    // the intent forms say the same words
+    test("ja", "ClearSpeak", "<math><mrow intent='max($x)'><mi arg='x'>x</mi></mrow></math>", "最大値 オブ x")?;
+    test("ja", "ClearSpeak", "<math><mrow intent='min($x)'><mi arg='x'>x</mi></mrow></math>", "最小値 オブ x")?;
+    test("ja", "ClearSpeak", "<math><mrow intent='divergence($x)'><mi arg='x'>x</mi></mrow></math>", "発散 オブ x")?;
+    // arg max, arg min, ess sup and ess inf written as two names are read as one name, not as 偏角 オブ 最大値 (the argument of the maximum)
+    let arg_max = "<math><munder><mrow><mi>arg</mi><mi>max</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></munder><mi>f</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", arg_max, "式 アーグマックス 下に x げんオブ おおもじ x 付き; f オブ x")?;
+    test("ja", "SimpleSpeak", arg_max, "式 アーグマックス 下に x 要素オブ おおもじ x 付き; f オブ x")?;
+    let arg_min = "<math><munder><mrow><mi>arg</mi><mi>min</mi></mrow><mrow><mi>y</mi><mo>∈</mo><mi>Y</mi></mrow></munder><mi>g</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></math>";
+    test("ja", "ClearSpeak", arg_min, "式 アーグミン 下に y げんオブ おおもじ y 付き; g オブ y")?;
+    let ess_sup = "<math><munder><mrow><mi>ess</mi><mi>sup</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>Ω</mi></mrow></munder><mrow><mo>|</mo><mi>f</mi><mo>|</mo></mrow></math>";
+    test("ja", "ClearSpeak", ess_sup, "式 本質的上限 下に x げんオブ おおもじ オメガ 付き; 絶対値 f")?;
+    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 下に x 要素オブ おおもじ オメガ 付き; 絶対値 オブ f")?;
+    let ess_inf = "<math><munder><mrow><mi>ess</mi><mi>inf</mi></mrow><mrow><mi>x</mi></mrow></munder><mi>f</mi></math>";
+    test("ja", "ClearSpeak", ess_inf, "式 本質的下限 下に x 付き; f")?;
+    // the same names as one token, as MathJax writes \operatorname*{arg\,max} (a space inside the <mi> or <mo>)
+    for (token, expected) in [
+        ("<mi>arg&#x2006;max</mi>", "アーグマックス 下に x 付き; f"),
+        ("<mo>arg max</mo>", "アーグマックス 下に x 付き, f"),
+        ("<mi>arg&#x2006;min</mi>", "アーグミン 下に x 付き; f"),
+        ("<mi>ess&#x2006;sup</mi>", "本質的上限 下に x 付き; f"),
+    ] {
+        let expr = format!("<math><munder>{token}<mrow><mi>x</mi></mrow></munder><mi>f</mi></math>");
+        test("ja", "ClearSpeak", &expr, expected)?;
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    // a subscript "min" is the minimum too; "5 min" is still the unit (5分)
+    test("ja", "ClearSpeak", "<math><msub><mi>m</mi><mi>min</mi></msub></math>", "m 下付き 最小値 下付き終了")?;
+    test("ja", "ClearSpeak", "<math><mn>5</mn><mi>min</mi></math>", "5分")?;
+    return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    test("ja", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x バー")?;
+    test("ja", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 下に 横線 付き")?;
+    test("ja", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "式 2 分の 3 下に 横線 上に 横線 付き")?;
+    return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("ja", "SimpleSpeak", first, "ディー y バイ ディー x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", second, "ディー の 2 乗 y バイ ディー x の 2 乗")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("ja", "SimpleSpeak", fifth, "ディー の 5 乗 y バイ ディー x の 5 乗")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", nth, "ディー の n 乗 y バイ ディー x の n 乗")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", partial_first, "偏微分 y バイ 偏微分 x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("ja", "SimpleSpeak", partial_second, "偏微分 の 2 乗 y バイ 偏微分 x の 2 乗")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", partial_nth, "偏微分 の n 乗 y バイ 偏微分 x の n 乗")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", plus, "分数, 偏微分 オーバー, 偏微分 x, 分数終了; プラス y")?;
+    return Ok(());
+}
+
+/// The words for derivatives depend on the verbosity.
+#[test]
+fn leibniz_derivative_verbosity() -> Result<()> {
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "y の x に関する 2 階 どう関数")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "y の x に関する n 階 どう関数")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_first, "y の x に関する 1 階 偏導関数")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_second, "y の x に関する 2 階 偏導関数")?;
     return Ok(());
 }

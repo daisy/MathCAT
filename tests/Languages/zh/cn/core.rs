@@ -294,7 +294,7 @@ fn chemical_equilibrium_arrows_use_standard_reaction_terms() -> Result<()> {
     // Distinguish a reversible reaction from equilibria biased to either side.
     let equation = |arrow: &str| {
         format!(
-            "<math><mrow data-chem-equation='3'><mi mathvariant='normal' data-chem-element='1'>H</mi><mo data-chem-equation-op='1'>{arrow}</mo><mi mathvariant='normal' data-chem-element='1'>I</mi></mrow></math>"
+            "<math intent=':chemical-equation'><mrow><mi mathvariant='normal'>H</mi><mo>{arrow}</mo><mi mathvariant='normal'>I</mi></mrow></math>"
         )
     };
     test(
@@ -349,5 +349,56 @@ fn mathjax_chemical_arrows() -> Result<()> {
             test("zh-cn", style, &expr, expected)?;
         }
     }
+    return Ok(());
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("zh-cn", "ClearSpeak", expr, "5 x 加 1, 同余 13, 模 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("zh-cn", "ClearSpeak", not_congruent, "q 不同余 1, 模 p")?;
+  return Ok(());
+}
+
+/// Purpose: a menclose with only a line on the top and/or bottom is spoken like a bar over and/or under its contents.
+#[test]
+fn menclose_top_and_bottom_lines() -> Result<()> {
+    // NEEDS VERIFICATION by a Simplified Chinese speaker
+    test("zh-cn", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
+        "x 上横线")?;
+    // NEEDS VERIFICATION by a Simplified Chinese speaker
+    test("zh-cn", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "2 分之 3 下方有 长音符")?;
+    // NEEDS VERIFICATION by a Simplified Chinese speaker
+    test("zh-cn", "ClearSpeak", "<math><menclose notation='top bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
+        "2 分之 3 下方有 长音符 上方有 长音符")?;
+    return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("zh-cn", "SimpleSpeak", first, "y 对 x 的导数")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("zh-cn", "SimpleSpeak", second, "y 对 x 的二阶导数")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("zh-cn", "SimpleSpeak", fifth, "y 对 x 的 5 阶导数")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("zh-cn", "SimpleSpeak", nth, "y 对 x 的 n 阶导数")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("zh-cn", "SimpleSpeak", partial_first, "y 对 x 的偏导数")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("zh-cn", "SimpleSpeak", partial_second, "y 对 x 的二阶偏导数")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("zh-cn", "SimpleSpeak", partial_nth, "y 对 x 的 n 阶偏导数")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("zh-cn", "SimpleSpeak", plus, "分数, 偏导数 x, 分之 偏导数, 结束分数; 加 y")?;
     return Ok(());
 }

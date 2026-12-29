@@ -161,8 +161,7 @@
   - x: "*[1]"
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "er lik"]
-  - x: "*[2]"
+      then: [t: "er lik", x: "*[2]"]
   - pause: 100
   - bookmark: "@id"
   - t: "slutt på oppstilt divisjon"
@@ -186,9 +185,7 @@
   - pause: 100
   - test:
       if: "name(*[2])!='none'"
-      then: [t: "er lik"]
-  - pause: 100
-  - x: "*[2]"
+      then: [t: "er lik", pause: 100, x: "*[2]"]
   - pause: 600
   - t: "slik regnes det ut"
   - pause: 300

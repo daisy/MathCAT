@@ -95,7 +95,7 @@
     "evaluated-at":"infix=次の点で評価",
     "remainder":"function=余り : わる",
 
-    "max":"function=マックス",
+    "max":"function=最大値",
     "min":"function=最小値",
 
     "power":"infix=パワーに",
@@ -277,6 +277,7 @@
     "square-root-of": "prefix=平方根 オブ",
     "there-does-not-exist": "prefix=存在しない",
     "there-exists": "prefix=存在する",
+    "there-exists-unique": !t "prefix=ただ一つ存在する", # "∃!"
 
 
     ## Default fixity infix
@@ -307,7 +308,7 @@
     "if-and-only-if": "infix=同値",
     "implies": "infix=ならば",
     "inner-product": "infix=内積",
-    "intersection": "infix=共通部分",
+    "intersection": "infix=交わり",
     "less-than": "infix=小なり",
     "less-than-or-equal-to": "infix=小なり オア イコール",
     "list-separator": "infix=コンマ",
@@ -340,7 +341,7 @@
     "superset-or-equal": "infix=上位集合オブ オア イコール",
     "tilde": "infix=チルダ",
     "times": "infix=掛ける",
-    "union": "infix=和集合",
+    "union": "infix=ユニオン",
     "upwards-diagonal-ellipsis": "infix=上向き対角の省略記号",
     "vertical-ellipsis": "infix=縦の省略記号",
     "xor": "infix=排他的または",
@@ -354,7 +355,7 @@
     "distance":"nofix=ディー; ディー| 間隔",
     "probability":"nofix=ピー| 確率 || function=確率",
     "radius":"nofix=アール| 半径",
-    "volume":"nofix=ブイ| ボリューム || function=ボリューム",
+    "volume":"nofix=ブイ| 体積 || function=体積",
     "exponential-e":"nofix=イー",
     "imaginary-i":"nofix=アイ",
     "differential-d":"nofix=ディー",
@@ -364,7 +365,7 @@
 
     ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
     "modified-variable": "silent=",
-    "say-super": "infix=スーパースクリプト|スーパースクリプト",   # used with 'mo' for superscripts (e.g, "<")
+    "say-super": "infix=上付き|上付き",   # used with 'mo' for superscripts (e.g, "<")
     "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
     # "large-op": "infix=over || other=from,to",
     # じょう/か in kana: Open JTalk reads 上極限 as ウエキョクゲン and 下極限 as シモキョクゲン
@@ -402,8 +403,8 @@
     "base": !T "底",                                          # phrase(the 'base' of the power)
     "numerator": !T "分子",
     "denominator": !T "分母",
-    "root": !T "根",                                          # phrase(the cube 'root' of x)
-    "root index": !T "根指数",                                  # phrase(the 'root index' of the cube root of x is 3)
+    "root": !T "根号の中",                                          # phrase(the cube 'root' of x)
+    "root index": !T "こん指数",                                  # phrase(the 'root index' of the cube root of x is 3)
     "subscript": !T "下付き文字",                                 # phrase(x with 'subscript' 2)
     "superscript": !T "上付き文字",                               # phrase(x with 'superscript' 2)
     "pre-subscript": !T "前置きの下付き文字",                         # phrase(x with 'pre-subscript' 2)
@@ -564,6 +565,18 @@
     # ------ Where am I -------
     "Inside": !T "内側",                                       # phrase('inside' a big expression)
     "InsideNothingMore": !T "これ以上内側はありません",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !T "ディー の {3} 乗 {1} バイ ディー {2} の {3} 乗",
+    "derivative:1": !T "ディー {1} バイ ディー {2}",
+    "derivative:Verbose": !T "{1} {8} の {2} に関する {3} 階 どう関数",
+    "derivative:1:Verbose": !T "{1} {8} の {2} に関する 1 階 どう関数",
+    # ∂/∂x
+    "partial": !T "偏微分 の {3} 乗 {1} バイ 偏微分 {2} の {3} 乗",
+    "partial:1": !T "偏微分 {1} バイ 偏微分 {2}",
+    "partial:Verbose": !T "{1} {8} の {2} に関する {3} 階 偏導関数",
+    "partial:1:Verbose": !T "{1} {8} の {2} に関する 1 階 偏導関数",
   }
 
 - KnownWords: {"Abel"}
@@ -783,8 +796,63 @@
     "KiB": "キビバイト", "MiB": "メビバイト", "GiB": "ギビバイト", "TiB": "テビバイト", "PiB": "ペビバイト", "EiB": "エクスビバイト", "ZiB": "ゼビバイト", "YiB": "ヨビバイト",
   }
 
-# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
-- EnglishUnits: {"in": "インチ"}
+# Imperial / US customary (and similar) units, with their Japanese names (de and es also fill this map).
+- EnglishUnits: {
+    # length
+    "in": "インチ",
+    "ft": "フィート",
+    "yd": "ヤード",
+    "mi": "マイル",
+    "rd": "ロッド",
+    "li": "リンク",
+    "ch": "チェーン",
+
+    # area
+    "sq in": "平方インチ", "sq. in": "平方インチ", "sq. in.": "平方インチ",
+    "sq ft": "平方フィート", "sq. ft": "平方フィート", "sq. ft.": "平方フィート",
+    "sq yd": "平方ヤード", "sq. yd": "平方ヤード", "sq. yd.": "平方ヤード",
+    "sq mi": "平方マイル", "sq. mi": "平方マイル", "sq. mi.": "平方マイル",
+    "ac": "エーカー",
+    "FBM": "ボードフィート",
+
+    # volume
+    "cu in": "立方インチ", "cu. in": "立方インチ", "cu. in.": "立方インチ",
+    "cu ft": "立方フィート", "cu. ft": "立方フィート", "cu. ft.": "立方フィート",
+    "cu yd": "立方ヤード", "cu. yd": "立方ヤード", "cu. yd.": "立方ヤード",
+    "bbl": "バレル", "BBL": "バレル",
+    "pk": "ペック",
+    "bu": "ブッシェル",
+    "tsp": "ティースプーン",
+    "tbl": "テーブルスプーン",
+
+    # liquid
+    "fl dr": "液量ドラム",
+    "fl oz": "液量オンス",
+    "gi": "ギル",
+    "cp": "カップ", "cup": "カップ",
+    "pt": "パイント",
+    "qt": "クォート",
+    "gal": "ガロン",
+
+    # weight
+    "gr": "グレーン",
+    "dr": "ドラム",
+    "oz": "オンス", "℥": "オンス",
+    "lb": "ポンド",
+    "cwt": "ハンドレッドウェイト",
+    "dwt": "ペニーウェイト",
+    "oz t": "トロイオンス",
+    "lb t": "トロイポンド",
+
+    # energy
+    "hp": "馬力",
+    "BTU": "英国熱量単位",
+    "°F": "華氏度", "℉": "華氏度",
+
+    # other (毎 on its own: Open JTalk reads マイル毎ガロン as マイルゴトガロン)
+    "mph": "マイル 毎時",
+    "mpg": "マイル 毎 ガロン",
+  }
 
 # Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
 - CurrencySymbols: {

@@ -105,6 +105,21 @@
   - bookmark: "@id"
   - t: "the imaginary part"      # phrase('the imaginary part' is part of a complex number)
 
+# "a ≡ b (mod n)" and "a ≡ b mod n": the modulus qualifies the whole relation.
+# The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
+- name: modulo
+  tag: modulo
+  match: "count(*)=2"
+  replace:
+  - x: "*[1]"
+  - pause: short
+  - test:
+      if: "$Verbosity='Terse'"
+      then: [x: "*[2]"]     # "mod n"
+      else:
+      - t: "modulo"         # phrase(17 is congruent to 2 'modulo' 5)
+      - x: "*[2]/*[2]"
+
 # rules on scripted vertical bars ('evaluated at')
 - name: evaluated-at-2
   tag: evaluate
@@ -377,6 +392,13 @@
   - x: "*[2]"   # visit silent invisible times so MoveNext can mark/skip it
   - bookmark: "*[1]/@id"
   - x: "*[1]"
+
+- name: ar-inverse-hyperbolic   # ISO 80000-2 names (arsinh, ...): spoken the same as arcsinh, ...
+  tag: mi
+  match: ".='arsinh' or .='arcosh' or .='artanh' or .='arcoth' or .='arsech' or .='arcsch'"
+  replace:
+  - bookmark: "@id"
+  - x: "concat('arc', substring(., 3))"
 
 - name: sin
   tag: mi
@@ -831,16 +853,16 @@
 
 - name: chemistry-msub
   tag: [chemical-formula]
-  match: "*[1][.='msub']"
+  match: "count(*)=2 and @data-from-mathml='msub'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [t: "subscript"]      # phrase(H 'subscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [t: "sub"]      # phrase(H 'sub' 2)
-  - x: "*[3]"
+  - x: "*[2]"
 
 - name: dimension-by
   tag: mrow
@@ -852,16 +874,16 @@
 
 - name: chemistry-msup
   tag: [chemical-formula]
-  match: "count(*)=3 and *[1][.='msup']"
+  match: "count(*)=2 and @data-from-mathml='msup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
       if: "$Verbosity='Verbose'"
       then: [t: "superscript"]      # phrase(H 'superscript' 2)
       else_test:
         if: "$Verbosity='Medium'"
         then: [t: "super"]      # phrase(H 'super' 2)
-  - x: "*[3]"
+  - x: "*[2]"
   - test:
       if: "following-sibling::*[1][.='+' or .='-']" # a little lazy -- assumes chemistry superscripts end with + or -
       then: [pause: medium]
@@ -1099,13 +1121,24 @@
         if: "$Verbosity='Terse'"
         then: [t: "forms"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [t: "reacts to form"]      # phrase(hydrogen and oxygen 'reacts to form' water)
-    - else_if: ".='⇌' or .='🣑'" # U+1F8D1
-      then: [t: "is in equilibrium with"]      # phrase(a reactant 'is in equilibrium with' a product)
-    - else_if: ".='🣓'" # U+1F8D3
-      then: [t: "is in equilibrium biased to the left with"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
-    - else_if: ".='🣒'" # U+1F8D2
-      then: [t: "is in equilibrium biased to the right with"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
-      else: [x: "*"]
+    - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [t: "is in equilibrium"]      # phrase(a reactant 'is in equilibrium with' a product)
+        else: [t: "is in equilibrium with"]
+    - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [t: "is in equilibrium biased to the left"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+        else: [t: "is in equilibrium biased to the left with"]
+    - else_if: ".='🣒' or .='⥂'" # U+1F8D2
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [t: "is in equilibrium biased to the right"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+        else: [t: "is in equilibrium biased to the right with"]
+    - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
+      then: [x: "*"]
+      else: [x: "text()"]   # any other arrow: speak the character
 
 - name: chemical-equation-operator
   tag: chemical-equation-operator

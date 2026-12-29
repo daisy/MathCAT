@@ -49,10 +49,33 @@ fn subtraction_crossout_without_carry() -> Result<()> {
 /// A line over the last digit of a number marks a repeating decimal.
 #[test]
 fn repeating_decimal() -> Result<()> {
-    test("ru", "ClearSpeak", r#"<math><mstack decimalcharacter=',' stackalign='right'><msline length='1'/><mn>0,3333</mn></mstack></math>"#,
-         // NOT VERIFIED: the expected speech below has not been checked by a Russian speaker
-         "периодическая десятичная дробь, 0 запятая 3 3 3, с периодом, 3")?;
+    test("ru", "ClearSpeak", r#"<math><mstack stackalign='right'><msline length='1'/><mn>0.3333</mn></mstack></math>"#,
+         "0.333 и 3 в периоде")?;
     return Ok(());
+}
+
+#[test]
+fn repeating_decimal_leading_zero_period() -> Result<()> {
+    // Joining grid cells must retain a period's leading zero and the complete decimal prefix.
+    let expr = "<math><mstack><msline length='2'/><mn>0.5803</mn></mstack></math>";
+    test("ru", "ClearSpeak", expr, "0.58 и 0 3 в периоде")?;
+    return test("ru", "SimpleSpeak", expr, "0.58, 0 3 в периоде");
+}
+
+#[test]
+fn repeating_decimal_line_below_digits() -> Result<()> {
+    // A line after the digit row uses the same prefix/period split as a line before it.
+    return test("ru", "ClearSpeak",
+        "<math><mstack><mn>0.5845</mn><msline length='2'/></mstack></math>",
+        "0.58 и 45 в периоде");
+}
+
+#[test]
+fn repeating_decimal_dots() -> Result<()> {
+    // Dots marking the repeating cells must preserve a multi-digit period as one number.
+    return test("ru", "ClearSpeak",
+        "<math><mstack><msrow><mo>.</mo><mo>.</mo></msrow><mn>0.5845</mn></mstack></math>",
+        "0.58 и 45 в периоде");
 }
 
 /// A long division with no steps is said as a division.

@@ -105,14 +105,16 @@ fn uncommon_structures_keep_formula_order() -> Result<()> {
         (
             "third-derivative",
             "<math><mfrac><mrow><msup><mo>d</mo><mn>3</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>",
-            "分数, d x 立方, 分之, d 立方 y, 结束分数",
-            "分数，分子为; d 立方 y; 分母为 d x 立方",
+            // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+            "y 对 x 的三阶导数",
+            "y 对 x 的三阶导数",
         ),
         (
             "derivative-of-parenthesized-function",
             "<math><mfrac><mrow><mi>d</mi><mrow><mo>(</mo><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo></mrow></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>",
-            "分数, d x, 分之, d, 左括号 f x 右括号, 结束分数",
-            "分数，分子为; d, 左括号 f x 右括号; 分母为 d x",
+            // NEEDS VERIFICATION by a Simplified Chinese speaker: this was read as a fraction, now it is read as a derivative
+            "左括号 f x 右括号 对 x 的导数",
+            "左括号 f x 右括号 对 x 的导数",
         ),
         (
             "fractional-exponent",

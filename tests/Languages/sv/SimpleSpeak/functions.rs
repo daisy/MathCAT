@@ -225,7 +225,7 @@ fn no_times_sqrt() -> Result<()> {
         <msqrt> <mrow>  <mi>a</mi><mi>b</mi></mrow> </msqrt>
         </mrow></math>";
     test("sv", "SimpleSpeak", expr, 
-            "kvadratroten ur a; kvadratroten ur b; lika med, kvadratroten ur a b slut rot")?;
+            "kvadratroten ur a; gånger kvadratroten ur b; lika med, kvadratroten ur a b slut rot")?;
             return Ok(());
 
 }
@@ -254,7 +254,7 @@ fn no_times_sqrt() -> Result<()> {
         <mrow><mi>x</mi><mi>y</mi></mrow>
         <mo>)</mo></mrow>
         </mrow></math>";
-        test("sv", "SimpleSpeak", expr, "b x y")?;
+        test("sv", "SimpleSpeak", expr, "b, vänster-parentes; x y; höger-parentes")?;
         return Ok(());
 
     }

@@ -861,7 +861,12 @@
  - "∠": [T: "角"]                               # 0x2220
  - "∡": [T: "测量角"]                      # 0x2221
  - "∢": [T: "球面角"]                     # 0x2222
- - "∣": [T: "整除"]                              # 0x2223
+ - "∣":                                          # 0x2223
+    # P(A ∣ B): LaTeX writes \mid as U+2223 -- read it like "|" there (same test as DefaultToGiven for "|")
+    - test:
+        if: "count(preceding-sibling::*)=1 and count(following-sibling::*)=1 and ../../../*[1][.='P']"
+        then: [T: "条件为"]
+        else: [T: "整除"]
  - "∤": [T: "不整除"]                      # 0x2224
  - "∧": [T: "且"]                                 # 0x2227
  - "∨": [T: "或"]                                  # 0x2228
@@ -998,7 +1003,10 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [T: ""]
-     - T: "不恒等于"
+     - test:
+         if: "parent::*/parent::m:modulo"     # "a ≡ b (mod n)" (see the "modulo" rule in Intent/general.yaml)
+         then: [t: "不同余"]                   # (en: 'not congruent to')
+         else: [T: "不恒等于"]
  - "≣":                                          # 0x2263
      - test: 
          if: "$Verbosity!='Terse'"

@@ -403,6 +403,15 @@ fn simple_longdiv() -> Result<()> {
     return Ok(());
 }
 
+/// An unworked long division has <none/> for the quotient. Nothing is said for that quotient.
+#[test]
+fn longdiv_without_quotient() -> Result<()> {
+    let expr = "<math><mlongdiv><mn>3</mn><none/><mn>15</mn></mlongdiv></math>";
+    test("en", "ClearSpeak", expr, "long division problem 15 divided by 3, end long division")?;
+    test("en", "SimpleSpeak", expr, "long division problem 15 divided by 3, end long division")?;
+    return Ok(());
+}
+
 #[test]
 fn carry_row() -> Result<()> {
     let expr = r#"<math display="block"><mstack stackalign="right">

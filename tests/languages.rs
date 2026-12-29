@@ -5,7 +5,6 @@ mod common;
 
 mod Languages {
     mod intent;
-    mod ta;
     mod zh;
     mod en;
     mod hu;
@@ -16,6 +15,7 @@ mod Languages {
     mod pt;
     mod nb;
     mod de;
+    mod fa;
     mod fr;
     mod ja {
         mod ja;
@@ -27,12 +27,15 @@ mod Languages {
         mod elem_math;
     }
     mod id {
+        mod shared;
         mod units;
         mod elem_math;
     }
     mod el {
+        mod shared;
         mod elem_math;
         mod chemistry;
     }
     mod es;
+    mod uz;
 }

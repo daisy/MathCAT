@@ -44,7 +44,7 @@ fn mlongdiv_unsupported_swedish() -> Result<()> {
         "Swedish",
         vec![("Language", "sv")],
         expr,
-        "⠠⠇⠡⠝⠛⠙⠊⠧⠊⠎⠊⠕⠝⠀⠏⠡⠞⠗⠜⠋⠋⠁⠙⠀⠍⠑⠝⠀⠎⠞⠪⠙⠎⠀⠊⠝⠞⠑",
+        "⠠⠙⠊⠧⠊⠎⠊⠕⠝⠎⠥⠏⠏⠎⠞⠜⠇⠇⠝⠊⠝⠛⠀⠥⠏⠏⠞⠜⠉⠅⠞⠀⠍⠑⠝⠀⠎⠞⠪⠙⠎⠀⠊⠝⠞⠑",
     )?;
     return Ok(());
 }
