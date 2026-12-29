@@ -322,6 +322,7 @@
 # Kana, in Japanese words. clean_japanese_words() in braille.rs joins them. Each entry is for hiragana and katakana.
 #    k -- kana (after the voicing sign, if any, is the cell whose dots 1, 2 and 4 are the vowel)
 #    s -- small kana, which joins the kana before it
+#    h -- added by japanese_braille_chars() if an element starts with hiragana, which is a particle if the element before it ends with a letter
 #    p -- 'は' or 'へ', which are written as they sound when they are particles
 #    v -- a combining voicing mark for the kana before it
  - "あア": [t: "k⠁"]

@@ -2937,3 +2937,17 @@ fn particles_and_spaces_02() -> Result<()> {
 fn split_letters_in_words() -> Result<()> {
     return test_japanese_braille(r#"<math><mtext>辺A</mtext><mtext>Bの</mtext></math>"#, "⠰⠶⠿⠰⠠⠠⠁⠃⠀⠎⠶");
 }
+
+// Hiragana after a letter is a particle, also if the letter is at the end of the element before it.
+#[test]
+fn split_particle_after_letter() -> Result<()> {
+    test_japanese_braille(r#"<math><mtext>点Aの</mtext></math>"#, "⠰⠶⠿⠰⠠⠁⠀⠎⠶")?;
+    test_japanese_braille(r#"<math><mtext>点A</mtext><mtext>の</mtext></math>"#, "⠰⠶⠿⠰⠠⠁⠀⠎⠶")?;
+    return test_japanese_braille(r#"<math><mtext>点A</mtext><mtext>は</mtext></math>"#, "⠰⠶⠿⠰⠠⠁⠀⠄⠶");
+}
+
+#[test]
+fn greek_letter_in_words() -> Result<()> {
+    test_japanese_braille(r#"<math><mtext>角αの</mtext></math>"#, "⠰⠶⠿⠰⠈⠁⠀⠎⠶")?;
+    return test_japanese_braille(r#"<math><mtext>角Δ</mtext></math>"#, "⠰⠶⠿⠰⠨⠙⠶");
+}

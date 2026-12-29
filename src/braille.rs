@@ -3501,10 +3501,21 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
         static PARTICLE: Lazy<Regex> = lazy_regex!(r"(?P<before>^|W)p(?P<kana>.)(?P<after>W|$)");
         static SYLLABLE: Lazy<Regex> = lazy_regex!(r"[kp](?P<voicing>[⠐⠠⠲]?)(?P<kana>.)s(?P<small>.)");
         static LONG_VOWEL: Lazy<Regex> = lazy_regex!(r"(?P<kana>[^NL][⠩⠹⠝⠍⠭⠽⠙⠬⠊⠪⠺⠞⠎⠮⠾⠚⠜])k(?P<u>⠉)(?P<small>s?)");
-        static LETTERS: Lazy<Regex> = lazy_regex!(r"(?P<letters>(?:C?L.)+)(?P<kana>[kps]?)");
+        static LETTERS: Lazy<Regex> = lazy_regex!(r"(?P<letters>(?:C?G?L.)+)(?P<kana>[kps]?)");
+        static HIRAGANA_AFTER_LETTER: Lazy<Regex> = lazy_regex!(r"(?P<letter>L.)h(?P<type>[kps])(?P<cell>.)");
         static NUMBER: Lazy<Regex> = lazy_regex!(r"(?P<number>N.(?:⠂?N.)*)(?P<kana>[kps][⠁⠃⠉⠋⠊⠑⠓⠙⠛⠚])?");
         return replace_ignoring_highlight(&WORDS, raw_braille, |_, part| {
-            let words = replace_ignoring_highlight(&VOICING_MARK, &part("words"), |cap, part|
+            // the particle rule for one element is in japanese_braille_chars(); this is for a letter at the end of the element before it
+            let words = replace_ignoring_highlight(&HIRAGANA_AFTER_LETTER, &part("words"), |cap, part| {
+                let cell = part("cell");
+                let cell = match (&cap["type"], &cap["cell"]) {
+                    ("p", "⠥") => copy_highlight(&cell, '⠄').to_string(),
+                    ("p", _) => copy_highlight(&cell, '⠋').to_string(),
+                    _ => cell,
+                };
+                return format!("{}W{}{cell}", part("letter"), if &cap["type"] == "p" {"k"} else {&cap["type"]});
+            });
+            let words = replace_ignoring_highlight(&VOICING_MARK, &words.replace('h', ""), |cap, part|
                 if cap.name("kana").is_some() {format!("k{}{}", part("voicing"), part("kana"))} else {"".to_string()});
             let words = replace_ignoring_highlight(&PARTICLE, &words, |cap, part|
                 format!("{}k{}{}", part("before"), copy_highlight(&part("kana"), if &cap["kana"] == "⠥" {'⠄'} else {'⠋'}), part("after")));
@@ -3516,7 +3527,7 @@ fn japanese_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) 
             let words = replace_ignoring_highlight(&LONG_VOWEL, &words, |cap, part|
                 format!("{}k{}{}", part("kana"), if cap["small"].is_empty() {copy_highlight(&part("u"), '⠒').to_string()} else {part("u")}, part("small")));
             let words = replace_ignoring_highlight(&LETTERS, &words, |cap, part| {
-                let letters = part("letters").replace('L', "");
+                let letters = part("letters").replace("CG", "⠨").replace('G', "⠈").replace('L', "");
                 let is_all_caps = cap["letters"].matches('C').count() > 1 && cap["letters"].matches('C').count() == cap["letters"].matches('L').count();
                 let letters = if is_all_caps {format!("⠠⠠{}", letters.replace('C', ""))} else {letters.replace('C', "⠠")};
                 return format!("⠰{letters}{}", if part("kana").is_empty() {""} else {"⠤k"});
@@ -3687,18 +3698,20 @@ fn japanese_braille_chars(text: &str, node: Element) -> Result<String> {
     static PARTS: Lazy<Regex> = lazy_regex!(
         r"(?P<words>[^-+−±∓×÷⋅=≠≒<>≦≧≤≥⩽⩾()\[\]{}/%°:²³]*[々-〇ぁ-ヺー-ヿ㐀-䶿一-鿿][^-+−±∓×÷⋅=≠≒<>≦≧≤≥⩽⩾()\[\]{}/%°:²³]*)|(?P<number>[0-9][0-9.]*)|(?P<other>.)");
     static KANJI: Lazy<Regex> = lazy_regex!(r"[々-〇㐀-䶿一-鿿]");        // their readings aren't known (p. 7)
-    static PARTICLE: Lazy<Regex> = lazy_regex!(r"([A-Za-z])([ぁ-ゖ])");      // hiragana after a letter is nearly always a particle
+    static PARTICLE: Lazy<Regex> = lazy_regex!(r"([A-Za-zΑ-Ωα-ω])([ぁ-ゖ])");      // hiragana after a letter is nearly always a particle
     let mut result = String::new();
     for cap in PARTS.captures_iter(&text) {
         if let Some(words) = cap.name("words") {
-            let words = KANJI.replace_all(words.as_str().trim(), "〓");
+            let words = words.as_str().trim();
+            let starts_with_hiragana = words.starts_with(|ch| ('ぁ'..='ゖ').contains(&ch));
+            let words = KANJI.replace_all(words, "〓");
             let words = PARTICLE.replace_all(&words, |cap: &Captures| {
                 let kana = match &cap[2] {"は" => "ワ", "へ" => "エ", kana => kana};       // written as they sound
                 return format!("{} {kana}", &cap[1]);
             });
             let words = words
                 .replace(['、', ','], "⠰").replace('。', "⠲").replace('・', "⠐").replace(['「', '」'], "⠤").replace('?', "⠢").replace('!', "⠖").replace('.', "⠂");
-            result += &format!("J{}K", braille_replace_chars(&words, node)?);
+            result += &format!("J{}{}K", if starts_with_hiragana {"h"} else {""}, braille_replace_chars(&words, node)?);
         } else if let Some(number) = cap.name("number") {
             result += &format!("#{}", braille_replace_chars(number.as_str(), node)?.replace('⠲', "N⠂"));
         } else {
