@@ -76,6 +76,7 @@ use crate::speech::{RulesFor, SpeechRulesWithContext, MyXPath, TreeOrString};
 use std::string::ToString;
 use std::str::FromStr;
 use strum::{Display, EnumString};
+use log::warn;
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use sxd_xpath_no_unsafe::Value;
@@ -112,20 +113,31 @@ pub enum TTSCommand {
 #[derive(Debug, Clone)]
 pub struct Pronounce {
     text: String,       // plain text
-    ipa: String,        // ipa 
-    sapi5: String,
-    // eloquence: String,
+    ipa: String,        // how to pronounce it (empty if the plain text is good enough)
 }
 
 
 impl Pronounce {
+    /// The pronunciation for `name` in the `Pronunciations` map of definitions.yaml, if there is one. For example:
+    /// `- Pronunciations: { "OrdinalSuffix": {text: "-th", ipa: "θ"} }`
+    fn from_definitions(name: &str) -> Result<Option<Pronounce>> {
+        use crate::definitions::{PRONUNCIATIONS, SPEECH_DEFINITIONS};
+        return SPEECH_DEFINITIONS.with(|definitions| {
+            let definitions = definitions.borrow();
+            let Some(values) = definitions.get_hashmap(&format!("{PRONUNCIATIONS}:{name}")) else {
+                return Ok(None);
+            };
+            let values = values.iter().map(|(key, value)| (key.as_str(), value.as_str()));
+            return Ok( Some( Pronounce::from_key_values(values)
+                        .with_context(|| format!("in '{name}' in 'Pronunciations' in definitions.yaml"))? ) );
+        });
+    }
+
     fn build(values: &Yaml) -> Result<Pronounce> {
         use crate::speech::{as_str_checked, yaml_to_type};
         use crate::pretty_print::yaml_to_string;
 
-        let mut text = "";
-        let mut ipa = "";
-        let mut sapi5 = "";
+        let mut key_values = Vec::with_capacity(4);
         // values should be an array with potential values for Pronounce
         let values = values.as_vec().ok_or_else(||
                                         anyhow!("'pronounce' value '{}' is not an array", yaml_to_type(values)))?;
@@ -137,13 +149,21 @@ impl Pronounce {
             }
         
             for (key, value) in key_value_hash {
-                match as_str_checked(key)? {
-                    "text" => text = as_str_checked(value)?,
-                    "ipa" => ipa = as_str_checked(value)?,
-                    "sapi5" => sapi5 = as_str_checked(value)?,
-                    "eloquence" => { as_str_checked(value)?; },
-                    _ => bail!("unknown pronounce type: {} with value {}", yaml_to_string(key, 0), yaml_to_string(value, 0)),
-                }
+                key_values.push( (as_str_checked(key)?, as_str_checked(value)?) );
+            }
+        }
+        return Pronounce::from_key_values(key_values.into_iter());
+    }
+
+    fn from_key_values<'a>(key_values: impl Iterator<Item = (&'a str, &'a str)>) -> Result<Pronounce> {
+        let mut text = "";
+        let mut ipa = "";
+        for (key, value) in key_values {
+            match key {
+                "text" => text = value,
+                "ipa" => ipa = value,
+                "sapi5" | "eloquence" => (),        // older rules might have them; the IPA is used instead
+                _ => bail!("unknown pronounce type: {} with value {}", key, value),
             }
         }
         if text.is_empty() {
@@ -152,13 +172,41 @@ impl Pronounce {
         return Ok( Pronounce{
             text: text.to_string(),
             ipa: ipa.to_string(),
-            sapi5: sapi5.to_string(),
-            // eloquence: eloquence.to_string()
         } );
-    
+    }
 
+    /// The IPA as SAPI5 phonemes, if they are known.
+    /// The phonemes depend on the language, and a SAPI5 voice refuses to speak anything if one of them isn't in its language.
+    /// Only the ones for English are known here, so in other languages, the plain text has to be used.
+    fn sapi5_phonemes(&self, language: &str) -> Option<String> {
+        // A US voice and a British voice use different phoneme sets, and MathCAT doesn't know which one will be used.
+        // Therefore, this has only the phonemes that are the same in both (e.g., not "y", which is the vowel in the French "tu" in the
+        // set for British voices). If something else is needed, the plain text is used.
+        const PHONEMES: &[(&str, &str)] = &[
+            ("tʃ", "ch"), ("dʒ", "jh"),         // must be before "t" and "d"
+            ("ɑ", "aa"), ("æ", "ae"), ("ʌ", "ah"), ("ɔ", "ao"), ("ə", "ax"), ("ɛ", "eh"), ("ɪ", "ih"), ("ʊ", "uh"),
+            ("b", "b"), ("d", "d"), ("ð", "dh"), ("f", "f"), ("ɡ", "g"), ("g", "g"), ("h", "h"), ("k", "k"), ("l", "l"), ("m", "m"),
+            ("n", "n"), ("ŋ", "ng"), ("p", "p"), ("s", "s"), ("ʃ", "sh"), ("t", "t"), ("θ", "th"), ("v", "v"), ("w", "w"),
+            ("z", "z"), ("ʒ", "zh"),
+            ("ˈ", ""), ("ˌ", ""), ("ː", ""), (".", ""), (" ", ""),       // stress, length, and syllables aren't needed
+        ];
+
+        if language != "en" && !language.starts_with("en-") {
+            return None;
+        }
+        let mut phonemes = Vec::new();
+        let mut rest = self.ipa.as_str();
+        while !rest.is_empty() {
+            let (ipa, phoneme) = PHONEMES.iter().find(|(ipa, _)| rest.starts_with(ipa))?;
+            if !phoneme.is_empty() {
+                phonemes.push(*phoneme);
+            }
+            rest = &rest[ipa.len()..];
+        }
+        return if phonemes.is_empty() {None} else {Some(phonemes.join(" "))};
     }
 }
+
 /// TTSCommands are either numbers (f64 because of YAML) or strings
 #[derive(Debug, Clone)]
 pub enum TTSCommandValue {
@@ -166,6 +214,7 @@ pub enum TTSCommandValue {
     String(String),
     XPath(MyXPath),
     Pronounce(Box<Pronounce>),
+    PronounceName(String),      // a key in 'Pronunciations' in definitions.yaml
 }
 
 impl TTSCommandValue {
@@ -206,6 +255,7 @@ impl fmt::Display for TTSCommandRule {
             TTSCommandValue::Number(f) => f.to_string(),
             TTSCommandValue::XPath(p) => p.to_string(),
             TTSCommandValue::Pronounce(p) => format!("{p:?}"),
+            TTSCommandValue::PronounceName(name) => name.to_string(),
         };
         if self.command == TTSCommand::Pause {
             return write!(f, "pause: {value}");
@@ -300,7 +350,10 @@ impl TTS {
                 )
             },
             TTSCommand::Pronounce => {
-                TTSCommandValue::Pronounce( Box::new( Pronounce::build(values)? ) )
+                match values.as_str() {
+                    Some(name) => TTSCommandValue::PronounceName(name.to_string()),
+                    None => TTSCommandValue::Pronounce( Box::new( Pronounce::build(values)? ) ),
+                }
             },
             _ => {
                 TTSCommandValue::String(tts_str_value.to_string())
@@ -406,6 +459,16 @@ impl TTS {
                     command.value = TTSCommandValue::Number(rate_from_context as f64);
                 }
 
+        if let TTSCommandValue::PronounceName(name) = &command.value {
+            // looked up now (not when the rules are read) because the definitions might be read after the rules
+            let Some(pronounce) = Pronounce::from_definitions(name)? else {
+                // like a missing phrase, this is likely an incomplete translation, so it isn't an error
+                warn!("No pronunciation '{name}' in 'Pronunciations' in definitions.yaml");
+                return Ok("".to_string());
+            };
+            command.value = TTSCommandValue::Pronounce( Box::new(pronounce) );
+        }
+
         // evaluate any xpath value now to simplify later code
         if let TTSCommandValue::XPath(xpath) = command.value {
             let eval_str = xpath.replace::<String>(rules_with_context, mathml)?;
@@ -454,7 +517,7 @@ impl TTS {
 
             // the None engine only outputs pauses (as punctuation) and the text of 'spell' and 'pronounce'
             (TTS::None, Spell)     => (value.get_string()?.to_string(), ""),
-            (TTS::None, Pronounce) => (crate::speech::CONCAT_INDICATOR.to_string() + &value.get_pronounce()?.text, ""),
+            (TTS::None, Pronounce) => plain_text(&value.get_pronounce()?.text),
             (TTS::None, _)         => (String::new(), ""),
 
             (_, Bookmark) => bail!("Internal error: bookmarks should have been handled earlier"),
@@ -468,7 +531,11 @@ impl TTS {
             (TTS::SSML, Spell)     => (format!("<say-as interpret-as='characters'>{}", value.get_string()?), "</say-as>"),
             (TTS::SSML, Pronounce) => {
                 let pronounce = value.get_pronounce()?;
-                (format!("<phoneme alphabet='ipa' ph='{}'>{}", pronounce.ipa, pronounce.text), "</phoneme>")
+                if pronounce.ipa.is_empty() {
+                    plain_text(&pronounce.text)
+                } else {
+                    (format!("<phoneme alphabet='ipa' ph='{}'>{}", pronounce.ipa, pronounce.text), "</phoneme>")
+                }
             },
 
             // pitch must be in [-10, 10], logarithmic based on octaves
@@ -483,9 +550,17 @@ impl TTS {
             (TTS::SAPI5, Spell)    => (format!("<spell>{}", value.get_string()?), "</spell>"),
             (TTS::SAPI5, Pronounce) => {
                 let pronounce = value.get_pronounce()?;
-                (format!("<pron sym='{}'>{}", pronounce.sapi5, pronounce.text), "</pron>")
+                match pronounce.sapi5_phonemes(&prefs.speech_language()) {
+                    Some(phonemes) => (format!("<pron sym='{phonemes}'>{}", pronounce.text), "</pron>"),
+                    None => plain_text(&pronounce.text),
+                }
             },
         } );
+
+        /// The start and end tags when there is no markup for the pronunciation
+        fn plain_text(text: &str) -> (String, &'static str) {
+            return (crate::speech::CONCAT_INDICATOR.to_string() + text, "");
+        }
     }
 
     /// The markup for a pause of `amount` ms (before scaling by the PauseFactor and speech rate).
@@ -630,7 +705,7 @@ mod tests {
     }
 
     #[test]
-    /// Verifies pronounce YAML builds and renders all supported fields.
+    /// Verifies pronounce YAML builds and renders all supported fields. The ones that are only in older rules are ignored.
     fn pronounce_build_and_display() {
         let yaml = YamlLoader::load_from_str(
             r#"
@@ -647,7 +722,7 @@ mod tests {
 
         assert!(rendered.contains("text: \"alpha\""));
         assert!(rendered.contains("ipa: \"a\""));
-        assert!(rendered.contains("sapi5: \"b\""));
+        assert!(!rendered.contains("sapi5"));
         assert!(!rendered.contains("eloquence"));
     }
 
@@ -657,7 +732,6 @@ mod tests {
         let pronounce = Pronounce {
             text: "bli bla blub".to_string(),
             ipa: "a".to_string(),
-            sapi5: "b".to_string(),
         };
         let rule = TTSCommandRule {
             command: TTSCommand::Pronounce,
@@ -667,8 +741,47 @@ mod tests {
 
         assert_eq!(
             rule.to_string(),
-            "pronounce: Pronounce { text: \"bli bla blub\", ipa: \"a\", sapi5: \"b\" }\n"
+            "pronounce: Pronounce { text: \"bli bla blub\", ipa: \"a\" }\n"
         );
+    }
+
+    /// `pronounce: "Name"` uses the pronunciation in definitions.yaml. There is no pronunciation for a name that isn't there.
+    #[test]
+    #[cfg(not(feature = "include-zip"))]
+    fn pronounce_from_definitions() {
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
+        crate::interface::set_preference("Language", "en").unwrap();
+        crate::speech::SPEECH_RULES.with(|rules| rules.borrow_mut().read_files().unwrap());
+
+        let yaml = YamlLoader::load_from_str("\"OrdinalSuffix\"").unwrap();
+        let rule = TTS::build("pronounce", &yaml[0]).unwrap();
+        assert_eq!(rule.to_string(), "pronounce: OrdinalSuffix\n");
+
+        let pronounce = Pronounce::from_definitions("OrdinalSuffix").unwrap().unwrap();
+        assert_eq!( ("-th", "θ"), (pronounce.text.as_str(), pronounce.ipa.as_str()) );
+        assert!(Pronounce::from_definitions("NoSuchName").unwrap().is_none());
+    }
+
+    /// IPA is converted to SAPI5 phonemes only for English and only if all of it is known. Otherwise, the plain text is spoken.
+    #[test]
+    fn sapi5_phonemes() {
+        let phonemes = |ipa: &str, language: &str| Pronounce{ text: "x".to_string(), ipa: ipa.to_string() }.sapi5_phonemes(language);
+        assert_eq!(phonemes("θ", "en").as_deref(), Some("th"));
+        assert_eq!(phonemes("tʃɪn", "en-gb").as_deref(), Some("ch ih n"));
+        assert_eq!(phonemes("jɛs", "en"), None);      // US and British voices have different names for "j"
+        assert_eq!(phonemes("jɛm", "fr"), None);
+        assert_eq!(phonemes("ʁ", "en"), None);
+        assert_eq!(phonemes("", "en"), None);
+    }
+
+    /// Without IPA, there isn't any markup.
+    #[test]
+    fn pronounce_without_ipa() {
+        let concat = crate::speech::CONCAT_INDICATOR;
+        for tts in [TTS::None, TTS::SSML, TTS::SAPI5] {
+            let value = TTSCommandValue::Pronounce(Box::new(Pronounce{ text: "alpha".to_string(), ipa: "".to_string() }));
+            assert_tags(tts, TTSCommand::Pronounce, value, &format!("{concat}alpha"), "");
+        }
     }
 
     #[test]
@@ -728,11 +841,12 @@ mod tests {
         assert_eq!(output, "a <silence msec='300'/> b");
     }
 
-    /// Prefs with the default rate (180) and pause factor (100), so pauses are not scaled.
+    /// Prefs for English with the default rate (180) and pause factor (100), so pauses are not scaled.
     fn default_prefs() -> PreferenceManager {
         let mut prefs = PreferenceManager::default();
         prefs.set_api_float_pref("Rate", 180.0);
         prefs.set_api_float_pref("PauseFactor", 100.0);
+        prefs.set_api_string_pref("Language", "en");
         return prefs;
     }
 
@@ -755,7 +869,7 @@ mod tests {
 
     fn tts_pronounce() -> TTSCommandValue {
         return TTSCommandValue::Pronounce(Box::new(Pronounce {
-            text: "alpha".to_string(), ipa: "ˈælfə".to_string(), sapi5: "ae l f ax".to_string()
+            text: "alpha".to_string(), ipa: "ˈælfə".to_string()
         }));
     }
 

@@ -90,7 +90,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [text: "-te", ipa: "te", sapi5: "te", eloquence: "T"]
+          - pronounce: "OrdinalSuffix"
           else: [x: "*[2]"]
       - T: "wurzel"
   - test:
@@ -128,6 +128,9 @@
 
 # Fraction rules
 # Mixed numbers mostly "just work" because the invisible char reads as "and" and other parts read properly on their own
+
+# calculus.yaml needs to be before the fraction rules because derivatives such as dy/dx are fractions
+- include: "SharedRules/calculus.yaml"
 
 # Units (e.g., meters per second)
 - name: per-fraction
@@ -338,9 +341,6 @@
   - x: "*[1]"
   - T: "hoch"
   - x: "*[2]"
-  - test:
-      if: "$ClearSpeak_Exponents != 'Ordinal'"
-      then: [T: "hoch"]
 
 - name: simple-var
   tag: power
@@ -819,7 +819,6 @@
 
 - include: "SharedRules/geometry.yaml"
 - include: "SharedRules/linear-algebra.yaml"
-- include: "SharedRules/calculus.yaml"
 - include: "SharedRules/general.yaml"
 - include: "SharedRules/elem-math.yaml"
 - include: "SharedRules/default.yaml"

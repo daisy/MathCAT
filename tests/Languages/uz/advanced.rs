@@ -401,3 +401,26 @@ fn powered_or_multiplied_cotangent() -> Result<()> {
     return test("uz", "SimpleSpeak", "<math><mi>ctg</mi><mo>×</mo><mi>x</mi></math>",
         "kotangens koʻpaytirish iks");
 }
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("uz", "SimpleSpeak", first, "hosila, funksiya igrek oʻzgaruvchi iks hosila oxiri")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("uz", "SimpleSpeak", second, "hosila, funksiya igrek oʻzgaruvchi iks tartibi ikki hosila oxiri")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("uz", "SimpleSpeak", fifth, "hosila, funksiya igrek oʻzgaruvchi iks tartibi besh hosila oxiri")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("uz", "SimpleSpeak", nth, "hosila, funksiya igrek oʻzgaruvchi iks tartibi en hosila oxiri")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("uz", "SimpleSpeak", partial_first, "xususiy hosila, funksiya igrek oʻzgaruvchi iks xususiy hosila oxiri")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("uz", "SimpleSpeak", partial_second, "xususiy hosila, funksiya igrek oʻzgaruvchi iks tartibi ikki xususiy hosila oxiri")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("uz", "SimpleSpeak", partial_nth, "xususiy hosila, funksiya igrek oʻzgaruvchi iks tartibi en xususiy hosila oxiri")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("uz", "SimpleSpeak", plus, "kasr, surati xususiy differensial belgisi maxraji xususiy differensial belgisi iks kasr oxiri plus igrek")?;
+    return Ok(());
+}

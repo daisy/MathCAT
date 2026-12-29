@@ -99,7 +99,11 @@
   - x: "translate('.', '𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵', '0123456789')"
 - "𝟶-𝟿":
   - x: "translate('.', '𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿', '0123456789')"
-- "¯": [t: "chiziq"]
+- "¯":
+  - test:
+      if: "ancestor::m:modified-variable and preceding-sibling::*[1][self::m:mi]"
+      then: [T: "ustida chiziq"]
+      else: [t: "chiziq"]
 - "^": [t: "qalpoqcha belgisi"]
 - "ℏ": [t: "ustidan chizilgan ash"]
 - "ℵ": [t: "alef"]

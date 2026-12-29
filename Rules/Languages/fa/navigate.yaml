@@ -159,7 +159,8 @@
   - with:
       variables:
       - PartNumber: "count($Child2D/preceding-sibling::*)"
-      - PartName: "GetNavigationPartName(name(.), $PartNumber)"
+      # a chemical formula has the parts of the script element it was made from
+      - PartName: "GetNavigationPartName(IfThenElse(self::m:chemical-formula, string(@data-from-mathml), name(.)), $PartNumber)"
       replace:
       - x: "$Move2D"
       - test:
@@ -993,15 +994,17 @@
   tag: "*"
   match:
   - "($NavCommand = 'MoveNext' or $NavCommand = 'ReadNext' or $NavCommand = 'DescribeNext') and"
-  - "following-sibling::*[1][name(.)='mo' and translate(., '\u2061\u2062\u2063\u2064', '')='']"
+  - "following-sibling::*[1][IsNode(., 'silent')]"
   replace:
-  - with:
-      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
-      replace: [x: "."]
   - test:
-      if: "following-sibling::*[1][.='\u2062' or .='\u2064'] and
+      # (an invisible times next to something silent says nothing: stopping on each one of a run of them reaches LOOP_LIMIT)
+      if: "following-sibling::*[1][.='\u2062' or .='\u2064'] and not(following-sibling::*[2][IsNode(., 'silent')]) and
            ($NavMode='Enhanced' or ($NavMode='Simple' and following-sibling::*[2][not(IsNode(., 'mathml'))]))"   # invisible times and plus
-      then: [set_variables: [NavNode: "following-sibling::*[1]/@id"]]
+      then:
+      - with:
+          variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+          replace: [x: "."]
+      - set_variables: [NavNode: "following-sibling::*[1]/@id"]
       else: [x: "following-sibling::*[1]"]
 
 - name: move-next-no-auto-zoom-at-edge
@@ -1211,14 +1214,16 @@
   tag: "*"
   match:
   - "($NavCommand = 'MovePrevious' or $NavCommand = 'ReadPrevious' or $NavCommand = 'DescribePrevious') and"
-  - "preceding-sibling::*[1][name(.)='mo' and translate(., '\u2061\u2062\u2063\u2064', '')='']"
+  - "preceding-sibling::*[1][IsNode(., 'silent')]"
   replace:
-  - with:
-      variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
-      replace: [x: "."]
   - test:
-      if: "preceding-sibling::*[1][.='\u2062' or .='\u2064'] and $NavMode='Enhanced'"   # invisible times and plus
-      then: [set_variables: [NavNode: "preceding-sibling::*[1]/@id"]]
+      if: "preceding-sibling::*[1][.='\u2062' or .='\u2064'] and not(preceding-sibling::*[2][IsNode(., 'silent')]) and
+           $NavMode='Enhanced'"   # invisible times and plus
+      then:
+      - with:
+          variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
+          replace: [x: "."]
+      - set_variables: [NavNode: "preceding-sibling::*[1]/@id"]
       else: [x: "preceding-sibling::*[1]"]
 
 # two rules for when can't move left

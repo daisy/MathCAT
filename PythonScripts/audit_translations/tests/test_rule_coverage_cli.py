@@ -2,10 +2,12 @@
 
 import json
 import sys
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 
 from .. import cli
 from ..rulecoverage import rule_coverage
@@ -208,3 +210,115 @@ def test_report_files_are_tagged_with_language_or_braille_code() -> None:
     ) in html
     assert '<optgroup label="Braille codes">\n<option value="Nemeth">Nemeth</option>' in html
     assert html.index('label="Speech languages"') < html.index('label="Braille codes"') < html.index('label="Other"')
+
+
+# These examples define rules and test hits in memory. The YAML paths are labels only.
+def test_unmatched_rule_shows_english_tests_without_changing_coverage() -> None:
+    """Show English test suggestions without counting them toward Spanish coverage.
+
+    English and Spanish both define a derivative rule, but only the English rule has test hits.
+    The report should offer the "Potential English matches" filter and mark only the Spanish
+    rule as a candidate. Its tooltip should list both English test names alphabetically, even
+    though test_b exercised the rule twice. The Spanish rule still has zero hits, so overall
+    coverage stays at one of two rules (50%).
+    """
+    english = ("Languages/en/SharedRules/calculus.yaml", "derivative", "mi")
+    local = ("Languages/es/SharedRules/calculus.yaml", "derivative", "mi")
+    html = render_html({english, local}, {english: Counter({"test_b": 2, "test_a": 1})}, [])
+    report = BeautifulSoup(html, "html.parser")
+    assert report.select_one('#status option[value="english"]').text == "Potential English matches"
+    assert "1/2 (50%) active rules matched" in html
+    (rule,) = report.select("li[data-english-match]")
+    assert rule.find_parent("details")["data-rule-set"] == "es"
+    assert rule["data-status"] == "unmatched"
+    assert rule.select_one(".count").text == "0 hits"
+    assert rule.select_one(".rule-tooltip").text == "No test hits\nPotential English test examples:\ntest_a\ntest_b"
+
+
+def test_already_tested_translation_gets_no_suggestions() -> None:
+    """The German rule already has a test, so it needs no English examples."""
+    english = ("Languages/en/default.yaml", "default", "mi")
+    german = ("Languages/de/default.yaml", "default", "mi")
+    hits = {english: Counter({"test_en": 1}), german: Counter({"test_de": 1})}
+
+    html = render_html({english, german}, hits, [])
+
+    assert not BeautifulSoup(html, "html.parser").select("li[data-english-match]")
+
+
+def test_different_rule_name_prevents_english_suggestions() -> None:
+    """The French rule has the same tag as the tested English rule, but its name differs."""
+    english = ("Languages/en/default.yaml", "default", "mi")
+    french = ("Languages/fr/default.yaml", "renamed", "mi")
+
+    html = render_html({english, french}, {english: Counter({"test_en": 1})}, [])
+
+    assert not BeautifulSoup(html, "html.parser").select("li[data-english-match]")
+
+
+def test_different_tag_prevents_english_suggestions() -> None:
+    """The French rule has the same name as the tested English rule, but its tag differs."""
+    english = ("Languages/en/default.yaml", "default", "mi")
+    french = ("Languages/fr/default.yaml", "default", "mo")
+
+    html = render_html({english, french}, {english: Counter({"test_en": 1})}, [])
+
+    assert not BeautifulSoup(html, "html.parser").select("li[data-english-match]")
+
+
+def test_untested_english_rule_provides_no_suggestions() -> None:
+    """The rules match by name and tag, but neither has a test to suggest."""
+    english = ("Languages/en/default.yaml", "default", "mi")
+    french = ("Languages/fr/default.yaml", "default", "mi")
+
+    html = render_html({english, french}, {}, [])
+
+    assert not BeautifulSoup(html, "html.parser").select("li[data-english-match]")
+
+
+def test_english_rule_gets_no_suggestions_from_another_english_file() -> None:
+    """An untested English rule should never receive examples from another English rule."""
+    tested = ("Languages/en/default.yaml", "default", "mi")
+    untested = ("Languages/en/SharedRules/default.yaml", "default", "mi")
+
+    html = render_html({tested, untested}, {tested: Counter({"test_en": 1})}, [])
+
+    assert not BeautifulSoup(html, "html.parser").select("li[data-english-match]")
+
+
+def test_braille_rule_gets_no_english_suggestions() -> None:
+    """A Nemeth rule is outside speech translation even when its name and tag match."""
+    english = ("Languages/en/default.yaml", "default", "mi")
+    braille = ("Braille/Nemeth/default.yaml", "default", "mi")
+
+    html = render_html({english, braille}, {english: Counter({"test_en": 1})}, [])
+
+    assert not BeautifulSoup(html, "html.parser").select("li[data-english-match]")
+
+
+def test_shared_rule_gets_no_english_suggestions() -> None:
+    """A rule shared across languages has no target language for translation suggestions."""
+    english = ("Languages/en/default.yaml", "default", "mi")
+    shared = ("Languages/default.yaml", "default", "mi")
+
+    html = render_html({english, shared}, {english: Counter({"test_en": 1})}, [])
+
+    assert not BeautifulSoup(html, "html.parser").select("li[data-english-match]")
+
+
+def test_english_suggestions_combine_files_without_duplicate_tests() -> None:
+    """Combine English examples across files and list each test only once.
+
+    The uncovered zh-tw rule in roots.yaml has the same name and tag as rules in the
+    English ClearSpeak and SimpleSpeak files. Each speech style has one test of its own.
+    A third test, "both", exercises the ClearSpeak rule twice and the SimpleSpeak rule once.
+    The zh-tw tooltip should list all three distinct test names in alphabetical order.
+    """
+    clear = ("Languages/en/ClearSpeak_Rules.yaml", "default", "root")
+    simple = ("Languages/en/SimpleSpeak_Rules.yaml", "default", "root")
+    regional = ("Languages/zh/tw/SharedRules/roots.yaml", "default", "root")
+    hits = {clear: Counter({"clear": 1, "both": 2}), simple: Counter({"simple": 1, "both": 1})}
+    html = render_html({clear, simple, regional}, hits, [])
+    report = BeautifulSoup(html, "html.parser")
+    tooltip = report.select_one('[data-rule-set="zh-tw"] li[data-english-match] .rule-tooltip')
+    assert tooltip.text.splitlines()[2:] == ["both", "clear", "simple"]

@@ -57,8 +57,7 @@
           then:
           - T: akar pangkat
           - x: "*[2]"
-          - pronounce: [text: " ", ipa: "θ", sapi5: " ", eloquence: " "]  # in Indonesian no need -th
-          # - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"] 
+          # - pronounce: [text: "-th", ipa: "θ"]
           else: [x: "*[2]"]
   - test:
       if: "IsNode(*[1], 'simple')"

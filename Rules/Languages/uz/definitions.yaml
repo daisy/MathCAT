@@ -94,6 +94,7 @@
     "say-super": !t "infix=yuqori indeks",
     "exclusive-or": !t "infix=istisnoli yoki || function=istisnoli yoki",
     "tangent": !t "function=tangens",
+    "there-exists-unique": !t "prefix=mavjud yagona", # "∃!"
     "times": !t "infix=koʻpaytirish",
     "triangle": !t "function=uchburchak",
     "union": !t "infix=birlashma",
@@ -260,6 +261,14 @@
     "OverviewAfterMove": !t "oʻtgandan soʻng ifodani tavsiflash",
     "Inside": !t "ichida",
     "InsideNothingMore": !t "yuqori darajadagi boshqa ifoda yoʻq",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "hosila, funksiya {1} oʻzgaruvchi {2} tartibi {3} hosila oxiri",
+    "derivative:1": !t "hosila, funksiya {1} oʻzgaruvchi {2} hosila oxiri",
+    # ∂/∂x
+    "partial": !t "xususiy hosila, funksiya {1} oʻzgaruvchi {2} tartibi {3} xususiy hosila oxiri",
+    "partial:1": !t "xususiy hosila, funksiya {1} oʻzgaruvchi {2} xususiy hosila oxiri",
   }
 
 - ColumnsPlace: {

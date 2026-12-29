@@ -56,3 +56,6 @@ Rules/*/*/*.zip
 docs/_site
 docs/.jekyll-cache
 docs/Gemfile.lock
+
+# local copy of the NFB Nemeth lessons
+BrailleDocs/NFB/

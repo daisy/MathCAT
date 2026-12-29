@@ -6,7 +6,7 @@ use std::cell::RefCell;
 
 use crate::canonicalize::{as_text, create_mathml_element};
 use crate::errors::*;
-use phf::phf_map;
+use phf::{phf_map, phf_set};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::{Captures, Regex};
 use sxd_document_no_unsafe::dom::{Element, Document, ChildOfRoot, ChildOfElement, Attribute};
@@ -23,8 +23,34 @@ use crate::pretty_print::mml_to_string;
 use crate::xpath_functions::{is_leaf, IsNode};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-/// Maximum depth to prevent stack overflow on deeply nested MathML
-pub const MAX_DEPTH: usize = 512;
+/// Maximum depth of the MathML that is given to MathCAT, to prevent stack overflow (a 1MB stack overflowed at about 400 levels).
+/// It is larger than `MAX_CANONICAL_DEPTH` because many of the levels are often `mrow`s, `mstyle`s, etc., that canonicalization removes.
+pub const MAX_DEPTH: usize = 200;
+
+/// Maximum depth of the MathML after it is canonicalized, to prevent stack overflow in what uses it (speech, braille, navigation).
+/// It is also the maximum depth of the intent tree.
+/// It is checked separately because canonicalization can nest a flat row: each prefix operator starts an `mrow`.
+///
+/// A stack overflow can't be caught, so this has to be safe for the smallest stack that is likely: 1MB (the default for a
+/// program on Windows). That is enough for 250 levels of the worst case that was found (nested `mmultiscripts`), and part of
+/// the stack is used by the program that calls MathCAT. Real expressions rarely have more than 15 levels.
+///
+/// The functions in speech.rs that apply the rules call each other several times for each level (about 20 calls for
+/// `mmultiscripts`), so their stack frames need to be small. That is why many functions there are `#[inline(never)]`: if a
+/// function is inlined, what it stores is part of the caller's frame even when it isn't called.
+pub const MAX_CANONICAL_DEPTH: usize = 128;
+
+/// Return an error if there are more than `max_depth` levels of elements in `mathml`
+pub fn assure_depth(mathml: Element, max_depth: usize) -> Result<()> {
+    let mut elements = vec![(mathml, 1)];       // not recursive because the tree might be very deep
+    while let Some((element, depth)) = elements.pop() {
+        if depth > max_depth {
+            bail!("MathML is too deeply nested to process");
+        }
+        elements.extend(element.children().iter().filter_map(|child| child.element()).map(|child| (child, depth + 1)));
+    }
+    return Ok( () );
+}
 
 // Limits on the speech (or braille) and on the intent tree for an expression, to prevent DoS attacks.
 // Both are relative to the size of the MathML string given to `set_mathml` (not counting whitespace), with a minimum.
@@ -169,8 +195,143 @@ fn catch_panics<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
     return report_any_panic(result);
 }
 
+/// Attributes MathCAT writes while it works on an expression. If the input already has one,
+/// later code can treat the caller's tree as MathCAT's own and crash or loop
+/// (for example `data-from-mathml` made chemistry detection recurse until the stack overflowed).
+/// Names that start with `data-annotation` are also MathCAT's: canonicalization copies
+/// `<annotation>` and `<annotation-xml>` onto those attributes.
+/// Kept, because MathCAT reads them from the input:
+/// * `data-latex` and `data-mjx-...` (MathJax, including mhchem)
+/// * `data-braille-typeform` (Russian braille layout)
+/// * `data-unicode` (a braille override some codes honor)
+///
+/// These are MathCAT's own, but they are also kept. MathCAT's output might be given back to it, and what they say about
+/// the author's MathML isn't anywhere else in that output:
+/// * `data-previous-space-width` and `data-following-space-width` (the spaces that were next to a token; braille needs them)
+/// * `data-added` (something is missing)
+/// * `data-acts_as_operator` ("∇×" and "∇⋅")
+/// * `data-stackalign` (how elementary math was aligned)
+/// * the marks on an invisible operator that MathCAT added -- see `is_kept_on_invisible_operator`
+static MATHCAT_DATA_ATTRS: phf::Set<&str> = phf_set! {
+    "data-changed",
+    "data-chem-element",
+    "data-chem-equation",
+    "data-chem-equation-op",
+    "data-chem-formula",
+    "data-chem-formula-op",
+    "data-chem-orbital",
+    "data-chem-orbital-separator",
+    "data-chem-specification",
+    "data-chem-spin",
+    "data-chemical-bond",
+    "data-chem-state",
+    "data-chem-table-scanned",
+    "data-crossout",
+    "data-decimalpoint",
+    "data-digit-col",
+    "data-elem-carry-terminator",
+    "data-empty-in-2D",
+    "data-from-mathml",
+    "data-function-guess",
+    "data-function-likelihood",
+    "data-grid-skip",
+    "data-id-added",
+    "data-id-offset",
+    "data-intent-overlay-name",
+    "data-intent-overlay-text",
+    "data-intent-property",
+    "data-intent-type",
+    "data-likely-unit",
+    "data-longdiv-layout",
+    "data-longdiv-separator",
+    "data-maybe-chemistry",
+    "data-merged",
+    "data-nemeth-frac-level",
+    "data-not-place-value",
+    "data-number",
+    "data-operator",
+    "data-operator-column",
+    "data-position",
+    "data-repeating-decimal",
+    "data-repeating-decimal-digit",
+    "data-roman-numeral",
+    "data-row-digits",
+    "data-separator",
+    "data-separator-column",
+    "data-space-after",
+    "data-split",
+    "data-such-that",
+    "data-unit-grouping",
+    "data-width",
+    "data-written-number",
+};
+
+fn is_mathcat_data_attr(name: &str) -> bool {
+    return MATHCAT_DATA_ATTRS.contains(name) ||
+           name == "data-annotation" ||
+           name.starts_with("data-annotation-");
+}
+
+/// Remove MathCAT's own `data-*` attributes from the parsed tree before canonicalization.
+fn strip_mathcat_attributes(mathml: Element, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+
+    let could_be_added_operator = could_be_added_operator(mathml);
+    let mut to_remove = Vec::new();
+    for attr in mathml.attributes() {
+        let attr_name = attr.name();
+        let qname = as_qname!(attr_name);
+        let local = as_str!(qname.local_part());
+        if is_mathcat_data_attr(local) && !(could_be_added_operator && is_kept_on_invisible_operator(local, as_str!(attr.value()))) {
+            let namespace = qname.namespace_uri().map(|uri| as_str!(uri).to_string());
+            to_remove.push((namespace, local.to_string()));
+        }
+    }
+    for (namespace, local) in to_remove {
+        if let Some(namespace) = namespace {
+            mathml.remove_attribute((namespace.as_str(), local.as_str()));
+        } else {
+            mathml.remove_attribute(local.as_str());
+        }
+    }
+
+    for child in mathml.children() {
+        if let ChildOfElement::Element(child) = child {
+            strip_mathcat_attributes(child, depth + 1);
+        }
+    }
+    return;
+
+    /// Is it an "mo" with one of the characters U+2061 - U+2064 in a place where MathCAT adds them?
+    /// Anywhere else (e.g., in an "mfrac"), the marks are not MathCAT's and can cause a crash.
+    fn could_be_added_operator(element: Element) -> bool {
+        use crate::canonicalize::name;
+        if as_str!(name(element)) != "mo" ||
+           !element.parent().and_then(|parent| parent.element()).is_some_and(|parent| matches!(as_str!(name(parent)), "mrow" | "math")) {
+            return false;
+        }
+        // 'as_text' can't be used because the input might have elements inside of the "mo"
+        let children = element.children();
+        return children.len() == 1 &&
+               children[0].text().is_some_and(|text| matches!(as_str!(text.text()).trim(), "\u{2061}" | "\u{2062}" | "\u{2063}" | "\u{2064}"));
+    }
+
+    /// Without `data-changed='added'`, an operator that MathCAT added would look like it is the author's, and those are
+    /// spoken differently (e.g., the U+2061 in "f(x)" is "of" in LiteralSpeak only if it is the author's).
+    /// `data-function-guess` says that "times" might be "of".
+    fn is_kept_on_invisible_operator(attr_name: &str, value: &str) -> bool {
+        use crate::canonicalize::{ADDED_ATTR_VALUE, CHANGED_ATTR};
+        return (attr_name == CHANGED_ATTR && value == ADDED_ATTR_VALUE) ||
+               (attr_name == "data-function-guess" && value == "true");
+    }
+}
+
 // wrap up some common functionality between the call from 'main' and AT
 fn cleanup_mathml(mathml: Element) -> Result<Element> {
+    assure_depth(mathml, MAX_DEPTH)?;       // must be first: what follows is recursive
+    strip_mathcat_attributes(mathml, 0);
     trim_element(mathml, false);
     let mathml = crate::canonicalize::canonicalize(mathml)?;
     let mathml = add_ids(mathml);
@@ -213,6 +374,7 @@ pub fn get_version() -> String {
 }
 
 /// This will override any previous MathML that was set.
+/// If there is an error, no MathML is set (the previous MathML is not kept).
 /// This returns canonical MathML with 'id's set on any node that doesn't have an id.
 /// The ids can be used for sync highlighting if the `Bookmark` API preference is true.
 pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
@@ -227,10 +389,15 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
     // The longest name in src/entities.in is "CounterClockwiseContourIntegral" (31 letters),
     // so 32 is used as the upper bound to keep names of any length resolvable.
     static HTML_ENTITIES: Lazy<Regex> = lazy_regex!(r#"&([a-zA-Z]{2,32});"#);
+    // XML doesn't allow a null character, but the parser accepts a reference to it
+    static NULL_CHARACTER: Lazy<Regex> = lazy_regex!(r#"\x00|&#x?0+;"#);
     return catch_panics(|| {
         NAVIGATION_STATE.with(|nav_stack| {
             nav_stack.borrow_mut().reset_for_new_expression();
         });
+
+        // Clear the old MathML first so that after any error, API calls do not return the previous user's data (security issue)
+        MATHML_INSTANCE.with(|old_package| old_package.replace(parser::parse("<math></math>").unwrap()));
 
         // We need the main definitions files to be read in so canonicalize can work.
         // This call reads all of them for the current preferences, but that's ok since they will likely be used
@@ -258,9 +425,10 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
                 });
 
             if !error_message.is_empty() {
-                // Clear stale state so subsequent API calls do not return previous user's data (security issue)
-                old_package.replace(parser::parse("<math></math>").unwrap());
                 bail!(error_message);
+            }
+            if NULL_CHARACTER.is_match(&mathml_str) {
+                bail!("Invalid MathML input: it contains a null character (e.g., '&#0;')");
             }
             let mathml_str = MATHJAX_V2.replace_all(&mathml_str, "");
             let mathml_str = MATHJAX_V3.replace_all(&mathml_str, "");
@@ -273,8 +441,6 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
 
             let new_package = parser::parse(&mathml_str);
             if let Err(e) = new_package {
-                // Clear stale state so subsequent API calls do not return previous user's data (security issue)
-                old_package.replace(parser::parse("<math></math>").unwrap());
                 bail!("Invalid MathML input:\n{}\nError is: {}", mathml_str, e);
             }
 
@@ -336,6 +502,8 @@ pub fn get_preference(name: impl AsRef<str>) -> Result<String> {
 /// The list of known user preferences is in the MathCAT user documentation.
 /// Here are common preferences set by programs (not settable by the user):
 /// * TTS -- SSML, SAPI5, None
+///   Use SSML with any speech engine that accepts it: the IPA for a pronunciation is only in the SSML output.
+///   Windows SAPI5 voices also accept SSML if the program puts the speech inside of a `<speak>` element.
 /// * Pitch -- percentage change from the voice's pitch (default 0: no change)
 /// * Rate -- words per minute (should match current speech rate).
 ///   There is a separate "MathRate" that is user settable that causes a relative percentage change from this rate.
@@ -797,7 +965,7 @@ fn add_ids(mathml: Element) -> Element {
 
     fn add_ids_to_all(mathml: Element, id_prefix: &str, count: usize, depth: usize) -> usize {
         // Safety: Prevent stack overflow on deeply nested MathML
-        if depth > 512 {
+        if depth > MAX_DEPTH {
             // Return the element as a leaf if it's too deep to prevent crash
             return count;
         }
@@ -861,7 +1029,7 @@ pub fn trim_element(e: Element, allow_structure_in_leaves: bool) {
 
 fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: usize) {
     // Safety: Prevent stack overflow on deeply nested MathML
-    if depth > 512 {
+    if depth > MAX_DEPTH {
         return;
     }
 
@@ -969,14 +1137,19 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
         }
     }
 
+    /// A leaf whose element children are all MathML (other than 'mglyph' and 'malignmark', which can be in a leaf)
+    ///   becomes an mrow: runs of text become leaves with the leaf's name, a 'math' child is replaced by its children,
+    ///   and other elements are kept. Returns false (and changes nothing) for any other leaf.
+    /// Examples: <mtext>if <math>...</math> is real</mtext> (issue #382) and KaTeX's "\overset{a}{x}",
+    ///   <mi><mover><mo><mi>x</mi></mo><mi>a</mi></mover></mi> (invalid MathML, but the structure is what is meant).
     fn rewrite_and_flatten_embedded_mathml(mathml_leaf: Element) -> bool {
         // first see if it can or needs to be rewritten
         // this is likely rare, so we do a check and if true, to a second pass building the result
         let mut needs_rewrite = false;
         for child in mathml_leaf.children() {
             if let Some(element) = child.element() {
-                if name(element) != "math" {
-                    return false; // something other than MathML as a child -- can't rewrite
+                if !IsNode::is_mathml(element) || matches!(as_str!(name(element)), "mglyph" | "malignmark") {
+                    return false; // something other than MathML (e.g., HTML) as a child -- can't rewrite
                 }
                 needs_rewrite = true;
             }
@@ -990,11 +1163,16 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
         let leaf_name = name(mathml_leaf);
         let doc = mathml_leaf.document();
         let mut new_children = Vec::new();
+        let mut text_leaves = Vec::new();   // the leaves made from text
         let mut is_last_mtext = false;
         for child in mathml_leaf.children() {
             if let Some(element) = child.element() {
                 trim_element(element, true);
-                new_children.append(&mut element.children());   // don't want 'math' wrapper
+                if name(element) == "math" {
+                    new_children.append(&mut element.children());   // don't want 'math' wrapper
+                } else {
+                    new_children.push(child);
+                }
                 is_last_mtext = false;
             } else if let Some(text) = child.text() {
                 // combine adjacent text nodes into single nodes
@@ -1006,6 +1184,7 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
                     let new_leaf_node = create_mathml_element(&doc, as_str!(leaf_name));
                     new_leaf_node.set_text(as_str!(text.text()));
                     new_children.push(ChildOfElement::Element(new_leaf_node));
+                    text_leaves.push(new_leaf_node);
                     is_last_mtext = true;
                 }
             }
@@ -1019,7 +1198,10 @@ fn trim_element_recursive(e: Element, allow_structure_in_leaves: bool, depth: us
                 element.set_text(&cleaned_text);
             }
         }
-        
+        // text that was only whitespace (e.g., the indentation around an element) isn't kept
+        new_children.retain(|child| !child.element().is_some_and(|element|
+                                text_leaves.contains(&element) && as_text(element).is_empty()));
+
         crate::canonicalize::set_mathml_name(mathml_leaf, "mrow");
         mathml_leaf.clear_children();
         mathml_leaf.append_children(new_children);
@@ -1227,6 +1409,26 @@ mod tests {
         }
     }
 
+    /// After an error in `set_mathml`, the previous MathML must not be spoken or brailled
+    #[test]
+    fn set_mathml_error_clears_previous_mathml() -> Result<()> {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        let too_long = format!("<math>{}</math>", " ".repeat(1024 * 1024));
+        let too_deep = format!("<math>{}{}</math>", "<mrow>".repeat(600), "</mrow>".repeat(600));
+        let bad_mathml = ["", "<math><mi>", "<math>&foo;</math>", "<math><mi>&#0;</mi></math>",
+                          "<math><mfrac><mi>x</mi></mfrac></math>",
+                          &too_long, &too_deep];
+        for mathml in bad_mathml {
+            set_mathml("<math><mi>s</mi><mo>+</mo><mn>7</mn></math>")?;
+            assert!(get_spoken_text()?.contains('7'));
+            assert!(set_mathml(mathml).is_err());
+            assert_eq!(get_spoken_text().unwrap_or_default(), "");
+            assert_eq!(get_braille("").unwrap_or_default(), "");
+            assert!(!get_navigation_mathml().unwrap_or_default().0.contains('7'));
+        }
+        return Ok( () );
+    }
+
     #[test]
     fn trim_same() {
         let trimmed_str = "<math><mrow><mo>-</mo><mi>a</mi></mrow></math>";
@@ -1279,6 +1481,20 @@ mod tests {
             </mrow>
         </math>";
         assert!(are_parsed_strs_equal(mglyph_str, result_str));
+    }
+
+    #[test]
+    fn mathml_in_leaf_becomes_mrow() {
+        // KaTeX writes "\overset{a=3}{x}" as MathML inside leaves (<mi><mover><mo>x</mo>...</mover></mi>).
+        // The structure is kept: those leaves become mrows. Text in a leaf with an element (HTML) is still gathered up.
+        // Text next to MathML elements in a leaf becomes leaves of the same kind (as for <math> in a leaf).
+        let leaf_str = "<math><mi> <mover><mo><mi>x</mi></mo><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover> </mi>
+                <mtext>a <b>bold</b> word</mtext>
+                <mtext>if <msup><mi>n</mi><mn>2</mn></msup> is real</mtext></math>";
+        let result_str = "<math><mrow><mover><mrow><mi>x</mi></mrow><mrow><mi>a</mi><mo>=</mo><mn>3</mn></mrow></mover></mrow>
+                <mtext>a bold word</mtext>
+                <mrow><mtext>if</mtext><msup><mi>n</mi><mn>2</mn></msup><mtext>is real</mtext></mrow></math>";
+        assert!(are_parsed_strs_equal(leaf_str, result_str));
     }
 
     #[test]
@@ -1402,6 +1618,79 @@ mod tests {
         assert_eq!(set_mathml(bad_mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
         return Ok( () );
         });
+    }
+
+    /// Every kind of deep nesting gives an error rather than a stack overflow (which can't be caught, so it would kill the
+    /// program that uses MathCAT). The stack is 1MB, the smallest that is likely, but only in a release build because the
+    /// functions use much more of the stack in a debug build.
+    #[test]
+    fn too_deep_is_an_error() {
+        run_with_small_stack(|| {
+            let nested = |start: &str, end: &str, n: usize| format!("<math>{}<mi>x</mi>{}</math>", start.repeat(n), end.repeat(n));
+            for mathml in [
+                nested("<mrow>", "</mrow>", 10000),
+                nested("<mstyle><mi>a</mi>", "</mstyle>", MAX_DEPTH),
+                nested("<mtext>a", "</mtext>", 10000),                      // a leaf shouldn't have elements in it
+                nested("<msqrt>", "</msqrt>", MAX_CANONICAL_DEPTH),
+                nested("<mo>¬</mo>", "", 1000),                             // not nested, but each prefix operator starts an mrow
+            ] {
+                assert_eq!(set_mathml(mathml).unwrap_err().to_string(), "MathML is too deeply nested to process");
+            }
+            return Ok( () );
+        });
+    }
+
+    /// Nesting that isn't too deep still works: `mrow`s that are removed don't count for the canonical depth.
+    #[test]
+    fn deep_but_not_too_deep() {
+        run_with_small_stack(|| {
+            let mathml = "<math>".to_string() + &"<mrow><semantics>".repeat(80) + &"<msqrt>".repeat(30) + "<mi>x</mi>" +
+                         &"</msqrt>".repeat(30) + &"</semantics></mrow>".repeat(80) + "</math>";
+            set_mathml(mathml)?;
+            assert_eq!(get_spoken_text()?.matches("square root").count(), 30);
+            assert!(!get_braille("")?.is_empty());
+            return Ok( () );
+        });
+    }
+
+    /// `mmultiscripts` uses the most stack for each level (see `MAX_CANONICAL_DEPTH`).
+    #[test]
+    fn deepest_mmultiscripts() {
+        run_with_small_stack(|| {
+            set_preference("BrailleCode", "CMU")?;
+            let n = MAX_CANONICAL_DEPTH - 2;        // the other two levels are the 'math' and the 'mi'
+            set_mathml("<math>".to_string() + &"<mmultiscripts><mi>x</mi>".repeat(n) + "<mi>y</mi>" +
+                       &"<none/></mmultiscripts>".repeat(n) + "</math>")?;
+            assert!(!get_spoken_text()?.is_empty());
+            assert!(!get_braille("")?.is_empty());
+            assert!(!do_navigate_command("ZoomInAll")?.is_empty());
+            return Ok( () );
+        });
+    }
+
+    /// An intent that is too deep is handled like other bad intents: it is ignored, so the MathML is spoken.
+    /// "f(x)(x)..." isn't nested, but it makes a tree that is, so the speech is an error.
+    #[test]
+    fn too_deep_intent() {
+        run_with_small_stack(|| {
+            set_preference("IntentErrorRecovery", "IgnoreIntent")?;
+            set_mathml(format!("<math><msqrt intent='{}x{}'><mi>y</mi></msqrt></math>", "f(".repeat(1000), ")".repeat(1000)))?;
+            assert_eq!(get_spoken_text()?, "the square root of y");
+            set_mathml(format!("<math><msqrt intent='f{}'><mi>y</mi></msqrt></math>", "(x)".repeat(1000)))?;
+            assert_eq!(get_spoken_text().unwrap_err().to_string(), "MathML is too deeply nested to process");
+            return Ok( () );
+        });
+    }
+
+    /// Run `f` with English speech in a thread with a 1MB stack (8MB in a debug build)
+    fn run_with_small_stack(f: impl FnOnce() -> Result<()> + Send + 'static) {
+        let stack_size = if cfg!(debug_assertions) {8 << 20} else {1 << 20};
+        std::thread::Builder::new().stack_size(stack_size).spawn(|| {
+            set_rules_dir(super::super::abs_rules_dir_path()).unwrap();
+            set_preference("Language", "en").unwrap();
+            set_preference("SpeechStyle", "ClearSpeak").unwrap();
+            f().unwrap();
+        }).unwrap().join().unwrap();
     }
 
     #[test]
@@ -1598,6 +1887,78 @@ mod tests {
 
             assert_eq!(get_navigation_braille()?, "x");
             Ok(())
+        });
+    }
+
+    #[test]
+    /// MathCAT's own `data-*` attributes on the input are removed before processing.
+    /// A forged `data-from-mathml` used to make chemistry detection recurse until the stack overflowed.
+    /// They can also be used to create crashes.
+    /// Attributes that are real input (`data-latex`, `data-braille-typeform`) stay.
+    fn mathcat_data_attributes_are_stripped_from_input() -> Result<()> {
+        return interface_test(|| {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+
+        static ID_MATCH: Lazy<Regex> = lazy_regex!(r#"id='.+?' "#);
+        let plain = set_mathml("<math><msup><mi>x</mi><mn>2</mn></msup></math>")?;
+        let marked = set_mathml(
+            "<math><msup data-from-mathml='mrow' data-changed='added' data-chem-element='1'><mi data-annotation-application_slash_x-tex='x'>x</mi><mn>2</mn></msup></math>",
+        )?;
+        let plain = ID_MATCH.replace_all(&plain, "");
+        let marked = ID_MATCH.replace_all(&marked, "");
+        assert_eq!(plain, marked, "MathCAT data attributes on the input should not change the canonical MathML");
+
+        // The chemistry scan that used to overflow on this input should finish and speak.
+        set_mathml("<math><msup data-from-mathml='mrow'><mi>x</mi><mn>2</mn></msup></math>")?;
+        let speech = get_spoken_text()?;
+        assert!(speech.contains('x') || speech.contains('X'), "expected speech for x squared, got {speech}");
+
+        let latex = set_mathml(r#"<math data-latex="\ce{H2O}"><mi>H</mi><mn>2</mn><mi>O</mi></math>"#)?;
+        assert!(latex.contains("data-latex"), "data-latex is MathJax input and should be kept: {latex}");
+
+        let typeform = set_mathml(r#"<math><mrow data-braille-typeform="small"><mi>x</mi></mrow></math>"#)?;
+        assert!(typeform.contains("data-braille-typeform"), "data-braille-typeform is an input mark and should be kept: {typeform}");
+
+        // these are a record of the author's MathML, so they should be kept
+        let spaces = set_mathml("<math><mn>2</mn><mi data-previous-space-width='0.7' data-following-space-width='0.7'>ft</mi></math>")?;
+        assert!(spaces.contains("data-previous-space-width") && spaces.contains("data-following-space-width"),
+                "the widths of the author's spaces should be kept: {spaces}");
+
+        // MathCAT only adds invisible operators to an mrow, so this mark isn't MathCAT's (it caused a crash in braille)
+        set_mathml("<math><mfrac><mrow/><mo data-changed='added'>&#x2061;</mo></mfrac></math>")?;
+        get_braille("")?;
+
+        let other = set_mathml("<math data-ssml-attack='keep'><mn>1</mn></math>")?;
+        assert!(other.contains("data-ssml-attack"), "a data attribute MathCAT does not use should be kept: {other}");
+        return Ok(());
+        });
+    }
+
+    #[test]
+    /// The MathML that `set_mathml` returns can be given back to it: the speech and braille are the same.
+    /// Each of these depends on a mark that is in the MathML that is returned.
+    fn output_can_be_input() -> Result<()> {
+        return interface_test(|| {
+            set_rules_dir(super::super::abs_rules_dir_path())?;
+            set_preference("Language", "en")?;
+            set_preference("TTS", "None")?;
+            set_preference("BrailleCode", "UEB")?;
+            for mathml in [
+                "<math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>",                          // U+2061 is added
+                "<math><mi>a</mi><mo>(</mo><mi>b</mi><mo>-</mo><mi>c</mi><mo>)</mo></math>",      // U+2062 is added, but it might be a function: "times" isn't spoken
+                "<math><mn>2</mn><mtext>&#xA0;ft.</mtext></math>",                                // space before "ft"
+                "<math><mo>∇</mo><mo>×</mo><mi>F</mi></math>",                                    // curl
+                "<math><mstack stackalign='left'><mn>424</mn><msrow><mo>+</mo><mn>33</mn></msrow><msline/><mn>457</mn></mstack></math>",
+            ] {
+                for style in ["SimpleSpeak", "ClearSpeak", "LiteralSpeak"] {
+                    set_preference("SpeechStyle", style)?;
+                    let output = set_mathml(mathml)?;
+                    let expected = (get_spoken_text()?, get_braille("")?);
+                    set_mathml(&output)?;
+                    assert_eq!(expected, (get_spoken_text()?, get_braille("")?), "{style}: {mathml}\n{output}");
+                }
+            }
+            return Ok(());
         });
     }
 }

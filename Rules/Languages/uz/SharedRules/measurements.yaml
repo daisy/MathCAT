@@ -73,14 +73,14 @@
 
 - name: chemical-quantity
   tag: chemical-formula
-  match: "*[1][self::m:mi and (.='msub' or .='msup' or .='msubsup')] and count(*)>=3"
+  match: "@data-from-mathml='msub' or @data-from-mathml='msup' or @data-from-mathml='msubsup'"
   replace:
-  - x: "*[2]"
+  - x: "*[1]"
   - test:
-      if: "*[1]='msub' or *[1]='msubsup'"
-      then: [t: "quyi indeks", x: "*[3]"]
+      if: "@data-from-mathml='msub' or @data-from-mathml='msubsup'"
+      then: [t: "quyi indeks", x: "*[2]"]
   - test:
-      if: "*[1]='msup' or *[1]='msubsup'"
+      if: "@data-from-mathml='msup' or @data-from-mathml='msubsup'"
       then:
       - t: "zaryad"
       - test:
@@ -164,5 +164,5 @@
   replace:
   - test:
       if: "*"
-      then: [x: "*[not(self::m:mi and (.='mrow' or .='msub' or .='msup' or .='msubsup' or .='mmultiscripts'))]"]
+      then: [x: "*"]
       else: [x: "text()"]
