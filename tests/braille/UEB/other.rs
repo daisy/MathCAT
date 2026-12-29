@@ -470,3 +470,84 @@ fn mod_prefix_and_infix() -> Result<()> {
     test_braille("UEB", "<math><mn>10</mn><mi>mod</mi><mn>3</mn><mo>=</mo><mn>1</mn></math>", "⠼⠁⠚⠀⠍⠕⠙⠀⠼⠉⠀⠐⠶⠀⠼⠁")?;
     return Ok(());
 }
+
+/// Ligatures: the examples in RUEB 4.3 and section 12. "Æ" used to crash unless there was a letter before it.
+/// In a word in capitals, there is no second capital indicator.
+#[test]
+fn ligatured_letters() -> Result<()> {
+    for (text, braille) in [
+        ("Æ", "⠠⠁⠠⠘⠖⠑"), ("æ", "⠁⠘⠖⠑"), ("Œ", "⠠⠕⠠⠘⠖⠑"), ("œ", "⠕⠘⠖⠑"),
+        ("Ætna", "⠠⠁⠠⠘⠖⠑⠞⠝⠁"), ("ŒDIPUS", "⠠⠠⠕⠘⠖⠑⠙⠊⠏⠥⠎"), ("BÆ", "⠠⠠⠃⠁⠘⠖⠑"), ("Cœur", "⠠⠉⠕⠘⠖⠑⠥⠗"),
+    ] {
+        test_braille("UEB", &format!("<math><mtext>{text}</mtext></math>"), braille)?;
+    }
+    return Ok(());
+}
+
+/// Eth, thorn, and eszett (RUEB 4.6 and section 12). The capital letters used to crash.
+#[test]
+fn eth_thorn_and_eszett() -> Result<()> {
+    for (text, braille) in [
+        ("Ð", "⠠⠼⠫"), ("ð", "⠼⠫"), ("Þ", "⠠⠼⠮"), ("þ", "⠼⠮"), ("ẞ", "⠠⠨⠮"), ("ß", "⠨⠮"),
+        ("ÞB", "⠠⠠⠼⠮⠃"), ("Großaspach", "⠠⠛⠗⠕⠨⠮⠁⠎⠏⠁⠡"),
+    ] {
+        test_braille("UEB", &format!("<math><mtext>{text}</mtext></math>"), braille)?;
+    }
+    test_braille("UEB", "<math><mi>x</mi><mo>+</mo><mi>Ð</mi></math>", "⠭⠐⠖⠠⠼⠫")?;
+    return Ok(());
+}
+
+/// The "a" in "æ" would be a digit after a number, so it needs a grade 1 indicator like "a" does.
+#[test]
+fn ligature_after_number() -> Result<()> {
+    test_braille("UEB", "<math><mn>3</mn><mi>æ</mi></math>", "⠼⠉⠰⠁⠘⠖⠑")?;
+    return Ok(());
+}
+
+/// RUEB 4.2.4 and 4.3.2: a modified or ligatured letter isn't part of a contraction, but it can be next to one (10.6.5).
+/// The words are examples in RUEB, except for "édile".
+#[test]
+fn modified_letters_and_contractions() -> Result<()> {
+    for (text, braille) in [
+        ("ædile", "⠁⠘⠖⠑⠙⠊⠇⠑"), ("færie", "⠋⠁⠘⠖⠑⠗⠊⠑"), ("édile", "⠘⠌⠑⠙⠊⠇⠑"), ("Étienne", "⠠⠘⠌⠑⠞⠊⠢⠝⠑"),
+        ("Bjørnstjerne", "⠠⠃⠚⠈⠡⠕⠗⠝⠌⠚⠻⠝⠑"), ("abbé", "⠁⠆⠘⠌⠑"),
+    ] {
+        test_braille("UEB", &format!("<math><mtext>{text}</mtext></math>"), braille)?;
+    }
+    return Ok(());
+}
+
+/// RUEB 4.2.2: an indicator goes before the modifier. There used to be a second bold indicator after the modifier.
+#[test]
+fn bold_modified_letters() -> Result<()> {
+    test_braille("UEB", "<math><mi mathvariant='bold'>ø</mi></math>", "⠘⠆⠈⠡⠕")?;
+    test_braille("UEB", "<math><mi mathvariant='bold'>Æ</mi></math>", "⠘⠆⠠⠁⠠⠘⠖⠑")?;
+    return Ok(());
+}
+
+/// RUEB 8.6: the capitals terminator is "⠠⠄" (it was only "⠄"). The words are examples in RUEB 8.6.3 and 10.6.3.
+#[test]
+fn capitals_terminator() -> Result<()> {
+    for (text, braille) in [
+        ("ABCs", "⠠⠠⠁⠃⠉⠠⠄⠎"), ("WASPs", "⠠⠠⠺⠁⠎⠏⠠⠄⠎"), ("VIIb", "⠠⠠⠧⠊⠊⠠⠄⠃"), ("unSELFish", "⠥⠝⠠⠠⠎⠑⠇⠋⠠⠄⠊⠩"),
+        ("DISlike", "⠠⠠⠙⠊⠎⠠⠄⠇⠊⠅⠑"),
+    ] {
+        test_braille("UEB", &format!("<math><mtext>{text}</mtext></math>"), braille)?;
+    }
+    return Ok(());
+}
+
+/// A lowercase Greek letter after capitals also needs the terminator: without it, "α" would be read as a capital.
+#[test]
+fn capitals_terminator_before_greek() -> Result<()> {
+    test_braille("UEB", "<math><mi>A</mi><mi>B</mi><mi>α</mi></math>", "⠠⠠⠁⠃⠠⠄⠨⠁")?;
+    test_braille("UEB", "<math><mtext>ΦΒΚ</mtext></math>", "⠠⠠⠨⠋⠨⠃⠨⠅")?;     // RUEB 4.5.1: capitals stay in the mode
+    return Ok(());
+}
+
+/// The terminator of a typeform doesn't change: it already has the typeform's prefix (RUEB 9.4).
+#[test]
+fn bold_terminator() -> Result<()> {
+    test_braille("UEB", "<math><mi mathvariant='bold'>ab</mi><mi>c</mi></math>", "⠘⠂⠁⠃⠘⠄⠉")?;
+    return Ok(());
+}
