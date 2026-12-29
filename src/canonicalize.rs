@@ -270,30 +270,26 @@ fn mark_likely_unit_leaves(mathml: Element<'_>) -> bool {
 
 	/// Parent, then grandparent. One more ancestor when a superscript is in that chain.
 	fn explicit_unit_in_paren_group(leaf: Element<'_>) -> bool {
-		let Some(parent) = parent_el(leaf) else {
+		let Some(parent) = parent_element(leaf) else {
 			return false;
 		};
 		if is_paren_group(parent) {
 			return true;
 		}
-		let Some(grand) = parent_el(parent) else {
+		let Some(grand) = parent_element(parent) else {
 			return false;
 		};
 		if is_paren_group(grand) {
 			return true;
 		}
 		if is_superscript(parent) || is_superscript(grand) {
-			let Some(great) = parent_el(grand) else {
+			let Some(great) = parent_element(grand) else {
 				return false;
 			};
 			return is_paren_group(great);
 		}
 		return false;
 
-		fn parent_el(el: Element<'_>) -> Option<Element<'_>> {
-			return el.parent().and_then(|node| node.element());
-		}
-	
 		fn is_superscript(el: Element<'_>) -> bool {
 			return matches!(as_str!(name(el)), "msup" | "msubsup");
 		}
@@ -1796,8 +1792,7 @@ impl CanonicalizeContext {
 										 self.patterns.digit_only_decimal_number.is_match(number)) {
 			return None;
 		}
-		let is_in_elem_math = std::iter::successors(mn.parent().and_then(|parent| parent.element()),
-												|el| el.parent().and_then(|parent| parent.element()))
+		let is_in_elem_math = std::iter::successors(parent_element(mn), |el| parent_element(*el))
 								.any(|el| matches!(as_str!(name(el)), "mstack" | "mlongdiv"));
 		return if is_in_elem_math {None} else {Some(numbers)};
 	}
@@ -3131,7 +3126,7 @@ impl CanonicalizeContext {
 			if end != children.len() {
 				return false;
 			}
-			let is_argument = mrow.parent().and_then(|parent| parent.element())
+			let is_argument = parent_element(mrow)
 								.is_some_and(|parent| !matches!(as_str!(name(parent)), "mrow" | "math" | "mstyle" | "mpadded"));
 			if !(is_dotted || is_argument || is_upright_abbreviation(children, 0, end)) {
 				return false;
@@ -3920,7 +3915,7 @@ impl CanonicalizeContext {
 			/// The outermost wrapper (mrow, mpadded, or mstyle) whose only child (spaces aside) is 'mathml' (or 'mathml' if none)
 			fn roman_numeral_context(mathml: Element) -> Element {
 				let mut context = mathml;
-				while let Some(parent) = context.parent().and_then(|parent| parent.element()) &&
+				while let Some(parent) = parent_element(context) &&
 					  matches!(as_str!(name(parent)), "mrow" | "mpadded" | "mstyle") &&
 					  parent.children().iter().filter_map(|child| child.element())
 							.filter(|child| !is_space_element(*child))
@@ -4632,7 +4627,7 @@ impl CanonicalizeContext {
 			// Longer groups (e.g. 1,234) are thousands/decimals and should still merge.
 			// FIX: this could be extended to mmultiscripts, but that's a lot of work for little gain.
 			// parent_mrow may be <math> (no parent) when merge_number_blocks runs on the root.
-			if let Some(container) = mrow.parent().and_then(|n| n.element()) {
+			if let Some(container) = parent_element(mrow) {
 				let container_name = as_str!(name(container));
 				if matches!(container_name, "msub" | "msubsup")
 					&& mrow.preceding_siblings().len() == 1
@@ -7286,10 +7281,14 @@ pub fn as_text(leaf_child: Element<'_>) -> NameStr<'_> {
 	}
 }
 
-/// Returns the parent of the argument.
-/// Warning: this assumes the parent exists
+/// Return the parent element, if there is one.
+pub(crate) fn parent_element(element: Element) -> Option<Element> {
+	return element.parent()?.element();
+}
+
+/// Return the parent element, panicking if there is none.
 pub fn get_parent(mathml: Element) -> Element {
-	return mathml.parent().unwrap().element().unwrap();
+	return parent_element(mathml).unwrap();
 }
 
 #[allow(dead_code)] // for debugging
@@ -7453,7 +7452,7 @@ impl CanonicalizeContext {
 			if name(el) == "math" {
 				break;
 			}
-			element = el.parent().and_then(|parent| parent.element());
+			element = parent_element(el);
 		}
 		return ".".to_string();
 	}
@@ -7974,8 +7973,8 @@ impl CanonicalizeContext {
 			child.remove_attribute("id");
 		}
 
-		if let Some(parent) = child.parent() && let Some(parent_el) = parent.element() {
-			parent_el.remove_child(child);
+		if let Some(parent) = parent_element(child) {
+			parent.remove_child(child);
 		}
 		msrow.append_child(child);
 		return msrow;

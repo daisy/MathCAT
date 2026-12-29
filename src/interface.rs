@@ -307,9 +307,9 @@ fn strip_mathcat_attributes(mathml: Element, depth: usize) {
     /// Is it an "mo" with one of the characters U+2061 - U+2064 in a place where MathCAT adds them?
     /// Anywhere else (e.g., in an "mfrac"), the marks are not MathCAT's and can cause a crash.
     fn could_be_added_operator(element: Element) -> bool {
-        use crate::canonicalize::name;
+        use crate::canonicalize::{name, parent_element};
         if as_str!(name(element)) != "mo" ||
-           !element.parent().and_then(|parent| parent.element()).is_some_and(|parent| matches!(as_str!(name(parent)), "mrow" | "math")) {
+           !parent_element(element).is_some_and(|parent| matches!(as_str!(name(parent)), "mrow" | "math")) {
             return false;
         }
         // 'as_text' can't be used because the input might have elements inside of the "mo"

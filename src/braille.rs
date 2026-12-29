@@ -12,7 +12,7 @@ use lazy_regex::{lazy_regex, Lazy};
 use regex::{Captures, Regex, RegexSet};
 use phf::{phf_map, phf_set};
 use crate::speech::{BRAILLE_RULES, POSTFIX_CONCAT_INDICATOR, SpeechRulesWithContext, braille_replace_chars, make_quoted_string};
-use crate::canonicalize::get_parent;
+use crate::canonicalize::{get_parent, parent_element};
 use std::borrow::Cow;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -3740,7 +3740,7 @@ impl BrailleChars {
         /// (e.g., "a"), so all of the variables are in the same typeform and the italic doesn't mean anything (7.4.3).
         fn is_default_italic(mi: Element) -> bool {
             let mut root = mi;
-            while name(root) != "math" && let Some(parent) = root.parent().and_then(|parent| parent.element()) {
+            while name(root) != "math" && let Some(parent) = parent_element(root) {
                 root = parent;
             }
             return is_one_letter(mi) && !has_plain_letter(root);
@@ -4138,7 +4138,7 @@ impl BrailleChars {
                 if crate::canonicalize::has_intent(element, ":column-arithmetic") {
                     return text;
                 }
-                ancestor = element.parent().and_then(|parent| parent.element());
+                ancestor = parent_element(element);
             }
 
             let is_groupable_digit = |ch: char| ch.is_ascii_digit() || ('\u{e020}'..='\u{e029}').contains(&ch);
