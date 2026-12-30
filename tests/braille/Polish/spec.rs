@@ -191,6 +191,16 @@ fn date_p9_4() -> Result<()> {
 }
 
 #[test]
+fn not_a_date() -> Result<()> {
+    // Not in the spec: a single letter between numbers is a month only if the intent says that this is a date.
+    let expr = r#"<math><mn>2</mn><mi>X</mi><mn>1000</mn></math>"#;
+    test_braille("Polish", expr, "⠼⠃⠨⠭⠼⠁⠚⠚⠚")?;
+    let expr = r#"<math><mrow intent=":date"><mn>2</mn><mi>X</mi><mn>1000</mn></mrow></math>"#;
+    test_braille("Polish", expr, "⠼⠃⠀⠨⠭⠀⠼⠁⠚⠚⠚")?;
+    return Ok(());
+}
+
+#[test]
 fn time_p9_1() -> Result<()> {
     let expr = r#"<math><msup intent=":time"><mn>0</mn><mn>20</mn></msup></math>"#;
     test_braille("Polish", expr, "⠼⠚⠄⠃⠚")?;
@@ -644,7 +654,7 @@ fn sets_p19_6() -> Result<()> {
     let expr = r#"<math><mi>A</mi><mo>=</mo><mo>{</mo><mn>1</mn><mo>,</mo><mo>&#xA0;</mo><mn>2</mn><mo>,</mo>
         <mo>&#xA0;</mo><mn>3</mn><mo>,</mo><mo>&#xA0;</mo><mn>4</mn><mo>,</mo><mo>&#xA0;</mo><mn>5</mn><mo>}</mo>
         <mo>&#xA0;</mo><mi>i</mi><mo>&#xA0;</mo><mi>B</mi><mo>=</mo><mo>{</mo><mn>4</mn><mo>,</mo><mo>&#xA0;</mo>
-        <mn>5</mn><mo>}</mo><mo>,</mo><mo>&#xA0;</mo><mi>t</mi><mi>o</mi><mo>:</mo></math>"#;
+        <mn>5</mn><mo>}</mo><mo>,</mo><mo>&#xA0;</mo><mtext>to</mtext><mo>:</mo></math>"#;
     test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Advanced")], expr,
         r"⠨⠁⠀⠶⠪⠼⠁⠠⠂⠀⠼⠃⠠⠂⠀⠼⠉⠠⠂⠀⠼⠙⠠⠂⠀⠼⠑⠕⠀⠊⠀⠨⠃⠀⠶⠪⠼⠙⠠⠂⠀⠼⠑⠕⠠⠂⠀⠞⠕⠒")?;
     return Ok(());
@@ -2524,7 +2534,20 @@ fn systems_of_equations_p44_1_spatial() -> Result<()> {
 }
 
 #[test]
-fn systems_of_equations_p45_1() -> Result<()> {
+fn lines_of_equations_on_one_line() -> Result<()> {
+    // p. 44 allows "⠀⠰⠳⠀" (with blanks) to separate the steps of a solution when they are written on one line.
+    // The table has no brackets, so its rows are lines and not the rows of a matrix (those have "⠰⠳" without blanks).
+    let expr = r#"<math>
+        <mtable>
+          <mtr><mtd><mn>2</mn><mi>x</mi><mo>=</mo><mn>4</mn></mtd></mtr>
+          <mtr><mtd><mi>x</mi><mo>=</mo><mn>2</mn></mtd></mtr>
+        </mtable></math>"#;
+    test_braille("Polish", expr, "⠼⠃⠠⠭⠀⠶⠼⠙⠀⠰⠳⠀⠭⠀⠶⠼⠃")?;
+    return Ok(());
+}
+
+#[test]
+fn systems_of_equations_p45_1a() -> Result<()> {
     let expr = r#"<math>
         <mfenced open="{" close="" separators="|">
           <mtable columnspacing="1em" columnalign="left left">
@@ -2539,7 +2562,14 @@ fn systems_of_equations_p45_1() -> Result<()> {
               </mtd>
             </mtr>
           </mtable>
-        </mfenced><mspace linebreak="newline"/>
+        </mfenced></math>"#;
+    test_braille("Polish", expr, "⠪⠀⠠⠭⠀⠖⠼⠑⠽⠀⠶⠼⠉⠀⠖⠼⠉⠽⠀⠰⠳⠀⠤⠼⠙⠭⠀⠖⠽⠀⠖⠼⠃⠀⠶⠼⠊⠀⠤⠼⠋⠭⠀⠖⠼⠃⠽")?;
+    return Ok(());
+}
+
+#[test]
+fn systems_of_equations_p45_1b() -> Result<()> {
+    let expr = r#"<math>
         <mfenced open="{" close="" separators="|">
           <mtable columnspacing="1em" columnalign="left left">
             <mtr><mtd><mi>x</mi><mo>+</mo><mn>2</mn><mi>y</mi><mo>=</mo><mn>3</mn></mtd></mtr>
@@ -2551,7 +2581,7 @@ fn systems_of_equations_p45_1() -> Result<()> {
             </mtr>
           </mtable>
         </mfenced></math>"#;
-    test_braille("Polish", expr, "⠪⠀⠠⠭⠀⠖⠼⠑⠽⠀⠶⠼⠉⠀⠖⠼⠉⠽⠀⠰⠳⠀⠤⠼⠙⠭⠀⠖⠽⠀⠖⠼⠃⠀⠶⠼⠊⠀⠤⠼⠋⠭⠀⠖⠼⠃⠽⠪⠀⠠⠭⠀⠖⠼⠃⠽⠀⠶⠼⠉⠀⠰⠳⠀⠼⠃⠭⠀⠤⠽⠀⠶⠼⠛")?;
+    test_braille("Polish", expr, "⠪⠀⠠⠭⠀⠖⠼⠃⠽⠀⠶⠼⠉⠀⠰⠳⠀⠼⠃⠭⠀⠤⠽⠀⠶⠼⠛")?;
     return Ok(());
 }
 
@@ -2931,13 +2961,13 @@ fn geometry_p50_3_spatial() -> Result<()> {
 
 #[test]
 fn geometry_p50_4() -> Result<()> {
-    // "Δ" is U+0394
+    // "△" is U+25B3
     let expr = r#"<math>
-        <msub><mi>P</mi><mrow><mi mathvariant="normal">Δ</mi><mi>A</mi><mi>B</mi><mi>C</mi></mrow></msub>
+        <msub><mi>P</mi><mrow><mo>△</mo><mi>A</mi><mi>B</mi><mi>C</mi></mrow></msub>
         <mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>|</mo><mi>d</mi><mo>(</mo>
         <mover accent="true"><mi>AB</mi><mo stretchy="false" accent="false">→</mo></mover><mo>,</mo>
         <mo>&#xA0;</mo><mover accent="true"><mi>AC</mi><mo stretchy="false" accent="false">→</mo></mover>
-        <mo>)</mo><mo>|=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>|</mo>
+        <mo>)</mo><mo>|</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>|</mo>
         <mfenced open="|" close="|" separators="|">
           <mtable columnspacing="1em">
             <mtr>
@@ -2950,21 +2980,24 @@ fn geometry_p50_4() -> Result<()> {
             </mtr>
           </mtable>
         </mfenced><mo>|</mo></math>"#;
+    // verify with an expert: the spec has only the spatial form of this. On one line, a determinant is "⠻⠙⠑⠞⠣…⠰⠳…⠜" (p. 46).
+    // A blank separates the columns, so "−" has "⠈" and not a blank before it (as in the binomial on p. 43). "⠈" and "⠰⠳"
+    // don't end a subscript (p. 32), so there is a "⠱" before them.
     test_braille("Polish", expr,
-        "⠨⠏⠡⠻⠲⠨⠁⠃⠉⠀⠶⠼⠁⠆⠈⠇⠠⠙⠣⠨⠒⠂⠨⠁⠃⠂⠀⠨⠒⠂⠨⠁⠉⠜⠸⠀⠶⠼⠁⠆⠈⠇⠇⠠⠭⠡⠃⠀⠤⠭⠡⠁⠂⠀⠽⠡⠃⠀⠤⠽⠡⠁⠸⠸⠇⠇⠀⠭⠡⠉⠀⠤⠭⠡⠁⠂⠀⠽⠡⠉⠀⠤⠽⠡⠁⠸⠸")?;
+        "⠨⠏⠡⠻⠲⠨⠁⠃⠉⠀⠶⠼⠁⠆⠈⠇⠠⠙⠣⠨⠒⠂⠨⠁⠃⠂⠀⠨⠒⠂⠨⠁⠉⠜⠸⠀⠶⠼⠁⠆⠈⠇⠻⠙⠑⠞⠣⠠⠭⠡⠃⠱⠈⠤⠭⠡⠁⠂⠀⠽⠡⠃⠱⠈⠤⠽⠡⠁⠱⠰⠳⠭⠡⠉⠱⠈⠤⠭⠡⠁⠂⠀⠽⠡⠉⠱⠈⠤⠽⠡⠁⠜⠸")?;
     return Ok(());
 }
 
 #[test]
 #[ignore = "spatial braille"]
 fn geometry_p50_4_spatial() -> Result<()> {
-    // "Δ" is U+0394
+    // "△" is U+25B3
     let expr = r#"<math>
-        <msub><mi>P</mi><mrow><mi mathvariant="normal">Δ</mi><mi>A</mi><mi>B</mi><mi>C</mi></mrow></msub>
+        <msub><mi>P</mi><mrow><mo>△</mo><mi>A</mi><mi>B</mi><mi>C</mi></mrow></msub>
         <mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>|</mo><mi>d</mi><mo>(</mo>
         <mover accent="true"><mi>AB</mi><mo stretchy="false" accent="false">→</mo></mover><mo>,</mo>
         <mo>&#xA0;</mo><mover accent="true"><mi>AC</mi><mo stretchy="false" accent="false">→</mo></mover>
-        <mo>)</mo><mo>|=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>|</mo>
+        <mo>)</mo><mo>|</mo><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>|</mo>
         <mfenced open="|" close="|" separators="|">
           <mtable columnspacing="1em">
             <mtr>
@@ -3856,22 +3889,25 @@ fn physics_p65_1() -> Result<()> {
 
 #[test]
 fn physics_p65_2() -> Result<()> {
+    // verify with an expert: the spec has no "⠠" and "⠄" around the "α" over the arrow, but pp. 64 and 79 say that
+    // what is over an arrow starts with "⠠" and ends with "⠄", and the other examples do that (T½ on p. 64, "en" on
+    // p. 79, H₂O on p. 86).
     let expr = r#"<math><mmultiscripts><mi>Po</mi><mprescripts/><mn>84</mn><mn>215</mn></mmultiscripts>
-        <msubsup><mover><mo>→</mo><mi>α</mi></mover><mn>82</mn><mn>211</mn></msubsup><mi intent=":chemical-formula">Pb</mi>
-        <msubsup><mo>+</mo><mn>2</mn><mn>4</mn></msubsup><mi intent=":chemical-formula">He</mi>
-        <mo>+</mo><mn>7</mn><mo>,</mo><mn>4</mn><mi>MeV</mi></math>"#;
-    test_braille("Polish", expr, "⠌⠆⠂⠢⠡⠦⠲⠨⠏⠕⠀⠰⠒⠂⠰⠁⠀⠌⠆⠂⠂⠡⠦⠆⠨⠏⠃⠀⠖⠌⠲⠡⠆⠨⠓⠑⠀⠖⠼⠛⠂⠙⠻⠨⠍⠑⠨⠧")?;
+        <mover><mo>→</mo><mi>α</mi></mover>
+        <mmultiscripts><mi>Pb</mi><mprescripts/><mn>82</mn><mn>211</mn></mmultiscripts><mo>+</mo>
+        <mmultiscripts><mi>He</mi><mprescripts/><mn>2</mn><mn>4</mn></mmultiscripts><mo>+</mo>
+        <mn>7</mn><mo>,</mo><mn>4</mn><mi>MeV</mi></math>"#;
+    test_braille("Polish", expr, "⠌⠆⠂⠢⠡⠦⠲⠨⠏⠕⠀⠰⠒⠂⠠⠰⠁⠄⠀⠌⠆⠂⠂⠡⠦⠆⠨⠏⠃⠀⠖⠌⠲⠡⠆⠨⠓⠑⠀⠖⠼⠛⠂⠙⠻⠨⠍⠑⠨⠧")?;
     return Ok(());
 }
 
 #[test]
 fn physics_p65_3() -> Result<()> {
+    // "ν" is U+03BD
     let expr = r#"<math><mmultiscripts><mi>C</mi><mprescripts/><mn>6</mn><mn>14</mn></mmultiscripts><mo>→</mo>
         <mmultiscripts><mi>N</mi><mprescripts/><mn>7</mn><mn>14</mn></mmultiscripts><mo>+</mo>
-        <mmultiscripts>
-          <mi mathvariant="double-struck">β</mi><mprescripts/><mrow><mo>-</mo><mn>1</mn></mrow><mn>0</mn>
-        </mmultiscripts><mo>+</mo>
-        <mmultiscripts><mover><mi>v</mi><mo>~</mo></mover><mprescripts/><mn>0</mn><mn>0</mn></mmultiscripts></math>"#;
+        <mmultiscripts><mi>β</mi><mprescripts/><mrow><mo>-</mo><mn>1</mn></mrow><mn>0</mn></mmultiscripts><mo>+</mo>
+        <mmultiscripts><mover><mi>ν</mi><mo>~</mo></mover><mprescripts/><mn>0</mn><mn>0</mn></mmultiscripts></math>"#;
     test_braille("Polish", expr, "⠌⠂⠲⠡⠖⠨⠉⠀⠒⠂⠌⠂⠲⠡⠶⠨⠝⠀⠖⠌⠴⠡⠤⠂⠰⠃⠀⠖⠌⠴⠡⠴⠰⠝⠢")?;
     return Ok(());
 }
@@ -3890,14 +3926,16 @@ fn nuclides_in_reaction_p65() -> Result<()> {
 
 #[test]
 fn physics_p65_4() -> Result<()> {
+    // "ν" is U+03BD
+    // verify with an expert: the spec has no "⠠" and "⠄" around the "β⁻" over the arrow, but pp. 64 and 79 say that
+    // what is over an arrow starts with "⠠" and ends with "⠄", and the other examples do that (T½ on p. 64, "en" on
+    // p. 79, H₂O on p. 86).
     let expr = r#"<math><mmultiscripts><mi mathvariant="normal">n</mi><mprescripts/><mn>0</mn><mn>1</mn></mmultiscripts>
-        <mover><mo>→</mo><msup><mi mathvariant="normal">β</mi><mo>-</mo></msup></mover>
-        <mmultiscripts>
-          <mrow><msub><mrow/><mrow/></msub><mi mathvariant="normal">p</mi></mrow><mprescripts/><mn>1</mn><mn>1</mn>
-        </mmultiscripts><msubsup><mo>+</mo><mrow><mo>-</mo><mn>1</mn></mrow><mn>0</mn></msubsup>
-        <mi mathvariant="normal">β</mi><msubsup><mo>+</mo><mn>0</mn><mn>0</mn></msubsup>
-        <mover><mi mathvariant="normal">v</mi><mo>~</mo></mover></math>"#;
-    test_braille("Polish", expr, "⠌⠂⠡⠴⠠⠝⠀⠰⠒⠂⠰⠃⠤⠀⠌⠂⠡⠂⠠⠏⠀⠖⠌⠴⠡⠤⠂⠰⠃⠀⠖⠌⠴⠡⠴⠰⠝⠢")?;
+        <mover><mo>→</mo><msup><mi>β</mi><mo>-</mo></msup></mover>
+        <mmultiscripts><mi mathvariant="normal">p</mi><mprescripts/><mn>1</mn><mn>1</mn></mmultiscripts><mo>+</mo>
+        <mmultiscripts><mi>β</mi><mprescripts/><mrow><mo>-</mo><mn>1</mn></mrow><mn>0</mn></mmultiscripts><mo>+</mo>
+        <mmultiscripts><mover><mi>ν</mi><mo>~</mo></mover><mprescripts/><mn>0</mn><mn>0</mn></mmultiscripts></math>"#;
+    test_braille("Polish", expr, "⠌⠂⠡⠴⠠⠝⠀⠰⠒⠂⠠⠰⠃⠤⠄⠀⠌⠂⠡⠂⠠⠏⠀⠖⠌⠴⠡⠤⠂⠰⠃⠀⠖⠌⠴⠡⠴⠰⠝⠢")?;
     return Ok(());
 }
 
@@ -4171,7 +4209,7 @@ fn physics_units_p72_1() -> Result<()> {
 
 #[test]
 fn physics_units_p72_2() -> Result<()> {
-    let expr = r#"<math><mn>1</mn><mi intent=":unit">kWh</mi><mo>=</mo><mn>3600000</mn><mi intent=":unit">Ws</mi>
+    let expr = r#"<math><mn>1</mn><mi intent=":unit">kWh</mi><mo>=</mo><mn>3&#xA0;600&#xA0;000</mn><mi intent=":unit">Ws</mi>
         </math>"#;
     test_braille("Polish", expr, "⠼⠁⠻⠅⠨⠺⠓⠀⠶⠼⠉⠄⠋⠚⠚⠄⠚⠚⠚⠻⠨⠺⠎")?;
     return Ok(());
@@ -4413,6 +4451,8 @@ fn units_p76_2() -> Result<()> {
 
 #[test]
 fn units_p76_3() -> Result<()> {
+    // verify with an expert: the spec has no blank before the "⠄" after F/m, but p. 29 says that without the blank, what
+    // follows is still in the denominator. The second version of this formula on p. 76 has the blank.
     // "·" is U+00B7
     let expr = r#"<math><mi mathvariant="normal">C</mi><mo>=</mo>
         <mfrac>
@@ -4434,7 +4474,21 @@ fn units_p76_3() -> Result<()> {
         <msup><mn>10</mn><mrow><mo>-</mo><mn>9</mn></mrow></msup><mi mathvariant="normal" intent=":unit">F</mi>
         <mo>=</mo><mn>0</mn><mo>,</mo><mn>44</mn><mi>nF</mi></math>"#;
     test_braille("Polish", expr,
-        "⠨⠉⠀⠶⠰⠑⠡⠴⠨⠎⠳⠠⠙⠀⠶⠆⠼⠓⠂⠓⠑⠄⠼⠁⠚⠬⠤⠂⠆⠻⠨⠋⠳⠍⠄⠼⠁⠚⠬⠤⠆⠻⠍⠬⠆⠀⠳⠀⠼⠃⠄⠼⠁⠚⠬⠤⠲⠻⠍⠰⠀⠢⠢⠼⠚⠂⠙⠙⠄⠼⠁⠚⠬⠤⠔⠻⠨⠋⠀⠶⠼⠚⠂⠙⠙⠻⠝⠨⠋")?;
+        "⠨⠉⠀⠶⠰⠑⠡⠴⠨⠎⠳⠠⠙⠀⠶⠆⠼⠓⠂⠓⠑⠄⠼⠁⠚⠬⠤⠂⠆⠻⠨⠋⠳⠍⠀⠄⠼⠁⠚⠬⠤⠆⠻⠍⠬⠆⠀⠳⠀⠼⠃⠄⠼⠁⠚⠬⠤⠲⠻⠍⠰⠀⠢⠢⠼⠚⠂⠙⠙⠄⠼⠁⠚⠬⠤⠔⠻⠨⠋⠀⠶⠼⠚⠂⠙⠙⠻⠝⠨⠋")?;
+    return Ok(());
+}
+
+#[test]
+fn unit_fraction_in_fraction() -> Result<()> {
+    // Based on units_p76_3: there is no "⠆" before a fraction of units (F/m) that is inside another fraction. Other fractions have it.
+    let expr = r#"<math>
+        <mfrac>
+          <mrow><mn>8</mn><mfrac><mi intent=":unit">F</mi><mi intent=":unit">m</mi></mfrac></mrow>
+          <mrow><mn>2</mn><mi intent=":unit">m</mi></mrow>
+        </mfrac></math>"#;
+    test_braille("Polish", expr, "⠆⠼⠓⠻⠨⠋⠳⠍⠀⠳⠀⠼⠃⠻⠍⠰")?;
+    // the Beginner level has "⠰" at the end, so it also has "⠆" at the start
+    test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Beginner")], expr, "⠆⠼⠓⠆⠻⠨⠋⠀⠳⠀⠻⠍⠰⠀⠳⠀⠼⠃⠻⠍⠰")?;
     return Ok(());
 }
 
@@ -4597,7 +4651,7 @@ fn ions_p80_1() -> Result<()> {
 #[test]
 fn ions_p80_2() -> Result<()> {
     let expr = r#"<math><msubsup><mi>SO</mi><mn>4</mn><mrow><mn>2</mn><mo>-</mo></mrow></msubsup></math>"#;
-    test_braille("Polish", expr, r"⠨⠎⠨⠕⠲⠌⠼⠃⠤")?;
+    test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Intermediate")], expr, r"⠨⠎⠨⠕⠲⠌⠼⠃⠤")?;
     return Ok(());
 }
 
@@ -4645,7 +4699,7 @@ fn hydrates_p80_5a() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msub><mi>Al</mi><mn>2</mn></msub><msub><mi mathvariant="normal">O</mi><mn>3</mn></msub>
         <mo>·</mo><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mi mathvariant="normal">O</mi></math>"#;
-    test_braille("Polish", expr, "⠨⠁⠇⠆⠨⠕⠒⠄⠨⠓⠆⠨⠕")?;
+    test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Intermediate")], expr, "⠨⠁⠇⠆⠨⠕⠒⠄⠨⠓⠆⠨⠕")?;
     return Ok(());
 }
 
@@ -4762,7 +4816,7 @@ fn electrons_p82_3_spatial() -> Result<()> {
 
 #[test]
 fn ionic_bonds_p83_1() -> Result<()> {
-    let expr = r#"<math><msup><mrow><mo>[</mo><mi>Na</mi><mo>]</mo></mrow><mo>+</mo></msup>
+    let expr = r#"<math><msup><mrow><mo>[</mo><mi>Na</mi><mo>]</mo></mrow><mo>+</mo></msup><mspace width="1em"/>
         <msup><mrow><mo>[</mo><mi>Cl</mi><mo>]</mo></mrow><mo>-</mo></msup></math>"#;
     test_braille("Polish", expr, "⠷⠨⠝⠁⠾⠌⠖⠀⠷⠨⠉⠇⠾⠌⠤")?;
     return Ok(());
@@ -4799,7 +4853,7 @@ fn electron_configuration_p84_2() -> Result<()> {
 
 #[test]
 fn electron_p84_3a() -> Result<()> {
-    let expr = r#"<math><mn>3</mn><mover><mi mathvariant="normal">e</mi><mo>-</mo></mover></math>"#;
+    let expr = r#"<math><mn>3</mn><mover><mi mathvariant="normal">e</mi><mo>¯</mo></mover></math>"#;
     test_braille("Polish", expr, "⠼⠉⠠⠑⠒")?;
     return Ok(());
 }
@@ -4924,7 +4978,7 @@ fn redox_reactions_p86_4() -> Result<()> {
 #[test]
 fn redox_reactions_p86_5() -> Result<()> {
     let expr = r#"<math><mover><mi>Al</mi><mn>0</mn></mover><mo>-</mo><mn>3</mn>
-        <mover><mi mathvariant="normal">e</mi><mo>-</mo></mover><mo>→</mo>
+        <mover><mi mathvariant="normal">e</mi><mo>¯</mo></mover><mo>→</mo>
         <mover><msup><mi>Al</mi><mrow><mn>3</mn><mo>+</mo></mrow></msup><mi>III</mi></mover></math>"#;
     test_braille("Polish", expr, "⠨⠁⠇⠣⠴⠜⠀⠤⠼⠉⠠⠑⠒⠀⠒⠂⠨⠁⠇⠌⠼⠉⠈⠖⠣⠨⠊⠊⠊⠜")?;
     return Ok(());

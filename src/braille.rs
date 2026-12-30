@@ -3410,6 +3410,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                         if chars[i+2] == '⠤' || use_long_fraction_form || has_keep_fraction_start_char || is_long_numerator {
                             result.push('⠆');
                         }
+                    } else if braille_level != BrailleLevel::Beginner && !numerator.contains(&'<') &&
+                              numerator.starts_with(&['U']) && numerator.ends_with(&['u', 'W']) {
+                        // fraction of units that is inside another fraction: no '⠆' (F/m on p. 76)
                     } else if parent_fraction_depth >= 2 &&
                               projector_nesting - 1 > fraction_projector_bases[fraction_projector_bases.len()-2] &&
                               !is_long_numerator && !numerator.contains(&'<') {

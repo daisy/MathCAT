@@ -94,6 +94,22 @@
   - x: "*[5]"
       
 
+-
+  name: date-with-roman-numeral
+  # "15 II 2011" (p. 9): the parts are separated by blanks. The spaces in the MathML are not kept if they are narrow.
+  # One letter could be a variable or a unit, so it is a month only if the intent says that this is a date.
+  tag: mrow
+  match: "count(*)=5 and *[1][self::m:mn and string-length(.)<=2] and *[2][.='\u2062'] and
+          *[3][(self::m:mi or self::m:mtext or self::m:mn) and translate(., 'IVX', '')=''] and *[4][.='\u2062'] and
+          *[5][self::m:mn and string-length(.)=4] and
+          (string-length(*[3]) > 1 or contains(@intent, ':date'))"
+  replace:
+  - x: "*[1]"
+  - t: "W"
+  - x: "*[3]"
+  - t: "W"
+  - x: "*[5]"
+
 # -   # p43 gives rule for binomial
 #   name: binomial
 #   tag: mrow
@@ -213,32 +229,39 @@
   # “W” comes from Polish name "Wyznacznik" (determinant), and this eliminates redundancy (see p46, second form is preferred)
   tag: mrow
   match:
-    - "*[1][self::m:mi and .='W' or .='𝐖'] and *[2][self::m:mo and .='='] and IsBracketed(*[3], '|', '|')"
+    - "*[1][self::m:mi and (.='W' or .='𝐖')] and *[2][self::m:mo and .='='] and *[3][*[2][self::m:mtable] and IsBracketed(., '|', '|')]"
   replace:
-  - t: "⠻⠙⠑⠞⠣"   # "det("
-  - x: "*[3]/*[2]"
-  - t: "⠜"        # ")"
-  - x: "*[position()>3]"
+  - x: "*[position()>2]"
 
 -
   name: determinant-determinant-replacement
-  # This replaces |W| = | | ... | | with just the determinant content
-  # “W” comes from Polish name "Wyznacznik" (determinant), and this eliminates redundancy (see p46, second form is preferred)
+  # This replaces |W| = | | ... | | with just the determinant content (see p46, second form is preferred)
   tag: mrow
   match:
-    - "IsBracketed(*[1], '|', '|') and *[1]/*[2][self::m:mi and .='W' or .='𝐖'] and *[2][self::m:mo and .='='] and IsBracketed(*[3], '|', '|')"
+    - "*[1][*[2][self::m:mi and (.='W' or .='𝐖')] and IsBracketed(., '|', '|')] and *[2][self::m:mo and .='='] and
+       *[3][*[2][*[2][self::m:mtable] and IsBracketed(., '|', '|')] and IsBracketed(., '|', '|')]"
   replace:
-  - t: "⠈⠇⠻⠙⠑⠞⠣"   # "|det("
-  - x: "*[3]/*[2]/*[2]"
-  - t: "⠜⠸"        # ")"
-  - x: "*[position()>3]"
+  - x: "*[position()>2]"
 
+-
+  name: determinant
+  # On one line, a determinant is written with "det" instead of with bars (p46, second form)
+  tag: mrow
+  match: "*[2][self::m:mtable] and IsBracketed(., '|', '|')"
+  replace:
+  - t: "⠻⠙⠑⠞("   # "(" and ")" are used (not "⠣" and "⠜") because a closing bracket ends a script (p32)
+  - x: "*[2]"
+  - t: ")"
 
 -
   name: default-mtable
   tag: mtable
   match: "."
-  variables: [MergeMTD: "@intent[contains(., ':piecewise') or contains(., ':system-of-equations') or contains(., ':lines')]"]
+  variables:
+  - MergeMTD: "@intent[contains(., ':piecewise') or contains(., ':system-of-equations') or contains(., ':lines')]"
+  # The rows are lines (cases, a system of equations, ...) if there aren't brackets on both sides. Then there are blanks around the
+  # new line sign "⠰⠳" (p43-45). In matrices, determinants, and binomials, it has no blanks (p43, p46).
+  - RowsAreLines: "$MergeMTD or parent::m:math or parent::m:mrow[not(IsBracketed(., '', ''))]"
   replace:
   - test:
     # p43 adds a space after the open brace
@@ -257,7 +280,11 @@
       then: [t: "⠠"]
   - test: 
       if: "preceding-sibling::*"
-      then: [t: "⠰⠳"]
+      then:
+      - test:
+          if: "$RowsAreLines"
+          then: [t: "W⠰⠳W"]
+          else: [t: "⠰⠳"]
   - test:
       if: .[self::m:mlabeledtr]
       then:
@@ -282,9 +309,13 @@
       - test:
          if: "not($MergeMTD) and preceding-sibling::*"
          then: [t: "W"]
-      - t: "<⠆-" # signal start of fraction (needed for depth count because of tables are off the baseline -- '-' says to delete the start/end)
-      - x: "*"
-      - t: ">⠰-" # not sure if this should be some other indicator; for now using the fraction indicator seems to be ok
+      - test:
+          if: "$RowsAreLines"
+          then: [x: "*"]
+          else:
+          - t: "<⠆-" # signal start of fraction (needed for depth count because of tables are off the baseline -- '-' says to delete the start/end)
+          - x: "*"
+          - t: ">⠰-" # not sure if this should be some other indicator; for now using the fraction indicator seems to be ok
 
 -
   name: no-content
@@ -834,7 +865,10 @@
           #       then:
           - t: "<⠌"   # not an exponent
           - test:
-              if: "$Polish_BrailleLevel = 'Advanced' and $Prescripts[2][self::m:mn][translate(., '0123456789', '') = '']"
+              # a negative whole number is also lowered (the "-1" of a beta particle on p. 65)
+              if: "$Polish_BrailleLevel = 'Advanced' and
+                   ($Prescripts[2][self::m:mn] or $Prescripts[2][self::m:mrow and count(*)=2 and *[1][.='-'] and *[2][self::m:mn]]) and
+                   translate($Prescripts[2], '-0123456789', '') = ''"
               then: [x: "BrailleChars(translate($Prescripts[2], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Polish')"]
               else: [x: "$Prescripts[2]"]
           - t: ">⠱"
@@ -874,7 +908,10 @@
               else:
               - t: "<⠡"
               - test:
-                  if: "$Polish_BrailleLevel = 'Advanced' and $Prescripts[1][self::m:mn][translate(., '0123456789', '') = '']"
+                  # a negative whole number is also lowered (the "-1" of a beta particle on p. 65)
+                  if: "$Polish_BrailleLevel = 'Advanced' and
+                       ($Prescripts[1][self::m:mn] or $Prescripts[1][self::m:mrow and count(*)=2 and *[1][.='-'] and *[2][self::m:mn]]) and
+                       translate($Prescripts[1], '-0123456789', '') = ''"
                   then: [x: "BrailleChars(translate($Prescripts[1], '0123456789', '\ue000\ue001\ue002\ue003\ue004\ue005\ue006\ue007\ue008\ue009'), 'Polish')"]
                   else: [x: "$Prescripts[1]"]
               - t: ">⠱"

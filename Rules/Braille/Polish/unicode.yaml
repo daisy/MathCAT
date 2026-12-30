@@ -345,7 +345,8 @@
           else: [T: "⠖"]
  - ",":                        # 0x2c (Comma)
      - test:
-        - if: "self::m:mn"     # 0,(3) is a notation used for repeating decimals, but hard to catch here -- done with regex in braille.rs
+        # a "," at the end of a number is punctuation (canonicalization puts it there at the end of a table cell -- see p43)
+        - if: "self::m:mn and substring(self::*, string-length(self::*)) != ','"     # 0,(3) is a notation used for repeating decimals, but hard to catch here -- done with regex in braille.rs
           then: [T: "N⠂"]
           else: [T: "P⠂W"]
  - ";": [T: "P⠆W"]              # 0x003B SEMICOLON 
