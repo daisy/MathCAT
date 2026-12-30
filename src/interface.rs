@@ -563,7 +563,7 @@ fn set_preference_impl(name: &str, value: &str) -> Result<()> {
         }
     }
     let lower_case_value = value.to_lowercase();
-    if lower_case_value == "true" || lower_case_value == "false" {
+    if name != "BrailleCode" && (lower_case_value == "true" || lower_case_value == "false") {
         pref_manager.set_api_boolean_pref(name, value.to_lowercase() == "true");
     } else {
         match name {
