@@ -384,8 +384,9 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
     static MATHJAX_V3: Lazy<Regex> = lazy_regex!(r#"class *= *['"]data-mjx-.*?['"]"#);
 
     // These have some length limits to avoid DOS attacks via long strings
-    static NAMESPACE_DECL: Lazy<Regex> = lazy_regex!(r#"xmlns:[[:alpha:]]{1,32}"#);
-    static PREFIX: Lazy<Regex> = lazy_regex!(r#"(</?)[[:alpha:]]{1,32}:"#);
+    static MATHML_PREFIX_DECL: Lazy<Regex> = lazy_regex!(
+        r#"\s+xmlns:[[:alpha:]][[:alnum:]]{0,31}\s*=\s*(?:"http://www\.w3\.org/1998/Math/MathML"|'http://www\.w3\.org/1998/Math/MathML')"#);
+    static PREFIX: Lazy<Regex> = lazy_regex!(r#"(</?)[[:alpha:]][[:alnum:]]{0,31}:"#);
     // The longest name in src/entities.in is "CounterClockwiseContourIntegral" (31 letters),
     // so 32 is used as the upper bound to keep names of any length resolvable.
     static HTML_ENTITIES: Lazy<Regex> = lazy_regex!(r#"&([a-zA-Z]{2,32});"#);
@@ -436,7 +437,9 @@ pub fn set_mathml(mathml_str: impl AsRef<str>) -> Result<String> {
             // the speech rules use the xpath "name" function and that includes the prefix
             // getting rid of the prefix properly probably involves a recursive replacement in the tree
             // if the prefix is used, it is almost certainly something like "m" or "mml", so this cheat will work.
-            let mathml_str = NAMESPACE_DECL.replace(&mathml_str, "xmlns"); // do this before the PREFIX replace!
+            // The declaration of the prefix is removed also: otherwise, "name" adds the prefix back.
+            // The elements don't need a namespace. Other declarations (e.g., for "xlink") are kept because attributes might use them.
+            let mathml_str = MATHML_PREFIX_DECL.replace_all(&mathml_str, "");
             let mathml_str = PREFIX.replace_all(&mathml_str, "$1");
 
             let new_package = parser::parse(&mathml_str);
@@ -1408,6 +1411,34 @@ mod tests {
             Ok(_) => return true,
             Err(e) => panic!("{}", e),
         }
+    }
+
+    /// Namespace declarations don't change the speech, whatever their order is. These used to be an error if there were two
+    /// (e.g., for MathML and xlink), or the prefix was spoken ("m:mi over m:mn").
+    #[test]
+    fn namespace_declarations() -> Result<()> {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        set_preference("Language", "en")?;
+        set_preference("SpeechStyle", "ClearSpeak")?;
+        let mathml_ns = "http://www.w3.org/1998/Math/MathML";
+        let xlink = "xmlns:xlink='http://www.w3.org/1999/xlink'";
+        for (prefix, declarations) in [
+            ("", format!("xmlns='{mathml_ns}'")),
+            ("", format!("xmlns='{mathml_ns}' {xlink}")),
+            ("", format!("{xlink} xmlns=\"{mathml_ns}\"")),
+            ("", format!("xmlns='{mathml_ns}' xmlns:mml='{mathml_ns}'")),
+            ("m:", format!("xmlns:m='{mathml_ns}' {xlink}")),
+            ("m:", format!("{xlink} xmlns:m = \"{mathml_ns}\"")),
+            ("m:", format!("xmlns='http://www.w3.org/1999/xhtml' xmlns:m='{mathml_ns}'")),
+            ("ns0:", format!("xmlns:ns0='{mathml_ns}'")),        // from Python's ElementTree
+        ] {
+            let link = if declarations.contains("xlink") {"xlink:href='#a'"} else {""};
+            let mathml = format!("<{prefix}math {declarations}><{prefix}mfrac {link}><{prefix}mi>x</{prefix}mi>\
+                                          <{prefix}mn>2</{prefix}mn></{prefix}mfrac></{prefix}math>");
+            set_mathml(&mathml)?;
+            assert_eq!(get_spoken_text()?, "x over 2", "{mathml}");
+        }
+        return Ok(());
     }
 
     /// Comments and processing instructions before and after the `math` element (e.g., from MathType) are ignored.
