@@ -171,6 +171,26 @@ fn nested_interval_bug_329() -> Result<()> {
 }
 
 #[test]
+fn reversed_bracket_interval() -> Result<()> {
+    // "]a,b[" (Spain, France, Chile...): "]" opens and "[" closes when there is no operand on the left
+    let expr = "<math><mi>x</mi><mo>∈</mo><mo>]</mo><mo>-</mo><mi>∞</mi><mo>,</mo><mn>3</mn><mo>[</mo></math>";
+    let target = "<math data-from-mathml='math'>
+        <mrow data-from-mathml='mrow' data-changed='added'>
+          <mi data-from-mathml='mi'>x</mi>
+          <mo data-from-mathml='mo'>∈</mo>
+          <open-interval data-from-mathml='mrow' data-changed='added'>
+            <minus data-from-mathml='mrow' data-changed='added' data-intent-property=':prefix:'>
+              <mi data-from-mathml='mi'>∞</mi>
+            </minus>
+            <mn data-from-mathml='mn'>3</mn>
+          </open-interval>
+        </mrow>
+      </math>";
+    test_intent(expr, target, vec![])?;
+    return Ok(());
+}
+
+#[test]
 fn evaluated_at() -> Result<()> {
     let expr = r#"<math>
           <msubsup>

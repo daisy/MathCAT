@@ -153,8 +153,8 @@
   tag: mrow
   match: 
     - "count(*)=3 and "
-       # FIX: consider adding ]...[ versions
-    - "(*[1][.='(' or .='['] and *[3][.=')' or .=']']) and"   # match bracketing
+    # "]a,b[", "[a,b[" and "]a,b]" are the reversed-bracket forms (Spain, France, Chile...)
+    - "(*[1][.='(' or .='[' or .=']'] and *[3][.=')' or .=']' or .='[']) and"   # match bracketing
     - "(*[2][count(*)=3 and *[2][.=',']]) and"                               # inside should have ','
     # intervals are not part of set notation (e.g, { (x,y)∈L | ...}) nor are they nested
     - "not(ancestor::*[IsBracketed(., '{', '}') or IsBracketed(., '[', ']') or IsBracketed(., '(', ')')]) and "  
@@ -170,12 +170,12 @@
     - ")"
   replace:
   - test:
-    - if: "*[1][.='('] and *[3][.=')']"
+    - if: "*[1][.='(' or .=']'] and *[3][.=')' or .='[']"
       then:
       - intent:
           name: "open-interval"
           children: [x: "*[2]/*[1]", x: "*[2]/*[3]"]
-    - else_if: "*[1][.='('] and *[3][.=']']"
+    - else_if: "*[1][.='(' or .=']'] and *[3][.=']']"
       then:
       - intent:
           name: "open-closed-interval"
