@@ -802,19 +802,20 @@ fn is_changed_after_unmarking_chemistry(mathml: Element) -> bool {
             // debug!("first_element_of_split: \n{}", mml_to_string(first_element_of_split));
             if name(first_element_of_split) == "mmultiscripts" {
                 // take the base and make it the first child of preceding_children (what will get merged)
-                // put the rest of the elements (the prescripts) at the end of the parent last element (mathml) which must be an mmultiscripts
+                // put the rest of the elements (the prescripts) at the end of the parent last element (mathml)
                 let first_element_children = first_element_of_split.children();
-                assert_eq!(name(mathml), "mmultiscripts");
-                let mut script_children = mathml.children();
-                assert_eq!(name(as_element(script_children[0])), "mi");
-                assert!(!script_children.len().is_multiple_of(2));  // doesn't have <mprescripts/>
-                script_children.push(first_element_children[1]);    // mprescripts
-                script_children.push(first_element_children[2]);    // prescripts subscript
-                script_children.push(first_element_children[3]);    // prescripts superscript
-
                 let base_of_first_element = first_element_children[0];  // base
-                assert_eq!(name(as_element(base_of_first_element)), "mi");
+                let mut script_children = children_as_multiscripts(mathml);
                 let script_base = as_element(script_children[0]);
+                if name(as_element(base_of_first_element)) != "mi" ||
+                   !first_element_children.get(1).is_some_and(|&child| name(as_element(child)) == "mprescripts") ||
+                   script_children.iter().any(|&child| name(as_element(child)) == "mprescripts") {
+                    script_base.remove_attribute(SPLIT_TOKEN);      // not the other part of the split -- leave it as it is
+                    return true;
+                }
+                script_children.extend_from_slice(&first_element_children[1..]);    // mprescripts and the prescripts
+                set_mathml_name(mathml, "mmultiscripts");
+
                 let mut merged_base_text = as_str!(as_text( as_element(base_of_first_element))).to_string();
                 merged_base_text.push_str(as_str!(as_text(script_base)));
                 script_base.set_text(&merged_base_text);
@@ -871,6 +872,19 @@ fn is_changed_after_unmarking_chemistry(mathml: Element) -> bool {
             return true;
         }
         return answer;
+    }
+
+    /// Returns the children of the scripted element `mathml` as they would be if it were an `mmultiscripts`
+    /// (the "6" in "₆BC₂" can only be added to an `mmultiscripts`, but the "2" is typically in an `msub`).
+    fn children_as_multiscripts<'a>(mathml: Element<'a>) -> Vec<ChildOfElement<'a>> {
+        let mut children = mathml.children();
+        let none = || ChildOfElement::Element(create_mathml_element(&mathml.document(), "none"));
+        match as_str!(name(mathml)) {
+            "msub" => children.push(none()),
+            "msup" => children.insert(1, none()),
+            _ => (),    // "msubsup" and "mmultiscripts" have both scripts
+        }
+        return children;
     }
 
     fn unmerge_element(mathml: Element) {
@@ -3850,6 +3864,21 @@ mod chem_tests {
             crate::interface::set_mathml(expr)?;
         }
         return Ok( () );
+    }
+
+    #[test]
+    fn undo_split_with_prescript() -> Result<()> {
+        // "BC" is split into "B" and "C" in case it is chemistry, and "₆" becomes a prescript of "B".
+        // Undoing that must put "₆" on "BC" whichever script "BC" has (it was a crash unless "BC" had two scripts).
+        use crate::are_strs_canonically_equal_result;
+        let prescript = "<msub><mrow/><mn>6</mn></msub>";
+        let expected = |scripts: &str| {
+            return format!("<math><mmultiscripts><mi>BC</mi>{scripts}<mprescripts/><mn>6</mn><none/></mmultiscripts></math>");
+        };
+        are_strs_canonically_equal_result(&format!("<math>{prescript}<msub><mi>BC</mi><mn>2</mn></msub></math>"), &expected("<mn>2</mn><none/>"), &[])?;
+        are_strs_canonically_equal_result(&format!("<math>{prescript}<msup><mi>BC</mi><mn>2</mn></msup></math>"), &expected("<none/><mn>2</mn>"), &[])?;
+        return are_strs_canonically_equal_result(
+            &format!("<math>{prescript}<msubsup><mi>BC</mi><mn>2</mn><mn>3</mn></msubsup></math>"), &expected("<mn>2</mn><mn>3</mn>"), &[]);
     }
 
     #[test]

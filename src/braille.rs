@@ -33,6 +33,12 @@ fn braille_at(braille: &str, index: usize) -> char {
 /// Rules write this for the row separator "⣍" (see `braille_mathml`). It is unchanged by adding dots 7 & 8 (0xC0).
 const ROW_SEPARATOR_MARKER: char = '⏎';
 
+/// Highlighting and finding a position work with bytes and assume that every character is a braille cell (3 bytes).
+/// This isn't true for LaTeX and ASCIIMath, or if a preference such as "UEB_SansSerif" isn't braille.
+fn has_only_braille_cells(braille: &str) -> bool {
+    return braille.chars().all(|ch| ('\u{2800}'..='\u{28FF}').contains(&ch) || ch == ROW_SEPARATOR_MARKER);
+}
+
 /// braille the MathML
 /// If 'nav_node_id' is not an empty string, then the element with that id will have dots 7 & 8 turned on as per the pref
 /// Returns the braille string (highlighted) along with the *character* start/end of the highlight (whole string if no highlight)
@@ -56,10 +62,10 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
             None => braille_string.trim_matches('⠀').to_string(),
         };
 
-        let (braille, start, end) = if highlight_style != "Off" {
+        let (braille, start, end) = if highlight_style != "Off" && has_only_braille_cells(&braille) {
             highlight_braille_chars(braille, &braille_code, highlight_style == "All")
         } else {
-            let end = braille.len()/3;
+            let end = braille.chars().count();
             (braille, 0, end)
         };
         // The row separator "⣍" has dots 7 & 8, so it would be taken as part of the navigation highlight.
@@ -266,21 +272,20 @@ trait BrailleCode: Sync {
     }
 }
 
+/// The braille codes that have Rust code of their own (e.g., to clean up the indicators that the rules write).
+/// A code doesn't have to be here: with only a directory in Rules/Braille, the braille is what its rules write.
+static BRAILLE_CODES: [&dyn BrailleCode; 10] = [
+    &Nemeth, &Ueb, &Vietnam, &Cmu, &Finnish, &Russian, &Swedish, &French, &LaTeX, &AsciiMath,
+];
+
 /// Look up the implementation for a braille code name. Returns `None` for unknown codes.
 fn get_braille_code(code: &str) -> Option<&'static dyn BrailleCode> {
-    return Some(match code {
-        "Nemeth" => &Nemeth,
-        "UEB" => &Ueb,
-        "Vietnam" => &Vietnam,
-        "CMU" => &Cmu,
-        "Finnish" => &Finnish,
-        "Russian" => &Russian,
-        "Swedish" => &Swedish,
-        "French" => &French,
-        "LaTeX" => &LaTeX,
-        "ASCIIMath" => &AsciiMath,
-        _ => return None,
-    });
+    return BRAILLE_CODES.iter().copied().find(|braille_code| braille_code.name() == code);
+}
+
+/// The name of a braille code as it is spelled in `BRAILLE_CODES` (e.g., "Nemeth" for "nemeth"). Returns `None` if it isn't there.
+pub(crate) fn braille_code_name(code: &str) -> Option<&'static str> {
+    return BRAILLE_CODES.iter().map(|braille_code| braille_code.name()).find(|name| name.eq_ignore_ascii_case(code));
 }
 
 struct Nemeth;
@@ -390,8 +395,8 @@ impl BrailleCode for AsciiMath {
 // FIX: if 8-dot braille is needed, perhaps the highlights can be shifted to a "highlighted" 256 char block in private space 
 //   they would need to be unshifted for the external world
 fn is_highlighted(ch: char) -> bool {
-    let ch_as_u32 = ch as u32;
-    return (0x28C0..=0x28FF).contains(&ch_as_u32) || ch == '𝑏';           // 0x28C0..0x28FF all have dots 7 & 8 on
+    // Nemeth's marker '𝑏' (a highlighted baseline indicator) isn't included: other codes can have it as a letter (e.g., ASCIIMath)
+    return ('\u{28C0}'..='\u{28FF}').contains(&ch);           // 0x28C0..0x28FF all have dots 7 & 8 on
 }
 
 fn highlight(ch: char) -> char {
@@ -479,7 +484,9 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
         N_PROBES.with(|n| {*n.borrow_mut() += 1});
         let (braille, char_start, char_end) = braille_mathml(mathml, node_id)?;
         // without a highlight, the range is all of the braille
-        let is_in_braille = braille.starts_with(is_highlighted) || char_start > 0 || char_end < braille.len()/3;
+        let has_only_braille_cells = has_only_braille_cells(&braille);
+        let is_in_braille = has_only_braille_cells &&
+                    (braille.starts_with(is_highlighted) || char_start > 0 || char_end < braille.len()/3);
         let mut status = None;
         // debug!("find_navigation_node ({}, id={}): highlight=[{}, {});  target={}", name(node), node_id, char_start, char_end, target_position);
         if is_leaf(node) {
@@ -525,6 +532,16 @@ pub fn get_navigation_node_from_braille_position(mathml: Element, position: usiz
                 node,
                 highlight_start: char_start,
                 highlight_end: char_end,
+            } );
+        }
+
+        if !has_only_braille_cells {
+            // nothing is highlighted, so there is no way to tell which child it is
+            return Ok( SearchState {
+                status: SearchStatus::NotInBraille,
+                node,
+                highlight_start: 0,
+                highlight_end: 0,
             } );
         }
 
@@ -918,7 +935,7 @@ fn nemeth_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         // This only happens when BrailleNavHighlight == "EndPoints".
         let highlight_style = PreferenceManager::get().borrow().pref_to_string("BrailleNavHighlight");
         if highlight_style == "EndPoints" &&
-            let Some(last_highlighted) = braille.rfind(is_highlighted) &&
+            let Some(last_highlighted) = braille.rfind(|ch| is_highlighted(ch) || ch == '𝑏') &&
             braille[last_highlighted..].starts_with('𝑏') {
                     let i_after_baseline = last_highlighted + '𝑏'.len_utf8();
                     if i_after_baseline == braille.len() || braille[i_after_baseline..].starts_with(['W', 'w', ',', 'P']) {
@@ -4627,6 +4644,36 @@ mod tests {
         assert_eq!(get_braille_position()?, (0,4));
         set_preference("BrailleNavHighlight", "FirstChar")?;
         assert_eq!(get_braille("x")?, "⣠⠠⠊⠊");
+        return Ok( () );
+        });
+    }
+
+    /// Not all of the characters are braille cells in ASCIIMath or if a preference isn't braille, so the highlight can't be adjusted.
+    /// This used to crash: "𝑏" was taken for Nemeth's marker for a highlighted baseline indicator, and each character for 3 bytes.
+    /// The positions are for all of the expression, and they count characters, not bytes.
+    #[test]
+    fn highlight_if_not_only_braille_cells() -> Result<()> {
+        return braille_test(|| {
+        init_braille_mathml("<math id='m'><mrow id='r'><mi id='b'>𝑏</mi><mo id='p'>+</mo><mi id='x' mathvariant='sans-serif'>x</mi></mrow></math>")?;
+        set_preference("BrailleCode", "ASCIIMath")?;
+        for highlight_style in ["Off", "FirstChar", "EndPoints", "All"] {
+            set_preference("BrailleNavHighlight", highlight_style)?;
+            assert_eq!(get_braille("")?, "𝑏+sf x");
+            assert_eq!(get_braille("b")?, "𝑏+sf x");
+            set_navigation_node("x", 0)?;
+            assert_eq!(get_braille_position()?, (0, 6));
+            assert_eq!(crate::interface::get_navigation_node_from_braille_position(5)?.0, "r");
+        }
+
+        set_preference("BrailleCode", "UEB")?;
+        set_preference("UEB_SansSerif", "XX")?;
+        let braille = get_braille("")?;
+        assert_eq!(braille, "⠃⠐⠖XX⠆⠭");
+        assert_eq!(get_braille("x")?, "⠃⠐⠖XX⠆⣭");      // the rules still mark the cells
+        assert_eq!(get_braille_position()?, (0, 7));
+        for position in 0..braille.chars().count() {
+            crate::interface::get_navigation_node_from_braille_position(position)?;
+        }
         return Ok( () );
         });
     }
