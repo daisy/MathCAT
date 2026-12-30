@@ -239,4 +239,58 @@ fn nested_args_with_different_names() -> Result<()> {
     return Ok(());
 }
 
+/// If an intent has rules of its own (see `IntentArgumentCounts` in definitions.yaml) but the wrong number of arguments, it is
+/// spoken like any other name. With too few arguments, there was no speech at all; with too many, the others weren't spoken.
+#[test]
+fn wrong_number_of_arguments() -> Result<()> {
+    for (intent, speech) in [
+        ("fraction($a)", "fraction of x"),
+        ("fraction($a,$b)", "x over y"),
+        ("fraction($a,$b,$c)", "fraction of x comma, y comma, z"),
+        ("power($a)", "to the power x"),
+        ("power($a,$b)", "x to the y-th"),
+        ("power($a,$b,$c)", "x to the power y to the power z"),
+        ("root($a)", "root of x"),
+        ("square-root($a,$b)", "square root of x comma, y"),
+        ("absolute-value($a,$b)", "the absolute value of x comma, y"),
+        ("set($a,$b)", "the set of x comma, y"),
+        ("open-interval($a)", "open interval of x"),
+        ("open-interval($a,$b,$c)", "open interval of x comma, y comma, z"),
+        ("matrix($a,$b)", "matrix of x comma, y"),
+    ] {
+        let expr = format!("<math><mrow intent='{intent}'><mi arg='a'>x</mi><mi arg='b'>y</mi><mi arg='c'>z</mi></mrow></math>");
+        test("en", "SimpleSpeak", &expr, speech)?;
+    }
+    test("en", "SimpleSpeak", "<math><mn>2</mn><mo intent='fraction'>/</mo><mn>3</mn></math>", "2 fraction 3")?;
+    // `f` has no arguments of its own, but it does when it is used as a function
+    return test("en", "SimpleSpeak",
+        "<math><mrow intent='$f($a,$b)'><mi arg='a'>x</mi><mo arg='f' intent='power'>^</mo><mi arg='b'>y</mi></mrow></math>", "x to the y-th");
+}
+
+/// The rules for a matrix need its rows. The W3C intent `matrix($m)` has the table instead: that was an error or a "1 by 2 row matrix".
+#[test]
+fn matrix_intent_with_table() -> Result<()> {
+    let table = "<mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>";
+    test("en", "SimpleSpeak", &format!("<math><mrow intent='matrix($m)'><mtable arg='m' intent=':matrix'>{table}</mtable></mrow></math>"),
+        "matrix of the 2 by 2 matrix; row 1; 1, 2; row 2; 3, 4")?;
+    return test("en", "SimpleSpeak", &format!("<math><mrow intent='matrix($m)'><mtable arg='m'>{table}</mtable></mrow></math>"),
+        "matrix of array with 2 rows and 2 columns; row 1; column 1; 1, column 2; 2; row 2; column 1; 3, column 2; 4");
+}
+
+/// If IntentMappings has several fixities for an intent, the one that is right for the number of arguments is used.
+#[test]
+fn fixity_from_number_of_arguments() -> Result<()> {
+    for (intent, speech) in [
+        ("minus($a)", "negative x"),
+        ("minus($a,$b)", "x minus y"),
+        ("plus($a)", "positive x"),
+        ("transpose($a)", "x transpose"),
+        ("transpose($a,$b)", "transpose of x comma, y"),
+        ("line($a,$b)", "line x y"),        // only has "prefix", which is used for any number of arguments
+    ] {
+        test("en", "SimpleSpeak", &format!("<math><mrow intent='{intent}'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>"), speech)?;
+    }
+    return Ok(());
+}
+
 mod w3c;

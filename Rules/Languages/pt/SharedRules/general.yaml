@@ -78,13 +78,13 @@
 
 - name: real-part
   tag: real-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: a parte real
 - name: imaginary-part
   tag: imaginary-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: a parte imaginária# rules on scripted vertical bars ('evaluated at')
@@ -92,7 +92,7 @@
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
   tag: modulo
-  match: "count(*)=2"
+  match: "count(*)=2 and count(*[2]/*)=2"
   replace:
   - x: "*[1]"
   - pause: short
@@ -614,7 +614,7 @@
 # Sem ela, dízimas periódicas (0,333...) não eram anunciadas como periódicas.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "count(*)=2 and not(*[last()]/*)"
   replace:
   - x: "*[1]"
   - T: "com dígitos periódicos"

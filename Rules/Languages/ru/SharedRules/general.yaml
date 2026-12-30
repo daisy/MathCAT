@@ -133,7 +133,7 @@
 
 - name: real-part
   tag: real-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: "действительная часть"      # phrase('the real part' of a complex number does not include the imaginary part)
@@ -143,7 +143,7 @@
 
 - name: imaginary-part
   tag: imaginary-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: "мнимая часть"      # phrase('the imaginary part' is part of a complex number)
@@ -314,7 +314,7 @@
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
   tag: modulo
-  match: "count(*)=2"
+  match: "count(*)=2 and count(*[2]/*)=2"
   replace:
   - x: "*[1]"
   - pause: short
@@ -568,7 +568,7 @@
 # W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  match: "(count(*)=1 or count(*)=2) and not(*[last()]/*) and not(contains(@data-intent-property, ':silent:'))"
   variables:
   - Prefix: "*[1][count(../*)=2]"
   - Period: "*[last()]"
