@@ -11,7 +11,7 @@
 # number-sets are a little messy in that the base was converted to a number-set, so we have to match that (simple) case last
 - name: pos-neg-number-sets
   tag: number-sets
-  match: "*[2][.='+' or .='-']"
+  match: "count(*)=2 and *[2][.='+' or .='-']"
   replace:
   #      if: "$Verbosity!='Terse'"
   #      then:
@@ -78,14 +78,14 @@
 
 - name: real-part
   tag: real-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: phần thực
 
 - name: imaginary-part
   tag: imaginary-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: phần giả lập
@@ -94,7 +94,7 @@
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
   tag: modulo
-  match: "count(*)=2"
+  match: "count(*)=2 and count(*[2]/*)=2"
   replace:
   - x: "*[1]"
   - pause: short
@@ -138,7 +138,7 @@
 
 - name: intervals
   tag: [open-interval, open-closed-interval, closed-interval, closed-open-interval]
-  match: "."
+  match: "count(*)=2"
   replace:
   #      if: "$Verbosity!='Terse'"
   #      then:
@@ -155,17 +155,17 @@
       if: "$Verbosity!='Terse'"
       then:
       - T: "từ"
-      - x: "*[2]"
+      - x: "*[1]"
       - T: "đến"
-      - x: "*[3]"
-      else:
       - x: "*[2]"
+      else:
+      - x: "*[1]"
       - T: "phẩy"
-      - x: "*[3]"
+      - x: "*[2]"
 
 - name: default-point
   tag: point
-  match: "."
+  match: "count(*)=2"
   replace:
   #- test:
   #    if: "$Verbosity!='Terse'"
@@ -195,7 +195,7 @@
 
 - name: bigop-under
   tag: large-op
-  match: "."
+  match: "count(*)=2"
   replace:
   # - test:
   #     if: "$Verbosity!='Terse'"
@@ -940,7 +940,7 @@
 
 - name: chemical-state
   tag: chemical-state
-  match: "."
+  match: "count(*)=1"
   replace:
   - bookmark: "*[1]/@id"
   - test:

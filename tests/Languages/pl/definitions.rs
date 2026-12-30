@@ -32,7 +32,8 @@ fn my_set_basic() -> Result<()> {
       </math>
     "#;
 
-    test("pl", "ClearSpeak", expr, "zbiór pusty")?;
+    // NEEDS VERIFICATION: this was "zbiór pusty" (the arguments weren't spoken)
+    test("pl", "ClearSpeak", expr, "zbiór z x przecinek, y")?;
 
     Ok(())
 }
@@ -236,8 +237,9 @@ fn functions_and_inverses_tests() -> Result<()> {
 
         ("complex-conjugate", "sprzężenie zespolone z x"),
         ("complex-arg", "arg z x"),
-        ("real-part", "część rzeczywista"),
-        ("imaginary-part", "część urojona"),
+        // NEEDS VERIFICATION: these were "część rzeczywista" and "część urojona" (the argument wasn't spoken)
+        ("real-part", "część rzeczywista z x"),
+        ("imaginary-part", "część urojona z x"),
 
         // Współrzędne: po usunięciu zbędnego "; przecinek" z IntentMappings
         // nazwa wraca na swoje miejsce (wcześniej wyjście brzmiało "przecinek z x...").

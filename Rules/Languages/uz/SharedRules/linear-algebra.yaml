@@ -100,7 +100,7 @@
 
 - name: vector
   tag: [vector, directed-vector]
-  match: "."
+  match: "count(*)>0"
   replace:
   - t: "vektor"
   - x: "*"
@@ -136,7 +136,7 @@
 
 - name: geometric-notation
   tag: [line-segment, ray, arc, measure-of-angle, coordinate, point]
-  match: "."
+  match: "count(*)>0"
   replace:
   - x: "SpeakIntentName(name(.), $Verbosity, 'function')"
   - insert:

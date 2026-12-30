@@ -575,7 +575,7 @@
 
 - name: perpendicular-to-intent-node
   tag: "*"
-  match: "@intent='perpendicular-to' or .='perpendicular to' or contains(name(.), 'perpendicular')"
+  match: "not(*) and (@intent='perpendicular-to' or .='perpendicular to' or contains(name(.), 'perpendicular'))"
   replace:
   - T: "перпендикулярно"
 
@@ -1253,7 +1253,7 @@
   replace:
   - x: "*[1]"
   - T: "от"      # phrase(the function sine 'applied to' x plus y)
-  - x: "*[2]"
+  - x: "*[position() > 1]"
 
 
 # Here are the intent hints that need to be handled: 'prefix' | 'infix' | 'postfix' | 'function' | 'silent'

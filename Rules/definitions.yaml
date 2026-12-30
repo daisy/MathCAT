@@ -65,6 +65,48 @@
     # this should be defined for each translation; a default empty value is here to ensure the mapping exists
   }
 
+- IntentArgumentCounts: {
+    # The number of arguments that the rules for an intent need. It is checked before the rules are tried when an author gives the
+    # intent (e.g., intent="power($base, $exp)"), so the rules for these names don't have to check it.
+    # If the number is wrong, the rules for the name aren't used. The intent is spoken like any other name: "fraction of x".
+    # Only names that have rules of their own are here: the rules for all other names (see IntentMappings) work with any number.
+    # The value is one or more of these, separated by "|":
+    #   "2"     exactly 2 arguments
+    #   "2+"    2 or more arguments
+    #   "leaf"  no arguments, and the intent is on an element with text in it (the rules speak the text)
+    #   "rows"  1 or more arguments that are all rows of a table
+    "absolute-value": "1",
+    "apply-function": "2+",
+    "array": "rows",
+    "chemical-arrow-operator": "leaf | 1",
+    "chemical-element": "leaf",
+    "chemical-equation": "1+",
+    "chemical-equation-operator": "leaf",
+    "chemical-formula": "1 | 3",
+    "chemical-formula-operator": "leaf",
+    "chemical-nuclide": "1 | 3",
+    "closed-interval": "2",
+    "closed-open-interval": "2",
+    "coordinate": "1+",
+    "determinant": "1 | rows",
+    "fraction": "2",
+    "intent-wrapper": "1+",
+    "inverse-function": "1",
+    "lines": "1+",
+    "matrix": "rows",
+    "number-sets": "leaf",
+    "open-closed-interval": "2",
+    "open-interval": "2",
+    "piecewise": "1+",
+    "power": "2",
+    "power-indexed-by": "2",
+    "root": "2",
+    "set": "0 | 1",
+    "square-root": "1",
+    "system-of-equations": "1+",
+    "unit": "leaf",
+  }
+
 - NavigationParts: {
     # The parts of a notation that can be navigated to, for each intent (or MathML element) name.
     # The names are English: they are the keys of PartNames in each language's definitions.yaml, which has the spoken words.
