@@ -97,7 +97,7 @@
 # The 'negative' rule interacts with the msqrt/mroot rules as those might pick off this case ("the negative square root of x")
 - name: negative_and_positive
   tag: [plus, minus]
-  match: "."
+  match: "count(*)=1 and contains(@data-intent-property, ':prefix:')"
   replace:
   - test:
       if:

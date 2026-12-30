@@ -475,7 +475,7 @@
 
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "."
+  match: "count(*)=2 and not(*[last()]/*)"
   replace:
   - x: "*[1]"
   - t: "با ارقام تکراری"      # phrase('with repeating digits')	(en: 'with repeating digits')
