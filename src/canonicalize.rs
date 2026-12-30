@@ -64,6 +64,8 @@ const MFENCED_ATTR_VALUE: &str = "from_mfenced";
 const EMPTY_IN_2D: &str = "data-empty-in-2D";
 const SPACE_AFTER: &str = "data-space-after";
 const ACT_AS_OPERATOR: &str = "data-acts_as_operator";
+/// On a space that was changed to an 'mo' because it follows an operand: "true" if that operand is likely a function name
+const FUNCTION_LIKELIHOOD_ATTR: &str = "data-function-likelihood";
 // character to use instead of the text content for priority, etc.
 pub const CHEMICAL_BOND: &str ="data-chemical-bond";
 
@@ -1072,8 +1074,13 @@ impl<'a, 'op:'a> StackInfo<'a, 'op> {
 		return self.op_pair.op.priority;
 	}
 
+	/// The last child, ignoring empty content unless it was parsed as an operand (e.g., an 'mtr' that has an empty 'mi' in it
+	/// instead of an 'mtd'): then what follows needs an operator between them.
 	fn last_child_in_mrow(&self) -> Option<Element<'a>> {
 		let children = self.mrow.children();
+		if self.is_operand {
+			return children.last().map(|&child| as_element(child));
+		}
 		for &child in children.iter().rev() {
 			let child = as_element(child);
 			if let Some(value) = child.attribute_value(CHANGED_ATTR).as_deref()
@@ -1176,14 +1183,14 @@ pub fn get_presentation_element(element: Element) -> (usize, Element) {
 	assert_eq!(name(element), "semantics");
 	let children = element.children();
 	if let Some( (i, child) ) = children.iter().enumerate().find(|&(_, &child)|
+			// it can only be used if it has exactly one element in it (not text, as in an 'annotation')
 			if let Some(encoding) = as_element(child).attribute_value("encoding").as_deref() {
-				encoding == "MathML-Presentation"
+				encoding == "MathML-Presentation" && matches!(as_element(child).children()[..], [ChildOfElement::Element(_)])
 			} else {
 				false
 			}) {
 		let presentation_annotation = as_element(*child);
 		// debug!("get_presentation_element:\n{}", mml_to_string(presentation_annotation));
-		assert_eq!(presentation_annotation.children().len(), 1);
 		return (i, as_element(presentation_annotation.children()[0]));
 	} else {
 		return (0, as_element(children[0]));
@@ -1238,6 +1245,12 @@ static ELEMENTS_WITH_ONE_CHILD: phf::Set<&str> = phf_set! {
 
 static ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN: phf::Set<&str> = phf_set! {
 	"mfrac", "mroot", "msub", "msup", "msubsup","munder", "mover", "munderover"
+};
+
+/// The children of these elements are a row (an mrow or an inferred mrow), so two of them can be merged into one.
+/// Anywhere else, what a child means depends on its position (e.g., scripts, fractions, table rows, and elementary math).
+static ELEMENTS_WITH_ROW_OF_CHILDREN: phf::Set<&str> = phf_set! {
+	"math", "mrow", "mstyle", "mpadded", "mphantom", "merror", "menclose", "msqrt", "mtd",
 };
 
 static EMPTY_ELEMENTS: phf::Set<&str> = phf_set! {
@@ -2169,18 +2182,7 @@ impl CanonicalizeContext {
 		
 		if mathml.children().is_empty() && !EMPTY_ELEMENTS.contains(element_name) {
 			if element_name == "mrow" && mathml.attribute(INTENT_ATTR).is_none() {
-				// if it is an empty mrow that doesn't need to be there, get rid of it. Otherwise, replace it with an mtext
-				if parent_name == "mmultiscripts" && !mathml.preceding_siblings().is_empty() {
-					// MathML Core dropped "none" in favor of <mrow/>, but MathCAT is written with <none/>
-					// Do substitutions for the scripts, not the base
-					set_mathml_name(mathml, "none");
-					return Some(mathml);
-				}
-				if parent_requires_child {
-					return Some( CanonicalizeContext::make_empty_element(mathml) );
-				} else {
-					return None;
-				}
+				return replace_empty_mrow(mathml, &parent_name, parent_requires_child);
 			} else {
 				// create some content so that speech rules don't require special cases
 				let mtext = CanonicalizeContext::create_empty_element(&mathml.document());
@@ -2671,6 +2673,16 @@ impl CanonicalizeContext {
 					}
 				}
 
+				// all the children might have been deleted (e.g., they were empty or were mphantoms)
+				// treat it like an mrow that was empty to begin with -- the code after this assumes an mrow has a child
+				if element_name == "mrow" && children.is_empty() {
+					if mathml.attribute(INTENT_ATTR).is_none() {
+						return replace_empty_mrow(mathml, &parent_name, parent_requires_child);
+					}
+					mathml.append_child(CanonicalizeContext::create_empty_element(&mathml.document()));
+					return Some(mathml);
+				}
+
 				// could have deleted children so only one child remains -- need to lift it
 				if element_name == "mrow" && children.len() == 1 && CanonicalizeContext::is_ok_to_merge_mrow_child(mathml) {
 					return Some(CanonicalizeContext::lift_single_child(mathml, as_element(children[0])));  // child has already been cleaned, so we can return
@@ -2718,6 +2730,11 @@ impl CanonicalizeContext {
 						}
 					}
 					let mathml = if element_name == "mmultiscripts" {clean_mmultiscripts(mathml).unwrap()} else {mathml};
+					if name(mathml) == "mmultiscripts" && mathml.children().len() == 1 && mathml.attribute(INTENT_ATTR).is_none() &&
+					   !CanonicalizeContext::have_different_args(mathml, as_element(mathml.children()[0])) {
+						// there are no scripts, so it is the same as just the base (which has already been cleaned)
+						return Some(CanonicalizeContext::lift_single_child(mathml, as_element(mathml.children()[0])));
+					}
 					if !is_chemistry_off(mathml) {
 						clean_state_in_subscript(mathml);
 						let likely_chemistry = likely_adorned_chem_formula(mathml);
@@ -2754,6 +2771,17 @@ impl CanonicalizeContext {
 
 				return Some(mathml);				
 			}
+		}
+
+		/// An empty mrow that doesn't need to be there is removed ('None'). Otherwise, it becomes a 'none' or an (empty) 'mtext'.
+		fn replace_empty_mrow<'a>(mrow: Element<'a>, parent_name: &str, parent_requires_child: bool) -> Option<Element<'a>> {
+			if parent_name == "mmultiscripts" && !mrow.preceding_siblings().is_empty() {
+				// MathML Core dropped "none" in favor of <mrow/>, but MathCAT is written with <none/>
+				// Do substitutions for the scripts, not the base
+				set_mathml_name(mrow, "none");
+				return Some(mrow);
+			}
+			return if parent_requires_child {Some( CanonicalizeContext::make_empty_element(mrow) )} else {None};
 		}
 
 		fn contains_currency(s: &str) -> bool {
@@ -3000,6 +3028,9 @@ impl CanonicalizeContext {
 				return false;
 			}
 
+			if mpadded.children().len() != 1 {
+				return false;		// it hasn't been cleaned yet, so it can be empty
+			}
 			let mphantom = as_element(mpadded.children()[0]);
 			if !(name(mphantom) == "mphantom" && mphantom.children().len() == 1) {
 				return false;
@@ -3218,6 +3249,10 @@ impl CanonicalizeContext {
 				if (text.len() > 2 || (text.len() == 2 && is_above_base(mathml))) && is_roman_number_match(as_str!(text)) {
 					return mathml;
 				}
+				if is_unit(mathml, as_str!(text)) {
+					mathml.set_attribute_value(MAYBE_CHEMISTRY, "0");	// neutral: an energy can be part of a reaction
+					return mathml;
+				}
 				if let Some(elements) = convert_leaves_to_chem_elements(mathml) {
 					// Empty: the leaf was merged into a following script base and removed.
 					if elements.is_empty() {
@@ -3245,6 +3280,22 @@ impl CanonicalizeContext {
 				};
 			}
 			return mathml;
+
+			/// Returns true if the intent says that 'mathml' is a unit or if it is a known unit after a number (e.g., "7.4 MeV" and "572 kJ").
+			/// One letter and two letters that can be elements aren't units: "2 Mg" and "2 PF" are more likely to be chemistry.
+			fn is_unit(mathml: Element, text: &str) -> bool {
+				let can_be_elements = text.len() == 1 || (text.len() == 2 && text.starts_with(|ch: char| ch.is_ascii_uppercase()));
+				return has_intent(mathml, ":unit") ||
+					   (!can_be_elements && is_known_unit_token_text(text) && is_after_number(mathml));
+			}
+
+			/// Returns true if 'mathml' comes after a number; there can be spaces between them
+			fn is_after_number(mathml: Element) -> bool {
+				return mathml.preceding_siblings().iter().rev()
+					.map(|&sibling| as_element(sibling))
+					.find(|&sibling| !(name(sibling) == "mspace" || (name(sibling) == "mtext" && as_text(sibling).trim().is_empty())))
+					.is_some_and(|sibling| name(sibling) == "mn");
+			}
 
 			/// Returns true if 'mathml' (which can have a sign before it, as in "-II") is a superscript or over something
 			fn is_above_base(mathml: Element) -> bool {
@@ -3346,8 +3397,8 @@ impl CanonicalizeContext {
 				// pull any prescript (should be at most one prefix pair) into the first child
 				let multiscripts_children = mathml.children();
 				let n_multiscripts_children = multiscripts_children.len();
-				let potential_mprescripts_element = as_element(multiscripts_children[n_multiscripts_children-3]);
-				if name(potential_mprescripts_element) == "mprescripts" {		// we have potential chem prescripts
+				if n_multiscripts_children >= 4 &&
+				   name(as_element(multiscripts_children[n_multiscripts_children-3])) == "mprescripts" {		// we have potential chem prescripts
 					// create a new mmultiscripts elements with first child as its base mathml's prescripts as the new element's prescripts
 					let mut new_mmultiscripts_children = Vec::with_capacity(4);
 					new_mmultiscripts_children.push(base_children[0]);
@@ -3679,11 +3730,17 @@ impl CanonicalizeContext {
 			}
 		}
 
+		/// Returns true if a sibling of `mathml` can be merged into it (the sibling is deleted) -- see `ELEMENTS_WITH_ROW_OF_CHILDREN`
+		fn can_merge_sibling(mathml: Element) -> bool {
+			return ELEMENTS_WITH_ROW_OF_CHILDREN.contains(as_str!(name(get_parent(mathml))));
+		}
+
 		/// If arg is "arc" (with optional space), merge the following element in if a trig function (sibling is deleted)
 		fn merge_arc_trig(leaf: Element) -> Option<Element> {
 			assert!(is_leaf(leaf));
 			let leaf_text = as_text(leaf);
-			if !(leaf_text == "arc" || leaf_text == "arc " || leaf_text == "arc " /* non-breaking space */ ) {
+			if !(leaf_text == "arc" || leaf_text == "arc " || leaf_text == "arc " /* non-breaking space */ ) ||
+			   !can_merge_sibling(leaf) {
 				return None;
 			}
 
@@ -3728,7 +3785,7 @@ impl CanonicalizeContext {
 			if leaf_text == "||" {
 				leaf.set_text("‖");		// U+2016
 				return Some(leaf);
-			} else if leaf_text != "|" {
+			} else if leaf_text != "|" || !can_merge_sibling(leaf) {
 				return None;
 			}
 			let following_siblings = leaf.following_siblings();
@@ -3767,9 +3824,14 @@ impl CanonicalizeContext {
 			return Some(leaf);
 		}
 
-		/// merge a following mstyle that has the same attrs
+		/// merge a following mstyle that has the same attrs and values (in any order).
+		/// A style applies to each child, so nothing changes if two are merged. That isn't true for 'intent' and 'arg':
+		/// they are about the element as a whole, so an mstyle with one of them is never merged.
 		fn merge_adjacent_similar_mstyles(mathml: Element) {
-			if ELEMENTS_WITH_FIXED_NUMBER_OF_CHILDREN.contains(as_str!(name(get_parent(mathml)))) {
+			// The comparison is quadratic, so limit it to avoid DOS attacks. Real mstyles have only a few attributes.
+			const MAX_ATTRS_TO_COMPARE: usize = 25;
+
+			if !can_merge_sibling(mathml) {
 				// FIX: look to see if all of the children (might be more than just the adjacent one) have the same attr and then pull them up to the parent
 				return;		// can't remove subsequent child 
 			}
@@ -3781,9 +3843,14 @@ impl CanonicalizeContext {
 			if name(following_element) != "mstyle" {
 				return;
 			}
-			let are_same = mathml.attributes().iter()
-							.zip( following_element.attributes() )
-							.all(|(first, second)| as_qname!(first.name())==as_qname!(second.name()) && first.value()==second.value());
+			let attrs = mathml.attributes();
+			if attrs.len() > MAX_ATTRS_TO_COMPARE {
+				return;
+			}
+			let are_same = attrs.len() == following_element.attributes().len() &&
+				!has_arg_or_intent(mathml) &&
+				attrs.iter().all(|attr| following_element.attribute_value(as_qname!(attr.name()))
+												.is_some_and(|value| value == attr.value()));
 			if are_same {
 				mathml.append_children(following_element.children());
 				following_element.remove_from_parent();
@@ -6648,8 +6715,9 @@ impl CanonicalizeContext {
 			}
 
 			fn is_name_inside_contents(function_name: &str, contents: &[ChildOfElement]) -> bool {
-				for &child in contents {
-					let child = as_element(child);
+				for child in contents {
+					// in an intent tree, an element that isn't a MathML leaf can have text in it (e.g., intent='identity-matrix' on an 'mi')
+					let Some(child) = child.element() else { continue; };
 					// debug!("is_name_inside_contents: child={}", mml_to_string(child));
 					if is_leaf(child) {
 						let text = as_text(child);
@@ -6878,7 +6946,9 @@ impl CanonicalizeContext {
 				let children = mrow.children();
 				let base_of_first_child = get_possible_embellished_node(as_element(children[0]));
 				// debug!("looking for left fence: len={}, {:#?}", children.len(), CanonicalizeContext::find_operator(Some(self), base_of_first_child, None, Some(as_element(children[0])), Some(mrow)));
-				if children.len() == 2 &&
+				// a left fence always causes a push, so there wasn't one if nothing is left on the stack
+				if parse_stack.is_empty() ||
+				   children.len() == 2 &&
 				   (name(base_of_first_child) != "mo" ||
 				    !CanonicalizeContext::find_operator(Some(self), base_of_first_child, None,
 														Some(as_element(children[0])), Some(mrow)).is_left_fence()) {
@@ -7038,7 +7108,7 @@ impl CanonicalizeContext {
 	*/
 	fn canonicalize_mrows_in_mrow<'a>(&self, mrow: Element<'a>) -> Result<Element<'a>> {
 		let is_ok_to_merge_child = mrow.children().len() != 1 || CanonicalizeContext::is_ok_to_merge_mrow_child(mrow);
-		let saved_mrow_attrs = mrow.attributes();	
+		let mut saved_mrow_attrs = mrow.attributes();	
 		assert_eq!(name(mrow), "mrow");
 	
 		// FIX: don't touch/canonicalize
@@ -7060,6 +7130,12 @@ impl CanonicalizeContext {
 			let mut current_child = self.canonicalize_mrows(as_element(children[i_child]))?;
 			children[i_child] = ChildOfElement::Element( current_child );
 			let base_of_child = get_possible_embellished_node(current_child);
+			if base_of_child.attribute(FUNCTION_LIKELIHOOD_ATTR).is_some() && !top(&parse_stack).is_operand {
+				// An earlier parse changed this space to an 'mo' because it followed an operand. It doesn't follow one now
+				// (e.g., an mrow was removed because it isn't chemistry), so it is an operand itself.
+				base_of_child.remove_attribute(FUNCTION_LIKELIHOOD_ATTR);
+				set_mathml_name(base_of_child, "mtext");
+			}
 			let acts_as_ch = current_child.attribute_value(ACT_AS_OPERATOR);
 			let mut current_op = OperatorPair::new();
 			// figure what the current operator is -- it either comes from the 'mo' (if we have an 'mo') or it is implied
@@ -7117,7 +7193,7 @@ impl CanonicalizeContext {
 					if name(base_of_previous_child) != "mo" && acts_as_ch.is_none() {
 						let likely_function_name = self.is_function_name(previous_child, Some(&children[i_child..]));
 						if name(base_of_child) == "mtext" && as_text(base_of_child) == "\u{00A0}" {
-							base_of_child.set_attribute_value("data-function-likelihood", &(likely_function_name == FunctionNameCertainty::True).to_string());
+							base_of_child.set_attribute_value(FUNCTION_LIKELIHOOD_ATTR, &(likely_function_name == FunctionNameCertainty::True).to_string());
 							base_of_child.remove_attribute("data-was-mo");
 							set_mathml_name(base_of_child, "mo");
 							let mut top_of_stack = parse_stack.pop().unwrap();
@@ -7235,6 +7311,10 @@ impl CanonicalizeContext {
 		if parsed_mrow.children().len() == 1 && is_ok_to_merge_child {
 			parsed_mrow = top_of_stack.remove_last_operand_from_mrow();
 			// was synthesized, but is really the original top level mrow
+			if parsed_mrow.attribute(MATHML_FROM_NAME_ATTR).is_some() {
+				// in an intent tree, the child keeps the name of the element it came from (e.g., 'mi' if it is a leaf)
+				saved_mrow_attrs.retain(|attr| as_qname!(attr.name()).local_part() != MATHML_FROM_NAME_ATTR);
+			}
 		}
 	
 		parsed_mrow.remove_attribute(CHANGED_ATTR);
@@ -7397,13 +7477,17 @@ fn mo_has_infix_form(mo: Element) -> bool {
 ///
 /// For an embellished operator such as `+₄`, it returns the core operator
 /// `<mo>+</mo>`. A node with no script wrapping it is returned directly.
+///
+/// In the intent tree, a node made from a script might not have a base: ∇² by itself is `<laplacian data-from-mathml='msup'/>`,
+/// and `intent="name"` on a script makes a leaf. Such a node is returned directly.
 pub fn get_possible_embellished_node(node: Element) -> Element {
 	let mut node = node;
-	while IsNode::is_modified(node) {
-		node = as_element(node.children()[0]);
+	while IsNode::is_modified(node) &&
+		  let Some(base) = node.children().first().and_then(|child| child.element()) {
+		node = base;
 	}
 	return node;
-}		
+}
 
 
 /// Elementary math (`mstack` and `mlongdiv`): the rows are turned into a grid with one cell per column, laid out the way they
@@ -9598,6 +9682,251 @@ mod canonicalize_tests {
 		let mi = as_element(first_child.children()[0]);
 		assert_eq!(name(mi), "mi");
 		Ok(())
+    }
+
+    /// The first parse makes "b =" an mrow, so the empty base of the arrow follows an operand and becomes an operator.
+    /// It isn't chemistry, so that mrow is removed before the second parse, and the base must be an operand again (this was a crash).
+    #[test]
+    fn empty_base_after_removed_mrow() -> Result<()> {
+        let target_str = "<math><mrow data-changed='added'>
+				<mi>b</mi><mo>=</mo>
+				<mrow data-changed='added'>
+					<mover><mtext data-changed='empty_content' data-width='0' data-empty-in-2D='true'>&#xA0;</mtext><mo>→</mo></mover>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>a</mi>
+				</mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result("<math><mi>b</mi><mo>=</mo><mover><mrow/><mo>→</mo></mover><mi>a</mi></math>", target_str, &[])?;
+        return are_strs_canonically_equal_result(
+            "<math><mstyle><mi>b</mi><mo>=</mo></mstyle><mover><mrow/><mo>→</mo></mover><mi>a</mi></math>", target_str, &[]);
+    }
+
+    /// "||" becomes "‖", but not if each "|" is a script or part of a fraction: that removed a required child (a crash).
+    #[test]
+    fn vertical_bars_not_merged_outside_row() -> Result<()> {
+        for test_str in [
+            "<math><msubsup><mi>x</mi><mo>|</mo><mo>|</mo></msubsup></math>",
+            "<math><mfrac><mo>|</mo><mo>|</mo></mfrac></math>",
+            "<math><mmultiscripts><mi>x</mi><mo>|</mo><mo>|</mo><mprescripts/><mo>|</mo><mo>|</mo></mmultiscripts></math>",
+        ] {
+            are_strs_canonically_equal_result(test_str, test_str, &[])?;
+        }
+        return Ok(());
+    }
+
+    /// "arc" and a trig name are only merged if they are next to each other in a row. In a script or fraction, this was a crash.
+    #[test]
+    fn arc_trig_not_merged_outside_row() -> Result<()> {
+        for test_str in [
+            "<math><msup><mi>arc</mi><mi>sin</mi></msup></math>",
+            "<math><mfrac><mi>arc</mi><mi>sin</mi></mfrac></math>",
+        ] {
+            are_strs_canonically_equal_result(test_str, test_str, &[])?;
+        }
+        return are_strs_canonically_equal_result("<math><msqrt><mi>arc</mi><mi>sin</mi></msqrt></math>",
+                                                 "<math><msqrt><mi>arcsin</mi></msqrt></math>", &[]);
+    }
+
+    /// Two scripts that are both in an mstyle must stay two scripts. With the empty scripts, this was a crash;
+    /// without them, the scripts were lost. The result is the same as without the mstyles.
+    #[test]
+    fn mstyle_scripts_not_merged() -> Result<()> {
+        let target_str = "<math><mmultiscripts data-chem-formula='6'>
+				<mi data-chem-element='1'>C</mi><mprescripts/><mn>6</mn><mn>12</mn>
+			</mmultiscripts></math>";
+        are_strs_canonically_equal_result("<math><mmultiscripts><mi>C</mi><mprescripts/><mn>6</mn><mn>12</mn></mmultiscripts></math>",
+                                          target_str, &[])?;
+        for empty_scripts in ["<none/><none/>", ""] {
+            let test_str = format!("<math><mmultiscripts><mi>C</mi>{empty_scripts}<mprescripts/>
+					<mstyle><mn>6</mn></mstyle><mstyle><mn>12</mn></mstyle>
+				</mmultiscripts></math>");
+            are_strs_canonically_equal_result(&test_str, target_str, &[])?;
+        }
+        return Ok(());
+    }
+
+    /// Adjacent mstyles are only merged if their attributes are the same. If one had more attributes than the other,
+    /// they were merged and the extra attributes (e.g., bold or an id) were lost.
+    #[test]
+    fn mstyles_with_different_attrs_not_merged() -> Result<()> {
+        for (attrs1, attrs2) in [
+            ("", "mathvariant='bold'"),
+            ("mathvariant='bold'", ""),
+            ("mathcolor='red'", "mathcolor='red' mathvariant='bold'"),
+            ("mathcolor='red'", "mathcolor='blue'"),
+            ("", "id='k'"),
+        ] {
+            let test_str = format!("<math><mstyle {attrs1}><mi>a</mi></mstyle><mstyle {attrs2}><mi>b</mi></mstyle></math>");
+            let target_str = format!("<math><mrow data-changed='added'><mi {attrs1}>{}</mi><mo data-changed='added'>&#x2062;</mo><mi {attrs2}>{}</mi></mrow></math>",
+                                     if attrs1.contains("bold") {"𝐚"} else {"a"}, if attrs2.contains("bold") {"𝐛"} else {"b"});
+            are_strs_canonically_equal_result(&test_str, &target_str, &[])?;
+        }
+        // the same attributes in a different order are still merged
+        return are_strs_canonically_equal_result(
+            "<math><mstyle mathcolor='red' mathsize='big'><mn>1</mn></mstyle><mstyle mathsize='big' mathcolor='red'><mo>.</mo><mn>5</mn></mstyle></math>",
+            "<math><mn mathcolor='red' mathsize='big' data-changed='added'>1.5</mn></math>", &[]);
+    }
+
+    /// mstyles with more than 25 attributes are not merged, even if they are the same: comparing them could be used for a DOS attack.
+    #[test]
+    fn mstyles_with_many_attrs_not_merged() -> Result<()> {
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for (n_attrs, n_elements) in [(25, 1), (26, 2)] {
+            let attrs = (0..n_attrs).map(|i| format!("data-a{i}='x'")).collect::<Vec<_>>().join(" ");
+            let test_str = format!("<math><mstyle {attrs}><mi>x</mi></mstyle><mstyle {attrs}><mi>y</mi></mstyle></math>");
+            let canonical = crate::interface::set_mathml(&test_str)?;
+            assert_eq!(canonical.matches("data-a0='x'").count(), n_elements, "{canonical}");
+        }
+        return Ok(());
+    }
+
+    /// An intent is for one element, so two mstyles that have the same intent are still two things. One of them was lost.
+    #[test]
+    fn mstyles_with_intent_not_merged() -> Result<()> {
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for (intent, arg) in [("foo", ""), ("foo($x)", "arg='x'")] {
+            let test_str = format!("<math><mstyle intent='{intent}'><mi {arg}>a</mi></mstyle><mstyle intent='{intent}'><mi {arg}>b</mi></mstyle></math>");
+            let canonical = crate::interface::set_mathml(&test_str)?;
+            assert_eq!(canonical.matches("intent=").count(), 2, "{canonical}");
+        }
+        let canonical = crate::interface::set_mathml("<math><mrow intent='foo($x)'><mstyle arg='x'><mi>a</mi></mstyle><mstyle arg='x'><mi>b</mi></mstyle></mrow></math>")?;
+        assert_eq!(canonical.matches("arg=").count(), 2, "{canonical}");
+        return Ok(());
+    }
+
+    /// An mmultiscripts with only a base is the same as the base. If the base looked like chemistry, this was a crash.
+    #[test]
+    fn mmultiscripts_with_only_base() -> Result<()> {
+        are_strs_canonically_equal_result("<math><mmultiscripts><mi>x</mi></mmultiscripts></math>", "<math><mi>x</mi></math>", &[])?;
+        let target_str = "<math><mrow data-chem-formula='7'>
+				<mi data-chem-element='3'>Na</mi><mo data-changed='added' data-chem-formula-op='0'>&#x2063;</mo>
+				<mi data-split='true' data-chem-element='3'>Cl</mi>
+			</mrow></math>";
+        are_strs_canonically_equal_result("<math><mmultiscripts><mi>NaCl</mi></mmultiscripts></math>", target_str, &[])?;
+        let test_str = "<math><mmultiscripts intent='salt'><mi>NaCl</mi></mmultiscripts></math>";
+        return are_strs_canonically_equal_result(test_str, test_str, &[]);
+    }
+
+    /// The check for mhchem's empty base looked for the contents of an mpadded that was empty (this was a crash).
+    #[test]
+    fn empty_mpadded_in_base() -> Result<()> {
+        let test_str = "<math><msup><mrow><mrow><mpadded width='0'/></mrow></mrow><mn>2</mn></msup></math>";
+        let target_str = "<math><msup><mtext data-added='missing-content' data-width='0.700'>&#xA0;</mtext><mn>2</mn></msup></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// An empty table in the base of a script isn't chemistry (looking for its rows was a crash).
+    #[test]
+    fn empty_table_in_base() -> Result<()> {
+        let target_str = "<math><msup>
+				<mtable><mtext data-added='missing-content' data-width='0.700' data-empty-in-2D='true'>&#xA0;</mtext></mtable>
+				<mn>2</mn>
+			</msup></math>";
+        return are_strs_canonically_equal_result("<math><msup><mtable/><mn>2</mn></msup></math>", target_str, &[]);
+    }
+
+    /// An annotation is only used as the presentation MathML if it has exactly one element in it (otherwise, this was a crash).
+    #[test]
+    fn unusable_presentation_annotation() -> Result<()> {
+        for annotation in [
+            "<annotation-xml encoding='MathML-Presentation'><mi>y</mi><mo>+</mo><mn>1</mn></annotation-xml>",
+            "<annotation-xml encoding='MathML-Presentation'></annotation-xml>",
+            "<annotation encoding='MathML-Presentation'>y</annotation>",
+        ] {
+            let test = parser::parse(&format!("<math><semantics><mi>x</mi>{annotation}</semantics></math>"))?;
+            let mathml = canonicalize(crate::interface::get_element(&test))?;
+            let presentation = as_element(mathml.children()[0]);
+            assert_eq!((as_str!(name(presentation)), as_str!(as_text(presentation))), ("mi", "x"), "{annotation}");
+        }
+        return Ok(());
+    }
+
+    /// When all of the children of an mrow are removed, the mrow is treated like one that was empty to begin with.
+    /// In a place where a child is required, it becomes a placeholder (this was a crash).
+    #[test]
+    fn mrow_children_all_removed_from_base() -> Result<()> {
+        let test_str = "<math><msup><mrow><mi/><mi/></mrow><mn>2</mn></msup></math>";
+        let target_str = "<math><msup>
+				<mtext data-changed='empty_content' data-width='0'>&#xA0;</mtext>
+				<mn>2</mn>
+			</msup></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// MathJax's output for "T_{\phantom{i}\phantom{j}}^{ij}" (this was a crash): there is nothing left in the subscript.
+    #[test]
+    fn mrow_children_all_removed_from_subscript() -> Result<()> {
+        let test_str = "<math><msubsup><mi>T</mi>
+				<mrow><mrow><mphantom><mi>i</mi></mphantom></mrow><mrow><mphantom><mi>j</mi></mphantom></mrow></mrow>
+				<mrow><mi>i</mi><mi>j</mi></mrow>
+			</msubsup></math>";
+        let target_str = "<math><msup><mi>T</mi>
+				<mrow><mi>i</mi><mo data-changed='added'>&#x2062;</mo><mi>j</mi></mrow>
+			</msup></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// In a row, an mrow whose children are all removed is removed too (these were crashes when looking for function calls).
+    #[test]
+    fn mrow_children_all_removed_in_row() -> Result<()> {
+        are_strs_canonically_equal_result("<math><mi>x</mi><mrow><mrow></mrow><mrow></mrow></mrow></math>",
+										  "<math><mi>x</mi></math>", &[])?;
+        let test_str = "<math><mi>a</mi><mo>(</mo><mi>x</mi><mrow><mi/><mi/></mrow><mo>)</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mi>a</mi><mo data-changed='added'>&#x2061;</mo>
+				<mrow data-changed='added'><mo>(</mo><mi>x</mi><mo>)</mo></mrow>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// An mrow with an intent is kept when its children are all removed, and it gets some content (this was a crash).
+    #[test]
+    fn mrow_with_intent_children_all_removed() -> Result<()> {
+        let test_str = "<math><mi>x</mi><mrow intent='blank'><mphantom><mi>y</mi></mphantom></mrow></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mi>x</mi><mo data-changed='added'>&#x2062;</mo>
+				<mrow intent='blank'><mtext data-added='missing-content' data-width='0'>&#xA0;</mtext></mrow>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// Something under an empty base is added to the row without an operator. An unmatched ")" after it was a crash.
+    /// The row before the ")" must be its own mrow, the same as in "a+b)".
+    #[test]
+    fn unmatched_right_fence_after_empty_base() -> Result<()> {
+        let test_str = "<math><mi>a</mi><munder><mrow/><mi>x</mi></munder><mo>)</mo></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mi>a</mi>
+					<munder>
+						<mo data-changed='empty_content' data-width='0' data-empty-in-2D='true' data-function-likelihood='false'>&#xA0;</mo>
+						<mi>x</mi>
+					</munder>
+				</mrow>
+				<mo>)</mo>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
+    }
+
+    /// The same as `unmatched_right_fence_after_empty_base`, but there is more after the fence. All of it must be kept.
+    #[test]
+    fn unmatched_right_fence_in_middle_after_empty_base() -> Result<()> {
+        let test_str = "<math><mi>a</mi><mover><mrow/><mi>x</mi></mover><mo>]</mo><mo>+</mo><mi>b</mi></math>";
+        let target_str = "<math><mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mrow data-changed='added'>
+						<mi>a</mi>
+						<mover>
+							<mo data-changed='empty_content' data-width='0' data-empty-in-2D='true' data-function-likelihood='false'>&#xA0;</mo>
+							<mi>x</mi>
+						</mover>
+					</mrow>
+					<mo>]</mo>
+				</mrow>
+				<mo>+</mo>
+				<mi>b</mi>
+			</mrow></math>";
+        return are_strs_canonically_equal_result(test_str, target_str, &[]);
     }
 
     #[test]

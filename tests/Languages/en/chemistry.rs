@@ -1149,3 +1149,39 @@ fn unmarked_operators_in_equation() -> Result<()> {
     "cap x pre sub cap z and pre super cap eigh; reacts to form, cap y pre sub cap z and pre super cap eigh")?;
   return Ok(());
 }
+
+#[test]
+fn unit_in_nuclear_reaction() -> Result<()> {
+  // "MeV" after a number is a unit, not methyl ("Me") and vanadium ("V"), whether or not the number and unit have a space between them.
+  let reaction = "<mmultiscripts><mi>Po</mi><mprescripts/><mn>84</mn><mn>215</mn></mmultiscripts><mo>→</mo>
+    <mmultiscripts><mi>Pb</mi><mprescripts/><mn>82</mn><mn>211</mn></mmultiscripts><mo>+</mo>
+    <mmultiscripts><mi>He</mi><mprescripts/><mn>2</mn><mn>4</mn></mmultiscripts><mo>+</mo><mn>7.4</mn>";
+  let speech = "super 215, sub 84, cap p o; reacts to form; super 211, sub 82, cap p b; plus super 4, sub 2, cap h e; plus, 7.4";
+  test("en", "SimpleSpeak", &format!("<math>{reaction}<mi>MeV</mi></math>"), &format!("{speech} mega-electronvolts"))?;
+  test("en", "SimpleSpeak", &format!("<math>{reaction}<mspace width='0.167em'/><mi mathvariant='normal'>MeV</mi></math>"),
+    &format!("{speech} mega-electronvolts"))?;
+  // "keV" can't be split into elements, but it kept the reaction from being recognized.
+  test("en", "SimpleSpeak", &format!("<math>{reaction}<mi>keV</mi></math>"), &format!("{speech} kilo-electronvolts"))?;
+  return Ok(());
+}
+
+#[test]
+fn energy_in_reaction() -> Result<()> {
+  // The energy that a reaction gives off doesn't keep it from being recognized as chemistry, and its unit is read as a unit.
+  let expr = "<math><mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mo>+</mo><msub><mi>O</mi><mn>2</mn></msub><mo>→</mo>
+    <mn>2</mn><msub><mi>H</mi><mn>2</mn></msub><mi>O</mi><mo>+</mo><mn>572</mn><mi>kJ</mi></math>";
+  test("en", "SimpleSpeak", expr,
+    "2 cap h, sub 2, plus cap o, sub 2; reacts to form; 2, cap h, sub 2 cap o; plus, 572 kilo-joules")?;
+  return Ok(());
+}
+
+#[test]
+fn unit_or_elements_after_number() -> Result<()> {
+  // The intent decides: "PF" is either phosphorus and fluorine or petafarads. Without it, elements are more likely ("2 Mg" isn't megagrams).
+  test("en", "SimpleSpeak", "<math><mn>2</mn><mi>PF</mi></math>", "2, cap p, cap f")?;
+  test("en", "SimpleSpeak", "<math><mn>2</mn><mi intent=':unit'>PF</mi></math>", "2 peta-farads")?;
+  test("en", "SimpleSpeak", "<math><mn>7.4</mn><mi>MeV</mi></math>", "7.4 mega-electronvolts")?;
+  test("en", "SimpleSpeak", "<math><mn>2</mn><mi>Mg</mi><mo>+</mo><msub><mi>O</mi><mn>2</mn></msub><mo>→</mo><mn>2</mn><mi>MgO</mi></math>",
+    "2 cap m g; plus cap o, sub 2; reacts to form, 2, cap m g, cap o")?;
+  return Ok(());
+}

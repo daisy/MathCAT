@@ -3373,7 +3373,9 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         }
         self.translate_count = 0;     // not in loop
         // debug!("*** Did not find unicode {} for char '{}'/{:#06x}", rules.name, ch, ch_as_u32);
-        if rules.translate_single_chars_only || ch.is_ascii() {  // speech or if braille, avoid loop (ASCII remains ASCII if not found)
+        // The chars used to spell an undefined char (see below) must stay as they are if they aren't defined to avoid a loop
+        let is_used_in_spelling = matches!(ch, '\\' | 'x' | 'y' | '0'..='9' | 'a'..='f');
+        if rules.translate_single_chars_only || is_used_in_spelling {
             return Ok(self.escape_string_for_safety(String::from(ch)));
         } else if ('\u{2800}'..='\u{28ff}').contains(&ch) {   // braille -- leave as braille
             return Ok(self.escape_string_for_safety(String::from(ch)));
