@@ -3004,6 +3004,11 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static KEEP_COMPOUND_CLOSE_AFTER_SCRIPT_DROP: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"≪⠐[⠡⠬⠌][^≪≫]*<[⠬⠌]n.≫⠐.$").unwrap());
 
+    // The Polish team said that ⠐⠱ is needed before a blank if a simple projector ends at the same place and both are inside
+    // of a detailed projector (first example on p. 39). The compound close has to be protected before the other rules remove it.
+    static DETAILED_PROJECTOR: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"≪⠨(?:[^≫]|≫⠐⠱)*≫⠨⠱").unwrap());
+
     // Also drop numbers close a projector, so we need to remove closing indicators before drop numbers (p22, f [only after scripts])
     // The close fraction indicator should NOT go away nor should a 'W' (used after lim, integral, etc)
     static REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS: LazyLock<Regex> =
@@ -3025,7 +3030,8 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static MINUTES_SECONDS: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"p⠔(N.+)p⠔⠔").unwrap());
 
-    // "!" is either punctuation or factorial -- we only use the punctuation form when it follows two letters
+    // "!" is either punctuation or factorial -- we only use the punctuation form when it follows two capital letters
+    // (a "!" that follows two letters of a text is handled in unicode.yaml)
     static EXCLAMATION_MARK_IS_PUNCTUATION: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(L.L.)!").unwrap());
 
@@ -3065,6 +3071,7 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
                             //    .replace("DC", "⠰")
                                .replace("}P⠂", "}⠠P⠂");       // special case: bottom of page 13
     debug!(" After substitution: '{}'", result);
+    let result = DETAILED_PROJECTOR.replace_all(&result, |cap: &Captures| cap[0].replace(">⠱≫⠐⠱W", "⠐⠱W"));
     let result = REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS.replace_all(&result, "${2}");
     let result = REMOVE_CLOSE_INDICATORS_AFTER_DROP_NUMBERS.replace_all(&result, "${1}");
     let result = REMOVE_SCRIPT_CLOSE_INDICATORS_BEFORE_COMMA.replace_all(&result, "P⠂W"); // FIX: doesn't need to be regex
@@ -3808,7 +3815,8 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
     /// "long numerator" (p27) is not tripped by decimal commas (p28_3).
     /// A script that is a whole number (lowered digits, so it starts with `n`) isn't counted: T₁-T₂ (p61, p66) and
     /// v₀ᵧ² (p67) are short, but 3a+2b (p27) is long.
-    /// The spec doesn't define "long", and the Polish team doesn't have a rule for it, so this is a guess that fits the examples.
+    /// The spec doesn't define "long". The Polish team said that it is more than 3 letters or numbers (`LONG_NUMERATOR`).
+    /// Not counting scripts is a guess that fits the examples.
     fn count_fraction_numerator_atoms(chars: &[char]) -> usize {
         let mut i = 0;
         let mut count = 0;

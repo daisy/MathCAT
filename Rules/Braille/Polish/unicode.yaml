@@ -293,14 +293,22 @@
  - "⁡":                          # 0x2061⁡ (invisible function apply)
     # add a space if what follows is a fraction (p 52)
     # this assumes what precedes the invisible function apply is a function (why else is it used?)
+    # also add a space between "ln" and "e" (p. 47): it shows that "e" is the number and not a variable
     - test:
-        if: "following-sibling::*[1][self::m:mfrac]"
+        if: "following-sibling::*[1][self::m:mfrac] or
+             (preceding-sibling::*[1][.='ln'] and
+              following-sibling::*[1]/descendant-or-self::*[not(*)][1][self::m:mi and (.='e' or .='ⅇ')])"
         then: [T: "W"]
         else: [T: ""]
 
  - "⁢":                          # 0x2062 (invisible times) -- no written rule, but 'dx' has a space before it
+    # "dx", "dy", and "dz" are always treated as differentials; for other letters (e.g., "dt"), there must be an integral before it
     - test:
-        if: "following-sibling::*[1][self::m:mi and .='d'] and following-sibling::*[2][self::m:mo and .='\u2062'] and following-sibling::*[3][self::m:mi and .='x']"
+        if: "following-sibling::*[1][self::m:mi and (.='d' or .='ⅆ')] and following-sibling::*[2][self::m:mo and .='\u2062'] and
+             following-sibling::*[3][self::m:mi or (self::m:msub and *[1][self::m:mi])][
+                descendant-or-self::m:mi[1][.='x' or .='y' or .='z' or
+                    (string-length(.)=1 and preceding::m:mo[translate(., '∫∬∭⨌∮∯∰', '')=''])]
+             ]"
         then: [T: "W"]      # 
         else: [T: ""]
  - "⁣": [T: ""]                 # 0x2063⁡ (invisible separator)
@@ -310,23 +318,31 @@
         then: [T: "W"]      # 
         else: [T: ""]
 
- - "!": [T: "!"]             # 0x21 (either punctuation or factorial ["⠫W"] -- a string rule in braille.rs handles this)
+ - "!":                      # 0x21 (either punctuation or factorial ["⠫W"])
+    # It is an exclamation mark after two or more letters of a text ("No!"); a string rule in braille.rs handles the rest.
+    # Letters that aren't in a text can be a product ("xn!"), so they don't count.
+    - test:
+        if: "string-length(translate(
+                substring(substring-before(self::m:mtext, '!'), string-length(substring-before(self::m:mtext, '!')) - 1),
+                '0123456789 \u00A0()[]{}.,;:!?+-=/', '')) = 2 or
+             string-length(translate(
+                substring(preceding-sibling::*[1][self::m:mtext], string-length(preceding-sibling::*[1][self::m:mtext]) - 1),
+                '0123456789 \u00A0()[]{}.,;:!?+-=/', '')) = 2"
+        then: [T: "P⠖W"]
+        else: [T: "!"]
 
  - "$": [T: "⠸⠈⠎"]            # 0x24
  - "%": [T: "⠼⠚⠴"]           # 0x25 (percent)
  - "‰": [T: "⠼⠚⠴⠴"]          # 0x2030 PER MILLE SIGN 
  - "(": [T: "("]               # 0x0028 (Math left parenthesis)
-# FIX: - "(": [T: "⠶"]               # 0x0028 (Left AND right parentheses in regular Polish texts)
 
  - ")": [T: ")"]               # 0x0029 (Math right parenthesis)
-# FIX: - "(": [T: "⠶"]               # 0x0028 (Left AND right parentheses in regular Polish texts)
 
  - "[": [T: "["]               # 0x005B (Left square bracket)
  - "]": [T: "]"]               # 0x005D (Right square bracket)
  - "}": [T: "}"]                # 0x007D (RIGHT CURLY BRACKET) -- special cased in braille.rs due to "}," special handling (bottom p13)
  - "{": [T: "{"]                # 0x007B (LEFT CURLY BRACKET)
  - "*": [T: "⠔"]                # 0x2a (ASTERISK)
-# FIX: - "*": [T: "⠐⠦"]           # 0x2a (sometimes used as multiplication sign)
 
 # - "*": [T: ""]                           # 0x2a
  - "„": [T: "W⠦"]                 # 0x201E LEFT DOUBLE LOW-9 QUOTATION MARK
@@ -410,7 +426,6 @@
         - else_if: "parent::*[1][self::m:msubsup]"  
           then: [T: "W⠸"]               # evaluated at notation
           else: [T: "⠈⠇"]               # absolute value -- opening bar of absolute value or standalone vertical bar
-# FIX: - "|":  may also mean "integral line" and than the Braille code is "W⠇"(see p. 57^ ^^ )
 
  - " ":                                  # 0xa0 (Non-breaking Space)
      - test:

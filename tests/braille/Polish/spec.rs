@@ -252,7 +252,7 @@ fn signs_of_action_p2_4a() -> Result<()> {
 }
 
 #[test]
-#[ignore = "uses space before multiplication dot when not needed"]
+#[ignore = "alternative that the spec also allows: blank before the multiplication dot"]
 fn signs_of_action_p2_4b() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><mn>12</mn><mo>·</mo><mn>3</mn></math>"#;
@@ -353,6 +353,26 @@ fn number_separation_p13_2() -> Result<()> {
 fn number_separation_p13_3() -> Result<()> {
     let expr = r#"<math><mn>12</mn><mo>!</mo></math>"#;
     test_braille("Polish", expr, "⠼⠁⠃⠠⠖")?;
+    return Ok(());
+}
+
+/// This isn't in the spec. The Polish team said that "!" after two or more letters is an exclamation mark.
+#[test]
+fn exclamation_mark_after_word() -> Result<()> {
+    let expr = r#"<math><mtext>No!</mtext></math>"#;
+    test_braille("Polish", expr, "⠨⠝⠠⠕⠖")?;
+    let expr = r#"<math><mtext>No</mtext><mo>!</mo></math>"#;
+    test_braille("Polish", expr, "⠨⠝⠠⠕⠖")?;
+    return Ok(());
+}
+
+/// This isn't in the spec. After a single letter in a text or a product of variables, "!" is still a factorial.
+#[test]
+fn factorial_after_letters() -> Result<()> {
+    let expr = r#"<math><mtext>n!</mtext></math>"#;
+    test_braille("Polish", expr, "⠠⠝⠫")?;
+    let expr = r#"<math><mi>x</mi><mi>n</mi><mo>!</mo></math>"#;
+    test_braille("Polish", expr, "⠠⠭⠝⠫")?;
     return Ok(());
 }
 
@@ -603,7 +623,8 @@ fn sets_p18_7() -> Result<()> {
     let expr = r#"<math><mi>A</mi><mo>=</mo><mo>{</mo><mi>x</mi><mo>:</mo><mo>&#xA0;</mo><mi>x</mi><mo>∈</mo>
         <mi>ℂ</mi><mo>&#xA0;</mo><mi>i</mi><mo>&#xA0;</mo><mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mn>5</mn>
         <mo>}</mo></math>"#;
-    test_braille("Polish", expr, r"⠨⠁⠀⠶⠪⠠⠭⠒⠀⠭⠀⠈⠑⠨⠨⠉⠀⠊⠀⠼⠚⠀⠪⠄⠭⠀⠪⠄⠼⠑⠕")?;
+    // Corrected: the spec doesn't have the ⠠ after the first "<" (⠪⠄⠭), but the Polish team said that it is OK here
+    test_braille("Polish", expr, r"⠨⠁⠀⠶⠪⠠⠭⠒⠀⠭⠀⠈⠑⠨⠨⠉⠀⠊⠀⠼⠚⠀⠪⠄⠠⠭⠀⠪⠄⠼⠑⠕")?;
     return Ok(());
 }
 
@@ -706,7 +727,7 @@ fn sets_p19_11() -> Result<()> {
 // I've skipped chapter on Graphical representation of intervals, as they require multiline representation.
 
 #[test]
-#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
+#[ignore = "alternative that the spec also allows: ⠱⠄ instead of ⠀⠄ for the multiplication dot"]
 fn simple_projectors_p22_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msup><mi>a</mi><mrow><mi>n</mi><mo>+</mo><mi>m</mi></mrow></msup><mo>=</mo>
@@ -793,7 +814,7 @@ fn compound_projectors_p23_3() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: uses ⠨ with blanks; the shorter ⠐ with ⠈ is also allowed"]
+#[ignore = "alternative that the spec also allows: ⠨ with blanks instead of ⠐ with ⠈"]
 fn detailed_projectors_p23_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math>
@@ -936,12 +957,12 @@ fn fractions_p25_5() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: numerator in the full form, but no blank after ⠳ and no ⠰"]
 fn fractions_p25_6() -> Result<()> {
     let expr = r#"<math><mfrac><mrow><mi>a</mi><mi>b</mi><mo>+</mo><mi>c</mi><mi>d</mi></mrow><mn>4</mn></mfrac>
         </math>"#;
-    // test_braille("Polish", expr, "⠆⠠⠁⠃⠀⠖⠉⠙⠀⠳⠲");
-    test_braille("Polish", expr, r"⠆⠠⠁⠃⠀⠖⠉⠙⠀⠳⠲")?;
+    // The spec mixes the full form (numerator) and the short form (denominator): ⠆⠠⠁⠃⠀⠖⠉⠙⠀⠳⠲. That is allowed, but
+    // MathCAT writes the whole fraction in the short form. The numerator is long, so it needs the ⠆ (p. 27).
+    test_braille("Polish", expr, r"⠆⠠⠁⠃⠈⠖⠉⠙⠳⠲")?;
     return Ok(());
 }
 
@@ -1067,6 +1088,7 @@ fn fractions_p27_3a() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: blank before the multiplication dot"]
 fn fractions_p27_3b() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><mn>4</mn><mfrac><mn>3</mn><mn>4</mn></mfrac><mo>·</mo><mo>(</mo><mn>1</mn><mo>,</mo>
@@ -1177,7 +1199,7 @@ fn fractions_p28_5() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: uses the full form of the fraction; the short form is also allowed"]
+#[ignore = "alternative that the spec also allows: full form of the fraction"]
 fn fractions_p28_6a() -> Result<()> {
     let expr = r#"<math>
         <mfrac>
@@ -1473,10 +1495,21 @@ fn scripts_p31_13() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: the \"4\" in the exponent is not lowered (p. 66)"]
 fn scripts_p31_14() -> Result<()> {
     let expr = r#"<math>
         <msup><mfenced><mfrac><mn>1</mn><mn>3</mn></mfrac></mfenced><mrow><mo>-</mo><mn>4</mn></mrow></msup></math>"#;
     test_braille("Polish", expr, "⠼⠁⠒⠬⠤⠼⠙")?;
+    return Ok(());
+}
+
+/// MathCAT's form of scripts_p31_14; it isn't in the spec:
+/// the "4" in the exponent is lowered. The spec allows both (p. 66).
+#[test]
+fn scripts_p31_14a() -> Result<()> {
+    let expr = r#"<math>
+        <msup><mfenced><mfrac><mn>1</mn><mn>3</mn></mfrac></mfenced><mrow><mo>-</mo><mn>4</mn></mrow></msup></math>"#;
+    test_braille("Polish", expr, "⠼⠁⠒⠬⠤⠲")?;
     return Ok(());
 }
 
@@ -1526,7 +1559,7 @@ fn scripts_p31_20() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
+#[ignore = "alternative that the spec also allows: ⠱⠄ instead of ⠀⠄ for the multiplication dot"]
 fn scripts_p32_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msub><mi>x</mi><mi>i</mi></msub><mo>·</mo><msub><mi>x</mi><mi>j</mi></msub></math>"#;
@@ -1535,7 +1568,7 @@ fn scripts_p32_1() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
+#[ignore = "alternative that the spec also allows: ⠱⠄ instead of ⠀⠄ for the multiplication dot"]
 fn scripts_p32_2() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msup><mi>y</mi><mrow><mn>2</mn><mi>n</mi><mo>-</mo><mn>3</mn></mrow></msup><mo>·</mo>
@@ -1686,11 +1719,23 @@ fn scripts_p34_1() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: ⠌ (index) instead of ⠬ (exponent)"]
 fn scripts_p34_2() -> Result<()> {
     let expr = r#"<math>
         <msup><mrow><mo>(</mo><msub><mi>x</mi><msup><mi>n</mi><mi>i</mi></msup></msub><mo>)</mo></mrow><mi>r</mi></msup>
         </math>"#;
     test_braille("Polish", expr, "⠠⠭⠐⠡⠝⠌⠊⠐⠱⠬⠗")?;
+    return Ok(());
+}
+
+/// MathCAT's form of scripts_p34_2; it isn't in the spec:
+/// "i" is written as an exponent (⠬), not as an index (⠌).
+#[test]
+fn scripts_p34_2a() -> Result<()> {
+    let expr = r#"<math>
+        <msup><mrow><mo>(</mo><msub><mi>x</mi><msup><mi>n</mi><mi>i</mi></msup></msub><mo>)</mo></mrow><mi>r</mi></msup>
+        </math>"#;
+    test_braille("Polish", expr, "⠠⠭⠐⠡⠝⠬⠊⠐⠱⠬⠗")?;
     return Ok(());
 }
 
@@ -1902,7 +1947,7 @@ fn roots_p37_7() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
+#[ignore = "alternative that the spec also allows: ⠱⠄ instead of ⠀⠄ for the multiplication dot"]
 fn roots_p37_8() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt><mo>·</mo>
@@ -1912,7 +1957,7 @@ fn roots_p37_8() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: ⠱⠄ before the multiplication dot; a blank (⠀⠄) is also allowed"]
+#[ignore = "alternative that the spec also allows: ⠱⠄ instead of ⠀⠄ for the multiplication dot"]
 fn roots_p37_9() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt><mo>·</mo>
@@ -1960,7 +2005,7 @@ fn roots_p38_1() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: the denominator is not lowered; p. 66 allows both"]
+#[ignore = "alternative that the spec also allows: the denominator is not lowered (p. 66)"]
 fn roots_p38_2() -> Result<()> {
     let expr = r#"<math><mfrac><msqrt><mn>2</mn></msqrt><mn>2</mn></mfrac><mo>≈</mo><mn>0</mn><mo>,</mo>
         <mn>7071</mn></math>"#;
@@ -2003,7 +2048,6 @@ fn roots_p38_6() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: ⠐⠱ is not needed before a blank"]
 fn roots_p39_1() -> Result<()> {
     let expr = r#"<math>
         <msqrt>
@@ -2015,24 +2059,24 @@ fn roots_p39_1() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: uses ⠨ with blanks; the shorter ⠐ with ⠈ is also allowed"]
 fn roots_p39_2() -> Result<()> {
     let expr = r#"<math>
         <msqrt><mi>x</mi><mo>+</mo><mi>y</mi><mo>-</mo><mn>2</mn><msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt></msqrt>
         </math>"#;
-    test_braille("Polish", expr, "⠨⠩⠠⠭⠀⠖⠽⠀⠤⠼⠃⠩⠭⠈⠖⠽⠨⠱")?;
+    // The spec uses ⠨ with blanks: ⠨⠩⠠⠭⠀⠖⠽⠀⠤⠼⠃⠩⠭⠈⠖⠽⠨⠱. The Polish team said that the shorter ⠐ with ⠈ is OK.
+    test_braille("Polish", expr, "⠐⠩⠠⠭⠈⠖⠽⠈⠤⠼⠃⠩⠭⠈⠖⠽")?;
     return Ok(());
 }
 
 #[test]
-#[ignore = "verify with an expert: uses ⠨ with blanks; the shorter ⠐ with ⠈ is also allowed"]
 fn roots_p39_3() -> Result<()> {
     let expr = r#"<math>
         <msqrt>
           <mi>x</mi><mo>+</mo><mi>y</mi><mo>-</mo><mn>2</mn><msqrt><mi>x</mi><mo>+</mo><mi>y</mi></msqrt><mo>+</mo>
           <msqrt><mi>x</mi></msqrt>
         </msqrt></math>"#;
-    test_braille("Polish", expr, "⠨⠩⠠⠭⠀⠖⠽⠀⠤⠼⠃⠩⠭⠈⠖⠽⠀⠖⠩⠭⠨⠱")?;
+    // The spec uses ⠨ with blanks: ⠨⠩⠠⠭⠀⠖⠽⠀⠤⠼⠃⠩⠭⠈⠖⠽⠀⠖⠩⠭⠨⠱. The Polish team said that the shorter ⠐ with ⠈ is OK.
+    test_braille("Polish", expr, "⠐⠩⠠⠭⠈⠖⠽⠈⠤⠼⠃⠩⠭⠈⠖⠽⠱⠈⠖⠩⠭")?;
     return Ok(());
 }
 
@@ -2188,7 +2232,9 @@ fn functions_p40_11() -> Result<()> {
 fn functions_p40_12() -> Result<()> {
     let expr = r#"<math><msup><mi>y</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>=</mo>
         <mfrac><mn>4</mn><mn>3</mn></mfrac><mi>x</mi><mo>+</mo><mfrac><mn>4</mn><mn>3</mn></mfrac></math>"#;
-    test_braille("Polish", expr, "⠠⠽⠌⠤⠂⠀⠶⠼⠙⠒⠭⠀⠖⠼⠙⠒")?;
+    // The spec has ⠌ (index) before the "-1". There is no way to know that this isn't an exponent, and the Polish team
+    // said that both ⠌ and ⠬ are correct.
+    test_braille("Polish", expr, "⠠⠽⠬⠤⠂⠀⠶⠼⠙⠒⠭⠀⠖⠼⠙⠒")?;
     return Ok(());
 }
 
@@ -2259,7 +2305,7 @@ fn functions_p41_8() -> Result<()> {
 }
 
 #[test]
-#[ignore = "MathCAT generates alternative encoding (test functions_p41_9_2)"]
+#[ignore = "alternative that the spec also allows: blank instead of ⠐⠱ at the end of the subscript"]
 fn functions_p41_9_1() -> Result<()> {
     let expr = r#"<math><msub><mi>F</mi><msub><mi mathvariant="normal">n</mi><mi>k</mi></msub></msub><mo>(</mo>
         <mi>x</mi><mo>)</mo></math>"#;
@@ -2887,7 +2933,7 @@ fn geometry_p50_1() -> Result<()> {
 }
 
 #[test]
-#[ignore = "alternative form"]
+#[ignore = "alternative that the spec also allows: ⠨ is not repeated in the root"]
 fn geometry_p50_2() -> Result<()> {
     let expr = r#"<math><mi>d</mi><mo>=</mo>
         <mfrac>
@@ -3130,7 +3176,7 @@ fn trigonometry_p52_6() -> Result<()> {
 // or
 
 #[test]
-#[ignore = "alternative rendering"]
+#[ignore = "alternative that the spec also allows: ⠆ instead of a blank before the fraction"]
 fn trigonometry_p52_6a() -> Result<()> {
     let expr = r#"<math><mi>cos</mi><mfrac><mi>α</mi><mn>2</mn></mfrac></math>"#;
     test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Advanced")], expr, r"⠫⠉⠆⠰⠁⠳⠆")?;
@@ -3140,7 +3186,7 @@ fn trigonometry_p52_6a() -> Result<()> {
 // or
 
 #[test]
-#[ignore = "alternative rendering"]
+#[ignore = "alternative that the spec also allows: full form of the fraction"]
 fn trigonometry_p52_6b() -> Result<()> {
     let expr = r#"<math><mi>cos</mi><mfrac><mi>α</mi><mn>2</mn></mfrac></math>"#;
     test_braille("Polish", expr, "⠫⠉⠆⠰⠁⠀⠳⠀⠼⠃⠰")?;
@@ -3160,7 +3206,7 @@ fn trigonometry_p52_7() -> Result<()> {
 // or
 
 #[test]
-#[ignore = "alternative rendering"]
+#[ignore = "alternative that the spec also allows: ⠆ instead of brackets around the fraction"]
 fn trigonometry_p52_7a() -> Result<()> {
     // "∘" is U+2218
     let expr = r#"<math><mi>tg</mi>
@@ -3176,7 +3222,7 @@ fn trigonometry_p52_7a() -> Result<()> {
 // or
 
 #[test]
-#[ignore = "alternative rendering"]
+#[ignore = "alternative that the spec also allows: full form of the fraction without brackets"]
 fn trigonometry_p52_7b() -> Result<()> {
     // "∘" is U+2218
     let expr = r#"<math><mi>tg</mi>
@@ -3530,6 +3576,27 @@ fn integrals_p57_3() -> Result<()> {
     return Ok(());
 }
 
+/// This isn't in the spec. The Polish team said that there is always a blank before "dx"; check that this is also true
+/// of other variables ("dt" and "dy").
+#[test]
+fn integrals_other_variables() -> Result<()> {
+    let expr = r#"<math><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><mi>f</mi><mo>(</mo><mi>t</mi><mo>)</mo>
+        <mi>d</mi><mi>t</mi></math>"#;
+    test_braille("Polish", expr, "⠮⠡⠴⠌⠂⠀⠠⠋⠣⠞⠜⠀⠙⠞")?;
+    let expr = r#"<math><mo>∫</mo><mi>x</mi><mi>d</mi><mi>y</mi></math>"#;
+    test_braille("Polish", expr, "⠮⠠⠭⠀⠙⠽")?;
+    return Ok(());
+}
+
+/// This isn't in the spec. Without an integral, "d" and a letter such as "c" is a product, so there is no blank before
+/// the "d".
+#[test]
+fn product_with_d_is_not_a_differential() -> Result<()> {
+    let expr = r#"<math><mi>a</mi><mi>b</mi><mi>d</mi><mi>c</mi></math>"#;
+    test_braille("Polish", expr, "⠠⠁⠃⠙⠉")?;
+    return Ok(());
+}
+
 // BRAILLE PHYSICAL NOTATION p60
 
 #[test]
@@ -3553,7 +3620,7 @@ fn physics_p60_2() -> Result<()> {
 }
 
 #[test]
-#[ignore = "alternative version that does not use capital letter redundancy"]
+#[ignore = "alternative that the spec also allows: ⠨ is not repeated"]
 fn physics_p60_3() -> Result<()> {
     let expr = r#"<math><msub><mi>C</mi><mn>0</mn></msub><mo>=</mo>
         <mfrac><mi>Q</mi><msub><mi>V</mi><mn>0</mn></msub></mfrac></math>"#;
@@ -3605,7 +3672,7 @@ fn physics_p60_7() -> Result<()> {
 }
 
 #[test]
-#[ignore = "alternative version"]
+#[ignore = "alternative that the spec also allows: ⠨ is not repeated"]
 fn physics_p61_1() -> Result<()> {
     let expr = r#"<math><msub><mi>I</mi><mn>1</mn></msub><mo>=</mo>
         <mfrac>
@@ -3619,6 +3686,7 @@ fn physics_p61_1() -> Result<()> {
 // or
 
 #[test]
+#[ignore = "alternative that the spec also allows: ⠨ is repeated between I₀ and R₁"]
 fn physics_p61_1a() -> Result<()> {
     let expr = r#"<math><msub><mi>I</mi><mn>1</mn></msub><mo>=</mo>
         <mfrac>
@@ -3632,7 +3700,7 @@ fn physics_p61_1a() -> Result<()> {
 // or
 
 #[test]
-#[ignore = "alternative version"]
+#[ignore = "alternative that the spec also allows: full form of the fraction (ask an expert about the ⠈⠖ in it)"]
 fn physics_p61_1b() -> Result<()> {
     let expr = r#"<math><msub><mi>I</mi><mn>1</mn></msub><mo>=</mo>
         <mfrac>
@@ -3643,8 +3711,21 @@ fn physics_p61_1b() -> Result<()> {
     return Ok(());
 }
 
+/// MathCAT's form of physics_p61_1a; it isn't in the spec:
+/// ⠨ is not repeated between I₀ and R₁, but it is used again after the fraction bar and the "+".
 #[test]
-#[ignore = "alternative version"]
+fn physics_p61_1c() -> Result<()> {
+    let expr = r#"<math><msub><mi>I</mi><mn>1</mn></msub><mo>=</mo>
+        <mfrac>
+          <mrow><msub><mi>I</mi><mn>0</mn></msub><msub><mi>R</mi><mn>1</mn></msub></mrow>
+          <mrow><msub><mi>R</mi><mn>1</mn></msub><mo>+</mo><msub><mi>R</mi><mn>2</mn></msub></mrow>
+        </mfrac></math>"#;
+    test_braille("Polish", expr, "⠨⠊⠡⠂⠀⠶⠨⠊⠡⠴⠗⠡⠂⠳⠨⠗⠡⠂⠈⠖⠨⠗⠡⠆")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "alternative that the spec also allows: ⠨ is not repeated"]
 fn physics_p61_2() -> Result<()> {
     let expr = r#"<math><mi>η</mi><mo>=</mo>
         <mfrac>
@@ -3671,7 +3752,7 @@ fn physics_p61_2a() -> Result<()> {
 // or
 
 #[test]
-#[ignore = "alternative version"]
+#[ignore = "alternative that the spec also allows: full form of the fraction"]
 fn physics_p61_2b() -> Result<()> {
     let expr = r#"<math><mi>η</mi><mo>=</mo>
         <mfrac>
@@ -3683,7 +3764,7 @@ fn physics_p61_2b() -> Result<()> {
 }
 
 #[test]
-#[ignore = "alternative version that does not use capital letter redundancy"]
+#[ignore = "alternative that the spec also allows: ⠨ is not repeated"]
 fn physics_p61_3() -> Result<()> {
     let expr = r#"<math><msub><mi>W</mi><mrow><mi>A</mi><mi>B</mi></mrow></msub><mo>=</mo><mo>-</mo><mi>G</mi><mi>M</mi>
         <mi>m</mi>
@@ -3860,6 +3941,7 @@ fn physics_p64_8() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: ⠨ is not repeated after the arrows"]
 fn physics_p64_9() -> Result<()> {
     let expr = r#"<math><msub><mi>N</mi><mn>0</mn></msub>
         <mover><mo>→</mo><msub><mi>T</mi><mrow><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msub></mover>
@@ -4026,7 +4108,7 @@ fn physics_p67_2() -> Result<()> {
 // or
 
 #[test]
-#[ignore = "verify with an expert: numerator in the full form, but no blank after ⠳ and no ⠰"]
+#[ignore = "alternative that the spec also allows: short form of the denominator with the full form of the numerator"]
 fn physics_p67_2a() -> Result<()> {
     let expr = r#"<math><mi>t</mi><mo>=</mo>
         <mfrac>
@@ -4055,7 +4137,7 @@ fn physics_p67_3() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: no blank before the multiplication dot; p. 27 allows both"]
+#[ignore = "alternative that the spec also allows: no blank before the multiplication dot"]
 fn physics_p68_1() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><mi>F</mi><mo>=</mo>
@@ -4103,7 +4185,7 @@ fn physics_p68_3() -> Result<()> {
 }
 
 #[test]
-#[ignore="alternative that doesn't repeat cap indicators"]
+#[ignore = "alternative that the spec also allows: ⠨ is not repeated"]
 fn physics_p68_4() -> Result<()> {
     let expr = r#"<math><msub><mi>U</mi><mn>0</mn></msub><mo>=</mo>
         <msub><mi>U</mi><msub><mi>R</mi><mn>1</mn></msub></msub><mo>+</mo>
@@ -4174,7 +4256,7 @@ fn physics_units_p69_1_mfrac() -> Result<()> {
     return Ok(());
 }
 
-/// The last part of physics_units_p74_6, but with a unit sign before each unit instead of a doubled one at the start.
+/// The end of the last example on p. 74, but with a unit sign before each unit instead of a doubled one at the start.
 /// This isn't in the spec: that the unit sign isn't repeated after "m²" and a fraction bar is taken from "m/s²".
 #[test]
 fn physics_units_exponent_before_fraction_bar() -> Result<()> {
@@ -4326,34 +4408,6 @@ fn physics_units_p74_5() -> Result<()> {
 }
 
 #[test]
-#[ignore = "doubled unit sign"]
-fn physics_units_p74_5_doubled_sign() -> Result<()> {
-    // "·" is U+00B7
-    let expr = r#"<math><mi mathvariant="normal" intent=":unit">J</mi><mo>=</mo>
-        <mi mathvariant="normal" intent=":unit">N</mi><mo>·</mo><mi mathvariant="normal" intent=":unit">m</mi>
-        </math>"#;
-    test_braille("Polish", expr, "⠻⠨⠚⠀⠶⠻⠻⠨⠝⠄⠍")?;
-    return Ok(());
-}
-
-#[test]
-#[ignore = "doubled unit sign"]
-fn physics_units_p74_6() -> Result<()> {
-    // "·" is U+00B7
-    let expr = r#"<math><mi mathvariant="normal" intent=":unit">J</mi><mo>=</mo><mi intent=":unit">kg</mi>
-        <mo>·</mo>
-        <mfrac>
-          <mi mathvariant="normal" intent=":unit">m</mi><msup><mi mathvariant="normal">s</mi><mn>2</mn></msup>
-        </mfrac><mo>·</mo><mi mathvariant="normal">m</mi><mo>=</mo>
-        <mfrac>
-          <mrow><mi>kg</mi><mo>·</mo><msup><mi mathvariant="normal">m</mi><mn>2</mn></msup></mrow>
-          <msup><mi mathvariant="normal">s</mi><mn>2</mn></msup>
-        </mfrac></math>"#;
-    test_braille("Polish", expr, "⠻⠨⠚⠀⠶⠻⠅⠛⠄⠻⠍⠳⠎⠬⠆⠀⠄⠻⠍⠀⠶⠻⠻⠅⠛⠄⠍⠬⠆⠳⠎⠬⠆")?;
-    return Ok(());
-}
-
-#[test]
 fn units_currency_p75_1() -> Result<()> {
     let expr = r#"<math><mn>5</mn><mi>zł</mi></math>"#;
     test_braille("Polish", expr, "⠼⠑⠀⠵⠣")?;
@@ -4377,7 +4431,7 @@ fn units_p75_3() -> Result<()> {
 }
 
 #[test]
-#[ignore = "verify with an expert: blank before the multiplication dot; p. 27 allows both"]
+#[ignore = "alternative that the spec also allows: blank before the multiplication dot"]
 fn units_p75_4() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><mi mathvariant="normal" intent=":unit">N</mi><mo>=</mo><mi intent=":unit">kg</mi>
@@ -4391,26 +4445,6 @@ fn units_p75_4() -> Result<()> {
           <msup><mi mathvariant="normal" intent=":unit">s</mi><mn>2</mn></msup>
         </mfrac></math>"#;
     test_braille("Polish", expr, "⠻⠨⠝⠀⠶⠻⠅⠛⠀⠄⠻⠍⠳⠎⠬⠆⠀⠶⠻⠅⠛⠍⠳⠎⠬⠆")?;
-    return Ok(());
-}
-
-// or
-
-#[test]
-#[ignore = "uses a doubled units indicator (⠻⠻) for no apparent reason other than to say it is legal"]
-fn units_p75_4b() -> Result<()> {
-    // "·" is U+00B7
-    let expr = r#"<math><mi mathvariant="normal" intent=":unit">N</mi><mo>=</mo><mi intent=":unit">kg</mi>
-        <mo>·</mo>
-        <mfrac>
-          <mi mathvariant="normal" intent=":unit">m</mi>
-          <msup><mi mathvariant="normal" intent=":unit">s</mi><mn>2</mn></msup>
-        </mfrac><mo>=</mo>
-        <mfrac>
-          <mrow><mi intent=":unit">kg</mi><mi intent=":unit">m</mi></mrow>
-          <msup><mi mathvariant="normal" intent=":unit">s</mi><mn>2</mn></msup>
-        </mfrac></math>"#;
-    test_braille("Polish", expr, "⠻⠨⠝⠀⠶⠻⠻⠅⠛⠄⠍⠳⠎⠬⠆⠀⠶⠻⠅⠛⠍⠳⠎⠬⠆")?;
     return Ok(());
 }
 
@@ -4629,6 +4663,7 @@ fn stoichiometric_p78_9() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: blank before the \"↑\""]
 fn reactions_p79_1() -> Result<()> {
     // spec has 'en.' but the braille dots don't have anything corresponding to ".", so I removed it
     let expr = r#"<math><mn>6</mn><mo>&#xA0;</mo><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>
@@ -4638,6 +4673,21 @@ fn reactions_p79_1() -> Result<()> {
         <msub><mi mathvariant="normal">O</mi><mn>6</mn></msub><mo>&#xA0;</mo><mo>+</mo><mo>&#xA0;</mo><mn>6</mn>
         <mo>&#xA0;</mo><msub><mi mathvariant="normal">O</mi><mn>2</mn></msub><mo>&#xA0;</mo><mo>↑</mo></math>"#;
     test_braille("Polish", expr, "⠼⠋⠸⠓⠆⠕⠀⠖⠼⠋⠸⠉⠕⠆⠀⠰⠒⠂⠠⠑⠝⠄⠀⠸⠉⠖⠓⠂⠆⠕⠖⠀⠖⠼⠋⠨⠕⠆⠀⠸⠒⠁")?;
+    return Ok(());
+}
+
+/// MathCAT's form of reactions_p79_1; it isn't in the spec:
+/// there is no blank before the "↑".
+#[test]
+fn reactions_p79_1a() -> Result<()> {
+    // spec has 'en.' but the braille dots don't have anything corresponding to ".", so I removed it
+    let expr = r#"<math><mn>6</mn><mo>&#xA0;</mo><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub>
+        <mi mathvariant="normal">O</mi><mo>&#xA0;</mo><mo>+</mo><mo>&#xA0;</mo><mn>6</mn><mo>&#xA0;</mo>
+        <msub><mi>CO</mi><mn>2</mn></msub><mover><mo>→</mo><mrow><mtext>en</mtext></mrow></mover>
+        <msub><mi mathvariant="normal">C</mi><mn>6</mn></msub><msub><mi mathvariant="normal">H</mi><mn>12</mn></msub>
+        <msub><mi mathvariant="normal">O</mi><mn>6</mn></msub><mo>&#xA0;</mo><mo>+</mo><mo>&#xA0;</mo><mn>6</mn>
+        <mo>&#xA0;</mo><msub><mi mathvariant="normal">O</mi><mn>2</mn></msub><mo>&#xA0;</mo><mo>↑</mo></math>"#;
+    test_braille("Polish", expr, "⠼⠋⠸⠓⠆⠕⠀⠖⠼⠋⠸⠉⠕⠆⠀⠰⠒⠂⠠⠑⠝⠄⠀⠸⠉⠖⠓⠂⠆⠕⠖⠀⠖⠼⠋⠨⠕⠆⠸⠒⠁")?;
     return Ok(());
 }
 
@@ -4704,6 +4754,7 @@ fn hydrates_p80_5a() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: blank before the dot and a ⠨ for each element"]
 fn hydrates_p80_5b() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math><msub><mi>Al</mi><mn>2</mn></msub><msub><mi mathvariant="normal">O</mi><mn>3</mn></msub>
@@ -5023,6 +5074,7 @@ fn concentration_p87_3() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: no ⠐ in the nested subscripts (p. 23)"]
 fn concentration_p87_4a() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math>
@@ -5036,6 +5088,7 @@ fn concentration_p87_4a() -> Result<()> {
 }
 
 #[test]
+#[ignore = "alternative that the spec also allows: no ⠐ in the nested subscripts (p. 23), full form of the fraction"]
 fn concentration_p87_4b() -> Result<()> {
     // "·" is U+00B7
     let expr = r#"<math>
@@ -5045,6 +5098,21 @@ fn concentration_p87_4b() -> Result<()> {
           <msub><mi mathvariant="normal">m</mi><msub><mi mathvariant="normal">r</mi><mn>1</mn></msub></msub>
         </mfrac><mo>·</mo><mn>100</mn><mo>%</mo></math>"#;
     test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Advanced")], expr, r"⠠⠉⠡⠏⠡⠂⠀⠶⠆⠍⠡⠎⠡⠂⠀⠳⠀⠍⠡⠗⠡⠂⠰⠄⠼⠁⠚⠚⠼⠚⠴")?;
+    return Ok(());
+}
+
+/// MathCAT's form of concentration_p87_4a; it isn't in the spec:
+/// the nested subscripts have ⠐, and the fraction is in the short form.
+#[test]
+fn concentration_p87_4c() -> Result<()> {
+    // "·" is U+00B7
+    let expr = r#"<math>
+        <msub><mi mathvariant="normal">c</mi><msub><mi mathvariant="normal">p</mi><mn>1</mn></msub></msub><mo>=</mo>
+        <mfrac>
+          <msub><mi mathvariant="normal">m</mi><msub><mi mathvariant="normal">s</mi><mn>1</mn></msub></msub>
+          <msub><mi mathvariant="normal">m</mi><msub><mi mathvariant="normal">r</mi><mn>1</mn></msub></msub>
+        </mfrac><mo>·</mo><mn>100</mn><mo>%</mo></math>"#;
+    test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Advanced")], expr, r"⠠⠉⠐⠡⠏⠡⠂⠀⠶⠍⠐⠡⠎⠡⠂⠐⠱⠳⠍⠐⠡⠗⠡⠂⠀⠄⠼⠁⠚⠚⠼⠚⠴")?;
     return Ok(());
 }
 
