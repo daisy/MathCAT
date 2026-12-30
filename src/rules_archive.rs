@@ -1,16 +1,10 @@
 // Shared Rules archive writer used by `build.rs` (include-zip) and the `package-rules` binary.
 //
-// Downloadable archives match native MathCAT extraction:
-// - `Rules/*.yaml` and `Rules/Intent/**` stay loose in the outer archive
-// - each `Rules/Languages/<lang>/` and `Rules/Braille/<code>/` directory is stored as `<name>/<name>.zip`
-// - `Rules/Languages/zz` (synthetic test language) is omitted
-//
-// Inner language/braille zips always use BZIP2. Downloadable `Rules.zip` uses DEFLATE for the
-// outer archive so Windows Explorer / `unzip` can open it. Embedded archives store each YAML
-// file directly under its Rules/ path using BZIP2.
+// Both layouts store each YAML file at its Rules/ path, omitting the test language zz.
+// Downloads use DEFLATE for standard unzip tools. Embedded rules use BZIP2.
 
 use std::fs::{self, File, read_dir};
-use std::io::{self, Cursor, Read, Seek, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use yaml_rust::{Yaml, YamlLoader};
@@ -71,27 +65,6 @@ impl RulesSubset {
         }
         return RulesSubset::keeps(&self.braille_codes, name);
     }
-}
-
-/// Compression methods for nested language zips vs the outer archive.
-#[derive(Clone, Copy)]
-pub struct ArchiveCompression {
-    pub inner: CompressionMethod,
-    pub outer: CompressionMethod,
-}
-
-/// Inner BZIP2 / outer DEFLATE — used for downloadable `Rules.zip` / `Rules-minimized.zip`.
-pub fn downloadable_compression() -> ArchiveCompression {
-    return ArchiveCompression {
-        inner: CompressionMethod::BZIP2,
-        outer: CompressionMethod::DEFLATE,
-    };
-}
-
-fn zip_options(method: CompressionMethod) -> SimpleFileOptions {
-    return SimpleFileOptions::default()
-        .compression_method(method)
-        .compression_level(Some(9));
 }
 
 fn is_yaml_file(path: &Path) -> bool {
@@ -383,182 +356,35 @@ fn copy_dir(
     return Ok(minimized);
 }
 
-fn add_file_to_zip<W: Write + Seek>(
-    zip: &mut ZipWriter<W>,
-    in_path: &Path,
-    zip_path: &Path,
-    options: SimpleFileOptions,
-) -> io::Result<()> {
-    zip.start_file_from_path(zip_path, options)
-        .map_err(io::Error::other)?;
-    let mut file = File::open(in_path)?;
-    let mut buffer = Vec::new();
-    file.read_to_end(&mut buffer)?;
-    zip.write_all(&buffer)?;
-    return Ok(());
-}
-
-fn add_bytes_to_zip<W: Write + Seek>(
-    zip: &mut ZipWriter<W>,
-    zip_path: &Path,
-    bytes: &[u8],
-    options: SimpleFileOptions,
-) -> io::Result<()> {
-    zip.start_file_from_path(zip_path, options)
-        .map_err(io::Error::other)?;
-    zip.write_all(bytes)?;
-    return Ok(());
-}
-
-fn zip_entry<W: Write + Seek>(
-    zip: &mut ZipWriter<W>,
-    full_path: &Path,
-    relative_path: &Path,
-    options: SimpleFileOptions,
-) -> io::Result<usize> {
-    let mut n_files_in_zip = 0;
-    if full_path.is_dir() {
-        for entry in read_dir(full_path)? {
-            let entry_path = entry?.path();
-            if is_zip_file(&entry_path) {
-                continue;
-            }
-            let entry_name = file_name_str(&entry_path)?;
-            let child_rel = relative_path.join(entry_name);
-            n_files_in_zip += zip_entry(zip, &entry_path, &child_rel, options)?;
-        }
-    } else if is_yaml_file(full_path) {
-        add_file_to_zip(zip, full_path, relative_path, options)?;
-        n_files_in_zip += 1;
-    }
-    return Ok(n_files_in_zip);
-}
-
-/// The embedded filesystem reads YAML directly, without extracting language archives.
-pub fn write_embedded_rules(rules_dir: &Path, output: &Path) -> io::Result<()> {
-    let mut zip = ZipWriter::new(File::create(output)?);
-    zip_entry(&mut zip, rules_dir, Path::new(ARCHIVE_ROOT), zip_options(CompressionMethod::BZIP2))?;
-    zip.finish().map_err(io::Error::other)?;
-    return Ok(());
-}
-
-fn write_inner_zip(source_dir: &Path, inner: SimpleFileOptions) -> io::Result<Option<Vec<u8>>> {
-    let cursor = Cursor::new(Vec::new());
-    let mut zip = ZipWriter::new(cursor);
-    let n_files = zip_entry(&mut zip, source_dir, Path::new(""), inner)?;
-    let cursor = zip.finish().map_err(io::Error::other)?;
-    if n_files == 0 {
-        return Ok(None);
-    }
-    return Ok(Some(cursor.into_inner()));
-}
-
-/// Zip each immediate subdirectory of Languages/ or Braille/ into `<name>/<name>.zip`.
-fn zip_dir<W: Write + Seek>(
-    rules_section: &Path,
-    archive_zip: &mut ZipWriter<W>,
-    inner: SimpleFileOptions,
-    outer: SimpleFileOptions,
-    archive_prefix: &Path,
-) -> io::Result<()> {
-    if !rules_section.is_dir() {
-        return Ok(());
-    }
-    for entry in read_dir(rules_section)? {
-        let entry_path = entry?.path();
-        if is_zip_file(&entry_path) {
-            continue;
-        }
-        if entry_path.is_dir() {
-            let dir_name = file_name_str(&entry_path)?;
-            if dir_name == SKIP_LANGUAGE_DIR {
-                continue;
-            }
-            if let Some(bytes) = write_inner_zip(&entry_path, inner)? {
-                let zip_path = archive_prefix.join(&dir_name).join(format!("{dir_name}.zip"));
-                add_bytes_to_zip(archive_zip, &zip_path, &bytes, outer)?;
-            }
-        } else if is_yaml_file(&entry_path) {
-            // e.g. Rules/Braille/definitions.yaml
-            let name = file_name_str(&entry_path)?;
-            let zip_path = archive_prefix.join(name);
-            add_file_to_zip(archive_zip, &entry_path, &zip_path, outer)?;
-        }
-    }
-    return Ok(());
-}
-
-/// Loose YAML at Rules/ and Rules/Intent/ (not zipped per-directory).
-fn zip_other_files<W: Write + Seek>(
-    rules_dir: &Path,
-    archive_zip: &mut ZipWriter<W>,
-    outer: SimpleFileOptions,
-    archive_prefix: &Path,
-) -> io::Result<()> {
-    for entry in read_dir(rules_dir)? {
-        let entry_path = entry?.path();
-        let entry_name = file_name_str(&entry_path)?;
-        if entry_path.is_dir() {
-            if entry_name == "Intent" {
-                zip_other_files(
-                    &rules_dir.join("Intent"),
-                    archive_zip,
-                    outer,
-                    &archive_prefix.join("Intent"),
-                )?;
-            }
-        } else if is_yaml_file(&entry_path) {
-            let zip_path = archive_prefix.join(entry_name);
-            add_file_to_zip(archive_zip, &entry_path, &zip_path, outer)?;
-        }
-    }
-    return Ok(());
-}
-
-/// Write a MathCAT Rules archive from an already-staged tree (`rules_dir` is the `Rules` folder).
-pub fn write_rules_archive(
-    rules_dir: &Path,
-    output: &Path,
-    compression: ArchiveCompression,
-) -> io::Result<()> {
-    if let Some(parent) = output.parent()
-        && !parent.as_os_str().is_empty()
-    {
+/// Write the staged YAML tree as a single ZIP with paths relative to Rules/.
+pub fn write_rules_archive(rules_dir: &Path, output: &Path, method: CompressionMethod) -> io::Result<()> {
+    if let Some(parent) = output.parent() {
         fs::create_dir_all(parent)?;
     }
-    let inner = zip_options(compression.inner);
-    let outer = zip_options(compression.outer);
-    let archive_zip_file = File::create(output)?;
-    let mut archive_zip = ZipWriter::new(archive_zip_file);
-    let archive_root = Path::new(ARCHIVE_ROOT);
-
-    zip_other_files(rules_dir, &mut archive_zip, outer, archive_root)?;
-    zip_dir(
-        &rules_dir.join("Languages"),
-        &mut archive_zip,
-        inner,
-        outer,
-        &archive_root.join("Languages"),
-    )?;
-    zip_dir(
-        &rules_dir.join("Braille"),
-        &mut archive_zip,
-        inner,
-        outer,
-        &archive_root.join("Braille"),
-    )?;
-
-    archive_zip.finish().map_err(io::Error::other)?;
+    let options = SimpleFileOptions::default().compression_method(method).compression_level(Some(9));
+    let mut zip = ZipWriter::new(File::create(output)?);
+    add_directory(&mut zip, rules_dir, Path::new(ARCHIVE_ROOT), options)?;
+    zip.finish().map_err(io::Error::other)?;
     return Ok(());
+
+    fn add_directory(zip: &mut ZipWriter<File>, dir: &Path, prefix: &Path, options: SimpleFileOptions) -> io::Result<()> {
+        for entry in read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let name = prefix.join(entry.file_name());
+            if path.is_dir() {
+                add_directory(zip, &path, &name, options)?;
+            } else if is_yaml_file(&path) {
+                zip.start_file_from_path(name, options).map_err(io::Error::other)?;
+                io::copy(&mut File::open(path)?, zip)?;
+            }
+        }
+        return Ok(());
+    }
 }
 
 /// Copy (optionally minify) `source` and write a downloadable Rules archive.
-pub fn package_rules(
-    source: &Path,
-    output: &Path,
-    minify: bool,
-    compression: ArchiveCompression,
-) -> io::Result<usize> {
+pub fn package_rules(source: &Path, output: &Path, minify: bool) -> io::Result<usize> {
     if !source.is_dir() {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
@@ -569,7 +395,7 @@ pub fn package_rules(
     let staging_root = tempfile_staging_dir()?;
     let staged_rules = staging_root.join(ARCHIVE_ROOT);
     let minimized = copy_rules_tree(source, &staged_rules, minify)?;
-    write_rules_archive(&staged_rules, output, compression)?;
+    write_rules_archive(&staged_rules, output, CompressionMethod::DEFLATE)?;
     let _ = fs::remove_dir_all(&staging_root);
     return Ok(minimized);
 }
