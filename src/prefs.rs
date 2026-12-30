@@ -343,6 +343,10 @@ impl PreferenceManager {
             };
             bail!("Didn't find preferences in rule directory ('{}') or user directory ('{}')", system_prefs_file.to_string_lossy(), user_prefs_file_name);
         }
+        if let Some(braille_code) = prefs.prefs.get("BrailleCode") {
+            let braille_code = self.braille_code_name(braille_code.as_str().unwrap_or_default());
+            prefs.prefs.insert("BrailleCode".to_string(), Yaml::String(braille_code));
+        }
         self.set_files_based_on_changes(&prefs)?;
         self.user_prefs = prefs;
 
@@ -406,6 +410,24 @@ impl PreferenceManager {
         // debug!("set_style_file: language_dir: {}, language: {}, style_file_name: {}, self.speech: {}",
         //        language_dir.display(), language, style_file_name, self.speech.display());
         return Ok( () );
+    }
+
+    /// Returns the name of the braille code whose rules are used for `braille_code`.
+    /// It must be spelled exactly like the code's name: the name also chooses the code that cleans up what the rules write.
+    /// * "nemeth" is "Nemeth" (on Windows, the directory would be found with either name)
+    /// * a code that has only rules (no Rust code) keeps its name, so a new code can be tried without compiling MathCAT
+    /// * a region is ignored because no braille code has one
+    /// * "UEB" is used if there are no rules for the code, as it is for the files (see `set_braille_files`)
+    fn braille_code_name(&self, braille_code: &str) -> String {
+        let braille_dir = self.rules_dir.join("Braille");
+        let code = braille_code.split('-').next().unwrap_or_default();
+        let code = crate::braille::braille_code_name(code).unwrap_or(code);
+        let is_dir_name = !code.is_empty() && code.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_');
+        if is_dir_name && is_dir_shim(&braille_dir.join(code)) {
+            return code.to_string();
+        }
+        warn!("Couldn't find rules for braille code '{braille_code}'");
+        return if is_dir_shim(&braille_dir.join("UEB")) {"UEB".to_string()} else {braille_code.to_string()};
     }
 
     fn set_braille_files(&mut self, braille_rules_dir: &Path, braille_code_name: &str) -> Result<()> {
@@ -758,6 +780,16 @@ impl PreferenceManager {
         if self.pref_to_string(key) == value {
             return Ok( () );
         }
+        let braille_code;
+        let value = if key == "BrailleCode" {
+            braille_code = self.braille_code_name(value);
+            if self.pref_to_string(key) == braille_code {
+                return Ok( () );
+            }
+            braille_code.as_str()
+        } else {
+            value
+        };
         // "LanguageAuto" is set by the caller (the AT), so it is an API preference: as a user preference, reading the prefs
         // file again would throw it away. It is only an API preference already if "Language" was changed to "Auto".
         let is_user_pref = api_pref.is_none() && key != "LanguageAuto";
@@ -1459,6 +1491,54 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
             assert!(pref_manager.set_string_pref("BrailleCode", "C:\\my\\path").is_err());
             assert!(pref_manager.set_string_pref("SpeechStyle", "/my/path").is_err());
         });
+    }
+
+    /// The name of the braille code must be the one that is used in the code, not only one that finds the rules.
+    /// With "nemeth", the braille wasn't cleaned up on Windows and highlighting crashed; "-" and "-Windows" looked in the root directory.
+    #[test]
+    fn braille_code_is_spelled_as_in_the_code() {
+        PREF_MANAGER.with(|pref_manager| {
+            let mut pref_manager = pref_manager.borrow_mut();
+            pref_manager.initialize(abs_rules_dir_path()).unwrap();
+            for (value, code) in [("nemeth", "Nemeth"), ("ueb", "UEB"), ("Nemeth-x", "Nemeth"), ("asciimath", "ASCIIMath"),
+                                  ("Unknown", "UEB"), ("CMU", "CMU"), ("-", "UEB"), ("-Windows", "UEB"), ("", "UEB")] {
+                pref_manager.set_string_pref("BrailleCode", value).unwrap();
+                assert_eq!(pref_manager.pref_to_string("BrailleCode"), code, "BrailleCode={value}");
+                assert_eq!(rel_path(&pref_manager.rules_dir, &pref_manager.braille), PathBuf::from(format!("Braille/{code}/{code}_Rules.yaml")));
+            }
+        });
+        // "true" isn't stored as a boolean, which would leave the old files in use
+        crate::interface::set_preference("BrailleCode", "true").unwrap();
+        assert_eq!(crate::interface::get_preference("BrailleCode").unwrap(), "UEB");
+    }
+
+    /// Adding a directory with rules is enough to try a new braille code: it doesn't have to be in the Rust code.
+    /// Without a cleanup in Rust, the Nemeth rules leave letters such as "N" in the braille, so this also checks that highlighting doesn't crash.
+    #[test]
+    fn new_braille_code_needs_only_rules() {
+        use std::fs;
+        use crate::interface;
+
+        let temp_dir = TempRulesDir::new();     // also restores the state when the test exits
+        let braille_dir = temp_dir.path().join("Braille");
+        // if the rules are zipped, other tests might have been unzipping the files while they were copied
+        PreferenceManager::unzip_files(&braille_dir, "Nemeth", None).unwrap();
+        fs::create_dir(braille_dir.join("MyCode")).unwrap();
+        for file in ["definitions.yaml", "unicode.yaml", "unicode-full.yaml"] {
+            fs::copy(braille_dir.join("Nemeth").join(file), braille_dir.join("MyCode").join(file)).unwrap();
+        }
+        fs::copy(braille_dir.join("Nemeth/Nemeth_Rules.yaml"), braille_dir.join("MyCode/MyCode_Rules.yaml")).unwrap();
+
+        interface::set_rules_dir(temp_dir.path().to_str().unwrap()).unwrap();
+        interface::set_preference("BrailleCode", "MyCode").unwrap();
+        assert_eq!(interface::get_preference("BrailleCode").unwrap(), "MyCode");
+        PREF_MANAGER.with(|pref_manager| {
+            let pref_manager = pref_manager.borrow();
+            assert_eq!(rel_path(&pref_manager.rules_dir, &pref_manager.braille), PathBuf::from("Braille/MyCode/MyCode_Rules.yaml"));
+        });
+        interface::set_mathml("<math><mn>5</mn><mo>+</mo><mfrac id='half'><mi>x</mi><mn>2</mn></mfrac></math>").unwrap();
+        assert_eq!(interface::get_braille("").unwrap(), "N⠢⠬⠹L⠭⠌N⠆⠼");
+        interface::get_braille("half").unwrap();
     }
 
     /// Setting `TTS` to its existing value should not copy it from API preferences into user preferences.
