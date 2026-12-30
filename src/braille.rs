@@ -9,11 +9,12 @@ use crate::pretty_print::mml_to_string;
 use crate::prefs::PreferenceManager;
 use std::cell::Ref;
 use lazy_regex::{lazy_regex, Lazy};
-use regex::{Captures, Regex, RegexSet};
+use regex::{Captures, Regex, RegexSet, Replacer};
 use phf::{phf_map, phf_set};
 use crate::speech::{BRAILLE_RULES, POSTFIX_CONCAT_INDICATOR, SpeechRulesWithContext, braille_replace_chars, make_quoted_string};
 use crate::canonicalize::get_parent;
 use std::borrow::Cow;
+use std::fmt;
 use std::ops::Range;
 use std::sync::LazyLock;
 #[allow(unused_imports)]
@@ -275,8 +276,8 @@ trait BrailleCode: Sync {
 
 /// The braille codes that have Rust code of their own (e.g., to clean up the indicators that the rules write).
 /// A code doesn't have to be here: with only a directory in Rules/Braille, the braille is what its rules write.
-static BRAILLE_CODES: [&dyn BrailleCode; 11] = [
-    &Nemeth, &Ueb, &Vietnam, &Cmu, &Finnish, &Russian, &Swedish, &French, &Japanese, &LaTeX, &AsciiMath,
+static BRAILLE_CODES: [&dyn BrailleCode; 12] = [
+    &Nemeth, &Ueb, &Vietnam, &Cmu, &Finnish, &Russian, &Swedish, &Polish, &French, &Japanese, &LaTeX, &AsciiMath,
 ];
 
 /// Look up the implementation for a braille code name. Returns `None` for unknown codes.
@@ -296,6 +297,7 @@ struct Cmu;
 struct Finnish;
 struct Russian;
 struct Swedish;
+struct Polish;
 struct French;
 struct Japanese;
 #[allow(non_camel_case_types)]
@@ -375,6 +377,16 @@ impl BrailleCode for Swedish {
     fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String { swedish_cleanup(pref_manager, raw_braille) }
     fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_ueb_chars(node, text_range) }    // FIX: need to figure out what to implement
     fn needs_grouping(&self, mathml: Element, is_base: bool) -> StdResult<bool, XPathError> { Ok(NeedsToBeGrouped::needs_grouping_for_swedish(mathml, is_base)) }
+}
+
+impl BrailleCode for Polish {
+    fn name(&self) -> &'static str { "Polish" }
+    fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String { polish_cleanup(pref_manager, raw_braille) }
+    fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> {
+        // The typefaces are in unicode-full.yaml: canonicalization changes the letters based on 'mathvariant'
+        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
+        return braille_replace_chars(&text, node);
+    }
 }
 
 impl BrailleCode for French {
@@ -2891,6 +2903,1151 @@ fn cmu_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: String) -> Str
 }
 
 
+
+#[derive(Debug, PartialEq, Copy, Clone)]
+enum BrailleLevel {
+    Beginner,
+    Intermediate,
+    Advanced,
+}
+
+impl BrailleLevel {
+    fn from(level: &str) -> BrailleLevel {
+        match level {
+            "Beginner" => BrailleLevel::Beginner,
+            "Advanced" => BrailleLevel::Advanced,
+            _ => BrailleLevel::Intermediate,
+        }
+    }
+}
+
+static POLISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
+    // '+' and '-' are used in state machine -- don't use them here
+    // 'T' and 't' are used in state machine -- don't use them here
+    "B" => "⠨",     // bold (p. 6)
+    "s" => "⠘",     // script (handwriting) (p. 6)
+    "𝔹" => "⠨",     // blackboard -- spec only shows some upper case versions (encoded as 𝔹Lx) -- this is just a guess 
+    "I" => "⠸",     // italic 
+    "𝒍" => "⠠",     // Lower case Roman letter left in to assist in locating letters
+    "l" => "⠠",     // Forced output of Lower case Roman letter left in to assist in locating letters
+    "L" => "⠨",     // Upper case Roman letter left in to assist in locating letters
+    "𝐿" => "⠨",     // Chemical element: like cap, but if followed by a lower case letter (e.g., Na), no lower case letter indicator
+    "𝐶" => "⠸",     // Chemical element: run of single letter chemical elements
+    "D" => "⠠",     // German (Gothic)
+    "g" => "⠰",     // Lower case Greek
+    "G" => "⠸",     // Upper case Greek
+    "V" => "⠈⠬",    // Greek Variants
+    // "H" => "⠠⠠",    // Hebrew
+    // "U" => "⠈⠈",    // Russian
+    "N" => "⠼",      // number indicator
+    "n" => "",       // drop number follows -- no need for indicator
+    "F" => "⠆",      // fraction start indicator
+    "f" => "⠰",      // fraction end indicator
+    "U" => "⠻",     // unit indicator
+    "u" => "",      // signal end of unit mode (it could be several chars long)
+    "w" => "⠀",     // whitespace after function name
+    "W" => "⠀",     // whitespace"
+    "P" => "",       // signal next char is punctuation
+    "p" => "",       // pseudo-script "optional" character representation where we can delete the first char sometimes (° and ′)
+    "!" => "⠫W",    // '!' is either punctuation or factorial -- we use the default of factorial and a regex will change it to punctuation when needed
+    "(" => "⠣",   // lef paren
+    "[" => "⠷",   // left bracket
+    "{" => "⠪",   // left curly brace
+    ")" => "⠜",   // right paren
+    "]" => "⠾",   // right bracket
+    "}" => "⠕",   // right curly brace
+    "#" => "⠼",      // forces numeric mode indicator even if in numeric Mode
+    "<" => "",       // start of simple projector (numerator, exponent, ...)
+    "/" => "⠳",      // fraction line
+    ">" => "",       // end of simple projector
+    "≪" => "",       // start of compound projector
+    "≫" => "",       // end of compound projector
+
+};
+
+
+fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String {
+    // Repeating decimals can have the form "0,(3)", but the comma rule can't get the comma right (should be number comma) -- fix it here
+    static REPEATING_DECIMAL_COMMA: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(N.)P⠂W(\((N.)+\))").unwrap());
+
+    // Remove closing indicators before open indicators and before end of string
+    // The close fraction indicator should NOT go away nor should a ≫.. at the end of the line
+    // I don't know how to do this with one regex, so I add a second one that deals only with the end of the string
+    // Simple projectors: p22
+    // Explanation:
+    //  ((>[^⠰])+) -- one or more simple close terminators; they can't contain fractions
+    // followed by one of
+    //  (<[^⠰]) -- simple opening, but not a fraction start (part c)
+    //  ([W>≫/≪])
+    //    W - white space (part a)
+    //    > - simple closing and fraction close (parts b & d)
+    //    ≫ - complex and detailed closing (part b)
+    //    / - fraction bar (part d)
+    //    ≪ - complex and detailed open (part c)
+    //    )\]} -- closing brackets (part e)
+    // part f dealing with drop numbers is handled because they have an opening indicator
+    static REMOVE_SIMPLE_CLOSE_INDICATORS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"((>[^⠰])+)((<[^⠆])|([W>≫/≪)\]})]))").unwrap()
+    });
+
+    // Compound (composite?, complex?) projectors: p23
+    // Explanation:
+    //  ((≫.])+) -- one or more compound or detailed close terminators
+    // followed by one of
+    //  ([W≫/≪])
+    //    W - white space (part a)
+    //    ≫ - complex or detailed closing (part b)
+    //    ≪ -- complex or detailed opening (part c)
+    //    )\]} -- closing brackets (part d)
+    //    (>⠰) - fraction end (part e) -- only valid if in denominator -- FIX: need a separate rule
+    static REMOVE_COMPOUND_CLOSE_INDICATORS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"((≫..)+)([W≫≪)\]}]|(>⠰))").unwrap());
+
+    // Detailed projectors: p23 -- they end with a detailed close projector, so no remove rule
+
+    // End of expression terminates simple and compound projectors (blank would also terminate),
+    // so their closes can be dropped (detailed closes '≫⠨.' are always kept).
+    static REMOVE_CLOSE_INDICATORS_AT_END: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"((⠈?(>[^⠰]))|(≫⠐.))+$").unwrap());
+    // Only simple closes at EOS (used when a trailing compound close must be kept).
+    static REMOVE_SIMPLE_CLOSE_INDICATORS_AT_END: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(⠈?(>[^⠰]))+$").unwrap());
+    // Spec (compound projectors): blank/EOS can omit ⠐⠱ (a), but keep ⠐⠱ when still needed (b).
+    // After an *exponent* drop inside a compound *script*, the drop returns only one row and the
+    // outer script is still open off the base row (e.g. P_{n²} vs (P_n)²) — keep ≫⠐⠱.
+    // Do NOT keep when:
+    // - the compound is a root (⠩), e.g. √(v₁²+v₂²) — blank/EOS is enough (physics_p60_1)
+    // - the drop is a nested *subscript* drop (⠡), e.g. U_{R₂} (physics_p68_4a)
+    // - a fraction bar precedes the drop (rule e) — excluded because we require <[⠬⠌] immediately before n.
+    static KEEP_COMPOUND_CLOSE_AFTER_SCRIPT_DROP: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"≪⠐[⠡⠬⠌][^≪≫]*<[⠬⠌]n.≫⠐.$").unwrap());
+
+    // The Polish team said that ⠐⠱ is needed before a blank if a simple projector ends at the same place and both are inside
+    // of a detailed projector (first example on p. 39). The compound close has to be protected before the other rules remove it.
+    static DETAILED_PROJECTOR: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"≪⠨(?:[^≫]|≫⠐⠱)*≫⠨⠱").unwrap());
+
+    // Also drop numbers close a projector, so we need to remove closing indicators before drop numbers (p22, f [only after scripts])
+    // The close fraction indicator should NOT go away nor should a 'W' (used after lim, integral, etc)
+    static REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(>[^⠰])(n.)").unwrap());
+    static REMOVE_CLOSE_INDICATORS_AFTER_DROP_NUMBERS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"([⠡⠬⠌]⠤?(?:N.)*(?:n.)+)(>[^W⠰])").unwrap());
+
+    // This rule is not in the spec, but discussion with the Polish team said close indicators before commas should go away
+    static REMOVE_SCRIPT_CLOSE_INDICATORS_BEFORE_COMMA: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r">⠱P⠂W").unwrap());
+
+    // p51: shorter form for ° and ′ unless they follow a drop number (in which case they would also be a drop number)
+    //   also if it follows a regular number, then it might be interpreted as a numeric fraction
+    // replace rule uses dots 45 and 'p' gets replaced by nothing later on
+    static SCRIPT_AFTER_DROP_NUMBERS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"([nN].)p").unwrap());
+
+    // p51: minutes followed by seconds keeps the 'p'
+    static MINUTES_SECONDS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"p⠔(N.+)p⠔⠔").unwrap());
+
+    // "!" is either punctuation or factorial -- we only use the punctuation form when it follows two capital letters
+    // (a "!" that follows two letters of a text is handled in unicode.yaml)
+    static EXCLAMATION_MARK_IS_PUNCTUATION: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(L.L.)!").unwrap());
+
+    // Need to add dot-6 between a number and punctuation
+    // Also add dot-6 between '}' and ',' (see bottom of p13 for '}' reason (done with simple replacement below)
+    // Also need to special case empty set which seems to act as a number without a number sign (⠯⠕)
+    static NUMBER_DOT6_PUNCTUATION: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"([Nn].(>[^⠰]|≫⠐.)*|⠯⠕)(P.)").unwrap());
+
+    static REPLACE_INDICATORS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"([B𝔹IsREDgGVH𝒍lL𝐿𝐶MnNUuwWPp!(\[{)\]}#</>≪≫])").unwrap());
+
+    static BLANKS_AT_ENDS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^⠀+|⠀+$").unwrap());
+
+    let braille_level = BrailleLevel::from(&PreferenceManager::get().borrow().pref_to_string("Polish_BrailleLevel"));
+
+    debug!("polish_cleanup:      '{}'", raw_braille);
+    // let result = typeface_to_word_mode(&raw_braille);
+
+    // these typeforms need to get pulled from user-prefs as they are transcriber-defined
+    // let double_struck = pref_manager.pref_to_string("Polish_DoubleStruck");
+    // let sans_serif = pref_manager.pref_to_string("Polish_SansSerif");
+    // let fraktur = pref_manager.pref_to_string("Polish_Fraktur");
+
+    // dots 7 & 8 (the navigation highlight) would keep the patterns from matching, so they are taken out until the end
+    let first_char_only = PreferenceManager::get().borrow().pref_to_string("BrailleNavHighlight") == "FirstChar";
+    let result = BrailleWithoutHighlight::new(&raw_braille, first_char_only);
+    let result = result.replace_all(&MINUTES_SECONDS, "⠘⠔${1}⠘⠔⠔");
+
+    // we have to do one or the other replacement for "!" because of the white space
+    let result = result.replace_all(&EXCLAMATION_MARK_IS_PUNCTUATION, "${1}P⠖W")
+                       .replace("!", "⠫W"); // factorial
+    debug!("After ! is punctuatin'{}'", result.braille);
+    let result = result.replace_all(&REPEATING_DECIMAL_COMMA, "${1}N⠂${2}");
+    let result = result.replace_all(&NUMBER_DOT6_PUNCTUATION, "${1}⠠${3}")
+                       .replace("}P⠂", "}⠠P⠂");   // bottom of p13 -- '},'
+    debug!(" After dot6 punc:    '{}'", result.braille);
+    let (new_braille, steps) = polish_remove_unneeded_mode_changes(&result.braille);
+    let result = result.replace_steps(new_braille, &steps);
+    debug!(" After mode changes: '{}'", result.braille);
+    let result = result.replace("nN", "")
+                       .replace("BI", "B")
+                    //    .replace("DC", "⠰")
+                       .replace("}P⠂", "}⠠P⠂");       // special case: bottom of page 13
+    debug!(" After substitution: '{}'", result.braille);
+    let result = result.replace_all(&DETAILED_PROJECTOR, |cap: &Captures| cap[0].replace(">⠱≫⠐⠱W", "⠐⠱W"));
+    let result = result.replace_all(&REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS, "${2}");
+    let result = result.replace_all(&REMOVE_CLOSE_INDICATORS_AFTER_DROP_NUMBERS, "${1}");
+    let result = result.replace_all(&REMOVE_SCRIPT_CLOSE_INDICATORS_BEFORE_COMMA, "P⠂W"); // FIX: doesn't need to be regex
+    let result = result.replace_all(&REMOVE_SIMPLE_CLOSE_INDICATORS, "${3}");
+    let result = result.replace_all(&REMOVE_COMPOUND_CLOSE_INDICATORS, "${3}");
+    let result = if braille_level == BrailleLevel::Beginner {
+        result
+    } else if KEEP_COMPOUND_CLOSE_AFTER_SCRIPT_DROP.is_match(&result.braille) {
+        // keep trailing compound close after nested exponent drop; only strip simple closes
+        result.replace_all(&REMOVE_SIMPLE_CLOSE_INDICATORS_AT_END, "")
+    } else {
+        result.replace_all(&REMOVE_CLOSE_INDICATORS_AT_END, "")
+    };
+    let result = result.replace_all(&SCRIPT_AFTER_DROP_NUMBERS, "${1}⠘");
+
+    let result = result.replace_all(&REPLACE_INDICATORS, |cap: &Captures| {
+        match POLISH_INDICATOR_REPLACEMENTS.get(&cap[0]) {
+            None => {error!("REPLACE_INDICATORS and POLISH_INDICATOR_REPLACEMENTS are not in sync"); ""},
+            Some(&ch) => ch,
+        }
+    });
+    // let result = ADD_WHITE_SPACE.replace_all(&result, |cap: &Captures| {
+    //     if cap.get(1).is_none() {
+    //         return "⠀".to_string();
+    //     } else {
+    //         // debug!("ADD_WHITE_SPACE match='{}', has left dots = {}", &cap[1], has_left_dots(cap[1].chars().next().unwrap()));
+    //         let mut next_chars = cap[1].chars();
+    //         let next_char = next_chars.next().unwrap();
+    //         assert!(next_chars.next().is_none());
+    //         return (if has_left_dots(next_char) {"⠀"} else {""}).to_string() + &cap[1];
+    //     }
+    // });
+    
+    // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
+    let result = result.replace_all(&COLLAPSE_SPACES, "⠀");
+    let result = result.replace_all(&BLANKS_AT_ENDS, "");
+    return result.add_highlight();
+}
+
+/// Braille whose navigation highlight (dots 7 & 8) was taken out, so that cleaning it up doesn't depend on what is highlighted.
+/// The replacements keep track of where the highlight belongs, and `add_highlight` puts it back.
+struct BrailleWithoutHighlight {
+    braille: String,
+    /// Byte indexes of the first and last highlighted chars
+    highlight: Option<(usize, usize)>,
+    /// Only the first char is highlighted. The end of the highlight isn't known in this case, so the end of the braille is used.
+    first_char_only: bool,
+}
+
+impl BrailleWithoutHighlight {
+    fn new(raw_braille: &str, first_char_only: bool) -> Self {
+        // adding dots doesn't change the length of a char, so the indexes are the same without them
+        let highlight = raw_braille.find(is_highlighted).map(|start| {
+            let end = if first_char_only {raw_braille.char_indices().next_back().map(|(i, _)| i)} else {raw_braille.rfind(is_highlighted)};
+            return (start, end.unwrap_or(start));
+        });
+        return BrailleWithoutHighlight{ braille: raw_braille.chars().map(unhighlight).collect(), highlight, first_char_only };
+    }
+
+    /// Like `str::replace`
+    fn replace(self, from: &str, to: &str) -> Self {
+        let mut new_braille = String::with_capacity(self.braille.len());
+        let mut steps = Vec::new();
+        let mut end = 0;
+        for (i, _) in self.braille.match_indices(from) {
+            new_braille.push_str(&self.braille[end..i]);
+            end = i + from.len();
+            let new_start = new_braille.len();
+            new_braille.push_str(to);
+            steps.push((i..end, new_start..new_braille.len()));
+        }
+        new_braille.push_str(&self.braille[end..]);
+        return self.replace_steps(new_braille, &steps);
+    }
+
+    /// Like `Regex::replace_all`
+    fn replace_all(self, re: &Regex, mut replacement: impl Replacer) -> Self {
+        let mut new_braille = String::with_capacity(self.braille.len());
+        let mut steps = Vec::new();
+        let mut end = 0;
+        for cap in re.captures_iter(&self.braille) {
+            let old = cap.get(0).unwrap().range();      // group 0 always exists
+            new_braille.push_str(&self.braille[end..old.start]);
+            end = old.end;
+            let new_start = new_braille.len();
+            replacement.replace_append(&cap, &mut new_braille);
+            steps.push((old, new_start..new_braille.len()));
+        }
+        new_braille.push_str(&self.braille[end..]);
+        return self.replace_steps(new_braille, &steps);
+    }
+
+    /// Change the braille to 'new_braille'. Each step is a range in the old braille and what it became in the new braille.
+    /// The steps are in order, and what is between them is the same in both.
+    fn replace_steps(self, new_braille: String, steps: &[BrailleStep]) -> Self {
+        let highlight = self.highlight.and_then(|(start, end)| {
+            let new_start = new_index(&self.braille, &new_braille, steps, start, true)?;
+            let new_end = new_index(&self.braille, &new_braille, steps, end, false)?;
+            // the start moves to the right and the end to the left if their char is gone, so they cross if nothing is left
+            return if new_start <= new_end {Some((new_start, new_end))} else {None};
+        });
+        return BrailleWithoutHighlight{ braille: new_braille, highlight, first_char_only: self.first_char_only };
+
+        /// Return where the char at the byte index 'i' is in the new braille.
+        /// If the char is gone, return the index of the next char if 'is_start' is true and of the previous char otherwise.
+        fn new_index(old_braille: &str, new_braille: &str, steps: &[BrailleStep], i: usize, is_start: bool) -> Option<usize> {
+            let i_step = steps.partition_point(|(old, _)| old.end <= i);
+            let (old, new) = match steps.get(i_step) {
+                Some(step) if step.0.contains(&i) => step.clone(),
+                _ if i_step == 0 => return Some(i),
+                _ => {
+                    let (old, new) = &steps[i_step-1];
+                    return Some(i - old.end + new.end);
+                },
+            };
+
+            // skip what is the same at the start and end of the step
+            let (old_text, new_text) = (&old_braille[old.clone()], &new_braille[new.clone()]);
+            let i = i - old.start;
+            let prefix = common_len(old_text.chars(), new_text.chars());
+            if i < prefix {
+                return Some(new.start + i);
+            }
+            let suffix = common_len(old_text[prefix..].chars().rev(), new_text[prefix..].chars().rev());
+            if i >= old_text.len() - suffix {
+                return Some(new.end - (old_text.len() - i));
+            }
+
+            let old_text = &old_text[prefix..old_text.len()-suffix];
+            let new_text = &new_text[prefix..new_text.len()-suffix];
+            let new_start = new.start + prefix;
+            let old_ch = old_text[i-prefix..].chars().next()?;
+            let old_before = &old_text[..i-prefix];
+            if old_text.chars().count() == new_text.chars().count() {       // chars were replaced
+                return new_text.char_indices().nth(old_before.chars().count()).map(|(i, _)| new_start + i);
+            }
+            if is_cell(&old_ch) && old_text.chars().filter(is_cell).eq(new_text.chars().filter(is_cell)) {     // only indicators changed
+                let n_before = old_before.chars().filter(is_cell).count();
+                return new_text.char_indices().filter(|(_, ch)| is_cell(ch)).nth(n_before).map(|(i, _)| new_start + i);
+            }
+            return if is_start {
+                Some(new_start).filter(|&i| i < new_braille.len())
+            } else {
+                new_braille[..new_start + new_text.len()].char_indices().next_back().map(|(i, _)| i)
+            };
+        }
+
+        /// The number of bytes that are the same at the start of both
+        fn common_len(chars1: impl Iterator<Item=char>, chars2: impl Iterator<Item=char>) -> usize {
+            return chars1.zip(chars2).take_while(|(ch1, ch2)| ch1 == ch2).map(|(ch, _)| ch.len_utf8()).sum();
+        }
+
+        fn is_cell(ch: &char) -> bool {
+            return ('\u{2800}'..='\u{28FF}').contains(ch);
+        }
+    }
+
+    /// Return the braille with dots 7 & 8 added to the first and last highlighted chars.
+    /// `highlight_braille_chars` does the ones between them if that is what the user wants.
+    fn add_highlight(self) -> String {
+        let Some((start, end)) = self.highlight else {
+            return self.braille;
+        };
+        return self.braille.char_indices()
+                    .map(|(i, ch)| if i == start || (i == end && !self.first_char_only) {highlight(ch)} else {ch})
+                    .collect();
+    }
+}
+
+/// A range in the old braille and what it became in the new braille (byte indexes)
+type BrailleStep = (Range<usize>, Range<usize>);
+
+#[derive(Debug, Clone, PartialEq, Display)]
+enum BrailleMode {
+    Letter,
+    CapLetter,
+    // Greek,
+    // CapGreek,
+    Number,
+    None,
+}
+
+#[derive(Debug)]
+struct Projectors {
+    i_depths: usize,          // index into projector_depths (only increments)
+    depths: Vec<usize>,       // depths calculated by max_nesting_depths
+    depth_stack: Vec<usize>,  // keep track of current project depth (push on '<', pop on '>')
+}
+
+impl fmt::Display for Projectors {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        return write!(f, "depths={:?}, @i={}, depth_stack={:?}", self.depths, self.i_depths, self.depth_stack);
+    }
+}
+
+impl Projectors {
+    fn new(projector_depths: Vec<usize>) -> Projectors {
+        return Projectors{
+            i_depths: 0,
+            depths: projector_depths,
+            depth_stack: vec![0],
+        }
+    }
+
+    fn push(&mut self) -> usize {
+                let projector_depth = self.depths[self.i_depths];
+                self.depth_stack.push(projector_depth);
+                self.i_depths += 1;
+                return projector_depth;
+    }
+
+    fn pop(&mut self) -> usize {
+                self.depth_stack.pop().unwrap_or_default();  // back to previous depth
+                return self.depth_stack[self.depth_stack.len()-1];
+    }
+}
+
+/// Returns the new braille and which part of 'raw_braille' each part of it came from. 'raw_braille' must not be highlighted.
+fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> (String, Vec<BrailleStep>) {
+    // The basic idea is that we stay in a mode until we encounter a character that requires a mode change
+    // Some entries:
+    //   lx  -- letter mode, followed by a letter
+    //   Lx, 𝐿x -- capital letter mode, followed by a letter
+    //   gx  -- Greek letter mode, followed by a letter
+    //   Gx -- capital Greek letter mode, followed by a letter
+    // Based on conversations with the Polish team:
+    //   Restate cap letter mode if not in a run of cap letters (not if scripted or subscripted)
+    //   Always restart Greek letters
+    // Full (long) fraction form: Beginner, or nested fractions (p30 — outer full, inner short).
+    // Do not use raw-stream length: long single-level fractions (p28_2/5) stay short per Rules 1/4.
+    let mut mode = BrailleMode::None;
+    let mut letter_mode = BrailleMode::None; // used to determine if we need to output 'L' (etc) for letter mode
+    let mut unit_mode = false;
+    let mut bracket_nesting_depth = 0;
+    let mut result = String::default();
+    let chars = raw_braille.chars().collect::<Vec<char>>();
+    let mut i = 0;
+    let braille_level = BrailleLevel::from(&PreferenceManager::get().borrow().pref_to_string("Polish_BrailleLevel"));
+    // let braille_level_beginner = braille_level == "Beginner";
+    // let braille_level_intermediate = braille_level == "Intermediate";
+    let mut projector_depths = Projectors::new(max_nesting_depths(&chars, true));
+    let mut projector_depth = 0;
+    let mut projector_nesting = 0; // how many projectors/fractions are open (stack size)
+    debug!("Projector depths = {}", projector_depths);
+    let mut fraction_depths = Projectors::new(max_nesting_depths(&chars, false));
+    let mut fraction_depth = 0;
+    debug!("Fraction depths = {}", fraction_depths);
+    let mut use_long_fraction_form: bool = false;
+    let mut use_long_fraction_stack: Vec<bool> = vec![false];
+    // projector_nesting when the current fraction opened — blanks deeper than this (roots/scripts) still use fillers
+    let mut fraction_projector_bases: Vec<usize> = vec![0];
+    let mut typeface = String::new();       // typeface of the last letter (e.g., bold)
+    let mut next_typeface = String::new();  // typeface that was just read; it belongs to the next letter
+    let mut step_starts = Vec::new();       // index in 'chars' and length of 'result' at the start of each step
+    while i < chars.len() {
+        step_starts.push((i, result.len()));
+        let ch = chars[i];
+        // debug!(" ...mode={}, l_mode={}, u_mode={}, p/n depth = {}/{}, long?={}, ch/next {}/{}, result='{}'",
+        //         mode, letter_mode, unit_mode, projector_depth, nesting_depth, use_long_fraction_form,ch, if i+1<chars.len() {chars[i+1]} else {' '}, &result);
+        match ch {
+            'l' | 'L' => {
+                if unit_mode {
+                    if ch == 'L' || mode != BrailleMode::Letter {
+                        result.push(ch);
+                    }
+                    mode = BrailleMode::Letter;
+                    letter_mode = BrailleMode::Letter;
+                } else {
+                    let new_mode = if ch == 'l' { BrailleMode::Letter } else { BrailleMode::CapLetter };
+                    let i_typeface = i - next_typeface.chars().count();
+                    if letter_mode != new_mode
+                        || typeface != next_typeface    // the sign also ends the previous typeface (p. 8, rule 4)
+                        || (mode == BrailleMode::Number
+                            && is_letter_number(chars[i + 1]))
+                        || letter_mode == BrailleMode::None
+                        || (ch == 'L' && !previous_was_cap_letter(&chars, i_typeface))
+                    {
+                        // we only output indicator if the letter is a-j
+                        result.push_str(&next_typeface);
+                        result.push(ch);
+                    }
+                    typeface = std::mem::take(&mut next_typeface);
+                    mode = new_mode.clone();
+                    letter_mode = new_mode;
+                }
+                result.push(chars[i+1]);
+                i += 2;
+            },
+            '𝒍' => {
+                // forced lower case letter indicator
+                result.push(ch);
+                mode = BrailleMode::Letter;
+                letter_mode = BrailleMode::Letter;
+                i += 1;
+            },
+            '𝐿' => {
+                // chemical element start (might have a lower case letter after it)
+                // if there is a run of 𝐿 with no lowercase letter or number in between, then generate 𝐶
+                let (end, mut run): (usize, String) = if braille_level == BrailleLevel::Advanced {chemical_element_run(&chars[i..])} else {(0, String::new())};
+                if is_after_subscript_projector(&chars[..i]) {
+                    run.clear();
+                }
+                if end > 0 {
+                    debug!("end={end}, run='{run}'");
+                    if run.is_empty() {
+                        result.push_str(chars[i..i+end].iter()
+                                    .filter_map(|&c| if c == 'l' {None} else {Some(c)})
+                                    .collect::<String>().as_str());
+                    } else {
+                        result.push('𝐶');
+                        result.push_str(&run);
+                    }
+                    i += end;
+                } else {
+                    result.push(ch);
+                    result.push(chars[i+1]);
+                    // debug!("Found 𝐿, i={i}, len={}, result={result}", chars.len());
+                    i += 2;
+                    if i+1 < chars.len() && chars[i] == 'l' {
+                        result.push(chars[i+1]);        // skip the 'l' and just output the letter
+                        i += 2;
+                    }
+                }
+                mode = BrailleMode::None;
+                letter_mode = BrailleMode::None;    // the "n" in the "2n" of "CₙH₂ₙ₊₂" needs an indicator (p. 88)
+            },
+            'g' | 'G' => {
+                // if unit_mode || text_mode {
+                //     result.push(ch);
+                //     mode = BrailleMode::Greek;      // doesn't matter whether lower or cap
+                // } else {
+                //     let new_mode = if ch == 'g' { BrailleMode::Greek } else { BrailleMode::CapGreek };
+                //     if braille_level != BrailleLevel::Advanced || mode != new_mode {
+                //         result.push(ch);
+                //     }
+                //     mode = new_mode;
+                //     letter_mode = BrailleMode::None;
+                // }
+                result.push_str(&next_typeface);
+                result.push(ch);
+                mode = BrailleMode::None;
+                letter_mode = BrailleMode::None;
+                result.push(chars[i+1]);
+                i += 2;
+            },
+            '𝔹' => {   // 𝔹Lx
+                // The spec only has 𝕀𝕎 as consecutive letters; if not consecutive, then the indicators are used
+                if i < 3 || chars[i-3] != '𝔹' {
+                    result.push(chars[i]);
+                    result.push(chars[i+1]);
+                }
+                mode = BrailleMode::None;
+                letter_mode = BrailleMode::None;
+                result.push(chars[i+2]);
+                i += 3;
+            },
+            'f' => {
+                // "function" indicator -- change to letter mode
+                mode = BrailleMode::Letter;
+                i += 1;
+            },
+            'U' => {
+                // If we are in units mode, then 'U' is not output again. Consider m/s, we 's' doesn't output 'U' again
+                // Units mode sets lower case mode. Unit mode only last until the end of unit mode, in which case we revert to lower case mode
+                // Units mode also means that cap/greek indicators only last for the next char
+                if !unit_mode {
+                    mode = BrailleMode::Letter;
+                    letter_mode = BrailleMode::Letter;
+                    unit_mode = true;
+                    if !(result.ends_with('/') && is_after_unit_and_fraction_bar(&chars[..i])) {
+                        result.push(ch);
+                    }
+                }
+                i += 1;
+            },
+            'u' => {
+                // end units mode, sort of. We don't want to output another 'U', but we do want to reset to lower case mode (p74)
+                // Units mode also apparently doesn't follow caps mode rules and caps only apply to that unit
+                mode = BrailleMode::Letter;
+                letter_mode = BrailleMode::Letter;
+                result.push(ch);        // FIX: do we need to include this
+                i += 1;
+            },
+            'T' | 't' => {
+                // Text has separate rules: no state, and math restarts after it.
+                // Find the end of the text run, output it and reset the state
+                // no reason to keep 'T'/'t' in the output
+                // if ch == 'T' {
+                //     mode = BrailleMode::Letter;
+                //     letter_mode = BrailleMode::Letter;
+                // }
+                i += 1;
+                while i < chars.len() && chars[i] != 't' {
+                    let ch = chars[i];
+                    if ch != 'l' {  // lowercase is the default
+                        result.push(chars[i]);
+                    }
+                    i += 1;
+                }
+                i += 1;     // ignore 't'
+                mode = BrailleMode::None;
+                letter_mode = BrailleMode::None;
+                unit_mode = false;
+            },
+            'N' => {
+                if mode != BrailleMode::Number {
+                    mode = BrailleMode::Number;
+                    result.push(ch);
+                }
+                result.push(chars[i+1]);
+                i += 2;
+            },
+            'n' => {
+                // 'n' seems to cancel Number mode 
+                mode = BrailleMode::None;
+                result.push(ch);
+                result.push(chars[i+1]);
+                i += 2;
+            },
+            '#' => {
+                // force a number sign if an 'N' follows
+                if i+1<chars.len() && chars[i+1] == 'N' {
+                    result.push(ch);
+                }
+                mode = BrailleMode::Number;
+                i += 1;
+            },
+            'B' | 'I' | 's' | 'D' => {
+                // The sign for a typeface can only be used with the sign for an alphabet (p. 6), so wait for the letter.
+                // It is lost if there is no letter (e.g., a bold digit).
+                next_typeface.push(ch);
+                i += 1;
+                continue;
+            },
+            'W' | 'w' => {
+                if mode == BrailleMode::Number {
+                    mode = BrailleMode::None;
+                }
+                unit_mode = false;
+                if !use_long_fraction_form && fraction_depth == 1 && i+1 < chars.len() && chars[i+1] == '/' {
+                    // drop whitespace before '/' (nothing to do)
+                } else if !use_long_fraction_form && i+1 < chars.len() && chars[i+1] == '>' {
+                    // drop whitespace before '>' (nothing to do)
+                } else if (ch == 'W' || ch == 'w') && bracket_nesting_depth == 0 && (
+                    // short form: blanks inside a simple/compound projector become fillers
+                    (!use_long_fraction_form && (projector_depth == 1 || projector_depth == 2) && fraction_depth < 2)
+                    // full form: still fill blanks inside nested roots/scripts, not at fraction baseline
+                    || (use_long_fraction_form
+                        && projector_nesting > *fraction_projector_bases.last().unwrap_or(&0))
+                    // full form exception: the blank after a factorial is a filler unless it is before the fraction bar (p. 55)
+                    || (use_long_fraction_form && i > 0 && chars[i-1] == '⠫'
+                        && chars[i+1..].iter().find(|&&ch| ch != 'W').is_some_and(|&ch| ch != '/'))
+                ) {
+                    result.push('⠈');               // substitute "filler" character
+                } else {
+                    result.push(ch);
+                }
+                i += 1;
+            },
+            '<' => {
+                 // group felt should always announce internal fractions except numeric ones (they aren't marked with '<')
+                let parent_fraction_depth = fraction_depth; 
+                projector_depth = projector_depths.push();
+                projector_nesting += 1;
+                if chars[i+1] == '⠆' { // fractions aren't projectors
+                    fraction_depth = fraction_depths.push();
+                    fraction_projector_bases.push(projector_nesting);
+                    // Full form when: Beginner; nested fractions (p30); or a root inside this fraction
+                    // (geometry/physics examples). Do not use raw length — long single-level
+                    // algebraic fractions stay short (p28_2/5).
+                    use_long_fraction_form = fraction_depth > 1
+                        || braille_level == BrailleLevel::Beginner
+                        || (fraction_contains_root(&chars[i..])
+                            && fraction_numerator_has_baseline_whitespace(&chars[i..]));
+                    use_long_fraction_stack.push(use_long_fraction_form);
+                    // debug!("(@<: i={i} (after), frac parent/depth={parent_fraction_depth}/{fraction_depth}, {fraction_depths}, use_long={use_long_fraction_form}");
+                    let has_keep_fraction_start_char = chars[i+2] == '+';
+                    // Look for '<⠆⠤' -- all other patterns can drop fraction start ('⠆') -- p26, rule 4b
+                    // Also keep '⠆' when the numerator is long (p27: "when the numerator is long...")
+                    const LONG_NUMERATOR: usize = 4;  // # of letter/number atoms in numerator (see count_fraction_numerator_atoms)
+                    let i_numerator_end = i+2 + chars[i+2..].iter().position(|&ch| ch == '/').unwrap_or(0);
+                    let numerator = &chars[i+2..i_numerator_end];
+                    let is_long_numerator = count_fraction_numerator_atoms(numerator) >= LONG_NUMERATOR;
+                    if chars[i+2] == '-' {      // hack to signal not to use start fraction indicator (for open, always more chars)
+                        i += 1;
+                    } else if fraction_depth < 2 && parent_fraction_depth < 2 {
+                        if chars[i+2] == '⠤' || use_long_fraction_form || has_keep_fraction_start_char || is_long_numerator {
+                            result.push('⠆');
+                        }
+                    } else if braille_level != BrailleLevel::Beginner && !numerator.contains(&'<') &&
+                              numerator.starts_with(&['U']) && numerator.ends_with(&['u', 'W']) {
+                        // fraction of units that is inside another fraction: no '⠆' (F/m on p. 76)
+                    } else if parent_fraction_depth >= 2 &&
+                              projector_nesting - 1 > fraction_projector_bases[fraction_projector_bases.len()-2] &&
+                              !is_long_numerator && !numerator.contains(&'<') {
+                        // short fraction in a root or script that is inside another fraction: no '⠆' (v/c in physics_p68_5)
+                    } else {
+                        if i > 0 && matches!(chars[i-1], '⠡' | '⠬' | '⠌') {
+                            result.push('⠈');       // otherwise, "⠬⠆" is "squared" (p. 33)
+                        }
+                        result.push('<');
+                        result.push('⠆');
+                    }
+                    if has_keep_fraction_start_char {
+                        i += 1;         // skip over the char
+                    }
+                } else {
+                    if projector_depth <= 1 { 
+                        result.push('<');
+                    } else {
+                        // compound or detailed projector
+                        result.push('≪');
+                        result.push( if projector_depth == 2 {'⠐'} else {'⠨'} );
+                    }
+                    result.push(chars[i+1]);
+                }
+
+                mode = BrailleMode::None;
+                i += 2;
+            },
+            '>' => {
+                // '>' should be at the same level as the matching '<' -- pop after deciding on '>' or '≫'
+                // debug!("@>: i={i}, depth={projector_depth}, {projector_depths}");
+                // debug!("@>: i={i}, frac depth={fraction_depth}, {fraction_depths}");
+                if chars[i+1] == '⠰' { // fractions aren't projectors; the indicator goes away (full form doesn't use ">'")
+                    if i+2 < chars.len() && chars[i+2] == '-' {
+                        i += 1;     // hack to signal not to use end fraction indicator
+                    } else if fraction_depth > 1 || use_long_fraction_form {
+                        result.push('>');
+                        result.push('⠰');
+                    }
+                    fraction_depth = fraction_depths.pop();  // back to previous depth
+                    fraction_projector_bases.pop();
+                    use_long_fraction_stack.pop();
+                    use_long_fraction_form = *use_long_fraction_stack.last().unwrap_or(&false);
+                } else if projector_depth == 1 || chars[i+1] == 'W' {   // 'W' for lim, integral, ... -- forces close
+                    if i+2 < chars.len() && chars[i+2] == '+' {
+                        // hack to force close terminator to avoid being deleted
+                        // in this case, we don't output the ">" so the REMOVE_XXX regex patterns won't find it.
+                        result.push(chars[i+1]);
+                        i += 1;     // skip '+'
+                    } else {
+                        result.push('>');
+                        result.push(chars[i+1]);
+                    }
+                } else {
+                    // compound or detailed projector
+                    result.push('≫');
+                    result.push( if projector_depth == 2 {'⠐'} else {'⠨'} );
+                    result.push(chars[i+1]);
+                    if chars.get(i+2) == Some(&'+') {
+                        i += 1;     // skip '+' (see above)
+                    }
+                }
+                projector_depth = projector_depths.pop();  // back to previous depth
+                projector_nesting = projector_nesting.saturating_sub(1);
+                i += 2;
+            },
+            '/' => {
+                if mode == BrailleMode::Number {
+                    mode = BrailleMode::None;       // "/" seems to reset number mode based on examples I found
+                }
+
+                debug!("@{i}: /, use_long={use_long_fraction_form}");
+                // skip whitespace around "/" -- already processed previous whitespace
+                result.push('/');
+                if fraction_depth < 2 && !use_long_fraction_form && chars.get(i+1) == Some(&'W') {
+                    i += 1;     // skip whitespace
+                }
+                i += 1;
+            }
+            _ => {
+                if mode == BrailleMode::Number {
+                    mode = BrailleMode::None;
+                }
+                unit_mode = false;
+                if projector_depth == 1 || projector_depth == 2 {
+                    if ch == '(' || ch == '[' || ch == '{' {
+                        bracket_nesting_depth += 1;
+                    } else if ch == ')' || ch == ']' || ch == '}' {
+                        bracket_nesting_depth -= 1;
+                    }
+                }
+                result.push(ch);
+                i += 1;
+            },
+        }
+        next_typeface.clear();
+        if mode == BrailleMode::Number || mode == BrailleMode::None {
+            unit_mode = false;
+        }
+
+        // look back to see if previous non-space char was 'L' or matches the regex that allows for a script/modifier in between (chars[i]=='L')
+        fn previous_was_cap_letter(chars: &[char], i: usize) -> bool {
+            static SIMPLE_SCRIPT_MODIFIER_CAP_LETTER: LazyLock<Regex> = LazyLock::new(|| {
+                Regex::new(r"L.p(⠔|⠔⠔)").unwrap() // ′ and ″ seem most likely (see Modifiers in definitions.yaml)
+            });
+            static SIMPLE_SCRIPT_AFTER_CAP_LETTER: LazyLock<Regex> = LazyLock::new(|| {
+                Regex::new(r"L.<.[lLnN].>.").unwrap() // something A_1 A_2
+            });
+
+            if i >= 2 {
+                if chars[i-2] == 'L' {
+                    return true;
+                }
+                if i >= 4 && SIMPLE_SCRIPT_MODIFIER_CAP_LETTER.is_match(&chars[i-4..i].iter().collect::<String>()) {
+                    return true;
+                }
+                if i >= 8 && SIMPLE_SCRIPT_AFTER_CAP_LETTER.is_match(&chars[i-8..i].iter().collect::<String>()) {
+                    return true;
+                }
+            }
+            return false;
+        }   
+    }
+
+    step_starts.push((chars.len(), result.len()));
+    let byte_indexes = raw_braille.char_indices().map(|(i, _)| i).chain([raw_braille.len()]).collect::<Vec<usize>>();
+    let steps = step_starts.windows(2)
+                    .map(|pair| (byte_indexes[pair[0].0]..byte_indexes[pair[1].0], pair[0].1..pair[1].1))
+                    .collect();
+    return (result, steps);
+
+    /// Return true if 'chars' ends with a subscript that isn't just a lowered number (e.g., the "2n+1" in "CₙH₂ₙ₊₁OH").
+    /// The shortened form isn't used for the elements after it (p. 88).
+    fn is_after_subscript_projector(chars: &[char]) -> bool {
+        if !chars.ends_with(&['>', '⠱']) {
+            return false;
+        }
+        let mut depth = 0;
+        for i in (0..chars.len()-1).rev() {
+            match chars[i] {
+                '>' => depth += 1,
+                '<' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return chars[i+1] == '⠡';
+                    }
+                },
+                _ => (),
+            }
+        }
+        return false;
+    }
+
+    /// Return the tuple (i_stop, new_str)
+    ///   The input string  consists of the char sequence 𝐿x𝐿y... with the possible addition of subscripts ('nd') and parens
+    /// If there is a lower case letter, 'new_str' is empty, otherwise it uses the shortened form omitting the cap indicator
+    /// The shortened form ends before a second carbon: in "CH₃CH₂OH", the indicator is repeated for each group (p. 91).
+    /// 'chars' should start at the first 𝐿
+    fn chemical_element_run(chars: &[char]) -> (usize, String) {
+        let mut run = chars[1].to_string();
+        let mut i = 2;
+        let mut n_letters = 1;
+        let mut use_short_form = true;
+        let is_carbon = |i: usize| chars[i] == '𝐿' && chars[i+1] == '⠉';
+        let mut second_carbon = None;       // index in 'chars', length of 'run', and number of letters before it
+        let mut has_carbon = is_carbon(0);
+        // debug!("chemical_element_run: start with {run}");
+        while i < chars.len() {
+            if is_carbon(i) {
+                if has_carbon && second_carbon.is_none() {
+                    second_carbon = Some((i, run.len(), n_letters));
+                }
+                has_carbon = true;
+            }
+            match chars[i] {
+                '𝐿' => {n_letters += 1; i += 2;},
+                'n' => i += 2,
+                'l' => {use_short_form = false; i += 2;},
+                // '(' | ')' => i += 1,  // allow parens in chemical formulas
+                _ => break,
+            }
+            run.push(chars[i-1]);   // only meaningful if use_short_form == true
+        }
+        if use_short_form && let Some((i_second, run_len, n_letters_before)) = second_carbon {
+            i = i_second;
+            run.truncate(run_len);
+            n_letters = n_letters_before;
+        }
+        if !use_short_form || n_letters == 1 {
+            run.clear();
+        }
+        return (i, run);
+    }
+
+
+    const MAX_CHARS_FOR_INTERMEDIATE: usize = 8;
+
+    /// Return a vector whose ith entry is the nesting depth of the ith '<'
+    /// If 'any_start_indicator' is false, the ith entry is a fraction start ("<⠆")
+    /// This is modified by the BrailleLevel:
+    ///    Beginner: forces all depths to be "detailed"/"full record" (3)
+    ///    Intermediate: TBD (for now, leaves "short" sequences alone and force details/full for others)
+    ///    Advanced: uses the true nesting levels
+    fn max_nesting_depths(chars: &[char], any_start_indicator: bool) -> Vec<usize> {
+        let braille_level = BrailleLevel::from(&PreferenceManager::get().borrow().pref_to_string("Polish_BrailleLevel"));
+        let mut result = Vec::new();
+        let mut i = 0;
+        while i < chars.len() {
+            if chars[i] == '<' && (any_start_indicator || chars[i+1] == '⠆') {
+                let i_start = i;
+                i += 1;
+                let (depths,_has_whitespace) = depth_of_indicators(chars, &mut i, any_start_indicator, braille_level);
+                // For non-advanced, if non fractions are long or if a fraction has whitespace (not counting space around "/"),
+                //   we use 0 which will force a longer form.
+                // Otherwise, we calculate the nesting depth which is one more than all the children
+                let mut new_depth = 0;
+                if braille_level == BrailleLevel::Advanced ||
+                   !((any_start_indicator && depths.is_empty() && i - i_start > MAX_CHARS_FOR_INTERMEDIATE) ||
+                     has_whitespace_ignoring_fraction_bar(&chars[i_start..i])) {
+                    new_depth = depth_from_children(&chars[i_start..i], &depths, any_start_indicator);
+                }
+                debug!("i_start={i_start}, i={i}, chars='{}', depths={:?}, new_depth={new_depth}",
+                        chars[i_start..i].iter().copied().collect::<String>(), depths);
+                result.push(new_depth);
+                result.extend(depths);
+            } else {
+                i += 1;
+            }
+        }
+        match braille_level {
+            BrailleLevel::Beginner => {
+                // if fractions, move to level 2 so they always have start/end spacing
+                // otherwise, if they are all 1, leave alone, otherwise bump to 3 
+                if any_start_indicator {
+                    if result.iter().any(|&d| d > 1) {
+                        result.iter_mut().for_each(|d| *d = 3);
+                    } else {
+                        result.iter_mut().for_each(|d| *d = 1);     // a simple start sign needs fillers (p. 22, p. 56)
+                    }
+                } else {
+                    result.iter_mut().for_each(|d| *d = 2);
+                }
+            },
+            BrailleLevel::Intermediate => {
+                // change the 0's to 3's
+                result.iter_mut().for_each(|depth| if *depth==0 {*depth = 3});
+            },
+            BrailleLevel::Advanced => {}
+        }
+        return result;
+
+        /// Returns the depth of 'chars' ("<...>"), given the depths of what is in it.
+        /// A fraction isn't a projector, so it isn't a level of its own unless there is another fraction in it.
+        /// A projector with a fraction in it is at least compound (p. 23, p. 32).
+        fn depth_from_children(chars: &[char], depths: &[usize], any_start_indicator: bool) -> usize {
+            let max_depth = depths.iter().copied().max().unwrap_or(0);
+            let is_simple_fraction = any_start_indicator && chars[1] == '⠆' &&
+                                     !chars[2..].windows(2).any(|pair| pair == ['<', '⠆']);
+            return if is_simple_fraction {max_depth.max(1)} else {max_depth + 1};
+        }
+
+        /// Recursive call that returns depths of the open and close up to the matching close.
+        /// Starts at character after '<' and returns after processing '>'
+        fn depth_of_indicators(chars: &[char], i: &mut usize, any_start_indicator: bool, braille_level: BrailleLevel) -> (Vec<usize>, bool) {
+            // allows for ...^2 and ...^b and similar, which has coding x<.Nd>. and x<.la>. (starts first '.', ends at last '.')
+            let mut result = Vec::new();
+            let mut has_whitespace = false;
+            while *i < chars.len() {
+                match chars[*i] {
+                    '<' => {
+                        let i_start = *i;
+                        *i += 1;
+                        if any_start_indicator || chars[*i] == '⠆' {  // fraction start
+                            let (depths,_has_whitespace) = depth_of_indicators(chars, i, any_start_indicator, braille_level);
+                            let mut new_depth = 0;
+                            if braille_level == BrailleLevel::Advanced ||
+                               !((any_start_indicator && depths.is_empty() && *i - i_start > MAX_CHARS_FOR_INTERMEDIATE) ||
+                                 has_whitespace_ignoring_fraction_bar(&chars[i_start..*i])) {
+                                new_depth = depth_from_children(&chars[i_start..*i], &depths, any_start_indicator);
+                            }
+                            debug!("...i_start={i_start}, i={}, chars='{}', depths={:?}, new_depth={new_depth}",
+                                    *i, chars[i_start..*i].iter().copied().collect::<String>(), depths);
+                            result.push(new_depth);
+                            result.extend(depths);
+                        }
+                    }
+                    '>' => {
+                        *i += 1;
+                        if any_start_indicator || chars[*i] == '⠰' {  // fraction end
+                            return (result, has_whitespace);
+                        }
+                    }
+                    'W' => {
+                        has_whitespace = true;
+                        *i += 1;
+                    }
+                    _ => {
+                        *i += 1;
+                    }
+                }
+            }
+            return (result, has_whitespace);
+        }
+
+        /// Returns true if there are any whitespace chars in the sequence '<...>', but ignore any around "/"
+        fn has_whitespace_ignoring_fraction_bar(chars: &[char]) -> bool {
+            // Don't need to worry about 'W' being first or last chars
+            debug!("has_whitespace_ignoring_fraction_bar: chars='{}', answer={}", chars.iter().copied().collect::<String>(),
+                    chars.iter().enumerate()
+                        .any(|(i, &ch)| ch == 'W' && chars[i-1] != '/' && chars[i+1] != '/'));
+            return chars.iter().enumerate()
+                        .any(|(i, &ch)| ch == 'W' && chars[i-1] != '/' && chars[i+1] != '/');
+        }
+    }}
+
+    /// True if this fraction (starting at `<⠆`) contains a square/nth root before its `>⠰`.
+    /// Those cases use full fraction form (spaces + end indicator), cf. geometry/physics examples.
+    fn fraction_contains_root(chars: &[char]) -> bool {
+        let mut depth = 0usize;
+        let mut i = 0;
+        while i + 1 < chars.len() {
+            if chars[i] == '<' && chars[i + 1] == '⠆' {
+                depth += 1;
+                i += 2;
+            } else if chars[i] == '>' && chars[i + 1] == '⠰' {
+                if depth <= 1 {
+                    return false;
+                }
+                depth -= 1;
+                i += 2;
+            } else if chars[i] == '<' && (chars[i + 1] == '⠩' || chars[i + 1] == '⠌') {
+                // ⠩ sqrt; ⠌ may be mroot index or superscript — only treat as root when
+                // followed later by ⠩ in the same fraction (mroot pattern <⠌...>⠱<⠩)
+                if chars[i + 1] == '⠩' {
+                    return true;
+                }
+                // look ahead for mroot: <⠌ ... >⠱ <⠩
+                let rest = &chars[i + 2..];
+                if let Some(close) = rest.iter().position(|&c| c == '>') &&
+                   rest[close + 1..].starts_with(&['⠱', '<', '⠩']) {
+                    return true;
+                }
+                i += 2;
+            } else {
+                i += 1;
+            }
+        }
+        false
+    }
+
+    /// Whitespace in the numerator at the fraction's own baseline (not inside a nested
+    /// root/script, and not the spaces around `/`). Used with roots to select full form
+    /// (physics/geometry) without forcing it for `\sqrt{…}/\sqrt{…}` or `\sqrt{3x+2}/(3x+2)`.
+    fn fraction_numerator_has_baseline_whitespace(chars: &[char]) -> bool {
+        // chars starts at `<⠆`
+        if chars.len() < 2 || chars[0] != '<' || chars[1] != '⠆' {
+            return false;
+        }
+        let mut projector_nesting = 1usize; // the fraction itself
+        let mut i = 2;
+        while i + 1 < chars.len() {
+            if chars[i] == '/' && projector_nesting == 1 {
+                return false; // reached bar with no baseline blank in numerator
+            }
+            if chars[i] == '<' {
+                projector_nesting += 1;
+                i += 2;
+            } else if chars[i] == '>' {
+                projector_nesting = projector_nesting.saturating_sub(1);
+                i += 2;
+            } else if (chars[i] == 'W' || chars[i] == 'w') && projector_nesting == 1 {
+                let prev = if i > 0 { chars[i - 1] } else { '\0' };
+                let next = chars[i + 1];
+                // spaces around the fraction bar don't count (short form drops them)
+                if prev != '/' && next != '/' {
+                    return true;
+                }
+                i += 1;
+            } else {
+                i += 1;
+            }
+        }
+        false
+    }
+
+    /// Return true if 'chars' ends with a unit (maybe with an exponent) and a fraction bar.
+    /// The spec doesn't repeat the unit sign after the bar: "m/s²" is "⠻⠍⠳⠎⠬⠆" (p. 69, p. 74, p. 75, p. 76)
+    fn is_after_unit_and_fraction_bar(chars: &[char]) -> bool {
+        let Some(i_bar) = chars.iter().rposition(|&ch| ch != 'W') else {return false;};
+        let Some(mut i_end) = chars[..i_bar].iter().rposition(|&ch| ch != 'W') else {return false;};
+        if i_end > 0 && chars[i_end-1] == '>' {     // skip the exponent ("<⠬...>⠱")
+            match chars[..i_end].iter().rposition(|&ch| ch == '<') {
+                Some(i_start) if i_start > 0 => i_end = i_start - 1,
+                _ => return false,
+            }
+        }
+        return chars[i_bar] == '/' && chars[i_end] == 'u';
+    }
+
+    /// Count letter/number atoms in a fraction numerator stream (mode letter + cell).
+    /// A run of `N`/`n` (e.g. decimal `1,6` → `N⠁N⠂N⠋`) counts as one atom so that
+    /// "long numerator" (p27) is not tripped by decimal commas (p28_3).
+    /// A script that is a whole number (lowered digits, so it starts with `n`) isn't counted: T₁-T₂ (p61, p66) and
+    /// v₀ᵧ² (p67) are short, but 3a+2b (p27) is long.
+    /// The spec doesn't define "long". The Polish team said that it is more than 3 letters or numbers (`LONG_NUMERATOR`).
+    /// Not counting scripts is a guess that fits the examples.
+    fn count_fraction_numerator_atoms(chars: &[char]) -> usize {
+        let mut i = 0;
+        let mut count = 0;
+        while i < chars.len() {
+            match chars[i] {
+                'l' | 'L' | 'g' | 'G' | 'f' | 'U' | '𝐿' | '𝔹' | 'B' | 'I' | 's' | 'D' | '𝒍' => {
+                    count += 1;
+                    i += if i + 1 < chars.len() { 2 } else { 1 };
+                }
+                'N' | 'n' => {
+                    if chars[i] == 'N' {
+                        count += 1;
+                    }
+                    while i < chars.len() && (chars[i] == 'N' || chars[i] == 'n') {
+                        i += if i + 1 < chars.len() { 2 } else { 1 };
+                    }
+                }
+                _ => {
+                    i += 1;
+                }
+            }
+        }
+        count
+    }
+
+    /// Return a vector whose ith entry is the length of the ith fraction (not including the <⠆ and >⠰)
+    #[allow(dead_code)]
+    fn find_fraction_lengths_stack(chars: &[char]) -> Vec<usize> {
+        let mut stack: Vec<usize> = Vec::new();
+        let mut results: Vec<(usize, usize)> = Vec::new(); // (start_index, length)
+        let mut i = 0;
+
+        while i < chars.len() - 1 {
+            let ch = chars[i];
+            if ch == '<' && chars[i + 1] == '⠆' {
+                stack.push(i);
+                i += 2;
+            } else if ch == '>' && chars[i + 1] == '⠰' {
+                if let Some(start_index) = stack.pop() {
+                    let length = i - start_index;
+                    results.push((start_index, length));
+                }
+                i += 2;
+            } else {
+                i += 1;
+            }
+        }
+
+        // Sort results by the order of opening "<:" markers
+        results.sort_by_key(|&(start, _)| start);
+        return results.into_iter().map(|(_, len)| len).collect();
+    }
 
 static SWEDISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // FIX: this needs cleaning up -- not all of these are used

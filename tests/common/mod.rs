@@ -168,6 +168,7 @@ fn language_for_braille_code(code: &str) -> &'static str {
         "Finnish" => "fi",
         "French" => "fr",
         "Russian" => "ru",
+        "Polish" => "pl",
         _ => "en",
     }
 }
@@ -188,6 +189,7 @@ pub fn test_braille(code: &str, mathml: &str, braille: &str) -> Result<()> {
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleCode", code).unwrap();
         set_preference("LaTeX_UseShortName", "false").unwrap();
+        set_preference("Polish_BrailleLevel", "Advanced").unwrap();
         set_preference("CMU_Abbreviate", "false").unwrap();
         set_preference("CMU_Fraktur", "⠠⠰").unwrap();
         set_preference("CMU_DoubleStruck", "⠬⠩").unwrap();
@@ -378,6 +380,7 @@ pub fn test_from_braille(code: &str, mathml: &str, braille: &str) -> Result<()> 
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleCode", code).unwrap();
         set_preference("LaTeX_UseShortName", "false").unwrap();
+        set_preference("Polish_BrailleLevel", "Advanced").unwrap();
         set_language_for_braille_code(code);
         if let Err(e) = set_mathml(mathml) {
             panic!("{}", errors_to_string(&e));
