@@ -150,6 +150,16 @@ fn prime_after_long_subscript() -> Result<()> {
     return Ok(());
 }
 
+/// Dots in the middle of the line ("⋯", U+22EF) are the same as "…" (U+2026). They used to be written as a character code.
+#[test]
+fn dots_in_middle_of_line() -> Result<()> {
+    for dots in ["…", "⋯"] {
+        let expr = format!("<math><mi>a</mi><mo>+</mo><mo>{dots}</mo><mo>+</mo><mi>b</mi></math>");
+        test_braille("Polish", &expr, "⠠⠁⠀⠖⠄⠄⠄⠀⠖⠃")?;
+    }
+    return Ok(());
+}
+
 /// Get the braille with the element 'id' highlighted
 fn highlighted_braille(mathml: &str, level: &str, style: &str, id: &str) -> Result<String> {
     set_rules_dir(abs_rules_dir_path())?;

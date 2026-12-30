@@ -457,7 +457,7 @@
           else: [T: "⠄"]
  - "°": [T: "p⠴"]                       # 0x00B0 DEGREE SIGN
  - "×": [T: "W⠦"]                       # 0x00D7 (multiplication cross)
- - "…": [T: "⠄⠄⠄"]                     # 0x2d9
+ - "…⋯": [T: "⠄⠄⠄"]                    # 0x2026, 0x22ef
 
 
 ##### The following need translations
