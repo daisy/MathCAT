@@ -226,7 +226,6 @@ mod tests {
     #[cfg(not(feature = "include-zip"))]
     fn navigation_phrases_exist() {
         let path = std::path::Path::new(&crate::abs_rules_dir_path()).join("Languages/navigate.yaml");
-        // read it the way the rules are read: when the rules are zipped, another test may be unzipping them at the same time
         let contents = crate::shim_filesystem::read_to_string_shim(&path).unwrap();
         let rules = yaml_rust::YamlLoader::load_from_str(&contents).unwrap();
         load_english_definitions();
