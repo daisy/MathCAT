@@ -65,6 +65,8 @@ const MFENCED_ATTR_VALUE: &str = "from_mfenced";
 const EMPTY_IN_2D: &str = "data-empty-in-2D";
 const SPACE_AFTER: &str = "data-space-after";
 const ACT_AS_OPERATOR: &str = "data-acts_as_operator";
+/// On a space that was changed to an 'mo' because it follows an operand: "true" if that operand is likely a function name
+const FUNCTION_LIKELIHOOD_ATTR: &str = "data-function-likelihood";
 // character to use instead of the text content for priority, etc.
 pub const CHEMICAL_BOND: &str ="data-chemical-bond";
 
@@ -977,8 +979,13 @@ impl<'a, 'op:'a> StackInfo<'a, 'op> {
 		return self.op_pair.op.priority;
 	}
 
+	/// The last child, ignoring empty content unless it was parsed as an operand (e.g., an 'mtr' that has an empty 'mi' in it
+	/// instead of an 'mtd'): then what follows needs an operator between them.
 	fn last_child_in_mrow(&self) -> Option<Element<'a>> {
 		let children = self.mrow.children();
+		if self.is_operand {
+			return children.last().map(|&child| as_element(child));
+		}
 		for &child in children.iter().rev() {
 			let child = as_element(child);
 			if let Some(value) = child.attribute_value(CHANGED_ATTR).as_deref()
@@ -5389,8 +5396,9 @@ impl CanonicalizeContext {
 			}
 
 			fn is_name_inside_contents(function_name: &str, contents: &[ChildOfElement]) -> bool {
-				for &child in contents {
-					let child = as_element(child);
+				for child in contents {
+					// in an intent tree, an element that isn't a MathML leaf can have text in it (e.g., intent='identity-matrix' on an 'mi')
+					let Some(child) = child.element() else { continue; };
 					// debug!("is_name_inside_contents: child={}", mml_to_string(child));
 					if is_leaf(child) {
 						let text = as_text(child);
@@ -5774,7 +5782,7 @@ impl CanonicalizeContext {
 	*/
 	fn canonicalize_mrows_in_mrow<'a>(&self, mrow: Element<'a>) -> Result<Element<'a>> {
 		let is_ok_to_merge_child = mrow.children().len() != 1 || CanonicalizeContext::is_ok_to_merge_mrow_child(mrow);
-		let saved_mrow_attrs = mrow.attributes();	
+		let mut saved_mrow_attrs = mrow.attributes();	
 		assert_eq!(name(mrow), "mrow");
 	
 		// FIX: don't touch/canonicalize
@@ -5796,6 +5804,12 @@ impl CanonicalizeContext {
 			let mut current_child = self.canonicalize_mrows(as_element(children[i_child]))?;
 			children[i_child] = ChildOfElement::Element( current_child );
 			let base_of_child = get_possible_embellished_node(current_child);
+			if base_of_child.attribute(FUNCTION_LIKELIHOOD_ATTR).is_some() && !top(&parse_stack).is_operand {
+				// An earlier parse changed this space to an 'mo' because it followed an operand. It doesn't follow one now
+				// (e.g., an mrow was removed because it isn't chemistry), so it is an operand itself.
+				base_of_child.remove_attribute(FUNCTION_LIKELIHOOD_ATTR);
+				set_mathml_name(base_of_child, "mtext");
+			}
 			let acts_as_ch = current_child.attribute_value(ACT_AS_OPERATOR);
 			let mut current_op = OperatorPair::new();
 			// figure what the current operator is -- it either comes from the 'mo' (if we have an 'mo') or it is implied
@@ -5853,7 +5867,7 @@ impl CanonicalizeContext {
 					if name(base_of_previous_child) != "mo" && acts_as_ch.is_none() {
 						let likely_function_name = self.is_function_name(previous_child, Some(&children[i_child..]));
 						if name(base_of_child) == "mtext" && as_text(base_of_child) == "\u{00A0}" {
-							base_of_child.set_attribute_value("data-function-likelihood", &(likely_function_name == FunctionNameCertainty::True).to_string());
+							base_of_child.set_attribute_value(FUNCTION_LIKELIHOOD_ATTR, &(likely_function_name == FunctionNameCertainty::True).to_string());
 							base_of_child.remove_attribute("data-was-mo");
 							set_mathml_name(base_of_child, "mo");
 							let mut top_of_stack = parse_stack.pop().unwrap();
@@ -5971,6 +5985,10 @@ impl CanonicalizeContext {
 		if parsed_mrow.children().len() == 1 && is_ok_to_merge_child {
 			parsed_mrow = top_of_stack.remove_last_operand_from_mrow();
 			// was synthesized, but is really the original top level mrow
+			if parsed_mrow.attribute(MATHML_FROM_NAME_ATTR).is_some() {
+				// in an intent tree, the child keeps the name of the element it came from (e.g., 'mi' if it is a leaf)
+				saved_mrow_attrs.retain(|attr| as_qname!(attr.name()).local_part() != MATHML_FROM_NAME_ATTR);
+			}
 		}
 	
 		parsed_mrow.remove_attribute(CHANGED_ATTR);
@@ -8477,6 +8495,23 @@ mod canonicalize_tests {
             assert_eq!((as_str!(name(presentation)), as_str!(as_text(presentation))), ("mi", "x"), "{annotation}");
         }
         return Ok(());
+    }
+
+    /// The first parse makes "b =" an mrow, so the empty base of the arrow follows an operand and becomes an operator.
+    /// It isn't chemistry, so that mrow is removed before the second parse, and the base must be an operand again (this was a crash).
+    #[test]
+    fn empty_base_after_removed_mrow() -> Result<()> {
+        let target_str = "<math><mrow data-changed='added'>
+				<mi>b</mi><mo>=</mo>
+				<mrow data-changed='added'>
+					<mover><mtext data-changed='empty_content' data-width='0' data-empty-in-2D='true'>&#xA0;</mtext><mo>→</mo></mover>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>a</mi>
+				</mrow>
+			</mrow></math>";
+        are_strs_canonically_equal_result("<math><mi>b</mi><mo>=</mo><mover><mrow/><mo>→</mo></mover><mi>a</mi></math>", target_str, &[])?;
+        return are_strs_canonically_equal_result(
+            "<math><mstyle><mi>b</mi><mo>=</mo></mstyle><mover><mrow/><mo>→</mo></mover><mi>a</mi></math>", target_str, &[]);
     }
 
     /// When all of the children of an mrow are removed, the mrow is treated like one that was empty to begin with.
