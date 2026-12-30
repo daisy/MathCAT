@@ -379,7 +379,11 @@ impl BrailleCode for Swedish {
 impl BrailleCode for Polish {
     fn name(&self) -> &'static str { "Polish" }
     fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: String) -> String { polish_cleanup(pref_manager, raw_braille) }
-    fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_cmu_chars(node, text_range) }
+    fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> {
+        // The typefaces are in unicode-full.yaml: canonicalization changes the letters based on 'mathvariant'
+        let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
+        return braille_replace_chars(&text, node);
+    }
 }
 
 impl BrailleCode for French {
@@ -2905,8 +2909,8 @@ impl BrailleLevel {
 static POLISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
     // '+' and '-' are used in state machine -- don't use them here
     // 'T' and 't' are used in state machine -- don't use them here
-    // "S" => "XXX",    // sans-serif -- from prefs
-    "B" => "⠨",     // bold
+    "B" => "⠨",     // bold (p. 6)
+    "s" => "⠘",     // script (handwriting) (p. 6)
     "𝔹" => "⠨",     // blackboard -- spec only shows some upper case versions (encoded as 𝔹Lx) -- this is just a guess 
     "I" => "⠸",     // italic 
     "𝒍" => "⠠",     // Lower case Roman letter left in to assist in locating letters
@@ -3042,7 +3046,7 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
         LazyLock::new(|| Regex::new(r"([Nn].(>[^⠰]|≫⠐.)*|⠯⠕)(P.)").unwrap());
 
     static REPLACE_INDICATORS: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"([B𝔹IREDgGVH𝒍lL𝐿𝐶MnNUuwWPp!(\[{)\]}#</>≪≫])").unwrap());
+        LazyLock::new(|| Regex::new(r"([B𝔹IsREDgGVH𝒍lL𝐿𝐶MnNUuwWPp!(\[{)\]}#</>≪≫])").unwrap());
 
     let braille_level = BrailleLevel::from(&PreferenceManager::get().borrow().pref_to_string("Polish_BrailleLevel"));
 
@@ -3189,6 +3193,8 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
     let mut use_long_fraction_stack: Vec<bool> = vec![false];
     // projector_nesting when the current fraction opened — blanks deeper than this (roots/scripts) still use fillers
     let mut fraction_projector_bases: Vec<usize> = vec![0];
+    let mut typeface = String::new();       // typeface of the last letter (e.g., bold)
+    let mut next_typeface = String::new();  // typeface that was just read; it belongs to the next letter
     while i < chars.len() {
         let ch = chars[i];
         // debug!(" ...mode={}, l_mode={}, u_mode={}, p/n depth = {}/{}, long?={}, ch/next {}/{}, result='{}'",
@@ -3203,15 +3209,19 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     letter_mode = BrailleMode::Letter;
                 } else {
                     let new_mode = if ch == 'l' { BrailleMode::Letter } else { BrailleMode::CapLetter };
+                    let i_typeface = i - next_typeface.chars().count();
                     if letter_mode != new_mode
+                        || typeface != next_typeface    // the sign also ends the previous typeface (p. 8, rule 4)
                         || (mode == BrailleMode::Number
                             && is_letter_number(unhighlight(chars[i + 1])))
                         || letter_mode == BrailleMode::None
-                        || (ch == 'L' && !previous_was_cap_letter(&chars, i))
+                        || (ch == 'L' && !previous_was_cap_letter(&chars, i_typeface))
                     {
                         // we only output indicator if the letter is a-j
+                        result.push_str(&next_typeface);
                         result.push(ch);
                     }
+                    typeface = std::mem::take(&mut next_typeface);
                     mode = new_mode.clone();
                     letter_mode = new_mode;
                 }
@@ -3268,6 +3278,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 //     mode = new_mode;
                 //     letter_mode = BrailleMode::None;
                 // }
+                result.push_str(&next_typeface);
                 result.push(ch);
                 mode = BrailleMode::None;
                 letter_mode = BrailleMode::None;
@@ -3356,11 +3367,12 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 mode = BrailleMode::Number;
                 i += 1;
             },
-            'B' | 'I' => {
-                // FIX: implement
-                // eventually there should be an 'L' to that will trigger letter mode
-                result.push(ch);
+            'B' | 'I' | 's' | 'D' => {
+                // The sign for a typeface can only be used with the sign for an alphabet (p. 6), so wait for the letter.
+                // It is lost if there is no letter (e.g., a bold digit).
+                next_typeface.push(ch);
                 i += 1;
+                continue;
             },
             'W' | 'w' => {
                 if mode == BrailleMode::Number {
@@ -3478,6 +3490,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     result.push('≫');
                     result.push( if projector_depth == 2 {'⠐'} else {'⠨'} );
                     result.push(chars[i+1]);
+                    if chars.get(i+2) == Some(&'+') {
+                        i += 1;     // skip '+' (see above)
+                    }
                 }
                 projector_depth = projector_depths.pop();  // back to previous depth
                 projector_nesting = projector_nesting.saturating_sub(1);
@@ -3491,7 +3506,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 debug!("@{i}: /, use_long={use_long_fraction_form}");
                 // skip whitespace around "/" -- already processed previous whitespace
                 result.push('/');
-                if fraction_depth < 2 && !use_long_fraction_form  && chars[i+1] == 'W' {
+                if fraction_depth < 2 && !use_long_fraction_form && chars.get(i+1) == Some(&'W') {
                     i += 1;     // skip whitespace
                 }
                 i += 1;
@@ -3512,6 +3527,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                 i += 1;
             },
         }
+        next_typeface.clear();
         if mode == BrailleMode::Number || mode == BrailleMode::None {
             unit_mode = false;
         }
@@ -3822,7 +3838,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
         let mut count = 0;
         while i < chars.len() {
             match chars[i] {
-                'l' | 'L' | 'g' | 'G' | 'f' | 'U' | '𝐿' | '𝔹' | 'B' | 'I' | '𝒍' => {
+                'l' | 'L' | 'g' | 'G' | 'f' | 'U' | '𝐿' | '𝔹' | 'B' | 'I' | 's' | 'D' | '𝒍' => {
                     count += 1;
                     i += if i + 1 < chars.len() { 2 } else { 1 };
                 }

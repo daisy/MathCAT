@@ -9,8 +9,9 @@
 #    C -- precedes L for capital letters
 #    G -- precedes L for Greek Letters (after C for capitals)
 #  Typeface Indicators ("typeforms")
-#    B bold, I Italic, S Sans-serif, T script, D, Fraktur, 𝔹 blackboard-bold
-#    the type face indicators can be combined with B (first) and I (second)
+#    B bold, s script (handwriting), D Fraktur, 𝔹 blackboard-bold -- B can be combined with s and D (B is first)
+#    p. 8: plain print normally isn't marked, so sans-serif and monospace letters are written like other letters.
+#    Italic letters aren't marked either because variables are italic (Word uses the math italic characters for them).
 #  Standing alone chars:
 #    Any character which acts as a standing alone character (e.g, "{") needs each braille symbol to be labeled
 #    o -- opening/left side, c -- closing/right side, b -- both open and close (e.g, '"')
@@ -257,7 +258,7 @@
  - "Δ": [T: "G⠙"]             # 0x394 
  - "Ε": [T: "G⠑"]             # 0x395 
  - "Ζ": [T: "G⠵"]             # 0x396 
- - "Η": [T: "G⠱ "]            # 0x397 
+ - "Η": [T: "G⠱"]            # 0x397 
  - "Θ": [T: "G⠹"]             # 0x398 
  - "Ι": [T: "G⠊"]             # 0x399 
  - "Κ": [T: "G⠅"]             # 0x39a 
@@ -460,7 +461,8 @@
 
 
 ##### The following need translations
- - "̊ ": [T: "⠈⠴"]               # 0x0309 (Ring)
+ - "̊": [T: "⠈⠴"]                # 0x030a (Ring)
+ - " ": [T: "W"]                 # 0x0020 (Space)
  - "ˇ": [t: "⠰⠒"]               # 0x02C7 (Caron)
  - "⌢": [T: "⠣"]               #  0x2322  mover -- adds a prefix
  - "⌣": [t: "⠣"]           	   #  0x2323  munder -- adds a prefix
@@ -960,7 +962,7 @@
  - "℃": [t: "p⠴⠨⠉"]               # 0x2103 (degree Celsius)
  - "℉": [t: "p⠴⠨⠋"]               # 0x2109 (degree Fahrenheit)
  - "ℏ": [t: "⠈⠓"]               # 0x210F (Planck constant over two pi)
- - "ℓ": [t: "TE⠇"]               # 0x2113 (Script small l (differs from 1d4c1: 4-56-123))
+ - "ℓ": [t: "sl⠇"]               # 0x2113 (Script small l (differs from 1d4c1: 4-56-123))
  - "∔": [t: "⠐⠬⠣⠡⠻"]            # 0x2214 (Dot plus)
  - "√": [T: "⠩"]                # 0x221A (Square root)
  - "∛": [t: "⠣⠒⠜"]              # 0x221B (Cube root)

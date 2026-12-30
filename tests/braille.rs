@@ -53,6 +53,7 @@ mod braille {
 
     mod Polish {
         mod spec;
+        mod other;
     }
 
     mod French {

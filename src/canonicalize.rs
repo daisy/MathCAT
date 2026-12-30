@@ -4447,7 +4447,7 @@ impl CanonicalizeContext {
 			for i in 1..n_children {
 				let child = as_element(children[i]);
 				if name(child) == "mo" && as_text(child) == "," && i+1 < n_children &&
-                   (name(previous_child) != "mn" || name(as_element(children[i+1])) != "mn") {
+				   (name(previous_child) != "mn" || name(as_element(children[i+1])) != "mn") {
 					return true;
 				}
 				previous_child = child;
@@ -6219,9 +6219,9 @@ impl CanonicalizeContext {
 	
 		let operator_versions = OperatorVersions::new(op);
 		if let Some(prefix) = operator_versions.prefix &&
-			(top(parse_stack).last_child_in_mrow().is_none() || !top(parse_stack).is_operand) {
-				// debug!("   is prefix");
-				return prefix;
+		   (top(parse_stack).last_child_in_mrow().is_none() || !top(parse_stack).is_operand) {
+			// debug!("   is prefix");
+			return prefix;
 		}
 		
 		// We have either a right fence or an infix operand at the top of the stack
@@ -6249,22 +6249,19 @@ impl CanonicalizeContext {
 		} else {
 			false
 		};
-		if (next_child.is_none() || has_left_match)
-			&& let Some(postfix) = operator_versions.postfix
-		{
+		if let Some(postfix) =operator_versions.postfix && (next_child.is_none() || has_left_match) {
 			// last child in row (must be a close) or we have a left match
 			// debug!("   is postfix");
 			return postfix;
 		} else if next_child.is_none() {
 			// operand on left, so prefer infix version
-			return operator_versions.infix.unwrap_or(op);
+			return if let Some(infix) = operator_versions.infix {infix} else {op};
 		}
 	
 		let next_child = next_child.unwrap();
-		if n_vertical_bars_on_right & 0x1 != 0 &&
-		   let Some(prefix) = operator_versions.prefix {
-				// 	("   is prefix");
-				return prefix;		// odd number of vertical bars remain, so consider this the start of a pair
+		if let Some(prefix) = operator_versions.prefix && (n_vertical_bars_on_right & 0x1 != 0) {
+			// 	("   is prefix");
+			return prefix;		// odd number of vertical bars remain, so consider this the start of a pair
 		}
 	
 		let next_child = get_possible_embellished_node(next_child);
@@ -6279,9 +6276,9 @@ impl CanonicalizeContext {
 												  
 		// If the next child is a prefix op or a left fence, it will reduce to an operand, so don't consider it an operator
 		if next_child_op.is_some() && !next_child_op.unwrap().is_left_fence() && !next_child_op.unwrap().is_prefix() {
-			if let Some(postfix) = operator_versions.postfix {
+			if let Some(postfix) =operator_versions.postfix {
 				// debug!("   is postfix");
-				return postfix;
+				return postfix;	
 			}
 		} else if let Some(infix) = operator_versions.infix {
 			// debug!("   is infix");
