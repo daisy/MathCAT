@@ -555,8 +555,8 @@
  - "←":                          # 0x2190 LEFTWARDS ARROW
     - test:
           if: "parent::m:mrow"
-          then: [T: "W⠂⠒"]               
-          else: [T: "⠂⠒"]       # script position
+          then: [T: "W⠐⠒"]               
+          else: [T: "⠐⠒"]       # script position
  - "∀": [T: "⠯⠂"]               # 0x2200
  - "∂": [T: "⠹"]                 # 0x2202 PARTIAL DIFFERENTIAL
  - "∃": [T: "⠯⠢"]               # 0x2203 (THERE EXISTS)
@@ -1047,13 +1047,13 @@
  - "⟵":                        # 0x27F5 (Long leftwards arrow)   #FIX: currently same as short arrow -- is this ok?
     - test:
           if: "parent::m:mrow"
-          then: [T: "W⠒⠂"]               
-          else: [T: "⠒⠂"]       # script position
+          then: [T: "W⠐⠒"]               
+          else: [T: "⠐⠒"]       # script position
  - "⟶":                         # 0x27F6 (Long rightwards arrow)  #FIX: currently same as short arrow -- is this ok?
     - test:
           if: "parent::m:mrow"
-          then: [T: "W⠂⠒"]               
-          else: [T: "⠂⠒"]       # script position
+          then: [T: "W⠒⠂"]               
+          else: [T: "⠒⠂"]       # script position
  - "⟷":                        # 0x27F7 (Long left right arrow)
     - test:
           if: "parent::m:mrow"
