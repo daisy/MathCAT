@@ -1287,7 +1287,9 @@ fn set_marked_chemistry_attr(mathml: Element, chem: &str) {
 
         match tag_name {
             "mi" | "mtext" => {
-                mathml.set_attribute_value(CHEM_ELEMENT, as_str!(maybe_attr.value()));
+                if maybe_attr.value() != "0" {      // 0: not an element (e.g., the unit in "+ 572 kJ" or a word)
+                    mathml.set_attribute_value(CHEM_ELEMENT, as_str!(maybe_attr.value()));
+                }
                 mathml.remove_attribute(MERGED_INTO_SCRIPT);    // it is chemistry, so the merge won't be undone
             },
             "mo" => {
