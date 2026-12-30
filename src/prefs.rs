@@ -1521,6 +1521,8 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
 
         let temp_dir = TempRulesDir::new();     // also restores the state when the test exits
         let braille_dir = temp_dir.path().join("Braille");
+        // if the rules are zipped, other tests might have been unzipping the files while they were copied
+        PreferenceManager::unzip_files(&braille_dir, "Nemeth", None).unwrap();
         fs::create_dir(braille_dir.join("MyCode")).unwrap();
         for file in ["definitions.yaml", "unicode.yaml", "unicode-full.yaml"] {
             fs::copy(braille_dir.join("Nemeth").join(file), braille_dir.join("MyCode").join(file)).unwrap();
