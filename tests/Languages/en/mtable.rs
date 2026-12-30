@@ -1473,3 +1473,48 @@ fn issue_527_capital_letters_in_cell() -> Result<()> {
     test("en", "ClearSpeak", expr, "array with 2 rows and 1 column; row 1; column 1; open paren, cap eigh cap b, close paren; row 2; column 1; x")?;
     return Ok(());
 }
+
+/// An mtr with children that aren't in an mtd. An empty child was skipped when looking for the previous operand,
+/// so no operator was added between it and the next child (this was a crash).
+#[test]
+fn row_without_mtd() -> Result<()> {
+    test("en", "ClearSpeak", "<math><mtable class='gathered'><mtr><mo/><mi/></mtr></mtable></math>", "1 line")?;
+    let expr = "<math><mtable class='gathered'><mtr><mi>x</mi><mi/><mi>y</mi></mtr></mtable></math>";
+    return test("en", "ClearSpeak", expr, "1 line; x y");
+}
+
+/// The "k" in one cell is followed by "(" in the next one, so this looks inside of the parentheses for another "k".
+/// An element with a named intent has text in it even though it isn't a MathML leaf (this was a crash).
+#[test]
+fn named_intent_in_parens_in_aligned_equations() -> Result<()> {
+    let expr = "<math display='block'><mtable columnalign='right left'>
+        <mtr><mtd><mi>k</mi></mtd><mtd><mo>(</mo><mi>A</mi><mo>+</mo><mi intent='identity-matrix'>I</mi><mo>)</mo><mo>=</mo><mi>B</mi></mtd></mtr>
+        <mtr><mtd></mtd><mtd><mo>=</mo><mi>C</mi></mtd></mtr>
+    </mtable></math>";
+    return test("en", "ClearSpeak", expr,
+        "2 lines; line 1; k, open paren, cap eigh plus identity matrix; close paren; is equal to cap b; line 2; is equal to cap c");
+}
+
+/// An intent can have the same name as a MathML element (e.g., the Jacobi elliptic function "cn"). It isn't that element,
+/// so it is spoken like any other name. These were a crash in aligned equations, and some were an error elsewhere also.
+#[test]
+fn intent_named_like_mathml_element() -> Result<()> {
+    for (intent, speech) in [
+        ("mo($a)", "mo of y"),
+        ("cn($a)", "cn of y"),
+        ("mfrac($a)", "mfrac of y"),
+        ("mrow", "mrow"),
+        ("foo($a)", "foo of y"),        // an ordinary name, for comparison
+    ] {
+        let expr = format!("<mi>x</mi></mtd><mtd><mo>=</mo><mrow intent='{intent}'><mi arg='a'>y</mi></mrow>");
+        test("en", "ClearSpeak", &format!("<math><mtable><mtr><mtd>{expr}</mtd></mtr></mtable></math>"), &format!("1 line; x is equal to {speech}"))?;
+        test("en", "ClearSpeak", &format!("<math>{}</math>", expr.replace("</mtd><mtd>", "")), &format!("x is equal to {speech}"))?;
+    }
+    // "annotation" is also a MathML element, but it is in the list of intents, so its words are used
+    let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd><mtd><mo>=</mo>
+        <mrow intent='annotation($a,$b)'><mi arg='a'>y</mi><mi arg='b'>z</mi></mrow></mtd></mtr></mtable></math>";
+    test("en", "ClearSpeak", expr, "1 line; x is equal to y which is z")?;
+    // the name of the function is in an mtext or mo
+    test("en", "ClearSpeak", "<math><mrow intent='$f($a)'><mtext arg='f'>sinc</mtext><mi arg='a'>u</mi></mrow></math>", "sinc of u")?;
+    return test("en", "ClearSpeak", "<math><mrow intent='$f($a)'><mo arg='f'>+</mo><mi arg='a'>u</mi></mrow></math>", "plus of u");
+}

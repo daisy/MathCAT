@@ -11,11 +11,12 @@ use crate::prefs::PreferenceManager;
 use crate::speech::SpeechRulesWithContext;
 use crate::canonicalize::{as_element, as_text, name, create_mathml_element, mathml_element_children, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
 use crate::errors::*;
+use std::borrow::Cow;
 use std::fmt;
 use std::collections::{HashMap, HashSet};
 use crate::navigate::ID_OFFSET;
 use crate::pretty_print::mml_to_string;
-use crate::xpath_functions::{is_leaf, is_leaf_name};
+use crate::xpath_functions::{is_leaf, is_leaf_name, is_mathml_name};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use phf::phf_set;
@@ -365,7 +366,7 @@ fn add_fixity(intent: Element) {
         crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
             let definitions = definitions.borrow();
             // debug!("    add_fixity: intent_name: {}, ", intent_name);
-            if let Some(definition) = definitions.get_hashmap("IntentMappings").unwrap().get(as_str!(intent_name)) &&
+            if let Some(definition) = definitions.get_hashmap("IntentMappings").unwrap().get(concept_from_name(as_str!(intent_name))) &&
                let Some((fixity, _)) = definition.split_once("=") {
                 // `nofix` is IntentMappings' leaf default (authors should not write :nofix).
                 // Only auto-apply it on leaves so concepts like `nofix=... || function=...`
@@ -644,7 +645,7 @@ fn fixity_mapping(intent_name: &str, fixity: &str, verbosity: &str) -> Option<Fi
     crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
         let definitions = definitions.borrow();
         let mappings = definitions.get_hashmap("IntentMappings").unwrap();
-        let pattern = mappings.get(intent_name)?;
+        let pattern = mappings.get(concept_from_name(intent_name))?;
         let body = pattern.split("||").find(|entry| entry.trim().starts_with(fixity))?;
         let (_, after_eq) = body.split_once('=')?;
         Some(parse_fixity_mapping(after_eq.trim(), verbosity))
@@ -998,11 +999,13 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
             return Ok(intent);      // if we start with properties, then there can only be properties
         },
         Token::ConceptOrLiteral(word) | Token::Number(word) => {
+            let concept_name = name_for_concept(word);
+            let concept_name = concept_name.as_ref();
             let (leaf_name, leaf_text) = if let Token::Number(_) = lex_state.token {
                 ("mn", word)
-            } else if let Token::ConceptOrLiteral(word) = lex_state.token &&
+            } else if matches!(lex_state.token, Token::ConceptOrLiteral(_)) &&
                 is_concept_name(lex_state.remaining_str) {
-                (word, if is_leaf(mathml) { as_str!(as_text(mathml)) } else { "" })
+                (concept_name, if is_leaf(mathml) { as_str!(as_text(mathml)) } else { "" })
             } else {
                 ("mi", word)
             };
@@ -1056,6 +1059,21 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
     // debug!("    end build_intent: state: {}     piece:\n{}", lex_state, mml_to_string(intent));
     add_fixity(intent);
     return Ok(intent);
+}
+
+/// The name of the node for `concept` in the intent tree. If it is also the name of a MathML element (e.g., "cn" in "cn($u)",
+/// which is a Jacobi elliptic function), a "_" is added so that the node isn't taken for that element. The "_" isn't spoken.
+fn name_for_concept(concept: &str) -> Cow<'_, str> {
+    // "a" is a likely name, and nothing treats it differently
+    if concept != "a" && is_mathml_name(concept) {
+        return Cow::Owned(format!("{concept}_"));
+    }
+    return Cow::Borrowed(concept);
+}
+
+/// The concept that a node of the intent tree is named for (see `name_for_concept`)
+fn concept_from_name(node_name: &str) -> &str {
+    return node_name.strip_suffix('_').filter(|&concept| is_mathml_name(concept)).unwrap_or(node_name);
 }
 
 /// Remove `:nofix:` from `data-intent-property` (used after a leaf concept becomes a function head).
@@ -1204,10 +1222,11 @@ fn build_arguments<'b, 'r, 'c, 's:'c, 'm:'c>(
 fn lift_function_name<'m>(doc: Document<'m>, function_name: Element<'m>, children: Vec<Element<'m>>) -> Element<'m> {
     // debug!("    lift_function_name: {} ({} children)", name(function_name), children.len());
     // debug!("    lift_function_name: {}", mml_to_string(function_name));
-    if name(function_name) == "mi" || name(function_name) == "mn" {   // FIX -- really want to test for all leaves, but not "data-from-mathml"
+    if matches!(as_str!(name(function_name)), "mi" | "mn") ||
+       (is_leaf(function_name) && !as_text(function_name).is_empty()) {   // e.g., an 'mtext' in "$f($x)"
         // simple/normal case of f(x,y)
         // don't want to say that this is a leaf -- doing so messes up because it potentially has children
-        set_mathml_name(function_name, as_str!(as_text(function_name)));
+        set_mathml_name(function_name, &name_for_concept(as_str!(as_text(function_name))));
         function_name.set_text("");
         function_name.replace_children(children);
         if name(function_name).find(|ch: char| ch!='_' && ch!='-').is_none() {

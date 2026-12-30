@@ -346,6 +346,11 @@ pub fn is_leaf(element: Element) -> bool {
     return is_leaf_name(as_str!(name(element)));
 }
 
+/// Returns true if `name` is the name of a MathML element (see `ALL_MATHML_ELEMENTS` for what isn't included)
+pub fn is_mathml_name(name: &str) -> bool {
+    return ALL_MATHML_ELEMENTS.contains(name) || is_leaf_name(name);
+}
+
 pub fn is_leaf_name(name: &str) -> bool {
     return MATHML_LEAF_NODES.contains(name);
 }
@@ -1117,10 +1122,11 @@ impl DistanceFromLeaf {
                 return distance;
             }
             let children = element.children();
-            if children.is_empty() {
-                return distance;        // not a leaf, but it can't be zoomed into (e.g., msline or an empty mrow)
-            }
-            element = as_element( if use_left_side {children[0]} else {children[children.len()-1]} );
+            let child = if use_left_side {children.first()} else {children.last()};
+            let Some(child) = child.and_then(|child| child.element()) else {
+                return distance;        // not a leaf, but it can't be zoomed into (e.g., msline, an empty mrow, or an intent that has only text)
+            };
+            element = child;
             distance += 1;
         }
     }
