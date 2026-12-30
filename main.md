@@ -6,7 +6,7 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 
 * **Speech**
   * New language: Uzbek (SimpleSpeak)
-  * Improvements to German, Japanese, Polish and Spanish
+  * Numbers with units or currency symbols are read as amounts
   * Numbers written with another country's decimal mark keep their value
   * Expressions written with d, ∂, or ⅆ are read as derivatives in all languages
   * More chemical notation is recognized across languages and braille codes
@@ -15,6 +15,7 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * Equilibrium arrows have spaces around them in several braille codes
   * CMU supports chemistry braille from the ONCE linear chemistry guide
   * New Japanese math braille follows the 2019 Japanese code
+  * New Polish braille is available for math, physics, and chemistry
 * **Navigation**
   * You can zoom in to chemical formulas and move past silent items without an error
   * Shift+Home and Shift+End move to the first and last cell of a table column
@@ -28,9 +29,10 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * The new preference `DigitGrouping` (Auto, 3, Indian, 4) changes this. It is not in the NVDA settings dialog yet.
 * **Decimal marks** — A number written with another country's marks keeps its value. For example, "2.5" was read as "25" in German. The Arabic decimal and group marks (٫ and ٬) are recognized in every language. (#1404)
 * **"∃!"** — Read as "there exists a unique" instead of "there exists factorial". Most of the translations still need to be checked by a speaker of the language. (#1406)
-* **Units and currencies** — A number and its unit or currency symbol written together, such as "5 kg", "1 €" or "-$5" in one element, are read as an amount. (#1408, #1419)
+* **Units and currencies** — A number and its unit or currency symbol written together, such as "5 kg", "1 €" or "-$5" in one element, are read as an amount. (#1408, #1419, #1502)
   * Abbreviations with periods are recognized as units: "2 yd." is "2 yards" and "10 m.p.h." is "10 miles per hour".
   * "5 Å" is "5 angstroms".
+  * “kWh” is recognized as a unit in English and Polish speech.
 * **Probability** — "P(Y = 1 | X = 2)" is no longer mistaken for chemistry, so the bar is read as "given" instead of "divides". (#1401)
 * **Bars** — A line drawn above or below an expression with `menclose` is read the same way as a bar over or under it. (#1407)
 * **Chains of relations** — "x &lt; y = z" is treated as one chain, as "x = y = z" already was, so there are fewer pauses. (#1413)
@@ -126,6 +128,9 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
   * **Vertical bars**: "such that" and "given" bars, and bars next to each other
   * **Long division**: uses the division sign
   * **Characters**: hundreds of accented Latin letters, accented Greek letters, đ, ħ, ß, æ, œ and þ, more shapes, arrows and negated signs; many of these came out as hex codes
+* **Polish** — Polish braille is available for math, physics, and chemistry. (#1502)
+  * Tables and matrices are written on one line.
+  * Navigation highlighting does not change Polish braille.
 * **Russian** — More characters from the Russian braille code are supported. (#1490)
 * **Swedish** — Straight quotation marks and hyphens in text have braille signs. (#1490)
 
@@ -147,9 +152,10 @@ Everything in [0.7.9](https://github.com/daisy/MathCATForPython/releases/tag/rc-
 * **Rule files** — Use the `Rules` directory that comes with this build. Embedded rules load faster; programs reading `ZIPPED_RULE_FILES` should look up full paths such as `Rules/Languages/en/definitions.yaml` directly, instead of opening `en.zip` first. (#1389)
 * **Rust** — MathCAT needs Rust 1.95 or later. (#1382)
 * **Preferences without a config directory** — On Android, the language and other preferences set by a program are kept instead of going back to the defaults. (#1480)
+* **Polish braille level** — `Polish_BrailleLevel` sets how short Polish braille forms are: Beginner (default), Intermediate, or Advanced. (#1502)
 
 ### Contributors
 
 Thanks to DanielMSK1202, hammera, jay23606, michaldziwisz, moritz-gross, NSoiffer, opetron, pablgonz, pando-b, yasumorishima.
 
-<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1299 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1389 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1469 1474 1476 1477 1479 1480 1483 1484 1485 1489 1490 1492 1494 1495 1497 1498 1500 -->
+<!-- Pull requests that are done: 1153 1173 1174 1189 1193 1194 1197 1209 1211 1221 1242 1262 1266 1267 1268 1269 1270 1271 1273 1274 1275 1281 1294 1295 1296 1298 1299 1300 1302 1303 1307 1310 1324 1329 1330 1338 1339 1341 1343 1344 1347 1350 1354 1355 1357 1358 1360 1361 1362 1363 1364 1365 1366 1367 1369 1370 1371 1372 1374 1375 1376 1378 1381 1382 1389 1391 1394 1395 1397 1398 1399 1401 1404 1406 1407 1408 1409 1410 1411 1412 1413 1414 1419 1421 1423 1424 1425 1427 1429 1431 1432 1433 1434 1435 1437 1439 1441 1443 1446 1448 1449 1450 1451 1453 1454 1455 1457 1458 1459 1460 1463 1464 1466 1469 1474 1476 1477 1479 1480 1483 1484 1485 1489 1490 1492 1494 1495 1497 1498 1500 1502 -->
