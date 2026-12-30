@@ -3789,8 +3789,13 @@ impl CanonicalizeContext {
 			return Some(leaf);
 		}
 
-		/// merge a following mstyle that has the same attrs
+		/// merge a following mstyle that has the same attrs and values (in any order).
+		/// A style applies to each child, so nothing changes if two are merged. That isn't true for 'intent' and 'arg':
+		/// they are about the element as a whole, so an mstyle with one of them is never merged.
 		fn merge_adjacent_similar_mstyles(mathml: Element) {
+			// The comparison is quadratic, so limit it to avoid DOS attacks. Real mstyles have only a few attributes.
+			const MAX_ATTRS_TO_COMPARE: usize = 25;
+
 			if !can_merge_sibling(mathml) {
 				// FIX: look to see if all of the children (might be more than just the adjacent one) have the same attr and then pull them up to the parent
 				return;		// can't remove subsequent child 
@@ -3803,9 +3808,14 @@ impl CanonicalizeContext {
 			if name(following_element) != "mstyle" {
 				return;
 			}
-			let are_same = mathml.attributes().iter()
-							.zip( following_element.attributes() )
-							.all(|(first, second)| as_qname!(first.name())==as_qname!(second.name()) && first.value()==second.value());
+			let attrs = mathml.attributes();
+			if attrs.len() > MAX_ATTRS_TO_COMPARE {
+				return;
+			}
+			let are_same = attrs.len() == following_element.attributes().len() &&
+				!has_arg_or_intent(mathml) &&
+				attrs.iter().all(|attr| following_element.attribute_value(as_qname!(attr.name()))
+												.is_some_and(|value| value == attr.value()));
 			if are_same {
 				mathml.append_children(following_element.children());
 				following_element.remove_from_parent();
@@ -9666,6 +9676,55 @@ mod canonicalize_tests {
 				</mmultiscripts></math>");
             are_strs_canonically_equal_result(&test_str, target_str, &[])?;
         }
+        return Ok(());
+    }
+
+    /// Adjacent mstyles are only merged if their attributes are the same. If one had more attributes than the other,
+    /// they were merged and the extra attributes (e.g., bold or an id) were lost.
+    #[test]
+    fn mstyles_with_different_attrs_not_merged() -> Result<()> {
+        for (attrs1, attrs2) in [
+            ("", "mathvariant='bold'"),
+            ("mathvariant='bold'", ""),
+            ("mathcolor='red'", "mathcolor='red' mathvariant='bold'"),
+            ("mathcolor='red'", "mathcolor='blue'"),
+            ("", "id='k'"),
+        ] {
+            let test_str = format!("<math><mstyle {attrs1}><mi>a</mi></mstyle><mstyle {attrs2}><mi>b</mi></mstyle></math>");
+            let target_str = format!("<math><mrow data-changed='added'><mi {attrs1}>{}</mi><mo data-changed='added'>&#x2062;</mo><mi {attrs2}>{}</mi></mrow></math>",
+                                     if attrs1.contains("bold") {"𝐚"} else {"a"}, if attrs2.contains("bold") {"𝐛"} else {"b"});
+            are_strs_canonically_equal_result(&test_str, &target_str, &[])?;
+        }
+        // the same attributes in a different order are still merged
+        return are_strs_canonically_equal_result(
+            "<math><mstyle mathcolor='red' mathsize='big'><mn>1</mn></mstyle><mstyle mathsize='big' mathcolor='red'><mo>.</mo><mn>5</mn></mstyle></math>",
+            "<math><mn mathcolor='red' mathsize='big' data-changed='added'>1.5</mn></math>", &[]);
+    }
+
+    /// mstyles with more than 25 attributes are not merged, even if they are the same: comparing them could be used for a DOS attack.
+    #[test]
+    fn mstyles_with_many_attrs_not_merged() -> Result<()> {
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for (n_attrs, n_elements) in [(25, 1), (26, 2)] {
+            let attrs = (0..n_attrs).map(|i| format!("data-a{i}='x'")).collect::<Vec<_>>().join(" ");
+            let test_str = format!("<math><mstyle {attrs}><mi>x</mi></mstyle><mstyle {attrs}><mi>y</mi></mstyle></math>");
+            let canonical = crate::interface::set_mathml(&test_str)?;
+            assert_eq!(canonical.matches("data-a0='x'").count(), n_elements, "{canonical}");
+        }
+        return Ok(());
+    }
+
+    /// An intent is for one element, so two mstyles that have the same intent are still two things. One of them was lost.
+    #[test]
+    fn mstyles_with_intent_not_merged() -> Result<()> {
+        crate::interface::set_rules_dir(crate::abs_rules_dir_path())?;
+        for (intent, arg) in [("foo", ""), ("foo($x)", "arg='x'")] {
+            let test_str = format!("<math><mstyle intent='{intent}'><mi {arg}>a</mi></mstyle><mstyle intent='{intent}'><mi {arg}>b</mi></mstyle></math>");
+            let canonical = crate::interface::set_mathml(&test_str)?;
+            assert_eq!(canonical.matches("intent=").count(), 2, "{canonical}");
+        }
+        let canonical = crate::interface::set_mathml("<math><mrow intent='foo($x)'><mstyle arg='x'><mi>a</mi></mstyle><mstyle arg='x'><mi>b</mi></mstyle></mrow></math>")?;
+        assert_eq!(canonical.matches("arg=").count(), 2, "{canonical}");
         return Ok(());
     }
 
