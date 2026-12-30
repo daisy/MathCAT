@@ -169,3 +169,10 @@ fn no_double_the_532() -> Result<()> {
     return Ok(());
 
 }
+
+/// A root index that is only a block separator isn't a number, so it is spoken as is (this was a crash).
+#[test]
+fn mroot_index_is_only_separator() -> Result<()> {
+    test("en", "ClearSpeak", "<math><mroot><mi>x</mi><mn>,</mn></mroot></math>", "the comma, root of x")?;
+    return Ok(());
+}

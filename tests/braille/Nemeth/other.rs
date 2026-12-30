@@ -387,3 +387,19 @@ fn prime_pair_in_mrow_after_equals() -> Result<()> {
     test_braille("Nemeth", expr, "⠽⠀⠨⠅⠀⠋⠄⠄")?;
     return Ok(());
 }
+
+/// An ms in parentheses with commas: it is text, so this isn't an enclosed list (Rule 10). Looking inside of it was a crash.
+#[test]
+fn ms_in_list() -> Result<()> {
+    let expr = "<math><mrow><mo>(</mo><mi>a</mi><mo>,</mo><ms>b</ms><mo>)</mo></mrow></math>";
+    test_braille("Nemeth", expr, "⠷⠰⠁⠠⠀⠄⠄⠃⠄⠄⠾")?;
+    return Ok(());
+}
+
+/// An mrow with one child is kept if it has an intent. If the child is a fence, it was taken for a bracketed expression (a crash).
+#[test]
+fn single_fence_with_intent_in_list() -> Result<()> {
+    let expr = "<math><mo>(</mo><mrow intent='bar'><mo>|</mo></mrow><mo>,</mo><mi>x</mi><mo>)</mo></math>";
+    test_braille("Nemeth", expr, "⠷⠳⠠⠀⠭⠾")?;
+    return Ok(());
+}

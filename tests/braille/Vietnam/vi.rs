@@ -1200,3 +1200,12 @@ fn script_words() -> Result<()> {
     test_braille("Vietnam", "<math><mi>𝐗</mi><mi>𝐘</mi></math>", "⠘⠸⠭⠽")?;
     return Ok(());
 }
+
+/// A non-breaking space before a Roman numeral isn't part of the number (this was a crash).
+#[test]
+fn roman_numeral_after_space() -> Result<()> {
+    test_braille("Vietnam", "<math><mn>XIV</mn></math>", "⠨⠭⠊⠧")?;
+    test_braille("Vietnam", "<math><mn>&#xA0;XIV</mn></math>", "⠨⠭⠊⠧")?;
+    test_braille("Vietnam", "<math><mn>&#xA0;I</mn></math>", "⠨⠊")?;
+    return Ok(());
+}

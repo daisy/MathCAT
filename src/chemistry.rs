@@ -1157,8 +1157,8 @@ fn likely_chem_table(mtable: Element) -> i32 {
     }
     mtable.set_attribute_value(CHEM_TABLE_SCANNED, "true");
     IS_CHEM_TABLE_SCANNED_MARKED.with(|is_marked| is_marked.set(true));
-    for mtr in mtable.children() {
-        for mtd in as_element(mtr).children() {
+    for mtr in mtable.children().into_iter().map(as_element).filter(|&mtr| !is_leaf(mtr)) {
+        for mtd in mtr.children() {
             let mtd = as_element(mtd);
             let mut likely = likely_chem_formula(mtd);
             if likely < CHEMISTRY_THRESHOLD {

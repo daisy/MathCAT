@@ -3971,8 +3971,12 @@ impl BrailleChars {
 
         fn lower_case_roman_numerals(mn_node: Element) {
             if mn_node.attribute("data-roman-numeral").is_some() {
-                // if a roman numeral, all ASCII so we can optimize
+                // the letters are all ASCII, but there can be a non-breaking space next to them, which isn't part of the number
                 let text = as_text(mn_node);
+                let text = text.trim();
+                if !text.is_ascii() || text.is_empty() {
+                    return;
+                }
                 let mut new_text = String::from(&text[..1]);
                 new_text.push_str(text[1..].to_ascii_lowercase().as_str());    // works for single char too
                 mn_node.set_text(&new_text);
@@ -4044,7 +4048,7 @@ impl BrailleChars {
             return match name {
                 "mi" | "mn" => true,
                 "mo"  => !crate::canonicalize::is_relational_op(node),
-                "mtext" => {
+                "mtext" | "ms" => {
                     let raw_text = as_text(node);
                     let text = raw_text.trim();
                     return text=="?" || text=="-?-" || text.is_empty();
