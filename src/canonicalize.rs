@@ -4629,8 +4629,48 @@ impl CanonicalizeContext {
 				return None;
 			}
 
+			if ends_with_differential(mi, &text) {
+				return None;		// e.g., "x y d y" in an integral
+			}
+
 			// FIX: should add more heuristics to rule out words
 			return merge_from_text(mi, &text, &following_mi_siblings);
+
+			/// Returns true if the letters contain "dx" or if they end with a differential ("dy", "dt", ...) and are in an integral.
+			/// Many words end with "d" and another letter ("body", "side"), so the integral is needed; "dx" isn't used in words.
+			fn ends_with_differential(mi: Element, text: &str) -> bool {
+				return text.contains("dx") || (text.chars().rev().nth(1) == Some('d') && is_in_integral(mi));
+			}
+
+			/// Returns true if there is an integral sign before 'mi' and no relational operator (e.g., "=") between them.
+			/// The mrows haven't been added yet, so the integral sign normally is a sibling of 'mi' or of one of its ancestors.
+			fn is_in_integral(mi: Element) -> bool {
+				const MAX_SIBLINGS_TO_CHECK: usize = 100;	// avoid quadratic behavior; real integrands are shorter
+
+				let mut element = mi;
+				loop {
+					for sibling in element.preceding_siblings().iter().rev().take(MAX_SIBLINGS_TO_CHECK) {
+						let mut base = as_element(*sibling);
+						while !is_leaf(base) && !base.children().is_empty() &&
+							  matches!(as_str!(name(base)), "msub" | "msup" | "msubsup" | "munder" | "mover" | "munderover" | "mrow") {
+							base = as_element(base.children()[0]);
+						}
+						if name(base) == "mo" {
+							if as_text(base).chars().all(|ch| matches!(ch, '∫'..='∳' | '⨋'..='⨜')) && !as_text(base).is_empty() {
+								return true;
+							}
+							if is_relational_op(base) {
+								return false;
+							}
+						}
+					}
+					let parent = get_parent(element);
+					if matches!(as_str!(name(parent)), "math" | "mtd") {
+						return false;
+					}
+					element = parent;
+				}
+			}
 
 			fn is_vowel(ch: char) -> bool {
 				matches!(ch,
@@ -13031,6 +13071,74 @@ mod canonicalize_tests {
 				<mo>+</mo>
 				<mi>max</mi>
 			</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	/// The letters of an integrand and its differential are variables, not a word ("xydy").
+	#[test]
+    fn dont_merge_differentials() -> Result<()> {
+        let test_str = "<math><mo>∫</mo><mi>x</mi><mi>y</mi><mi>d</mi><mi>y</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mo>∫</mo>
+				<mrow data-changed='added'>
+					<mi>x</mi>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>y</mi>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>d</mi>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>y</mi>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])?;
+
+		// "dx" is enough: no integral is needed
+        let test_str = "<math><mi>d</mi><mi>A</mi><mo>=</mo><mi>d</mi><mi>x</mi><mi>d</mi><mi>y</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mi>d</mi>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>A</mi>
+				</mrow>
+				<mo>=</mo>
+				<mrow data-changed='added'>
+					<mi>d</mi>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>x</mi>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>d</mi>
+					<mo data-changed='added'>&#x2062;</mo>
+					<mi>y</mi>
+				</mrow>
+			</mrow>
+		</math>";
+        are_strs_canonically_equal_result(test_str, target_str, &[])
+	}
+
+	/// Words that end like a differential ("side") are still merged if they aren't in an integral, e.g., after its "=".
+	#[test]
+    fn merge_words_that_end_like_differentials() -> Result<()> {
+        let test_str = "<math><mo>∫</mo><mi>v</mi><mi>d</mi><mi>t</mi><mo>=</mo>
+			<mi>s</mi><mi>i</mi><mi>d</mi><mi>e</mi></math>";
+        let target_str = "<math>
+			<mrow data-changed='added'>
+				<mrow data-changed='added'>
+					<mo>∫</mo>
+					<mrow data-changed='added'>
+						<mi>v</mi>
+						<mo data-changed='added'>&#x2062;</mo>
+						<mi>d</mi>
+						<mo data-changed='added'>&#x2062;</mo>
+						<mi>t</mi>
+					</mrow>
+				</mrow>
+				<mo>=</mo>
+				<mi>side</mi>
 			</mrow>
 		</math>";
         are_strs_canonically_equal_result(test_str, target_str, &[])
