@@ -3228,6 +3228,10 @@ impl CanonicalizeContext {
 				if (text.len() > 2 || (text.len() == 2 && is_above_base(mathml))) && is_roman_number_match(as_str!(text)) {
 					return mathml;
 				}
+				if is_unit(mathml, as_str!(text)) {
+					mathml.set_attribute_value(MAYBE_CHEMISTRY, "0");	// neutral: an energy can be part of a reaction
+					return mathml;
+				}
 				if let Some(elements) = convert_leaves_to_chem_elements(mathml) {
 					// Empty: the leaf was merged into a following script base and removed.
 					if elements.is_empty() {
@@ -3255,6 +3259,22 @@ impl CanonicalizeContext {
 				};
 			}
 			return mathml;
+
+			/// Returns true if the intent says that 'mathml' is a unit or if it is a known unit after a number (e.g., "7.4 MeV" and "572 kJ").
+			/// One letter and two letters that can be elements aren't units: "2 Mg" and "2 PF" are more likely to be chemistry.
+			fn is_unit(mathml: Element, text: &str) -> bool {
+				let can_be_elements = text.len() == 1 || (text.len() == 2 && text.starts_with(|ch: char| ch.is_ascii_uppercase()));
+				return has_intent(mathml, ":unit") ||
+					   (!can_be_elements && is_known_unit_token_text(text) && is_after_number(mathml));
+			}
+
+			/// Returns true if 'mathml' comes after a number; there can be spaces between them
+			fn is_after_number(mathml: Element) -> bool {
+				return mathml.preceding_siblings().iter().rev()
+					.map(|&sibling| as_element(sibling))
+					.find(|&sibling| !(name(sibling) == "mspace" || (name(sibling) == "mtext" && as_text(sibling).trim().is_empty())))
+					.is_some_and(|sibling| name(sibling) == "mn");
+			}
 
 			/// Returns true if 'mathml' (which can have a sign before it, as in "-II") is a superscript or over something
 			fn is_above_base(mathml: Element) -> bool {
