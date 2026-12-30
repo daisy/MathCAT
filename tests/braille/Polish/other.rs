@@ -2,6 +2,7 @@
 // Page numbers are the ones printed in the spec.
 use crate::common::*;
 use anyhow::Result;
+use libmathcat::interface::{get_braille, set_mathml, set_preference, set_rules_dir};
 
 /// Each typeface has a sign that goes before the sign for the alphabet (p. 6). "F" is handwritten.
 #[test]
@@ -146,5 +147,77 @@ fn script_l() -> Result<()> {
 fn prime_after_long_subscript() -> Result<()> {
     let expr = r#"<math><msubsup><mi>x</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow><mo>′</mo></msubsup></math>"#;
     test_braille_prefs("Polish", vec![("Polish_BrailleLevel", "Intermediate")], expr, "⠠⠭⠨⠡⠊⠀⠖⠼⠁⠨⠱⠔")?;
+    return Ok(());
+}
+
+/// Get the braille with the element 'id' highlighted
+fn highlighted_braille(mathml: &str, level: &str, style: &str, id: &str) -> Result<String> {
+    set_rules_dir(abs_rules_dir_path())?;
+    set_preference("Language", "pl")?;
+    set_preference("BrailleCode", "Polish")?;
+    set_preference("Polish_BrailleLevel", level)?;
+    set_preference("BrailleNavHighlight", style)?;
+    set_mathml(mathml)?;
+    return get_braille(id);
+}
+
+/// The signs for the start and end of a fraction are highlighted with the fraction. This used to crash.
+#[test]
+fn highlight_fraction() -> Result<()> {
+    let expr = r#"<math id="math"><mfrac id="frac"><mn id="n3">3</mn><mn id="n4">4</mn></mfrac><mo id="period">.</mo></math>"#;
+    assert_eq!("⣆⠼⠉⠀⠳⠀⠼⠙⣰⠄", highlighted_braille(expr, "Beginner", "EndPoints", "frac")?);
+    return Ok(());
+}
+
+/// The short form of a fraction doesn't have signs for the start and end, so the highlight moves to what is next to them.
+/// They used to be left in the braille.
+#[test]
+fn highlight_fraction_without_signs() -> Result<()> {
+    let expr = r#"<math id="math"><mi id="x">x</mi><mo id="eq">=</mo><mfrac id="frac"><mi id="a">a</mi><mi id="b">b</mi></mfrac></math>"#;
+    let braille = highlighted_braille(expr, "Advanced", "Off", "")?;
+    assert_eq!("⠠⠭⠀⠶⠁⠳⠃", braille);
+    assert_eq!("⠠⠭⠀⠶⣁⠳⣃", highlighted_braille(expr, "Advanced", "EndPoints", "frac")?);
+    assert_eq!("⠠⠭⠀⠶⣁⣳⣃", highlighted_braille(expr, "Advanced", "All", "frac")?);
+    return Ok(());
+}
+
+/// The sign for the end of a superscript is dropped at the end of the braille, so the highlight ends at the "2".
+#[test]
+fn highlight_without_end_of_script() -> Result<()> {
+    let expr = r#"<math id="math"><mi id="y">y</mi><mo id="eq">=</mo><msup id="square"><mi id="x">x</mi><mn id="n2">2</mn></msup></math>"#;
+    assert_eq!("⠠⠽⠀⠶⣭⠬⣆", highlighted_braille(expr, "Beginner", "EndPoints", "square")?);
+    return Ok(());
+}
+
+/// Whatever is highlighted, only dots 7 & 8 are different: the braille is the same as without a highlight.
+#[test]
+fn highlight_does_not_change_braille() -> Result<()> {
+    let exprs = [
+        // quadratic formula
+        r#"<math id="1"><mi id="2">x</mi><mo id="3">=</mo><mfrac id="4"><mrow id="5"><mo id="6">-</mo><mi id="7">b</mi><mo id="8">±</mo>
+            <msqrt id="9"><msup id="10"><mi id="11">b</mi><mn id="12">2</mn></msup><mo id="13">-</mo><mn id="14">4</mn><mi id="15">a</mi><mi id="16">c</mi></msqrt></mrow>
+            <mrow id="17"><mn id="18">2</mn><mi id="19">a</mi></mrow></mfrac></math>"#,
+        // nested fractions and a script with a fraction
+        r#"<math id="1"><mfrac id="2"><mrow id="3"><mfrac id="4"><mi id="5">a</mi><mi id="6">b</mi></mfrac><mo id="7">+</mo><mn id="8">1</mn></mrow><mi id="9">c</mi></mfrac>
+            <mo id="10">+</mo><msup id="11"><mi id="12">e</mi><mfrac id="13"><mi id="14">x</mi><mn id="15">2</mn></mfrac></msup></math>"#,
+        // chemistry, units, and a limit
+        r#"<math id="1"><msub id="2"><mi id="3">H</mi><mn id="4">2</mn></msub><msub id="5"><mi id="6">SO</mi><mn id="7">4</mn></msub></math>"#,
+        r#"<math id="1"><mn id="2">5</mn><mfrac id="3"><mi id="4" intent=":unit">m</mi><msup id="5"><mi id="6" intent=":unit">s</mi><mn id="7">2</mn></msup></mfrac></math>"#,
+        r#"<math id="1"><munder id="2"><mi id="3">lim</mi><mrow id="4"><mi id="5">x</mi><mo id="6">→</mo><mn id="7">0</mn></mrow></munder><mfrac id="8"><mrow id="9"><mi id="10">sin</mi><mi id="11">x</mi></mrow><mi id="12">x</mi></mfrac></math>"#,
+    ];
+    for expr in exprs {
+        for level in ["Beginner", "Intermediate", "Advanced"] {
+            let normal = highlighted_braille(expr, level, "Off", "")?;
+            for style in ["FirstChar", "EndPoints", "All"] {
+                for id in 1..=19 {
+                    let braille = highlighted_braille(expr, level, style, &id.to_string())?;
+                    let without_highlight = braille.chars()
+                        .map(|ch| char::from_u32(ch as u32 & 0x283F).unwrap())       // remove dots 7 & 8
+                        .collect::<String>();
+                    assert_eq!(normal, without_highlight, "level={level}, style={style}, id={id}, mathml={expr}");
+                }
+            }
+        }
+    }
     return Ok(());
 }

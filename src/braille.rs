@@ -9,7 +9,7 @@ use crate::pretty_print::mml_to_string;
 use crate::prefs::PreferenceManager;
 use std::cell::Ref;
 use lazy_regex::{lazy_regex, Lazy};
-use regex::{Captures, Regex, RegexSet};
+use regex::{Captures, Regex, RegexSet, Replacer};
 use phf::{phf_map, phf_set};
 use crate::speech::{BRAILLE_RULES, POSTFIX_CONCAT_INDICATOR, SpeechRulesWithContext, braille_replace_chars, make_quoted_string};
 use crate::canonicalize::get_parent;
@@ -3063,6 +3063,9 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     static REPLACE_INDICATORS: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"([B𝔹IsREDgGVH𝒍lL𝐿𝐶MnNUuwWPp!(\[{)\]}#</>≪≫])").unwrap());
 
+    static BLANKS_AT_ENDS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^⠀+|⠀+$").unwrap());
+
     let braille_level = BrailleLevel::from(&PreferenceManager::get().borrow().pref_to_string("Polish_BrailleLevel"));
 
     debug!("polish_cleanup:      '{}'", raw_braille);
@@ -3073,40 +3076,44 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // let sans_serif = pref_manager.pref_to_string("Polish_SansSerif");
     // let fraktur = pref_manager.pref_to_string("Polish_Fraktur");
 
-    let result = MINUTES_SECONDS.replace_all(&raw_braille, "⠘⠔${1}⠘⠔⠔");
+    // dots 7 & 8 (the navigation highlight) would keep the patterns from matching, so they are taken out until the end
+    let first_char_only = PreferenceManager::get().borrow().pref_to_string("BrailleNavHighlight") == "FirstChar";
+    let result = BrailleWithoutHighlight::new(&raw_braille, first_char_only);
+    let result = result.replace_all(&MINUTES_SECONDS, "⠘⠔${1}⠘⠔⠔");
 
     // we have to do one or the other replacement for "!" because of the white space
-    let result = EXCLAMATION_MARK_IS_PUNCTUATION.replace_all(&result, "${1}P⠖W")
-                                                        .replace('!', "⠫W"); // factorial
-    debug!("After ! is punctuatin'{}'", result);
-    let result = REPEATING_DECIMAL_COMMA.replace_all(&result, "${1}N⠂${2}");
-    let result = NUMBER_DOT6_PUNCTUATION.replace_all(&result, "${1}⠠${3}")
-                                                .replace("}P⠂", "}⠠P⠂");   // bottom of p13 -- '},'
-    debug!(" After dot6 punc:    '{}'", result);
-    let result = polish_remove_unneeded_mode_changes(&result);
-    debug!(" After mode changes: '{}'", result);
+    let result = result.replace_all(&EXCLAMATION_MARK_IS_PUNCTUATION, "${1}P⠖W")
+                       .replace("!", "⠫W"); // factorial
+    debug!("After ! is punctuatin'{}'", result.braille);
+    let result = result.replace_all(&REPEATING_DECIMAL_COMMA, "${1}N⠂${2}");
+    let result = result.replace_all(&NUMBER_DOT6_PUNCTUATION, "${1}⠠${3}")
+                       .replace("}P⠂", "}⠠P⠂");   // bottom of p13 -- '},'
+    debug!(" After dot6 punc:    '{}'", result.braille);
+    let (new_braille, steps) = polish_remove_unneeded_mode_changes(&result.braille);
+    let result = result.replace_steps(new_braille, &steps);
+    debug!(" After mode changes: '{}'", result.braille);
     let result = result.replace("nN", "")
-                               .replace("BI", "B")
-                            //    .replace("DC", "⠰")
-                               .replace("}P⠂", "}⠠P⠂");       // special case: bottom of page 13
-    debug!(" After substitution: '{}'", result);
-    let result = DETAILED_PROJECTOR.replace_all(&result, |cap: &Captures| cap[0].replace(">⠱≫⠐⠱W", "⠐⠱W"));
-    let result = REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS.replace_all(&result, "${2}");
-    let result = REMOVE_CLOSE_INDICATORS_AFTER_DROP_NUMBERS.replace_all(&result, "${1}");
-    let result = REMOVE_SCRIPT_CLOSE_INDICATORS_BEFORE_COMMA.replace_all(&result, "P⠂W"); // FIX: doesn't need to be regex
-    let result = REMOVE_SIMPLE_CLOSE_INDICATORS.replace_all(&result, "${3}");
-    let result = REMOVE_COMPOUND_CLOSE_INDICATORS.replace_all(&result, "${3}");
+                       .replace("BI", "B")
+                    //    .replace("DC", "⠰")
+                       .replace("}P⠂", "}⠠P⠂");       // special case: bottom of page 13
+    debug!(" After substitution: '{}'", result.braille);
+    let result = result.replace_all(&DETAILED_PROJECTOR, |cap: &Captures| cap[0].replace(">⠱≫⠐⠱W", "⠐⠱W"));
+    let result = result.replace_all(&REMOVE_CLOSE_INDICATORS_BEFORE_DROP_NUMBERS, "${2}");
+    let result = result.replace_all(&REMOVE_CLOSE_INDICATORS_AFTER_DROP_NUMBERS, "${1}");
+    let result = result.replace_all(&REMOVE_SCRIPT_CLOSE_INDICATORS_BEFORE_COMMA, "P⠂W"); // FIX: doesn't need to be regex
+    let result = result.replace_all(&REMOVE_SIMPLE_CLOSE_INDICATORS, "${3}");
+    let result = result.replace_all(&REMOVE_COMPOUND_CLOSE_INDICATORS, "${3}");
     let result = if braille_level == BrailleLevel::Beginner {
         result
-    } else if KEEP_COMPOUND_CLOSE_AFTER_SCRIPT_DROP.is_match(&result) {
+    } else if KEEP_COMPOUND_CLOSE_AFTER_SCRIPT_DROP.is_match(&result.braille) {
         // keep trailing compound close after nested exponent drop; only strip simple closes
-        REMOVE_SIMPLE_CLOSE_INDICATORS_AT_END.replace_all(&result, "")
+        result.replace_all(&REMOVE_SIMPLE_CLOSE_INDICATORS_AT_END, "")
     } else {
-        REMOVE_CLOSE_INDICATORS_AT_END.replace_all(&result, "")
+        result.replace_all(&REMOVE_CLOSE_INDICATORS_AT_END, "")
     };
-    let result = SCRIPT_AFTER_DROP_NUMBERS.replace_all(&result, "${1}⠘");
+    let result = result.replace_all(&SCRIPT_AFTER_DROP_NUMBERS, "${1}⠘");
 
-    let result = REPLACE_INDICATORS.replace_all(&result, |cap: &Captures| {
+    let result = result.replace_all(&REPLACE_INDICATORS, |cap: &Captures| {
         match POLISH_INDICATOR_REPLACEMENTS.get(&cap[0]) {
             None => {error!("REPLACE_INDICATORS and POLISH_INDICATOR_REPLACEMENTS are not in sync"); ""},
             Some(&ch) => ch,
@@ -3125,10 +3132,143 @@ fn polish_cleanup(_pref_manager: Ref<PreferenceManager>, raw_braille: String) ->
     // });
     
     // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
-    let result = COLLAPSE_SPACES.replace_all(&result, "⠀");
-    let result = result.trim_matches('⠀');
-    return result.to_string();
+    let result = result.replace_all(&COLLAPSE_SPACES, "⠀");
+    let result = result.replace_all(&BLANKS_AT_ENDS, "");
+    return result.add_highlight();
 }
+
+/// Braille whose navigation highlight (dots 7 & 8) was taken out, so that cleaning it up doesn't depend on what is highlighted.
+/// The replacements keep track of where the highlight belongs, and `add_highlight` puts it back.
+struct BrailleWithoutHighlight {
+    braille: String,
+    /// Byte indexes of the first and last highlighted chars
+    highlight: Option<(usize, usize)>,
+    /// Only the first char is highlighted. The end of the highlight isn't known in this case, so the end of the braille is used.
+    first_char_only: bool,
+}
+
+impl BrailleWithoutHighlight {
+    fn new(raw_braille: &str, first_char_only: bool) -> Self {
+        // adding dots doesn't change the length of a char, so the indexes are the same without them
+        let highlight = raw_braille.find(is_highlighted).map(|start| {
+            let end = if first_char_only {raw_braille.char_indices().next_back().map(|(i, _)| i)} else {raw_braille.rfind(is_highlighted)};
+            return (start, end.unwrap_or(start));
+        });
+        return BrailleWithoutHighlight{ braille: raw_braille.chars().map(unhighlight).collect(), highlight, first_char_only };
+    }
+
+    /// Like `str::replace`
+    fn replace(self, from: &str, to: &str) -> Self {
+        let mut new_braille = String::with_capacity(self.braille.len());
+        let mut steps = Vec::new();
+        let mut end = 0;
+        for (i, _) in self.braille.match_indices(from) {
+            new_braille.push_str(&self.braille[end..i]);
+            end = i + from.len();
+            let new_start = new_braille.len();
+            new_braille.push_str(to);
+            steps.push((i..end, new_start..new_braille.len()));
+        }
+        new_braille.push_str(&self.braille[end..]);
+        return self.replace_steps(new_braille, &steps);
+    }
+
+    /// Like `Regex::replace_all`
+    fn replace_all(self, re: &Regex, mut replacement: impl Replacer) -> Self {
+        let mut new_braille = String::with_capacity(self.braille.len());
+        let mut steps = Vec::new();
+        let mut end = 0;
+        for cap in re.captures_iter(&self.braille) {
+            let old = cap.get(0).unwrap().range();      // group 0 always exists
+            new_braille.push_str(&self.braille[end..old.start]);
+            end = old.end;
+            let new_start = new_braille.len();
+            replacement.replace_append(&cap, &mut new_braille);
+            steps.push((old, new_start..new_braille.len()));
+        }
+        new_braille.push_str(&self.braille[end..]);
+        return self.replace_steps(new_braille, &steps);
+    }
+
+    /// Change the braille to 'new_braille'. Each step is a range in the old braille and what it became in the new braille.
+    /// The steps are in order, and what is between them is the same in both.
+    fn replace_steps(self, new_braille: String, steps: &[BrailleStep]) -> Self {
+        let highlight = self.highlight.and_then(|(start, end)| {
+            let new_start = new_index(&self.braille, &new_braille, steps, start, true)?;
+            let new_end = new_index(&self.braille, &new_braille, steps, end, false)?;
+            // the start moves to the right and the end to the left if their char is gone, so they cross if nothing is left
+            return if new_start <= new_end {Some((new_start, new_end))} else {None};
+        });
+        return BrailleWithoutHighlight{ braille: new_braille, highlight, first_char_only: self.first_char_only };
+
+        /// Return where the char at the byte index 'i' is in the new braille.
+        /// If the char is gone, return the index of the next char if 'is_start' is true and of the previous char otherwise.
+        fn new_index(old_braille: &str, new_braille: &str, steps: &[BrailleStep], i: usize, is_start: bool) -> Option<usize> {
+            let i_step = steps.partition_point(|(old, _)| old.end <= i);
+            let (old, new) = match steps.get(i_step) {
+                Some(step) if step.0.contains(&i) => step.clone(),
+                _ if i_step == 0 => return Some(i),
+                _ => {
+                    let (old, new) = &steps[i_step-1];
+                    return Some(i - old.end + new.end);
+                },
+            };
+
+            // skip what is the same at the start and end of the step
+            let (old_text, new_text) = (&old_braille[old.clone()], &new_braille[new.clone()]);
+            let i = i - old.start;
+            let prefix = common_len(old_text.chars(), new_text.chars());
+            if i < prefix {
+                return Some(new.start + i);
+            }
+            let suffix = common_len(old_text[prefix..].chars().rev(), new_text[prefix..].chars().rev());
+            if i >= old_text.len() - suffix {
+                return Some(new.end - (old_text.len() - i));
+            }
+
+            let old_text = &old_text[prefix..old_text.len()-suffix];
+            let new_text = &new_text[prefix..new_text.len()-suffix];
+            let new_start = new.start + prefix;
+            let old_ch = old_text[i-prefix..].chars().next()?;
+            let old_before = &old_text[..i-prefix];
+            if old_text.chars().count() == new_text.chars().count() {       // chars were replaced
+                return new_text.char_indices().nth(old_before.chars().count()).map(|(i, _)| new_start + i);
+            }
+            if is_cell(&old_ch) && old_text.chars().filter(is_cell).eq(new_text.chars().filter(is_cell)) {     // only indicators changed
+                let n_before = old_before.chars().filter(is_cell).count();
+                return new_text.char_indices().filter(|(_, ch)| is_cell(ch)).nth(n_before).map(|(i, _)| new_start + i);
+            }
+            return if is_start {
+                Some(new_start).filter(|&i| i < new_braille.len())
+            } else {
+                new_braille[..new_start + new_text.len()].char_indices().next_back().map(|(i, _)| i)
+            };
+        }
+
+        /// The number of bytes that are the same at the start of both
+        fn common_len(chars1: impl Iterator<Item=char>, chars2: impl Iterator<Item=char>) -> usize {
+            return chars1.zip(chars2).take_while(|(ch1, ch2)| ch1 == ch2).map(|(ch, _)| ch.len_utf8()).sum();
+        }
+
+        fn is_cell(ch: &char) -> bool {
+            return ('\u{2800}'..='\u{28FF}').contains(ch);
+        }
+    }
+
+    /// Return the braille with dots 7 & 8 added to the first and last highlighted chars.
+    /// `highlight_braille_chars` does the ones between them if that is what the user wants.
+    fn add_highlight(self) -> String {
+        let Some((start, end)) = self.highlight else {
+            return self.braille;
+        };
+        return self.braille.char_indices()
+                    .map(|(i, ch)| if i == start || (i == end && !self.first_char_only) {highlight(ch)} else {ch})
+                    .collect();
+    }
+}
+
+/// A range in the old braille and what it became in the new braille (byte indexes)
+type BrailleStep = (Range<usize>, Range<usize>);
 
 #[derive(Debug, Clone, PartialEq, Display)]
 enum BrailleMode {
@@ -3175,7 +3315,8 @@ impl Projectors {
     }
 }
 
-fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
+/// Returns the new braille and which part of 'raw_braille' each part of it came from. 'raw_braille' must not be highlighted.
+fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> (String, Vec<BrailleStep>) {
     // The basic idea is that we stay in a mode until we encounter a character that requires a mode change
     // Some entries:
     //   lx  -- letter mode, followed by a letter
@@ -3210,7 +3351,9 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
     let mut fraction_projector_bases: Vec<usize> = vec![0];
     let mut typeface = String::new();       // typeface of the last letter (e.g., bold)
     let mut next_typeface = String::new();  // typeface that was just read; it belongs to the next letter
+    let mut step_starts = Vec::new();       // index in 'chars' and length of 'result' at the start of each step
     while i < chars.len() {
+        step_starts.push((i, result.len()));
         let ch = chars[i];
         // debug!(" ...mode={}, l_mode={}, u_mode={}, p/n depth = {}/{}, long?={}, ch/next {}/{}, result='{}'",
         //         mode, letter_mode, unit_mode, projector_depth, nesting_depth, use_long_fraction_form,ch, if i+1<chars.len() {chars[i+1]} else {' '}, &result);
@@ -3228,7 +3371,7 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
                     if letter_mode != new_mode
                         || typeface != next_typeface    // the sign also ends the previous typeface (p. 8, rule 4)
                         || (mode == BrailleMode::Number
-                            && is_letter_number(unhighlight(chars[i + 1])))
+                            && is_letter_number(chars[i + 1]))
                         || letter_mode == BrailleMode::None
                         || (ch == 'L' && !previous_was_cap_letter(&chars, i_typeface))
                     {
@@ -3571,7 +3714,12 @@ fn polish_remove_unneeded_mode_changes(raw_braille: &str) -> String {
         }   
     }
 
-    return result;
+    step_starts.push((chars.len(), result.len()));
+    let byte_indexes = raw_braille.char_indices().map(|(i, _)| i).chain([raw_braille.len()]).collect::<Vec<usize>>();
+    let steps = step_starts.windows(2)
+                    .map(|pair| (byte_indexes[pair[0].0]..byte_indexes[pair[1].0], pair[0].1..pair[1].1))
+                    .collect();
+    return (result, steps);
 
     /// Return true if 'chars' ends with a subscript that isn't just a lowered number (e.g., the "2n+1" in "CₙH₂ₙ₊₁OH").
     /// The shortened form isn't used for the elements after it (p. 88).
