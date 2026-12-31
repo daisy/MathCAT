@@ -46,6 +46,19 @@ fn prefix_sweep() -> Result<()> {
 }
 
 #[test]
+fn compatibility_unit_chars() -> Result<()> {
+  // "㎡", "㎏", "㎨"... con intent ":unit" se leen como "m²", "kg", "m/s²", con singular y plural
+  test("es", "SimpleSpeak", "<math><mn>25</mn><mi intent=':unit'>㎡</mi></math>", "25 metros cuadrados")?;
+  test("es", "SimpleSpeak", "<math><mn>1</mn><mi intent=':unit'>㎡</mi></math>", "un metro cuadrado")?;
+  test("es", "SimpleSpeak", "<math><mn>1</mn><mi intent=':unit'>㎏</mi></math>", "un kilogramo")?;
+  test("es", "SimpleSpeak", "<math><mn>3</mn><mtext intent=':unit'>㎧</mtext></math>", "3 metros por segundo")?;
+  test("es", "SimpleSpeak", "<math><mn>5</mn><mi intent=':unit'>㏀</mi></math>", "5 kiloohmios")?;
+  // sin intent, el nombre del carácter
+  test("es", "SimpleSpeak", "<math><mn>25</mn><mi>㎡</mi></math>", "25 metros cuadrados")?;
+  return Ok(());
+}
+
+#[test]
 fn si_base() -> Result<()> {
     let expr = r#"<math>
         <mn>1</mn><mi intent=":unit">A</mi><mo>,</mo><mn>2</mn><mi intent=":unit">A</mi><mo>,</mo>
