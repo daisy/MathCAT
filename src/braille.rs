@@ -381,8 +381,8 @@ fn check_for_typeform(prefix: &mut dyn std::iter::Iterator<Item=char>) -> usize 
 /// A braille code (Nemeth, UEB, ...).
 ///
 /// Each code encapsulates its per-code post-processing ("cleanup"), leaf-char generation,
-/// grouping decision, and navigation-highlight knobs. To add a new code: create a unit struct,
-/// implement this trait, and register it in `BRAILLE_CODES`. The four dispatch sites
+/// grouping decision, and navigation-highlight knobs. To add a new code: add its name to
+/// `braille_codes!` (which makes its struct) and implement this trait. The four dispatch sites
 /// (cleanup in `braille_mathml`, `BrailleChars::get_braille_chars`, `NeedsToBeGrouped`,
 /// and `highlight_braille_chars`) all go through the registry, so no other code needs to change.
 trait BrailleCode: Sync {
@@ -421,9 +421,15 @@ trait BrailleCode: Sync {
 
 /// The braille codes that have Rust code of their own (e.g., to clean up the indicators that the rules write).
 /// A code doesn't have to be here: with only a directory in Rules/Braille, the braille is what its rules write.
-static BRAILLE_CODES: [&dyn BrailleCode; 12] = [
-    &Nemeth, &Ueb, &Vietnam, &Cmu, &Finnish, &Russian, &Swedish, &Polish, &French, &Japanese, &LaTeX, &AsciiMath,
-];
+/// The macro makes both the structs and `BRAILLE_CODES`, so `impl BrailleCode` doesn't compile for a code that isn't listed.
+macro_rules! braille_codes {
+    ($($code:ident),* $(,)?) => {
+        $(struct $code;)*
+        static BRAILLE_CODES: &[&dyn BrailleCode] = &[$(&$code),*];
+    };
+}
+
+braille_codes!(Nemeth, Ueb, Vietnam, Cmu, Finnish, Russian, Swedish, Polish, French, Japanese, LaTeX, AsciiMath);
 
 /// Look up the implementation for a braille code name. Returns `None` for unknown codes.
 fn get_braille_code(code: &str) -> Option<&'static dyn BrailleCode> {
@@ -434,20 +440,6 @@ fn get_braille_code(code: &str) -> Option<&'static dyn BrailleCode> {
 pub(crate) fn braille_code_name(code: &str) -> Option<&'static str> {
     return BRAILLE_CODES.iter().map(|braille_code| braille_code.name()).find(|name| name.eq_ignore_ascii_case(code));
 }
-
-struct Nemeth;
-struct Ueb;
-struct Vietnam;
-struct Cmu;
-struct Finnish;
-struct Russian;
-struct Swedish;
-struct Polish;
-struct French;
-struct Japanese;
-#[allow(non_camel_case_types)]
-struct LaTeX;
-struct AsciiMath;
 
 impl BrailleCode for Nemeth {
     fn name(&self) -> &'static str { "Nemeth" }
