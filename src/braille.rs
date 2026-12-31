@@ -422,14 +422,15 @@ trait BrailleCode: Sync {
 /// The braille codes that have Rust code of their own (e.g., to clean up the indicators that the rules write).
 /// A code doesn't have to be here: with only a directory in Rules/Braille, the braille is what its rules write.
 /// The macro makes both the structs and `BRAILLE_CODES`, so `impl BrailleCode` doesn't compile for a code that isn't listed.
+/// Write the names the way they are normally written: "UEB" and "CMU" are acronyms, so they are in capitals (not `Ueb` or `Cmu`).
 macro_rules! braille_codes {
     ($($code:ident),* $(,)?) => {
-        $(struct $code;)*
+        $(#[allow(clippy::upper_case_acronyms)] struct $code;)*
         static BRAILLE_CODES: &[&dyn BrailleCode] = &[$(&$code),*];
     };
 }
 
-braille_codes!(Nemeth, Ueb, Vietnam, Cmu, Russian, Swedish, Polish, French, Japanese, LaTeX, AsciiMath);
+braille_codes!(Nemeth, UEB, Vietnam, CMU, Russian, Swedish, Polish, French, Japanese, LaTeX, AsciiMath);
 
 /// Look up the implementation for a braille code name. Returns `None` for unknown codes.
 fn get_braille_code(code: &str) -> Option<&'static dyn BrailleCode> {
@@ -448,7 +449,7 @@ impl BrailleCode for Nemeth {
     fn highlight_first_indicator_len(&self, indicators: &str, first_ch: char) -> usize { i_start_nemeth(indicators, first_ch) }
 }
 
-impl BrailleCode for Ueb {
+impl BrailleCode for UEB {
     fn name(&self) -> &'static str { "UEB" }
     fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille) -> TrackedBraille { ueb_cleanup(pref_manager, raw_braille) }
     fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_ueb_chars(node, text_range) }
@@ -465,7 +466,7 @@ impl BrailleCode for Vietnam {
     fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_vietnam_chars(node, text_range) }
 }
 
-impl BrailleCode for Cmu {
+impl BrailleCode for CMU {
     fn name(&self) -> &'static str { "CMU" }
     fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille) -> TrackedBraille { cmu_cleanup(pref_manager, raw_braille) }
     fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_cmu_chars(node, text_range) }
