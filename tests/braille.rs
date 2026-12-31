@@ -5,6 +5,7 @@ mod common;
 
 mod braille {
     mod elem_math;
+    mod highlight;
     mod Nemeth {
         mod rules;
         mod other;
