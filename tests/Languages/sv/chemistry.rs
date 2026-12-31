@@ -160,9 +160,9 @@ fn beta_decay() -> Result<()> {
     test_prefs("sv", "ClearSpeak", vec![("Verbosity", "Terse")], expr,
     "14, 6, versal c; bildar, 14, 7, versal n; plus 0, minus 1, e")?;
     test_prefs("sv", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
-    "upphöjt 14, nedsänkt 6, versal c; reaktion bildar; upphöjt 14, nedsänkt 7, versal n; plus, upphöjt 0, nedsänkt minus 1, e")?;
+    "upphöjt 14, nedsänkt 6, versal c; reagerar och bildar; upphöjt 14, nedsänkt 7, versal n; plus, upphöjt 0, nedsänkt minus 1, e")?;
     test_prefs("sv", "ClearSpeak", vec![("Verbosity", "Verbose")], expr,
-    "övre index 14, nedre index 6, versal c; reaktion bildar; övre index 14, nedre index 7, versal n; plus, övre index 0, nedre index minus 1, e")?;
+    "övre index 14, nedre index 6, versal c; reagerar och bildar; övre index 14, nedre index 7, versal n; plus, övre index 0, nedre index minus 1, e")?;
     return Ok(());
 
 }
@@ -426,9 +426,9 @@ fn mhchem_beta_decay() -> Result<()> {
     test_prefs("sv", "ClearSpeak", vec![("Verbosity", "Terse")], expr,
     "14, 6, versal c; bildar, 14, 7, versal n; plus 0, minus 1, e")?;
     test_prefs("sv", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
-    "upphöjt 14, nedsänkt 6, versal c; reaktion bildar; upphöjt 14, nedsänkt 7, versal n; plus, upphöjt 0, nedsänkt minus 1, e")?;
+    "upphöjt 14, nedsänkt 6, versal c; reagerar och bildar; upphöjt 14, nedsänkt 7, versal n; plus, upphöjt 0, nedsänkt minus 1, e")?;
     test_prefs("sv", "ClearSpeak", vec![("Verbosity", "Verbose")], expr,
-    "övre index 14, nedre index 6, versal c; reaktion bildar; övre index 14, nedre index 7, versal n; plus, övre index 0, nedre index minus 1, e")?;
+    "övre index 14, nedre index 6, versal c; reagerar och bildar; övre index 14, nedre index 7, versal n; plus, övre index 0, nedre index minus 1, e")?;
     return Ok(());
 
 }
@@ -443,7 +443,7 @@ fn hcl_na_yields() -> Result<()> {
       </mrow>
     </math>";
     test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-    "2, versal h, versal c l; plus 2 versal n a; reaktion bildar; 2, versal n a, versal c l; plus versal h, nedre index 2")?;
+    "2, versal h, versal c l; plus 2 versal n a; reagerar och bildar; 2, versal n a, versal c l; plus versal h, nedre index 2")?;
     return Ok(());
 
 }
@@ -650,7 +650,7 @@ fn mhchem_barbed_equilibrium() -> Result<()> {
     </mrow>
   </math>";
   test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Terse")],
-      expr, "versal h, 2; gas; plus; versal i, 2; gas; är i jämvikt med 2, versal h, versal i, gas")?;
+      expr, "versal h, 2; gas; plus; versal i, 2; gas; är i jämvikt med; 2, versal h, versal i, gas")?;
       return Ok(());
 
 }
@@ -686,4 +686,10 @@ fn mhchem_roman_in_superscript() -> Result<()> {
 
 }
 
-
+#[test]
+fn mathjax4_private_use_equilibrium_arrow() -> Result<()> {
+    // MathJax 4 writes mhchem's "<=>" as the private-use char U+E408; canonicalization changes it to U+1F8D1
+    let expr = r#"<math><mrow><msub><mi mathvariant="normal">N</mi><mn>2</mn></msub><mo>+</mo><mn>3</mn><msub><mi mathvariant="normal">H</mi><mn>2</mn></msub><mo stretchy="true">&#xE408;</mo><mn>2</mn><mi mathvariant="normal">N</mi><msub><mi mathvariant="normal">H</mi><mn>3</mn></msub></mrow></math>"#;
+    test("sv", "SimpleSpeak", expr, "versal n, nedsänkt 2, plus, 3 versal h, nedsänkt 2; är i jämvikt med; 2, versal n, versal h, nedsänkt 3")?;
+    return Ok(());
+}

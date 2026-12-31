@@ -114,6 +114,7 @@ phf_map! {
 	"‵" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 880, next: &None },
 	"‶" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 880, next: &None },
 	"‷" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 880, next: &None },
+	"‼" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 810, next: &None },
 	"‾" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 880, next: &None },
 	"⁃" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 390, next: &None },
 	"⁄" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 680, next: &None },
@@ -187,6 +188,9 @@ phf_map! {
 	"⇊" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
 	"⇋" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
 	"⇌" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
+	"🣑" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
+	"🣒" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
+	"🣓" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
 	"⇍" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
 	"⇎" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
 	"⇏" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
@@ -242,6 +246,7 @@ phf_map! {
 	"∁" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 690, next: &None },
 	"∂" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },
 	"∃" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
+	"∃!" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
 	"∄" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
 	"∆" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 690, next: &None },
 	"∇" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 740, next: &None },
@@ -272,6 +277,7 @@ phf_map! {
 	"∟" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 370, next: &None },
 	"∠" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 370, next: &None },
 	"∡" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 370, next: &None },
+	"ᴗ" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 370, next: &None },
 	"∢" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 370, next: &None },
 	"∣" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 260, next: &None },
 	"∤" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 260, next: &None },
@@ -499,7 +505,8 @@ phf_map! {
 	"⌐" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
 	"⌙" => OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 230, next: &None },
 	"⌢" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 880, next: &None },
-	"⌣" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 880, next: &None },
+	"⌣" => OperatorInfo{ op_type: OperatorTypes::POSTFIX, priority: 880, 
+			next: &Some( OperatorInfo{ op_type: OperatorTypes::PREFIX, priority: 370, next: &None } )},
 	"〈" => OperatorInfo{ op_type: OperatorTypes::LEFT_FENCE, priority: 20, next: &None },
 	"〉" => OperatorInfo{ op_type: OperatorTypes::RIGHT_FENCE, priority: 20, next: &None },
 	"⍼" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 270, next: &None },
@@ -1330,4 +1337,5 @@ phf_map! {
 
 	// the following are not in the operator dictionary and are added "manually"
 	"mod" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 800, next: &None },
+	"mód" => OperatorInfo{ op_type: OperatorTypes::INFIX, priority: 800, next: &None },	// Spanish (babel's \bmod and \pmod)
 }

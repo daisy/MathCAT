@@ -92,6 +92,14 @@ fn simple_log() -> Result<()> {
 }
 
 #[test]
+fn principal_value_log() -> Result<()> {
+    let expr = "<math><mrow><mi>Log</mi><mi>z</mi></mrow></math>";
+    test("en", "SimpleSpeak", expr, "the principal value log of z")?;
+    return Ok(());
+
+}
+
+#[test]
 fn normal_log() -> Result<()> {
     let expr = "<math><mrow><mi>log</mi><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>)</mo></mrow></mrow></math>";
     test("en", "SimpleSpeak", expr, "the log of, open paren x plus y, close paren")?;
@@ -407,3 +415,10 @@ fn parens_interval_closed_closed() -> Result<()> {
 
 }
 
+
+#[test]
+fn inverse_function() -> Result<()> {
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("en", "SimpleSpeak", expr, "f inverse of x")?;
+    return Ok(());
+}

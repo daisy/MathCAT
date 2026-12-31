@@ -23,6 +23,7 @@ mod SimpleSpeak {
     mod geometry;
     mod linear_algebra;
     mod multiline;
+    mod subscripts;
 }
 mod shared;
 mod chemistry;
@@ -30,4 +31,4 @@ mod alphabets;
 mod intent;
 mod mtable;
 mod units;
-
+mod elem_math;

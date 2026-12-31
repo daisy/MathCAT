@@ -1,0 +1,942 @@
+---
+#default rules shared among several speech rules
+- name: default
+  tag: math
+  match: "."
+  replace:
+  - with:
+      variables:
+      - ClearSpeak_Fractions: "IfThenElse($Verbosity='Verbose' and $ClearSpeak_Fractions='Auto', 'EndFrac', $ClearSpeak_Fractions)"
+      - ClearSpeak_AbsoluteValue: "IfThenElse($Verbosity='Verbose' and $ClearSpeak_AbsoluteValue='Auto', 'AbsEnd', $ClearSpeak_AbsoluteValue)"
+      - ClearSpeak_Roots: "IfThenElse($Verbosity='Verbose' and $ClearSpeak_Roots='Auto', 'RootEnd', $ClearSpeak_Roots)"
+      - ClearSpeak_Matrix: "IfThenElse($Verbosity='Verbose' and $ClearSpeak_Matrix='Auto', 'EndMatrix', $ClearSpeak_Matrix)"
+
+      - MatchingPause: false()
+      # should be set at mtable level, but unknown intents make that impossible to know
+      - IsColumnSilent: false()
+      replace:
+      - test:
+          if: "$MathRate = 100"
+          then: [x: "*"]
+          else:
+          - rate:
+              value: "$MathRate"
+              replace: [x: "*"]
+
+# Match whole names, not substrings or the concatenated text of a formula.
+- name: op-arg-max-min-ess-sup
+  tag: [mo, mi]
+  variables:
+  - OperatorName: "normalize-space(translate(., '\u00A0\u2006\u2009\u202F', '    '))"
+  match:
+  - "not(*) and ($OperatorName='arg max' or $OperatorName='arg min' or $OperatorName='ess sup' or"
+  - " $OperatorName='argmax' or $OperatorName='argmin' or $OperatorName='esssup') and"
+  - "not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "$OperatorName='arg max' or $OperatorName='argmax'"
+      then: [T: "arg maksimum"]
+    - else_if: "$OperatorName='arg min' or $OperatorName='argmin'"
+      then: [T: "arg minimum"]
+      else: [T: "supremum istotne"]
+
+# Pandoc can split the operator into two tokens. When navigating inside it,
+# leave the individual words and the invisible operator to their normal rules.
+- name: compound-operator-row
+  tag: mrow
+  match:
+  - "not(preceding-sibling::*) and parent::*[self::m:munder or self::m:munderover or self::m:msub or self::m:indexed-by] and"
+  - "(count(*)=2 or (count(*)=3 and *[2][self::m:mo and (.='\u2061' or .='\u2062')])) and"
+  - "*[1][self::m:mi or self::m:mo] and *[last()][self::m:mi or self::m:mo] and"
+  - "((*[1]='arg' and (*[last()]='max' or *[last()]='min')) or (*[1]='ess' and *[last()]='sup')) and"
+  - "not(*[@id=$NavNodeId]) and not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')]) and"
+  - "not(*[contains(@data-intent-property, ':literal:')])"
+  replace:
+  - test:
+      if: "*[1]='ess'"
+      then:
+      - bookmark: "*[last()]/@id"
+      - T: "supremum"
+      - test:
+          if: "count(*)=3"
+          then: [bookmark: "*[2]/@id"]
+      - bookmark: "*[1]/@id"
+      - T: "istotne"
+      else:
+      - bookmark: "*[1]/@id"
+      - T: "arg"
+      - test:
+          if: "count(*)=3"
+          then: [bookmark: "*[2]/@id"]
+      - bookmark: "*[last()]/@id"
+      - test:
+          if: "*[last()]='max'"
+          then: [T: "maksimum"]
+          else: [T: "minimum"]
+
+- name: empty-mrow
+  tag: mrow
+  match: "not(*)"
+  replace:
+  - t: " " # say nothing -- placeholder
+
+- name: bracketed-under-function-power-base
+  tag: mrow
+  match:
+  - "(parent::m:power or parent::m:msup) and"
+  - "*[1][.='(' or .='['] and *[last()][.=')' or .=']'] and"
+  - "*[2][self::m:large-op or self::m:munder or descendant::m:large-op or descendant::m:munder]"
+  replace:
+  - x: "*"
+
+# Name the pair as a unit, keeping both operator bookmarks and both children.
+- name: two-bar-row
+  tag: mrow
+  match:
+  - "count(*)=2 and count(*[self::m:mo and not(*) and .='¯'])=2 and"
+  - "(parent::m:square-root or parent::m:msqrt or (preceding-sibling::* and"
+  - " parent::*[self::m:munder or self::m:mover or self::m:munderover or self::m:modified-variable]))"
+  replace:
+  - bookmark: "*[1]/@id"
+  - bookmark: "*[2]/@id"
+  - test:
+    - if: "@id=$NavNodeId"
+      then: [T: "dwie kreski"]
+    - else_if: "parent::m:square-root or parent::m:msqrt"
+      then_test:
+          if: "$Verbosity='Terse'"
+          then: [T: "dwie kreski"]
+          else: [T: "dwóch kresek"]
+    - else_if: "count(preceding-sibling::*)=2 and $FirstMark"
+      then: [T: "i dwiema kreskami"]
+      else: [T: "z dwiema kreskami"]
+
+- name: default
+  tag: mrow
+  match: "."
+  replace:
+  - insert:
+      nodes: "*"
+      replace: [pause: auto]
+
+- name: default
+  tag: mn
+  match: "."
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "@data-roman-numeral" 
+      then: [spell: "text()", pause: "short"]
+      else: [x: "translate(., $BlockSeparators, '')"]  # remove digit block separators
+
+- name: text-prime
+  tag: [mi, mtext]
+  match: "normalize-space(.)='prime' or normalize-space(.)='primes'"
+  replace:
+  - bookmark: "@id"
+  - T: "pierwsze"
+
+- name: function-rank
+  tag: mi
+  match: ".='rank' or .='Rank'"
+  replace:
+  - bookmark: "@id"
+  - T: "rząd"
+
+- name: function-nullity
+  tag: mi
+  match: ".='nullity' or .='Nullity'"
+  replace:
+  - bookmark: "@id"
+  - T: "wymiar jądra"
+
+# Genitive only after the root's preposition, not inside a longer radicand
+# or when navigating to the operator itself.
+- name: square-root-mark
+  tag: mo
+  match:
+  - "(parent::m:square-root or parent::m:msqrt) and not(*) and"
+  - "(.='¯¯' or (not(@id=$NavNodeId) and $Verbosity!='Terse' and (.='→' or .='⇀' or .='¯' or .='^')))"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: ".='→'"
+      then: [T: "strzałki w prawo"]
+    - else_if: ".='⇀'"
+      then: [T: "prawego harpuna górnego"]
+    - else_if: ".='¯'"
+      then: [T: "kreski"]
+    - else_if: ".='^'"
+      then: [T: "daszka"]
+    - else_if: "@id=$NavNodeId or $Verbosity='Terse'"
+      then: [T: "dwie kreski"]
+      else: [T: "dwóch kresek"]
+
+# A double bar is one token, not two scripts. Name it when read in isolation.
+- name: double-script-bar
+  tag: mo
+  match: "@id=$NavNodeId and .='¯¯' and preceding-sibling::* and
+          parent::*[self::m:munder or self::m:munderover or self::m:mover or self::m:modified-variable]"
+  replace: [bookmark: "@id", T: "dwie kreski"]
+
+# Only inflect a mark selected by the script rule, never its individual reading.
+- name: script-mark
+  tag: mo
+  match:
+  - "preceding-sibling::* and not(@id=$NavNodeId) and"
+  - "parent::*[self::m:munder or self::m:munderover or"
+  - " (self::m:mover and not(*[1][self::m:mi])) or ((self::m:mover or self::m:modified-variable) and *[2][.='¯¯' and not(*)])] and"
+  - "@id=$ScriptMarks/@id"
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "count(preceding-sibling::*)=2 and $FirstMark"
+      then: [T: "i"]
+    - else_if: ".='→'"
+      then: [T: "ze"]
+      else: [T: "z"]
+  - test:
+    - if: ".='¯'"
+      then: [T: "kreską"]
+    - else_if: ".='¯¯'"
+      then: [T: "dwiema kreskami"]
+    - else_if: ".='^'"
+      then: [T: "daszkiem"]
+    - else_if: ".='→'"
+      then: [T: "strzałką w prawo"]
+    - else_if: ".='~'"
+      then: [T: "tyldą"]
+      else: [T: "kropką"]
+
+- name: default
+  tag: [mo, mtext]
+  match: "."
+  replace:
+  - bookmark: "@id"
+  - x: "text()"
+
+- name: default
+  tag: mi
+  match: "."
+  replace:
+  - bookmark: "@id"
+  - test:
+    - if: "string-length(.) = 1 and text() != '_'"       # need unicode.tdl to kick in for single letter tokens
+      then: [x: "text()"]
+    - else_if: "@data-chem-element or @data-roman-numeral"                      # NavMode=Character needs this
+      then: [spell: "text()", pause: "short"]
+      else: [x: "translate(., '-_\u00A0', '  ')"]   # from intent literals or from extra spaces added (which get deleted)
+
+- name: default
+  tag: ms
+  match: "."
+  replace:
+  - T: "string"      # phrase('the string' is long)
+  - pause: short
+  - x: "text()"
+
+- name: default
+  tag: mstyle
+  match: "."
+  replace: [x: "*"]
+
+
+- name: literal-simple
+  # don't include nested fractions. E.g, fraction a plus b over c + 1 end fraction" is ambiguous
+  # by simplistic SimpleSpeak's rules "b over c" is a fraction, but if we say nested fractions
+  # are never simple, then any 'over' applies only to enclosing "fraction...end fraction" pair.
+  tag: mfrac
+  match:
+  - "(IsNode(*[1],'leaf') and IsNode(*[2],'leaf')) and"
+  - "not(ancestor::*[name() != 'mrow'][1]/self::m:fraction)" # FIX: can't test for mrow -- what should be used???
+  replace:
+  - x: "*[1]"
+  - T: "przez"               # phrase("the fraction x 'over' y")
+  - x: "*[2]"
+  - pause: short
+
+- name: literal-default
+  tag: mfrac
+  match: "."
+  replace:
+  - T: "początek"              # phrase("'start'  fraction x over y end of fraction")
+  - pause: short
+  - x: "*[1]"
+  - test:
+      if: "not(IsNode(*[1],'leaf'))"
+      then: [pause: short]
+  - T: "przez"               # phrase("the fraction x 'over' y")
+  - test:
+      if: "not(IsNode(*[2],'leaf'))"
+      then: [pause: short]
+  - x: "*[2]"
+  - pause: short
+  - test:
+      if: "$Impairment = 'Blindness'"
+      then: [T: "koniec ułamka"]          # phrase("start of fraction x over y 'end over'")
+  - pause: medium
+
+
+# not sure what really should be said for these since we should not assume they are square roots
+- name: literal-default
+  tag: msqrt
+  match: "."
+  replace:
+  - T: "pierwiastek"
+  - test:
+    - if: "$Verbosity!='Terse' and *[1][self::m:mo and not(*) and .='→']"
+      then: [T: "ze"]
+    - else_if: "$Verbosity!='Terse'"
+      then: [T: "z"]    # phrase("the root 'of' x")
+  - x: "*[1]"
+  - pause: short
+  - test:
+      if: "not(IsNode(*[1],'leaf')) or $Impairment = 'Blindness'"
+      then: [T: "koniec pierwiastka", pause: medium] # phrase("root of x 'end root symbol'")
+
+# not sure what really should be said for these since we should not assume they are square roots
+- name: literal-default
+  tag: mroot
+  match: "."
+  replace:
+  - T: "pierwiastek stopnia" # phrase("the 'root with index' 3 of 5")
+  - x: "*[1]"
+  - pause: short
+  - T: "z"              # phrase("the root 'of' x")
+  - x: "*[2]"
+  - pause: short
+  - test:
+      if: "not(IsNode(*[2],'leaf'))"
+      then: [T: "koniec pierwiastka"] # phrase("root of x 'end root symbol'")
+
+
+- name: simple-sub
+  tag: indexed-by
+  # invisible comma -- want "x 1 when subscript is an integer"
+  match: "count(*)=2 and $Verbosity='Terse' and *[2][self::m:mn and translate(., '.,', '')=.]"
+  replace:
+  - x: "*[1]"
+  - x: "*[2]"
+  - pause: short
+
+- name: no-end-sub
+  tag: indexed-by
+  match: "count(*)=2 and *[2][self::m:mrow and *[2][.='⁣']]"
+  replace:
+  - x: "*[1]"
+  - T: "indeks dolny"               # phrase(x 'sub' 2)
+  - x: "*[2]"
+  - pause: short
+
+- name: power-indexed-by
+  tag: power-indexed-by
+  match: "."
+  replace:
+  - x: "*[1]"
+  - T: "indeks dolny"               # phrase(x 'sub' 2)
+  - x: "*[2]"
+  - pause: short
+
+# otherwise let definitions/default infix handle it
+
+- name: literal
+  tag: msub
+  match: "."
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "not($Verbosity='Terse' and *[2][self::m:mn and not(translate(., '.,', '')!=.)])"  # just say "x 1" for terse vs "x sub 1"
+      then: [T: "indeks dolny"]      # phrase(x 'sub' 2)
+  - x: "*[2]"
+
+
+- name: literal
+  tag: [msup, msubsup]
+  match: "."
+  replace:
+  - x: "*[1]"
+  - test:
+      if: "name(.)='msubsup'"
+      then:
+      - T: "indeks dolny"          # phrase(x 'sub' 2)
+      - x: "*[2]"
+  - test:
+      if: "*[last()][translate(., '′″‴⁗†‡°*', '')='']"
+      then:  [x: "*[last()]"]
+      else_test:
+          if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')]"  # FIX: is this test necessary?
+          then:
+          - T: "indeks górny"      # phrase(x 'super' 2)
+          - x: "*[last()]"
+          - test:
+              if: "not(IsNode(*[last()], 'simple')) or $Impairment = 'Blindness'"
+              then: [T: "koniec indeksu górnego"]      # phrase(x super 2 'end of super')
+          else:
+          - test:
+              if: "$Verbosity='Verbose'"
+              then: [T: "indeks górny"]
+              else: [T: "indeks górny"]
+          - x: "*[last()]"
+          - test:
+              if: "$Verbosity='Verbose'"
+              then: [T: "koniec indeksu górnego"]
+              else: [T: "koniec indeksu górnego"]
+
+- name: diacriticals
+  tag: mover
+  match: "*[1][self::m:mi] and *[2][not(*) and .!='¯¯' and translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^ˇ~→¯_', '')='']"
+  replace:
+  - x: "*[1]"
+  - x: "*[2]"
+
+# Keep the short reading of diacritics above letters. A non-leaf script can
+# also arrive as a modified-variable if all its descendants look like accents.
+- name: expression-with-scripts
+  tag: [munder, mover, munderover, modified-variable]
+  match: "not(self::m:modified-variable) or (@data-from-mathml='mover' and *[2][* or (self::m:mo and .='¯¯')])"
+  variables:
+  - ScriptMarks: "*[position()>1 and ((self::m:mo and not(*) and
+                   (.='¯' or .='¯¯' or .='^' or .='→' or .='~' or .='˙')) or
+                   (self::m:mrow and count(*)=2 and count(*[self::m:mo and not(*) and .='¯'])=2))]"
+  - FirstMark: "*[2][@id=$ScriptMarks/@id]"
+  - UpperMark: "*[3][@id=$ScriptMarks/@id]"
+  - Above: "self::m:mover or self::m:modified-variable"
+  - NestedBase: "*[1][self::m:mover or self::m:munder or self::m:munderover]"
+  - OperatorRow: "*[1][self::m:mrow and (count(*)=2 or (count(*)=3 and *[2][self::m:mo and (.='\u2061' or .='\u2062')])) and
+                  *[1][self::m:mi or self::m:mo] and *[last()][self::m:mi or self::m:mo] and
+                  ((*[1]='arg' and (*[last()]='max' or *[last()]='min')) or (*[1]='ess' and *[last()]='sup'))]"
+  replace:
+  - test:
+      if: "not(IsNode(*[1], 'leaf')) and not($OperatorRow) and not($NestedBase)"
+      then: [T: "wyrażenie"]
+  - x: "*[1]"
+  - test:
+      if: "$FirstMark"
+      then:
+      - test:
+          if: "$NestedBase"
+          then: [pause: short]
+      - x: "*[2]"
+      - test:
+          if: "$Above"
+          then: [T: "u góry"]
+          else: [T: "u dołu"]
+      else:
+      - pause: short
+      - test:
+          if: "$Above"
+          then: [T: "u góry"]
+          else: [T: "u dołu"]
+      - pause: short
+      - x: "*[2]"
+  - test:
+    - if: "$UpperMark and $FirstMark=$UpperMark and not(*[3]/@id=$NavNodeId)"
+      then:
+      - test:
+          if: "*[3][self::m:mrow]"
+          then: [bookmark: "*[3]/*[1]/@id", bookmark: "*[3]/*[2]/@id"]
+          else: [bookmark: "*[3]/@id"]
+      - T: "i u góry"
+    - else_if: "$UpperMark"
+      then:
+      - test:
+          if: "not($FirstMark)"
+          then: [pause: medium]
+      - x: "*[3]"
+      - T: "u góry"
+    - else_if: "self::m:munderover"
+      then: [pause: medium, T: "u góry", pause: short, x: "*[3]"]
+
+- name: default
+  # Arbitrary numbers of pre-/post-scripts via the special `mmultiscripts:` replacement (issue #234).
+  # For each pair, $Subscript / $Superscript / $ScriptIndex (1-based) are set.
+  # process-order is required: speech uses [base, prescripts, postscripts]; most braille uses [prescripts, base, postscripts].
+  tag: mmultiscripts
+  match: "."
+  variables:
+  # computing the number of postscripts is messy because of <mprescripts> being optionally present -- we use "mod" to get the count right
+  - Prescripts: "m:mprescripts/following-sibling::*"
+  - NumChildren: "count(*)" # need to stash this since the count is wrong inside '*[...]' below
+  - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
+  replace:
+  - with:
+      variables:
+      - PreSubscript: "IfThenElse($Verbosity='Verbose', 'lewy indeks dolny', 'lewy indeks dolny')"
+      - PreSuperscript: "IfThenElse($Verbosity='Verbose', 'lewy indeks górny', 'lewy indeks górny')"
+      - PostSubscript: "IfThenElse($Verbosity='Verbose', 'indeks dolny', 'indeks dolny')"
+      - PostSuperscript: "IfThenElse($Verbosity='Verbose', 'indeks górny', 'indeks górny')"
+      replace:
+      - mmultiscripts:
+          process-order: [base, prescripts, postscripts]
+          base:
+          - x: "*[1]"
+          - test:
+              if: "count($Prescripts) > 2"
+              then: [pause: medium, t: "pary indeksów po lewej:", x: "count($Prescripts) div 2", pause: medium]
+          prescript-sub:
+          - test:
+            - if: "count($Prescripts) > 2 and $Subscript[self::m:none]"
+              then: [t: "brak lewego indeksu dolnego"]
+            - else_if: "not($Subscript[self::m:none])"
+              then: [x: "$PreSubscript", x: "$Subscript"]
+          prescript-super:
+          - test:
+            - if: "count($Prescripts) > 2"
+              then: [pause: short]
+            - else_if: "not($Subscript[self::m:none] or $Superscript[self::m:none])"
+              then: [t: "i"]
+          - test:
+            - if: "count($Prescripts) > 2 and $Superscript[self::m:none]"
+              then: [t: "brak lewego indeksu górnego"]
+            - else_if: "not($Superscript[self::m:none])"
+              then: [x: "$PreSuperscript", x: "$Superscript"]
+          - test:
+              if: "count($Prescripts) > 2"
+              then: [pause: medium]
+              else: [pause: short]
+          postscript-sub:
+          - test:
+              if: "$ScriptIndex=1 and count($Postscripts) > 2"
+              then: [pause: medium, t: "pary indeksów po prawej:", x: "count($Postscripts) div 2", pause: medium]
+          - test:
+            - if: "count($Postscripts) > 2 and $Subscript[self::m:none]"
+              then: [t: "brak indeksu dolnego"]
+            - else_if: "not($Subscript[self::m:none])"
+              then: [x: "$PostSubscript", x: "$Subscript"]
+          postscript-super:
+          - test:
+            - if: "count($Postscripts) > 2"
+              then: [pause: short]
+            - else_if: "not($Subscript[self::m:none] or $Superscript[self::m:none])"
+              then: [t: "i"]
+          - test:
+            - if: "count($Postscripts) > 2 and $Superscript[self::m:none]"
+              then: [t: "brak indeksu górnego"]
+            - else_if: "not($Superscript[self::m:none])"
+              then: [x: "$PostSuperscript", x: "$Superscript"]
+          - test:
+              if: "count($Postscripts) > 2"
+              then: [pause: medium]
+
+# Explicit :array only; implicitly inferred arrays retain their existing speech.
+# CountTableColumns skips rows and cells renamed by intent. Keep the base speech
+# for those tables rather than announcing an incorrect number of columns.
+- name: explicit-array
+  tag: array
+  match:
+  - "@data-from-mathml = 'mtable' and contains(@data-intent-property, ':array:') and"
+  - "not(contains(@data-intent-property, ':silent:')) and"
+  - "not(*[not(self::m:mtr or self::m:mlabeledtr or self::m:mtd)] or"
+  - "    *[self::m:mtr or self::m:mlabeledtr]/*[not(self::m:mtd)])"
+  variables:
+  - NumRows: "count(*)"
+  - NumColumns: "CountTableColumns(.)"
+  replace:
+  - T: "tablica:"
+  - x: "$NumRows"
+  - test:
+    - if: "$NumRows = 1"
+      then: [T: "wiersz"]
+    - else_if: "$NumRows mod 10 >= 2 and $NumRows mod 10 <= 4 and not($NumRows mod 100 >= 12 and $NumRows mod 100 <= 14)"
+      then: [T: "wiersze"]
+      else: [T: "wierszy"]
+  - T: "i"
+  - x: "$NumColumns"
+  - test:
+    - if: "$NumColumns = 1"
+      then: [T: "kolumna"]
+    - else_if: "$NumColumns mod 10 >= 2 and $NumColumns mod 10 <= 4 and not($NumColumns mod 100 >= 12 and $NumColumns mod 100 <= 14)"
+      then: [T: "kolumny"]
+      else: [T: "kolumn"]
+  - pause: long
+  - x: "*"
+
+- name: default
+  tag: mtable
+  variables:
+  - IsColumnSilent: "false()"
+  - NumColumns: "count(*[1]/*) - IfThenElse(*/self::m:mlabeledtr, 1, 0)"
+  match: "."
+  replace:
+  - T: "tabela z"      # phrase(the 'table with' 3 rows)
+  - x: count(*)
+  - test:
+      if: count(*)=1
+      then: [T: "wiersz"]      # phrase(the table with 1 'row')
+      else: [T: "wiersze"]      # phrase(the table with 3 'rows')
+  - T: "i"      # phrase(the table with 3 rows 'and' 4 columns)
+  - x: "$NumColumns"
+  - test:
+      if: "NumColumns=1"
+      then: [T: "kolumna"]      # phrase(the table with 3 rows and 1 'column')
+      else: [T: "kolumny"]      # phrase(the table with 3 rows and 4 'columns')
+  - pause: long
+  - x: "*"
+
+- name: default
+  # callers/context should do that.
+  # this may get called from navigation -- in that case, there is no context to speak the row #, so don't do it
+  tag: [mtr, mlabeledtr]
+  match: "."
+  replace:
+  - pause: medium
+  - T: "wiersz"      # phrase(the first 'row' of a matrix)
+  - x: "count(preceding-sibling::*)+1"
+  - test:
+      if: "self::m:mlabeledtr"
+      then:
+      - T: "z etykietą"      # phrase(the line 'with label' first equation)
+      - x: "*[1]/*"
+      - pause: short
+  - pause: medium
+  - test:
+      if: "self::m:mlabeledtr"
+      then: [x: "*[position()>1]"]
+      else: [x: "*"]
+
+- name: default
+  tag: mtd
+  match: "."
+  variables:
+  # Count horizontal spans only for explicit arrays. A row label occupies no column.
+  - PreviousCells: "preceding-sibling::*[not(parent::m:mlabeledtr) or preceding-sibling::*]"
+  - ArrayCells: "$PreviousCells[../../self::m:array[contains(@data-intent-property, ':array:')]]"
+  - ColumnSpans: "($ArrayCells/@colspan | $ArrayCells[not(@colspan)]/@columnspan)[number(.) > 1 and number(.) = floor(number(.))]"
+  replace:
+  - test:
+      #  ClearSpeak normally speaks "column 1" even though it says the row number, which is a waste...
+      #  The following is commented out but the count(...)!=0 probably belongs in other rule sets
+      #   if: not($IsColumnSilent) and ($ClearSpeak_Matrix = 'SpeakColNum' or count(preceding-sibling::*) != 0)
+      if: "not($IsColumnSilent)"
+      then:
+      - T: "kolumna"      # phrase(the first 'column' of the matrix)
+      - x: "1 + count($PreviousCells) + sum($ColumnSpans) - count($ColumnSpans)"
+      - pause: medium
+  - x: "*"
+  - test:
+      if: "HasVisibleColumnLine(../.., count(preceding-sibling::*) + 1)"
+      then:
+      - pause: short
+      - T: "separator"
+  - test:
+      # Separator wiersza zapowiadamy tylko po ostatniej komórce wiersza, żeby
+      # wybrzmiał raz na każdą granicę poziomą.
+      if: "count(following-sibling::*) = 0 and HasVisibleRowLine(../.., count(../preceding-sibling::*) + 1)"
+      then:
+      - pause: short
+      - T: "separator wiersza"
+  - test:
+    # short pause after each element; medium pause if last element in a row; long pause for last element in matrix
+    - if: count(following-sibling::*) > 0
+      then: [pause: short]
+    - else_if: count(../following-sibling::*) > 0
+      then: [pause: medium]
+      else: [pause: long]
+
+
+- name: empty-box
+  # The ordering below is the order in which words come out when there is more than one value
+  # Note: @notation can contain more than one value
+  tag: menclose
+  match: "@notation='box' and *[self::m:mtext and .=' ']"
+  replace:
+  - T: "pusta ramka"      # phrase(the 'empty box' contains no values)
+
+- name: default
+  # The ordering below is the order in which words come out when there is more than one value
+  # Note: @notation can contain more than one value
+  tag: menclose
+  match: "."
+  variables:
+  - Notation: "concat(' ', normalize-space(@notation), ' ')"
+  - Top: "contains($Notation, ' top ')"
+  - Bottom: "contains($Notation, ' bottom ')"
+  - Left: "contains($Notation, ' left ')"
+  - Right: "contains($Notation, ' right ')"
+  - HasSides: "$Top or $Bottom or $Left or $Right"
+  replace:
+  - test:
+      if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' box ')]"
+      then: [T: "ramka", pause: short]      # phrase(the 'box' around the expression)
+  - test:
+      if: ".[contains(@notation,'roundedbox')]"
+      then: [T: "zaokrąglona ramka", pause: short]      # phrase(the 'round box' around the expression)
+  - test:
+      if: ".[contains(@notation,'circle')]"
+      then: [T: "okrąg", pause: short]      # phrase(the 'circle' around the expression)
+  - test:
+      if: "$HasSides"
+      then:
+      - T: "obramowanie"
+      - test:
+          if: "$Top"
+          then: [T: "u góry"]
+      - test:
+          if: "$Bottom"
+          then:
+          - test:
+            - if: "$Top and ($Left or $Right)"
+              then: [pause: short]
+            - else_if: "$Top"
+              then: [T: "i"]
+          - T: "u dołu"
+      - test:
+          if: "($Top or $Bottom) and ($Left or $Right)"
+          then_test:
+            if: "$Left and $Right"
+            then: [pause: short]
+            else: [T: "i"]
+      - test:
+          if: "$Left"
+          then: [T: "z lewej strony"]
+      - test:
+          if: "$Right"
+          then:
+          - test:
+              if: "$Left"
+              then: [T: "i"]
+          - T: "z prawej strony"
+      - pause: short
+  - test:
+      if: ".[ contains(@notation,'updiagonalstrike') or contains(@notation,'downdiagonalstrike') or contains(@notation,'verticalstrike') or contains(@notation,'horizontalstrike') ]"
+      then:
+      - test:
+          if: ".[contains(@notation,'updiagonalstrike') and contains(@notation,'downdiagonalstrike')]"
+          then: [spell: "'x'", pause: short] # seems better to say 'x cross out' than 'up diagonal, down diagonal cross out'
+          else:
+          - test:
+              if: ".[contains(@notation,'updiagonalstrike')]"
+              then: [T: "ukośnie w górę", pause: short]      # phrase(the line runs 'up diagonal')
+          - test:
+              if: ".[contains(@notation,'downdiagonalstrike')]"
+              then: [T: "ukośnie w dół", pause: short]      # phrase(the line runs 'down diagonal')
+      - test:
+          if: ".[contains(@notation,'verticalstrike')]"
+          then: [T: "pionowy", pause: short]      # phrase(the line is  'vertical')
+      - test:
+          if: ".[contains(@notation,'horizontalstrike')]"
+          then: [T: "poziomy", pause: short]      # phrase(the line is 'horizontal')
+      - T: "krzyż na zewnątrz"      # phrase(please 'cross out' the incorrect answer)
+      - pause: short
+  - test:
+      if: ".[contains(@notation,'uparrow')]"
+      then: [T: "strzałka w górę", pause: short]      # phrase(direction is shown by the 'up arrow')
+  - test:
+      if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' downarrow ')]"
+      then: [T: "strzałka w dół", pause: short]      # phrase(the trend is shown by the 'down arrow')
+  - test:
+      if: ".[contains(@notation,'leftarrow')]"
+      then: [T: "strzałka w lewo", pause: short]      # phrase(the 'left arrow' indicates going back)
+  - test:
+      if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' rightarrow ')]"
+      then: [T: "strzałka w prawo", pause: short]      # phrase(the 'right arrow' indicates moving forward)
+  - test:
+      if: ".[contains(@notation,'northeastarrow')]"
+      then: [T: "strzałka na północny wschód", pause: short]      # phrase(direction is indicated by the 'northeast arrow')
+  - test:
+      if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' southeastarrow ')]"
+      then: [T: "strzałka na południowy wschód", pause: short]      # phrase(direction is shown by the 'southeast arrow')
+  - test:
+      if: ".[contains(concat(' ', normalize-space(@notation), ' '), ' southwestarrow ')]"
+      then: [T: "strzałka na południowy zachód", pause: short]      # phrase(direction is shown by the 'southwest arrow')
+  - test:
+      if: ".[contains(@notation,'northwestarrow')]"
+      then: [T: "strzałka na północny zachód", pause: short]      # phrase(direction is shown by the 'northwest arrow')
+  - test:
+      if: ".[contains(@notation,'updownarrow')]"
+      then: [T: "strzałka dwukierunkowa pionowa", pause: short]      # phrase(upward movement is indicated by the 'double ended vertical arrow')
+  - test:
+      if: ".[contains(@notation,'leftrightarrow')]"
+      then: [T: "strzałka dwukierunkowa pozioma", pause: short]      # phrase(progress is indicated by the 'double ended horizontal arrow')
+  - test:
+      if: ".[contains(@notation,'northeastsouthwestarrow')]"
+      then: [T: "strzałka dwukierunkowa ukośna w górę", pause: short]      # phrase(trend is indicated by the 'double ended up diagonal arrow')
+  - test:
+      if: ".[contains(@notation,'northwestsoutheastarrow')]"
+      then: [T: "strzałka dwukierunkowa ukośna w dół", pause: short]      # phrase(trend is indicated by the 'double ended down diagonal arrow')
+  - test:
+      if: ".[contains(@notation,'actuarial')]"
+      then: [T: "symbol aktuarialny", pause: short]      # phrase(the 'actuarial symbol' represents a specific quantity)
+  - test:
+      if: ".[contains(@notation,'madrub')]"
+      then: [T: "arabski symbol silni", pause: short]      # phrase(the 'arabic factorial symbol' represents a factorial operation)
+  - test:
+      if: ".[contains(@notation,'phasorangle')]"
+      then: [T: "kąt fazowy", pause: short]      # phrase(the 'phasor angle' is used to measure electrical current)
+  - test:
+      if: ".[contains(@notation,'longdiv') or not(@notation) or normalize-space(@notation) ='']" # default
+      then: [T: "znak dzielenia pisemnego", pause: short]      # phrase(the 'long division symbol' indicates  a long division calculation)
+  - test:
+      if: ".[contains(@notation,'radical')]"
+      then: [T: "pierwiastek kwadratowy", pause: short]      # phrase(5 is the 'square root' of 25)
+  - test:
+      if: "not($HasSides)"
+      then: [T: "obejmujący"]
+  - test:
+      if: "*[self::m:mtext and .=' ']"
+      then: [T: "spacja"]     # otherwise there is complete silence      # phrase(there is a 'space' between the words)
+      else: [x: "*"]
+  - test:
+      if: "$Impairment = 'Blindness' and ( $SpeechStyle != 'SimpleSpeak' or not(IsNode(*[1], 'leaf')) )"
+      then:
+      - test:
+          if: "$HasSides"
+          then: [pause: short]
+      - T: "koniec obramowania"
+  - pause: short
+
+- name: semantics
+  tag: "semantics"
+  match: "*[@encoding='MathML-Presentation']"
+  replace:
+  - x: "*[@encoding='MathML-Presentation']/*[1]"
+
+- name: semantics-default
+  tag: "semantics"
+  match: .
+  replace:
+  - x: "*[1]"
+
+- name: apply-function
+  tag: "apply-function"
+  match: .
+  replace:
+  - x: "*[1]"
+  - T: "z"      # phrase(the sine 'of' x )
+  - pause: auto
+  - x: "*[position() > 1]"
+ 
+# Here are the intent hints that need to be handled: 'prefix' | 'infix' | 'postfix' | 'function' | 'silent'
+- name: silent-intent
+  # uncaught intent -- the args have been inserted in the order of speech 
+  tag: "*"
+  match: "count(*)>0 and (contains(@data-intent-property, ':silent:') or translate(name(.), '-_', '')='')"
+  replace:
+  - x: "*"
+  - test:
+      if: "IsNode(., '2D')"
+      then: [pause: short]
+      else: [pause: auto]
+
+- name: nofix-intent
+  # uncaught intent -- the args have been inserted in the order of speech 
+  tag: "*"
+  match: "contains(@data-intent-property, ':nofix:') "
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'nofix')"
+
+- name: prefix-intent
+  # uncaught intent -- the args have been inserted in the order of speech 
+  tag: "*"
+  match: "count(*)>0 and contains(@data-intent-property, ':prefix:')"
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'prefix')"
+  - x: "*"
+  - test:
+      if: "not( IsBracketed(., '', '') or IsNode(*[last()], 'simple') )"
+      then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'prefix', 'end')"]
+  - test:
+      if: "IsNode(., '2D')"
+      then: [pause: short]
+      else: [pause: auto]
+
+- name: postfix-intent
+  # uncaught intent -- the args have been inserted in the order of speech                
+  tag: "*"
+  match: "count(*)>0 and contains(@data-intent-property, ':postfix:')"
+  replace:
+  - test:
+      if: "$Impairment = 'Blindness' and not( IsBracketed(., '', '') or IsNode(*[1], 'simple') )"
+      then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'postfix', 'start')"]
+  - x: "*"
+  - x: "SpeakIntentName(name(.), $Verbosity, 'postfix')"
+
+- name: infix-intent
+  # uncaught intent -- the args have been inserted in the order of speech 
+  tag: "*"
+  match: "count(*)>0 and contains(@data-intent-property, ':infix:')"
+  replace:
+  - test:
+      if: "$Impairment = 'Blindness' and not( IsBracketed(., '', '') or IsNode(*[1], 'simple') )"
+      then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'infix', 'start')"]
+  - test:
+      if: "count(*) = 1"  # in cases such as continued-row, plus/minus might have just one child
+      then:
+      - x: "SpeakIntentName(name(.), $Verbosity, 'infix')"
+      - pause: auto
+      - x: "*[1]"
+      else:
+      - insert:
+          nodes: "*"
+          replace: [x: "SpeakIntentName(name(.), $Verbosity, 'infix')", pause: auto]
+  - test:
+      if: "$Impairment = 'Blindness' and not( IsBracketed(., '', '') or IsNode(*[last()], 'simple') )"
+      then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'infix', 'end')"]
+  - test:
+      if: "IsNode(., '2D')"   # add (probably) a slightly longer pause if this came from a 2D node
+      then: [pause: short]
+      else: [pause: auto]
+
+- name: function-intent
+  # uncaught intent -- speak as foo of arg1 comma arg2 .... The MathML spec requires arguments to functions
+  # IntentMappings mogą dodać po nazwie opcje spoiwa "| ...":
+  #   * jedna opcja bez przecinka: separator dwuargumentowy po "z"
+  #     (np. "| podzielone przez" daje "część całkowita z x podzielone przez y")
+  #   * wiele opcji albo opcja z przecinkami: szablony arności; k słów spoiwa
+  #     opisuje k+1 argumentów (np. "| po | od,do")
+  #   * gdy arność nie pasuje, argumenty rozdziela przecinek
+  tag: "*"
+  match: "count(*)>0"
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'function')"
+  - test:
+    - if: "IntentFunctionUseArityPath(name(.), 'function', count(*))"
+      then:
+      - x: "IntentFunctionGlueBefore(name(.), 'function', 1, count(*))"
+      - pause: auto
+      - insert:
+          nodes: "*"
+          replace:
+          - x: "IntentFunctionGlueBefore(name(.), 'function', $InsertIndex, count(*))"
+          - pause: auto
+      else:
+      - test:
+          if: "$Verbosity != 'Terse' and not(contains(@data-intent-property, ':literal:')) and
+               not(count(*)=2 and (IsInDefinition(*[1], 'TrigFunctionNames') or IsInDefinition(name(.), 'TerseFunctionNames')) and IsNode(*[2], 'simple'))"
+          then: [T: "z", pause: auto]      # phrase(sine 'of' 5)
+      - insert:
+          nodes: "*"
+          replace:
+          - test:
+              if: "not(contains(@data-intent-property, ':literal:'))"
+              then: [x: "IntentFunctionArgSeparator(name(.), 'function', count(*))"]
+          - pause: auto
+  - test:
+      # speak "end ..." if not bracketed or last child is not simple and not last node
+      if: "$Impairment = 'Blindness' and not(*[last()][IsBracketed(., '', '') or IsNode(., 'simple')] )"
+      then: [x: "GetBracketingIntentName(name(.), $Verbosity, 'function', 'end')"]
+  - test:
+      if: "IsNode(., '2D')"
+      then: [pause: short]
+      else: [pause: auto]
+
+
+- name: leaf-infix-intent
+  # unknown leaf -- just speak the text -- could be a literal intent
+  tag: "*"
+  match: "name(.)='dot-product' or name(.)='cross-product'"
+  replace:
+  - x: "SpeakIntentName(name(.), $Verbosity, 'infix')"
+
+- name: default-text
+  # unknown leaf -- just speak the text -- could be a literal intent
+  tag: "*"
+  match: "."
+  replace:
+  - test:
+      # Under :literal:, speak the character so unicode.yaml/unicode-full.yaml apply
+      # (e.g. ⊥ → "dół" in LiteralSpeak), not the intent element name.
+      if: "ancestor-or-self::*[contains(@data-intent-property, ':literal:')] and string-length(text()) > 0"
+      then: [x: "text()"]
+      else: [x: "SpeakIntentName(name(.), $Verbosity, '')"]

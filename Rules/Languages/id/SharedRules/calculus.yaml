@@ -1,8 +1,10 @@
 ---
+# Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
+- include: "../../calculus.yaml"
 
 - name: divergence
   tag: divergence
-  match: "."
+  match: "count(*) = 1"
   replace:
   - test:
       if: "$Verbosity='Verbose'"
@@ -16,7 +18,7 @@
 
 - name: curl
   tag: curl
-  match: "."
+  match: "count(*) = 1"
   replace:
   - t: "curl of"      # phrase(the 'curl of' a field)
   - test:
@@ -26,7 +28,7 @@
 
 - name: gradient
   tag: gradient
-  match: "."
+  match: "count(*) = 1"
   replace:
   - test:
       if: "$Verbosity!='Terse'"

@@ -392,6 +392,18 @@ fn turned() -> Result<()> {
   }
 
 #[test]
+fn up_tack_330() -> Result<()> {
+    // perpendicular and up tack look the same. I added a special LiteralSpeak rule for up tack not to say "perpendicular"
+    let perp = "<math><mi>a</mi><mo>⟂</mo><mi>b</mi></math>"; // 0x27c2
+    test("en", "SimpleSpeak", perp, "eigh is perpendicular to b")?;
+    test("en", "LiteralSpeak", perp, "eigh is perpendicular to b")?;
+    let up_tack = "<math><mi>a</mi><mo>⊥</mo><mi>b</mi></math>"; // 0x22a5
+    test("en", "ClearSpeak", up_tack, "eigh is perpendicular to b")?;
+    test("en", "LiteralSpeak", up_tack, "eigh up tack b")?;
+    return Ok(());
+  }
+
+#[test]
 fn unicode_typo_regressions() -> Result<()> {
   test("en", "SimpleSpeak", "<math><mi>ⁱ</mi></math>", "to the i-th power")?;
   test("en", "SimpleSpeak", "<math><mi>☌</mi></math>", "conjunction")?;
@@ -412,4 +424,15 @@ fn enclosed_numbers() -> Result<()> {
   test("en", "SimpleSpeak", expr, "double circled 1 comma, double circled 9")?;
   return Ok(());
 
+}
+
+#[test]
+fn italic_h() -> Result<()> {
+  // U+210E is the italic h of the math alphabet (the hole at U+1D455), not Planck's constant (#1172)
+  let expr = "<math><munder><mo>lim</mo><mrow><mi>ℎ</mi><mo>→</mo><mn>0</mn></mrow></munder><mi>g</mi><mo>(</mo><mi>ℎ</mi><mo>)</mo></math>";
+  test("en", "ClearSpeak", expr, "the limit as h approaches 0, of g of h")?;
+  test("en", "SimpleSpeak", expr, "the limit as h approaches 0, of g of h")?;
+  let expr = "<math><mi intent='planck-constant'>ℎ</mi></math>";
+  test("en", "ClearSpeak", expr, "planck constant")?;
+  return Ok(());
 }

@@ -1,0 +1,80 @@
+---
+
+- name: line-segment
+  tag: line-segment
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then:
+      - t: "پاره‌خط از"      # phrase('the line segment from' A to B)	(en: 'the line segment from')
+      - x: "*[1]"
+      - t: "تا"                         # phrase(the line segment from A 'to' B)	(en: 'to')
+      - x: "*[2]"
+      else:
+      - t: "پاره‌خط"               # phrase(the 'line segment' A  B)	(en: 'line segment')
+      - x: "*[1]"
+      - x: "*[2]"
+
+- name: geometry-ray
+  tag: ray
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then:
+      - t: "نیم‌خط از"             # phrase('the ray from' A to B)	(en: 'the ray from')
+      - x: "*[1]"
+      - t: "تا"                       # phrase(the ray from A 'to' B)	(en: 'to')
+      - x: "*[2]"
+      else:
+      - t: "نیم‌خط"                      # phrase(the 'ray'A  B)	(en: 'ray')
+      - x: "*[1]"
+      - x: "*[2]"
+
+- name: geometry-arc
+  tag: arc
+  match: "count(*)=2"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [ot: ""]            # phrase('the' arc A B C)	(en: 'the')
+  - t: "کمان"                        # phrase(the 'arc' A B C)	(en: 'arc')
+  - x: "*[1]"
+  - x: "*[2]"
+
+- name: measure-of-angle
+  tag: measure-of-angle
+  match: "count(*)=3"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then:
+      - t: "اندازه زاویه"      # phrase('the measure of the angle' ABC)	(en: 'the measure of the angle')
+      else:
+      - t: "اندازه زاویه"      # phrase('measure of angle' ABC)	(en: 'measure of angle')
+  - x: "*[1]"
+  - x: "*[2]"
+  - x: "*[3]"
+
+
+- name: coordinate
+  tag: coordinate
+  # Intent forms coordinate($x,...) use @arg and fall through to function-intent / IntentMappings
+  match: "not(*[@arg])"
+  replace:
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [ot: ""]      # phrase('the' point at 1, 2)	(en: 'the')
+  - t: "نقطه"      # phrase(the 'point' at 1, 2)	(en: 'point')
+  - test:
+      if: "$Verbosity='Verbose'"
+      then: [t: "در"]      # phrase('the' point at 1, 2)	(en: 'at')
+  - pause: short
+  - insert:
+      nodes: "*"
+      replace: [t: "ویرگول", pause: auto]      # phrase(f of x 'comma' y)	(en: 'comma')
+  - pause: short
+  - test:
+      if: "($SpeechStyle='ClearSpeak' and $Verbosity='Verbose') or not(IsNode(*[last()],'leaf'))"
+      then: [t: "پایان نقطه"]      # phrase(start point, 'end point')	(en: 'end point')

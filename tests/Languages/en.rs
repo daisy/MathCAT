@@ -26,9 +26,13 @@ mod SimpleSpeak {
     mod subscripts;
 }
 mod shared;
+mod elem_math;
 mod units;
 mod chemistry;
 mod alphabets;
+mod definitions;
 mod intent;
+mod inferred_vs_explicit_intent;
 mod mtable;
+mod navigate;
 

@@ -1,83 +1,695 @@
 ---
 - include: "../../../definitions.yaml"
-# Lines starting with "#" are a comment
-# Each definition in this file is of the form
-# - name: { "...", "..." "..." }
-# For numbers, 
-# - name: [] "...", "..." "..." ]
 
-
-# If an "intent" is used, the 'terse:medium:verbose' speech for the intent name is given here for a prefix||infix||postfix||function fixity
-# If only one ":" is used, it the first part is used for 'terse' and the second part is used for 'medium' and 'verbose'
-# If no ":"s are used, the same speech is used for all forms
-# If bracketing words make sense, they are separated with ";"s
-# Intent mappings must specify whether they are "prefix", "infix", "postfix", or "function" with an "=" sign
-# If there are multiple fixities (e.g., see transpose), they are separated with "||
-#   for readability, spaces can be used around any of the delimiter characters
-# Note: if there are multiple fixities, the first one is used if the fixity is not given in the intent
+# IntentMappings Syntax:
+#
+# This section defines how each "intent" is spoken for various grammatical forms (fixities such as "prefix", "infix", "postfix", and "function"),
+#  along with supporting different verbosity levels.
+# The syntax is a little bit complicated, but allows a declarative syntax so you don't have to write as many rules.
+#
+# For each intent, you specify spoken forms for one or more fixities using the syntax below.
+#
+# - Each mapping has the form:
+#     "<intent>": "<fixity1>=<speech1> || <fixity2>=<speech2> || ...",
+#   Every alternative must name a fixity and use "="; the fixity requested when speaking selects one.
+#
+# - Separate multiple fixities with "||". Spaces are allowed around any delimiter for readability.
+# - Within a speech string, "|" selects the verbosity form:
+#     - one "|"  (two forms):   the first is 'terse', the second is used for 'medium' and 'verbose'
+#     - two "|"  (three forms): 'terse', 'medium', 'verbose', in that order
+#     - no "|":                 the same spoken form is used for all verbosity levels
+#
+# - Use semicolons ";" to divide opening; main; closing bracketing words within the name part,
+#   where such words make sense (a name with no ";" is just the main phrase).
+# - If an intent has multiple fixities but a definition does not specify one, the first fixity listed is chosen by default.
+#
+# Functions and argument glue (the part after the name):
+# - ":" separates the name/bracketing phrase from the argument-glue options that follow it.
+# - Arity template (two or more ":" options, or one option with ','-separated glue words): the
+#   number of glue words implies the arity, and the final argument is preceded by "of".
+#   Example: "sum: over: from,to"
+#      - 1 arg:  "sum of x"
+#      - 2 args: "sum over i of x"
+#      - 3 args: "sum from i to n of x"
+#   If no option matches the argument count, the arguments are separated with "comma".
+# - Binary separator (exactly one ":" option, no commas in it): after "of", that word joins the two args.
+#   Example: "quotient": "function=integer part: divided by" → "integer part of x divided by y"
+#   If there are not exactly two args, the arguments fall back to "comma".
+# - Paired "ratio-style" ("<name> : <glue> | <name2> : <glue2> | ..."): used when every "|"-separated
+#   piece is a single "name : glue" pair. Verbosity selects one pair, whose glue is the binary
+#   separator described above. Example: "ratio": "function=ratio : to | the ratio : to | the ratio : to"
+#
+# Conceptual grammar (with precedence):
+#
+#   IntentMappingsEntry ::= <intent> ":" <intent_speech>          # ":" is the YAML key/value separator
+#
+#   <intent_speech> ::= <fixity_speech> ( "||" <fixity_speech> )*
+#
+#   <fixity_speech> ::= <fixity> "=" <fixity_body>
+#
+#   <fixity> ::= "prefix" | "infix" | "postfix" | "function" | "nofix" | "silent"
+#
+#   <fixity_body> ::= <standard_body> | <paired_body>
+#
+#   # Standard form: a name/bracketing part, then ":"-separated argument-glue options.
+#   <standard_body> ::= <speech_part> ( ":" <arg_glue> )*
+#
+#   <speech_part> ::= <segment> [ ";" <segment> ";" <segment> ]   # 1 part: name; 3 parts: opening; main; closing
+#
+#   <segment>  ::= <word> [ "|" <word> [ "|" <word> ] ]           # terse | medium | verbose
+#
+#   <arg_glue> ::= <segment>                                      # a single glue word, or ","-separated arity words
+#
+#   # Paired "ratio-style" form: recognized only when every "|" piece is a single "name : glue" pair.
+#   <paired_body> ::= <pair> ( "|" <pair> )+
+#
+#   <pair> ::= <word> ":" <word>                                 # the glue <word> contains no ":"
+#
+#   <word> ::= text
+#
+# Precedence depends on the form:
+#   - Standard: split on ":" first (name vs. argument-glue options), then split each piece on "|"
+#     for terse|medium|verbose, and split only the name part on ";" for opening; main; closing.
+#   - Paired: split on "|" first into "name : glue" pairs, then verbosity selects one pair.
+#
+# Example:
+#   "absolute-value": "function= ; absolute value| the absolute value| the absolute value; end absolute value"
+#   "sum": "function=sum: over: from,to"
+#   "quotient": "function=integer part: divided by"
+#   "ratio": "function=ratio : to | the ratio : to | the ratio : to"  # verbosity of name:glue pairs
+#
 - IntentMappings: {
+    "binomial": "infix=; 選; ",
+
+    ### Functions and Inverses
+    # "closed-interval": "other=closed-interval; from,to; end closed-interval",
+    # "closed-interval":"function=closed interval between; and", #NOTE: Check test, does not follow this pattern
+    #"closed-open-interval":"function=interval between; included and",
+    #"open-closed-interval":"function=interval between; and included",
+    #"open-interval":"function=open interval between; and",
+    "inverse":"function=inverse || postfix=inverse", 
+
+    "domain": "function= ; domain",
+    "codomain": "function= ; codomain",
+
+    "image":"function=image", 
+    #"fraction":"function=fraction; over; end fraction", # NOTE: Fails
+    "mixed-fraction":"infix=and", # NOTE: in website says function, but follow infix speech pattern.
+    "quotient":"function=integer part; divided by", # NOTE: Logic somewhere here failing, becomes "divided by of x comma, y" instead of "integer part of x divided by y"
+    "evaluated-at":"infix=evaluated at",
+    "remainder":"function=the remainder; divided by",
+
+    "max":"function=max",
+    "min":"function=min",
+
+    "power":"infix=to the power",
+    "root":"function=root",
+
+    "greatest-common-divisor": "function=gcd| the gcd| the greatest common divisor",
+    "least-common-multiple":"function=lcm| the lcm| the least common multiple", # In webpage typo "lest common"
+
+    "absolute-value": "function= ; absolute value| the absolute value| the absolute value; end absolute value",
+    "complex-conjugate":"function=complex conjugate",
+    "complex-arg":"function=arg",
+    "real-part": "function=the real part",
+    "imaginary-part": "function=imaginary part| the imaginary part| the imaginary part",
+
+    "polar-coordinate":"function=polar coordinate; comma",
+    "spherical-coordinate":"function=spherical coordinate; comma; comma",
+    "cartesian-coordinate":"function=cartesian coordinate; comma",
+    "coordinate":"function=coordinate; comma",
+    "floor":"function=floor",
+    "ceiling":"function=ceiling",
+    "round":"function=rounded-value",
+    "fractional-part":"function=fractional part",
+
+
+    ### Calculus
+    # "definite-integral":"function=integral over || function=integral from; to", # Property ???
+    # "derivative":"function=the derivative; with respect to", # Property ???
+    # "partial-derivative":"function=partial", ## Note, included with infix, but separately under calculus tab has ??? for functionality
+
+    "limit": "prefix=極限",
+    "tends-to":"infix=tends to",
+    "tends-to-from-above":"infix=tends to from above",
+    "tends-to-from-below":"infix=tends to from below",
+
+
+    ### Sets
+    "set": "function= ; set| the set",
+    "set-difference":"function=set difference; and || infix=minus", # NOTE: not tested
+    "complement":"function=complement",
+    #"empty-set":"nofix=empty set",
+    "cardinality":"function=cardinality", # NOTE: does not have a defined speech template in website
+    "list":"function=list",
+    "tuple": "function= ; tuple| the tuple",
+
+
+    ### Sequence and Series
+    "sum":"function= ; sum over | sum ; ", #: sum over : sum from; to",
+    "product":"function=product || function=product over || function=product from; to",
+
+
+    ### Elementary classical functions
+    "sine":"function=sin| sine",
+    "cosine":"function=cos| cosine",
+    "tangent":"function=tan| tangent",
+    "secant":"function=seech| secant",
+    "cosecant":"function=co-seech| cosecant",
+    "cotangent":"function=co-tan| cotangent",
+
+    "arcsine":"function=arcsine",
+    "arccosine":"function=arccosine",
+    "arctangent":"function=arctangent",
+    "arcsecant":"function=arcsecant",
+    "arccosecant":"function=arc-cosecant",
+    "arccotangent":"function=arc-cotangent",
+
+    "hyperbolic-sine":"function=shine",
+    "hyperbolic-cosine":"function=cosh",
+    "hyperbolic-tangent":"function=tanch",
+    "hyperbolic-secant":"function=sech",
+    "hyperbolic-cosecant":"function=cosech",
+    "hyperbolic-cotangent":"function=coth",
+
+    "arc-hyperbolic-sine":"function=arc shine",
+    "arc-hyperbolic-cosine":"function=arc cosh",
+    "arc-hyperbolic-tangent":"function=arc tanch",
+    "arc-hyperbolic-secant":"function=arc sech",
+    "arc-hyperbolic-cosecant":"function=arc cosech",
+    "arc-hyperbolic-cotangent":"function=arc coth",
+
+    "exponential":"function=exponential",
+    "natural-logarithm": "function=l n| natural log| natural log",
+    "logarithm":"function=log", ##Check arity 2 
+
+
+    ### Statistics and Probability
+    "mean":"function=mean", 
+    "standard-deviation":"function=standard deviation",
+    "variance":"function=variance",
+    "median":"function=median",
+    "mode":"function=mode",
+
+    "conditional-probability":"function=probability; given", # NOTE: Check test
+
+
+    ### Linear Algebra
+    "vector": "function= ; 向量 || prefix=向量", # prefix not tested, also prefix not on webpage
+    "matrix":"function=matrix", # NOTE: Failing test, recheck
+    "determinant":"function=determinant",
+    "adjugate":"function=adjugate",
+    "magnitude":"function=magnitude",
+    "norm": "function=; norm| norm| norm; 結束 norm",
+    "span":"function=span",
+
+    "unit-vector":"prefix=unit vector",
+
+    "identity-matrix":"nofix=identity matrix", # NOTE: no function specified
+    "transpose":"function=transpose || postfix= transpose", # postfix needs testing
+    "dimensional-product":"infix=by", # INFIX
+
+
+    ### Constants and Sets
+    "set-of-integers":"nofix=ℤ| set of all integers",
+    "set-of-reals":"nofix=ℝ| set of all real numbers",
+    "set-of-rationals":"nofix=ℚ| set of all rational numbers",
+    "set-of-natural-numbers":"nofix=ℕ| set of all natural numbers",
+    "set-of-complex-numbers":"nofix=ℂ| set of all complex numbers",
+    "set-of-primes":"nofix=ℙ| set of all prime numbers",
+
+    
+    ### Geometry
+    "line-segment":"prefix=line segment",
+    "directed-line-segment":"prefix=directed line segment", 
+    "line":"prefix=line",
+    "ray":"prefix=ray",
+    "arc":"prefix=arc",
+
+    "length":"function=length",
+    "area":"function=area",
+
+    "point":"prefix=point",  ## NOTE: Has ??? for property in site. Should it be prefix? Or something else.
+
+    ### Separators
+    "time-separator":"infix=",
+
+    ### General Concepts 
+    "fenced-group":"function=fenced-group", # appears both under general concepts and grouping
+     # NOTE: in site mentions "the pair x and y", due to being defined as function, needs the "of" keyword
+    "ordered-pair": "function= ; the pair; and", # Needs to be tested, test converts "and" to "comma,"
     "indexed-by": "infix= ; 下標; 結束下標",
+    # "indexed-by": "infix= ; indexed by; ",
+    
+    "highlight":"postfix=highlighted",
+    "least-common-denominator":"function=least common denominator",
+    "rate":"infix=per",
+    "translation":"function= translation by; comma", # NOTE: not tested, changes "translation" -> "comma" in test
+    "constraint":"infix= ; with constraint; ", 
+    
+    "binomial-coefficient":"infix=choose",
+    "pochhammer":"function=permutation",
+    "permutation-cycle":"function=permutation cycle",
+    "embellished-name":"infix=with annotation",
+
+    ### Grouping
+    "annotation":"infix= ; which is ;",              # NOTE: Follows the same order as indexed-by, in site listed as function. Should it be infix?
+    "braced-group":"function=grouped; end grouped",  # NOTE: not tested, site is missing "of" keyword function introduces
+    #"repeating-decimal":"function=repeating decimal", # NOTE: BREAKS TEST. Check again. Site is missing "of" keyword function introduces.
+
+
+    ### Other
+    ## Default fixity function
+    "curl": "function=curl",
+    "divergence": "function=div|divergence",
+    "gradient": "function=del|gradient",
+    "laplacian": "function=laplacian",
+
+    ## Default fixity prefix
+    "angle": "prefix=angle",
+    "angle-measure": "prefix=angle measure",
+    "change": "prefix=change in",
+    "for-all": "prefix=for all",
+    "measured-angle": "prefix=measured angle",
+    "not": "prefix=not",
+    "number-of": "prefix=number of",
+    "partial-derivative": "prefix=partial",
+    "right-angle": "prefix=right angle",
+    "square-root-of": "prefix=square root of",
+    "there-does-not-exist": "prefix=there does not exist",
+    "there-exists": "prefix=there exists",
+    "there-exists-unique": !t "prefix=存在唯一", # "∃!"
+
+
+    ## Default fixity infix
+    "and": "infix=and",
+    "applied-to": "infix=applied to",
+    "approximately": "infix=approximately",
+    "congruent": "infix=congruent to",
+    "cartesian-product": "infix=cartesian product",
+    "composed-with": "infix=composed with",
+    "cross-product": "infix=cross| cross product| cross product",
+    "defined-as": "infix=defined as",
+    "divided-by": "infix=divided by",
+    "divides": "infix=divides",
+    "does-not-belong-to": "infix=does not belong to",
+    "does-not-divide": "infix=does not divide",
+    "dot-product": "infix=dot product",
+    "downwards-diagonal-ellipsis": "infix=downwards diagonal ellipsis",
+    "direct-product": "infix=direct product",
+    "element-of": "infix=element of",
+    "ellipsis": "infix=ellipsis",
+    "equals": "infix=equals",
+    "equivalent-to": "infix=equivalent to",
+    "evaluates-to": "infix=evaluates to",
+    "given": "infix=given",
+    "greater-than": "infix=greater than",
+    "greater-than-or-equal-to": "infix=greater than or equal to",
+    "identically-equals": "infix=identically equals",
+    "if-and-only-if": "infix=if and only if",
+    "implies": "infix=implies",
+    "inner-product": "infix=inner product",
+    "intersection": "infix=intersection",
+    "less-than": "infix=less than",
+    "less-than-or-equal-to": "infix=less than or equal to",
+    "list-separator": "infix=comma",
+    "maps-to": "infix=maps to",
+    "member-of": "infix=member of",
+    "minus-or-plus": "infix=minus or plus",
+    "not-subset": "infix=not subset of",
+    "not-superset": "infix=not superset of",
+    "not-equal-to": "infix=not equal to",
+    "not-member-of": "infix=not member of",
+    "not-parallel-to": "infix=not parallel to",
+    "obtained-from": "infix=obtained from",
+    "or": "infix=or",
+    "outer-product": "infix=outer product",
+    "parallel-to": "infix=parallel to",
+    "perpendicular": "infix= 垂直於",
+    "plus": "infix=加 || prefix=正", # Prefix not tested
+    "minus": "infix=減 || prefix=負", # Prefix not tested
+    "plus-or-minus": "infix=plus or minus",
+    "precedes": "infix=precedes",
+    "proportional": "infix=proportional to",
+    "range-separator": "infix=through",
+    "ratio": "infix=ratio",
+    "similar": "infix=similar to",
+    "subset": "infix=subset of",
+    "subset-or-equal": "infix=subset or equal to",
+    "succeeds": "infix=succeeds",
+    "such-that": "infix=such that",
+    "superset": "infix=superset of",
+    "superset-or-equal": "infix=superset or equal to",
+    "tilde": "infix=tilde",
+    "times": "infix=times",
+    "union": "infix=union",
+    "upwards-diagonal-ellipsis": "infix=upwards diagonal ellipsis",
+    "vertical-ellipsis": "infix=vertical ellipsis",
+    "xor": "infix=exclusive or",
+
+    ## Default fixity postfix
+    "factorial": "postfix=factorial",
+    "percent": "postfix=percent",
+
+    ## Default fixity nofix
+    "diameter":"nofix=d| diameter",
+    "distance":"nofix=d; D| distance",
+    "probability":"nofix=P| probability",
+    "radius":"nofix=r| radius",
+    "volume":"nofix=V| volume || function=volume",
+    "exponential-e":"nofix=e",
+    "imaginary-i":"nofix=i",
+    "differential-d":"nofix=d",
+    "golden-ratio":"nofix=golden ratio",
+    
+
+    ## Other : Not tested, don't appear in https://w3c.github.io/mathml-docs/intent-core-concepts/
     "modified-variable": "silent= ",
     "say-super": "infix=上標",   # used with 'mo' for superscripts (e.g, "<")
     "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
-
-    "absolute-value": "function= ; 絕對值; 結束絕對值",
-    "binomial": "infix=; 選; end binomial",
-    "limit": "prefix=極限",
-    "lim-sup": "prefix=lim sup as: the limit superior as: the limit superior as",
-    "lim-inf": "prefix=lim inf as: the limit inferior as : the limit inferior as",
-    "logarithm-with-base": "prefix=log 底",
-    "minus": "infix=減 || prefix=負",
-    "plus": "infix=加 || prefix=正",
-
-    # These act like postfix in linear-algebra.yaml, so rules are currently used instead of these defaults
-    # "transpose": "postfix=的 轉置 || function=的 轉置",
-    # "norm": "function=範數: 的 範數: 的 範數; 結束範數",
-    # "trace": "function=跡 : 的 跡: 的 跡",
-    # "dimension": "function=維數 : 的 維數: 的 維數",
-    # "homomorphism": "function=同態 : 的 同態: 的 同態",
-    # "kernel": "function=核 : 的 核: 的 核",
-    "vector": "function=向量 || prefix=向量",
-    "cross-product": "infix=cross: cross product: cross product",
-    "dot-product": "infix=dot: dot product: dot:dot product",
-
-    "divergence": "function= ; div: divergence: divergence; end divergence",
-    "curl": "function= ; curl; end curl",
-    "gradient": "function= ; grad: gradient: gradient; end gradient",
-    "laplacian": "function=lahplahsian",   # speech engines don't do a good job with "laplacian"
+    # "large-op": "infix=over || other=from,to",
+    "lim-sup": "prefix=lim sup as| the limit superior as| the limit superior as",
+    "lim-inf": "prefix=lim inf as| the limit inferior as | the limit inferior as",
+    "logarithm-with-base": "prefix=log 底數",        #"prefix=log base: the log base: the log base",
+    # "pochhammer": "infix=permutations of",  # arguments are in reverse order, so can't work here
+    "trace": "function= ; trace | trace| trace; 結束 trace",
+    "dimension": "function=; dimension | dimension| dimension; 結束 dimension",
+    "homomorphism": "function= ; homomorphism | homomorphism| homomorphism; 結束 homomorphism",
+    "kernel": "function= ; kernel | kernel| kernel; 結束 kernel",
+    
+    "chemistry-concentration": "function= ; concentration| concentration of| the concentration of; end concentration",
   }
 
-- NavigationParts: {
-    "large-op": "base; lower limit; upper limit",
-    "mfrac": "numerator;denominator",
-    "fraction": "numerator;denominator",
-    "msqrt": "root",
-    "square-root": "root",
-    "mroot": "root;root index",
-    "root": "root;root index",
-    "msub": "base;subscript",
-    "sub": "base;subscript",
-    "msup": "base;superscript",
-    "say-super": "base;superscript",
-    "skip-super": "base;superscript",
-    "power": "base;exponent",
-    "msubsup": "base;subscript;superscript",
-    "munder": "base;under limit",
-    "mover": "base;upper limit",
-    "munderover": "base;under limit;upper limit",
-
-    # words for moving into and out of one of the parts (e.g., "move right 'out of' numerator, 'in' denominator")
-    # it's a hack to put them here, but at least they are grouped with the other navigation parts
-    "in": "in",
-    "out": "out of",
+  # Names of functions that in terse mode don't say "of" (or it's equivalent in other languages)
+- TerseFunctionNames: {
+    "divergence", "del:gradient", "curl"
   }
 
+# The words for navigation are here: navigate.yaml is shared by all languages (Rules/Languages/navigate.yaml).
+# The comments describe what each word or phrase is (see en/definitions.yaml for more about them).
+# !T marks a translation that was verified (most are from the navigate.yaml for this language that this replaces);
+# !t marks a translation that needs to be checked by a Chinese (Traditional) speaker.
+
+# The spoken names of the parts listed in NavigationParts (Rules/definitions.yaml). The keys are the English names.
+# A phrase can ask for another form of a name with {1:form}: the name is then looked up in 'PartNames:form'.
+- PartNames: {
+    "base": !T "基底",                                         # phrase(the 'base' of the power)
+    "numerator": !T "分子",
+    "denominator": !T "分母",
+    "root": !T "根號",                                         # phrase(the cube 'root' of x)
+    "root index": !T "根指數",                                  # phrase(the 'root index' of the cube root of x is 3)
+    "subscript": !T "下標",                                    # phrase(x with 'subscript' 2)
+    "superscript": !T "上標",                                  # phrase(x with 'superscript' 2)
+    "pre-subscript": !T "前下標",                               # phrase(x with 'pre-subscript' 2)
+    "pre-superscript": !T "前上標",                             # phrase(x with 'pre-superscript' 2)
+    "exponent": !T "指數",
+    "lower limit": !T "下限",                                  # phrase(the 'lower limit' of the integral is zero)
+    "upper limit": !T "上限",                                  # phrase(the 'upper limit' of the integral is one)
+    "under limit": !T "下限",
+    "divisor": !t "除數",
+    "result": !t "商",                                        # the result of a long division
+    "dividend": !t "被除數",
+  }
+
+# The phrases used by navigate.yaml (and elem-math.yaml). {1}, {2}, ... are replaced by the numbers or words described in the comments.
+# A phrase can ask for another form of a word with {1:form} (see the forms of PartNames and ColumnsPlace).
+- Phrases: {
+    # ------ Echo of the navigation command (the key is the name of the command) -------
+    "ZoomIn": !T "放大",
+    "ZoomOut": !T "縮小",
+    "ZoomInAll": !T "完全放大",
+    "ZoomOutAll": !T "完全縮小",
+    "MoveNext": !T "移到 下一項",
+    "MovePrevious": !T "移到 上一項",
+    "MoveStart": !T "移到數學開頭",
+    "MoveEnd": !T "移到數學結尾",
+    "MoveLineStart": !T "移到行首",
+    "MoveLineEnd": !T "移到行尾",
+    "MoveCellNext": !T "移到下一項",                              # to the next cell in a table
+    "MoveCellPrevious": !T "移到上一項",                          # to the previous cell in a table
+    "MoveCellUp": !T "往上一格",                                 # to the cell above in a table
+    "MoveCellDown": !T "往下一格",                               # to the cell below in a table
+    "ReadNext": !t "讀出 下一項",
+    "ReadPrevious": !T "讀出 上一項",
+    "ReadCurrent": !T "讀出 目前",
+    "ReadCellCurrent": !T "讀出目前項目",                          # in a table
+    "DescribeNext": !t "描述 下一項",
+    "DescribePrevious": !T "描述 上一項",
+    "DescribeCurrent": !T "描述 目前",
+    "SetPlacemarker": !T "設定書籤 {1}",                         # {1} is the placeholder's number
+    "MoveToPlacemarker": !T "移到 書籤 {1}",
+    "ReadPlacemarker": !T "讀出 書籤 {1}",
+    "DescribePlacemarker": !T "描述 書籤 {1}",
+
+    "ZoomedInAll": !T "已完全放大",                               # can't zoom in any more
+    "ZoomedOutAll": !T "已完全縮小",                              # can't zoom out any more
+    "ZoomedToFirstCharacter": !T "放大到第一字元",
+    "ZoomedToCharacter": !T "放大到字元",
+    "ZoomedToColumn": !T "放大到{1}",                           # {1} is a word from ColumnsPlace
+    "ZoomedToPowerColumn": !t "放大到 10 的 {1} 次方位",            # {1} is a number
+
+    # ------ Undo of a command -------
+    "UndoZoomIn": !T "復原放大",
+    "UndoZoomOut": !T "復原縮小",
+    "UndoZoomInAll": !T "復原完全放大",
+    "UndoZoomOutAll": !T "復原完全縮小",
+    "UndoMovePrevious": !T "復原移到上一項",
+    "UndoMoveNext": !T "復原移到下一項",
+    "UndoNone": !T "沒有前一指令",
+
+    # ------ Moving in, out, etc., of a notation such as a fraction: {1} is a word from PartNames -------
+    "in": !T "進入 {1}",                                       # phrase('in' the denominator)
+    "out": !T "離開 {1}",                                      # phrase('out of' the denominator)
+    "start": !t "起點 {1}",                                    # phrase('start of' the denominator)
+    "end": !T "終點 {1}",                                      # phrase('end of' the denominator)
+    "start:equation": !t "起點 第 {1} 個方程",
+    "end:equation": !t "終點 第 {1} 個方程",
+    "start:line": !t "起點 第 {1} 列",
+    "end:line": !t "終點 第 {1} 列",
+    "start:case": !t "起點 情況 {1}",
+    "end:case": !t "終點 情況 {1}",
+    # ... when there is no name for the part, {1} is the part's number
+    "in:part": !T "進入 第 {1} 部分",
+    "out:part": !t "離開 第 {1} 部分",
+    "start:part": !t "起點 第 {1} 部分",
+    "end:part": !t "終點 第 {1} 部分",
+    # ... for the rows of elementary math, {1} is the row's number
+    "in:row": !t "進入 第 {1} 列",
+    "out:row": !t "離開 第 {1} 列",
+    "start:row": !t "起點 第 {1} 列",
+    "end:row": !t "終點 第 {1} 列",
+    # ... for a notation, {1} is the name of the intent such as 'absolute value'
+    "in:intent": !T "進入 {1}",
+    "out:intent": !T "離開 {1}",
+    "start:intent": !t "起點 {1}",
+    "end:intent": !T "終點 {1}",
+
+    # ------ Can't move in the requested direction -------
+    "CannotMoveNext": !T "無法移到下一項",
+    "CannotMovePrevious": !T "無法移到上一項",
+    "CannotReadNext": !T "無法 讀出 下一項",
+    "CannotDescribeNext": !T "無法 描述 下一項",
+    "CannotReadPrevious": !t "無法 讀出 上一項",
+    "CannotDescribePrevious": !t "無法 描述 上一項",
+    "CannotMoveCellNext": !T "無法移到下一項",
+    "CannotMoveCellPrevious": !T "無法移到上一項",
+    "CannotMoveCellUp": !t "無法往上一格",
+    "CannotMoveCellDown": !t "無法往下一格",
+    "StartOfMath": !T "數學開頭",
+    "EndOfMath": !T "數學結尾",
+
+    # ------ Tables and elementary math -------
+    "Row": !T "列 {1}",                                       # {1} is a number
+    "Row:equation": !t "第 {1} 個方程",                              # a row of a system of equations
+    "Row:line": !t "列 {1}",                                      # a row of lines (e.g., a derivation)
+    "Row:case": !t "情況 {1}",                                     # a row of cases (a piecewise function)
+    "Column": !T "行 {1}",                                    # {1} is a number
+    "NotInTable": !T "不在表格內",
+    "NoNextRow": !T "沒有下一列",
+    "NoPreviousRow": !T "沒有上一列",
+    "NoNextColumn": !T "沒有右一行",
+    "NoPreviousColumn": !T "沒有左一行",
+    "MoveToNextRow": !T "移到下一列",
+    "MoveToPreviousRow": !T "移到上一列",
+    "MoveToNextColumn": !T "移到右一行",
+    "MoveToPreviousColumn": !T "移到左一行",
+
+    # ------ Elementary math: for PlaceColumn and ...InColumn, the column is a word from ColumnsPlace (e.g., 'tens') -------
+    "PlaceColumn": !T "{1}",                                 # phrase(the tens 'column')
+    "InPlaceColumn": !T "在{1}",                              # {1} is a word from ColumnsPlace (e.g., after a number)
+    "InColumnNumber": !t "在第 {1} 行",                         # {1} is a number (when the columns aren't place values)
+    "DigitInColumn": !t "{2}的 {1}",                          # {1} is the digit (or digits), {2} is the column
+    "CrossedOutDigitInColumn": !t "{2}劃掉的 {1}",              # a digit that is crossed out (by the carry above it)
+    "CrossedOutDigit": !t "劃掉的 {1}",
+    "CarryInColumn": !t "{2}進位 {1}",
+    "CrossoutCarryInColumn": !t "{2}劃掉並進位 {1}",
+    "NothingInColumn": !t "{1}是空的",
+    "NoCarryInColumn": !t "{1}沒有進位",
+    "CrossoutInColumn": !t "{1}劃掉",                          # the digit is crossed out, but there is no carry
+    "NoCrossoutOrCarryInColumn": !t "{1}沒有劃掉也沒有進位",
+    # ... if there is no name for the column
+    "DigitInColumnNumber": !t "第 {2} 行的 {1}",                # {1} is the digit (or digits), {2} is a number
+    "CrossedOutDigitInColumnNumber": !t "第 {2} 行劃掉的 {1}",
+    "CarryInColumnNumber": !t "第 {2} 行進位 {1}",
+    "CrossoutCarryInColumnNumber": !t "第 {2} 行劃掉並進位 {1}",
+    "Carry": !t "進位 {1}",                                    # {1} is what is carried
+    "CrossoutCarry": !t "劃掉並進位 {1}",
+    "NothingInColumnNumber": !t "第 {1} 行是空的",                # {1} is a number
+    "Nothing": !t "空的",                                      # there is nothing in the current row
+    "NoCarryInColumnNumber": !t "第 {1} 行沒有進位",
+    "CrossoutInColumnNumber": !t "第 {1} 行劃掉",
+    "NoCrossoutOrCarryInColumnNumber": !t "第 {1} 行沒有劃掉也沒有進位",
+    "EqualsLine": !t "等於",                                   # the line above the answer
+    # ... the parts of a long division are named instead of numbered
+    "Divisor": !t "除數",                                      # phrase(zoomed in to the 'divisor' of a long division problem)
+    "Result": !t "商",                                        # the result of a long division
+    "Dividend": !t "被除數",
+    # ... symbols that are drawn between the parts of a long division on one line (e.g., in ':right=right')
+    "LongDivDividedBy": !t "除以",                             # the ':' between the dividend and the divisor
+    "LongDivEquals": !t "等於",                                # the '=' before the result
+
+    # ------ Modes of navigation -------
+    "EnhancedMode": !t "增強 模式",
+    "SimpleMode": !t "簡易 模式",
+    "CharacterMode": !T "字元 模式",
+    "SpeakAfterMove": !T "讀出式子",
+    "OverviewAfterMove": !T "描述式子",
+
+    # ------ Where am I -------
+    "Inside": !T "在後面式子裡面",                                  # phrase('inside' a big expression)
+    "InsideNothingMore": !T "不在別的式子裡面",
+
+    # ------ Derivatives in Leibniz notation: used by Languages/calculus.yaml (see there for the keys and slots) -------
+    # d/dx
+    "derivative": !t "{1} 對 {2} 的 {3} 階導數 {7}",
+    "derivative:1": !t "{1} 對 {2} 的導數 {7}",
+    "derivative:2": !t "{1} 對 {2} 的二階導數 {7}",
+    "derivative:3": !t "{1} 對 {2} 的三階導數 {7}",
+    # ∂/∂x
+    "partial": !t "{1} 對 {2} 的 {3} 階偏導數 {7}",
+    "partial:1": !t "{1} 對 {2} 的偏導數 {7}",
+    "partial:2": !t "{1} 對 {2} 的二階偏導數 {7}",
+    "partial:3": !t "{1} 對 {2} 的三階偏導數 {7}",
+  }
+
+- KnownWords: {
+    # MathCAT will put together some runs of three or more mi's (a common mistake), but skips those in alphabetical order.
+    # This is a list of exceptions so that they do get put together. Don't list words with repeated letters.
+
+    # I asked bard and chatgpt for formula words that are alphabetical, and they failed.
+    # Here are the words I managed to find, but it almost certainly not complete. Change the list for other languages.
+    "Abel", "aery", "ails", "airy", "amps", "ceil", "cents", "chop", "flux", "flow", "knot", "most"
+  }
+
+# =============================================================================
+# Units and currency
+# =============================================================================
+# Spoken names for measures come from these maps. Keys are the MathML leaf text
+# (symbol or abbreviation); values are the spoken *singular* base word.
+#
+# Lookup order for a unit token (speech rules / canonicalize):
+#   1. SIUnits
+#   2. UnitsWithoutPrefixes
+#   3. EnglishUnits   (English-only; leave empty in other languages)
+#   4. SIPrefixes + SIUnits  (e.g. "km" → "kilo" + "metre"; "da" is two letters)
+# Currency symbols use CurrencySymbols (e.g. "$" → "dollar").
+#
+# Once the singular base word is known, speech uses UnitNumber(.) to choose
+# singular vs plural (one / few / many), then PluralForms (or PluralDefaultFromEnding /
+# PluralSpellingDefaultSuffix) when it is not "one". For "1" before a unit or currency,
+# languages with gender may also consult UnitGender / OneBeforeUnit (see Gender
+# below). English has no gender agreement, so "1" is spoken normally.
+#
+# --- Singular vs plural (one / few / many) ---
+# PluralSystem (see Rules/definitions.yaml) selects how integers map to one/few/many:
+#   - one_many      — 1 → "one", anything else → "many"   (English default; inherited)
+#   - one_few_many  — 1 → "one"; 2–4 (except 12–14) → "few"; else "many"  (pl, ru, …)
+# UnitNumber(node) returns that value for a unit/currency leaf, then applies compound
+# position from CompoundUnitPlural / NumberlessUnitPlural / VariableBeforeUnitPlural
+# (Rules/definitions.yaml):
+#   - last (default) — last counted-side factor takes the category (en, …)
+#   - first           — first counted-side factor (es, pt)
+#   - all             — every factor, including the "per" side (fr)
+#   - none            — every factor stays "one" after a numeral (hu with a number)
+# NumberlessUnitPlural is used when there is no coefficient at all (bare m/s); "same"
+# (default) reuses CompoundUnitPlural. VariableBeforeUnitPlural covers an identifier
+# coefficient (x m, x_i kg·m/s); "same" (default) reuses CompoundUnitPlural with
+# category "many". Hungarian sets NumberlessUnitPlural to last so a bare head can be
+# plural while counted forms and "x méter" stay singular (CompoundUnitPlural none).
+# Languages that need per-word exceptions (de/nl) or a different case/form without a
+# number (fi partitive vs nominative; pl/ru genitive vs nominative) stay on the
+# defaults — these keys alone cannot express those shifts.
+# A real count of one forces every factor to "one". Per-side factors with no local
+# count stay "one" unless the active policy is all.
+# Speech rules typically:
+#   UnitNumber = "one"  → speak the singular base word from the unit/currency map
+#   otherwise           → PluralForms[base word] if listed, else PluralDefaultFromEnding /
+#                         PluralSpellingDefaultSuffix (English: empty ByFinal + suffix "s")
+# Irregulars and words that stay the same in the plural go in PluralForms below
+# (keyed by the *spoken singular* base word, not the symbol). Languages with
+# one_few_many often also have PluralGenitive (or similar) for "many".
+#
+# Examples (English, PluralSystem one_many):
+#   UnitNumber = "one" (singular base word as spoken):
+#     1 m   → "1 metre"     (SIUnits "m" → "metre")
+#     $1    → "1 dollar"    (CurrencySymbols "$" → "dollar")
+#   UnitNumber ≠ "one" (plural form):
+#     3 m   → "3 metres"    (no PluralForms entry → default append "s")
+#     3 ft  → "3 feet"      (PluralForms "foot" → "feet")
+#
+# --- Gender (numeral–noun agreement for "1") ---
+# Gender attaches to the spoken singular base word (after SIUnits / CurrencySymbols
+# resolution), not to the symbol. Exception lists must only contain base words that
+# already appear as *values* in SIUnits / UnitsWithoutPrefixes / EnglishUnits /
+# CurrencySymbols (or the language’s equivalents)—not a general dictionary.
+#
+# GenderSystem (vec, like PluralSystem) chooses the default policy:
+#   - none            — no gender; UnitGender returns "" (English, zh, ja, …)
+#   - ending          — last letter of the last token via GenderDefaultFromEnding,
+#                       else GenderDefault (es, pt, …)
+#   - neuter_list     — common unless the *symbol* is in NeuterUnits /
+#                       NeuterUnitsWithoutPrefixes / CurrencySymbolsNeuter (nb, sv)
+#   - explicit_only   — GenderDefault unless listed in exception maps (de, fr, …)
+# Omit GenderSystem or use ["none"] when unused. Empty exception maps are fine.
+#
+# Ending map + default (for GenderSystem ending / as fallback for explicit_only):
+#   GenderDefaultFromEnding: { "a": "feminine" }   # final letter → gender
+#   GenderDefault: ["masculine"]
+#
+# Exception lists (spoken base words only), as needed per language:
+#   FeminineUnitWords / MasculineUnitWords / NeuterUnitWords
+#   FeminineCurrencyWords / MasculineCurrencyWords / NeuterCurrencyWords
+# Multiword base words ("degree celsius", "atomic mass unit"): gender uses the last
+# token’s ending unless the full base word is listed as an exception.
+#
+# How to speak "1" before the unit/currency (when gender is used):
+#   OneBeforeUnit: { "masculine": "un", "feminine": "una", "neuter": "ett", "common": "en" }
+# Missing key or GenderSystem none → fall back to normal number speech ("1" / NumbersOnes).
+#
+# Examples (Spanish-style GenderSystem ending + OneBeforeUnit un/una):
+#   Common case (GenderDefaultFromEnding / GenderDefault):
+#     1 m  → "metro" ends in "o" → not in map → GenderDefault masculine → "un metro"
+#     1 cd → "candela" ends in "a" → feminine → "una candela"
+#   Exception (listed override; "día" ends in "a" but is masculine):
+#     MasculineUnitWords includes "día" → "un día"  (not "una día")
+#
+# --- Default plural spelling (when PluralForms has no entry) ---
+#   PluralDefaultFromEnding: { "r": "es", "l": "es" }  # final letter → suffix
+#   PluralSpellingDefaultSuffix: ["s"]               # otherwise append this
+# Example (Spanish): "dólar" → "dólares"; "metro" → "metros"; "gray" → "grays".
+# Irregulars stay in PluralForms ("lumen" → "lúmenes").
+#
+# English: GenderSystem is none; do not add OneBeforeUnit or gender exception lists
+# unless agreement is intentionally introduced later. Plural spelling inherits
+# PluralSpellingDefaultSuffix "s" with an empty PluralDefaultFromEnding map.
+# =============================================================================
 
 - SIPrefixes: {
     "Q": "昆", "R": "羅", "Y": "佑", "Z": "皆", "E": "艾", "P": "拍", "T": "兆", "G": "吉", "M": "百萬", "k": "千", "h": "百", "da": "十",
     "d": "分", "c": "厘", "m": "毫", "µ": "微", "n": "奈", "p": "皮", "f": "飛", "a": "阿", "z": "介", "y": "攸", "r": "絨", "q": "匱"
   }
 
+# Units that accept SI prefixes (symbol → spoken singular base word).
 # this is a list of all units that accept SIPrefixes
 # from www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf
 #   Prefixes may be used with any of the 29 SI units with special names
@@ -90,7 +702,7 @@
     "g": "克",
     "m": "米",     # British spelling works for US also
     "mol": "莫耳",
-    "s": "秒", "″": "秒", "\"": "秒", "sec": "秒",  # "sec" not actually legal
+    "s": "秒", "sec": "秒",  # "sec" not actually legal
 
     # derived units
     "Bq": "貝克",
@@ -107,10 +719,8 @@
     "N": "牛頓",
     "Ω": "歐姆", "Ω": "歐姆",       # Greek Cap letter, U+2126 OHM SIGN
     "Pa": "帕",
-    "rad": "弳",
     "S": "西門",
     "Sv": "西弗",
-    "sr": "立弳",
     "T": "特士拉",
     "V": "伏特",
     "W": "瓦",
@@ -121,16 +731,15 @@
     "t": "公噸",
     "Da": "道爾頓",
     "Np": "奈培",       # nepar        # should only take negative powers
-    "amu": "原子質量單位", "u": "原子質量單位",     # 'u' is correct: https://en.wikipedia.org/wiki/Dalton_(unit)
-    "au": "天文單位", "AU": "天文單位",
+    "u": "原子質量單位",     # 'u' is correct: https://en.wikipedia.org/wiki/Dalton_(unit)
     "eV": "電子伏特",
+    "rad": "弳",
+    "sr": "立弳",
     
-    # copy from english version by hjy
     # others that take a prefix
     "a": "年",               # should only take positive powers
     "as": "角秒",          # see en.wikipedia.org/wiki/Minute_and_second_of_arc
 
-    # Copy from english version by hjy
     # technically wrong, but used in practice with SI Units
     "b": "位元",               # should only take positive powers
     "B": "位元組",              # should only take positive powers
@@ -138,6 +747,7 @@
   }
 
 
+# Units that do not take SI prefixes (symbol → spoken singular base word).
 - UnitsWithoutPrefixes: {
     # time
     "″": "秒", "\"": "秒",
@@ -155,20 +765,20 @@
     "MOA": "角分",
     "arcsec": "角秒",
     "asec": "角秒",
-    "as": "角秒",
-
-    # other accepted units that don't take SI prefixes
-    "ha": "公頃",
-    "B": "貝爾",
-    "dB": "分貝",
 
     # distance
+    "au": "天文單位", "AU": "天文單位",
     "ltyr": "光年", "ly": "光年",
     "pc": "秒差距",
     "Å": "埃", "Å": "埃",           # U+00C5 and U+212B
     "fm": "費米",
 
-    # others
+    # other accepted units that don't take SI prefixes
+    "ha": "公頃",
+    # "B": "貝爾",  # "B" more commonly means bytes
+    "dB": "分貝",
+    
+    "amu": "原子質量單位", 
     "atm": "大氣壓",
     "bar": "巴",
     "cal": "卡",
@@ -180,14 +790,13 @@
     "℧": "姆歐",
     "dyn": "達因",
     "erg": "耳格",
-    # copy from english version by hjy
+
     # powers of 2 used with bits and bytes
     "Kib": "kibi-位元", "Mib": "mebi-位元", "Gib": "gibi-位元", "Tib": "tebi-位元", "Pib": "pebi-位元", "Eib": "exbi-位元", "Zib": "zebi-位元", "Yib": "yobi-位元",
     "KiB": "kibi-位元組", "MiB": "mebi-位元組", "GiB": "gibi-位元組", "TiB": "tebi-位元組", "PiB": "pebi-位元組", "EiB": "exbi-位元組", "ZiB": "zebi-位元組", "YiB": "yobi-位元組",
-
   }
 
-  # this will only be used if the language is English, so it can be empty for other countries
+# Imperial / US customary (and similar) units. English-only; leave empty elsewhere.
 - EnglishUnits: {
     # length
     "in": "英寸",
@@ -244,6 +853,16 @@
     "mpg": "英里每加侖",
   }
 
+# Currency symbol → spoken singular base word. Same UnitNumber / PluralForms path as units.
+- CurrencySymbols: {
+    "$": "美元", "¢": "cent", "€": "歐元", "£": "英鎊", "₡": "colón", "₤": "lira", "₨": "rupee",
+    "₩": "won", "₪": "shekel", "₱": "peso", "₹": "rupee", "₺": "lira", "₿": "bitcoin",
+    # could add more currencies...
+  }
+
+# Irregular or invariant plurals of spoken singular base words (from the maps above).
+# Used when UnitNumber is not "one". Anything omitted gets the language default
+# (English: append "s"). Do not key these by symbol ("m"); key by base word ("metre").
 - PluralForms: {
   # FIX: this needs to be flushed out
     "inch": "英寸", "square inch": "平方英寸", "cubic inch": "立方英寸",
@@ -251,10 +870,21 @@
     "board foot": "板英尺",
     "degree celsius": "攝氏度",
     "degree fahrenheit": "華氏度",
+    "henry": "亨利",
     "hertz": "赫茲",
+    "lux": "勒克斯",
     "siemens": "西門",
     "revolution per minute": "轉每分",
+    "mile per hour": "英里每小時",
+    "mile per gallon": "英里每加侖",
+    "colón": "colones", "lira": "lire", "won": "won", "bitcoin": "bitcoin"
   }
+
+# Lines starting with "#" are a comment
+# Each definition in this file is of the form
+# - name: { "...", "..." "..." }
+# For numbers, 
+# - name: [] "...", "..." "..." ]
 
 
 # ----------------  Cardinal and Ordinal Numbers  --------------------------
@@ -350,3 +980,30 @@
          "", "千分", "百萬分", "十億分", "兆分", "quadrillionths",
         "quintillionths", "sextillionths", "septillionths", "octillionths", "nonillionths"
     ]
+
+# Elementary math column names (always plural in speech)
+- ColumnsPlace: {
+    "operator": !t "運算符號行",                                  # the column with the operator ('+', '-', ...) of a row of elementary math
+    "separator": !t "分隔符號行",                                 # the column with a block separator in a number, such as the comma in 2,327
+    "0": !t "個位",
+    "1": !t "十位",
+    "2": !t "百位",
+    "3": !t "千位",
+    "4": !t "萬位",
+    "5": !t "十萬位",
+    "6": !t "百萬位",
+    "7": !t "千萬位",
+    "8": !t "億位",
+    "9": !t "十億位",
+    "-1": !t "小數點行",                                         # the column with the decimal point (it can have a digit in it if a row is shifted)
+    "-2": !t "十分位",
+    "-3": !t "百分位",
+    "-4": !t "千分位",
+    "-5": !t "萬分位",
+    "-6": !t "十萬分位",
+    "-7": !t "百萬分位",
+    "-8": !t "千萬分位",
+    "-9": !t "億分位",
+    "-10": !t "十億分位",
+    "-11": !t "百億分位",
+  }

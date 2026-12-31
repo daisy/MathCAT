@@ -5,10 +5,9 @@ ref: index
 title: MathCAT
 ---
 # MathCAT: средство обеспечения доступности математики
-<img src="../logo.png" style="position: relative; top: 16px; z-index: -1;">
-— библиотека, которая преобразует MathML в:
+<img src="../logo-inline.png" style="height: 5.25em; vertical-align: -0.13em; margin-right: -0.25em;" alt="Logo for MathCAT. a brown cat sits upright. Its tail swoops down to form the capital letter C in the word MathCAT."> — библиотека, которая преобразует MathML в:
 
-* текст для озвучивания со встроенными командами речевого синтезатора;
+* текст для озвучивания со встроенными командами синтезатора речи;
 * Брайль (код Немета, технический вариант UEB, а в дальнейшем и другие математические системы записи Брайля);
 * представление для навигации по математическим выражениям, в том числе с возможностью обзора.
 
@@ -38,7 +37,7 @@ MathCAT применяет несколько эвристик, чтобы ис�
 
 MathCAT активно развивается. DAISY принимает деятельное участие в разработке, и вклад новых участников приветствуется. MathCAT распространяется с открытым исходным кодом. [Репозиторий проекта доступен на GitHub](https://github.com/daisy/MathCAT). [О проблемах дополнения MathCAT, относящихся к NVDA, можно сообщить здесь](https://github.com/daisy/MathCATForPython/issues).
 
-* MathCAT поддерживает озвучивание и навигацию для английского, немецкого, испанского, финского, индонезийского, норвежского, шведского, вьетнамского и китайского языков (традиционное письмо).
+* MathCAT поддерживает озвучивание и навигацию для английского, вьетнамского, индонезийского, испанского, китайского (традиционное письмо), немецкого, норвежского, русского, финского и шведского языков.
 * MathCAT поддерживает код Немета, UEB, CMU, вьетнамскую систему записи Брайля, а также немецкую и австрийскую системы записи LaTeX и ASCIIMath.
 * Существует [дополнение NVDA](https://addons.nvda-project.org/addons/MathCAT.en.html). Оно может заменить MathPlayer для пользователей английского языка и поддерживаемых переводов. Начиная с NVDA 2026.1 MathCAT встроен в NVDA, поэтому скачивать дополнение не нужно.
 
@@ -55,7 +54,7 @@ MathCAT активно развивается. DAISY принимает деят
 
 [_Другим компаниям_: если вы включили MathCAT в свой продукт и хотите, чтобы он был упомянут здесь, напишите мне по электронной почте или создайте issue с предложением обновить документацию.]
 
-Была разработана [демонстрационная версия](https://nsoiffer.github.io/MathCATDemo/), которая показывает некоторые возможности MathCAT и помогает при отладке. Сообщайте, пожалуйста, обо всех найденных ошибках. Эта демонстрация _не_ отражает типичный способ взаимодействия пользователей вспомогательных технологий с MathCAT, но показывает функции, которые такие технологии потенциально могут предоставить конечным пользователям: выделение озвучиваемого фрагмента, навигацию и вывод в Брайле.
+Была разработана [демонстрационная версия](https://daisy.github.io/MathCATDemo/), которая показывает некоторые возможности MathCAT и помогает при отладке. Сообщайте, пожалуйста, обо всех найденных ошибках. Эта демонстрация _не_ отражает типичный способ взаимодействия пользователей вспомогательных технологий с MathCAT, но показывает функции, которые такие технологии потенциально могут предоставить конечным пользователям: выделение озвучиваемого фрагмента, навигацию и вывод в Брайле.
 
 Планы дальнейшей работы:
 
@@ -191,6 +190,11 @@ Rust достаточно эффективен. На компьютере с Cor
 Первоначальный перевод многих символов Брайля для систем записи, разработанных в 2024 году и позднее, был существенно упрощён благодаря таблице, которую мне предоставил Георгиос Курупретроглу и над которой работала большая команда. Для получения подробной информации обратитесь к:
 
 * [MathBrailleCodes Repository](https://access.uoa.gr/mathbraille/index.php/en/), Speech and Accessibility Lab, National and Kapodistrian University of Athens, Greece: P. Riga, T. Antonakopoulou, D. Kouvaras, S. Lentas and G. Kouroupetroglou (2021) “[The BrailleMathCodes Repository](https://access.uoa.gr/mathbraille/index.php/en/)”, Proceedings of the 4th International Workshop on “[Digitization and e-Inclusion in Mathematics and Science 2021](https://workshop.sciaccess.net/deims2021/DEIMS2021_Proceedings.zip)” DEIMS2021, February 18-19, 2021, Tokyo, pp. 105-114.
+
+Чтобы проверить правильность вывода MathCAT в Брайле, в тестах используются некоторые примеры из официальных документов по системам записи Брайля ([полный список на английском языке](../index.md#acknowledgements)). Для CMU (Código Matemático Unificado, используется для испанского и португальского языков) это, в частности:
+
+* [Código Matemático Unificado para Iberoamérica](https://www.once.es/servicios-sociales/braille/consejo-iberoamericano/codigo-matematico-unificado-para-iberoamerica/@@download/file/C%C3%B3digo%20matem%C3%A1tico%20unificado%20para%20Iberoam%C3%A9rica%20V2%20fuente%20gu%C3%ADa%20enmarcada.pdf) (Consejo Iberoamericano del Braille, 2-е издание, 2024)
+* [Signografía braille para química lineal (B 6-1)](https://www.once.es/servicios-sociales/braille/comision-braille-espanola/documentos-tecnicos/documentos-tecnicos-relacionados-con-el-braille/documentos/b6-1-signografia-para-quimica-lineal/download) (ONCE, Comisión Braille Española, 2014)
 
 Спасибо всем участникам!
 

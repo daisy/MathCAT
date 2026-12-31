@@ -100,9 +100,9 @@ fn tensor_mmultiscripts() -> Result<()> {
             <mi>R</mi> <mi>i</mi><none/> <none/><mi>j</mi> <mi>k</mi><none/> <mi>l</mi><none/> 
         </mmultiscripts></math>";
     test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "versal r med 4 höger index, nedsänkt i upphöjt j nedsänkt k nedsänkt l")?;
+            "versal r med 4 höger index, nedsänkt i och upphöjt ingen nedsänkt ingen och upphöjt j nedsänkt k och upphöjt ingen nedsänkt l och upphöjt ingen")?;
     test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
-            "versal r med 4 höger index, nedsänkt i upphöjt j nedsänkt k nedsänkt l")?;
+            "versal r med 4 höger index, nedsänkt i och upphöjt ingen nedsänkt ingen och upphöjt j nedsänkt k och upphöjt ingen nedsänkt l och upphöjt ingen")?;
             return Ok(());
 
 }
@@ -114,7 +114,7 @@ fn huge_num_mmultiscripts() -> Result<()> {
             <mprescripts/> <mi>I</mi><none/> <none/><mi>J</mi> <mi>K</mi><none/> <mi>L</mi><none/>
         </mmultiscripts></math>";
     test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "versal r med 4 vänster index, nedsänkt versal i, upphöjt versal j och resterande vänster index versal k none versal l none slut vänster index och med 5 höger index, nedsänkt i upphöjt j nedsänkt k nedsänkt l och resterande höger index m none slut index")?;
+            "versal r med 4 vänster index, nedsänkt versal i och upphöjt ingen, nedsänkt ingen och upphöjt versal j, nedsänkt versal k och upphöjt ingen, nedsänkt versal l och upphöjt ingen och med 5 höger index, nedsänkt i och upphöjt ingen nedsänkt ingen och upphöjt j nedsänkt k och upphöjt ingen nedsänkt l och upphöjt ingen nedsänkt m och upphöjt ingen")?;
             return Ok(());
 
 }
@@ -151,7 +151,7 @@ fn simple_msubsup() -> Result<()> {
             </msubsup>
             </mstyle>
         </math>";
-    test("sv", "ClearSpeak", expr, "x nedsänkt k upphöjt till i")?;
+    test("sv", "ClearSpeak", expr, "x nedsänkt k, upphöjt till i")?;
     return Ok(());
 
 }
@@ -183,7 +183,7 @@ fn presentation_mathml_in_semantics() -> Result<()> {
             </annotation-xml>
         </semantics>
     </math>";
-    test("sv", "ClearSpeak", expr, "x nedsänkt k upphöjt till i")?;
+    test("sv", "ClearSpeak", expr, "x nedsänkt k, upphöjt till i")?;
     return Ok(());
 
 }
@@ -282,7 +282,6 @@ fn ignore_comma() -> Result<()> {
 }
 
 #[test]
-#[ignore] // issue #14
 fn ignore_period_and_space() -> Result<()> {
     // from https://en.wikipedia.org/wiki/Probability
     let expr = "<math>
@@ -318,7 +317,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-    test("sv", "ClearSpeak", expr, "phi of x is equal to; c, e raised to the negative h squared x squared power")?;
+    test("sv", "ClearSpeak", expr, "versal p; vänster-parentes; versal a givet versal b; höger-parentes; lika med; division med täljaren; versal p; vänster-parentes; versal a snittet versal b; höger-parentes; och nämnaren versal p av versal b")?;
     return Ok(());
 
 }
@@ -338,4 +337,63 @@ fn mn_with_block_and_decimal_separators() -> Result<()> {
   test_prefs("en", "SimpleSpeak", vec![("DecimalSeparators", ","), ("BlockSeparators", " .")], expr, "1234,56")?;
   return Ok(());
 
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("sv", "ClearSpeak", expr, "5 x plus 1, kongruent med 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("sv", "ClearSpeak", not_congruent, "q är inte kongruent med 1, modulo p")?;
+  return Ok(());
+}
+
+#[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+  // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+  // fraction is not read as a derivative operator and the plus is spoken.
+  let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+  test("sv", "SimpleSpeak", expr, "division, d genom, d x, slut division; plus y")?;
+  return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("sv", "SimpleSpeak", first, "d y d x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("sv", "SimpleSpeak", second, "d i kvadrat, y, d x i kvadrat")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("sv", "SimpleSpeak", fifth, "d upphöjt till 5, y, d x upphöjt till 5")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("sv", "SimpleSpeak", nth, "d upphöjt till n, y, d x upphöjt till n")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("sv", "SimpleSpeak", partial_first, "dell y dell x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("sv", "SimpleSpeak", partial_second, "dell upphöjt till 2 y dell x i kvadrat")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("sv", "SimpleSpeak", partial_nth, "dell upphöjt till n y dell x upphöjt till n")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("sv", "SimpleSpeak", plus, "division, dell genom, dell x, slut division; plus y")?;
+    return Ok(());
+}
+
+/// The words for derivatives depend on the verbosity.
+#[test]
+fn leibniz_derivative_verbosity() -> Result<()> {
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "andra derivatan av y, med avseende på x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Verbose")], nth, "derivatan av grad n av y, med avseende på x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_first, "första partiella derivatan av y med avseende på x en gång")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test_prefs("sv", "SimpleSpeak", vec![("Verbosity", "Verbose")], partial_second, "andra partiella derivatan av y med avseende på x två gånger")?;
+    return Ok(());
 }

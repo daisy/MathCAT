@@ -33,7 +33,7 @@ fn matrix_mtable_intent() -> Result<()> {
             <mtr><mtd><mn>4</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>6</mn></mtd></mtr>
         </mtable></mfenced></math>"#;
     let intent = " <math data-from-mathml='math'>
-                        <matrix data-from-mathml='mtable' data-intent-property=':matrix:'>
+                        <matrix data-from-mathml='mtable' data-intent-property=':matrix:function:'>
                             <mtr data-from-mathml='mtr'>
                                 <mtd data-from-mathml='mtd'><mn data-from-mathml='mn'>1</mn></mtd>
                                 <mtd data-from-mathml='mtd'><mn data-from-mathml='mn'>2</mn></mtd>
@@ -57,7 +57,7 @@ fn matrix_mrow_intent() -> Result<()> {
             <mtr><mtd><mn>4</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>6</mn></mtd></mtr>
         </mtable></mfenced></math>"#;
     let intent = " <math data-from-mathml='math'>
-                        <matrix data-from-mathml='mtable' arg='t' data-intent-property=':matrix:'>
+                        <matrix data-from-mathml='mtable' arg='t' data-intent-property=':matrix:function:'>
                             <mtr data-from-mathml='mtr'>
                                 <mtd data-from-mathml='mtd'><mn data-from-mathml='mn'>1</mn></mtd>
                                 <mtd data-from-mathml='mtd'><mn data-from-mathml='mn'>2</mn></mtd>
@@ -105,7 +105,7 @@ fn determinant_not_matrix() -> Result<()> {
             <mtr><mtd><mn>4</mn></mtd><mtd><mn>5</mn></mtd></mtr>
         </mtable></mfenced></math>"#;
     let intent = " <math data-from-mathml='math'>
-                        <determinant data-from-mathml='mtable' data-intent-property=':determinant:'>
+                        <determinant data-from-mathml='mtable' data-intent-property=':determinant:function:'>'>
                             <mtr data-from-mathml='mtr'>
                                 <mtd data-from-mathml='mtd'><mn data-from-mathml='mn'>1</mn></mtd>
                                 <mtd data-from-mathml='mtd'><mn data-from-mathml='mn'>2</mn></mtd>
@@ -160,7 +160,7 @@ fn system_of_equations() -> Result<()> {
             </mtable>
             </math>"#;
     let intent = " <math data-from-mathml='math'>
-        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0em' rowspacing='3pt' data-intent-property=':system-of-equations:'>
+        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0' rowspacing='3pt' data-intent-property=':system-of-equations:'>
             <mtr data-from-mathml='mtr'>
                 <mtd data-from-mathml='mtr'>
                     <mrow data-from-mathml='mtr'>
@@ -169,13 +169,11 @@ fn system_of_equations() -> Result<()> {
                         <mo data-from-mathml='mo'>+</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
+                    <mo data-from-mathml='mo'>is equal to</mo>
                     <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>is equal to</mo>
-                        <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mi data-from-mathml='mi'>y</mi>
-                        <mo data-from-mathml='mo'>+</mo>
-                        <mn data-from-mathml='mn'>1</mn>
-                        </mrow>
+                    <mi data-from-mathml='mi'>y</mi>
+                    <mo data-from-mathml='mo'>+</mo>
+                    <mn data-from-mathml='mn'>1</mn>
                     </mrow>
                     </mrow>
                 </mtd>
@@ -188,10 +186,8 @@ fn system_of_equations() -> Result<()> {
                         <mo data-from-mathml='mo'>-</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
-                    <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>is equal to</mo>
-                        <mn data-from-mathml='mn'>4</mn>
-                    </mrow>
+                    <mo data-from-mathml='mo'>is equal to</mo>
+                    <mn data-from-mathml='mn'>4</mn>
                     </mrow>
                 </mtd>
             </mtr>
@@ -217,7 +213,7 @@ fn system_of_equations_infer_intent() -> Result<()> {
             </mtable>
             </math>"#;
     let intent = "<math data-from-mathml='math'>
-        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0em' rowspacing='3pt' data-intent-property=':system-of-equations:'>
+        <system-of-equations data-from-mathml='mtable' columnalign='right left' columnspacing='0' rowspacing='3pt' data-intent-property=':system-of-equations:'>
             <mtr data-from-mathml='mtr'>
                 <mtd data-from-mathml='mtr'>
                     <mrow data-from-mathml='mtr'>
@@ -226,13 +222,11 @@ fn system_of_equations_infer_intent() -> Result<()> {
                         <mo data-from-mathml='mo'>+</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
+                    <mo data-from-mathml='mo'>=</mo>
                     <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>=</mo>
-                        <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mi data-from-mathml='mi'>y</mi>
-                        <mo data-from-mathml='mo'>+</mo>
-                        <mn data-from-mathml='mn'>1</mn>
-                        </mrow>
+                    <mi data-from-mathml='mi'>y</mi>
+                    <mo data-from-mathml='mo'>+</mo>
+                    <mn data-from-mathml='mn'>1</mn>
                     </mrow>
                     </mrow>
                 </mtd>
@@ -245,10 +239,8 @@ fn system_of_equations_infer_intent() -> Result<()> {
                         <mo data-from-mathml='mo'>-</mo>
                         <mi data-from-mathml='mi'>y</mi>
                     </mrow>
-                    <mrow data-from-mathml='mrow' data-changed='added'>
-                        <mo data-from-mathml='mo'>=</mo>
-                        <mn data-from-mathml='mn'>4</mn>
-                    </mrow>
+                    <mo data-from-mathml='mo'>=</mo>
+                    <mn data-from-mathml='mn'>4</mn>
                 </mrow>
             </mtd>
             </mtr>
@@ -283,13 +275,11 @@ fn lines() -> Result<()> {
                     <mo data-from-mathml='mo'>+</mo>
                     <mi data-from-mathml='mi'>y</mi>
                 </mrow>
+                <mo data-from-mathml='mo'>=</mo>
                 <mrow data-from-mathml='mrow' data-changed='added'>
-                    <mo data-from-mathml='mo'>=</mo>
-                    <mrow data-from-mathml='mrow' data-changed='added'>
-                    <mi data-from-mathml='mi'>y</mi>
-                    <mo data-from-mathml='mo'>+</mo>
-                    <mn data-from-mathml='mn'>1</mn>
-                    </mrow>
+                <mi data-from-mathml='mi'>y</mi>
+                <mo data-from-mathml='mo'>+</mo>
+                <mn data-from-mathml='mn'>1</mn>
                 </mrow>
                 </mrow>
             </mtd>
@@ -302,10 +292,8 @@ fn lines() -> Result<()> {
                     <mo data-from-mathml='mo'>-</mo>
                     <mi data-from-mathml='mi'>y</mi>
                 </mrow>
-                <mrow data-from-mathml='mrow' data-changed='added'>
-                    <mo data-from-mathml='mo'>=</mo>
-                    <mn data-from-mathml='mn'>4</mn>
-                </mrow>
+                <mo data-from-mathml='mo'>=</mo>
+                <mn data-from-mathml='mn'>4</mn>
                 </mrow>
             </mtd>
             </mtr>
@@ -329,18 +317,16 @@ fn mlabelledtr_bug_526() -> Result<()> {
             </mlabeledtr>
             </mtable></math>"#;
     let intent = "<math data-from-mathml='math'>
-    <lines data-from-mathml='mtable'>
+    <array data-from-mathml='mtable'>
       <mlabeledtr data-from-mathml='mlabeledtr'>
-        <TEMP_NAME>
+        <mtd data-from-mathml='mtd'>
           <mtext data-from-mathml='mtext'>foo</mtext>
-        </TEMP_NAME>
-        <mtd data-from-mathml='mlabeledtr'>
-          <mrow data-from-mathml='mlabeledtr'>
-            <mi data-from-mathml='mi'>m</mi>
-          </mrow>
+        </mtd>
+        <mtd data-from-mathml='mtd'>
+          <mi data-from-mathml='mi'>m</mi>
         </mtd>
       </mlabeledtr>
-    </lines>
+    </array>
    </math>";
     test_intent(mathml, intent, vec![])?;
     return Ok(());

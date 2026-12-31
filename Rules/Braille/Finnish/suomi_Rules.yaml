@@ -422,7 +422,7 @@
 -
   name: sum-product
   tag: [msub, munder]
-  match: "*[1][translate(., '∑∏∐⋃⋂⋁⋀', '')='' or .='lim']"
+  match: "*[1][translate(., '∑∏∐⋃⋂⋁⋀∪∩∧∨', '')='' or .='lim']"
   replace:
   - x: "*[1]"
   # the spec says these should be the same (p44) but the examples only treat integrals differently (likey simple but brackets just in case)
@@ -433,7 +433,7 @@
 -
   name: sum-product
   tag: [msubsup, munderover]
-  match: "*[1][translate(., '∑∏∐⋃⋂⋁⋀', '')='' or .='lim']"
+  match: "*[1][translate(., '∑∏∐⋃⋂⋁⋀∪∩∧∨', '')='' or .='lim']"
   replace:
   - x: "*[1]"
   - t: "↘⸨"

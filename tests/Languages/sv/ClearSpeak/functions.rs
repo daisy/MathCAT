@@ -7,6 +7,17 @@ use crate::common::*;
 use anyhow::Result;
 
 #[test]
+fn operations_with_functions() -> Result<()> {
+    // OpenStax Precalculus, 1.4: (fg)(x) and (g/f)(x) are functions applied to x
+    let expr = "<math><mrow><mo>(</mo><mi>f</mi><mi>g</mi><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "f g av x")?;
+    test("sv", "SimpleSpeak", expr, "f g av x")?;
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>g</mi><mi>f</mi></mfrac><mo>)</mo></mrow><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "vänster-parentes; bråk, g genom f, slut bråk; höger-parentes av x")?;
+    return Ok(());
+}
+
+#[test]
 fn trig_names() -> Result<()> {
     let expr = "<math><mrow>
     <mi>sin</mi><mi>x</mi><mo>+</mo>
@@ -107,7 +118,7 @@ fn simple_log() -> Result<()> {
 #[test]
 fn normal_log() -> Result<()> {
     let expr = "<math><mrow><mi>log</mi><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>)</mo></mrow></mrow></math>";
-    test("sv", "ClearSpeak", expr, "logg, vänster-parentes; x plus y; höger-parentes")?;
+    test("sv", "ClearSpeak", expr, "logg av, vänster-parentes; x plus y; höger-parentes")?;
     return Ok(());
 
 }
@@ -139,7 +150,7 @@ fn simple_ln() -> Result<()> {
 #[test]
 fn normal_ln() -> Result<()> {
     let expr = "<math><mrow><mi>ln</mi><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>)</mo></mrow></mrow></math>";
-    test("sv", "ClearSpeak", expr, "l n, vänster-parentes; x plus y; höger-parentes")?;
+    test("sv", "ClearSpeak", expr, "l n av, vänster-parentes; x plus y; höger-parentes")?;
     return Ok(());
 
 }
@@ -159,7 +170,7 @@ fn simple_natural_log() -> Result<()> {
 fn natural_log() -> Result<()> {
     let expr = "<math><mi>ln</mi><mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo></math>";
     test_ClearSpeak("sv", "ClearSpeak_Log", "LnAsNaturalLog",expr,
-    "naturliga logaritmen; vänster-parentes; x plus y; höger-parentes")?;
+    "naturliga logaritmen av, vänster-parentes; x plus y; höger-parentes")?;
     return Ok(());
 
 }
@@ -207,7 +218,7 @@ fn test_functions_none_pref() -> Result<()> {
     <mi>f</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo>)</mo></mrow>
     </math>";
     test_ClearSpeak("sv", "ClearSpeak_Functions", "None",expr,
-        "logg, vänster-parentes; x plus y; höger-parentes; plus; f gånger, vänster-parentes; x plus y; höger-parentes")?;
+        "logg av, vänster-parentes; x plus y; höger-parentes; plus; f gånger, vänster-parentes; x plus y; höger-parentes")?;
         return Ok(());
 
 }
@@ -265,7 +276,7 @@ fn no_times_sqrt() -> Result<()> {
         <mo>=</mo>
         <msqrt> <mrow>  <mi>a</mi><mi>b</mi></mrow> </msqrt>
         </mrow></math>";
-    test("sv", "ClearSpeak", expr, "kvadratroten ur a; kvadratroten ur b; lika med, kvadratroten ur a b")?;
+    test("sv", "ClearSpeak", expr, "kvadratroten ur a; gånger kvadratroten ur b; lika med, kvadratroten ur a b")?;
     return Ok(());
 
 }
@@ -358,7 +369,7 @@ fn explicit_times_none_superscript() -> Result<()> {
         <mrow><mi>x</mi><mi>y</mi></mrow>
         <mo>)</mo></mrow>
         </mrow></math>";
-        test("sv", "ClearSpeak", expr, "b x y")?;
+        test("sv", "ClearSpeak", expr, "b, vänster-parentes; x y; höger-parentes")?;
         return Ok(());
 
     }
@@ -558,4 +569,22 @@ fn parens_interval_neg_infinity_to_pos_infinity() -> Result<()> {
     "det öppna intervallet från minus oändligheten till plus oändligheten")?;
     return Ok(());
 
+}
+
+#[test]
+fn inverse_function() -> Result<()> {
+    // a function such as f is not a trig function, so ArcTrig doesn't apply
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "invers f av x")?;
+    test_ClearSpeak("sv", "ClearSpeak_Trig", "ArcTrig", expr, "invers f av x")?;
+    return Ok(());
+}
+
+#[test]
+fn inverse_log() -> Result<()> {
+    // log is in TrigFunctionNames, but it is not a trig function: no "arc", and "inverse" goes after it
+    let expr = "<math><msup><mi>log</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("sv", "ClearSpeak", expr, "invers logg av x")?;
+    test_ClearSpeak("sv", "ClearSpeak_Trig", "ArcTrig", expr, "invers logg av x")?;
+    return Ok(());
 }

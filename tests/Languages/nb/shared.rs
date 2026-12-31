@@ -21,8 +21,7 @@ fn modified_vars() -> Result<()> {
         <mover> <mi>t</mi> <mo>→</mo> </mover>
         </mrow> </math>";
     test("nb", "SimpleSpeak", expr, 
-        "a grav aksent, b tilde, c breve, b hake, c grav aksent; pluss \
-            r hake pluss; x prikk, y prikk, z trema, u trippel prikk; v fire prikker; pluss x hatt, pluss vektoren t")?;
+        "a grav aksent, b tilde, c breve, b hake, c grav aksent; pluss r hake pluss; x prikk, y prikk, z trema, u trippel prikk; v fire prikker; pluss x hatt, pluss vektor t")?;
             return Ok(());
 
 }
@@ -119,9 +118,9 @@ fn tensor_mmultiscripts() -> Result<()> {
             <mi>R</mi> <mi>i</mi><none/> <none/><mi>j</mi> <mi>k</mi><none/> <mi>l</mi><none/> 
         </mmultiscripts></math>";
     test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "stor r med 4 høyre indeks, senket i, hevet j, senket k, senket l")?;
+            "stor r med 4 høyre indeks, senket i, og hevet ingen, senket ingen, og hevet j, senket k, og hevet ingen, senket l, og hevet ingen")?;
     test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Medium")], expr,
-            "stor r med 4 høyre indeks, senket i, hevet j, senket k, senket l")?;
+            "stor r med 4 høyre indeks, senket i, og hevet ingen, senket ingen, og hevet j, senket k, og hevet ingen, senket l, og hevet ingen")?;
             return Ok(());
 
 }
@@ -133,7 +132,7 @@ fn huge_num_mmultiscripts() -> Result<()> {
             <mprescripts/> <mi>I</mi><none/> <none/><mi>J</mi> <mi>K</mi><none/> <mi>L</mi><none/>
         </mmultiscripts></math>";
     test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "stor r med 4 venstre indeks, senket stor i; hevet stor j, og resterende venstre indeks stor k none stor l none slutt venstre indeks og med 5 høyre indeks, senket i, hevet j, senket k, senket l, og resterende høyre indeks m none slutt indeks")?;
+            "stor r med 4 venstre indeks, senket stor i, og hevet ingen; senket ingen, og hevet stor j; senket stor k, og hevet ingen; senket stor l, og hevet ingen, og med 5 høyre indeks, senket i, og hevet ingen, senket ingen, og hevet j, senket k, og hevet ingen, senket l, og hevet ingen, senket m, og hevet ingen")?;
             return Ok(());
 
 }
@@ -144,6 +143,152 @@ fn prime() -> Result<()> {
     test("nb", "SimpleSpeak", expr, "x primtegn")?;
     return Ok(());
 
+}
+
+// Derivatives written as plain presentation MathML (no `intent`) are not inferred as derivatives.
+// Leibniz forms (d y/d x and d/d x y, with y inside or outside the fraction) are spoken by the rules in
+// SharedRules/calculus.yaml: "d squared y by d x squared", or when Verbose "the second derivative of y with respect to x".
+// Prime notation is spoken as the primes it looks like. These tests record that current speech
+// so a future derivative heuristic shows up as a deliberate change.
+
+#[test]
+fn derivative_leibniz_first_order_no_intent() -> Result<()> {
+    // dy/dx with y inside the fraction.
+    let expr = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d y over d x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d y over d x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "den deriverte av y, med hensyn på x")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den deriverte av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_second_order_no_intent() -> Result<()> {
+    // d^2 y / dx^2 with y inside the fraction.
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d i andre, y, over d x i andre")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d i andre, y, over d x i andre")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den andre deriverte av y, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Medium")], expr, "den andre deriverte av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_third_order_no_intent() -> Result<()> {
+    // d^3 y / dx^3 with y inside the fraction.
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mn>3</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d i tredje, y, over d x i tredje")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d i tredje, y, over d x i tredje")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den tredje deriverte av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_nth_order_no_intent() -> Result<()> {
+    // d^n y / dx^n with y inside the fraction and a symbolic order.
+    let expr = "<math><mfrac><mrow><msup><mi>d</mi><mi>n</mi></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d opphøyd i n, y, over d x opphøyd i n")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d opphøyd i n, y, over d x opphøyd i n")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den deriverte av orden n, av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_first_order_no_intent() -> Result<()> {
+    // d/dx followed by y: the fraction is the operator and y is outside it.
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d y over d x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d y over d x")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den deriverte av y, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "den deriverte av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_plus_is_not_operand_no_intent() -> Result<()> {
+    // d/dx + y: the plus is an addition, not the invisible times of the operator form, so the
+    // fraction is not read as a derivative operator and the plus is spoken (not "d y over d x").
+    let expr = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "brøk, d over, d x, slutt brøk; pluss y")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_second_order_no_intent() -> Result<()> {
+    // d^2/dx^2 followed by y.
+    let expr = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d i andre, y, over d x i andre")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d i andre, y, over d x i andre")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den andre deriverte av y, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "den andre deriverte av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_third_order_no_intent() -> Result<()> {
+    // d^3/dx^3 followed by y.
+    let expr = "<math><mfrac><msup><mi>d</mi><mn>3</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>3</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d i tredje, y, over d x i tredje")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d i tredje, y, over d x i tredje")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den tredje deriverte av y, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "den tredje deriverte av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_nth_order_no_intent() -> Result<()> {
+    // d^n/dx^n followed by y, with a symbolic order.
+    let expr = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], expr, "d opphøyd i n, y, over d x opphøyd i n")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "d opphøyd i n, y, over d x opphøyd i n")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], expr, "den deriverte av orden n, av y, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "den deriverte av orden n, av y, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_operator_function_no_intent() -> Result<()> {
+    // d/dx and d^2/dx^2 followed by sin x: the operand outside the fraction is a function application,
+    // which is spoken as one unit.
+    let first = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], first, "d sin x over d x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], first, "d sin x over d x")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "den deriverte av sinus x, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "den deriverte av sinus av x, med hensyn på x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], second, "d i andre, sin x, over d x i andre")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], second, "d i andre, sin x, over d x i andre")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], second, "den andre deriverte av sinus x, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "den andre deriverte av sinus av x, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_leibniz_function_in_numerator_no_intent() -> Result<()> {
+    // d sin x / d x and d^2 sin x / d x^2: the function application is inside the numerator after the d.
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], first, "d sin x over d x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], first, "d sin x over d x")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], first, "den deriverte av sinus x, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], first, "den deriverte av sinus av x, med hensyn på x")?;
+    let second = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Terse")], second, "d i andre, sin x, over d x i andre")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], second, "d i andre, sin x, over d x i andre")?;
+    test_prefs("nb", "ClearSpeak", vec![("Verbosity", "Verbose")], second, "den andre deriverte av sinus x, med hensyn på x")?;
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], second, "den andre deriverte av sinus av x, med hensyn på x")?;
+    return Ok(());
+}
+
+#[test]
+fn derivative_prime_notation_no_intent() -> Result<()> {
+    // f'(x) and f''(x) are spoken with prime words and are not recognized as derivatives.
+    let first = "<math><msup><mi>f</mi><mo>&#x2032;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>";
+    test("nb", "ClearSpeak", first, "f primtegn, av x")?;
+    test("nb", "SimpleSpeak", first, "f primtegn, av x")?;
+    let second = "<math><msup><mi>f</mi><mo>&#x2033;</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></math>";
+    test("nb", "ClearSpeak", second, "f dobbelt primtegn, av x")?;
+    test("nb", "SimpleSpeak", second, "f dobbelt primtegn, av x")?;
+    return Ok(());
 }
 
 #[test]
@@ -207,6 +352,39 @@ fn presentation_mathml_in_semantics() -> Result<()> {
     test("nb", "ClearSpeak", expr, "x, senket k, opphøyd i i")?;
     return Ok(());
 
+}
+
+#[test]
+fn roman_like_superscript_identifier_is_not_chemistry() -> Result<()> {
+    // Regression test for https://github.com/daisy/MathCAT/issues/528
+    let expr = "<math>
+        <mi>I</mi>
+        <mo>=</mo>
+        <mo>−</mo>
+        <mi>b</mi>
+        <mi>r</mi>
+        <mo>+</mo>
+        <msup>
+            <mi>z</mi>
+            <mi>I</mi>
+        </msup>
+    </math>";
+    test("nb", "ClearSpeak", expr, "stor i er lik, minus b r pluss z opphøyd i stor i")?;
+    Ok(())
+}
+
+#[test]
+fn roman_like_identifier_sequence_is_not_number() -> Result<()> {
+    // Regression test for https://github.com/daisy/MathCAT/issues/528
+    let expr = "<math>
+        <mi>C</mi>
+        <mo>+</mo>
+        <mi>I</mi>
+        <mo>+</mo>
+        <mi>X</mi>
+    </math>";
+    test("nb", "ClearSpeak", expr, "stor c pluss stor i pluss stor x")?;
+    Ok(())
 }
 
 #[test]
@@ -297,13 +475,12 @@ fn ignore_comma() -> Result<()> {
       </mstyle>
     </mrow>
 </math>";
-    test("nb", "SimpleSpeak", expr, "fi av x er lik, c ganger, e opphøyd i minus h i andre x i andre")?;
+    test("nb", "SimpleSpeak", expr, "fi av x er lik; c ganger, e opphøyd i minus h i andre x i andre, slutt eksponent")?;
     return Ok(());
 
 }
 
 #[test]
-#[ignore] // issue #14
 fn ignore_period_and_space() -> Result<()> {
     // from https://en.wikipedia.org/wiki/Probability
     let expr = "<math>
@@ -339,7 +516,7 @@ fn ignore_period_and_space() -> Result<()> {
         </mstyle>
       </mrow>
 </math>";
-    test("nb", "ClearSpeak", expr, "phi of x is equal to; c, e raised to the negative h squared x squared power")?;
+    test("nb", "ClearSpeak", expr, "stor p; startparentes; stor a, gitt stor b; sluttparentes; er lik; brøken med teller; stor p; startparentes; stor a snitt stor b; sluttparentes; og nevner stor p av stor b")?;
     return Ok(());
 
 }
@@ -375,10 +552,52 @@ fn caret_and_hat() -> Result<()> {
 }
 
 #[test]
+fn ac_current() -> Result<()> {
+  // U+23E6 is spelled 'ac' before "current"; the value of spell is an XPath,
+  // so it has to be the quoted string 'ac' -- the bare name ac matched no child and the whole expression failed
+  let expr = "<math><mn>230</mn><mi mathvariant='normal'>V</mi><mo>&#x23e6;</mo></math>";
+  test("nb", "SimpleSpeak", expr, "230 volt, vekselstrøm")?;
+  return Ok(());
+}
+
+#[test]
+fn dots() -> Result<()> {
+  let expr = "<math>
+         <mover><mi>x</mi><mo>.</mo></mover><mo>+</mo>
+         <mover><mi>x</mi><mo>..</mo></mover><mo>+</mo>
+         <mover><mi>x</mi><mo>...</mo></mover>
+    </math>";
+  test("nb", "SimpleSpeak",expr, "x prikk, pluss x .., pluss x ...")?;
+  return Ok(());
+}
+
+#[test]
 fn mn_with_space() -> Result<()> {
   let expr = "<math><mn>1 234 567</mn></math>";
   test_prefs("nb", "SimpleSpeak", vec![("DecimalSeparators", "."), ("BlockSeparators", " ,")], expr, "1234567")?;
   return Ok(());
+
+}
+
+#[test]
+fn ignore_bold() -> Result<()> {
+  let expr = r#"<math>
+				<mi mathvariant="bold-italic">x</mi>
+				<mo>=</mo>
+				<mn>2</mn>
+				<mrow>
+				<mi>𝒔𝒊𝒏</mi>
+				<mo>&#x2061;</mo>
+				<mrow><mi mathvariant="bold-italic">t</mi></mrow>
+				</mrow>
+				<mo>-</mo>
+				<mn>1</mn>
+			</math>"#; 
+  test_prefs("nb", "SimpleSpeak", vec![("IgnoreBold", "false")],
+             expr, "fet x er lik, 2 sinus av fet t, minus 1")?;
+  test_prefs("nb", "SimpleSpeak", vec![("IgnoreBold", "true")],
+             expr, "x er lik, 2 sinus av t, minus 1")?;
+             return Ok(());
 
 }
 
@@ -420,21 +639,74 @@ fn gradient() -> Result<()> {
 }
 
 #[test]
-fn literal_speak() -> Result<()> {
+fn laplace_no_children() -> Result<()> {
+  let expr = "<math>
+    <msup>
+      <mo>&#x2207;</mo>
+      <mn>2</mn>
+    </msup>
+  </math>";          
+  // may want to change this for another language
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "laplas")?;
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "laplas")?;
+  return Ok(());
+
+}
+
+#[test]
+fn laplace_children() -> Result<()> {
+  let expr = "<math>
+    <mrow>
+      <msup>
+        <mo>&#x2207;</mo>
+        <mn>2</mn>
+      </msup>
+      <mi>f</mi>
+    </mrow>
+  </math>";          
+  // may want to change this for another language
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "laplas av f")?;
+  test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "laplas av f")?;
+  return Ok(());
+
+}
+
+#[test]
+fn literal_speak_perpendicular() -> Result<()> {
   let expr = r#"<math data-latex='\vec{A} \perp \vec{B}' display='block'>
   <mrow data-changed='added'>
     <mover data-latex='\vec{A}'>
       <mi data-latex='A'>A</mi>
       <mo stretchy='false'>→</mo>
     </mover>
-    <mo intent='perpendicular-to'>⊥</mo>
+    <mo intent='perpendicular'>⊥</mo>
     <mover data-latex='\vec{B}'>
       <mi data-latex='B'>B</mi>
       <mo stretchy='false'>→</mo>
     </mover>
   </mrow>
  </math>"#; 
-  test("nb", "LiteralSpeak", expr, "stor a høyrepil, perpendicular to, stor b høyrepil")?;
+  test("nb", "LiteralSpeak", expr, "stor a høyrepil bunn stor b høyrepil")?;
+  return Ok(());
+
+}
+
+#[test]
+fn literal_speak_chars() -> Result<()> {
+  let expr = r#"<math>
+        <mfenced open="|" close="|">
+            <mrow>
+                <mi>x</mi><mo>&#xD7;</mo><mi>y</mi>
+                <mo>&#xB7;</mo>
+                <mi>z</mi><mo>/</mo><mn>2</mn>
+                <mo>+</mo>
+                <mi>a</mi><mo>&#x2225;</mo><mi>b</mi>
+                <mo>+</mo>
+                <mi>x</mi><mo>!</mo>
+            </mrow>
+        </mfenced>
+    </math>"#; 
+  test("nb", "LiteralSpeak", expr, "vertikal strek; x kryss, y midtstilt prikk, z skråstrek 2; pluss a; dobbel vertikal linje, b pluss x utropstegn; vertikal strek")?;
   return Ok(());
 
 }
@@ -489,14 +761,14 @@ fn literal_intent_property() -> Result<()> {
       <mi data-latex='A'>A</mi>
       <mo stretchy='false'>→</mo>
     </mover>
-    <mo intent='perpendicular-to'>⊥</mo>
+    <mo intent='perpendicular'>⊥</mo>
     <mover data-latex='\vec{B}'>
       <mi data-latex='B'>B</mi>
       <mo stretchy='false'>→</mo>
     </mover>
   </mrow>
  </math>"#; 
-  test("nb", "SimpleSpeak", expr, "stor a høyrepil, perpendicular to, stor b høyrepil")?;
+  test("nb", "SimpleSpeak", expr, "stor a høyrepil, er vinkelrett på, stor b høyrepil")?;
   return Ok(());
 
 }
@@ -520,4 +792,54 @@ fn literal_intent_property_with_name() -> Result<()> {
   test("nb", "SimpleSpeak", expr, "forced f; startparentes; x utropstegn; sluttparentes")?;
   return Ok(());
 
+}
+
+#[test]
+fn congruence_modulo() -> Result<()> {
+  // "a ≡ b (mod n)": "(mod n)" qualifies the whole relation, so no "times" or parens are spoken, and "≡" is "congruent to".
+  // AI-generated translation (Claude Opus 5.5) -- needs review by a native speaker.
+  let expr = "<math><mn>5</mn><mi>x</mi><mo>+</mo><mn>1</mn><mo>≡</mo><mn>13</mn><mo>(</mo><mi>mod</mi><mn>26</mn><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("nb", "ClearSpeak", expr, "5 x pluss 1, er kongruent med 13, modulo 26")?;
+  let not_congruent = "<math><mi>q</mi><mo>≢</mo><mn>1</mn><mo>(</mo><mi>mod</mi><mi>p</mi><mo>)</mo></math>";
+  // NEEDS VERIFICATION
+  test("nb", "ClearSpeak", not_congruent, "q er ikke kongruent med 1, modulo p")?;
+  return Ok(());
+}
+
+/// dy/dx, d/dx y, and the same with "∂" are derivatives. The words are in "Phrases" in definitions.yaml.
+/// With a "+" after the fraction, there is nothing to differentiate, so it is just a fraction.
+#[test]
+fn leibniz_derivatives() -> Result<()> {
+    let first = "<math><mfrac><mrow><mi>d</mi><mi>y</mi></mrow><mrow><mi>d</mi><mi>x</mi></mrow></mfrac></math>";
+    test("nb", "SimpleSpeak", first, "den deriverte av y, med hensyn på x")?;
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", second, "den andre deriverte av y, med hensyn på x")?;
+    let fifth = "<math><mfrac><mrow><msup><mi>d</mi><mn>5</mn></msup><mi>y</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>5</mn></msup></mrow></mfrac></math>";
+    test("nb", "SimpleSpeak", fifth, "den femte deriverte av y, med hensyn på x")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", nth, "den deriverte av orden n, av y, med hensyn på x")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", partial_first, "partiellderivert av y med hensyn på x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test("nb", "SimpleSpeak", partial_second, "andreordens partiellderivert av y med hensyn på x")?;
+    let partial_nth = "<math><mfrac><msup><mo>∂</mo><mi>n</mi></msup><mrow><mo>∂</mo><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", partial_nth, "partiellderivert av y, av orden n med hensyn på x")?;
+    let plus = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>+</mo><mi>y</mi></math>";
+    test("nb", "SimpleSpeak", plus, "brøk, partiell derivert over, partiell derivert x, slutt brøk; pluss y")?;
+    return Ok(());
+}
+
+/// The words for derivatives depend on the verbosity.
+#[test]
+fn leibniz_derivative_verbosity() -> Result<()> {
+    let second = "<math><mfrac><msup><mi>d</mi><mn>2</mn></msup><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], second, "d i andre, y, over d x i andre")?;
+    let nth = "<math><mfrac><msup><mi>d</mi><mi>n</mi></msup><mrow><mi>d</mi><msup><mi>x</mi><mi>n</mi></msup></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], nth, "d opphøyd i n, y, over d x opphøyd i n")?;
+    let partial_first = "<math><mfrac><mo>∂</mo><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mi>y</mi></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], partial_first, "dell y, over, dell x")?;
+    let partial_second = "<math><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>y</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
+    test_prefs("nb", "SimpleSpeak", vec![("Verbosity", "Terse")], partial_second, "dell i andre y, over, dell x i andre")?;
+    return Ok(());
 }

@@ -6,14 +6,16 @@
 use std::path::PathBuf;
 use std::collections::HashMap;
 use std::cell::{RefCell, RefMut};
-use std::sync::LazyLock;
-use sxd_document::dom::{ChildOfElement, Document, Element};
-use sxd_document::{Package, QName};
-use sxd_xpath::context::Evaluation;
-use sxd_xpath::{Factory, Value, XPath};
-use sxd_xpath::nodeset::Node;
+use std::fmt::Debug;
+use sxd_document_no_unsafe::dom::{ChildOfElement, Document, Element};
+use sxd_document_no_unsafe::{Package, QName};
+use sxd_document_no_unsafe::{as_str, as_qname};
+use sxd_xpath_no_unsafe::context::Evaluation;
+use sxd_xpath_no_unsafe::{Factory, Value, XPath};
+use sxd_xpath_no_unsafe::nodeset::Node;
 use std::fmt;
 use std::time::SystemTime;
+use strum::Display;
 use crate::definitions::read_definitions_file;
 use crate::errors::*;
 use crate::prefs::*;
@@ -25,9 +27,11 @@ use crate::pretty_print::{mml_to_string, yaml_to_string};
 use std::path::Path;
 use std::rc::Rc;
 use crate::shim_filesystem::{read_to_string_shim, canonicalize_shim};
-use crate::canonicalize::{as_element, create_mathml_element, set_mathml_name, name, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, create_mathml_element, mathml_element_children, set_mathml_name, name, NumberStyle, MATHML_FROM_NAME_ATTR};
+use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
-use log::{debug, error, info};
+#[allow(unused_imports)]
+use log::{debug, error, info, warn};
 
 
 pub const NAV_NODE_SPEECH_NOT_FOUND: &str = "NAV_NODE_NOT_FOUND";
@@ -70,12 +74,62 @@ pub fn unquote_string(str: &str) -> &str {
 /// If the preferences change (and hence the speech rules to use change), or if the rule file changes,
 ///   `intent_from_mathml` will detect that and (re)load the proper rules.
 ///
-/// A string is returned in call cases.
+/// A string is returned in all cases.
 /// If there is an error, the speech string will indicate an error.
 pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Element<'m>> {
     let intent_tree = intent_rules(&INTENT_RULES, doc, mathml, "")?;
+    crate::interface::assure_depth(intent_tree, crate::interface::MAX_CANONICAL_DEPTH)?;    // an intent can add levels
+    normalize_numbers(intent_tree);
+    crate::infer_intent::mark_unit_containers(intent_tree);
+    crate::infer_intent::parse_equation_rows(intent_tree)?;
+    crate::infer_intent::set_id_offsets(intent_tree);
     doc.root().append_child(intent_tree);
     return Ok(intent_tree);
+}
+
+/// The number as it was written, for an `mn` whose text was changed by `normalize_numbers`
+const WRITTEN_NUMBER: &str = "data-written-number";
+
+/// Change numbers from another locale to use the marks in the preferences (see `NumberStyle::normalize`), so that the speech
+/// rules find the decimal mark and don't remove it as a mark between groups of digits (e.g., "2.5" is not "25" in German).
+/// Elementary math is skipped: it has its own decimal mark (@data-decimalpoint).
+///
+/// Returns the elements that were changed. `restore_numbers` undoes the changes.
+pub fn normalize_numbers(element: Element) -> Vec<Element> {
+    let mut changed = Vec::new();
+    normalize(element, &NumberStyle::from_prefs(), &mut changed);
+    return changed;
+
+    fn normalize<'m>(element: Element<'m>, style: &NumberStyle, changed: &mut Vec<Element<'m>>) {
+        if matches!(as_str!(name(element)), "mstack" | "mlongdiv") {
+            return;
+        }
+        if name(element) == "mn" {
+            let text = crate::canonicalize::as_text(element).to_string();
+            let new_text = style.normalize(&text);
+            if new_text != text {
+                element.set_attribute_value(WRITTEN_NUMBER, &text);
+                element.set_text(&new_text);
+                changed.push(element);
+            }
+            return;
+        }
+        for child in element.children() {
+            if let ChildOfElement::Element(child) = child {
+                normalize(child, style, changed);
+            }
+        }
+    }
+}
+
+/// Undo the changes made by `normalize_numbers`
+pub fn restore_numbers(changed: &[Element]) {
+    for element in changed {
+        if let Some(text) = element.attribute_value(WRITTEN_NUMBER) {
+            element.set_text(as_str!(text));
+        }
+        element.remove_attribute(WRITTEN_NUMBER);
+    }
 }
 
 pub fn speak_mathml(mathml: Element, nav_node_id: &str, nav_node_offset: usize) -> Result<String> {
@@ -95,16 +149,18 @@ fn intent_rules<'m>(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>,
         let should_set_literal_intent = rules.pref_manager.borrow().pref_to_string("SpeechStyle").as_str() == "LiteralSpeak";
         let original_intent = mathml.attribute_value("intent");
         if should_set_literal_intent {
-            if let Some(intent) = original_intent {
+            if let Some(ref intent) = original_intent {
                 let intent = if intent.contains('(') {intent.replace('(', ":literal(")} else {intent.to_string() + ":literal"};
                 mathml.set_attribute_value("intent", &intent);
             } else {
                 mathml.set_attribute_value("intent", ":literal");
             };
         }
+        let overlay = overlay_intents(mathml);
         let mut rules_with_context = SpeechRulesWithContext::new(&rules, doc, nav_node_id, 0);
-        let intent =  rules_with_context.match_pattern::<Element<'m>>(mathml)
-                    .context("Pattern match/replacement failure!")?;
+        let intent =  rules_with_context.match_pattern::<Element<'m>>(mathml);
+        drop(overlay);
+        let intent = intent.context("Pattern match/replacement failure!")?;
         let answer = if name(intent) == "TEMP_NAME" {   // unneeded extra layer
             assert_eq!(intent.children().len(), 1);
             as_element(intent.children()[0])
@@ -113,13 +169,34 @@ fn intent_rules<'m>(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>,
         };
         if should_set_literal_intent {
             if let Some(original_intent) = original_intent {
-                mathml.set_attribute_value("intent", original_intent);
+                mathml.set_attribute_value("intent", as_str!(original_intent));
             } else {
                 mathml.remove_attribute("intent");
             }
         }
         return Ok(answer);
     })
+}
+
+/// Join words that the language contracts ("Contractions" in definitions.yaml), e.g., Spanish "de el" → "del".
+/// The words usually come from different rules (a function says "de", its argument starts with "el"),
+/// so this is done on the final speech. Only whole words separated by spaces are joined,
+/// so a pause or a bookmark between them blocks it. Languages without "Contractions" don't change.
+fn apply_contractions(speech: &str) -> String {
+    return crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        let Some(contractions) = definitions.get_hashmap("Contractions") else {
+            return speech.to_string();
+        };
+        let mut result = speech.to_string();
+        for (from, to) in contractions.iter() {
+            let words = from.split_whitespace().map(regex::escape).collect::<Vec<String>>();
+            if let Ok(pattern) = Regex::new(&format!(r"\b{}\b", words.join(" +"))) {
+                result = pattern.replace_all(&result, regex::NoExpand(to)).into_owned();
+            }
+        }
+        return result;
+    });
 }
 
 /// Speak the MathML
@@ -131,16 +208,20 @@ fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, math
         // debug!("speak_rules:\n{}", mml_to_string(mathml));
         let new_package = Package::new();
         let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), nav_node_id, nav_node_offset);
+        rules_with_context.is_nav_node_made_by_intent = crate::navigate::get_node_made_by_intent(mathml, nav_node_id, nav_node_offset).is_some();
         let speech_string = nestable_speak_rules(& mut rules_with_context, mathml)?;
-        
-        return Ok( rules.pref_manager.borrow().get_tts()
+
+        let speech = rules.pref_manager.borrow().get_tts()
             .merge_pauses(remove_optional_indicators(
                 &speech_string.replace(CONCAT_STRING, "")
-                                   .replace(CONCAT_INDICATOR, "") 
+                                   .replace(CONCAT_INDICATOR, "")
                                    .replace(POSTFIX_CONCAT_STRING, "")
-                                   .replace(POSTFIX_CONCAT_INDICATOR, "")                           
+                                   .replace(POSTFIX_CONCAT_INDICATOR, "")
                             )
-            .trim_start().trim_end_matches([' ', ',', ';'])) );
+            .trim_start().trim_end_matches([' ', ',', ';']));
+        // something that says nothing (e.g., a blank carry in elementary math) leaves the spaces around it next to each other
+        static EXTRA_SPACES: Lazy<Regex> = lazy_regex!(r" {2,}");
+        return Ok( apply_contractions(&EXTRA_SPACES.replace_all(&speech, " ")) );
     });
 
     fn nestable_speak_rules<'c, 's:'c, 'm:'c>(rules_with_context: &mut SpeechRulesWithContext<'c, 's, 'm>, mathml: Element<'c>) -> Result<String> {
@@ -149,8 +230,9 @@ fn speak_rules(rules: &'static std::thread::LocalKey<RefCell<SpeechRules>>, math
         // debug!("Speech string: {}", speech_string);
         // Note: [[...]] is added around a matching child, but if the "id" is on 'mathml', the whole string is used
         if !rules_with_context.nav_node_id.is_empty() {
-            // See https://github.com/NSoiffer/MathCAT/issues/174 for why we can just start the speech at the nav node
-            let intent_attr = mathml.attribute_value("data-intent-property").unwrap_or_default();
+            // See https://github.com/daisy/MathCAT/issues/174 for why we can just start the speech at the nav node
+            let raw_intent_attr = mathml.attribute_value("data-intent-property");
+            let intent_attr = raw_intent_attr.as_deref().unwrap_or_default();
             if let Some(start) = speech_string.find("[[") {
                 match speech_string[start+2..].find("]]") {
                     None => bail!("Internal error: looking for '[[...]]' during navigation -- only found '[[' in '{}'", speech_string),
@@ -202,17 +284,6 @@ fn yaml_type_err(yaml: &Yaml, str: &str) -> Error {
     anyhow!("Expected {}, found {}", str, yaml_to_type(yaml))
 }
 
-// fn yaml_key_err(dict: &Yaml, key: &str, yaml_type: &str) -> String {
-//     if dict.as_hash().is_none() {
-//        return format!("Expected dictionary with key '{}', found\n{}", key, yaml_to_string(dict, 1));
-//     }
-//     let str = &dict[key];
-//     if str.is_badvalue() {
-//         return format!("Did not find '{}' in\n{}", key,  yaml_to_string(dict, 1));
-//     }
-//     return format!("Type of '{}' is not a {}.\nIt is a {}. YAML value is\n{}", 
-//             key, yaml_type, yaml_to_type(str), yaml_to_string(dict, 0));
-// }
 
 fn find_str<'a>(dict: &'a Yaml, key: &'a str) -> Option<&'a str> {
     return dict[key].as_str();
@@ -300,7 +371,7 @@ pub fn process_include<F>(current_file: &Path, new_file_name: &str, mut read_new
             // get the subdir ...Rules/Braille/en/...
             // could have ...Rules/Braille/definitions.yaml, so 'next()' doesn't exist in this case, but the file wasn't zipped up
             if let Some(subdir) = new_file.strip_prefix(unzip_dir).unwrap().iter().next() {
-                let default_lang = if unzip_dir.ends_with("Languages") {"en"} else {"UEB;"};
+                let default_lang = if unzip_dir.ends_with("Languages") {"en"} else {"UEB"};
                 PreferenceManager::unzip_files(unzip_dir, subdir.to_str().unwrap(), Some(default_lang)).unwrap_or_default();
             }
         }
@@ -321,7 +392,7 @@ pub fn process_include<F>(current_file: &Path, new_file_name: &str, mut read_new
 
 /// As the name says, TreeOrString is either a Tree (Element) or a String
 /// It is used to share code during pattern matching
-pub trait TreeOrString<'c, 'm:'c, T> {
+pub trait TreeOrString<'c, 'm:'c, T: Debug> : Debug {
     fn from_element(e: Element<'m>) -> Result<T>;
     fn from_string(s: String, doc: Document<'m>) -> Result<T>;
     fn replace_tts<'s:'c, 'r>(tts: &TTS, command: &TTSCommandRule, prefs: &PreferenceManager, rules_with_context: &'r mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T>;
@@ -415,6 +486,9 @@ enum Replacement {
     SetVariables(Box<SetVariables>),
     Insert(Box<InsertChildren>),
     Translate(TranslateExpression),
+    Phrase(Box<Phrase>),
+    /// Special-case for `mmultiscripts`: process base, then each pre/post script pair (#234).
+    Mmultiscripts(Box<MmultiscriptsReplacement>),
 }
 
 impl fmt::Display for Replacement {
@@ -430,6 +504,8 @@ impl fmt::Display for Replacement {
                 Replacement::SetVariables(v) => v.to_string(),
                 Replacement::Insert(ic) => ic.to_string(),
                 Replacement::Translate(x) => x.to_string(),
+                Replacement::Phrase(p) => p.to_string(),
+                Replacement::Mmultiscripts(m) => m.to_string(),
             }
         );
     }
@@ -438,11 +514,9 @@ impl fmt::Display for Replacement {
 impl Replacement {   
     fn build(replacement: &Yaml) -> Result<Replacement> {
         // Replacement -- single key/value (see below for allowed values)
-        let dictionary = replacement.as_hash();
-        if dictionary.is_none() {
+        let Some(dictionary) = replacement.as_hash() else {
             bail!("  expected a key/value pair. Found {}.",  yaml_to_string(replacement, 0));
         };
-        let dictionary = dictionary.unwrap();
         if dictionary.is_empty() { 
             bail!("No key/value pairs found for key 'replace'.\n\
                 Suggestion: are the following lines indented properly?");
@@ -467,7 +541,11 @@ impl Replacement {
                 return Ok( Replacement::Text( as_str_checked(value)?.to_string() + POSTFIX_CONCAT_INDICATOR ) );
             },
             "ot" | "OT" => {
-                return Ok( Replacement::Text( OPTIONAL_INDICATOR.to_string() + as_str_checked(value)? + OPTIONAL_INDICATOR ) );
+                let text = as_str_checked(value)?;
+                if text.trim().is_empty() {
+                    return Ok( Replacement::Text( text.to_string() ) );
+                }
+                return Ok( Replacement::Text( OPTIONAL_INDICATOR.to_string() + text + OPTIONAL_INDICATOR ) );
             },
             "x" => {
                 return Ok( Replacement::XPath( MyXPath::build(value)
@@ -495,6 +573,12 @@ impl Replacement {
                 return Ok( Replacement::Translate( TranslateExpression::build(value)
                     .context("while trying to evaluate value of 'speak:'")? ) );
             },
+            "phrase" => {
+                return Ok( Replacement::Phrase( Phrase::build(value).context("'phrase:'")? ) );
+            },
+            "mmultiscripts" => {
+                return Ok( Replacement::Mmultiscripts( MmultiscriptsReplacement::build(value)? ) );
+            },
             _ => {
                 bail!("Unknown 'replace' command ({}) with value: {}", key, yaml_to_string(value, 0));
             }
@@ -513,7 +597,7 @@ struct InsertChildren {
 #[cfg_attr(coverage, coverage(off))]
 impl fmt::Display for InsertChildren {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        return write!(f, "InsertChildren:\n  nodes {}\n  replacements {}", self.xpath, &self.replacements);
+        return write!(f, "InsertChildren:\n  nodes {}\n  replacements {}", self.xpath, self.replacements);
     }
 }
 
@@ -522,7 +606,7 @@ impl InsertChildren {
     fn build(insert: &Yaml) -> Result<Box<InsertChildren>> {
         // 'insert:' -- 'nodes': xxx 'replace': xxx
         if insert.as_hash().is_none() {
-            bail!("")
+            bail!("'insert' value should be a dictionary with keys 'nodes' and 'replace'. Found {}", yaml_to_string(insert, 0));
         }
         let nodes = &insert["nodes"];
         if nodes.is_badvalue() { 
@@ -549,9 +633,16 @@ impl InsertChildren {
     // The solution adopted is to find out the number of nodes and build up MyXPaths with each node selected (e.g, "*" => "*[3]")
     //    and put those nodes into a flat ReplacementArray and then do a standard replace on that.
     //    This is slower than the alternatives, but reuses a bunch of code and hence is less complicated.
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+        return self.expand(rules_with_context, mathml)?.replace(rules_with_context, mathml);
+    }
+
+    /// Returns the flat array of replacements described above
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn expand<'c, 's:'c, 'm: 'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<ReplacementArray> {
         let result = self.xpath.evaluate(&rules_with_context.context_stack.base, mathml)
-                .with_context(||format!("in '{}' replacing after pattern match", &self.xpath.rc.string) )?;
+                .with_context(||format!("in '{}' replacing after pattern match", self.xpath.rc.string) )?;
         match result {
             Value::Nodeset(nodes) => {
                 if nodes.size() == 0 {
@@ -566,6 +657,10 @@ impl InsertChildren {
                     )
                 );
                 for i in 2..n_nodes+1 {
+                    // Make the 1-based index of the following child available to separators (e.g. arity glue).
+                    expanded_result.push(Replacement::SetVariables(Box::new(SetVariables {
+                        variables: VariableDefinitions::from_literal_number("InsertIndex", i as f64)?,
+                    })));
                     expanded_result.extend_from_slice(&self.replacements.replacements);
                     expanded_result.push(
                         Replacement::XPath(
@@ -573,27 +668,228 @@ impl InsertChildren {
                         )
                     );
                 }
-                let replacements = ReplacementArray{ replacements: expanded_result };
-                return replacements.replace(rules_with_context, mathml);
+                return Ok( ReplacementArray{ replacements: expanded_result } );
             },
 
             // FIX: should the options be errors???
-            Value::String(t) => { return T::from_string(rules_with_context.replace_chars(&t, mathml)?, rules_with_context.doc); },
-            Value::Number(num)  => { return T::from_string( num.to_string(), rules_with_context.doc ); },
-            Value::Boolean(b)  => { return T::from_string( b.to_string(), rules_with_context.doc ); },          // FIX: is this right???
+            Value::String(t) => { return Ok( text(rules_with_context.replace_chars(&t, mathml)?) ); },
+            Value::Number(num)  => { return Ok( text(num.to_string()) ); },
+            Value::Boolean(b)  => { return Ok( text(b.to_string()) ); },          // FIX: is this right???
         }
-        
+
+        fn text(string: String) -> ReplacementArray {
+            return ReplacementArray{ replacements: vec![Replacement::Text(string)] };
+        }
     }    
 }
 
+/// Replacement used when `mmultiscripts:` is encountered in a rule (issue #234).
+/// Requires `process-order` listing `base`, `prescripts`, and `postscripts` exactly once
+/// (speech typically `[base, prescripts, postscripts]`; most braille `[prescripts, base, postscripts]`).
+/// Within each script phase, pairs run sub then super.
+/// For each pair, `$Subscript`, `$Superscript`, and `$ScriptIndex` (1-based) are defined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MmultiscriptsPhase {
+    Base,
+    Prescripts,
+    Postscripts,
+}
 
-static ATTR_NAME_VALUE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        // match name='value', where name is sort of an NCNAME (see CONCEPT_OR_LITERAL in infer_intent.rs)
-        // The quotes can be either single or double quotes
-        r#"(?P<name>[^\s\u{0}-\u{40}\[\\\]^`\u{7B}-\u{BF}][^\s\u{0}-\u{2C}/:;<=>?@\[\\\]^`\u{7B}-\u{BF}]*)\s*=\s*('(?P<value>[^']+)'|"(?P<dqvalue>[^"]+)")"#
-    ).unwrap()
-});
+#[derive(Debug, Clone)]
+struct MmultiscriptsReplacement {
+    process_order: [MmultiscriptsPhase; 3],
+    base: ReplacementArray,
+    prescript_sub: ReplacementArray,
+    prescript_super: ReplacementArray,
+    postscript_sub: ReplacementArray,
+    postscript_super: ReplacementArray,
+}
+
+#[cfg_attr(coverage, coverage(off))]
+impl fmt::Display for MmultiscriptsReplacement {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let order = self.process_order.iter().map(|p| match p {
+            MmultiscriptsPhase::Base => "base",
+            MmultiscriptsPhase::Prescripts => "prescripts",
+            MmultiscriptsPhase::Postscripts => "postscripts",
+        }).collect::<Vec<_>>().join(", ");
+        return write!(f,
+            "mmultiscripts:\n  process-order: [{order}]\n  base: {}\n  prescript-sub: {}\n  \
+             prescript-super: {}\n  postscript-sub: {}\n  postscript-super: {}",
+            self.base, self.prescript_sub, self.prescript_super, self.postscript_sub, self.postscript_super);
+    }
+}
+
+impl MmultiscriptsReplacement {
+    fn build(dict: &Yaml) -> Result<Box<MmultiscriptsReplacement>> {
+        if dict.as_hash().is_none() {
+            bail!("'mmultiscripts' value should be a dictionary with keys 'process-order', 'base', \
+                   'prescript-sub', 'prescript-super', 'postscript-sub', and 'postscript-super'");
+        }
+        return Ok( Box::new( MmultiscriptsReplacement {
+            process_order: Self::build_process_order(dict)?,
+            base: Self::optional_replacements(dict, "base")?,
+            prescript_sub: Self::optional_replacements(dict, "prescript-sub")?,
+            prescript_super: Self::optional_replacements(dict, "prescript-super")?,
+            postscript_sub: Self::optional_replacements(dict, "postscript-sub")?,
+            postscript_super: Self::optional_replacements(dict, "postscript-super")?,
+        } ) );
+    }
+
+    fn build_process_order(dict: &Yaml) -> Result<[MmultiscriptsPhase; 3]> {
+        let value = &dict["process-order"];
+        if value.is_badvalue() {
+            bail!("mmultiscripts requires 'process-order: [base, prescripts, postscripts]' \
+                   (or another permutation of those three phases)");
+        }
+        let Some(items) = value.as_vec() else {
+            bail!("mmultiscripts 'process-order' must be an array of three phase names \
+                   (base, prescripts, postscripts); found {}", yaml_to_string(value, 0));
+        };
+        if items.len() != 3 {
+            bail!("mmultiscripts 'process-order' must list exactly three phases; found {}", items.len());
+        }
+        let mut seen_base = false;
+        let mut seen_pre = false;
+        let mut seen_post = false;
+        let mut order = [MmultiscriptsPhase::Base; 3];
+        for (i, item) in items.iter().enumerate() {
+            let name = as_str_checked(item)
+                .with_context(|| format!("mmultiscripts 'process-order' entry #{}", i + 1))?;
+            let phase = match name {
+                "base" => {
+                    if seen_base {
+                        bail!("mmultiscripts 'process-order' lists 'base' more than once");
+                    }
+                    seen_base = true;
+                    MmultiscriptsPhase::Base
+                },
+                "prescripts" => {
+                    if seen_pre {
+                        bail!("mmultiscripts 'process-order' lists 'prescripts' more than once");
+                    }
+                    seen_pre = true;
+                    MmultiscriptsPhase::Prescripts
+                },
+                "postscripts" => {
+                    if seen_post {
+                        bail!("mmultiscripts 'process-order' lists 'postscripts' more than once");
+                    }
+                    seen_post = true;
+                    MmultiscriptsPhase::Postscripts
+                },
+                _ => bail!("mmultiscripts 'process-order' unknown phase '{name}'; \
+                           expected base, prescripts, or postscripts"),
+            };
+            order[i] = phase;
+        }
+        if !(seen_base && seen_pre && seen_post) {
+            bail!("mmultiscripts 'process-order' must include base, prescripts, and postscripts exactly once");
+        }
+        return Ok(order);
+    }
+
+    fn optional_replacements(dict: &Yaml, key: &str) -> Result<ReplacementArray> {
+        let value = &dict[key];
+        if value.is_badvalue() {
+            return Ok( ReplacementArray::build_empty() );
+        }
+        return ReplacementArray::build(value)
+            .with_context(|| format!("mmultiscripts '{key}'"));
+    }
+
+    /// Collect 1-based child indices for each (sub, super) pair of postscripts and of prescripts.
+    #[allow(clippy::type_complexity)]  // adding extra typing is noise
+    fn collect_script_pairs(mathml: Element) -> Result<(Vec<(usize, usize)>, Vec<(usize, usize)>)> {
+        let children = mathml_element_children(mathml);
+        if children.is_empty() {
+            bail!("mmultiscripts has no children");
+        }
+        // children[0] is the base; walk the rest looking for <mprescripts/>
+        let mut i = 1;
+        let mut postscripts = Vec::new();
+        while i < children.len() {
+            if as_str!(name(children[i])) == "mprescripts" {
+                i += 1;
+                break;
+            }
+            if i + 1 >= children.len() {
+                break; // unpaired trailing child -- ignore (matches prior xpath logic)
+            }
+            postscripts.push((i + 1, i + 2)); // convert to 1-based positions for *[n]
+            i += 2;
+        }
+        let mut prescripts = Vec::new();
+        while i + 1 < children.len() {
+            prescripts.push((i + 1, i + 2));
+            i += 2;
+        }
+        return Ok( (postscripts, prescripts) );
+    }
+
+    fn pair_with(sub_idx: usize, super_idx: usize, script_index: usize,
+                 sub_reps: &ReplacementArray, super_reps: &ReplacementArray) -> Result<Replacement> {
+        let mut variables = VariableDefinitions::new(3);
+        variables.push(VariableDefinition {
+            name: "Subscript".to_string(),
+            value: MyXPath::new(format!("*[{sub_idx}]"))?,
+        });
+        variables.push(VariableDefinition {
+            name: "Superscript".to_string(),
+            value: MyXPath::new(format!("*[{super_idx}]"))?,
+        });
+        variables.push(VariableDefinition {
+            name: "ScriptIndex".to_string(),
+            value: MyXPath::new(script_index.to_string())?,
+        });
+        let mut replacements = Vec::with_capacity(sub_reps.replacements.len() + super_reps.replacements.len());
+        replacements.extend_from_slice(&sub_reps.replacements);
+        replacements.extend_from_slice(&super_reps.replacements);
+        return Ok( Replacement::With(Box::new(With {
+            variables,
+            replacements: ReplacementArray { replacements },
+        })) );
+    }
+
+    fn append_script_pairs(expanded: &mut Vec<Replacement>,
+                           pairs: &[(usize, usize)],
+                           sub_reps: &ReplacementArray,
+                           super_reps: &ReplacementArray) -> Result<()> {
+        for (i, &(sub_idx, super_idx)) in pairs.iter().enumerate() {
+            expanded.push( Self::pair_with(sub_idx, super_idx, i + 1, sub_reps, super_reps)? );
+        }
+        return Ok(());
+    }
+
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+        let (postscripts, prescripts) = Self::collect_script_pairs(mathml)?;
+        let mut expanded = Vec::with_capacity(
+            self.base.replacements.len() + 2 * (prescripts.len() + postscripts.len())
+        );
+        for phase in self.process_order {
+            match phase {
+                MmultiscriptsPhase::Base => {
+                    expanded.extend_from_slice(&self.base.replacements);
+                },
+                MmultiscriptsPhase::Prescripts => {
+                    Self::append_script_pairs(&mut expanded, &prescripts, &self.prescript_sub, &self.prescript_super)?;
+                },
+                MmultiscriptsPhase::Postscripts => {
+                    Self::append_script_pairs(&mut expanded, &postscripts, &self.postscript_sub, &self.postscript_super)?;
+                },
+            }
+        }
+        return ReplacementArray { replacements: expanded }.replace(rules_with_context, mathml);
+    }
+}
+
+
+static ATTR_NAME_VALUE: Lazy<Regex> = lazy_regex!(
+    // match name='value', where name is sort of an NCNAME (see CONCEPT_OR_LITERAL in infer_intent.rs)
+    // The quotes can be either single or double quotes
+    r#"(?P<name>[^\s\u{0}-\u{40}\[\\\]^`\u{7B}-\u{BF}][^\s\u{0}-\u{2C}/:;<=>?@\[\\\]^`\u{7B}-\u{BF}]*)\s*=\s*('(?P<value>[^']+)'|"(?P<dqvalue>[^"]+)")"#
+);
 
 // structure used when "intent:" is encountered in a rule
 // the name is either a string or an xpath that needs evaluation. 99% of the time it is a string
@@ -615,7 +911,7 @@ impl fmt::Display for Intent {
         return write!(f, "intent: {}: {},  attrs='{}'>\n      children: {}",
                         if self.name.is_some() {"name"} else {"xpath-name"}, name,
                         self.attrs,
-                        &self.children);
+                        self.children);
     }
 }
 
@@ -645,28 +941,30 @@ impl Intent {
         } ) );
     }
         
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         let result = self.children.replace::<Element<'m>>(rules_with_context, mathml)
                     .context("replacing inside 'intent'")?;
         let mut result = lift_children(result);
-        if name(result) != "TEMP_NAME" && name(result) != "Unknown" {
+        // If all there is is literal text, 'result' is renamed below, so its text becomes the text of the new element (as with 'x: "text()"')
+        if name(result) != "TEMP_NAME" && name(result) != "Unknown" && !is_literal_text(result) {
             // this case happens when you have an 'intent' replacement as a direct child of an 'intent' replacement
             let temp = create_mathml_element(&result.document(), "TEMP_NAME");
             temp.append_child(result);
             result = temp;
         }
         if let Some(intent_name) = &self.name {
-            result.set_attribute_value(MATHML_FROM_NAME_ATTR, name(mathml));
+            result.set_attribute_value(MATHML_FROM_NAME_ATTR, as_str!(name(mathml)));
             set_mathml_name(result, intent_name.as_str());
         }
         if let Some(my_xpath) = &self.xpath{    // self.xpath_name must be != None
             let xpath_value = my_xpath.evaluate(rules_with_context.get_context(), mathml)?;
             match xpath_value {
                 Value::String(intent_name) => {
-                    result.set_attribute_value(MATHML_FROM_NAME_ATTR, name(mathml));
+                    result.set_attribute_value(MATHML_FROM_NAME_ATTR, as_str!(name(mathml)));
                     set_mathml_name(result, intent_name.as_str())
                 },
-                _ => bail!("'xpath-name' value '{}' was not a string", &my_xpath),
+                _ => bail!("'xpath-name' value '{}' was not a string", my_xpath),
             }
         }
         if self.name.is_none() && self.xpath.is_none() {
@@ -674,7 +972,7 @@ impl Intent {
         };
         
         for attr in mathml.attributes() {
-            result.set_attribute_value(attr.name(), attr.value());
+            result.set_attribute_value(as_qname!(attr.name()), as_str!(attr.value()));
         }
 
         // can't test against name == "math" because intent might a new element
@@ -711,25 +1009,43 @@ impl Intent {
         return T::from_element(result);
 
 
+        /// Returns true if `result` is the 'mi' that `from_string` creates for literal text (e.g., 't: "-"').
+        /// An 'mi' that an 'intent' replacement creates always has MATHML_FROM_NAME_ATTR.
+        fn is_literal_text(result: Element) -> bool {
+            return name(result) == "mi" && result.attribute(MATHML_FROM_NAME_ATTR).is_none();
+        }
+
         /// "lift" up the children any "TEMP_NAME" child -- could short circuit when only one child
+        ///
+        /// TEMP_NAME is only ever a transport wrapper created by `replace_nodes_tree`, so wrappers can nest:
+        /// a rule whose replacement is a bare `x:` (e.g., the mrow 'matrix' rule returns `x: "*[2]"`) yields
+        /// TEMP_NAME(matrix), and the parent intent's `x: "*[1]"` wraps that again. Lifting only one level left
+        /// `power(TEMP_NAME(matrix), 2)`, spoken as "TEMP NAME of the 2 by 2 matrix ... squared" (issue #762).
+        /// Nested wrappers whose children are all elements are flattened; a leaf wrapper (text from a Text or
+        /// Attribute node) is only unwrapped when it is a direct child, matching the previous behavior.
         fn lift_children(result: Element) -> Element {
             // debug!("lift_children:\n{}", mml_to_string(result));
             // most likely there will be the same number of new children as result has, but there could be more
             let mut new_children = Vec::with_capacity(2*result.children().len());
             for child_of_element in result.children() {
-                match child_of_element {
-                    ChildOfElement::Element(child) => {
-                        if name(child) == "TEMP_NAME" {
-                            new_children.append(&mut child.children());  // almost always just one
-                        } else {
-                            new_children.push(child_of_element);
-                        }
-                    },
-                    _ => new_children.push(child_of_element),      // text()
-                }
+                push_lifted(child_of_element, &mut new_children, true);
             }
             result.replace_children(new_children);
             return result;
+
+            fn push_lifted<'a>(child_of_element: ChildOfElement<'a>, new_children: &mut Vec<ChildOfElement<'a>>, is_direct_child: bool) {
+                if let ChildOfElement::Element(child) = child_of_element && name(child) == "TEMP_NAME" {
+                    let grandchildren = child.children();
+                    let is_leaf_wrapper = grandchildren.iter().any(|gc| matches!(gc, ChildOfElement::Text(_)));
+                    if is_direct_child || !is_leaf_wrapper {
+                    	for grandchild in grandchildren {
+                            push_lifted(grandchild, new_children, false);
+                    	}
+                        return;
+                    }
+                }
+                new_children.push(child_of_element);
+            }
         }
     }    
 }
@@ -745,7 +1061,7 @@ struct With {
 #[cfg_attr(coverage, coverage(off))]
 impl fmt::Display for With {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        return write!(f, "with:\n      variables: {}\n      replace: {}", &self.variables, &self.replacements);
+        return write!(f, "with:\n      variables: {}\n      replace: {}", self.variables, self.replacements);
     }
 }
 
@@ -772,6 +1088,7 @@ impl With {
         } ) );
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         rules_with_context.context_stack.push(self.variables.clone(), mathml)?;
         let result = self.replacements.replace(rules_with_context, mathml)
@@ -791,7 +1108,7 @@ struct SetVariables {
 #[cfg_attr(coverage, coverage(off))]
 impl fmt::Display for SetVariables {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        return write!(f, "SetVariables: variables {}", &self.variables);
+        return write!(f, "SetVariables: variables {}", self.variables);
     }
 }
 
@@ -807,6 +1124,7 @@ impl SetVariables {
         } ) );
     }
         
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         rules_with_context.context_stack.set_globals(self.variables.clone(), mathml)?;
         return T::from_string( "".to_string(), rules_with_context.doc );
@@ -823,7 +1141,7 @@ struct TranslateExpression {
 #[cfg_attr(coverage, coverage(off))]
 impl fmt::Display for TranslateExpression {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        return write!(f, "speak: {}", &self.xpath);
+        return write!(f, "speak: {}", self.xpath);
     }
 }
 
@@ -834,6 +1152,7 @@ impl TranslateExpression {
         return Ok( TranslateExpression { xpath: MyXPath::build(vars).context("'translate'")? } );
     }
         
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         if self.xpath.rc.string.starts_with('@') {
             let xpath_value = self.xpath.evaluate(rules_with_context.get_context(), mathml)?;
@@ -851,8 +1170,17 @@ impl TranslateExpression {
             match id {
                 None => bail!("'translate' value '{}' is not a string or an attribute value (correct by using '@id'??):\n", self.xpath),
                 Some(id) => {
-                    let speech = speak_mathml(mathml, &id, 0)?;
-                    return T::from_string(speech, rules_with_context.doc);
+                    // Start at the top because the context can matter. E.g., a row of a matrix is spoken differently if the matrix isn't known.
+                    let mut top = mathml;
+                    while let Some(parent) = top.parent().and_then(|parent| parent.element()) {
+                        top = parent;
+                    }
+                    let speech = match speak_mathml(top, &id, 0) {
+                        // it might not be spoken as an individual item (e.g., a digit in elementary math)
+                        Err(e) if e.to_string() == NAV_NODE_SPEECH_NOT_FOUND => speak_mathml(mathml, &id, 0)?,
+                        result => result?,
+                    };
+                    return T::from_string(speech.trim_start_matches([' ', ',', ';']).to_string(), rules_with_context.doc);
                 }
             }
         } else {
@@ -862,6 +1190,106 @@ impl TranslateExpression {
             );
         }  
     } 
+}
+
+
+/// What goes into one of the slots (`{1}`, `{2}`, ...) of a phrase
+#[derive(Debug, Clone)]
+enum PhraseSlot {
+    Replacement(Replacement),
+    /// a word from a map in definitions.yaml -- the phrase can ask for a form of the word (e.g., `{1:of}`)
+    Lookup{ map: String, key: MyXPath },
+}
+
+/// A phrase that is in the `Phrases` map of definitions.yaml. See the module `phrases` for the details.
+///
+/// The words are not in the rule, so a rule that only uses phrases can be used for all languages.
+#[derive(Debug, Clone)]
+struct Phrase {
+    key: MyXPath,           // evaluates to the key for the phrase
+    slots: Vec<PhraseSlot>,
+}
+
+#[cfg_attr(coverage, coverage(off))]
+impl fmt::Display for Phrase {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "phrase:\n      key: {}\n      slots:", self.key)?;
+        for slot in &self.slots {
+            match slot {
+                PhraseSlot::Replacement(r) => write!(f, "\n      - {r}")?,
+                PhraseSlot::Lookup{map, key} => write!(f, "\n      - lookup: {map}, key: {key}")?,
+            }
+        }
+        return Ok(());
+    }
+}
+
+impl Phrase {
+    fn build(phrase: &Yaml) -> Result<Box<Phrase>> {
+        // 'phrase:' string   (the key for the phrase)
+        // or
+        // 'phrase:' -- one of 'key': string or 'xpath-key': xpath; 'slots': array of replacements and/or 'lookup's (optional)
+        if let Some(key) = phrase.as_str() {
+            return Ok( Box::new( Phrase { key: Phrase::literal_key(key)?, slots: vec![] } ) );
+        }
+        if phrase.as_hash().is_none() {
+            bail!("Should be the key for a phrase or a dictionary with 'key' (or 'xpath-key') and 'slots'. Found {}", yaml_to_string(phrase, 0));
+        }
+        let key = match (&phrase["key"], &phrase["xpath-key"]) {
+            (Yaml::BadValue, Yaml::BadValue) => bail!("Missing 'key' or 'xpath-key'"),
+            (key, Yaml::BadValue) => Phrase::literal_key(as_str_checked(key).context("'key'")?)?,
+            (Yaml::BadValue, key) => MyXPath::build(key).context("'xpath-key'")?,
+            _ => bail!("Only one of 'key' and 'xpath-key' can be used"),
+        };
+        let slots = match &phrase["slots"] {
+            Yaml::BadValue => vec![],
+            slots => as_vec_checked(slots).context("'slots'")?
+                        .iter()
+                        .map(Phrase::build_slot)
+                        .collect::<Result<Vec<PhraseSlot>>>().context("'slots'")?,
+        };
+        return Ok( Box::new( Phrase { key, slots } ) );
+    }
+
+    fn literal_key(key: &str) -> Result<MyXPath> {
+        if key.contains('\'') {
+            bail!("The key \"{}\" for a phrase can't contain a quote mark", key);
+        }
+        return MyXPath::new(format!("'{key}'"));
+    }
+
+    fn build_slot(slot: &Yaml) -> Result<PhraseSlot> {
+        // 'lookup:' -- 'map': string (map name in definitions.yaml), 'key': xpath
+        let lookup = &slot["lookup"];
+        if lookup.is_badvalue() {
+            return Ok( PhraseSlot::Replacement( Replacement::build(slot)? ) );
+        }
+        return Ok( PhraseSlot::Lookup {
+            map: as_str_checked(&lookup["map"]).context("'map' in 'lookup'")?.to_string(),
+            key: MyXPath::build(&lookup["key"]).context("'key' in 'lookup'")?,
+        } );
+    }
+
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn replace<'c, 's:'c, 'm: 'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
+        let key = self.key.evaluate(rules_with_context.get_context(), mathml)?.string();
+        let Some(template) = crate::phrases::find_phrase(&key) else {
+            // an error would stop speech/navigation for something that likely is just an incomplete translation
+            warn!("No phrase '{key}' in '{}' in definitions.yaml", crate::phrases::PHRASES);
+            return T::from_string("".to_string(), rules_with_context.doc);
+        };
+        let phrase = crate::phrases::fill_template(&template, |number, form| {
+            return match number.checked_sub(1).and_then(|i| self.slots.get(i)) {
+                None => bail!("The phrase '{}' uses slot {}, but there are only {} slots in the rule", template, number, self.slots.len()),
+                Some(PhraseSlot::Replacement(replacement)) => rules_with_context.replace::<String>(replacement, mathml),
+                Some(PhraseSlot::Lookup{map, key}) => {
+                    let key = key.evaluate(rules_with_context.get_context(), mathml)?.string();
+                    Ok( crate::phrases::find_word(map, &key, form) )
+                },
+            };
+        }).with_context(|| format!("while using the phrase '{key}'"))?;
+        return T::from_string(phrase, rules_with_context.doc);
+    }
 }
 
 
@@ -889,8 +1317,7 @@ impl ReplacementArray {
     /// Any errors are passed back out.
     pub fn build(replacements: &Yaml) -> Result<ReplacementArray> {
         // replacements is either a single replacement or an array of replacements
-        let result= if replacements.is_array() {
-            let replacements = replacements.as_vec().unwrap();
+        let result= if let Some(replacements) = replacements.as_vec() {
             replacements
                 .iter()
                 .enumerate()    // useful for errors
@@ -909,48 +1336,66 @@ impl ReplacementArray {
         return T::replace(self, rules_with_context, mathml);
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     pub fn replace_array_string<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<String> {
         // loop over the replacements and build up a vector of strings, excluding empty ones.
         // * eliminate any redundance
         // * add/replace auto-pauses
         // * join the remaining vector together
         let mut replacement_strings = Vec::with_capacity(self.replacements.len());   // probably conservative guess
+        let mut n_bytes = 0;
         for replacement in self.replacements.iter() {
             let string: String = rules_with_context.replace(replacement, mathml)?;
             if !string.is_empty() {
+                // Speech that keeps growing means some part of the expression is repeated many times (e.g., nested
+                //   intervals in ClearSpeak), which can take time exponential in the size of the MathML
+                n_bytes += string.len() + 1;
+                if n_bytes > rules_with_context.speech_bytes_limit {
+                    return speech_too_long(rules_with_context.speech_bytes_limit);
+                }
                 replacement_strings.push(string);
             }
         }
 
-        if replacement_strings.is_empty() {
-            return Ok( "".to_string() );
-        }
-        // delete an optional text that is repetitive
-        // we do this by looking for the optional text marker, and if present, check for repetition at end of previous string
-        // if repetitive, we delete the optional string
-        // if not, we leave the markers because the repetition might happen several "levels" up
-        // this could also be done in a final cleanup of the entire string (where we remove any markers),
-        //   but the match is harder (rust regex lacks look behind pattern match) and it is less efficient
-        // Note: we skip the first string since it can't be repetitive of something at this level
-        for i in 1..replacement_strings.len()-1 {
-            if let Some(bytes) = is_repetitive(&replacement_strings[i-1], &replacement_strings[i])  {
-                replacement_strings[i] = bytes.to_string();
-            } 
-        }
-                        
-        for i in 0..replacement_strings.len() {
-            if replacement_strings[i].contains(PAUSE_AUTO_STR) {
-                let before = if i == 0 {""} else {&replacement_strings[i-1]};
-                let after = if i+1 == replacement_strings.len() {""} else {&replacement_strings[i+1]};
-                replacement_strings[i] = replacement_strings[i].replace(
-                    PAUSE_AUTO_STR,
-                    &rules_with_context.speech_rules.pref_manager.borrow().get_tts().compute_auto_pause(&rules_with_context.speech_rules.pref_manager.borrow(), before, after));
-            }
+        return join_strings(rules_with_context, replacement_strings);
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn speech_too_long(limit: usize) -> Result<String> {
+            bail!("The speech is too long to generate (over {} bytes): part of the math is probably repeated many times.", limit);
         }
 
-        // join the strings together with spaces in between
-        // concatenation (removal of spaces) is saved for the top level because they otherwise are stripped at the wrong sometimes
-        return Ok( replacement_strings.join(" ") );
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn join_strings(rules_with_context: &SpeechRulesWithContext, mut replacement_strings: Vec<String>) -> Result<String> {
+            if replacement_strings.is_empty() {
+                return Ok( "".to_string() );
+            }
+            // delete an optional text that is repetitive
+            // we do this by looking for the optional text marker, and if present, check for repetition at end of previous string
+            // if repetitive, we delete the optional string
+            // if not, we leave the markers because the repetition might happen several "levels" up
+            // this could also be done in a final cleanup of the entire string (where we remove any markers),
+            //   but the match is harder (rust regex lacks look behind pattern match) and it is less efficient
+            // Note: we skip the first string since it can't be repetitive of something at this level
+            for i in 1..replacement_strings.len()-1 {
+                if let Some(bytes) = is_repetitive(&replacement_strings[i-1], &replacement_strings[i])  {
+                    replacement_strings[i] = bytes.to_string();
+                }
+            }
+
+            for i in 0..replacement_strings.len() {
+                if replacement_strings[i].contains(PAUSE_AUTO_STR) {
+                    let before = if i == 0 {""} else {&replacement_strings[i-1]};
+                    let after = if i+1 == replacement_strings.len() {""} else {&replacement_strings[i+1]};
+                    replacement_strings[i] = replacement_strings[i].replace(
+                        PAUSE_AUTO_STR,
+                        &rules_with_context.speech_rules.pref_manager.borrow().get_tts().compute_auto_pause(&rules_with_context.speech_rules.pref_manager.borrow(), before, after)?);
+                }
+            }
+
+            // join the strings together with spaces in between
+            // concatenation (removal of spaces) is saved for the top level because they otherwise are stripped at the wrong sometimes
+            return Ok( replacement_strings.join(" ") );
+        }
 
         /// delete an optional text (in 'next') that is repetitive at the end of 'prev'
         /// we do this by looking for the optional text marker, and if present, check for repetition at end of previous string
@@ -963,12 +1408,13 @@ impl ReplacementArray {
                 return None;
             }
 
-            // should be exactly one match -- ignore more than one for now
-            let i_start = next.find(OPTIONAL_INDICATOR)?;
-            let start_repeat_word_in_next = &next[i_start + OPTIONAL_INDICATOR_LEN..];
+            let start_repeat_word_in_next = next.trim_start().strip_prefix(OPTIONAL_INDICATOR)?;
             let i_end = start_repeat_word_in_next.find(OPTIONAL_INDICATOR)
                 .unwrap_or_else(|| panic!("Internal error: missing end optional char -- text handling is corrupted!"));
             let repeat_word = &start_repeat_word_in_next[..i_end];
+            if repeat_word.is_empty() {
+                return None;
+            }
             // debug!("check if '{}' is repetitive, end_index={}", repeat_word, i_end);
             // debug!("   prev: '{}', next '{}'", prev, next);
 
@@ -982,25 +1428,25 @@ impl ReplacementArray {
                     .is_some();
             if ends_with_word || ends_with_wrapped_word {
                 // debug!("  is repetitive");
-                Some(start_repeat_word_in_next[i_end + OPTIONAL_INDICATOR_LEN..].trim_start())  // remove repeat word and OPTIONAL_INDICATOR
+                return Some(start_repeat_word_in_next[i_end + OPTIONAL_INDICATOR_LEN..].trim_start());  // remove repeat word and OPTIONAL_INDICATOR
             } else {
-                None
+                return None;
             }
         }
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     pub fn replace_array_tree<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<Element<'m>> {
+        crate::infer_intent::count_intent_node(rules_with_context)?;
         // shortcut for common case (don't build a new tree node)
         if self.replacements.len() == 1 {
             return rules_with_context.replace::<Element<'m>>(&self.replacements[0], mathml);
         }
 
         let new_element = create_mathml_element(&rules_with_context.doc, "Unknown");  // Hopefully set later (in Intent::Replace())
-        let mut new_children = Vec::with_capacity(self.replacements.len());
-        for child in self.replacements.iter() {
-            let child = rules_with_context.replace::<Element<'m>>(child, mathml)?;
-            new_children.push(ChildOfElement::Element(child));
-        };
+        let new_children = self.replacements.iter()
+            .map(|child| Ok(ChildOfElement::Element(rules_with_context.replace::<Element<'m>>(child, mathml)?)))
+            .collect::<Result<Vec<_>>>()?;
         new_element.append_children(new_children);
         return Ok(new_element);
     }
@@ -1057,6 +1503,12 @@ thread_local!{
 }
 // static mut XPATH_CACHE_HITS: usize = 0;
 
+/// The value of an xpath that is used as a replacement
+enum NodesOrString<'c> {
+    Nodes(Vec<Node<'c>>),
+    String(String),
+}
+
 impl MyXPath {
     fn new(xpath: String) -> Result<MyXPath> {
         return XPATH_CACHE.with( |cache|  {
@@ -1104,20 +1556,16 @@ impl MyXPath {
         let compiled_xpath = factory.build(&xpath_with_debug_info)
                         .with_context(|| format!(
                             "Could not compile XPath for pattern:\n{}{}",
-                            &xpath, more_details(xpath)))?;
-        return match compiled_xpath {
-            Some(xpath) => Ok(xpath),
-            None => bail!("Problem compiling Xpath for pattern:\n{}{}",
-                            &xpath, more_details(xpath)),
-        };
+                            xpath, more_details(xpath)))?;
+        return Ok(compiled_xpath);
 
         
         fn more_details(xpath: &str) -> String {
             // try to give a better error message by counting [], (), 's, and "s
-            if xpath.is_empty() {
-                return "xpath is empty string".to_string();
-            }
             let as_bytes = xpath.trim().as_bytes();
+            if as_bytes.is_empty() {
+                return "\nxpath is empty string".to_string();
+            }
             if as_bytes[0] == b'\'' && as_bytes[as_bytes.len()-1] != b'\'' {
                 return "\nmissing \"'\"".to_string();
             }
@@ -1168,12 +1616,9 @@ impl MyXPath {
     /// Convert DEBUG(...) input to the internal function which is DEBUG(arg, arg_as_string)
     fn add_debug_string_arg(xpath: &str) -> Result<String> {
         // do a quick check to see if "DEBUG" is in the string -- this is the common case
-        let debug_start = xpath.find("DEBUG(");
-        if debug_start.is_none() {
+        let Some(debug_start) = xpath.find("DEBUG(") else {
             return Ok( xpath.to_string() );
-        }
-
-        let debug_start = debug_start.unwrap();
+        };
         let mut before_paren = xpath[..debug_start+5].to_string();   // includes "DEBUG"
         let chars = xpath[debug_start+5..].chars().collect::<Vec<char>>();     // begins at '('
         before_paren.push_str(&chars_add_debug_string_arg(&chars).with_context(|| format!("In xpath='{xpath}'"))?);
@@ -1226,7 +1671,8 @@ impl MyXPath {
         }
     }
 
-    fn is_true(&self, context: &sxd_xpath::Context, mathml: Element) -> Result<bool> {
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn is_true(&self, context: &sxd_xpath_no_unsafe::Context, mathml: Element) -> Result<bool> {
         // return true if there is no condition or if the condition evaluates to true
         return Ok(
             match self.evaluate(context, mathml)? {
@@ -1237,19 +1683,29 @@ impl MyXPath {
         )
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     pub fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         if self.rc.string == "process-intent(.)" {
             return T::from_element( infer_intent(rules_with_context, mathml)? );
         }
         
+        return match self.nodes_or_string(rules_with_context, mathml)? {
+            NodesOrString::Nodes(nodes) => rules_with_context.replace_nodes(nodes, mathml),
+            NodesOrString::String(string) => T::from_string(string, rules_with_context.doc),
+        };
+    }
+
+    /// Evaluate the xpath. Any value other than nodes is turned into the string to use for it.
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn nodes_or_string<'c, 's:'c, 'm:'c>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<NodesOrString<'c>> {
         let result = self.evaluate(&rules_with_context.context_stack.base, mathml)
-                .with_context(|| format!("in '{}' replacing after pattern match", &self.rc.string) )?;
+                .with_context(|| format!("in '{}' replacing after pattern match", self.rc.string) )?;
         let string = match result {
                 Value::Nodeset(nodes) => {
                     if nodes.size() == 0 {
                         bail!("During replacement, no matching element found");
                     }
-                    return rules_with_context.replace_nodes(nodes.document_order(), mathml);
+                    return Ok( NodesOrString::Nodes(nodes.document_order()) );
                 },
                 Value::String(s) => s,
                 Value::Number(num) => num.to_string(),
@@ -1257,11 +1713,12 @@ impl MyXPath {
         };
         // Hack!: this test for input that starts with a '$' (defined variable), avoids a double evaluate;
         // We don't need NO_EVAL_QUOTE_CHAR here, but the more general solution of a quoted execute (- xq:) would avoid this hack
-        let result = if self.rc.string.starts_with('$') {string} else {rules_with_context.replace_chars(&string, mathml)?};
-        return T::from_string(result, rules_with_context.doc );
+        let string = if self.rc.string.starts_with('$') {string} else {rules_with_context.replace_chars(&string, mathml)?};
+        return Ok( NodesOrString::String(string) );
     }
-    
-    pub fn evaluate<'c>(&self, context: &sxd_xpath::Context<'c>, mathml: Element<'c>) -> Result<Value<'c>> {
+
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    pub fn evaluate<'c>(&self, context: &sxd_xpath_no_unsafe::Context<'c>, mathml: Element<'c>) -> Result<Value<'c>> {
         // debug!("evaluate: {}", self);
         let result = self.rc.xpath.evaluate(context, mathml);
         return match result {
@@ -1318,6 +1775,10 @@ impl SpeechPattern  {
             return Ok( Some(process_include(file, include_file_name, do_include_fn)?) );
         }
 
+        if dict.is_null() {
+            bail!("Expected a rule, found an empty value (two consecutive '-'s?)");
+        }
+
         let pattern_name = find_str(dict, "name");
 
         // tag_named can be either a string (most common) or an array of strings
@@ -1334,24 +1795,20 @@ impl SpeechPattern  {
                             Err(e) => return Err(
                                 e.context(
                                     format!("tag name '{}' is not a string in:\n{}",
-                                        &yaml_to_string(&tag_array.as_vec().unwrap()[i], 0),
-                                        &yaml_to_string(dict, 1)))
+                                        yaml_to_string(&tag_array.as_vec().unwrap()[i], 0),
+                                        yaml_to_string(dict, 1)))
                             ),
                             Ok(str) => tag_names.push(str),
                         };
                     }
                 } else {
-                    bail!("Errors trying to find 'tag' in:\n{}", &yaml_to_string(dict, 1));
+                    bail!("Errors trying to find 'tag' in:\n{}", yaml_to_string(dict, 1));
                 }
             }
         }
 
         if pattern_name.is_none() {
-            if dict.is_null() {
-                bail!("Error trying to find 'name': empty value (two consecutive '-'s?");
-            } else {
-                bail!("Errors trying to find 'name' in:\n{}", &yaml_to_string(dict, 1));
-            };
+            bail!("Errors trying to find 'name' in:\n{}", yaml_to_string(dict, 1));
         };
         let pattern_name = pattern_name.unwrap().to_string();
 
@@ -1371,18 +1828,19 @@ impl SpeechPattern  {
                         format!("value for 'match' in rule ({}: {}):\n{}",
                                 tag_name, pattern_name, yaml_to_string(dict, 1))
                     })?;
+            let var_defs = VariableDefinitions::build(&dict["variables"])
+                    .with_context(|| {
+                        format!("value for 'variables' in rule ({}: {}):\n{}",
+                                tag_name, pattern_name, yaml_to_string(dict, 1))
+                    })?;
             let speech_pattern =
                 Box::new( SpeechPattern{
                     pattern_name: pattern_name.clone(),
                     tag_name: tag_name.clone(),
                     file_name: file.to_str().unwrap().to_string(),
-                    match_uses_var_defs: dict["variables"].is_array() && pattern_xpath.rc.string.contains('$'),    // FIX: should look at var_defs for actual name
+                    match_uses_var_defs: var_defs.is_any_used_in(&pattern_xpath.rc.string),
                     pattern: pattern_xpath,
-                    var_defs: VariableDefinitions::build(&dict["variables"])
-                        .with_context(|| {
-                            format!("value for 'variables' in rule ({}: {}):\n{}",
-                                    tag_name, pattern_name, yaml_to_string(dict, 1))
-                        })?,
+                    var_defs,
                     replacements: ReplacementArray::build(&dict["replace"])
                         .with_context(|| {
                             format!("value for 'replace' in rule ({}: {}). Replacements:\n{}",
@@ -1405,23 +1863,6 @@ impl SpeechPattern  {
         }
 
         return Ok(None);
-    }
-
-    fn is_match(&self, context: &sxd_xpath::Context, mathml: Element) -> Result<bool> {
-        if self.tag_name != mathml.name().local_part() && self.tag_name != "*" && self.tag_name != "!*" {
-            return Ok( false );
-        }
-
-        // debug!("\nis_match: pattern='{}'", self.pattern_name);
-        // debug!("    pattern_expr {:?}", self.pattern);
-        // debug!("is_match: mathml is\n{}", mml_to_string(mathml));
-        return Ok(
-            match self.pattern.evaluate(context, mathml)? {
-                Value::Boolean(b)       => b,
-                Value::Nodeset(nodes) => nodes.size() > 0,
-                _                             => false,
-            }
-        );
     }
 }
 
@@ -1459,14 +1900,17 @@ impl TestArray {
 
         // each entry in 'tests' should be a dictionary with keys if/then/then_test/else/else_test
         // a valid entry is one of:
-        //   if:/else_if:, then:/then_test: and optional else:/else_test:
+        //   if:/else_if:, then:/then_test: and optional else:/else_test: -- if there is an else, it should be the last entry in 'tests'
         //   else:/else_test: -- if this case, it should be the last entry in 'tests'
         // 'if:' should only be the first entry in the array; 'else_if' should never be the first entry. Otherwise, they are the same
-        let mut test_array = vec![];
+        let mut test_array: Vec<Test> = vec![];
         for test in tests {
-            if test.as_hash().is_none() {
-                bail!("Value for array entry in 'test:' must be a dictionary/contain keys");
+            if test_array.last().is_some_and(|previous| previous.else_part.is_some()) {
+                bail!("'else'/'else_test' is not in the last entry of 'test:', so this entry would never be used:\n{}", yaml_to_string(test, 2));
             }
+            let Some(test_hash) = test.as_hash() else {
+                bail!("Value for array entry in 'test:' must be a dictionary/contain keys");
+            };
             let if_part = &test[if test_array.is_empty() {"if"} else {"else_if"}];
             if !if_part.is_badvalue() {
                 // first case: if:, then:, optional else:
@@ -1474,7 +1918,7 @@ impl TestArray {
                 let then_part = TestOrReplacements::build(test, "then", "then_test", true)?;
                 let else_part = TestOrReplacements::build(test, "else", "else_test", false)?;
                 let n_keys = if else_part.is_none() {2} else {3};
-                if test.as_hash().unwrap().len() > n_keys {
+                if test_hash.len() > n_keys {
                     bail!("A key other than 'if', 'else_if', 'then', 'then_test', 'else', or 'else_test' was found in the 'then' clause of 'test'");
                 };
                 test_array.push(
@@ -1483,17 +1927,12 @@ impl TestArray {
             } else {
                 // second case: should be else/else_test
                 let else_part = TestOrReplacements::build(test, "else", "else_test", true)?;
-                if test.as_hash().unwrap().len() > 1 {
+                if test_hash.len() > 1 {
                     bail!("A key other than 'if', 'else_if', 'then', 'then_test', 'else', or 'else_test' was found the 'else' clause of 'test'");
                 };
                 test_array.push(
                     Test { condition: None, then_part: None, else_part }
                 );
-                
-                // there shouldn't be any trailing tests
-                if test_array.len() < test.as_hash().unwrap().len() {
-                    bail!("'else'/'else_test' key is not last key in 'test:'");
-                }
             }
         };
 
@@ -1504,6 +1943,7 @@ impl TestArray {
         return Ok( TestArray { tests: test_array } );
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn replace<'c, 's:'c, 'm:'c, T:TreeOrString<'c, 'm, T>>(&self, rules_with_context: &mut SpeechRulesWithContext<'c, 's,'m>, mathml: Element<'c>) -> Result<T> {
         for test in &self.tests {
             if test.is_true(&rules_with_context.context_stack.base, mathml)? {
@@ -1594,7 +2034,8 @@ impl fmt::Display for Test {
 }
 
 impl Test {
-    fn is_true(&self, context: &sxd_xpath::Context, mathml: Element) -> Result<bool> {
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn is_true(&self, context: &sxd_xpath_no_unsafe::Context, mathml: Element) -> Result<bool> {
         return match self.condition.as_ref() {
             None => Ok( false ),     // trivially false -- want to do else part
             Some(condition) => condition.is_true(context, mathml)
@@ -1696,19 +2137,25 @@ impl VariableDefinitions {
         return VariableDefinitions{ defs: Vec::with_capacity(len) };
     }
 
+    /// Single variable bound to a numeric literal (used when expanding `insert:` separators).
+    fn from_literal_number(name: &str, value: f64) -> Result<VariableDefinitions> {
+        let mut defs = VariableDefinitions::new(1);
+        defs.push(VariableDefinition {
+            name: name.to_string(),
+            value: MyXPath::new(value.to_string())?,
+        });
+        return Ok(defs);
+    }
+
     fn build(defs: &Yaml) -> Result<VariableDefinitions> {
         if defs.is_badvalue() {
             return Ok( VariableDefinitions::new(0) );
         };
-        if defs.is_array() {
-            let defs = defs.as_vec().unwrap();
-            let mut definitions = VariableDefinitions::new(defs.len());
-            for def in defs {
-                let variable_def = VariableDefinition::build(def)
-                        .context("definition of 'variables'")?;
-                definitions.push( variable_def);
-            };
-            return Ok (definitions );
+        if let Some(defs) = defs.as_vec() {
+            let defs = defs.iter()
+                .map(|def| VariableDefinition::build(def).context("definition of 'variables'"))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok( VariableDefinitions{ defs } );
         }
         bail!( "'variables' is not an array of {{name: xpath-value}} definitions. Found {}'",
                 yaml_to_string(defs, 1) );
@@ -1721,12 +2168,21 @@ impl VariableDefinitions {
     fn len(&self) -> usize {
         return self.defs.len();
     }
+
+    /// True if 'xpath' uses one of these variables. Other variables (preferences and those set by other rules) don't count.
+    fn is_any_used_in(&self, xpath: &str) -> bool {
+        return xpath.split('$').skip(1).any(|after_dollar| {
+            let i_end = after_dollar.find(|ch: char| !(ch.is_alphanumeric() || matches!(ch, '_' | '-' | '.')))
+                                    .unwrap_or(after_dollar.len());
+            return self.defs.iter().any(|def| def.name == after_dollar[..i_end]);
+        });
+    }
 }
 
 struct ContextStack<'c> {
     // Note: values are generated by calling value_of on an Evaluation -- that makes the two lifetimes the same
     old_values: Vec<VariableValues<'c>>,   // store old values so they can be set on pop 
-    base: sxd_xpath::Context<'c>                      // initial context -- contains all the function defs and pref variables
+    base: sxd_xpath_no_unsafe::Context<'c>                      // initial context -- contains all the function defs and pref variables
 }
 
 impl fmt::Display for ContextStack<'_> {
@@ -1750,15 +2206,18 @@ impl<'c, 'r> ContextStack<'c> {
         // These can't be set on the <math> tag because of the "translate" command which starts speech at an 'id'
         context_stack.base.set_variable("MatchingPause", Value::Boolean(false));
         context_stack.base.set_variable("IsColumnSilent", Value::Boolean(false));
+        context_stack.base.set_variable("IsReadingElemMathRow", Value::Boolean(false));
+        // true when the whole long division is spoken (its rows are explained as steps); a row spoken by itself is spoken like an mstack row
+        context_stack.base.set_variable("IsReadingLongDivSteps", Value::Boolean(false));
 
 
         return context_stack;
     }
 
-    fn base_context(var_defs: PreferenceHashMap) -> sxd_xpath::Context<'c> {
-        let mut context  = sxd_xpath::Context::new();
+    fn base_context(var_defs: PreferenceHashMap) -> sxd_xpath_no_unsafe::Context<'c> {
+        let mut context  = sxd_xpath_no_unsafe::Context::new();
         context.set_namespace("m", "http://www.w3.org/1998/Math/MathML");
-        crate::xpath_functions::add_builtin_functions(&mut context);
+        crate::xpath_functions::register_mathcat_xpath_functions(&mut context);
         for (key, value) in var_defs {
             context.set_variable(key.as_str(), yaml_to_value(&value));
             // if let Some(str_value) = value.as_str() {
@@ -1800,7 +2259,7 @@ impl<'c, 'r> ContextStack<'c> {
             // set the new value
             let new_value = match def.value.evaluate(&self.base, mathml) {
                 Ok(val) => val,
-                Err(_) => Value::Nodeset(sxd_xpath::nodeset::Nodeset::new()),
+                Err(_) => Value::Nodeset(sxd_xpath_no_unsafe::nodeset::Nodeset::new()),
             };
             let qname = QName::new(def.name.as_str());
             self.base.set_variable(qname, new_value);
@@ -1859,12 +2318,9 @@ impl UnicodeDef {
             return Ok( Some(process_include(file_name, include_file_name, do_include_fn)?) );
         }
         // key: char, value is replacement or array of replacements
-        let dictionary = unicode_def.as_hash();
-        if dictionary.is_none() {
+        let Some(dictionary) = unicode_def.as_hash() else {
             bail!("Expected a unicode definition (e.g, '+':[t: \"plus\"]'), found {}", yaml_to_string(unicode_def, 0));
-        }
-
-        let dictionary = dictionary.unwrap();
+        };
         if dictionary.len() != 1 {
             bail!("Expected a unicode definition (e.g, '+':[t: \"plus\"]'), found {}", yaml_to_string(unicode_def, 0));
         }
@@ -1877,7 +2333,7 @@ impl UnicodeDef {
         };
         if let Some(str) = ch.as_str() {
             if str.is_empty() {
-                bail!("Empty character definition. Replacement is {}", replacements.as_str().unwrap());
+                bail!("Empty character definition. Replacement is {}", yaml_to_string(replacements, 0));
             }
             let mut chars = str.chars();
             let first_ch = chars.next().unwrap();       // non-empty string, so a char exists
@@ -1917,8 +2373,10 @@ impl UnicodeDef {
 
             for ch in first..last+1 {
                 let ch_as_str = char::from_u32(ch).unwrap().to_string();
-                unicode_table.insert(ch, ReplacementArray::build(&substitute_ch(replacements, &ch_as_str))
-                                        .with_context(|| format!("In definition of char: '{def_range}'"))?.replacements);
+                if unicode_table.insert(ch, ReplacementArray::build(&substitute_ch(replacements, &ch_as_str))
+                                        .with_context(|| format!("In definition of char: '{def_range}'"))?.replacements).is_some() {
+                    error!("*** Character '{}' (0x{:X}) is repeated", char::from_u32(ch).unwrap(), ch);
+                }
             };
 
             return Ok(None)
@@ -1975,26 +2433,13 @@ impl UnicodeDef {
  type UnicodeTable = Rc<RefCell<HashMap<u32,Vec<Replacement>>>>;
  type FilesAndTimesShared = Rc<RefCell<FilesAndTimes>>;
 
- #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
  pub enum RulesFor {
      Intent,
      Speech,
      OverView,
      Navigation,
      Braille,
- }
-
- impl fmt::Display for RulesFor {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let name = match self {
-            RulesFor::Intent => "Intent",
-            RulesFor::Speech => "Speech",
-            RulesFor::OverView => "OverView",
-            RulesFor::Navigation => "Navigation",
-            RulesFor::Braille => "Braille",
-        };
-       return write!(f, "{name}");
-    }
  }
 
  
@@ -2112,11 +2557,7 @@ impl FilesAndTimes {
 
 /// `SpeechRulesWithContext` encapsulates a named group of speech rules (e.g, "ClearSpeak")
 /// along with the preferences to be used for speech.
-// Note: if we can't read the files, an error message is stored in the structure and needs to be checked.
-// I tried using Result<SpeechRules>, but it was a mess with all the unwrapping.
-// Important: the code needs to be careful to check this at the top level calls
 pub struct SpeechRules {
-    error: String,
     name: RulesFor,
     pub pref_manager: Rc<RefCell<PreferenceManager>>,
     rules: RuleTable,                              // the speech rules used (partitioned into MathML tags in hashmap, then linearly searched)
@@ -2133,11 +2574,11 @@ impl fmt::Display for SpeechRules {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(f, "SpeechRules '{}'\n{})", self.name, self.pref_manager.borrow())?;
         let mut rules_vec: Vec<(&String, &Vec<Box<SpeechPattern>>)> = self.rules.iter().collect();
-        rules_vec.sort_by_key(|(tag_name, _)| tag_name.as_str());
+        rules_vec.sort_by_key(|(tag_name, _)| *tag_name);
         for (tag_name, rules) in rules_vec {
             writeln!(f, "   {}: #patterns {}", tag_name, rules.len())?;
         };
-        return writeln!(f, "   {}+{} unicode entries", &self.unicode_short.borrow().len(), &self.unicode_full.borrow().len());
+        return writeln!(f, "   {}+{} unicode entries", self.unicode_short.borrow().len(), self.unicode_full.borrow().len());
     }
 }
 
@@ -2151,21 +2592,26 @@ pub struct SpeechRulesWithContext<'c, 's:'c, 'm:'c> {
     doc: Document<'m>,
     nav_node_id: &'m str,
     nav_node_offset: usize,
+    is_nav_node_made_by_intent: bool,   // 'nav_node_offset' is a node that intent made, not a character in a leaf (see `set_id_offsets`)
     pub inside_spell: bool,     // hack to allow 'spell' to avoid infinite loop (see 'spell' implementation in tts.rs)
     pub translate_count: usize, // hack to avoid 'translate' infinite loop (see 'spell' implementation in tts.rs)
+    speech_bytes_limit: usize,  // most bytes the speech (or braille) can be (see crate::interface::speech_bytes_limit)
+    pub(crate) intent_nodes_limit: usize,  // most nodes the intent tree can have (see crate::interface::intent_nodes_limit)
+    pub(crate) intent_nodes_built: usize,  // number of nodes built so far for the intent tree
+    pub(crate) intent_depth: usize,        // how many function calls in intents the current one is inside of
 }
 
 impl<'c, 's:'c, 'm:'c> fmt::Display for SpeechRulesWithContext<'c, 's,'m> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(f, "SpeechRulesWithContext \n{})", self.speech_rules)?;
-        return writeln!(f, "   {} context entries, nav node id '({}, {})'", &self.context_stack, self.nav_node_id, self.nav_node_offset);
+        return writeln!(f, "   {} context entries, nav node id '({}, {})'", self.context_stack, self.nav_node_id, self.nav_node_offset);
     }
 }
 
 thread_local!{
     /// SPEECH_UNICODE_SHORT is shared among several rules, so "RC" is used
     static SPEECH_UNICODE_SHORT: UnicodeTable =
-        Rc::new( RefCell::new( HashMap::with_capacity(500) ) );
+        Rc::new( RefCell::new( HashMap::with_capacity(700) ) );
         
     /// SPEECH_UNICODE_FULL is shared among several rules, so "RC" is used
     static SPEECH_UNICODE_FULL: UnicodeTable =
@@ -2177,7 +2623,7 @@ thread_local!{
         
     /// BRAILLE_UNICODE_FULL is shared among several rules, so "RC" is used
     static BRAILLE_UNICODE_FULL: UnicodeTable =
-        Rc::new( RefCell::new( HashMap::with_capacity(5000) ) );
+        Rc::new( RefCell::new( HashMap::with_capacity(4000) ) );
 
     /// SPEECH_DEFINITION_FILES_AND_TIMES is shared among several rules, so "RC" is used
     static SPEECH_DEFINITION_FILES_AND_TIMES: FilesAndTimesShared =
@@ -2278,7 +2724,6 @@ impl SpeechRules {
         };
 
         return SpeechRules {
-            error: Default::default(),
             name,
             rules: HashMap::with_capacity(if name == RulesFor::Intent || name == RulesFor::Speech {500} else {50}),                       // lazy load them
             rule_files: FilesAndTimes::default(),
@@ -2292,14 +2737,6 @@ impl SpeechRules {
         };
 }
 
-    pub fn get_error(&self) -> Option<&str> {
-        return if self.error.is_empty() {
-             None
-        } else {
-            Some(&self.error)
-        }
-    }
-
     pub fn read_files(&mut self) -> Result<()> {
         let check_rule_files = self.pref_manager.borrow().pref_to_string("CheckRuleFiles");
         if check_rule_files != "None" {  // "Prefs" or "All" are other values
@@ -2310,6 +2747,14 @@ impl SpeechRules {
         if self.rules.is_empty() || !self.rule_files.is_file_up_to_date(&rule_file, should_ignore_file_time) {
             self.rules.clear();
             let files_read = self.read_patterns(&rule_file)?;
+            #[cfg(feature = "rule-coverage")]
+            for patterns in self.rules.values() {
+                for pattern in patterns {
+                    crate::rule_coverage::defined_rule(
+                        Path::new(&pattern.file_name), &pattern.pattern_name, &pattern.tag_name
+                    );
+                }
+            }
             self.rule_files.set_files_and_times(files_read);
         }
 
@@ -2321,7 +2766,7 @@ impl SpeechRules {
             self.unicode_short_files.borrow_mut().set_files_and_times(self.read_unicode(None, true)?);
         }
 
-        if self.definitions_files.borrow().ft.is_empty() || !self.definitions_files.borrow().is_file_up_to_date(
+        if !self.definitions_files.borrow().is_file_up_to_date(
                             pref_manager.get_definitions_file(self.name != RulesFor::Braille),
                             should_ignore_file_time
         ) {
@@ -2343,11 +2788,9 @@ impl SpeechRules {
 
     fn build_speech_patterns(&mut self, patterns: &Yaml, file_name: &Path) -> Result<Vec<PathBuf>> {
         // Rule::SpeechPatternList
-        let patterns_vec = patterns.as_vec();
-        if patterns_vec.is_none() {
+        let Some(patterns_vec) = patterns.as_vec() else {
             bail!(yaml_type_err(patterns, "array"));
-        }
-        let patterns_vec = patterns.as_vec().unwrap();
+        };
         let mut files_read = vec![file_name.to_path_buf()];
         for entry in patterns_vec.iter() {
             if let Some(mut added_files) = SpeechPattern::build(entry, file_name, self)? {
@@ -2377,12 +2820,11 @@ impl SpeechRules {
         // info!("Reading unicode file {}", path.to_str().unwrap());
         let unicode_file_contents = read_to_string_shim(&path)?;
         let unicode_build_fn = |unicode_def_list: &Yaml| {
-            let unicode_defs = unicode_def_list.as_vec();
-            if unicode_defs.is_none() {
+            let Some(unicode_defs) = unicode_def_list.as_vec() else {
                 bail!("File '{}' does not begin with an array", yaml_to_type(unicode_def_list));
             };
             let mut files_read = vec![path.to_path_buf()];
-            for unicode_def in unicode_defs.unwrap() {
+            for unicode_def in unicode_defs {
                 if let Some(mut added_files) = UnicodeDef::build(unicode_def, &path, self, use_short)
                                                                 .with_context(|| {format!("In file {:?}", path.to_str())})? {
                     files_read.append(&mut added_files);
@@ -2436,14 +2878,22 @@ impl SpeechRules {
 ///   'r -- the lifetime of the reference (this seems to be key to keep the rust memory checker happy)
 impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
     pub fn new(speech_rules: &'s SpeechRules, doc: Document<'m>, nav_node_id: &'m str, nav_node_offset: usize) -> SpeechRulesWithContext<'c, 's, 'm> {
+        let mut context_stack = ContextStack::new(&speech_rules.pref_manager.borrow());
+        // the speech for the navigation node is found by speaking from the top, so some rules need to know what is being spoken ("" if not navigating)
+        context_stack.base.set_variable("NavNodeId", Value::String(nav_node_id.to_string()));
         return SpeechRulesWithContext {
             speech_rules,
-            context_stack: ContextStack::new(&speech_rules.pref_manager.borrow()),
+            context_stack,
             doc,
             nav_node_id,
             nav_node_offset,
+            is_nav_node_made_by_intent: false,
             inside_spell: false,
             translate_count: 0,
+            speech_bytes_limit: crate::interface::speech_bytes_limit(),
+            intent_nodes_limit: crate::interface::intent_nodes_limit(),
+            intent_nodes_built: 0,
+            intent_depth: 0,
         }
     }
 
@@ -2459,7 +2909,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         );
     }
 
-    pub fn get_context(&mut self) -> &mut sxd_xpath::Context<'c> {
+    pub fn get_context(&mut self) -> &mut sxd_xpath_no_unsafe::Context<'c> {
         return &mut self.context_stack.base;
     }
 
@@ -2474,7 +2924,8 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
 
     pub fn match_pattern<T:TreeOrString<'c, 'm, T>>(&'r mut self, mathml: Element<'c>) -> Result<T> {
         // debug!("Looking for a match for: \n{}", mml_to_string(mathml));
-        let tag_name = mathml.name().local_part();
+        let raw_name = mathml.name();
+        let tag_name = as_qname!(raw_name).local_part();
         let rules = &self.speech_rules.rules;
 
         // start with priority rules that apply to any node (should be a very small number)
@@ -2495,69 +2946,79 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             }
 
         // no rules matched -- poorly written rule file -- let flow through to default error
-        // report error message with file name
-        let speech_manager = self.speech_rules.pref_manager.borrow();
-        let file_name = speech_manager.get_rule_file(&self.speech_rules.name);
-        // FIX: handle error appropriately 
-        bail!("\nNo match found!\nMissing patterns in {} for MathML.\n{}", file_name.to_string_lossy(), mml_to_string(mathml));
+        return Err( no_match_error(self.speech_rules, mathml) );
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn no_match_error(speech_rules: &SpeechRules, mathml: Element) -> Error {
+            // report error message with file name
+            let speech_manager = speech_rules.pref_manager.borrow();
+            let file_name = speech_manager.get_rule_file(&speech_rules.name);
+            // FIX: handle error appropriately 
+            return anyhow!("\nNo match found!\nMissing patterns in {} for MathML.\n{}", file_name.to_string_lossy(), mml_to_string(mathml));
+        }
     }
 
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn find_match<T:TreeOrString<'c, 'm, T>>(&'r mut self, rule_vector: &[Box<SpeechPattern>], mathml: Element<'c>) -> Result<Option<T>> {
         for pattern in rule_vector {
             // debug!("Pattern name: {}", pattern.pattern_name);
-            // always pushing and popping around the is_match would be a little cleaner, but push/pop is relatively expensive,
+            // always pushing and popping around the match test would be a little cleaner, but push/pop is relatively expensive,
             //   so we optimize and only push first if the variables are needed to do the match
             if pattern.match_uses_var_defs {
                 self.context_stack.push(pattern.var_defs.clone(), mathml)?;
             }
-            if pattern.is_match(&self.context_stack.base, mathml)
-                    .with_context(|| error_string(pattern, mathml) )? {
+            if is_match(pattern, &self.context_stack.base, mathml)? {
                 // debug!("  find_match: FOUND!!!");
                 if !pattern.match_uses_var_defs && pattern.var_defs.len() > 0 { // don't push them on twice
                     self.context_stack.push(pattern.var_defs.clone(), mathml)?;
                 }
-                let result = if self.nav_node_offset > 0 &&
-                            self.nav_node_id == mathml.attribute_value("id").unwrap_or_default() && is_leaf(mathml) {
-                    let ch = crate::canonicalize::as_text(mathml).chars().nth(self.nav_node_offset-1).unwrap_or_default();
-                    let ch = self.replace_single_char(ch, mathml)?;
-                    // debug!("find_match: ch={} from '{}'; matched pattern name/tag: {}/{} with nav_node_offset={}",
-                    //     ch, crate::canonicalize::as_text(mathml),
-                    //     pattern.pattern_name, pattern.tag_name, self.nav_node_offset);
-                    T::from_string(ch.to_string(), self.doc)
-                } else {
-                    pattern.replacements.replace(self, mathml)
+                let result = match self.replace_nav_char(mathml)? {
+                    Some(ch) => T::from_string(ch, self.doc),
+                    None => pattern.replacements.replace(self, mathml),
                 };
                 if pattern.var_defs.len() > 0 {
                     self.context_stack.pop();
                 }
                 return match result {
                     Ok(s) => {
+                        #[cfg(feature = "rule-coverage")]
+                        crate::rule_coverage::matched_rule(
+                            Path::new(&pattern.file_name), &pattern.pattern_name, &pattern.tag_name
+                        );
                         // for all except braille and navigation, nav_node_id will be an empty string and will not match
                         if self.nav_node_id.is_empty() {
                             Ok( Some(s) )
                         } else {
-                            if self.nav_node_id == mathml.attribute_value("id").unwrap_or_default() {debug!("Matched pattern name/tag: {}/{}", pattern.pattern_name, pattern.tag_name)};
+                            // if self.nav_node_id == mathml.attribute_value("id").as_deref().unwrap_or_default() {debug!("Matched pattern name/tag: {}/{}", pattern.pattern_name, pattern.tag_name)};
                             Ok ( Some(self.nav_node_adjust(s, mathml)) )
                         }
                     },
-                    Err(e) => Err( e.context(
-                        format!(
-                            "attempting replacement pattern: \"{}\" for \"{}\".\n\
-                            Replacement\n{}\n...due to matching the MathML\n{} with the pattern\n\
-                            {}\n\
-                            The patterns are in {}.\n",
-                            pattern.pattern_name, pattern.tag_name,
-                            pattern.replacements.pretty_print_replacements(),
-                            mml_to_string(mathml), pattern.pattern,
-                            pattern.file_name
-                        )
-                    ))
+                    Err(e) => Err( replacement_error(e, pattern, mathml) ),
                 }
             } else if pattern.match_uses_var_defs {
                 self.context_stack.pop();
             }
         };
         return Ok(None);    // no matches
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn is_match(pattern: &SpeechPattern, context: &sxd_xpath_no_unsafe::Context, mathml: Element) -> Result<bool> {
+            return pattern.pattern.is_true(context, mathml).with_context(|| error_string(pattern, mathml) );
+        }
+
+        #[inline(never)]     // see MAX_CANONICAL_DEPTH
+        fn replacement_error(e: Error, pattern: &SpeechPattern, mathml: Element) -> Error {
+            return e.context(format!(
+                "attempting replacement pattern: \"{}\" for \"{}\".\n\
+                Replacement\n{}\n...due to matching the MathML\n{} with the pattern\n\
+                {}\n\
+                The patterns are in {}.\n",
+                pattern.pattern_name, pattern.tag_name,
+                pattern.replacements.pretty_print_replacements(),
+                mml_to_string(mathml), pattern.pattern,
+                pattern.file_name
+            ));
+        }
 
         fn error_string(pattern: &SpeechPattern, mathml: Element) -> String {
             return format!(
@@ -2574,14 +3035,48 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
 
     }
 
+    /// The speech for the character of the leaf `mathml` that is at the navigation offset.
+    /// Returns None if navigation is not on a character of `mathml`. Then all of `mathml` should be spoken.
+    /// An offset is not a character if it is for a node that intent made (see `set_id_offsets`), or if it is past the end of the leaf.
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn replace_nav_char(&'r mut self, mathml: Element<'c>) -> Result<Option<String>> {
+        if self.nav_node_offset == 0 || self.is_nav_node_made_by_intent ||
+           self.nav_node_id != mathml.attribute_value("id").as_deref().unwrap_or_default() || !is_leaf(mathml) {
+            return Ok(None);
+        }
+        // say the character that was written, not the one it was changed to (see `normalize_numbers`)
+        let text = mathml.attribute_value(WRITTEN_NUMBER).as_deref()
+                    .unwrap_or(as_str!(crate::canonicalize::as_text(mathml))).to_string();
+        let Some(ch) = text.chars().nth(self.nav_node_offset-1) else {
+            return Ok(None);
+        };
+        let ch = self.replace_single_char(ch, mathml)?;
+        // debug!("replace_nav_char: ch={} from '{}' with nav_node_offset={}",
+        //     ch, crate::canonicalize::as_text(mathml), self.nav_node_offset);
+        return Ok(Some(ch));
+    }
+
+    /// True if `mathml` is a digit of elementary math that was used to speak the number the digit is in (it isn't the speech for just the digit)
+    fn is_speaking_elem_math_number(&self, mathml: Element<'c>) -> bool {
+        if name(mathml) != "mn" {
+            return false;
+        }
+        let evaluation = Evaluation::new(&self.context_stack.base, Node::Element(mathml));
+        return evaluation.value_of(QName::new("IsReadingElemMathRow")).is_some_and(|value| value.boolean());
+    }
+
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
     fn nav_node_adjust<T:TreeOrString<'c, 'm, T>>(&self, speech: T, mathml: Element<'c>) -> T {
       if let Some(id) = mathml.attribute_value("id") &&
-         self.nav_node_id == id {
-        let offset = mathml.attribute_value(crate::navigate::ID_OFFSET).unwrap_or("0");
-        // debug!("nav_node_adjust: id/name='{}/{}' offset?='{}'", id, name(mathml),
-        //        self.nav_node_offset.to_string().as_str() == offset
-        // );
-        if is_leaf(mathml) || self.nav_node_offset.to_string().as_str() == offset {
+         self.nav_node_id == id &&
+         !self.is_speaking_elem_math_number(mathml) {
+        // A node that intent made has the id of the node it came from and an offset (see `set_id_offsets`).
+        // Otherwise, a non-zero offset is a character in a leaf.
+        let is_nav_node = match mathml.attribute_value(crate::navigate::ID_OFFSET) {
+            Some(offset) => offset == self.nav_node_offset.to_string().as_str(),
+            None => self.nav_node_offset == 0 || (is_leaf(mathml) && !self.is_nav_node_made_by_intent),
+        };
+        if is_nav_node {
           if self.speech_rules.name == RulesFor::Braille {
             let highlight_style =  self.speech_rules.pref_manager.borrow().pref_to_string("BrailleNavHighlight");
             return T::highlight_braille(speech, highlight_style);
@@ -2671,12 +3166,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             match replacement {
                 Replacement::Text(t) => T::from_string(t.clone(), self.doc)?,
                 Replacement::XPath(xpath) => xpath.replace(self, mathml)?,
-                Replacement::TTS(tts) => {
-                    T::from_string(
-                        self.speech_rules.pref_manager.borrow().get_tts().replace(tts, &self.speech_rules.pref_manager.borrow(), self, mathml)?,
-                        self.doc
-                    )?
-                },
+                Replacement::TTS(tts) => self.replace_tts(tts, mathml)?,
                 Replacement::Intent(intent) => {
                     intent.replace(self, mathml)?                     
                 },
@@ -2693,10 +3183,22 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                     ic.replace(self, mathml)?                     
                 },
                 Replacement::Translate(id) => {
-                    id.replace(self, mathml)?                     
+                    id.replace(self, mathml)?
+                },
+                Replacement::Phrase(phrase) => {
+                    phrase.replace(self, mathml)?
+                },
+                Replacement::Mmultiscripts(m) => {
+                    m.replace(self, mathml)?
                 },
             }
         )
+    }
+
+    #[inline(never)]     // see MAX_CANONICAL_DEPTH
+    fn replace_tts<T:TreeOrString<'c, 'm, T>>(&'r mut self, tts: &TTSCommandRule, mathml: Element<'c>) -> Result<T> {
+        let speech = self.speech_rules.pref_manager.borrow().get_tts().replace(tts, &self.speech_rules.pref_manager.borrow(), self, mathml)?;
+        return T::from_string(speech, self.doc);
     }
 
     /// Iterate over all the nodes, concatenating the result strings together with a ' ' between them
@@ -2715,13 +3217,13 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
                 Node::Element(n) => self.match_pattern::<Element<'m>>(n)?,
                 Node::Text(t) =>  {
                     let leaf = create_mathml_element(&self.doc, "TEMP_NAME");
-                    leaf.set_text(t.text());
+                    leaf.set_text(as_str!(t.text()));
                     leaf
                 },
                 Node::Attribute(attr) => {
                     // debug!("  from attr with text '{}'", attr.value());
                     let leaf = create_mathml_element(&self.doc, "TEMP_NAME");
-                    leaf.set_text(attr.value());
+                    leaf.set_text(as_str!(attr.value()));
                     leaf
                 },
                 _ => {
@@ -2749,8 +3251,8 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             };
             let matched = match node {
                 Node::Element(n) => self.match_pattern::<String>(n)?,
-                Node::Text(t) => self.replace_chars(t.text(), mathml)?,
-                Node::Attribute(attr) => self.replace_chars(attr.value(), mathml)?,
+                Node::Text(t) =>  self.replace_chars(as_str!(t.text()), mathml)?,
+                Node::Attribute(attr) => self.replace_chars(as_str!(attr.value()), mathml)?,
                 _ => bail!("replace_nodes: found unexpected node type!!!"),
             };
             result += &matched;
@@ -2788,73 +3290,151 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         if rules.translate_single_chars_only {
             if chars.len() == 1 {
                 return self.replace_single_char(chars[0], mathml);
-            } else {
+            } else if str != "∃!" {
                 // more than one char -- user literal (e.g. mtext); fix up non-breaking space
                 let s = str.replace('\u{00A0}', " ").replace(['\u{2061}', '\u{2062}', '\u{2063}', '\u{2064}'], "");
                 return Ok(self.escape_string_for_safety(s));
             }
         }
 
+        // Speech only gets here for "∃!", which canonicalization merges. Normally, an intent rule gives it its own words.
+        //   Those rules aren't used for LiteralSpeak, ":literal", or navigation by character, so each character is spoken.
+        let separator = if rules.translate_single_chars_only {" "} else {""};
         let result = chars.iter()
             .map(|&ch| self.replace_single_char(ch, mathml))
             .collect::<Result<Vec<String>>>()?
-            .join("");
+            .join(separator);
         return Ok(result);
     }
 
-    fn replace_single_char(&'r mut self, ch: char, mathml: Element<'c>) -> Result<String> {
-        let ch_as_u32 = ch as u32;
-        let rules =  self.speech_rules;
-        let mut unicode = rules.unicode_short.borrow();
-        let mut replacements = unicode.get( &ch_as_u32 );
-        // debug!("replace_single_char: looking for unicode {} for char '{}'/{:#06x}, found: {:?}", rules.name, ch, ch_as_u32, replacements);
-        if replacements.is_none() {
-            // see if it in the full unicode table (if it isn't loaded already)
-            let pref_manager = rules.pref_manager.borrow();
-            let unicode_pref_files = if rules.name == RulesFor::Braille {pref_manager.get_braille_unicode_file()} else {pref_manager.get_speech_unicode_file()};
-            let should_ignore_file_time = pref_manager.pref_to_string("CheckRuleFiles") == "All";
-            if rules.unicode_full.borrow().is_empty() || !rules.unicode_full_files.borrow().is_file_up_to_date(unicode_pref_files.1, should_ignore_file_time) {
-                info!("*** Loading full unicode {} for char '{}'/{:#06x}", rules.name, ch, ch_as_u32);
-                rules.unicode_full.borrow_mut().clear();
-                rules.unicode_full_files.borrow_mut().set_files_and_times(rules.read_unicode(None, false)?);
-                info!("# Unicode defs = {}/{}", rules.unicode_short.borrow().len(), rules.unicode_full.borrow().len());
-            }
-            unicode = rules.unicode_full.borrow();
-            replacements = unicode.get( &ch_as_u32 );
-            if replacements.is_none() {
-              self.translate_count = 0;     // not in loop
-              // debug!("*** Did not find unicode {} for char '{}'/{:#06x}", rules.name, ch, ch_as_u32);
-              if rules.translate_single_chars_only || ch.is_ascii() {  // speech or if braille, avoid loop (ASCII remains ASCII if not found)
-                return Ok(self.escape_string_for_safety(String::from(ch)));
-              } else { // braille -- must turn into braille dots
-                // Emulate what NVDA does: generate (including single quotes) '\xhhhh' or '\yhhhhhh'
-                let ch_as_int = ch as u32;
-                let prefix_indicator = if ch_as_int < 1<<16 {'x'} else {'y'};
-                return self.replace_chars( &format!("'\\{prefix_indicator}{:06x}'", ch_as_int), mathml);
-              }
-            }
-        };
-
+    /// Run a character's replacement list. `replacements` may borrow a unicode table;
+    /// the caller decides whether that borrow is safe across the nested lookup.
+    fn finish_replacements(&'r mut self, replacements: &[Replacement], mathml: Element<'c>) -> Result<String> {
         // map across all the parts of the replacement, collect them up into a Vec, and then concat them together
-        let result = replacements.unwrap()
-                    .iter()
+        let result = replacements.iter()
                     .map(|replacement|
                          self.replace(replacement, mathml)
                                 .with_context(|| format!("Unicode replacement error: {replacement}")) )
                     .collect::<Result<Vec<String>>>()?
                     .join(" ");
-         self.translate_count = 0;     // found a replacement, so not in a loop
+        self.translate_count = 0;     // found a replacement, so not in a loop
         return Ok(result);
     }
+
+    fn replace_single_char(&'r mut self, ch: char, mathml: Element<'c>) -> Result<String> {
+        let ch_as_u32 = ch as u32;
+        let rules = self.speech_rules;
+        // A nested lookup mutably borrows unicode_full only, so a short-table hit can
+        // keep this borrow. Letters and operators are in that table and are not copied.
+        {
+            let unicode_short = rules.unicode_short.borrow();
+            if let Some(replacements) = unicode_short.get(&ch_as_u32) {
+                return self.finish_replacements(replacements, mathml);
+            }
+        }
+        // debug!("replace_single_char: looking for unicode {} for char '{}'/{:#06x}", rules.name, ch, ch_as_u32);
+
+        // see if it in the full unicode table (if it isn't loaded already)
+        let (unicode_full_path, should_ignore_file_time) = {
+            let pref_manager = rules.pref_manager.borrow();
+            let unicode_pref_files = if rules.name == RulesFor::Braille {pref_manager.get_braille_unicode_file()} else {pref_manager.get_speech_unicode_file()};
+            let should_ignore_file_time = pref_manager.pref_to_string("CheckRuleFiles") != "All";
+            (unicode_pref_files.1.to_path_buf(), should_ignore_file_time)
+        };
+        // A nested lookup mutably borrows this map only when it also decides the file must be
+        // read (a capital spelling its lowercase, while the table is still empty or stale).
+        // Copy the rule on that path so the two lookups are not borrowing it at once. Once the
+        // file is loaded, the nested lookup only borrows it immutably and the rule is not copied.
+        let needs_full_read = rules.unicode_full.borrow().is_empty() || !rules.unicode_full_files.borrow().is_file_up_to_date(&unicode_full_path, should_ignore_file_time);
+        if needs_full_read {
+            info!("*** Loading full unicode {} for char '{}'/{:#06x}", rules.name, ch, ch_as_u32);
+            rules.unicode_full.borrow_mut().clear();
+            let files_read = rules.read_unicode(None, false)?;
+            rules.unicode_full_files.borrow_mut().set_files_and_times(files_read);
+            // when debugging, run a check across the short and full tables to ensure no characters are repeated
+            if cfg!(debug_assertions) {
+                let unicode_short = rules.unicode_short.borrow();
+                let unicode_full = rules.unicode_full.borrow();
+                for ch in unicode_short.keys() {
+                    if unicode_full.get(ch).is_some() {
+                        error!("*** Character '{}' (0x{:X}) is repeated in both short and full unicode tables", *ch, *ch);
+                    }
+                }
+            }
+            info!("# Unicode defs = {}/{}", rules.unicode_short.borrow().len(), rules.unicode_full.borrow().len());
+            if let Some(replacements) = rules.unicode_full.borrow().get(&ch_as_u32).cloned() {
+                return self.finish_replacements(&replacements, mathml);
+            }
+        } else {
+            let unicode_full = rules.unicode_full.borrow();
+            if let Some(replacements) = unicode_full.get(&ch_as_u32) {
+                return self.finish_replacements(replacements, mathml);
+            }
+        }
+        self.translate_count = 0;     // not in loop
+        // debug!("*** Did not find unicode {} for char '{}'/{:#06x}", rules.name, ch, ch_as_u32);
+        // The chars used to spell an undefined char (see below) must stay as they are if they aren't defined to avoid a loop
+        let is_used_in_spelling = matches!(ch, '\\' | 'x' | 'y' | '0'..='9' | 'a'..='f');
+        if rules.translate_single_chars_only || is_used_in_spelling {
+            return Ok(self.escape_string_for_safety(String::from(ch)));
+        } else if ('\u{2800}'..='\u{28ff}').contains(&ch) {   // braille -- leave as braille
+            return Ok(self.escape_string_for_safety(String::from(ch)));
+        } else if matches!(rules.pref_manager.borrow().pref_to_string("BrailleCode").as_str(), "LaTeX" | "ASCIIMath") {
+            // LaTeX and ASCIIMath are print notations that take any Unicode character (and their
+            // input parsers read it back), so the character is written as is, not spelled in hex
+            return Ok(self.escape_string_for_safety(String::from(ch)));
+        } else {
+            // Undefined print char: spell the code point with no quotes.
+            // BMP is four hex digits (\xhhhh); above the BMP is six (\yhhhhhh).
+            let spelling = if ch_as_u32 < 1 << 16 {
+                format!("\\x{ch_as_u32:04x}")
+            } else {
+                format!("\\y{ch_as_u32:06x}")
+            };
+            return self.replace_chars(&spelling, mathml);
+        }
+    }
+}
+
+/// The replacement of `str` when every char in it is in the short unicode table and its replacements are only text
+/// (most chars). Then the replacements can be joined without making a `SpeechRulesWithContext`, which takes much longer
+/// than the lookups (it sets up an XPath context with all the preferences and functions).
+/// Returns None if a char needs that (it has a test or isn't in the short table), and the caller does the full replacement.
+/// This gives the same result as `replace_chars` for those chars (see `finish_replacements`).
+fn replace_chars_with_text_only(rules: &SpeechRules, str: &str) -> Option<String> {
+    if rules.translate_single_chars_only || is_quoted_string(str) {
+        return None;
+    }
+    let unicode_short = rules.unicode_short.borrow();
+    let mut result = String::with_capacity(3 * str.len());
+    for ch in str.chars() {
+        let replacements = unicode_short.get(&(ch as u32))?;
+        for (i, replacement) in replacements.iter().enumerate() {
+            let Replacement::Text(text) = replacement else {
+                return None;
+            };
+            if i > 0 {
+                result.push(' ');
+            }
+            result.push_str(text);
+        }
+    }
+    return Some(result);
 }
 
 /// Hack to allow replacement of `str` with braille chars.
 pub fn braille_replace_chars(str: &str, mathml: Element) -> Result<String> {
     return BRAILLE_RULES.with(|rules| {
         let rules = rules.borrow();
-        let new_package = Package::new();
-        let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), "", 0);
-        return match rules_with_context.replace_chars(str, mathml) {
+        let result = match replace_chars_with_text_only(&rules, str) {
+            Some(braille) => Ok(braille),
+            None => {
+                let new_package = Package::new();
+                let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), "", 0);
+                rules_with_context.replace_chars(str, mathml)
+            },
+        };
+        return match result {
             Ok(s) => Ok(
                 s.replace(CONCAT_STRING, "")
                  .replace(CONCAT_INDICATOR, "") 
@@ -2863,8 +3443,6 @@ pub fn braille_replace_chars(str: &str, mathml: Element) -> Result<String> {
             ),
             Err(e) => Err(e),
         }                   
-
-
     })
 }
 
@@ -2876,6 +3454,255 @@ mod tests {
     use crate::init_logger;
 
     use super::*;
+
+    #[test]
+    fn match_uses_only_own_variables() {
+        // Evaluating a rule's variables is slow, so it should only be done before the match if the match uses one of them.
+        // A preference or a variable with a longer name isn't one of them.
+        let match_uses_var_defs = |match_str: &str| {
+            let str = format!(r#"{{name: test, tag: mn, match: "{match_str}", variables: [Count: "count(../*)", Text: "."], replace: [x: "$Count"]}}"#);
+            let doc = YamlLoader::load_from_str(&str).unwrap();
+            let mut rules = SpeechRules::new(RulesFor::Speech, true);
+            SpeechPattern::build(&doc[0], Path::new("testing"), &mut rules).unwrap();
+            return rules.rules["mn"][0].match_uses_var_defs;
+        };
+        assert!(match_uses_var_defs("$Count=1"));
+        assert!(match_uses_var_defs("$Verbosity='Terse' and string-length($Text)=1"));
+        assert!(!match_uses_var_defs("."));
+        assert!(!match_uses_var_defs("$Verbosity='Terse'"));
+        assert!(!match_uses_var_defs("$CountOfRows=1 and $Text-2='x'"));
+    }
+
+    #[test]
+    fn literal_text_in_intent() {
+        // If the only child in an 'intent' is literal text, it is the text of the new element, as it is with 'x: "text()"'.
+        // It doesn't matter what the name is or how the text is found.
+        assert_eq!(replace_intent(r#"{name: "mo", children: [t: "-"]}"#), "mo:-");
+        assert_eq!(replace_intent(r#"{xpath-name: "'mo'", children: [t: "-"]}"#), "mo:-");
+        assert_eq!(replace_intent(r#"{name: "mo", children: [test: {if: "true()", then: [t: "-"]}]}"#), "mo:-");
+        assert_eq!(replace_intent(r#"{name: "chemical-formula-operator", children: [t: "-"]}"#), "chemical-formula-operator:-");
+        assert_eq!(replace_intent(r#"{name: "mo", children: [x: "text()"]}"#), "mo:+");
+        // literal text next to other children needs to be in an element
+        assert_eq!(replace_intent(r#"{name: "plus", children: [t: "a", t: "b"]}"#), "plus(mi:a mi:b)");
+        // an 'mi' created by a nested intent is still a child
+        assert_eq!(replace_intent(r#"{name: "plus", children: [intent: {name: "mi", children: [t: "a"]}]}"#), "plus(mi:a)");
+
+        /// Returns the names and text of what `intent` creates for <mo>+</mo>
+        fn replace_intent(intent: &str) -> String {
+            crate::interface::set_rules_dir(crate::abs_rules_dir_path()).unwrap();
+            let intent = Intent::build(&YamlLoader::load_from_str(intent).unwrap()[0]).unwrap();
+            let package = Package::new();
+            let mo = create_mathml_element(&package.as_document(), "mo");
+            mo.set_text("+");
+            return INTENT_RULES.with(|rules| {
+                let rules = rules.borrow();
+                let new_package = Package::new();
+                let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), "", 0);
+                return summary(intent.replace::<Element>(&mut rules_with_context, mo).unwrap());
+            });
+        }
+
+        fn summary(element: Element) -> String {
+            let contents = element.children().iter().map(|child| match child {
+                ChildOfElement::Element(child) => summary(*child),
+                ChildOfElement::Text(text) => format!(":{}", as_str!(text.text())),
+                _ => "?".to_string(),
+            }).collect::<Vec<String>>().join(" ");
+            let is_text = contents.starts_with(':');
+            return if is_text {format!("{}{}", name(element), contents)} else {format!("{}({})", name(element), contents)};
+        }
+    }
+
+    /// Checks that each rule, written in YAML, can't be built, and that the error message has the expected text.
+    fn check_rule_errors(rules_and_errors: &[(&str, &str)]) {
+        for (yaml, expected) in rules_and_errors {
+            let doc = YamlLoader::load_from_str(yaml).unwrap();
+            let mut rules = SpeechRules::new(RulesFor::Speech, true);
+            match SpeechPattern::build(&doc[0], Path::new("testing"), &mut rules) {
+                Ok(_) => panic!("There should be an error in the rule: {yaml}"),
+                Err(e) => check_message(yaml, &crate::errors_to_string(&e), expected),
+            }
+        }
+    }
+
+    /// The same as `check_rule_errors`, but only the contents of the rule's 'replace' is given.
+    fn check_replace_errors(replacements_and_errors: &[(&str, &str)]) {
+        for (replacement, expected) in replacements_and_errors {
+            let rule = format!("{{name: a-name, tag: mi, match: '.', replace: [{replacement}]}}");
+            check_rule_errors(&[(&rule, "value for 'replace' in rule (mi: a-name)"), (&rule, expected)]);
+        }
+    }
+
+    fn check_message(input: &str, message: &str, expected: &str) {
+        assert!(message.contains(expected), "\nInput: {input}\nExpected in the message: {expected}\nMessage: {message}");
+    }
+
+    #[test]
+    fn rule_errors() {
+        // A rule with a missing or bad part should say which part it is.
+        check_rule_errors(&[
+            ("~", "Expected a rule, found an empty value (two consecutive '-'s?)"),
+            ("{tag: mi, match: '.', replace: [t: x]}", "Errors trying to find 'name' in:"),
+            ("{name: a, match: '.', replace: [t: x]}", "Errors trying to find 'tag' in:"),
+            ("{name: a, tag: [mi, 1], match: '.', replace: [t: x]}", "tag name '1' is not a string in:"),
+            ("{name: a, tag: mi, replace: [t: x]}", "Did not find 'match' in"),
+            ("{name: a, tag: mi, match: '.'}", "Did not find 'replace' in"),
+            ("{name: a, tag: mi, match: {b: c}, replace: [t: x]}", "value for 'match' in rule (mi: a)"),
+            ("{name: a, tag: mi, match: {b: c}, replace: [t: x]}", "Bad value when trying to create an xpath:"),
+        ]);
+    }
+
+    #[test]
+    fn rule_variables_errors() {
+        // Errors in 'variables' should name the rule and say what is wrong with the definition.
+        check_rule_errors(&[
+            ("{name: a, tag: mi, match: '.', variables: 3, replace: [t: x]}", "value for 'variables' in rule (mi: a)"),
+            ("{name: a, tag: mi, match: '.', variables: 3, replace: [t: x]}", "'variables' is not an array of {name: xpath-value} definitions."),
+            ("{name: a, tag: mi, match: '.', variables: [3], replace: [t: x]}", "definition is not a key/value pair. Found   3"),
+            ("{name: a, tag: mi, match: '.', variables: [{B: '1', C: '2'}], replace: [t: x]}", "definition is not a key/value pair. Found   B:"),
+            ("{name: a, tag: mi, match: '.', variables: [{3: '1'}], replace: [t: x]}", "definition name is not a string:   3"),
+            ("{name: a, tag: mi, match: '.', variables: [{B: [1]}], replace: [t: x]}", "definition value is not a string, boolean, or number. Found   [1]"),
+        ]);
+    }
+
+    #[test]
+    fn replacement_errors() {
+        // Each entry of 'replace' should be one known command with a value.
+        check_replace_errors(&[
+            ("3", "expected a key/value pair. Found 3."),
+            ("{}", "No key/value pairs found for key 'replace'."),
+            ("{t: x, x: y}", "Should only be one key/value pair for the replacement."),
+            ("3: x", "replacement key(e.g, 't') is not a string"),
+            ("foo: x", "Unknown 'replace' command (foo) with value: x"),
+            ("t: x, foo: x", "replacement #2 of 2"),
+        ]);
+    }
+
+    #[test]
+    fn wrong_type_errors() {
+        // If something should be a string, the message should say what was found instead.
+        check_replace_errors(&[
+            ("t: 3", "Expected string, found integer='3'"),
+            ("t: 1.5", "Expected string, found real='1.5'"),
+            ("t: true", "Expected string, found boolean='true'"),
+            ("t: ~", "Expected string, found Null"),
+            ("t: []", "Expected string, found array with no entries"),
+            ("t: [a]", "Expected string, found array with the entry: string='a'"),
+            ("t: [a, b]", "Expected string, found array with 2 entries. First entry: string='a'"),
+            ("t: {}", "Expected string, found dictionary with 0 pairs. A pair: no pairs"),
+            ("t: {a: b}", "Expected string, found dictionary with 1 pair. A pair: (string='a', string='b')"),
+        ]);
+    }
+
+    #[test]
+    fn insert_intent_with_errors() {
+        // Commands that need a dictionary should say which key is missing.
+        check_replace_errors(&[
+            ("insert: ''", "'insert' value should be a dictionary with keys 'nodes' and 'replace'. Found \"\""),
+            ("insert: {replace: [t: x]}", "Missing 'nodes' as part of 'insert'."),
+            ("insert: {nodes: '*'}", "Missing 'replace' as part of 'insert'."),
+            ("intent: [a]", "Array found for contents of 'intent'"),
+            ("intent: {children: [t: x]}", "Missing 'name' or 'xpath-name' as part of 'intent'."),
+            ("intent: {name: a}", "Missing 'children' as part of 'intent'."),
+            ("with: [a]", "Array found for contents of 'with'"),
+            ("with: {replace: [t: x]}", "Missing 'variables' as part of 'with'."),
+            ("with: {variables: [A: '1']}", "Missing 'replace' as part of 'with'."),
+            ("set_variables: ''", "'set_variables' -- should be an array of variable name, xpath value"),
+        ]);
+    }
+
+    #[test]
+    fn phrase_errors() {
+        // A phrase needs exactly one key, and a quote mark in it would end the XPath string that is made from it.
+        check_replace_errors(&[
+            ("phrase: ~", "Should be the key for a phrase or a dictionary with 'key' (or 'xpath-key') and 'slots'. Found ~"),
+            ("phrase: {slots: [t: x]}", "Missing 'key' or 'xpath-key'"),
+            ("phrase: {key: a, xpath-key: b}", "Only one of 'key' and 'xpath-key' can be used"),
+            ("phrase: \"a'b\"", "The key \"a'b\" for a phrase can't contain a quote mark"),
+        ]);
+    }
+
+    #[test]
+    fn mmultiscripts_errors() {
+        // 'process-order' has to list each of the three phases once.
+        check_replace_errors(&[
+            ("mmultiscripts: ''", "'mmultiscripts' value should be a dictionary with keys 'process-order', 'base',"),
+            ("mmultiscripts: {base: [t: x]}", "mmultiscripts requires 'process-order: [base, prescripts, postscripts]'"),
+            ("mmultiscripts: {process-order: base}", "must be an array of three phase names (base, prescripts, postscripts); found base"),
+            ("mmultiscripts: {process-order: [base]}", "must list exactly three phases; found 1"),
+            ("mmultiscripts: {process-order: [base, 2, prescripts]}", "mmultiscripts 'process-order' entry #2"),
+            ("mmultiscripts: {process-order: [base, foo, prescripts]}", "unknown phase 'foo'; expected base, prescripts, or postscripts"),
+            ("mmultiscripts: {process-order: [base, base, prescripts]}", "lists 'base' more than once"),
+            ("mmultiscripts: {process-order: [prescripts, prescripts, base]}", "lists 'prescripts' more than once"),
+            ("mmultiscripts: {process-order: [postscripts, postscripts, base]}", "lists 'postscripts' more than once"),
+        ]);
+    }
+
+    #[test]
+    fn test_command_errors() {
+        // 'test' should say which key is missing or not allowed.
+        check_replace_errors(&[
+            ("test: 3", "Value for 'test:' is neither a dictionary or an array."),
+            ("test: [3]", "Value for array entry in 'test:' must be a dictionary/contain keys"),
+            ("test: []", "No entries for 'test:'"),
+            ("test: {if: a}", "Missing one of 'then'/'then_test:' as part of 'test:'"),
+            ("test: {foo: a}", "Missing one of 'else'/'else_test:' as part of 'test:'"),
+            ("test: {if: a, then: [t: x], then_test: [t: x]}", "Only one of 'then' or 'then_test' is allowed as part of 'test'."),
+            ("test: {if: a, foo: b, then: [t: x]}", "was found in the 'then' clause of 'test'"),
+            ("test: [{if: a, then: [t: x]}, {else: [t: x], foo: b}]", "was found the 'else' clause of 'test'"),
+            ("test: [{if: a, then: [t: x]}, {else: [t: y]}, {else_if: b, then: [t: z]}]", "'else'/'else_test' is not in the last entry of 'test:'"),
+            ("test: [{if: a, then: [t: x], else: [t: y]}, {else_if: b, then: [t: z]}]", "'else'/'else_test' is not in the last entry of 'test:'"),
+            ("test: [{if: a, then: [t: x]}, {else_test: {if: b, then: [t: y]}}, {else: [t: z]}]", "'else'/'else_test' is not in the last entry of 'test:'"),
+        ]);
+    }
+
+    #[test]
+    fn unicode_definition_errors() {
+        // An entry in a unicode file should be one character, characters, or a range, with replacements that can be built.
+        let definitions_and_errors = [
+            ("3", "Expected a unicode definition (e.g, '+':[t: \"plus\"]'), found 3"),
+            ("{a: [t: x], b: [t: x]}", "Expected a unicode definition (e.g, '+':[t: \"plus\"]'), found a: [t: x]"),
+            ("{'': [t: x]}", "Empty character definition. Replacement is [t: x]"),
+            ("{'a-c-e': [t: x]}", "Character range definition has more than one '-': 'a-c-e'"),
+            ("{'a-c': [foo: x]}", "In definition of char: 'a-c'"),
+            ("{'abc': [foo: x]}", "In definition of char: 'abc'"),
+            ("{'a': [foo: x]}", "In definition of char: 'a' (0x"),
+            ("{[a]: [t: x]}", "Unicode character '[a]' can't be converted to an code point"),
+        ];
+        for (yaml, expected) in definitions_and_errors {
+            let doc = YamlLoader::load_from_str(yaml).unwrap();
+            let rules = SpeechRules::new(RulesFor::Speech, true);
+            match UnicodeDef::build(&doc[0], Path::new("testing"), &rules, true) {
+                Ok(_) => panic!("There should be an error in the definition: {yaml}"),
+                Err(e) => check_message(yaml, &crate::errors_to_string(&e), expected),
+            }
+        }
+    }
+
+    #[test]
+    fn xpath_errors() {
+        // A bad XPath should say what doesn't match, not just that it couldn't be compiled.
+        let xpaths_and_errors = [
+            ("", "\nxpath is empty string"),
+            (" ", "\nxpath is empty string"),
+            ("'a", "\nmissing \"'\""),
+            ("\"a", "\nmissing '\"'"),
+            ("a\"", "\nmissing '\"'"),
+            ("π)", "\nExtra ')' found after 'π'"),
+            ("a]", "\nExtra ']' found after 'a'"),
+            ("(a[b)", "\nUnclosed brackets found at '(a[b'"),
+            ("[a(b]", "\nUnclosed parens found at '[a(b'"),
+            ("(a", "Could not compile XPath for pattern:\n(a"),
+            ("DEBUG(a", "didn't find matching closing paren"),
+            ("DEBUG(a\\", "last char is escape char"),
+        ];
+        for (xpath, expected) in xpaths_and_errors {
+            match MyXPath::new(xpath.to_string()) {
+                Ok(_) => panic!("There should be an error in the XPath: {xpath}"),
+                Err(e) => check_message(xpath, &crate::errors_to_string(&e), expected),
+            }
+        }
+    }
 
     #[test]
     fn test_read_statement() {
@@ -2988,8 +3815,9 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
     #[test]
     fn test_up_to_date() {
         use crate::interface::*;
-        // initialize and move to a directory where making a time change doesn't really matter
-        set_rules_dir(super::super::abs_rules_dir_path()).unwrap();
+        // Use a copy of the rules -- writing to a file that something else is reading can fail, or the reader might get a partial file
+        let temp_rules_dir = crate::prefs::TempRulesDir::new();     // also restores the state when the test exits
+        set_rules_dir(temp_rules_dir.path().to_str().unwrap()).unwrap();
         set_preference("Language", "zz-aa").unwrap();
         // not much is support in zz
         if let Err(e) = set_mathml("<math><mi>x</mi></math>") {
@@ -3010,11 +3838,13 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
             use std::time::Duration;
             return SPEECH_RULES.with(|rules| {
                 let start_main_file = rules.borrow().unicode_short_files.borrow().ft[0].clone();
+                assert!(!start_main_file.file.starts_with(crate::abs_rules_dir_path()), "The real rules shouldn't be modified");
+                std::thread::sleep(Duration::from_millis(50));       // make sure the time differs from when the file was copied
 
                 // open the file, read all the contents, then write them back so the time changes
-                let contents = std::fs::read(&start_main_file.file).expect(&format!("Failed to read file {} during test", &start_main_file.file.to_string_lossy()));
+                let contents = std::fs::read(&start_main_file.file).unwrap_or_else(|_| panic!("Failed to read file {} during test", start_main_file.file.to_string_lossy()));
                 std::fs::write(start_main_file.file, contents).unwrap();
-                std::thread::sleep(Duration::from_millis(5));       // pause a little to make sure the time changes
+                std::thread::sleep(Duration::from_millis(50));       // pause a little to make sure the time changes
 
                 // speak should cause the file stored to have a new time
                 if let Err(e) = get_spoken_text() {

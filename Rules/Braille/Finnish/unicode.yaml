@@ -67,7 +67,8 @@
                                       (self::m:mrow and *[1][self::m:mi])])
              ) or
               (preceding-sibling::*[1][self::m:mn] and following-sibling::*[1][self::m:mi and .='…']) or
-              (preceding-sibling::*[1][self::m:mi and (.='$' or .='£')] and following-sibling::*[1][self::m:mn])
+              (preceding-sibling::*[1][self::m:mi and (.='$' or .='£')] and following-sibling::*[1][self::m:mn]) or
+              (preceding-sibling::*[1]/descendant-or-self::*[last()][.='°' or .='˚'] and following-sibling::*[1][.='C' or .='F'])
             "
         then: [t: ""]
         else: [t: "W"]
@@ -505,7 +506,7 @@
  - "£": [T: "⠇"]                # 0x00A3 (pound sterling)
  - "§": [T: "⠼"]                # 0x00A7 (single section mark)
  - "¬": [T: "W⠳⠲"]                # 0x00AC (not (negation in formal logic))
- - "°": [T: "⠴"]                # 0x00B0 (degree sign)
+ - "°˚": [T: "⠴"]               # 0x00B0 (degree sign), 0x02DA (ring above)
  - "·": [t: "W⠄"]               # 0x00B7 (Multiplication dot (times))
  - "±": [T: "W⠖⠤"]                # 0x00B1 (plus or minus)
  - "∓": [T: "W⠤⠖"]                # 0x2213 (minus or plus)

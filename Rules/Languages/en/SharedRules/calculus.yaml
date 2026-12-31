@@ -1,56 +1,158 @@
 ---
 
-- name: laplacian
-  tag: laplacian
-  match: "count(*) <= 1"   # can be on ∇^2 or on enclosing mrow
+# Calculus speech: integrals, derivatives, and partial derivatives.
+# This file must be included before the style's own fraction rules (ClearSpeak_Rules.yaml and
+# SimpleSpeak_Rules.yaml), because the Leibniz derivative rules below match `fraction`.
+
+# W3C definite-integral arguments are the integration domain or the two bounds, not the sign.
+- name: definite-integral-intent
+  tag: definite-integral
+  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
   replace:
-  - t: "LahPlahsian"      # phrase('laplacian' of x)  -- "LahPlahsian" sounds better with speech engines tested
+  - bookmark: "@id"
+  - t: "integral"
   - test:
-      if: "count(*) = 1"
+      if: "count(*)=1"
+      then: [t: "over", x: "*[1]"]
+      else: [t: "from", x: "*[1]", t: "to", x: "*[2]"]
+
+# A semantic reading also works for prime notation; do not assume a Leibniz fraction.
+- name: derivative-intent
+  tag: derivative
+  match: "count(*)=3 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "the"
+  - test:
+    - if: "*[3][self::m:mn and .='1']"
+      then: [t: "derivative of"]
+    - else_if: "*[3][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+      then: [x: "ToOrdinal(*[3])", t: "derivative of"]
+      else: [t: "derivative of order", x: "*[3]", t: "of"]
+  - x: "*[1]"
+  - t: "with respect to"
+  - x: "*[2]"
+
+# Leibniz notation: dy/dx, d/dx y, ∂y/∂x, ∂/∂x y (and higher orders). The words are in "Phrases" in definitions.yaml.
+- include: "../../calculus.yaml"
+
+# One argument is the variable itself: "partial x".
+- name: partial-derivative-variable
+  tag: partial-derivative
+  match: "count(*)=1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "partial"
+  - x: "*[1]"
+
+# Non-verbose partial derivative. Verbose speech uses the generic intent fallback.
+# Arguments are the function, then (variable, order) pairs: partial-derivative(f, x, 2, y, 1).
+# "partial <ordinal of the sum of the orders> <function> partial <variable> [<order phrase unless order is 1>] ..."
+# The order phrase is "squared" (2), "cubed" (3), or "to the <ordinal>" (other integers).
+- name: partial-derivative
+  tag: partial-derivative
+  match: "$Verbosity != 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "partial"
+  - test:
+      # A non-numeric order makes the sum NaN, and NaN is not equal to itself.
+      # A symbolic total is spoken as the sum of the orders, as in the verbose form: "m plus n-th".
+      if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
+      then: [x: "ToOrdinal(sum(*[position() > 1 and position() mod 2 = 1]))"]
+      else:
+      - test:
+          # Orders before the last are joined with "plus"; the last order is the ordinal suffix.
+          if: "count(*) > 3"
+          then:
+          - insert:
+              nodes: "*[position() >= 3 and position() mod 2 = 1 and position() != last()]"
+              replace: [t: "plus"]
+          - t: "plus"
+      - test:
+          # A numeric last order is an ordinal word ("n plus first"); a symbolic one takes "-th" ("m plus n-th").
+          if: "*[last()][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+          then: [x: "ToOrdinal(*[last()])"]
+          else:
+          - x: "*[last()]"
+          - pronounce: "OrdinalSuffix"
+  - x: "*[1]"
+  - t: "partial"
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+          if: "not(*[2 * $InsertIndex - 1] = 1)"
+          then:
+          - test:
+            - if: "*[2 * $InsertIndex - 1] = 2"
+              then: [t: "squared"]
+            - else_if: "*[2 * $InsertIndex - 1] = 3"
+              then: [t: "cubed"]
+            - else_if: "*[2 * $InsertIndex - 1][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+              then: [t: "to the", x: "ToOrdinal(*[2 * $InsertIndex - 1])"]
+            - else: [t: "to the", x: "*[2 * $InsertIndex - 1]"]
+      - t: "partial"
+  - test:
+      if: "not(*[last()] = 1)"
       then:
       - test:
-          if: "$Verbosity!='Terse'"
-          then: [t: "of"]             # phrase(function 'of' one variable) -- note OneCore voices spell out "div"
+        - if: "*[last()] = 2"
+          then: [t: "squared"]
+        - else_if: "*[last()] = 3"
+          then: [t: "cubed"]
+        - else_if: "*[last()][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+          then: [t: "to the", x: "ToOrdinal(*[last()])"]
+        - else: [t: "to the", x: "*[last()]"]
+
+# Verbose partial derivative, e.g., "the fourth partial derivative of sine of x y with respect to x three times and y once".
+# A symbolic total is spoken as the sum of the orders: "the m plus n-th partial derivative".
+- name: partial-derivative-verbose
+  tag: partial-derivative
+  match: "$Verbosity = 'Verbose' and count(*) >= 3 and count(*) mod 2 = 1 and not(contains(@data-intent-property, ':silent:'))"
+  replace:
+  - bookmark: "@id"
+  - t: "the"
+  - test:
+      # A non-numeric order makes the sum NaN, and NaN is not equal to itself.
+      if: "sum(*[position() > 1 and position() mod 2 = 1]) = sum(*[position() > 1 and position() mod 2 = 1])"
+      then: [x: "ToOrdinal(sum(*[position() > 1 and position() mod 2 = 1]))"]
+      else:
       - test:
-          if: "not(IsNode(*[1], 'leaf'))"
-          then: [pause: short]
-      - x: "*[1]"
-
-- name: divergence
-  tag: divergence
-  match: "count(*) = 1"
-  replace:
-  - test:
-      if: "$Verbosity='Terse'"
-      then: [t: "dihv"]             # phrase('div' is short for divergence) -- note OneCore voices spell out "div"
-      else: [t: "divergence of"]      # phrase('divergence of' this function from the mean)
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
+          # Orders before the last are joined with "plus"; the last order is the ordinal suffix.
+          if: "count(*) > 3"
+          then:
+          - insert:
+              nodes: "*[position() >= 3 and position() mod 2 = 1 and position() != last()]"
+              replace: [t: "plus"]
+          - t: "plus"
+      - test:
+          # A numeric last order is an ordinal word ("n plus first"); a symbolic one takes "-th" ("m plus n-th").
+          if: "*[last()][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+          then: [x: "ToOrdinal(*[last()])"]
+          else:
+          - x: "*[last()]"
+          - pronounce: "OrdinalSuffix"
+  - t: "partial derivative of"
   - x: "*[1]"
-
-- name: curl
-  tag: curl
-  match: "count(*) = 1"
-  replace:
-  - t: "curl"      # phrase(the 'curl of' a field)
+  - t: "with respect to"
+  - insert:
+      nodes: "*[position() >= 2 and position() mod 2 = 0]"
+      replace:
+      - test:
+        - if: "*[2 * $InsertIndex - 1] = 1"
+          then: [t: "once"]
+        - else_if: "*[2 * $InsertIndex - 1] = 2"
+          then: [t: "twice"]
+        - else_if: "*[2 * $InsertIndex - 1][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+          then: [x: "ToCardinal(*[2 * $InsertIndex - 1])", t: "times"]
+        - else: [x: "*[2 * $InsertIndex - 1]", t: "times"]
+      - t: "and"
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [t: "of"]             # phrase(function 'of' one variable) -- note OneCore voices spell out "div"
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
-
-- name: gradient
-  tag: gradient
-  match: "count(*) = 1"
-  replace:
-  - test:
-      if: "$Verbosity!='Terse'"
-      then: [t: "gradient of"]      # phrase(the hill has a 'gradient of' five percent)
-      else: [t: "del"]      # phrase(the delete key is labeled 'del')
-  - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]
-  - x: "*[1]"
+    - if: "*[last()] = 1"
+      then: [t: "once"]
+    - else_if: "*[last()] = 2"
+      then: [t: "twice"]
+    - else_if: "*[last()][self::m:mn and string-length(.)>0 and translate(., '0123456789', '')='']"
+      then: [x: "ToCardinal(*[last()])", t: "times"]
+    - else: [x: "*[last()]", t: "times"]

@@ -74,9 +74,15 @@ fn test_simple_fraction() {
 }
 ```
 
+## Helpful Links
+
+* [MathCAT Demo]([https://www.mathjax.org/#demo](https://daisy.github.io/MathCATDemo/)): lets you paste a MathML fragment and inspect its displayed math, speech and braille.
+
 ### Test Coverage
 
-Test coverage helps identify which parts of the code are exercised by tests and which parts need more testing.
+The [YAML rule coverage report](https://github.com/daisy/MathCAT/blob/main/PythonScripts/audit_translations/README.md#yaml-rule-coverage) shows which tests exercise each rule.
+The [Rust coverage report](https://daisy.github.io/MathCAT/llvm-cov/html/) shows which code the tests run. It is updated every week.
+To make one yourself, use one of the options below.
 
 <details>
 <summary>Using grcov on macOS</summary>

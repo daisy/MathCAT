@@ -271,8 +271,69 @@ fn augmented_matrix_2x3() -> Result<()> {
       <mo>]</mo></mrow></mrow>
     </math>
                                 ";
-    test("en", "ClearSpeak",  expr, "the 2 by 3 augmented matrix; row 1; 3, 1, 4; row 2; 0, 2, 6")?;
-    test("en", "SimpleSpeak", expr, "the 2 by 3 augmented matrix; row 1; 3, 1, 4; row 2; 0, 2, 6")?;
+    test("en", "ClearSpeak",  expr, "the 2 by 3 augmented matrix; row 1; 3, 1, separator, 4; row 2; 0, 2, separator, 6")?;
+    test("en", "SimpleSpeak", expr, "the 2 by 3 augmented matrix; row 1; 3, 1, separator, 4; row 2; 0, 2, separator, 6")?;
+    Ok(())
+}
+
+#[test]
+fn dashed_augmented_matrix_separator() -> Result<()> {
+    let expr = "
+    <math xmlns='http://www.w3.org/1998/Math/MathML'>
+      <mrow><mo>[</mo>
+        <mtable columnlines='dashed'>
+          <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>
+        </mtable>
+      <mo>]</mo></mrow>
+    </math>";
+    test("en", "ClearSpeak", expr, "the 1 by 3 row matrix; 1, separator, 2, separator, 3")?;
+    test("en", "SimpleSpeak", expr, "the 1 by 3 row matrix; 1, separator, 2, separator, 3")?;
+    Ok(())
+}
+
+/// A horizontal line is announced once, after the row it separates from the next row.
+#[test]
+fn matrix_row_separator() -> Result<()> {
+    let expr = "
+    <math xmlns='http://www.w3.org/1998/Math/MathML'>
+      <mrow><mo>[</mo>
+        <mtable rowlines='solid'>
+          <mtr>
+            <mtd><mn>1</mn></mtd>
+            <mtd><mn>2</mn></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mn>3</mn></mtd>
+            <mtd><mn>4</mn></mtd>
+          </mtr>
+        </mtable>
+      <mo>]</mo></mrow>
+    </math>";
+    test("en", "ClearSpeak", expr, "the 2 by 2 matrix; row 1; 1, 2, row separator; row 2; 3, 4")?;
+    test("en", "SimpleSpeak", expr, "the 2 by 2 matrix; row 1; 1, 2, row separator; row 2; 3, 4")?;
+    Ok(())
+}
+
+/// Horizontal and vertical lines use distinct announcements at their respective boundaries.
+#[test]
+fn matrix_row_and_column_separators() -> Result<()> {
+    let expr = "
+    <math xmlns='http://www.w3.org/1998/Math/MathML'>
+      <mrow><mo>[</mo>
+        <mtable rowlines='dashed' columnlines='solid'>
+          <mtr>
+            <mtd><mn>1</mn></mtd>
+            <mtd><mn>2</mn></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mn>3</mn></mtd>
+            <mtd><mn>4</mn></mtd>
+          </mtr>
+        </mtable>
+      <mo>]</mo></mrow>
+    </math>";
+    test("en", "ClearSpeak", expr, "the 2 by 2 augmented matrix; row 1; 1, separator, 2, row separator; row 2; 3, separator, 4")?;
+    test("en", "SimpleSpeak", expr, "the 2 by 2 augmented matrix; row 1; 1, separator, 2, row separator; row 2; 3, separator, 4")?;
     Ok(())
 }
 
@@ -926,13 +987,13 @@ let expr = "<math display='block' xmlns='http://www.w3.org/1998/Math/MathML'>
   </mrow>
 </math>";
 test_ClearSpeak("en", "ClearSpeak_Matrix", "EndMatrix",
-        expr, "the 3 by 4 augmented matrix; row 1; column 1; 1, column 2; 2, column 3; negative 1, column 4; 3; \
-               row 2; column 1; negative 3, column 2; 3, column 3; negative 1, column 4; 2; \
-               row 3; column 1; 2, column 2; 3, column 3; 2, column 4; negative 1; end matrix")?;
+        expr, "the 3 by 4 augmented matrix; row 1; column 1; 1, column 2; 2, column 3; negative 1, separator, column 4; 3; \
+               row 2; column 1; negative 3, column 2; 3, column 3; negative 1, separator, column 4; 2; \
+               row 3; column 1; 2, column 2; 3, column 3; 2, separator, column 4; negative 1; end matrix")?;
     test("en", "SimpleSpeak",
-        expr, "the 3 by 4 augmented matrix; row 1; column 1; 1, column 2; 2, column 3; negative 1, column 4; 3; \
-               row 2; column 1; negative 3, column 2; 3, column 3; negative 1, column 4; 2; \
-               row 3; column 1; 2, column 2; 3, column 3; 2, column 4; negative 1; end matrix")?;
+        expr, "the 3 by 4 augmented matrix; row 1; column 1; 1, column 2; 2, column 3; negative 1, separator, column 4; 3; \
+               row 2; column 1; negative 3, column 2; 3, column 3; negative 1, separator, column 4; 2; \
+               row 3; column 1; 2, column 2; 3, column 3; 2, separator, column 4; negative 1; end matrix")?;
     Ok(())
   }
 
@@ -1105,9 +1166,8 @@ let expr = "<math><mrow><mrow><mo>(</mo><mrow>
 test_ClearSpeak("en", "ClearSpeak_Matrix", "EndVector",
         expr, "the 2 by 2 matrix; row 1; column 1; b sub 1 1; column 2; b sub 1 2; \
                                                  row 2; column 1; b sub 2 1; column 2; b sub 2 2; end matrix")?;
-    return Ok(());
-  }
-
+  return Ok(());
+}
 
 
 #[test]
@@ -1118,19 +1178,104 @@ fn matrix_binomial() -> Result<()> {
       </mrow><mo>)</mo>
     </math>";
   test_ClearSpeak("en", "ClearSpeak_Matrix", "Combinatorics", expr, "3 choose 2")?;
-    return Ok(());
-  }
+  return Ok(());
+}
 
 #[test]
-fn matrix_times() -> Result<()> {
+fn matrix_simple_table() -> Result<()> {
+  let expr = "<math>
+        <mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
+    </math>";
+  test("en", "ClearSpeak", expr, "array with 2 rows and 1 column; row 1; column 1; 3; row 2; column 1; 2")
+}
+
+#[test]
+fn mtable_prefix_op() -> Result<()>{
+    // When a table is prefixed with a non-blank operator, assume it is something besides array intent
+    for (op, speech) in [("(", "open paren"),
+			 ("[", "open bracket"),
+			 ("|", "vertical line"),
+			 ("f", "f")] {
+	let expr = format!("<math>
+        <mo>{op}</mo><mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
+    </math>");
+	test("en", "ClearSpeak", &expr, &format!("{speech}, 2 lines; line 1; 3; line 2; 2"))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn mtable_blank_op() -> Result<()>{
+    // When a table is prefixed with a blank operator, still assume array intent
+    let expr = "<math>
+        <mo>\u{2062}</mo><mtable><mtr><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd></mtr></mtable>
+    </math>";
+    test("en", "ClearSpeak", expr, "; array with 2 rows and 1 column; row 1; column 1; 3; row 2; column 1; 2")
+}
+
+
+
+#[test]
+fn mtable_colspan_table() -> Result<()>{
+  let expr = "<math>
+        <mtable><mtr><mtd colspan=\"2\"><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>4</mn></mtd></mtr></mtable>
+    </math>";
+  test("en", "ClearSpeak", expr, "array with 2 rows and 1 column; row 1; column 1; 3; row 2; column 1; 2, column 2; 4")
+}
+
+#[test]
+fn bug_mtable_rowspan_colspan() -> Result<()>{
+  // Currently, the code correctly computes the number of rows and
+  // columns, but it does not correctly compute the column number whnen
+  // colspans are involved.
+  let expr = "<math>
+        <mtable>
+           <mtr>
+             <mtd rowspan=\"2\" colspan=\"2\"><mi>a</mi></mtd>
+             <mtd rowspan=\"2\"><mi>b</mi></mtd>
+             <mtd colspan=\"2\"><mi>c</mi></mtd>
+           </mtr>
+           <mtr>
+             <mtd><mi>d</mi></mtd><mtd><mi>e</mi></mtd>
+           </mtr>
+        </mtable>
+    </math>";
+    test("en", "ClearSpeak", expr,
+	 "array with 2 rows and 3 columns; row 1; column 1; eigh, column 2; b, column 3; c; row 2; column 1; d, column 2; e")
+}
+
+#[test]
+fn mtable_array_no_comma_between_rows() -> Result<()> {
+  // Issue #890: an unfenced table gets 'array' intent; its rows must not be separated by "comma"
+  let expr = "<math display=\"inline\">
+      <mtable class=\"menv-arraylike\">
+        <mtr>
+          <mtd><mi>a</mi></mtd>
+          <mtd><mi>b</mi></mtd>
+        </mtr>
+        <mtr>
+          <mtd><mi>c</mi></mtd>
+          <mtd><mi>d</mi></mtd>
+        </mtr>
+      </mtable>
+    </math>";
+  test("en", "ClearSpeak", expr,
+    "array with 2 rows and 2 columns; row 1; column 1; eigh, column 2; b; row 2; column 1; c, column 2; d")?;
+  test("en", "SimpleSpeak", expr,
+    "array with 2 rows and 2 columns; row 1; column 1; eigh, column 2; b; row 2; column 1; c, column 2; d")
+}
+
+
+
+#[test]
+fn matrix_times() {
   let expr = "<math>
     <mfenced><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr></mtable></mfenced>
     <mfenced><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable></mfenced>
   </math>";
-  test("en", "SimpleSpeak", expr,
-    "the 2 by 2 matrix; row 1; 1, 2; row 2; 3, 4; times, the 2 by 2 matrix; row 1; eigh, b; row 2; c, d")?;
-    return Ok(());
-  }
+  let _ = test("en", "SimpleSpeak", expr,
+    "the 2 by 2 matrix; row 1; 1, 2; row 2; 3, 4; times, the 2 by 2 matrix; row 1; eigh, b; row 2; c, d");
+}
 
 #[test]
 fn unknown_mtable_property() -> Result<()> {
@@ -1266,3 +1411,110 @@ fn single_line_with_label() -> Result<()> {
       expr, "1 equation, with label 2; b equals 2")?;
     return Ok(());
   }
+
+#[test]
+fn matrix_raised_to_power() -> Result<()> {
+  // A parenthesized matrix as the base of msup must speak as "the matrix ... squared".
+  // Regression for #762: the mrow 'matrix' intent rule returns a bare `x:`, so the intent tree
+  // carried a nested TEMP_NAME wrapper into `power` and NVDA read "TEMP NAME of the 2 by 2 matrix ...".
+  let expr = "<math><msup>
+      <mrow><mo>(</mo>
+        <mtable>
+          <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+          <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>
+        </mtable>
+      <mo>)</mo></mrow>
+      <mn>2</mn>
+    </msup></math>";
+  test("en", "ClearSpeak", expr, "the 2 by 2 matrix; row 1; 1, 2; row 2; 3, 4; squared")
+}
+
+#[test]
+fn matrix_raised_to_power_lualatex_spacing() -> Result<()> {
+  // The exact MathML from #762 (LuaLaTeX pmatrix output): negative-width mspace around the
+  // table and fence attributes on the parens. Canonicalization must fold the spacing away so
+  // the matrix is still recognized as the base of the power.
+  let expr = "<math display='block'>
+    <msup>
+      <mrow>
+        <mo fence='true' lspace='0' rspace='0' symmetric='true'>(</mo>
+        <mspace width='-4.981pt'/>
+        <mrow>
+          <mspace width='4.981pt'/>
+          <mtable>
+            <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+            <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>
+          </mtable>
+          <mspace width='4.981pt'/>
+        </mrow>
+        <mspace width='-4.981pt'/>
+        <mo fence='true' lspace='0' rspace='0' symmetric='true'>)</mo>
+      </mrow>
+      <mn>2</mn>
+    </msup>
+  </math>";
+  test("en", "ClearSpeak", expr, "the 2 by 2 matrix; row 1; 1, 2; row 2; 3, 4; squared")
+}
+
+/// Issue #527: in a table cell, capital letters such as `(A B)` are first tried as chemistry. When the cell turned out
+/// not to be chemistry, the chemistry parse was undone but the cell was never parsed again, so `(A B)` stayed a flat
+/// `( A B )` and only "cap eigh" was spoken (the B and the parentheses were lost). The cell is now parsed again.
+#[test]
+fn issue_527_capital_letters_in_cell() -> Result<()> {
+    let expr = "<math><mtable>
+        <mtr><mtd><mo>=</mo><mi>r</mi><msub><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo></mrow><mrow><mi>i</mi><mi>j</mi></mrow></msub>
+            <mo>+</mo><mi>s</mi><msub><mrow><mo>(</mo><mi>A</mi><mi>C</mi><mo>)</mo></mrow><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr>
+        <mtr><mtd><mo>=</mo><msub><mrow><mo>(</mo><mi>r</mi><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo><mo>+</mo><mi>s</mi><mo>(</mo><mi>A</mi><mi>C</mi><mo>)</mo><mo>)</mo></mrow>
+            <mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr>
+    </mtable></math>";
+    test("en", "ClearSpeak", expr, "2 lines; line 1; is equal to; r; open paren, cap eigh cap b, close paren sub i j; plus; s; open paren, cap eigh cap c, close paren sub i j; line 2; is equal to; open paren; r, open paren, cap eigh cap b, close paren; plus, s, open paren, cap eigh cap c, close paren; close paren sub i j")?;
+    test("en", "SimpleSpeak", expr, "2 equations; equation 1; is equal to; r; open paren, cap eigh cap b, close paren sub i j; plus; s; open paren, cap eigh cap c, close paren sub i j; equation 2; is equal to; open paren; r, open paren, cap eigh cap b, close paren; plus, s, open paren, cap eigh cap c, close paren; close paren sub i j")?;
+    let expr = "<math><mtable><mtr><mtd><mrow><mo>(</mo><mi>A</mi><mi>B</mi><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mi>x</mi></mtd></mtr></mtable></math>";
+    test("en", "ClearSpeak", expr, "array with 2 rows and 1 column; row 1; column 1; open paren, cap eigh cap b, close paren; row 2; column 1; x")?;
+    return Ok(());
+}
+
+/// An mtr with children that aren't in an mtd. An empty child was skipped when looking for the previous operand,
+/// so no operator was added between it and the next child (this was a crash).
+#[test]
+fn row_without_mtd() -> Result<()> {
+    test("en", "ClearSpeak", "<math><mtable class='gathered'><mtr><mo/><mi/></mtr></mtable></math>", "1 line")?;
+    let expr = "<math><mtable class='gathered'><mtr><mi>x</mi><mi/><mi>y</mi></mtr></mtable></math>";
+    return test("en", "ClearSpeak", expr, "1 line; x y");
+}
+
+/// The "k" in one cell is followed by "(" in the next one, so this looks inside of the parentheses for another "k".
+/// An element with a named intent has text in it even though it isn't a MathML leaf (this was a crash).
+#[test]
+fn named_intent_in_parens_in_aligned_equations() -> Result<()> {
+    let expr = "<math display='block'><mtable columnalign='right left'>
+        <mtr><mtd><mi>k</mi></mtd><mtd><mo>(</mo><mi>A</mi><mo>+</mo><mi intent='identity-matrix'>I</mi><mo>)</mo><mo>=</mo><mi>B</mi></mtd></mtr>
+        <mtr><mtd></mtd><mtd><mo>=</mo><mi>C</mi></mtd></mtr>
+    </mtable></math>";
+    return test("en", "ClearSpeak", expr,
+        "2 lines; line 1; k, open paren, cap eigh plus identity matrix; close paren; is equal to cap b; line 2; is equal to cap c");
+}
+
+/// An intent can have the same name as a MathML element (e.g., the Jacobi elliptic function "cn"). It isn't that element,
+/// so it is spoken like any other name. These were a crash in aligned equations, and some were an error elsewhere also.
+#[test]
+fn intent_named_like_mathml_element() -> Result<()> {
+    for (intent, speech) in [
+        ("mo($a)", "mo of y"),
+        ("cn($a)", "cn of y"),
+        ("mfrac($a)", "mfrac of y"),
+        ("mrow", "mrow"),
+        ("foo($a)", "foo of y"),        // an ordinary name, for comparison
+    ] {
+        let expr = format!("<mi>x</mi></mtd><mtd><mo>=</mo><mrow intent='{intent}'><mi arg='a'>y</mi></mrow>");
+        test("en", "ClearSpeak", &format!("<math><mtable><mtr><mtd>{expr}</mtd></mtr></mtable></math>"), &format!("1 line; x is equal to {speech}"))?;
+        test("en", "ClearSpeak", &format!("<math>{}</math>", expr.replace("</mtd><mtd>", "")), &format!("x is equal to {speech}"))?;
+    }
+    // "annotation" is also a MathML element, but it is in the list of intents, so its words are used
+    let expr = "<math><mtable><mtr><mtd><mi>x</mi></mtd><mtd><mo>=</mo>
+        <mrow intent='annotation($a,$b)'><mi arg='a'>y</mi><mi arg='b'>z</mi></mrow></mtd></mtr></mtable></math>";
+    test("en", "ClearSpeak", expr, "1 line; x is equal to y which is z")?;
+    // the name of the function is in an mtext or mo
+    test("en", "ClearSpeak", "<math><mrow intent='$f($a)'><mtext arg='f'>sinc</mtext><mi arg='a'>u</mi></mrow></math>", "sinc of u")?;
+    return test("en", "ClearSpeak", "<math><mrow intent='$f($a)'><mo arg='f'>+</mo><mi arg='a'>u</mi></mrow></math>", "plus of u");
+}

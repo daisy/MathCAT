@@ -242,6 +242,7 @@
         "merror",
         "mfenced",
         "mfrac",
+        "mfracs",
         "mglyph",
         "MHCHEM",
         "milli",
@@ -502,6 +503,10 @@
     "lldb.dereferencePointers": true,
     "lldb.consoleMode": "commands",
     "yaml.completion": false,
+    "yaml.customTags": [
+        "!t scalar",
+        "!T scalar"
+    ],
     "yaml.style.flowSequence": "allow",
     "yaml.format.singleQuote": false,
     "yaml.format.enable": false,

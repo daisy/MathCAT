@@ -55,7 +55,7 @@
 
 
   Braille:
-    BrailleCode: "Nemeth"                # Any supported braille code (currently Nemeth, UEB)
+    BrailleCode: "Nemeth"                # Any supported braille code: a directory name in Rules/Braille (e.g., Nemeth, UEB, CMU)
     BrailleNavHighlight: EndPoints   # Highlight with dots 7 & 8 the current nav node -- values are Off, FirstChar, EndPoints, All
     UseSpacesAroundAllOperators: false  # true/false (otherwise typically around comparison operators only)
 
@@ -68,17 +68,9 @@
       Script:       "⠘"     # script
       Italic:       "⠘"     # script
 
-    Nemeth:
-      # Nemeth defines the typeforms: Bold, Italic, SansSerif, and Script. That leaves out DoubleStruck (Blackboard Bold)
-      # Here we provide an option to specify a transcriber-defined typeform changes, with the default mapping DoubleStruck to Italic
-      SansSerif:    "⠠⠨"     # first transcriber-defined typeform prefix indicator
-      Bold:         "⠸"     # t
-      DoubleStruck: "⠨"     # script
-      Script:       "⠈"     # script
-      Italic:       "⠨"     # script
-
     UEB:
       StartMode: "Grade2"   # Grade1/Grade2 -- assumed starting mode UEB braille (Grade1 assumes we are in G1 passage mode)
+      # Grade 1 indicators follow ICEB GTM 1.7 (also BANA 2026 math/science guidance)
 
       # UEB Guide to Technical Material (https://iceb.org/Guidelines_for_Technical_Material_2008-10.pdf)
       #   says to normally treat Fraktur and DoubleStruck as Script
@@ -104,9 +96,27 @@
     LaTeX:
       UseShortName: false   # Use the short form for the latex (e.g., "~a" instead of "\alpha")
 
+    Polish:
+      BrailleLevel: "Beginner"  # Beginner (full forms), Intermediate, Advanced (shortest forms)
+
+    French:
+      UseShortForm: false   # Use the short form for trig functions and other abbreviations
+
+    CMU:
+      Abbreviate: false     # Use the abbreviated forms of limits (9.2) and derivatives (9.3)
+      # Typographic variants of letters (1.3): the prefix for lowercase letters followed by the prefix for uppercase letters
+      #   first variant: "⠠⠰" (dots 6 and 56), second variant: "⠬⠩" (dots 346 and 146), "" for no prefix (a plain letter)
+      Fraktur:      "⠠⠰"   # first variant (the book's example for the first variant is Fraktur)
+      DoubleStruck: "⠬⠩"   # second variant
+      Script:       ""     # no prefix (only two variants are defined -- set this if script letters need to be distinguished)
+      Bold:         ""     # no prefix (no example in the CMU book distinguishes bold letters from regular ones)
 
   Other:
     # Note: DecimalSeparator is user-facing (can be Auto), DecimalSeparators is code-facing (always a char)
     DecimalSeparator: "Auto" # Auto, '.', ','
     DecimalSeparators: "." # [will be set based on DecimalSeparator, but can be overridden]
     BlockSeparators: ", \u00A0\u202F" # [will be set based on DecimalSeparator, but can be overridden]
+    # Groups of three digits (1,234,567) are always accepted. This is what is accepted in addition to them:
+    #   Auto -- based on the language (e.g., "Indian" for Hindi, Tamil, and en-IN; "4" for Chinese, Japanese, and Korean)
+    #   3 -- nothing else;  Indian -- 12,34,567;  4 -- 1,2345,6789
+    DigitGrouping: "Auto" # Auto, 3, Indian, 4
