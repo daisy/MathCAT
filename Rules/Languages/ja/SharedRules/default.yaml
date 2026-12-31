@@ -118,7 +118,7 @@
 
 
 # not sure what really should be said for these since we should not assume they are square roots
-- name: literal-default
+- name: literal-default   # audit-ignore: オブ is said only before a radicand that is longer than one letter or number
   tag: msqrt
   match: "."
   replace:
@@ -127,16 +127,16 @@
       then: [ot: ""]    # phrase("'the' root of x")
   - T: "ルート"
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: ""]    # phrase("the root 'of' x")
+      if: "not(IsNode(*[1], 'leaf'))"      # オブ opens a radicand that is longer than one letter or number
+      then: [T: "オブ"]    # phrase("the root 'of' x")
   - x: "*[1]"
   - pause: short
   - test:
       if: "not(IsNode(*[1],'leaf')) or $Impairment = 'Blindness'"
-      then: [T: "ルート終了", pause: medium] # phrase("root of x 'end root symbol'")
+      then: [T: "根号終了", pause: medium] # phrase("root of x 'end root symbol'")
 
 # not sure what really should be said for these since we should not assume they are square roots
-- name: literal-default   # audit-ignore: Japanese says the index first (3 じょうこん x), the order of the other root rules
+- name: literal-default   # audit-ignore: Japanese says the index first (3 じょうこん x), the order of the other root rules; オブ is said only before a radicand that is longer than one letter or number
   tag: mroot
   match: "."
   replace:
@@ -147,7 +147,9 @@
   - x: "*[2]"
   - T: "じょうこん" # phrase("the 'root with index' 3 of 5")
   - pause: short
-  - T: ""              # phrase("the root 'of' x")
+  - test:
+      if: "not(IsNode(*[1], 'leaf'))"      # オブ opens a radicand that is longer than one letter or number
+      then: [T: "オブ"]              # phrase("the root 'of' x")
   - x: "*[1]"
   - pause: short
   - test:
@@ -566,13 +568,13 @@
   replace:
   - x: "*[1]"
 
-- name: apply-function   # audit-ignore: Japanese says オブ only after function letters, as for U+2061 in unicode.yaml
+- name: apply-function   # audit-ignore: オブ is left out between the name of a function and one letter or number, as for U+2061 in unicode.yaml
   tag: "apply-function"
   match: .
   replace:
   - x: "*[1]"
   - test:
-      if: "not(IsInDefinition(*[1], 'FunctionNames'))"
+      if: "not(IsInDefinition(*[1], 'FunctionNames') and count(*)=2 and (IsNode(*[2], 'leaf') or (IsBracketed(*[2], '', '') and (IsNode(*[2]/*[2], 'leaf') or not(IsNode(*[2]/*[2], 'simple')) or *[2]/*[1][not(.='(' or .='[')]))))"
       then: [T: "オブ"]      # phrase(the sine 'of' x )
   - pause: auto
   - x: "*[position() > 1]"
@@ -661,7 +663,7 @@
           then: [pause: short]
           else: [pause: auto]
 
-- name: function-intent   # audit-ignore: Japanese says オブ only after function letters (f オブ x), not after the name of a function (絶対値 x), and a pause before an argument that is not a single leaf
+- name: function-intent   # audit-ignore: オブ is left out between the name of a function and one letter or number (絶対値 x)
   # uncaught intent -- speak as foo of arg1 comma arg2 ....
   # IntentMappings may add "| glue" options after the name:
   #   * one option without ',': binary separator after "of" (e.g. "| divided by" → "... of x divided by y")
@@ -684,18 +686,35 @@
           - pause: auto
       else:
       - test:
-          if: "$Verbosity != 'Terse' and not(contains(@data-intent-property, ':literal:')) and
+          if: "($Verbosity != 'Terse' or IsInDefinition(translate(name(.), '_', '-'), 'IntentMappings')) and not(contains(@data-intent-property, ':literal:')) and
                not(count(*)=2 and (IsInDefinition(*[1], 'TrigFunctionNames') or IsInDefinition(name(.), 'TerseFunctionNames')) and IsNode(*[2], 'simple'))"
           then_test:
-            # a function with a Japanese name is followed by its argument (実部 x); オブ stays after other names (f オブ x),
-            # and after インバース and 転置, which are also said after what they belong to (x インバース)
-            if: "not(IsInDefinition(translate(name(.), '_', '-'), 'IntentMappings')) or self::m:inverse or self::m:transpose"
-            then: [T: "オブ", pause: auto]      # phrase(sine 'of' 5)
+            # オブ opens an argument that is longer than one letter or number and isn't in parentheses that are spoken (絶対値 オブ x プラス 1),
+            # or more than one argument (整数部 オブ x わる y).
+            # It also stays after names that have no Japanese word (f オブ x), and after インバース and 転置, which are also
+            # said after what they belong to (x インバース)
+            if: "not(IsInDefinition(translate(name(.), '_', '-'), 'IntentMappings')) or ($Verbosity != 'Terse' and (self::m:inverse or self::m:transpose)) or
+                 count(*)>1 or *[not(IsNode(., 'leaf') or (IsBracketed(., '', '') and (IsNode(*[2], 'leaf') or not(IsNode(*[2], 'simple')) or *[1][not(.='(' or .='[')])))]"
+            then:
+            - T: "オブ"      # phrase(sine 'of' 5)
+            - test:
+                # tells real-part(2x/y), 実部 オブ; 2 x オーバー y, from real-part(2x)/y
+                if: "count(*)=1 and *[1][self::m:fraction]"
+                then: [pause: medium]
+                else_test:
+                  # where オブ is always said, a pause says that an argument is more than one letter or number: f オブ, x プラス 1 but f オブ x プラス 1 for f(x)+1
+                  if: "(count(*)>1 or not(IsInDefinition(translate(name(.), '_', '-'), 'IntentMappings')) or self::m:inverse or self::m:transpose) and *[not(IsNode(., 'leaf') or (IsBracketed(., '', '') and (IsNode(*[2], 'leaf') or not(IsNode(*[2], 'simple')) or *[1][not(.='(' or .='[')] or *[2][*[2][.='\u2061']])))]"
+                  then: [pause: short]
+                  else: [pause: auto]
             else: [pause: auto]
-      - test:
-          # a pause after the name says that the argument is more than one letter or number: 絶対値, x y but 絶対値 x y for |x|y
-          if: "not(contains(@data-intent-property, ':literal:')) and *[not(IsNode(., 'leaf') or IsBracketed(., '', ''))]"
-          then: [pause: short]
+          else_test:
+            # without オブ, a pause says that the argument is more than one letter or number: f, x プラス 1 but f x プラス 1 for f(x)+1
+            if: "not(contains(@data-intent-property, ':literal:')) and *[not(IsNode(., 'leaf') or (IsBracketed(., '', '') and (IsNode(*[2], 'leaf') or not(IsNode(*[2], 'simple')) or *[1][not(.='(' or .='[')] or *[2][*[2][.='\u2061']])))]"
+            then:
+            - test:
+                if: "count(*)=1 and *[1][self::m:fraction]"
+                then: [pause: medium]
+                else: [pause: short]
       - insert:
           nodes: "*"
           replace:
