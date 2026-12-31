@@ -566,12 +566,14 @@
   replace:
   - x: "*[1]"
 
-- name: apply-function
+- name: apply-function   # audit-ignore: Japanese says オブ only after function letters, as for U+2061 in unicode.yaml
   tag: "apply-function"
   match: .
   replace:
   - x: "*[1]"
-  - T: "オブ"      # phrase(the sine 'of' x )
+  - test:
+      if: "not(IsInDefinition(*[1], 'FunctionNames'))"
+      then: [T: "オブ"]      # phrase(the sine 'of' x )
   - pause: auto
   - x: "*[position() > 1]"
  
@@ -659,7 +661,7 @@
           then: [pause: short]
           else: [pause: auto]
 
-- name: function-intent
+- name: function-intent   # audit-ignore: Japanese says オブ only after function letters (f オブ x), not after the name of a function (絶対値 x), and a pause before an argument that is not a single leaf
   # uncaught intent -- speak as foo of arg1 comma arg2 ....
   # IntentMappings may add "| glue" options after the name:
   #   * one option without ',': binary separator after "of" (e.g. "| divided by" → "... of x divided by y")
@@ -684,7 +686,16 @@
       - test:
           if: "$Verbosity != 'Terse' and not(contains(@data-intent-property, ':literal:')) and
                not(count(*)=2 and (IsInDefinition(*[1], 'TrigFunctionNames') or IsInDefinition(name(.), 'TerseFunctionNames')) and IsNode(*[2], 'simple'))"
-          then: [T: "オブ", pause: auto]      # phrase(sine 'of' 5)
+          then_test:
+            # a function with a Japanese name is followed by its argument (実部 x); オブ stays after other names (f オブ x),
+            # and after インバース and 転置, which are also said after what they belong to (x インバース)
+            if: "not(IsInDefinition(translate(name(.), '_', '-'), 'IntentMappings')) or self::m:inverse or self::m:transpose"
+            then: [T: "オブ", pause: auto]      # phrase(sine 'of' 5)
+            else: [pause: auto]
+      - test:
+          # a pause after the name says that the argument is more than one letter or number: 絶対値, x y but 絶対値 x y for |x|y
+          if: "not(contains(@data-intent-property, ':literal:')) and *[not(IsNode(., 'leaf') or IsBracketed(., '', ''))]"
+          then: [pause: short]
       - insert:
           nodes: "*"
           replace:

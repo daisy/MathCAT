@@ -1,6 +1,6 @@
 ---
 
-- name: scalar-determinant
+- name: scalar-determinant   # audit-ignore: Japanese has no word for "of" here, only a pause before an argument that is not a single leaf
   tag: determinant
   match: "count(*)=1 and not(*[1][self::m:mtr])"
   replace:
@@ -10,16 +10,15 @@
       - T: ""      # phrase('the' square root of 25 equals 5)
   - T: "行列式"      # phrase(the 'determinant' of a matrix)
   - test:
-      if: "$Verbosity!='Terse'"
-      then:
-      - T: "オブ"      # phrase(systems 'of' linear equations)
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [pause: short]      # as for the functions in default.yaml
   - x: "*[1]"
   - test:
       if: "not(IsNode(*[1], 'simple')) and $Impairment = 'Blindness'"
       then: [T: "行列式終了"]      # phrase('end determinant' of a matrix)
 
 
-- name: subscripted-norm
+- name: subscripted-norm   # audit-ignore: Japanese has no word for "of" here, only a pause before an argument that is not a single leaf
   tag: subscripted-norm
   match: "count(*)=2"
   replace:
@@ -30,7 +29,6 @@
   - x: "*[2]"
   - T: "ノルム"      # phrase(the 'norm' can be a measure of distance)
   - test:
-      if: "$Verbosity!='Terse'"
-      then:
-      - T: "オブ"      # phrase(systems 'of' linear equations)
+      if: "not(IsNode(*[1], 'leaf'))"
+      then: [pause: short]      # as for the functions in default.yaml
   - x: "*[1]"
