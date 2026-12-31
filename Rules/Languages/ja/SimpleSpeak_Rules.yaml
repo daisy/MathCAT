@@ -289,31 +289,7 @@
       else:
       - pause: medium
 
-# x の n プラス 1 乗, x の 2 分の 1 乗: 乗 also closes a short exponent that is an expression. Yamaguchi et al. (1996) read
-# an exponent with 乗 only when it is short and clearly a power, and other ones as superscripts. So the superscript
-# reading stays for an exponent of more than four symbols (a leading sign counts), one that says 乗 itself (a power or n 階乗), and one that
-# may not be a power: in parentheses, with commas, relations, × (ℝ^{m×n}) or /, ending in a sign (a charge such as 2+),
-# -T (the inverse of a transpose), or a product that doesn't start with a number (the indices of T^{mn}) unless the base is e, a number or in parentheses.
-- name: expression-exponent   # audit-ignore: Japanese closes the exponent with 乗, so no "end exponent" is needed
-  tag: power
-  match:
-  - "*[2][not(IsNode(., 'leaf')) and not(IsBracketed(., '', ''))] and"
-  - "not(*[2]/descendant-or-self::*[*][not(self::m:mrow or self::m:fraction or self::m:minus or self::m:plus)]) and"
-  - "not(*[2]/descendant-or-self::m:fraction[not(*[1][self::m:mn] and *[2][self::m:mn]) or contains(., '.')]) and"
-  - "not(*[2]/descendant-or-self::*[self::m:mtext or self::m:unit or contains(@data-intent-property, ':unit:') or contains(@data-intent-property, ':literal:')]) and"
-  - "not(*[2]/descendant-or-self::*[*[last()][self::m:mo][contains('+-−±∓', .)]]) and"
-  - "not(*[2]/descendant::m:mo[translate(., '+-−±∓·⋅()\u2061\u2062', '') != '']) and"
-  - "count(*[2]/descendant::*[not(*)][not(.='\u2061' or .='\u2062')] | *[2]/descendant-or-self::*[self::m:minus or self::m:plus][count(*)=1]) < 5 and"
-  - "not(*[2][self::m:minus]/*[1][.='T']) and"
-  - "(*[1][.='e' or .='ⅇ' or self::m:mn or IsBracketed(., '', '')] or"
-  - " *[2]/descendant-or-self::*[self::m:minus or self::m:plus or self::m:fraction or self::m:mo[.!=''][contains('+-−±∓', .)]] or"
-  - " *[2]/descendant::*[not(*)][1][self::m:mn and .!='0'])"
-  replace:
-  - x: "*[1]"
-  - T: "の"      # phrase(2 raised 'to the' power 7)
-  - x: "*[2]"
-  - T: "乗"      # phrase(2 raised to the 'power' 7)
-  - pause: short
+- include: "SharedRules/power.yaml"
 
 - name: default
   tag: power
