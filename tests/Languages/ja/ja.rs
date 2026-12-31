@@ -127,21 +127,21 @@ fn negative_number() -> Result<()> {
 fn gradient() -> Result<()> {
     let expr = "<math><mo>&#x2207;</mo><mi mathvariant='normal'>F</mi></math>";
     test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "デル おおもじ f")?;
-    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "勾配 オブ おおもじ f")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr, "勾配 おおもじ f")?;
     return Ok(());
 }
 
 /// These four reach the generic function-application rule through the
-/// function= entries in definitions.yaml, so they take オブ like any other
-/// function. SharedRules/calculus.yaml has no rules for them (it only holds
+/// function= entries in definitions.yaml, so they are followed directly by
+/// their argument, like any other function with a Japanese name. SharedRules/calculus.yaml has no rules for them (it only holds
 /// the integral and derivative rules, as in en).
 #[test]
 fn vector_calculus_operators() -> Result<()> {
     for (intent, expected) in [
-        ("curl", "回転 オブ x"),
-        ("divergence", "発散 オブ x"),
-        ("gradient", "勾配 オブ x"),
-        ("laplacian", "ラプラシアン オブ x"),
+        ("curl", "回転 x"),
+        ("divergence", "発散 x"),
+        ("gradient", "勾配 x"),
+        ("laplacian", "ラプラシアン x"),
     ] {
         let expr = format!("<math><mrow intent='{intent}($x)'><mi arg='x'>x</mi></mrow></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
@@ -158,7 +158,7 @@ fn superscript_operator_and_volume() -> Result<()> {
     let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><msup><mn>0</mn><mo>+</mo></msup></mrow></munder><mfrac><mn>1</mn><mi>x</mi></mfrac></math>";
     test("ja", "ClearSpeak", expr, "極限 x 近づく, 0 上付き プラス; 1 オーバー x")?;
     let expr = "<math><mrow intent='volume($x)'><mi arg='x'>x</mi></mrow></math>";
-    test("ja", "ClearSpeak", expr, "体積 オブ x")?;
+    test("ja", "ClearSpeak", expr, "体積 x")?;
     let expr = "<math><mi intent='volume'>V</mi></math>";
     test("ja", "ClearSpeak", expr, "体積")?;
     test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "ブイ")?;
@@ -437,7 +437,70 @@ fn subscript() -> Result<()> {
 #[test]
 fn sine_function() -> Result<()> {
     let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></math>";
-    test("ja", "SimpleSpeak", expr, "サイン オブ x")?;
+    test("ja", "SimpleSpeak", expr, "サイン x")?;
+    return Ok(());
+}
+
+/// A function with a name of its own is followed directly by its argument, also with a power or a base
+/// after the name. Other functions keep オブ (f オブ x), which tells f(x) from the product f x.
+#[test]
+fn of_only_after_function_letters() -> Result<()> {
+    let expr = "<math><msup><mi>sin</mi><mn>2</mn></msup><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "サイン の 2 乗 x")?;
+    let expr = "<math><msubsup><mi>log</mi><mn>2</mn><mn>2</mn></msubsup><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ログ 2, の 2 乗, x")?;
+    let expr = "<math><munder><mi>max</mi><mi>x</mi></munder><mo>&#x2061;</mo><mi>f</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "SimpleSpeak", expr, "最大値 下に x 付き; f オブ x")?;
+    let expr = "<math><msup><mi>f</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
+    test("ja", "SimpleSpeak", expr, "f インバース オブ x")?;
+    // (sin/cos)(x) is not the product of sin/cos and x
+    let expr = "<math><mrow><mo>(</mo><mfrac><mi>sin</mi><mi>cos</mi></mfrac><mo>)</mo></mrow><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "丸カッコ, サイン オーバー コサイン; 丸カッコ閉じ; オブ x")?;
+    let expr = "<math><mfrac><mi>sin</mi><mi>cos</mi></mfrac><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "サイン オーバー コサイン; オブ x")?;
+    let expr = "<math><msup><mfrac><mi>sin</mi><mi>cos</mi></mfrac><mn>2</mn></msup><mo>&#x2061;</mo><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "サイン オーバー コサイン, の 2 乗; オブ x")?;
+    // sin(x+y) and sin x + y
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo></mrow></math>";
+    test("ja", "SimpleSpeak", expr, "サイン, 丸カッコ, x プラス y, 丸カッコ閉じ")?;
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi><mo>+</mo><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", expr, "サイン x, プラス y")?;
+    return Ok(());
+}
+
+/// インバース and 転置 keep オブ before an argument: they are also said after what they belong to (x インバース),
+/// so without it a インバース x could be the inverse of a.
+#[test]
+fn inverse_and_transpose_keep_of() -> Result<()> {
+    for (name, expected) in [("inverse", "インバース オブ x"), ("transpose", "転置 オブ x")] {
+        let expr = format!("<math><mrow intent='{name}:function($x)'><mi arg='x'>x</mi></mrow></math>");
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
+/// A pause after the name of a function says that its argument is more than one letter or number,
+/// so |x+1| and |x| + 1, or |xy| and |x|y, sound different also where no end word is said
+/// (大きさ has none, and there is none when Impairment is not Blindness).
+#[test]
+fn pause_before_a_longer_argument() -> Result<()> {
+    let of_sum = |bar: &str| format!("<math><mrow><mo>{bar}</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>{bar}</mo></mrow></math>");
+    let plus_one = |bar: &str| format!("<math><mrow><mo>{bar}</mo><mi>x</mi><mo>{bar}</mo></mrow><mo>+</mo><mn>1</mn></math>");
+    test("ja", "SimpleSpeak", &of_sum("|"), "絶対値, x プラス 1 絶対値 閉じ")?;
+    test("ja", "SimpleSpeak", &plus_one("|"), "絶対値 x プラス 1")?;
+    test("ja", "SimpleSpeak", &of_sum("‖"), "大きさ, x プラス 1")?;
+    test("ja", "SimpleSpeak", &plus_one("‖"), "大きさ x プラス 1")?;
+    for verbosity in ["Terse", "Medium"] {
+        let prefs = vec![("Impairment", "LearningDisability"), ("Verbosity", verbosity)];
+        test_prefs("ja", "SimpleSpeak", prefs.clone(), &of_sum("|"), "絶対値, x プラス 1")?;
+        test_prefs("ja", "SimpleSpeak", prefs, &plus_one("|"), "絶対値 x プラス 1")?;
+    }
+    let product_inside = "<math><mrow><mo>|</mo><mi>x</mi><mi>y</mi><mo>|</mo></mrow></math>";
+    let product_outside = "<math><mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow><mi>y</mi></math>";
+    test("ja", "SimpleSpeak", product_inside, "絶対値, x y")?;
+    test("ja", "SimpleSpeak", product_outside, "絶対値 x y")?;
+    let expr = "<math><mi>Re</mi><mo>&#x2061;</mo><mi>z</mi></math>";
+    test("ja", "SimpleSpeak", expr, "実部 z")?;
     return Ok(());
 }
 
@@ -1024,11 +1087,11 @@ fn angle_measure_intent() -> Result<()> {
 #[test]
 fn trigonometric_function_names() -> Result<()> {
     for (name, expected) in [
-        ("cos", "コサイン オブ x"),
-        ("tan", "タンジェント オブ x"),
-        ("sec", "セカント オブ x"),
-        ("csc", "コセカント オブ x"),
-        ("cot", "コタンジェント, オブ x"),
+        ("cos", "コサイン x"),
+        ("tan", "タンジェント x"),
+        ("sec", "セカント x"),
+        ("csc", "コセカント x"),
+        ("cot", "コタンジェント, x"),
     ] {
         let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
         test("ja", "SimpleSpeak", &expr, expected)?;
@@ -1042,12 +1105,12 @@ fn trigonometric_function_names() -> Result<()> {
 #[test]
 fn hyperbolic_function_names() -> Result<()> {
     for (name, expected) in [
-        ("sinh", "双曲線正弦 オブ x"),
-        ("cosh", "双曲線余弦 オブ x"),
-        ("tanh", "双曲線正接 オブ x"),
-        ("sech", "双曲線せいかつ, オブ x"),
-        ("csch", "双曲線よかつ オブ x"),
-        ("coth", "双曲線よせつ オブ x"),
+        ("sinh", "双曲線正弦 x"),
+        ("cosh", "双曲線余弦 x"),
+        ("tanh", "双曲線正接 x"),
+        ("sech", "双曲線せいかつ, x"),
+        ("csch", "双曲線よかつ x"),
+        ("coth", "双曲線よせつ x"),
     ] {
         let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
         test("ja", "SimpleSpeak", &expr, expected)?;
@@ -1069,10 +1132,10 @@ fn hyperbolic_function_terse() -> Result<()> {
 #[test]
 fn complex_number_parts() -> Result<()> {
     for (intent, expected) in [
-        ("real-part", "実部 オブ x"),
-        ("imaginary-part", "虚部 オブ x"),
-        ("complex-conjugate", "複素共役 オブ x"),
-        ("complex-arg", "偏角 オブ x"),
+        ("real-part", "実部 x"),
+        ("imaginary-part", "虚部 x"),
+        ("complex-conjugate", "複素共役 x"),
+        ("complex-arg", "偏角 x"),
     ] {
         let expr = format!("<math><mrow intent='{intent}($x)'><mi arg='x'>x</mi></mrow></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
@@ -1085,12 +1148,12 @@ fn complex_number_parts() -> Result<()> {
 #[test]
 fn inverse_trigonometric_names() -> Result<()> {
     for (intent, expected) in [
-        ("arcsine", "逆正弦 オブ x"),
-        ("arccosine", "逆余弦 オブ x"),
-        ("arctangent", "逆正接 オブ x"),
-        ("arcsecant", "逆正割 オブ x"),
-        ("arccosecant", "逆よかつ オブ x"),
-        ("arccotangent", "逆余接 オブ x"),
+        ("arcsine", "逆正弦 x"),
+        ("arccosine", "逆余弦 x"),
+        ("arctangent", "逆正接 x"),
+        ("arcsecant", "逆正割 x"),
+        ("arccosecant", "逆よかつ x"),
+        ("arccotangent", "逆余接 x"),
     ] {
         let expr = format!("<math><mrow intent='{intent}($x)'><mi arg='x'>x</mi></mrow></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
@@ -1106,24 +1169,24 @@ fn inverse_trigonometric_names() -> Result<()> {
 #[test]
 fn inverse_function_names_as_text() -> Result<()> {
     for (name, expected) in [
-        ("arcsin", "逆正弦 オブ x"),
-        ("arccos", "逆余弦 オブ x"),
-        ("arctan", "逆正接 オブ x"),
-        ("arcsec", "逆正割 オブ x"),
-        ("arccsc", "逆よかつ オブ x"),
-        ("arccot", "逆余接 オブ x"),
-        ("arcsinh", "アークハイパーボリックサイン, オブ x"),
-        ("arccosh", "アークハイパーボリックコサイン; オブ x"),
-        ("arctanh", "アークハイパーボリックタンジェント; オブ x"),
-        ("arcsech", "アークハイパーボリックセカント; オブ x"),
-        ("arccsch", "アークハイパーボリックコセカント; オブ x"),
-        ("arccoth", "アークハイパーボリックコタンジェント; オブ x"),
-        ("arsinh", "アークハイパーボリックサイン, オブ x"),
-        ("arcosh", "アークハイパーボリックコサイン; オブ x"),
-        ("artanh", "アークハイパーボリックタンジェント; オブ x"),
-        ("arsech", "アークハイパーボリックセカント; オブ x"),
-        ("arcsch", "アークハイパーボリックコセカント; オブ x"),
-        ("arcoth", "アークハイパーボリックコタンジェント; オブ x"),
+        ("arcsin", "逆正弦 x"),
+        ("arccos", "逆余弦 x"),
+        ("arctan", "逆正接 x"),
+        ("arcsec", "逆正割 x"),
+        ("arccsc", "逆よかつ x"),
+        ("arccot", "逆余接 x"),
+        ("arcsinh", "アークハイパーボリックサイン, x"),
+        ("arccosh", "アークハイパーボリックコサイン; x"),
+        ("arctanh", "アークハイパーボリックタンジェント; x"),
+        ("arcsech", "アークハイパーボリックセカント; x"),
+        ("arccsch", "アークハイパーボリックコセカント; x"),
+        ("arccoth", "アークハイパーボリックコタンジェント; x"),
+        ("arsinh", "アークハイパーボリックサイン, x"),
+        ("arcosh", "アークハイパーボリックコサイン; x"),
+        ("artanh", "アークハイパーボリックタンジェント; x"),
+        ("arsech", "アークハイパーボリックセカント; x"),
+        ("arcsch", "アークハイパーボリックコセカント; x"),
+        ("arcoth", "アークハイパーボリックコタンジェント; x"),
     ] {
         let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
@@ -1147,21 +1210,19 @@ fn inverse_function_names_as_text() -> Result<()> {
 /// cosec, cotan, tang, ... are other spellings of csc, cot, tan, ... that MathCAT already treats as
 /// function names (TrigFunctionNames, AdditionalFunctionNames). Without a ja rule they were spoken as
 /// English text ("cosec オブ x"), which Open JTalk spells out. They now read the same as csc, cot, tan, ...
-/// ClearSpeak still says オブ after cosec and cotan (but not after csc and cot), because only tang of
-/// these is in ClearSpeakTrigFunctionNames.
 #[test]
 fn trig_name_spelling_variants() -> Result<()> {
     for (name, clear_speak, simple_speak, terse) in [
-        ("tang", "タンジェント x", "タンジェント オブ x", "タンジェント x"),
-        ("cosec", "コセカント オブ x", "コセカント オブ x", "コセカント x"),
-        ("cotan", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
-        ("cosech", "双曲線よかつ オブ x", "双曲線よかつ オブ x", "ハイパーボリックコセカント, x"),
-        ("cotanh", "双曲線よせつ オブ x", "双曲線よせつ オブ x", "ハイパーボリックコタンジェント; x"),
-        ("arctang", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
-        ("arccosec", "逆よかつ オブ x", "逆よかつ オブ x", "アークコセカント, x"),
-        ("arccotan", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
-        ("arccosech", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; オブ x", "アークハイパーボリックコセカント; x"),
-        ("arccotanh", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; オブ x", "アークハイパーボリックコタンジェント; x"),
+        ("tang", "タンジェント x", "タンジェント x", "タンジェント x"),
+        ("cosec", "コセカント x", "コセカント x", "コセカント x"),
+        ("cotan", "コタンジェント, x", "コタンジェント, x", "コタンジェント, x"),
+        ("cosech", "双曲線よかつ x", "双曲線よかつ x", "ハイパーボリックコセカント, x"),
+        ("cotanh", "双曲線よせつ x", "双曲線よせつ x", "ハイパーボリックコタンジェント; x"),
+        ("arctang", "逆正接 x", "逆正接 x", "アークタンジェント, x"),
+        ("arccosec", "逆よかつ x", "逆よかつ x", "アークコセカント, x"),
+        ("arccotan", "逆余接 x", "逆余接 x", "アークコタンジェント, x"),
+        ("arccosech", "アークハイパーボリックコセカント; x", "アークハイパーボリックコセカント; x", "アークハイパーボリックコセカント; x"),
+        ("arccotanh", "アークハイパーボリックコタンジェント; x", "アークハイパーボリックコタンジェント; x", "アークハイパーボリックコタンジェント; x"),
     ] {
         let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
         test("ja", "ClearSpeak", &expr, clear_speak)?;
@@ -1174,15 +1235,14 @@ fn trig_name_spelling_variants() -> Result<()> {
 /// ctg, cotg, arctg, arcctg and arccotg are the cot, arctan and arccot spellings used in Russian and
 /// Spanish texts (tg already read as タンジェント). They were spoken as English text ("arctg オブ x"),
 /// which Open JTalk spells out letter by letter; they now read the same as cot, arctan and arccot.
-/// As with cotan, ClearSpeak says オブ after ctg and cotg, because they are not in ClearSpeakTrigFunctionNames.
 #[test]
 fn trig_names_with_tg() -> Result<()> {
     for (name, clear_speak, simple_speak, terse) in [
-        ("ctg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
-        ("cotg", "コタンジェント, オブ x", "コタンジェント, オブ x", "コタンジェント, x"),
-        ("arctg", "逆正接 オブ x", "逆正接 オブ x", "アークタンジェント, x"),
-        ("arcctg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
-        ("arccotg", "逆余接 オブ x", "逆余接 オブ x", "アークコタンジェント, x"),
+        ("ctg", "コタンジェント, x", "コタンジェント, x", "コタンジェント, x"),
+        ("cotg", "コタンジェント, x", "コタンジェント, x", "コタンジェント, x"),
+        ("arctg", "逆正接 x", "逆正接 x", "アークタンジェント, x"),
+        ("arcctg", "逆余接 x", "逆余接 x", "アークコタンジェント, x"),
+        ("arccotg", "逆余接 x", "逆余接 x", "アークコタンジェント, x"),
     ] {
         let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
         test("ja", "ClearSpeak", &expr, clear_speak)?;
@@ -1335,12 +1395,12 @@ fn arrow_words_in_unicode_full() -> Result<()> {
 #[test]
 fn kanji_words_written_so_they_read_right() -> Result<()> {
     let cases = [
-        ("<mrow intent='secant($x)'><mi arg='x'>x</mi></mrow>", "せいかつ オブ x"),
-        ("<mrow intent='cosecant($x)'><mi arg='x'>x</mi></mrow>", "よかつ オブ x"),
-        ("<mrow intent='codomain($x)'><mi arg='x'>x</mi></mrow>", "しゅう域 オブ x"),
-        ("<mrow intent='quotient($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow>", "整数部 オブ x わる y"),
+        ("<mrow intent='secant($x)'><mi arg='x'>x</mi></mrow>", "せいかつ x"),
+        ("<mrow intent='cosecant($x)'><mi arg='x'>x</mi></mrow>", "よかつ x"),
+        ("<mrow intent='codomain($x)'><mi arg='x'>x</mi></mrow>", "しゅう域 x"),
+        ("<mrow intent='quotient($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow>", "整数部 x わる y"),
         ("<mrow intent='cartesian-product($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow>", "x デカルトせき y"),
-        ("<mrow intent='span($x)'><mi arg='x'>x</mi></mrow>", "線形ほう オブ x"),
+        ("<mrow intent='span($x)'><mi arg='x'>x</mi></mrow>", "線形ほう x"),
         ("<mrow><mi>x</mi><mo>÷</mo><mi>y</mi></mrow>", "x わる y"),
         ("<mrow><mi>x</mi><mo>/</mo><mi>y</mi></mrow>", "x わる y"),
         ("<msup><mi>ℤ</mi><mo>-</mo></msup>", "ふの 整数"),
@@ -1378,7 +1438,21 @@ fn factorial() -> Result<()> {
 #[test]
 fn summation() -> Result<()> {
     let expr = "<math><munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>i</mi></math>";
-    test("ja", "SimpleSpeak", expr, "サム i イコール 1 から, n まで オブ i")?;
+    test("ja", "SimpleSpeak", expr, "サム i イコール 1 から, n まで; i")?;
+    return Ok(());
+}
+
+/// The pause after まで marks where the limits end. It was サム i イコール 1 から, n まで オブ i,
+/// the word order of the English "sum from i = 1 to n of i"; オブ has no meaning in Japanese there.
+/// What follows the operator is read as before, so + 1 after a sum or an integral is still heard apart.
+#[test]
+fn large_operators_without_of() -> Result<()> {
+    let expr = "<math><munderover><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>i</mi><mo>+</mo><mn>1</mn></math>";
+    test("ja", "SimpleSpeak", expr, "サム i イコール 1 から, n まで; i; プラス 1")?;
+    let expr = "<math><msubsup><mo>&#x222B;</mo><mn>0</mn><mn>1</mn></msubsup><mi>x</mi><mi>d</mi><mi>x</mi><mo>+</mo><mn>1</mn></math>";
+    test("ja", "SimpleSpeak", expr, "インテグラル 0 から, 1 まで; x d x; プラス 1")?;
+    let expr = "<math><mo>&#x2211;</mo><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "サム x")?;
     return Ok(());
 }
 
@@ -1386,7 +1460,7 @@ fn summation() -> Result<()> {
 #[test]
 fn summation_lower_limit_only() -> Result<()> {
     let expr = "<math><munder><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></munder><mi>i</mi></math>";
-    test("ja", "SimpleSpeak", expr, "サム i イコール 1 にわたる オブ i")?;
+    test("ja", "SimpleSpeak", expr, "サム i イコール 1 にわたる; i")?;
     return Ok(());
 }
 
@@ -1397,19 +1471,19 @@ fn summation_lower_limit_only() -> Result<()> {
 #[test]
 fn intent_end_words() -> Result<()> {
     for (name, expected) in [
-        ("trace", "トレース オブ エー プラス b トレース終了; イコール 3"),
-        ("dimension", "次元 オブ エー プラス b 次元終了; イコール 3"),
-        ("homomorphism", "準同型 オブ エー プラス b 準同型終了; イコール 3"),
-        ("kernel", "カーネル オブ エー プラス b カーネル終了; イコール 3"),
-        ("chemistry-concentration", "濃度 オブ エー プラス b 濃度終了; イコール 3"),
-        ("norm", "ノルム オブ エー プラス b ノルム閉じ; イコール 3"),
-        ("absolute-value", "絶対値 オブ エー プラス b 絶対値 閉じ; イコール 3"),
+        ("trace", "トレース, エー プラス b トレース終了; イコール 3"),
+        ("dimension", "次元, エー プラス b 次元終了; イコール 3"),
+        ("homomorphism", "準同型, エー プラス b 準同型終了; イコール 3"),
+        ("kernel", "カーネル, エー プラス b カーネル終了; イコール 3"),
+        ("chemistry-concentration", "濃度, エー プラス b 濃度終了; イコール 3"),
+        ("norm", "ノルム, エー プラス b ノルム閉じ; イコール 3"),
+        ("absolute-value", "絶対値, エー プラス b 絶対値 閉じ; イコール 3"),
     ] {
         let expr = format!(r#"<math><mrow intent="{name}($x)"><mo>(</mo><mrow arg="x"><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>)</mo></mrow><mo>=</mo><mn>3</mn></math>"#);
         test("ja", "SimpleSpeak", &expr, expected)?;
     }
     let expr = "<math><mrow><mo>|</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>|</mo></mrow><mo>=</mo><mn>3</mn></math>";
-    test("ja", "SimpleSpeak", expr, "絶対値 オブ エー プラス b 絶対値 閉じ; イコール 3")?;
+    test("ja", "SimpleSpeak", expr, "絶対値, エー プラス b 絶対値 閉じ; イコール 3")?;
     let expr = r#"<math><mrow intent="binomial($n,$x)"><mi arg="n">n</mi><mo>,</mo><mrow arg="x"><mi>a</mi><mo>+</mo><mi>b</mi></mrow></mrow><mo>=</mo><mn>3</mn></math>"#;
     test("ja", "SimpleSpeak", expr, "n シー エー プラス b 二項係数終了; イコール 3")?;
     let expr = "<math><msub><mi>x</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></math>";
@@ -1422,7 +1496,7 @@ fn intent_end_words() -> Result<()> {
 #[test]
 fn product_with_limits() -> Result<()> {
     let expr = "<math><munderover><mo>&#x220F;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>i</mi></math>";
-    test("ja", "SimpleSpeak", expr, "プロダクト i イコール 1 から, n まで オブ i")?;
+    test("ja", "SimpleSpeak", expr, "プロダクト i イコール 1 から, n まで; i")?;
     return Ok(());
 }
 
@@ -1432,15 +1506,15 @@ fn product_with_limits() -> Result<()> {
 fn sum_and_product_intents() -> Result<()> {
     for (name, symbol, word) in [("sum", "&#x2211;", "サム"), ("product", "&#x220F;", "プロダクト")] {
         let one = format!(r#"<math><mrow intent="{name}($x)"><mo>{symbol}</mo><mi arg="x">x</mi></mrow></math>"#);
-        test("ja", "SimpleSpeak", &one, &format!("{word} オブ x"))?;
+        test("ja", "SimpleSpeak", &one, &format!("{word} x"))?;
         let two = format!(r#"<math><mrow intent="{name}($i,$x)"><mo>{symbol}</mo><mi arg="i">i</mi><mi arg="x">x</mi></mrow></math>"#);
-        test("ja", "SimpleSpeak", &two, &format!("{word} i にわたる オブ x"))?;
+        test("ja", "SimpleSpeak", &two, &format!("{word} i にわたる; x"))?;
         let three = format!(r#"<math><mrow intent="{name}($i,$n,$x)"><mo>{symbol}</mo><mi arg="i">i</mi><mi arg="n">n</mi><mi arg="x">x</mi></mrow></math>"#);
-        test("ja", "SimpleSpeak", &three, &format!("{word} i から, n まで オブ x"))?;
-        test("ja", "ClearSpeak", &three, &format!("{word} i から, n まで オブ x"))?;
+        test("ja", "SimpleSpeak", &three, &format!("{word} i から, n まで; x"))?;
+        test("ja", "ClearSpeak", &three, &format!("{word} i から, n まで; x"))?;
     }
     let expr = r#"<math><mrow intent="sum($l,$u,$b)"><munderover><mo>&#x2211;</mo><mrow arg="l"><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi arg="u">n</mi></munderover><msub arg="b"><mi>a</mi><mi>i</mi></msub></mrow></math>"#;
-    test("ja", "SimpleSpeak", expr, "サム i イコール 1 から, n まで オブ エー 下付き i")?;
+    test("ja", "SimpleSpeak", expr, "サム i イコール 1 から, n まで; エー 下付き i")?;
     return Ok(());
 }
 
@@ -1448,7 +1522,7 @@ fn sum_and_product_intents() -> Result<()> {
 #[test]
 fn definite_integral() -> Result<()> {
     let expr = "<math><msubsup><mo>&#x222B;</mo><mn>0</mn><mn>1</mn></msubsup><mi>x</mi><mo>&#x2146;</mo><mi>x</mi></math>";
-    test("ja", "SimpleSpeak", expr, "インテグラル 0 から, 1 まで オブ; x d x")?;
+    test("ja", "SimpleSpeak", expr, "インテグラル 0 から, 1 まで; x d x")?;
     return Ok(());
 }
 
@@ -1629,7 +1703,7 @@ fn ac_current_symbol() -> Result<()> {
 #[test]
 fn ratio_as_function() -> Result<()> {
     let expr = "<math><mi>x</mi><mo>&#x2236;</mo><mi>y</mi></math>";
-    test("ja", "ClearSpeak", expr, "比 オブ x 対 y")?;
+    test("ja", "ClearSpeak", expr, "比 x 対 y")?;
     return Ok(());
 }
 
@@ -1656,7 +1730,7 @@ fn set_terminology() -> Result<()> {
 #[test]
 fn norm_terminology() -> Result<()> {
     let expr = "<math><mrow intent='norm($x)'><mi arg='x'>x</mi></mrow></math>";
-    test("ja", "ClearSpeak", expr, "ノルム オブ x")?;
+    test("ja", "ClearSpeak", expr, "ノルム x")?;
     return Ok(());
 }
 
@@ -1677,7 +1751,7 @@ fn limit_terminology() -> Result<()> {
 fn limit_without_of() -> Result<()> {
     let expr = "<math><munder><mo>lim</mo><mrow><mi>x</mi><mo>&#x2192;</mo><mn>0</mn></mrow></munder><mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mi>x</mi></mfrac></math>";
     test("ja", "ClearSpeak", expr, "極限 x 近づく 0; サイン x オーバー x")?;
-    test("ja", "SimpleSpeak", expr, "極限 x 近づく 0; 分数, サイン オブ x, オーバー x, 分数終了")?;
+    test("ja", "SimpleSpeak", expr, "極限 x 近づく 0; 分数, サイン x, オーバー x, 分数終了")?;
     let expr = "<math><munder><mo>lim</mo><mrow><mi>x</mi><mo>&#x2197;</mo><mn>0</mn></mrow></munder><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
     test("ja", "ClearSpeak", expr, "極限 x 下から近づく 0; サイン x")?;
     return Ok(());
@@ -1788,7 +1862,7 @@ fn inj_lim_and_proj_lim() -> Result<()> {
 #[test]
 fn statistics_mode() -> Result<()> {
     let expr = "<math><mrow intent='mode($x)'><mi arg='x'>x</mi></mrow></math>";
-    test("ja", "ClearSpeak", expr, "最頻値 オブ x")?;
+    test("ja", "ClearSpeak", expr, "最頻値 x")?;
     return Ok(());
 }
 
@@ -1900,7 +1974,7 @@ fn number_set_names() -> Result<()> {
 #[test]
 fn geometry_translation() -> Result<()> {
     let expr = "<math><mrow intent='translation($x)'><mi arg='x'>x</mi></mrow></math>";
-    test("ja", "ClearSpeak", expr, "平行移動 オブ x")?;
+    test("ja", "ClearSpeak", expr, "平行移動 x")?;
     return Ok(());
 }
 
@@ -2165,7 +2239,7 @@ fn determinant_end_marker() -> Result<()> {
 /// The other determinant forms: one entry, a table too big for the short form,
 /// and the determinant of a single expression, whose end marker was 末端の 行列式
 /// ("the terminal determinant") and is now 行列式終了 like the others.
-/// The scalar form says 行列式 オブ x, like 平方根 オブ x; 行列式 の x would mean
+/// The scalar form says 行列式 x, like the other functions; 行列式 の x would mean
 /// "the x of the determinant".
 #[test]
 fn determinant_sizes_and_scalar_end_marker() -> Result<()> {
@@ -2174,7 +2248,7 @@ fn determinant_sizes_and_scalar_end_marker() -> Result<()> {
     test("ja", "ClearSpeak", &mat(&[&[n1, n2, n3, n4], &[n4, n3, n2, n1]], "|", "|", ""),
         "2 かける 4 行列式; ぎょう 1; 列 1; 1, 列 2; 2, 列 3; 3, 列 4; 4; ぎょう 2; 列 1; 4, 列 2; 3, 列 3; 2, 列 4; 1")?;
     let scalar = "<math><mrow intent='determinant($a)'><mrow arg='a'><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mrow></math>";
-    test("ja", "ClearSpeak", scalar, "行列式 オブ x プラス y 行列式終了")?;
+    test("ja", "ClearSpeak", scalar, "行列式, x プラス y 行列式終了")?;
     return Ok(());
 }
 
@@ -2306,12 +2380,12 @@ fn something_above_and_below_an_expression() -> Result<()> {
 }
 
 /// ノルダム is Notre-Dame. The Japanese for a norm is ノルム.
-/// It says オブ before the argument, like ノルム オブ x; with の, "2 ノルム の x"
+/// The argument follows directly, like ノルム x; with の, "2 ノルム の x"
 /// would mean "the x of the 2-norm".
 #[test]
 fn subscripted_norm() -> Result<()> {
     let expr = "<math><msub><mrow><mo>&#x2225;</mo><mi>x</mi><mo>&#x2225;</mo></mrow><mn>2</mn></msub></math>";
-    test("ja", "ClearSpeak", expr, "2 ノルム オブ x")?;
+    test("ja", "ClearSpeak", expr, "2 ノルム x")?;
     return Ok(());
 }
 
@@ -2437,8 +2511,8 @@ fn an_evaluation_bar_says_where_it_is_evaluated() -> Result<()> {
 #[test]
 fn the_function_names_are_japanese_words() -> Result<()> {
     for (intent, expected) in [
-        ("round", "丸めたあたい オブ x"),
-        ("fenced-group", "括弧のまとまり オブ x"),
+        ("round", "丸めたあたい x"),
+        ("fenced-group", "括弧のまとまり x"),
     ] {
         let expr = format!("<math><mrow intent='{intent}($x)'><mi arg='x'>x</mi></mrow></math>");
         test("ja", "ClearSpeak", &expr, expected)?;
@@ -2452,9 +2526,9 @@ fn the_function_names_are_japanese_words() -> Result<()> {
 #[test]
 fn inverse_trig_puts_inverse_after_the_function() -> Result<()> {
     let expr = "<math><msup><mi>sin</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mi>x</mi></math>";
-    test("ja", "ClearSpeak", expr, "サイン インバース, オブ x")?;
-    test_ClearSpeak("ja", "ClearSpeak_Trig", "TrigInverse", expr, "サイン インバース, オブ x")?;
-    test("ja", "SimpleSpeak", expr, "サイン インバース, オブ x")?;
+    test("ja", "ClearSpeak", expr, "サイン インバース, x")?;
+    test_ClearSpeak("ja", "ClearSpeak_Trig", "TrigInverse", expr, "サイン インバース, x")?;
+    test("ja", "SimpleSpeak", expr, "サイン インバース, x")?;
     return Ok(());
 }
 
@@ -2463,7 +2537,7 @@ fn inverse_trig_puts_inverse_after_the_function() -> Result<()> {
 fn natural_log_is_shizen_taisuu() -> Result<()> {
     let expr = "<math><mi>ln</mi><mi>x</mi></math>";
     test_ClearSpeak("ja", "ClearSpeak_Log", "LnAsNaturalLog", expr, "自然対数 x")?;
-    test("ja", "SimpleSpeak", expr, "自然対数 オブ x")?;
+    test("ja", "SimpleSpeak", expr, "自然対数 x")?;
     return Ok(());
 }
 
@@ -2474,8 +2548,8 @@ fn natural_log_is_shizen_taisuu() -> Result<()> {
 #[test]
 fn principal_value_log() -> Result<()> {
     let expr = "<math><mrow><mi>Log</mi><mi>z</mi></mrow></math>";
-    test("ja", "ClearSpeak", expr, "対数のしゅち オブ z")?;
-    test("ja", "SimpleSpeak", expr, "対数のしゅち オブ z")?;
+    test("ja", "ClearSpeak", expr, "対数のしゅち z")?;
+    test("ja", "SimpleSpeak", expr, "対数のしゅち z")?;
     return Ok(());
 }
 
@@ -2890,7 +2964,7 @@ fn clearspeak_pref_functions_none() -> Result<()> {
     let expr2 = "<math><mi>B</mi><mrow><mo>(</mo><mrow><mn>2</mn><mo>,</mo><mn>6</mn></mrow><mo>)</mo></mrow></math>";
     let expr3 = "<math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mo>)</mo></mrow></math>";
     test_ClearSpeak("ja", "ClearSpeak_Functions", "None", expr1,
-        "ログ オブ, 丸カッコ, x プラス y, 丸カッコ閉じ; プラス; f 掛ける, 丸カッコ, x プラス y, 丸カッコ閉じ")?;
+        "ログ, 丸カッコ, x プラス y, 丸カッコ閉じ; プラス; f 掛ける, 丸カッコ, x プラス y, 丸カッコ閉じ")?;
     test_ClearSpeak("ja", "ClearSpeak_Functions", "None", expr2,
         "おおもじ b 掛ける, 丸カッコ, 2 コンマ, 6, 丸カッコ閉じ")?;
     test_ClearSpeak_prefs("ja", vec![("ClearSpeak_ImpliedTimes", "None"), ("ClearSpeak_Functions", "None")], expr3,
@@ -2903,7 +2977,7 @@ fn clearspeak_pref_functions_none() -> Result<()> {
 fn clearspeak_pref_trig_arc_trig() -> Result<()> {
     let expr = "<math><msup><mi>cosh</mi><mrow><mo>-</mo><mn>1</mn></mrow></msup><mi>x</mi></math>";
     test_ClearSpeak("ja", "ClearSpeak_Trig", "ArcTrig", expr,
-        "アーク 双曲線余弦, オブ x")?;
+        "アーク 双曲線余弦, x")?;
     return Ok(());
 }
 
@@ -3239,11 +3313,11 @@ fn derivative_function_operand_no_intent() -> Result<()> {
     // sin x as the operand, outside the fraction and inside the numerator.
     let outside = "<math><mfrac><mi>d</mi><mrow><mi>d</mi><mi>x</mi></mrow></mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow></math>";
     test("ja", "ClearSpeak", outside, "ディー サイン x バイ ディー x")?;
-    test("ja", "SimpleSpeak", outside, "ディー サイン オブ x バイ ディー x")?;
+    test("ja", "SimpleSpeak", outside, "ディー サイン x バイ ディー x")?;
     let inside = "<math><mfrac><mrow><msup><mi>d</mi><mn>2</mn></msup><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mrow><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></math>";
     test("ja", "ClearSpeak", inside, "ディー の 2 乗 サイン x バイ ディー x の 2 乗")?;
     // A pause after the operand when it is not a single letter (see derivative_verbose_pause_after_sum).
-    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], inside, "サイン オブ x, の x に関する 2 階 どう関数")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Verbose")], inside, "サイン x, の x に関する 2 階 どう関数")?;
     return Ok(());
 }
 
@@ -3414,19 +3488,19 @@ fn congruence_modulo() -> Result<()> {
 #[test]
 fn plain_function_names() -> Result<()> {
     for (name, medium, terse) in [
-        ("max", "最大値 オブ x", "最大値 x"),
-        ("min", "最小値 オブ x", "最小値 x"),
-        ("sup", "上限 オブ x", "上限 x"),
-        ("inf", "下限 オブ x", "下限 x"),
-        ("argmax", "アーグマックス, オブ x", "アーグマックス, x"),
-        ("argmin", "アーグミン オブ x", "アーグミン x"),
-        ("det", "行列式 オブ x", "行列式 x"),
-        ("rank", "ランク オブ x", "ランク x"),
-        ("rg", "ランク オブ x", "ランク x"),
-        ("arg", "偏角 オブ x", "偏角 x"),
-        ("sgn", "符号関数 オブ x", "符号関数 x"),
-        ("div", "発散 オブ x", "ダイバージェンス, x"),
-        ("rot", "回転 オブ x", "回転 x"),
+        ("max", "最大値 x", "最大値 x"),
+        ("min", "最小値 x", "最小値 x"),
+        ("sup", "上限 x", "上限 x"),
+        ("inf", "下限 x", "下限 x"),
+        ("argmax", "アーグマックス, x", "アーグマックス, x"),
+        ("argmin", "アーグミン x", "アーグミン x"),
+        ("det", "行列式 x", "行列式 x"),
+        ("rank", "ランク x", "ランク x"),
+        ("rg", "ランク x", "ランク x"),
+        ("arg", "偏角 x", "偏角 x"),
+        ("sgn", "符号関数 x", "符号関数 x"),
+        ("div", "発散 x", "ダイバージェンス, x"),
+        ("rot", "回転 x", "回転 x"),
     ] {
         let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo><mi>x</mi></math>");
         test("ja", "ClearSpeak", &expr, medium)?;
@@ -3434,10 +3508,10 @@ fn plain_function_names() -> Result<()> {
         test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, terse)?;
     }
     // the intent forms say the same words
-    test("ja", "ClearSpeak", "<math><mrow intent='max($x)'><mi arg='x'>x</mi></mrow></math>", "最大値 オブ x")?;
-    test("ja", "ClearSpeak", "<math><mrow intent='min($x)'><mi arg='x'>x</mi></mrow></math>", "最小値 オブ x")?;
-    test("ja", "ClearSpeak", "<math><mrow intent='divergence($x)'><mi arg='x'>x</mi></mrow></math>", "発散 オブ x")?;
-    // arg max, arg min, ess sup and ess inf written as two names are read as one name, not as 偏角 オブ 最大値 (the argument of the maximum)
+    test("ja", "ClearSpeak", "<math><mrow intent='max($x)'><mi arg='x'>x</mi></mrow></math>", "最大値 x")?;
+    test("ja", "ClearSpeak", "<math><mrow intent='min($x)'><mi arg='x'>x</mi></mrow></math>", "最小値 x")?;
+    test("ja", "ClearSpeak", "<math><mrow intent='divergence($x)'><mi arg='x'>x</mi></mrow></math>", "発散 x")?;
+    // arg max, arg min, ess sup and ess inf written as two names are read as one name, not as 偏角 最大値 (the argument of the maximum)
     let arg_max = "<math><munder><mrow><mi>arg</mi><mi>max</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>X</mi></mrow></munder><mi>f</mi><mo>&#x2061;</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></math>";
     test("ja", "ClearSpeak", arg_max, "式 アーグマックス 下に x げんオブ おおもじ x 付き; f オブ x")?;
     test("ja", "SimpleSpeak", arg_max, "式 アーグマックス 下に x 要素オブ おおもじ x 付き; f オブ x")?;
@@ -3445,7 +3519,7 @@ fn plain_function_names() -> Result<()> {
     test("ja", "ClearSpeak", arg_min, "式 アーグミン 下に y げんオブ おおもじ y 付き; g オブ y")?;
     let ess_sup = "<math><munder><mrow><mi>ess</mi><mi>sup</mi></mrow><mrow><mi>x</mi><mo>∈</mo><mi>Ω</mi></mrow></munder><mrow><mo>|</mo><mi>f</mi><mo>|</mo></mrow></math>";
     test("ja", "ClearSpeak", ess_sup, "式 本質的上限 下に x げんオブ おおもじ オメガ 付き; 絶対値 f")?;
-    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 下に x 要素オブ おおもじ オメガ 付き; 絶対値 オブ f")?;
+    test("ja", "SimpleSpeak", ess_sup, "式 本質的上限 下に x 要素オブ おおもじ オメガ 付き; 絶対値 f")?;
     let ess_inf = "<math><munder><mrow><mi>ess</mi><mi>inf</mi></mrow><mrow><mi>x</mi></mrow></munder><mi>f</mi></math>";
     test("ja", "ClearSpeak", ess_inf, "式 本質的下限 下に x 付き; f")?;
     // the same names as one token, as MathJax writes \operatorname*{arg\,max} (a space inside the <mi> or <mo>)
