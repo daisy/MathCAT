@@ -254,9 +254,7 @@ impl PreferenceManager {
     pub fn merge_prefs(&self) -> PreferenceHashMap {
         let mut merged_prefs = self.user_prefs.prefs.clone();
         merged_prefs.extend(self.api_prefs.prefs.clone());
-        debug!("user: NavVerbosity {}, merged {}",
-                self.user_prefs.prefs.get("NavVerbosity").unwrap().as_str().unwrap(),
-                merged_prefs.get("NavVerbosity").unwrap().as_str().unwrap());
+        debug!("user: NavVerbosity {:?}, merged {:?}", self.user_prefs.prefs.get("NavVerbosity"), merged_prefs.get("NavVerbosity"));
         return merged_prefs;
     }
 
@@ -1381,6 +1379,8 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
 
         let temp_dir = TempRulesDir::new();     // also restores the state when the test exits
         let braille_dir = temp_dir.path().join("Braille");
+        // if the rules are zipped, other tests might have been unzipping the files while they were copied
+        PreferenceManager::unzip_files(&braille_dir, "Nemeth", None).unwrap();
         fs::create_dir(braille_dir.join("MyCode")).unwrap();
         for file in ["definitions.yaml", "unicode.yaml", "unicode-full.yaml"] {
             fs::copy(braille_dir.join("Nemeth").join(file), braille_dir.join("MyCode").join(file)).unwrap();

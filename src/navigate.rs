@@ -4346,6 +4346,33 @@ mod tests {
         });
     }
 
+    /// A run of silent letters, or of invisible times, between two things that are spoken is skipped in both directions.
+    /// Canonicalization puts an invisible times between the letters, which Enhanced mode normally stops on, but not when it is
+    /// next to something silent. A long run isn't too deeply nested for the rules.
+    #[test]
+    fn move_over_run_of_silent_letters() -> Result<()> {
+        let silent_letters = "<math id='math'><mi id='x'>x</mi><mi intent=':silent'>a</mi><mi intent=':silent'>b</mi>
+                <mi intent=':silent'>c</mi><mi intent=':silent'>d</mi><mi id='y'>y</mi></math>";
+        let invisible_times = format!("<math id='math'><mi id='x'>x</mi>{}<mi id='y'>y</mi></math>", "<mo>&#x2062;</mo>".repeat(600));
+        for mathml_str in [silent_letters, &invisible_times] {
+            for language in ["en", "fa"] {      // fa has its own version of the rules
+                for mode in ["Enhanced", "Simple"] {
+                    init_default_prefs(mathml_str, mode)?;
+                    set_preference("Language", language)?;
+                    MATHML_INSTANCE.with(|package_instance| {
+                        let package_instance = package_instance.borrow();
+                        let mathml = get_element(&package_instance);
+                        test_command("ZoomIn", mathml, "x")?;
+                        test_command("MoveNext", mathml, "y")?;
+                        test_command("MovePrevious", mathml, "x")?;
+                        return Ok::<(), Error>( () );
+                    })?;
+                }
+            }
+        }
+        return Ok( () );
+    }
+
     #[test]
     fn determinant_speech() -> Result<()> {
         let mathml_str = "<math id='math'>
