@@ -229,7 +229,7 @@
   - T: "まで"      # phrase(adding 6 'to' 6 equals  12)
   - test:
       if: "following-sibling::*"
-      then: [T: "オブ"]      # phrase(the square root 'of' 25 equals 5)
+      then: [pause: medium]
 
 - name: bigop-under
   tag: large-op
@@ -243,7 +243,7 @@
   - T: "にわたる"      # phrase(2 'over' 3 equals two thirds)
   - test:
       if: "following-sibling::*"
-      then: [T: "オブ"]      # phrase(the square root 'of' 25 equals 5)
+      then: [pause: medium]
 
 - name: largeop
   tag: mrow
@@ -253,7 +253,7 @@
       if: "$Verbosity!='Terse'"
       then: [ot: ""]      # phrase('the' square root of 25 equals 5)
   - x: "*[1]"
-  - T: "オブ"      # phrase(the square root 'of' 25 equals 5)
+  - T: ""      # phrase(the square root 'of' 25 equals 5)
   - x: "*[2]"
 
 - name: sum-product-limits   # audit-ignore: Japanese puts から, まで and にわたる after the limits, as the large-op rules above do, which a glue word before each argument cannot give
@@ -270,8 +270,8 @@
       - x: "*[2]"
       - T: "まで"      # phrase(adding 6 'to' 6 equals  12)
       else: [T: "にわたる"]      # phrase(2 'over' 3 equals two thirds)
-  - T: "オブ"      # phrase(the square root 'of' 25 equals 5)
-  - pause: auto
+  - T: ""      # phrase(the square root 'of' 25 equals 5)
+  - pause: medium
   - x: "*[last()]"
   - test:
       if: "IsNode(., '2D')"
@@ -719,7 +719,7 @@
       else: [T: "共分散"]      # phrase('covariance' function)
 
 # arg max, arg min, ess sup and ess inf are often written as two names in one mrow (canonicalized as "arg" applied to "max").
-# Read each pair as one name; otherwise the rules below would say 偏角 オブ 最大値 (the argument of the maximum).
+# Read each pair as one name; otherwise the rules below would say 偏角 最大値 (the argument of the maximum).
 - name: arg-max-min-ess-sup
   tag: mrow
   match:
