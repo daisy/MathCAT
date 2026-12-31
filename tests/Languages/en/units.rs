@@ -1005,3 +1005,15 @@ fn abbreviated_units_with_periods() -> Result<()> {
     test("en", "ClearSpeak", r#"<math><mn>2</mn><mtext>&#xA0;</mtext><mrow><mi>mi</mi><mo>.</mo></mrow><mo>/</mo><mrow><mi>min</mi><mo>.</mo></mrow></math>"#, "2 miles per minute")?;
     return Ok(());
 }
+
+/// kWh is in the unit list by itself (there is no "Wh"), so it is a unit after a number even if it isn't marked as one.
+#[test]
+fn kilowatt_hours() -> Result<()> {
+    let expr = r#"<math>
+        <mn>1</mn><mi>kWh</mi><mo>,</mo>
+        <mn>2</mn><mi>kWh</mi><mo>,</mo>
+        <mn>5</mn><mi intent=":unit">kWh</mi>
+    </math>"#;
+    test("en", "SimpleSpeak", expr, "1 kilowatt hour, comma; 2 kilowatt hours, comma; 5 kilowatt hours")?;
+    return Ok(());
+}

@@ -438,7 +438,8 @@
   name: modified-var
   tag: mover
   # breve, check, dot, double-dot, triple-dot, quadruple-dot, grave, hat, tilde, line/bar
-  match: "*[1][self::m:mi] and *[2][translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^~¯_', '')='']"
+  # a mover is only marked as chemistry if it is a charge (see chemical-charge) or an oxidation state
+  match: "not(@data-chem-formula or @data-chem-equation) and *[1][self::m:mi] and *[2][translate(., '\u0306\u030c.\u00A8\u02D9\u20DB\u20DC`^~¯_', '')='']"
   replace:
   - intent:
       name: "modified-variable"
@@ -462,14 +463,14 @@
 -
   # the speech rules use @data-from-mathml to know whether to say "sub" or "super"
   name: chemistry
-  tag: [msub, msup]
+  tag: [msub, msup, msubsup]
   match: "@data-chem-formula"
   replace:
   - intent:
       name: "chemical-formula"
-      children:       # have to list individual children because "*" results in an internal error (children aren't flat)
+      children:       # have to list the base separately because "*" by itself results in an internal error (children aren't flat)
       - x: "*[1]"
-      - x: "*[2]"
+      - x: "*[position() > 1]"
 
 
 -
@@ -525,6 +526,17 @@
   - intent:
       name: "there-exists-unique"
       children: []
+
+-
+  # an overbar that is a charge: canonicalization changes a minus sign over something to an overbar, so change it back
+  name: chemical-charge
+  tag: mo
+  match: ".='¯' and parent::m:mover[@data-chem-formula or @data-chem-equation]"
+  replace:
+  - intent:
+      name: "mo"
+      children:
+      - t: "-"
 
 -
   name: chemical-formula-op

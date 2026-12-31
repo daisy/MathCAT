@@ -66,7 +66,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          - pronounce: "OrdinalSuffix"
           else: [x: "*[2]"]
       - t: "root"        # phrase(the square 'root' of)
   - test:
@@ -245,7 +245,7 @@
   - x: "*[1]"
   - t: "to the"      # phrase(15 raised 'to the' second power equals 225)
   - x: "*[2]"
-  - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+  - pronounce: "OrdinalSuffix"
 
 - name: simple
   tag: power

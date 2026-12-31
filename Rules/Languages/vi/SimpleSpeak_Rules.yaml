@@ -53,7 +53,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          #- pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          #- pronounce: [text: "-th", ipa: "θ"]
           else: [x: "*[2]"]
       - T: căn
     # - test: 
@@ -216,7 +216,7 @@
   - x: "*[1]"
   - T: mũ
   - x: "*[2]"
-  #- pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+  #- pronounce: [text: "-th", ipa: "θ"]
 
 - name: simple
   tag: power

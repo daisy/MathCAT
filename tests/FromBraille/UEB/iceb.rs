@@ -401,7 +401,6 @@ fn grade1_1_7_5_c() -> Result<()> {
 
 #[test]
 fn grade1_1_7_5_c_unit() -> Result<()> {
-    // equivalent: the units have data-intent-property=':unit:' in the output test. Braille does not show that m and s are units.
     let expr = "<math><mtext>speed</mtext><mo>=</mo>
                 <mfrac><mtext>distance</mtext><mtext>time</mtext></mfrac><mo>=</mo>
                 <mfrac><mrow><mn>30,000</mn><mo>&#xA0;</mo><mi>m</mi></mrow>
@@ -442,7 +441,6 @@ fn grade1_1_7_9_4() -> Result<()> {
 
 #[test]
 fn grade1_1_7_9_4_unit() -> Result<()> {
-    // equivalent: the units have data-intent-property=':unit:' in the output test. Braille does not show that m and s are units.
     let expr = "<math><mi>m</mi><msup><mi>s</mi>
                 <mrow><mo>-</mo><mn>1</mn></mrow></msup></math>";
     test_from_braille("UEB", expr, "⠰⠰⠍⠎⠔⠣⠐⠤⠼⠁⠜")?;
@@ -684,7 +682,6 @@ fn grade1_1_7_9_35() -> Result<()> {
 
 #[test]
 fn grade1_1_7_9_35_unit() -> Result<()> {
-    // equivalent: the units have data-intent-property=':unit:' in the output test. Braille does not show that m and s are units.
     let expr = "<math><mtext>Assume</mtext><mo>&#xA0;</mo><mi>g</mi><mo>=</mo><mn>9.81</mn><mo>&#xA0;</mo>
                 <mi>m</mi><msup><mi>s</mi>
                 <mrow><mo>-</mo><mn>2</mn></mrow></msup></math>";
@@ -703,7 +700,6 @@ fn grade1_1_7_9_36() -> Result<()> {
 
 #[test]
 fn grade1_1_7_9_36_unit() -> Result<()> {
-    // equivalent: the units have data-intent-property=':unit:' in the output test. Braille does not show that m and s are units.
     let expr = "<math><msub><mi>v</mi><mn>1</mn></msub><mo>=</mo><mi>x</mi><mo>&#xA0;</mo>
                 <mi>m</mi><msup><mi>s</mi>
                 <mrow><mo>-</mo><mn>1</mn></mrow></msup></math>";

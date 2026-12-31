@@ -31,7 +31,7 @@ use log::debug;
 use std::thread::LocalKey;
 use phf::phf_set;
 use sxd_xpath_no_unsafe::function::Error as XPathError;
-use crate::canonicalize::{as_element, name, get_parent, get_possible_embellished_node, MATHML_FROM_NAME_ATTR, LongDivLayout};
+use crate::canonicalize::{as_element, mathml_element_children, name, get_parent, get_possible_embellished_node, MATHML_FROM_NAME_ATTR, LongDivLayout};
 
 // useful utility functions
 // note: child of an element is a ChildOfElement, so sometimes it is useful to have parallel functions,
@@ -346,6 +346,11 @@ pub fn is_leaf(element: Element) -> bool {
     return is_leaf_name(as_str!(name(element)));
 }
 
+/// Returns true if `name` is the name of a MathML element (see `ALL_MATHML_ELEMENTS` for what isn't included)
+pub fn is_mathml_name(name: &str) -> bool {
+    return ALL_MATHML_ELEMENTS.contains(name) || is_leaf_name(name);
+}
+
 pub fn is_leaf_name(name: &str) -> bool {
     return MATHML_LEAF_NODES.contains(name);
 }
@@ -416,7 +421,7 @@ impl ToOrdinal {
             } else {
                 definitions.get_vec("NumbersOrdinalFractionalOnes")?
             };
-            let number_as_int: usize = number.parse().unwrap(); // already verified it is only digits
+            let number_as_int: usize = number.parse().ok()?;    // only digits, so an error means it is too big to be irregular
             if number_as_int < words.len() {
                 // use the words associated with this irregular pattern.
                 return Some( words[number_as_int].clone() );
@@ -457,8 +462,8 @@ impl ToOrdinal {
             }
             // remove any block separators
             let number = match clean_number(number, &block_separators) {
-                None => return Some(String::from(number)),
-                Some(num) => num,
+                Some(num) if !num.is_empty() => num,
+                _ => return Some(String::from(number)),     // not a number, or only block separators
             };
     
             // check to see if the number is too big or is not an integer or has non-digits
@@ -867,9 +872,7 @@ impl IsBracketed {
         }
         let children = element.children();
         let n_children = children.len();
-        if (n_children == 0 ||
-            !left.is_empty() && !right.is_empty() && n_children < 2) ||
-            requires_comma && element.children().len() < 3 {
+        if n_children < 2 || requires_comma && n_children < 3 {
             // not enough argument for there to be a match
             return false;
         }
@@ -1053,11 +1056,8 @@ impl DefinitionValue {
 }
 
 /**
- * Returns true if the node is a bracketed expr with the indicated left/right chars
- * element/string -- element (converted to string)/string to test
- * left -- string (like "[") or empty
- * right -- string (like "]") or empty
- * requires_comma - boolean, optional (check the top level of 'node' for commas
+ * Returns the value associated with `key` in `set_name`. If `key` is not in `set_name`, an empty string is returned
+ * Returns an error if `set_name` is not defined
  */
 // 'requiresComma' is useful for checking parenthesized expressions vs function arg lists and other lists
  impl Function for DefinitionValue {
@@ -1072,7 +1072,7 @@ impl DefinitionValue {
         let definitions = match args.pop_string()?.as_str() {
             "Speech" => &SPEECH_DEFINITIONS,
             "Braille" => &BRAILLE_DEFINITIONS,
-            _ => return Err( Error::Other { what: "IsInDefinition:: second argument must be either 'Speech' or 'Braille'".to_string() } )
+            _ => return Err( Error::Other { what: "DefinitionValue:: second argument must be either 'Speech' or 'Braille'".to_string() } )
         };
         return match &args[0] {
             Value::String(str) => match DefinitionValue::definition_value(str, definitions, &set_name) {
@@ -1119,10 +1119,11 @@ impl DistanceFromLeaf {
                 return distance;
             }
             let children = element.children();
-            if children.is_empty() {
-                return distance;        // not a leaf, but it can't be zoomed into (e.g., msline or an empty mrow)
-            }
-            element = as_element( if use_left_side {children[0]} else {children[children.len()-1]} );
+            let child = if use_left_side {children.first()} else {children.last()};
+            let Some(child) = child.and_then(|child| child.element()) else {
+                return distance;        // not a leaf, but it can't be zoomed into (e.g., msline, an empty mrow, or an intent that has only text)
+            };
+            element = child;
             distance += 1;
         }
     }
@@ -1250,7 +1251,7 @@ impl LongDivNeighbor {
     /// to right. The divisor is child 0, the result child 1, and the dividend child 2. The other children are each on their
     /// own line, except for the first row under the dividend when the result is beside the stack.
     fn lines(mlongdiv: Element, layout: LongDivLayout) -> Vec<Vec<usize>> {
-        let children: Vec<Element> = mlongdiv.children().iter().filter_map(|child| child.element()).collect();
+        let children = mathml_element_children(mlongdiv);
         if children.len() < 3 {
             return (0..children.len()).map(|i| vec![i]).collect();
         }
@@ -1286,7 +1287,7 @@ impl LongDivNeighbor {
         if name(parent) != "mlongdiv" {
             return None;
         }
-        let children: Vec<Element> = parent.children().iter().filter_map(|child| child.element()).collect();
+        let children = mathml_element_children(parent);
         let index = children.iter().position(|&child| child == node)?;
         let layout = LongDivLayout::of(parent);
         let neighbor_index = match direction {
@@ -1853,16 +1854,12 @@ impl Function for HasVisibleRowLine {
 const UNIT_TIMES: &[&str] = &["\u{2062}", "·", "⋅", "∙", "×"];
 const UNIT_DIV: &[&str] = &["/", "∕"];
 
-fn unit_children(element: Element) -> Vec<Element> {
-    return element.children().iter().filter_map(|child| child.element()).collect();
-}
-
 fn parent_element(element: Element) -> Option<Element> {
     return element.parent()?.element();
 }
 
 fn child_index(parent: Element, child: Element) -> Option<usize> {
-    return unit_children(parent).iter().position(|element| element == &child);
+    return mathml_element_children(parent).iter().position(|element| element == &child);
 }
 
 fn leaf_text(element: Element) -> String {
@@ -1922,25 +1919,29 @@ fn is_currency_leaf(element: Element) -> bool {
     });
 }
 
-/// Nearest `mn` sibling of `factor` under `parent`, skipping silent times ops.
+/// The sibling next to `element` (after it if `forward`, otherwise before it), skipping times ops.
+/// `None` if there isn't one, or if a division op comes first.
+///
+/// Examples:
+/// * before `m` in `3 · m` → `3`
+/// * after `m` in `m / s` → `None`, because the `/` comes first
+fn neighbor_factor(element: Element, forward: bool) -> Option<Element> {
+    let parent = parent_element(element)?;
+    let children = mathml_element_children(parent);
+    let index = children.iter().position(|child| child == &element)?;
+    let is_not_times = |child: &&Element| !is_times_op(**child);
+    let neighbor = if forward {
+        children[index + 1..].iter().find(is_not_times)
+    } else {
+        children[..index].iter().rev().find(is_not_times)
+    };
+    return neighbor.copied().filter(|child| !is_div_op(*child));
+}
+
+/// The number (`mn`) next to `factor`, skipping times ops.
 /// `forward`: look after `factor` (`$3`); otherwise look before (`3 m`, `3¢`).
-fn mn_beside<'a>(parent: Element<'a>, factor: Element<'a>, forward: bool) -> Option<Element<'a>> {
-    let children = unit_children(parent);
-    let index = children.iter().position(|child| child == &factor)?;
-    let step: isize = if forward { 1 } else { -1 };
-    let mut cursor = index as isize + step;
-    while cursor >= 0 && (cursor as usize) < children.len() {
-        let child = children[cursor as usize];
-        if is_times_op(child) {
-            cursor += step;
-            continue;
-        }
-        if name(child) == "mn" {
-            return Some(child);
-        }
-        break;
-    }
-    return None;
+fn mn_beside(factor: Element, forward: bool) -> Option<Element> {
+    return neighbor_factor(factor, forward).filter(|child| name(*child) == "mn");
 }
 
 /// Identifier coefficient next to a unit (`x m`, `x_i kg·m/s`) or currency.
@@ -1951,10 +1952,9 @@ fn variable_coefficient(element: Element) -> Option<Element> {
     loop {
         let parent = parent_element(factor)?;
         let ident = if currency {
-            identifier_beside(parent, factor, true)
-                .or_else(|| identifier_beside(parent, factor, false))
+            identifier_beside(factor, true).or_else(|| identifier_beside(factor, false))
         } else {
-            identifier_beside(parent, factor, false)
+            identifier_beside(factor, false)
         };
         if let Some(ident) = ident {
             return Some(ident);
@@ -1973,7 +1973,7 @@ fn variable_coefficient(element: Element) -> Option<Element> {
                 return !has_unit_property(element);
             },
             "power" | "indexed-by" | "msup" | "msub" | "msubsup" => {
-                let children = unit_children(element);
+                let children = mathml_element_children(element);
                 let Some(base) = children.first().copied() else {
                     return false;
                 };
@@ -1984,24 +1984,14 @@ fn variable_coefficient(element: Element) -> Option<Element> {
         }
     }
 
-    /// Nearest identifier sibling of `factor` under `parent`, skipping silent times ops.
-    fn identifier_beside<'a>(parent: Element<'a>, factor: Element<'a>, forward: bool) -> Option<Element<'a>> {
-        let children = unit_children(parent);
-        let index = children.iter().position(|child| child == &factor)?;
-        let step: isize = if forward { 1 } else { -1 };
-        let mut cursor = index as isize + step;
-        while cursor >= 0 && (cursor as usize) < children.len() {
-            let child = children[cursor as usize];
-            if is_times_op(child) {
-                cursor += step;
-                continue;
-            }
-            if is_identifier_coeff(child) {
-                return Some(child);
-            }
-            break;
-        }
-        return None;
+    /// The variable that counts the unit `factor`: the identifier right before it (or after it if `forward`), skipping
+    /// times ops. A variable has its own plural rule (`VariableBeforeUnitPlural`).
+    ///
+    /// Examples, looking before the unit `m`:
+    /// * `x_i m` → `x_i`
+    /// * `3 m` → `None` (`mn_beside` finds numbers)
+    fn identifier_beside(factor: Element, forward: bool) -> Option<Element> {
+        return neighbor_factor(factor, forward).filter(|child| is_identifier_coeff(*child));
     }
 }
 
@@ -2019,9 +2009,9 @@ fn quantity_element(element: Element) -> Option<Element> {
         let parent = parent_element(factor)?;
         let amount = if currency {
             // Prefer prefix form (`$3` / `€20`), then postfix (`3¢` / `20€`).
-            mn_beside(parent, factor, true).or_else(|| mn_beside(parent, factor, false))
+            mn_beside(factor, true).or_else(|| mn_beside(factor, false))
         } else {
-            mn_beside(parent, factor, false)
+            mn_beside(factor, false)
         };
         if let Some(amount) = amount {
             return Some(amount);
@@ -2038,7 +2028,7 @@ fn unit_leaf_in(element: Element) -> Option<Element> {
     if name(element) == "unit" || (is_leaf_tag(element) && has_unit_property(element)) {
         return Some(element);
     }
-    let children = unit_children(element);
+    let children = mathml_element_children(element);
     let tag = as_str!(name(element));
     if tag == "power" || tag == "indexed-by" || tag == "fraction" || has_unit_property(element) {
         return children.first().copied().and_then(unit_leaf_in);
@@ -2050,23 +2040,14 @@ fn is_leaf_tag(element: Element) -> bool {
     return matches!(as_str!(name(element)), "unit" | "mi" | "mtext" | "mn" | "mo");
 }
 
+/// The unit right after the number `element`, skipping times ops (used by `GetUnit`).
+/// If the next factor is a power or fraction of units, the unit inside it is returned.
+///
+/// Examples, starting at `3`:
+/// * `3 m²` → `m`
+/// * `3 / s` → `None` (`s` isn't what `3` counts)
 fn scan_after(element: Element) -> Option<Element> {
-    let parent = parent_element(element)?;
-    let children = unit_children(parent);
-    let index = children.iter().position(|child| child == &element)?;
-    for child in children.iter().skip(index + 1) {
-        if is_times_op(*child) {
-            continue;
-        }
-        if is_div_op(*child) {
-            break;
-        }
-        if let Some(unit) = unit_leaf_in(*child) {
-            return Some(unit);
-        }
-        break;
-    }
-    return None;
+    return neighbor_factor(element, true).and_then(unit_leaf_in);
 }
 
 fn following_unit(element: Element) -> Option<Element> {
@@ -2075,7 +2056,7 @@ fn following_unit(element: Element) -> Option<Element> {
     }
     // Mixed number: the "1" sits inside mrow(1, invisible-plus, fraction); the unit follows that mrow.
     let parent = parent_element(element)?;
-    let inside_mixed = unit_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
+    let inside_mixed = mathml_element_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
     if inside_mixed {
         return scan_after(parent);
     }
@@ -2089,9 +2070,8 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
     }
     // Mixed number: the "1" sits inside mrow(1, invisible-plus, fraction); the unit follows that mrow.
     let parent = parent_element(element)?;
-    let inside_mixed = unit_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
-    if inside_mixed &&
-       let Some(unit) = scan_beside_unit_or_currency(parent, true) {
+    let inside_mixed = mathml_element_children(parent).iter().any(|child| name(*child) == "mo" && leaf_text(*child) == "\u{2064}");
+    if inside_mixed && let Some(unit) = scan_beside_unit_or_currency(parent, true) {
         return Some(unit);
     }
     return scan_beside_unit_or_currency(element, false);
@@ -2103,27 +2083,14 @@ fn adjacent_unit_or_currency(element: Element) -> Option<Element> {
         return unit_leaf_in(element);
     }
     
+    /// Like `scan_after`, but it can also look before the number, where a currency can be.
+    /// `OneForUnit` uses it to say "1" in the form that agrees with the unit (e.g., Swedish "en meter" but "ett år").
+    ///
+    /// Examples, starting at `1`:
+    /// * `1 m`, looking after → `m`
+    /// * `$1`, looking before → `$`
     fn scan_beside_unit_or_currency(element: Element, forward: bool) -> Option<Element> {
-        let parent = parent_element(element)?;
-        let children = unit_children(parent);
-        let index = children.iter().position(|child| child == &element)?;
-        let step: isize = if forward { 1 } else { -1 };
-        let mut cursor = index as isize + step;
-        while cursor >= 0 && (cursor as usize) < children.len() {
-            let child = children[cursor as usize];
-            if is_times_op(child) {
-                cursor += step;
-                continue;
-            }
-            if is_div_op(child) {
-                break;
-            }
-            if let Some(unit) = unit_or_currency_in(child) {
-                return Some(unit);
-            }
-            break;
-        }
-        return None;
+        return neighbor_factor(element, forward).and_then(unit_or_currency_in);
     }
 }
 
@@ -2268,7 +2235,7 @@ impl UnitNumber {
         if name(parent) == "fraction" {
             return false;
         }
-        let children = unit_children(parent);
+        let children = mathml_element_children(parent);
         let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
         return index > 0 && is_div_op(children[index - 1]);
     }
@@ -2284,54 +2251,31 @@ impl UnitNumber {
         };
     }
 
+    /// True if another unit comes right after the unit `element` in the same product (a `/` ends the product).
+    /// With the "last" plural policy (English), such a unit stays singular.
+    ///
+    /// Examples:
+    /// * `N` in `3 N · m` → true: "3 *newton* meters"
+    /// * `m` in `3 m / s` → false: "3 *meters* per second"
     fn has_following_unit_factor(element: Element) -> bool {
-        let factor = factor_element(element);
-        let Some(parent) = parent_element(factor) else { return false; };
-        if name(parent) == "fraction" {
-            return false;
-        }
-        let children = unit_children(parent);
-        let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
-        let mut next = index + 1;
-        while next < children.len() {
-            if is_div_op(children[next]) || is_per(children[next]) {
-                break;
-            }
-            if is_times_op(children[next]) {
-                next += 1;
-                continue;
-            }
-            if is_unit_expr(children[next]) {
-                return true;
-            }
-            break;
-        }
-        return false;
+        return Self::has_unit_factor_beside(element, true);
     }
 
+    /// True if another unit comes right before the unit `element` in the same product.
+    /// With the "first" plural policy, such a unit stays singular.
     fn has_preceding_unit_factor(element: Element) -> bool {
+        return Self::has_unit_factor_beside(element, false);
+    }
+
+    /// True if the factor containing `element` has another unit factor next to it (after it if `forward`).
+    /// The two parts of a fraction are not factors of a product.
+    fn has_unit_factor_beside(element: Element, forward: bool) -> bool {
         let factor = factor_element(element);
-        let Some(parent) = parent_element(factor) else { return false; };
-        if name(parent) == "fraction" {
+        if parent_element(factor).is_none_or(|parent| name(parent) == "fraction") {
             return false;
         }
-        let children = unit_children(parent);
-        let Some(index) = children.iter().position(|child| child == &factor) else { return false; };
-        let mut prev = index;
-        while prev > 0 {
-            prev -= 1;
-            if is_div_op(children[prev]) {
-                break;
-            }
-            if is_times_op(children[prev]) {
-                continue;
-            }
-            if is_unit_expr(children[prev]) {
-                return true;
-            }
-            break;
-        }
-        return false;
+        // "per" ends the product like a `/` does: "3 *meters* per second" for 3 m s⁻¹
+        return neighbor_factor(factor, forward).is_some_and(|neighbor| is_unit_expr(neighbor) && !(forward && is_per(neighbor)));
     }
 
     fn in_fraction_denominator(element: Element) -> bool {
@@ -2357,7 +2301,7 @@ impl UnitNumber {
             if name(parent) == "fraction" {
                 return None;
             }
-            if let Some(amount) = mn_beside(parent, factor, false) {
+            if let Some(amount) = mn_beside(factor, false) {
                 return Some(amount);
             }
             if !is_unit_expr(parent) {
@@ -3244,7 +3188,7 @@ mod tests {
         {
             return Some(root);
         }
-        for child in unit_children(root) {
+        for child in mathml_element_children(root) {
             if let Some(found) = find_leaf_by_text(child, text) {
                 return Some(found);
             }

@@ -57,7 +57,7 @@
           then:
           - x: "*[2]"
           # How to handle pronounce?
-          - PRONOUNCE: [text: "nes", ipa: "nes", sapi5: "nes", eloquence: "nes"]
+          - PRONOUNCE: "OrdinalSuffix"
           else: [x: "*[2]"]
       - T: "juuri"        # phrase(the square 'root' of)
   - test:
@@ -232,7 +232,7 @@
   - x: "*[1]"
   - T: "potenssiin"      # phrase(15 raised 'to the' second power equals 225)
   - x: "*[2]"
-  # - PRONOUNCE: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+  # - PRONOUNCE: [text: "-th", ipa: "θ"]
 
 - name: simple
   tag: power

@@ -73,14 +73,14 @@
 
 - name: chemical-quantity
   tag: chemical-formula
-  match: "count(*)=2 and (@data-from-mathml='msub' or @data-from-mathml='msup')"
+  match: "@data-from-mathml='msub' or @data-from-mathml='msup' or @data-from-mathml='msubsup'"
   replace:
   - x: "*[1]"
   - test:
-      if: "@data-from-mathml='msub'"
+      if: "@data-from-mathml='msub' or @data-from-mathml='msubsup'"
       then: [t: "quyi indeks", x: "*[2]"]
   - test:
-      if: "@data-from-mathml='msup'"
+      if: "@data-from-mathml='msup' or @data-from-mathml='msubsup'"
       then:
       - t: "zaryad"
       - test:

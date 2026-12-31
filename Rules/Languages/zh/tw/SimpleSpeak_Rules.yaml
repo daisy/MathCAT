@@ -67,7 +67,7 @@
           if: "*[2][self::m:mi][string-length(.)=1]"
           then:
           - x: "*[2]"
-          #- pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          #- pronounce: [text: "-th", ipa: "θ"]
           else: [x: "*[2]"]
       - T: "次方根"        # phrase(the square 'root' of)
 
@@ -235,7 +235,7 @@
   - x: "*[1]"
   - T: "的"      # phrase(15 raised 'to the' second power equals 225)
   - x: "*[2]"
-  #- pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+  #- pronounce: [text: "-th", ipa: "θ"]
   - T: "次方"
 - name: simple
   tag: power

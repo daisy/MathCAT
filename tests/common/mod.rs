@@ -165,9 +165,9 @@ fn language_for_braille_code(code: &str) -> &'static str {
         "Vietnam" => "vi",
         "CMU" => "es",
         "Swedish" => "sv",
-        "Finnish" => "fi",
         "French" => "fr",
         "Russian" => "ru",
+        "Polish" => "pl",
         _ => "en",
     }
 }
@@ -188,6 +188,7 @@ pub fn test_braille(code: &str, mathml: &str, braille: &str) -> Result<()> {
         set_preference("BrailleNavHighlight", "Off").unwrap();
         set_preference("BrailleCode", code).unwrap();
         set_preference("LaTeX_UseShortName", "false").unwrap();
+        set_preference("Polish_BrailleLevel", "Advanced").unwrap();
         set_preference("CMU_Abbreviate", "false").unwrap();
         set_preference("CMU_Fraktur", "⠠⠰").unwrap();
         set_preference("CMU_DoubleStruck", "⠬⠩").unwrap();
@@ -680,6 +681,7 @@ pub fn set_from_braille_prefs(code: &str, test_prefs: &[(&str, &str)]) {
     set_preference("BrailleNavHighlight", "Off").unwrap();
     set_preference("BrailleCode", code).unwrap();
     set_preference("LaTeX_UseShortName", "false").unwrap();
+    set_preference("Polish_BrailleLevel", "Advanced").unwrap();
     set_language_for_braille_code(code);
 
     // Match `test_braille_prefs`: reset then apply case-specific overrides.

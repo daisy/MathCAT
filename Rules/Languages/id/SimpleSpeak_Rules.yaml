@@ -51,7 +51,7 @@
           then:
           - T: akar pangkat
           - x: "*[2]"
-          # - pronounce: [text: '-th', ipa: 'θ', sapi5: 'th', eloquence: 'T']
+          # - pronounce: [text: '-th', ipa: 'θ']
           else: [x: "*[2]"]
   - test:
       if: "$Verbosity!='Terse'"
@@ -212,7 +212,7 @@
   - x: "*[1]"
   - T: pangkat
   - x: "*[2]"
-  # - pronounce: [text: '-th', ipa: 'θ', sapi5: 'th', eloquence: 'T']
+  # - pronounce: [text: '-th', ipa: 'θ']
 - name: simple
   tag: power
   match: "IsNode(*[2], 'leaf')"

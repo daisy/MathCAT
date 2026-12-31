@@ -17,6 +17,8 @@
 
  - "�": [t: "⠬"]               # 0xFFFD missing character → omission
  - "!": [t: "⠖"]                # 0x0021 (exclamation point)
+ - "\"": [t: "⠰"]                # 0x0022 (quotation mark)  same as ”; math spec 9.6
+ - "'": [t: "⠐"]                 # 0x0027 (apostrophe)  same as ’; math spec 9.6
  - "#": [t: "⠘⠼"]                # 0x0023 (number sign ; crosshatch ; tic-tac-toe ; pounds ( weight ))
  - "$": [t: "⠘⠎"]                # 0x0024 (dollar sign)
  - "%": [t: "⠹"]                # 0x0025 (percent sign)
@@ -24,6 +26,7 @@
  - ")": [t: "⠴"]                # 0x0029 (right parenthesis)
  - "+": [t: "⠲"]                # 0x002B (regular plus)
  - "-": [t: "⠤"]                # 0x002D (hyphen)
+ - "‐‑": [t: "⠤"]                # 0x2010, 0x2011 (hyphen, non-breaking hyphen)
  - "/": [t: "⠌"]                # 0x002F (diagonal fraction line)
  - "0": [t: "N⠚"]                # 0x0030 (digit zero)
  - "1": [t: "N⠁"]                # 0x0031 (digit one)

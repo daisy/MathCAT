@@ -9,13 +9,14 @@ use sxd_document_no_unsafe::dom::{Element, Document, ChildOfElement};
 use sxd_document_no_unsafe::{as_str, as_qname, QName};
 use crate::prefs::PreferenceManager;
 use crate::speech::SpeechRulesWithContext;
-use crate::canonicalize::{as_element, as_text, name, create_mathml_element, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
+use crate::canonicalize::{as_element, as_text, name, create_mathml_element, mathml_element_children, set_mathml_name, INTENT_ATTR, MATHML_FROM_NAME_ATTR};
 use crate::errors::*;
+use std::borrow::Cow;
 use std::fmt;
 use std::collections::{HashMap, HashSet};
 use crate::navigate::ID_OFFSET;
 use crate::pretty_print::mml_to_string;
-use crate::xpath_functions::{is_leaf, is_leaf_name};
+use crate::xpath_functions::{is_leaf, is_leaf_name, is_mathml_name};
 use lazy_regex::{lazy_regex, Lazy};
 use regex::Regex;
 use phf::phf_set;
@@ -221,7 +222,7 @@ static UNIT_JOINING_OPERATORS: phf::Set<&str> = phf_set! {
 /// This runs bottom-up on the finished intent tree so that explicit (`intent=':unit'`) and
 /// canonicalize-inferred unit leaves produce the same tree.
 pub fn mark_unit_containers(intent: Element) -> bool {
-    let children: Vec<Element> = intent.children().iter().filter_map(|child| child.element()).collect();
+    let children = mathml_element_children(intent);
     let child_is_unit: Vec<bool> = children.iter().map(|&child| mark_unit_containers(child)).collect();
     let raw_properties = intent.attribute_value(INTENT_PROPERTY);
     let properties = raw_properties.as_deref().unwrap_or_default();
@@ -292,7 +293,7 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
     for child in intent.children() {
         match child.element() {
             Some(cell) if name(cell) == "mrow" && cell.attribute_value(INTENT_PROPERTY).is_none() => {
-                cells.push((element_children(cell), cell));
+                cells.push((mathml_element_children(cell), cell));
                 children.extend(cell.children());
             },
             _ => children.push(child),
@@ -311,13 +312,9 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
     add_missing_ids(parsed, &id, &cells);
     return Ok(());
 
-    fn element_children(element: Element) -> Vec<Element> {
-        return element.children().iter().filter_map(|child| child.element()).collect();
-    }
-
     fn add_missing_ids(element: Element, id: &str, cells: &[(Vec<Element>, Element)]) {
         if element.attribute_value("id").is_none() {
-            let children = element_children(element);
+            let children = mathml_element_children(element);
             if let Some((_, cell)) = cells.iter().find(|(cell_children, _)| *cell_children == children) {
                 for attr in cell.attributes() {
                     element.set_attribute_value(as_qname!(attr.name()), as_str!(attr.value()));
@@ -369,19 +366,30 @@ fn add_fixity(intent: Element) {
         crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
             let definitions = definitions.borrow();
             // debug!("    add_fixity: intent_name: {}, ", intent_name);
-            if let Some(definition) = definitions.get_hashmap("IntentMappings").unwrap().get(as_str!(intent_name)) &&
-               let Some((fixity, _)) = definition.split_once("=") {
-                // `nofix` is IntentMappings' leaf default (authors should not write :nofix).
-                // Only auto-apply it on leaves so concepts like `nofix=... || function=...`
-                // (e.g. volume) still pick up :function: when they have arguments.
-                let is_leaf = intent.children().iter().all(|c| c.element().is_none());
-                if fixity != "nofix" || is_leaf {
+            if let Some(definition) = definitions.get_hashmap("IntentMappings").unwrap().get(concept_from_name(as_str!(intent_name))) {
+                let n_args = count_arguments(intent);
+                let mut fixities = definition.split("||").filter_map(|entry| entry.split_once('=')).map(|(fixity, _)| fixity.trim());
+                // The first fixity that is right for the number of arguments (e.g., "minus" is infix in "minus($a,$b)" and prefix
+                // in "minus($a)"). If none is, the first one is used: "line" is a prefix that has two arguments.
+                // The exception is `nofix`, which has no place for arguments (authors should not write :nofix).
+                let fixity = fixities.clone().find(|fixity| is_fixity_for_count(fixity, n_args))
+                                .or_else(|| fixities.next().filter(|&fixity| fixity != "nofix"));
+                if let Some(fixity) = fixity {
                     let new_properties = (if properties.is_empty() {":"} else {properties}).to_string() + fixity + ":";
                     intent.set_attribute_value(INTENT_PROPERTY, &new_properties);
                     // debug!("Added fixity: new value '{}'", intent.attribute_value(INTENT_PROPERTY).unwrap());
                 }
             }
         });
+    }
+
+    fn is_fixity_for_count(fixity: &str, n_args: usize) -> bool {
+        return match fixity {
+            "nofix" => n_args == 0,
+            "prefix" | "postfix" => n_args == 1,
+            "infix" => n_args >= 2,
+            _ => n_args >= 1,
+        };
     }
 }
 
@@ -648,7 +656,7 @@ fn fixity_mapping(intent_name: &str, fixity: &str, verbosity: &str) -> Option<Fi
     crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
         let definitions = definitions.borrow();
         let mappings = definitions.get_hashmap("IntentMappings").unwrap();
-        let pattern = mappings.get(intent_name)?;
+        let pattern = mappings.get(concept_from_name(intent_name))?;
         let body = pattern.split("||").find(|entry| entry.trim().starts_with(fixity))?;
         let (_, after_eq) = body.split_once('=')?;
         Some(parse_fixity_mapping(after_eq.trim(), verbosity))
@@ -975,6 +983,7 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
     count_intent_node(rules_with_context)?;
     let doc = rules_with_context.get_document();
     let mut intent;
+    let mut is_concept = false;
     // debug!("    build_intent: start mathml name={}", name(mathml));
     match lex_state.token {
         Token::Property(_) => {
@@ -1002,11 +1011,14 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
             return Ok(intent);      // if we start with properties, then there can only be properties
         },
         Token::ConceptOrLiteral(word) | Token::Number(word) => {
+            let concept_name = name_for_concept(word);
+            let concept_name = concept_name.as_ref();
             let (leaf_name, leaf_text) = if let Token::Number(_) = lex_state.token {
                 ("mn", word)
-            } else if let Token::ConceptOrLiteral(word) = lex_state.token &&
+            } else if matches!(lex_state.token, Token::ConceptOrLiteral(_)) &&
                 is_concept_name(lex_state.remaining_str) {
-                (word, if is_leaf(mathml) { as_str!(as_text(mathml)) } else { "" })
+                is_concept = true;
+                (concept_name, if is_leaf(mathml) { as_str!(as_text(mathml)) } else { "" })
             } else {
                 ("mi", word)
             };
@@ -1050,7 +1062,8 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
         },
         _ => bail!("Illegal 'intent' syntax: found {}", lex_state.token),
     };
-    if lex_state.is_terminal("(") {
+    let is_function = lex_state.is_terminal("(");
+    if is_function {
         intent = build_function(intent, rules_with_context, lex_state, mathml)?;
         // Arg refs like `$op($arg)` resolve `op`'s intent as a leaf first (so `nofix=` may
         // already be set). Once arguments are attached, drop `:nofix:` so `add_fixity`
@@ -1058,8 +1071,64 @@ fn build_intent<'b, 'r, 'c, 's:'c, 'm:'c>(rules_with_context: &'r mut SpeechRule
         clear_nofix_property(intent);
     }
     // debug!("    end build_intent: state: {}     piece:\n{}", lex_state, mml_to_string(intent));
+    if is_concept || is_function {      // otherwise, it's a number or an arg, which has its own MathML or intent
+        rename_if_wrong_argument_count(intent);
+    }
     add_fixity(intent);
     return Ok(intent);
+}
+
+/// The name of the node for `concept` in the intent tree. If it is also the name of a MathML element (e.g., "cn" in "cn($u)",
+/// which is a Jacobi elliptic function), a "_" is added so that the node isn't taken for that element. The "_" isn't spoken.
+fn name_for_concept(concept: &str) -> Cow<'_, str> {
+    // "a" is a likely name, and nothing treats it differently
+    if concept != "a" && is_mathml_name(concept) {
+        return Cow::Owned(format!("{concept}_"));
+    }
+    return Cow::Borrowed(concept);
+}
+
+/// The concept that a node of the intent tree is named for (see `name_for_concept` and `rename_if_wrong_argument_count`)
+fn concept_from_name(node_name: &str) -> &str {
+    return node_name.strip_suffix('_')
+        .filter(|&concept| is_mathml_name(concept) || crate::definitions::in_speech_definitions("IntentArgumentCounts", concept))
+        .unwrap_or(node_name);
+}
+
+/// The speech rules for some intents need a certain number of arguments (see `IntentArgumentCounts` in definitions.yaml).
+/// With fewer, a rule fails and there is no speech at all; with more, the others aren't spoken.
+/// If an author gave the wrong number, add "_" to the name so that those rules don't match. The "_" isn't spoken.
+fn rename_if_wrong_argument_count(intent: Element) {
+    let intent_name = name(intent).to_string();
+    // in "$f($a,$b)", the "_" might have been added to `f` before it had arguments
+    let concept = intent_name.strip_suffix('_').unwrap_or(&intent_name);
+    let is_right = crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+        let definitions = definitions.borrow();
+        let counts = definitions.get_hashmap("IntentArgumentCounts")?.get(concept)?;
+        return Some(counts.split('|').any(|count| is_right_count(intent, count.trim())));
+    });
+    match is_right {
+        Some(true) => set_mathml_name(intent, concept),
+        Some(false) => set_mathml_name(intent, &format!("{concept}_")),
+        None => (),     // not in the table: any number is ok
+    }
+
+    fn is_right_count(intent: Element, count: &str) -> bool {
+        let n_args = count_arguments(intent);
+        return match count {
+            "leaf" => intent.children().iter().any(|child| child.text().is_some_and(|text| !text.text().is_empty())),
+            "rows" => n_args > 0 && intent.children().iter().all(|&row| matches!(as_str!(name(as_element(row))), "mtr" | "mlabeledtr")),
+            _ => match count.strip_suffix('+') {
+                Some(min) => min.parse::<usize>().is_ok_and(|min| n_args >= min),
+                None => count.parse() == Ok(n_args),
+            },
+        };
+    }
+}
+
+/// The number of arguments of a node in the intent tree (a leaf only has text)
+fn count_arguments(intent: Element) -> usize {
+    return intent.children().iter().filter(|child| child.element().is_some()).count();
 }
 
 /// Remove `:nofix:` from `data-intent-property` (used after a leaf concept becomes a function head).
@@ -1208,10 +1277,11 @@ fn build_arguments<'b, 'r, 'c, 's:'c, 'm:'c>(
 fn lift_function_name<'m>(doc: Document<'m>, function_name: Element<'m>, children: Vec<Element<'m>>) -> Element<'m> {
     // debug!("    lift_function_name: {} ({} children)", name(function_name), children.len());
     // debug!("    lift_function_name: {}", mml_to_string(function_name));
-    if name(function_name) == "mi" || name(function_name) == "mn" {   // FIX -- really want to test for all leaves, but not "data-from-mathml"
+    if matches!(as_str!(name(function_name)), "mi" | "mn") ||
+       (is_leaf(function_name) && !as_text(function_name).is_empty()) {   // e.g., an 'mtext' in "$f($x)"
         // simple/normal case of f(x,y)
         // don't want to say that this is a leaf -- doing so messes up because it potentially has children
-        set_mathml_name(function_name, as_str!(as_text(function_name)));
+        set_mathml_name(function_name, &name_for_concept(as_str!(as_text(function_name))));
         function_name.set_text("");
         function_name.replace_children(children);
         if name(function_name).find(|ch: char| ch!='_' && ch!='-').is_none() {
@@ -1864,5 +1934,65 @@ mod tests {
             return Ok(());
         }));
         return report_any_panic(result);
+    }
+
+    /// Every intent that has speech in definitions.yaml must be spoken with any number of arguments, and all of the arguments must be
+    /// spoken. In every language, this is also checked for the intents that have rules of their own (`IntentArgumentCounts`)
+    /// and for some that have rules only in some languages.
+    #[test]
+    fn all_arguments_are_spoken() -> Result<()> {
+        use crate::interface::*;
+        const RULES_IN_SOME_LANGUAGES: [&str; 14] = ["arc", "curl", "divergence", "gradient", "imaginary-part", "line-segment", "logarithm",
+            "measure-of-angle", "minus", "modulo", "point", "real-part", "repeating-decimal", "vector"];
+        // unusual letters, so that they aren't in the words that are spoken
+        const ARGS: [&str; 4] = ["θ", "ψ", "ξ", "ζ"];
+
+        set_rules_dir(crate::abs_rules_dir_path())?;
+        // "zz" is for tests and has few rules
+        let languages = get_supported_languages()?.into_iter().filter(|language| language != "zz" && !language.starts_with("zz-"));
+        // each thread has its own preferences and rules
+        let threads = languages.map(|language| std::thread::spawn(move || check_language(&language))).collect::<Vec<_>>();
+        for thread in threads {
+            thread.join().unwrap()?;
+        }
+        return Ok(());
+
+        fn check_language(language: &str) -> Result<()> {
+            set_rules_dir(crate::abs_rules_dir_path())?;
+            set_preference("Language", language)?;
+            for style in ["ClearSpeak", "SimpleSpeak"] {
+                set_preference("SpeechStyle", style)?;
+                let letters = ARGS.map(|letter| {
+                    set_mathml(format!("<math><mi>{letter}</mi></math>")).unwrap();
+                    return get_spoken_text().unwrap();
+                });
+                let mut intents = crate::definitions::SPEECH_DEFINITIONS.with(|definitions| {
+                    let definitions = definitions.borrow();
+                    let mut names: Vec<String> = definitions.get_hashmap("IntentArgumentCounts").unwrap().keys().cloned().collect();
+                    if language == "en" {
+                        names.extend(definitions.get_hashmap("IntentMappings").unwrap().keys().cloned());
+                    }
+                    return names;
+                });
+                intents.extend(RULES_IN_SOME_LANGUAGES.map(|name| name.to_string()));
+                for intent in intents {
+                    speak(language, style, &format!("<math><mi intent='{intent}'>x</mi></math>"))?;
+                    for n_args in 1..=ARGS.len() {
+                        let args = (0..n_args).map(|i| format!("$a{i}")).collect::<Vec<_>>().join(",");
+                        let children = (0..n_args).map(|i| format!("<mi arg='a{i}'>{}</mi>", ARGS[i])).collect::<String>();
+                        let speech = speak(language, style, &format!("<math><mrow intent='{intent}({args})'>{children}</mrow></math>"))?;
+                        for letter in &letters[..n_args] {
+                            assert!(speech.contains(letter.as_str()), "{language}/{style}: '{letter}' is not in '{intent}({args})': '{speech}'");
+                        }
+                    }
+                }
+            }
+            return Ok(());
+        }
+
+        fn speak(language: &str, style: &str, mathml: &str) -> Result<String> {
+            set_mathml(mathml)?;
+            return Ok(get_spoken_text().unwrap_or_else(|e| panic!("{language}/{style}: {mathml}: {}", errors_to_string(&e))));
+        }
     }
 }

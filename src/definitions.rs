@@ -148,7 +148,7 @@ pub fn read_definitions_file(use_speech_defs: bool) -> Result<Vec<PathBuf>> {
 }
 
 /// Is `text` in the list (or a key in the map) `name` of the speech definitions? Not if there is no such list.
-fn in_speech_definitions(name: &str, text: &str) -> bool {
+pub(crate) fn in_speech_definitions(name: &str, text: &str) -> bool {
     return SPEECH_DEFINITIONS.with(|definitions| {
         let definitions = definitions.borrow();
         return definitions.get_hashset(name).is_some_and(|set| set.contains(text)) ||

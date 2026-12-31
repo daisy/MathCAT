@@ -35,7 +35,7 @@ MathCAT is under active development. DAISY is actively participating in the deve
 * MathCAT currently supports speech and navigation for
 Chinese (Simplified and Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Japanese, Norwegian, Persian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
   * Speech languages in development include Arabic, Catalan, Italian, Tamil, Telugu, Turkish, Urdu, and Uzbek.
-* MathCAT's braille support includes Nemeth, UEB, CMU, French, Russian, Swedish, Vietnamese, German/Austrian LaTeX and ASCIIMath.
+* MathCAT's braille support includes Nemeth, UEB, CMU, French, Japanese, Polish, Russian, Swedish, Vietnamese, German/Austrian LaTeX and ASCIIMath.
   * Finnish braille is in development.
 * MathCAT is used in many screen readers and other AT. It is built into NVDA. An [NVDA add-on](https://addons.nvda-project.org/addons/MathCAT.en.html) is built more often than the version builtin into NVDA and can be used by those who need the latest bug fixes, languages, and braille codes.
 
@@ -209,10 +209,15 @@ To determine whether MathCAT's braille generation is accurate, some examples fro
   * [Unified English Braille Extension Maths Training Manual](https://uebonline.org/wp-content/uploads/2021/05/Unified-English-Braille-Extension-Maths-Training-Manual-First-Edition-Rev-4.pdf) (UEB Online)
 * CMU (Código Matemático Unificado, used for Spanish and Portuguese)
   * [Signografía Matemática (B5)](https://www.once.es/servicios-sociales/braille/comision-braille-espanola/documentos-tecnicos/documentos-tecnicos-relacionados-con-el-braille/documentos/b5-signografia-matematica.pdf) (ONCE, Comisión Braille Española)
-  * [Código Matemático Unificado para Iberoamérica](https://www.once.es/servicios-sociales/braille/consejo-iberoamericano/codigo-matematico-unificado-para-iberoamerica/@@download/file/C%C3%B3digo%20matem%C3%A1tico%20unificado%20para%20Iberoam%C3%A9rica%20V2%20fuente%20gu%C3%ADa%20enmarcada.pdf) (Consejo Iberoamericano del Braille), and its chemistry supplement
+  * [Código Matemático Unificado para Iberoamérica](https://www.once.es/servicios-sociales/braille/consejo-iberoamericano/codigo-matematico-unificado-para-iberoamerica/@@download/file/C%C3%B3digo%20matem%C3%A1tico%20unificado%20para%20Iberoam%C3%A9rica%20V2%20fuente%20gu%C3%ADa%20enmarcada.pdf) (Consejo Iberoamericano del Braille, 2nd edition, 2024)
+  * [Signografía braille para química lineal (B 6-1)](https://www.once.es/servicios-sociales/braille/comision-braille-espanola/documentos-tecnicos/documentos-tecnicos-relacionados-con-el-braille/documentos/b6-1-signografia-para-quimica-lineal/download) (ONCE, Comisión Braille Española, 2014)
 * French
   * [Notation mathématique braille](https://www.insei.fr/sites/default/files/www/sites/default/files/medias/Notation_Mathematique_Braille.pdf) (first edition January 2007, updated 2024)
   * [Notation braille dans le domaine de la chimie](https://www.insei.fr/sites/default/files/www/sites/default/files/medias/Braille_chimie_2008.pdf) (first edition June 2008)
+* Japanese
+  * [数学・情報処理点字表記解説 2019年版](https://www.braille.jp/data/sugaku_jyohosyori_tenjihyouki.html) (Braille Authority of Japan, in print and braille only)
+* Polish
+  * [Brajlowska notacja matematyczna, fizyczna, chemiczna](https://ore.edu.pl/images/files/pdf/Brajlowska%20notacja%20matematyczna%20fizyczna%20chemiczna%20wyd%20II.pdf) (Ośrodek Rozwoju Edukacji, 2nd edition)
 * Swedish
   * [Punktskriftens skrivregler för matematik och naturvetenskap](https://www.mtm.se/globalassets/punktskriftsnamnden/punktskriftens_skrivregler_matematik.pdf) (MTM)
   * [Svenska skrivregler för punktskrift](https://www.mtm.se/app/uploads/2024/06/2024-05-30_2009_svenska-skrivregler-for-punktskrift_unicode-monster_for_punktskrift.pdf) (MTM, 2024)

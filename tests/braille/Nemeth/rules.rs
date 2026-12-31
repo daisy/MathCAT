@@ -4120,3 +4120,13 @@ fn ligatures_and_other_letters() -> Result<()> {
     test_braille("Nemeth", "<math><mtext>Þór</mtext></math>", "⠠⠞⠓⠈⠕⠗")?;
     return Ok(());
 }
+
+#[test]
+fn unit_in_reaction() -> Result<()> {
+    // The unit in a reaction has a space before it as it does everywhere else; it isn't the elements "Me" and "V".
+    let expr = "<math><mmultiscripts><mi>Po</mi><mprescripts/><mn>84</mn><mn>215</mn></mmultiscripts><mo>→</mo>
+        <mmultiscripts><mi>Pb</mi><mprescripts/><mn>82</mn><mn>211</mn></mmultiscripts><mo>+</mo>
+        <mmultiscripts><mi>He</mi><mprescripts/><mn>2</mn><mn>4</mn></mmultiscripts><mo>+</mo><mn>7.4</mn><mi>MeV</mi></math>";
+    test_braille("Nemeth", expr, "⠰⠦⠲⠘⠆⠂⠢⠐⠠⠏⠕⠀⠫⠕⠀⠰⠦⠆⠘⠆⠂⠂⠐⠠⠏⠃⠬⠰⠆⠘⠲⠐⠠⠓⠑⠬⠶⠨⠲⠀⠠⠍⠑⠠⠧")?;
+    return Ok(());
+}

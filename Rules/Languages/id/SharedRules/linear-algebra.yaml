@@ -16,7 +16,7 @@
 
 - name: subscripted-norm
   tag: subscripted-norm
-  match: "."
+  match: "count(*)=2"
   replace:
   - test:
       if: "$Verbosity='Verbose'"
