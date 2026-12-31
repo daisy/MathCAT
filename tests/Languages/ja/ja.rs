@@ -39,7 +39,8 @@ fn fraction_of_variables() -> Result<()> {
     return Ok(());
 }
 
-/// √ is read ルート, the word used when a formula is read aloud. It was 平方根 オブ 9, "square root of 9" word for word.
+/// √ is read ルート, the word used when a formula is read aloud. As in Yamaguchi et al. (1996),
+/// オブ opens a radicand that is longer than one letter or number, and 根号終了 closes it.
 #[test]
 fn square_root() -> Result<()> {
     let expr = "<math><msqrt><mn>9</mn></msqrt></math>";
@@ -47,14 +48,16 @@ fn square_root() -> Result<()> {
     return Ok(());
 }
 
-/// √(x+1) and √x + 1 have to sound different: ルート終了 closes a radicand that is not simple.
+/// √(x+1) and √x + 1 have to sound different, also in the settings that don't say 根号終了.
 #[test]
 fn square_root_end() -> Result<()> {
     let expr = "<math><msqrt><mi>x</mi><mo>+</mo><mn>1</mn></msqrt></math>";
-    test("ja", "SimpleSpeak", expr, "ルート x プラス 1, ルート終了")?;
-    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "ルート, x プラス 1, ルート終了")?;
+    test("ja", "SimpleSpeak", expr, "ルート オブ x プラス 1, 根号終了")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "ルート オブ x プラス 1, 根号終了")?;
+    test("ja", "ClearSpeak", expr, "ルート オブ x プラス 1")?;
     let expr = "<math><msqrt><mi>x</mi></msqrt><mo>+</mo><mn>1</mn></math>";
     test("ja", "SimpleSpeak", expr, "ルート x, プラス 1")?;
+    test("ja", "ClearSpeak", expr, "ルート x, プラス 1")?;
     return Ok(());
 }
 
@@ -64,7 +67,7 @@ fn square_root_sign_and_literal() -> Result<()> {
     let expr = "<math><mo>&#x221A;</mo><mi>x</mi></math>";
     test("ja", "SimpleSpeak", expr, "ルート x")?;
     let expr = r#"<math><mrow intent=":literal"><msqrt><mi>x</mi><mo>+</mo><mn>1</mn></msqrt></mrow></math>"#;
-    test("ja", "SimpleSpeak", expr, "ルート x プラス 1, ルート終了")?;
+    test("ja", "SimpleSpeak", expr, "ルート オブ x プラス 1, 根号終了")?;
     return Ok(());
 }
 
@@ -186,8 +189,8 @@ fn gradient() -> Result<()> {
 }
 
 /// These four reach the generic function-application rule through the
-/// function= entries in definitions.yaml, so they are followed directly by
-/// their argument, like any other function with a Japanese name. SharedRules/calculus.yaml has no rules for them (it only holds
+/// function= entries in definitions.yaml, so one letter or number
+/// follows them directly, like any other function with a Japanese name. SharedRules/calculus.yaml has no rules for them (it only holds
 /// the integral and derivative rules, as in en).
 #[test]
 fn vector_calculus_operators() -> Result<()> {
@@ -422,8 +425,8 @@ fn variable_index_root() -> Result<()> {
 #[test]
 fn literal_root_says_the_index_first() -> Result<()> {
     let expr = r#"<math><mrow intent=":literal"><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></mrow></math>"#;
-    test("ja", "SimpleSpeak", expr, "3 じょうこん, x プラス 1, 根号終了")?;
-    test("ja", "ClearSpeak", expr, "3 じょうこん, x プラス 1, 根号終了")?;
+    test("ja", "SimpleSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
+    test("ja", "ClearSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
     return Ok(());
 }
 
@@ -495,7 +498,7 @@ fn sine_function() -> Result<()> {
     return Ok(());
 }
 
-/// A function with a name of its own is followed directly by its argument, also with a power or a base
+/// One letter or number follows the name of a function directly, also with a power or a base
 /// after the name. Other functions keep オブ (f オブ x), which tells f(x) from the product f x.
 #[test]
 fn of_only_after_function_letters() -> Result<()> {
@@ -533,25 +536,145 @@ fn inverse_and_transpose_keep_of() -> Result<()> {
     return Ok(());
 }
 
-/// A pause after the name of a function says that its argument is more than one letter or number,
-/// so |x+1| and |x| + 1, or |xy| and |x|y, sound different also where no end word is said
-/// (大きさ has none, and there is none when Impairment is not Blindness).
+/// オブ tells sin(x/y) from (sin x)/y: ClearSpeak has no word that opens a fraction, and a pause alone may not be heard.
+#[test]
+fn clearspeak_of_before_a_longer_argument() -> Result<()> {
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mfrac><mi>x</mi><mi>y</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "サイン オブ; x オーバー y")?;
+    let expr = "<math><mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mi>y</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "サイン x オーバー y")?;
+    return Ok(());
+}
+
+/// Only a pause can tell these apart: オブ comes before 2 x in both sin(2x/y) and sin(2x)/y,
+/// and Terse has no オブ after f.
 #[test]
 fn pause_before_a_longer_argument() -> Result<()> {
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mi>y</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "サイン オブ; 2 x オーバー y")?;
+    let expr = "<math><mfrac><mrow><mi>sin</mi><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mi>y</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "サイン オブ 2 x オーバー y")?;
+    let prefs = vec![("Verbosity", "Terse")];
+    let expr = "<math><mi>f</mi><mo>&#x2061;</mo><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math>";
+    test_prefs("ja", "SimpleSpeak", prefs.clone(), expr, "f, x プラス 1")?;
+    let expr = "<math><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mn>1</mn></math>";
+    test_prefs("ja", "SimpleSpeak", prefs, expr, "f x プラス 1")?;
+    return Ok(());
+}
+
+/// The same for a function that is named by an intent. Where オブ is always said (f オブ x), or never (Terse), the pause
+/// tells f with the argument x+1 from f(x)+1.
+#[test]
+fn pause_before_a_longer_argument_of_an_intent() -> Result<()> {
+    for (name, spoken) in [("foo", "foo"), ("f", "f")] {
+        let longer = format!("<math><mrow intent='{name}($a)'><mi>Q</mi><mrow arg='a'><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mrow></math>");
+        let short = format!("<math><mrow intent='{name}($a)'><mi>Q</mi><mi arg='a'>x</mi></mrow><mo>+</mo><mn>1</mn></math>");
+        for style in ["SimpleSpeak", "ClearSpeak"] {
+            test("ja", style, &longer, &format!("{spoken} オブ, x プラス 1"))?;
+            test_prefs("ja", style, vec![("Verbosity", "Terse")], &longer, &format!("{spoken}, x プラス 1"))?;
+            test_prefs("ja", style, vec![("Verbosity", "Terse")], &short, &format!("{spoken} x プラス 1"))?;
+        }
+    }
+    return Ok(());
+}
+
+/// The pause after オブ also tells an argument that is a fraction, or the last of several arguments, from what follows it:
+/// Re(2x/y) from Re(2x)/y, and max(y, (x+z)+1) from max(y, x+z)+1.
+#[test]
+fn pause_before_a_fraction_or_several_arguments() -> Result<()> {
+    let fraction = "<mfrac arg='a'><mrow><mn>2</mn><mi>x</mi></mrow><mi>y</mi></mfrac>";
+    let expr = format!("<math><mrow intent='real-part($a)'><mi>Re</mi><mo>(</mo>{fraction}<mo>)</mo></mrow></math>");
+    test("ja", "ClearSpeak", &expr, "実部 オブ; 2 x オーバー y")?;
+    let expr = "<math><mfrac><mrow><mi>Re</mi><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mi>y</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "実部 オブ 2 x オーバー y")?;
+
+    let terse = vec![("Verbosity", "Terse")];
+    let expr = "<math><mi>f</mi><mo>&#x2061;</mo><mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mi>y</mi></mfrac></math>";
+    test_prefs("ja", "ClearSpeak", terse.clone(), expr, "f; 2 x オーバー y")?;
+    let expr = "<math><mfrac><mrow><mi>f</mi><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mi>y</mi></mfrac></math>";
+    test_prefs("ja", "ClearSpeak", terse, expr, "f, 2 x オーバー y")?;
+
+    let sum = "<mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mi>z</mi></mrow><mo>)</mo></mrow>";
+    let expr = format!("<math><mrow intent='max($a,$b)'><mi>Q</mi><mi arg='a'>y</mi><mrow arg='b'>{sum}<mo>+</mo><mn>1</mn></mrow></mrow></math>");
+    test("ja", "SimpleSpeak", &expr, "最大値 オブ, y コンマ; 丸カッコ, x プラス z, 丸カッコ閉じ; プラス 1")?;
+    let expr = format!("<math><mrow><mrow intent='max($a,$b)'><mi>Q</mi><mi arg='a'>y</mi><mrow arg='b'>{sum}</mrow></mrow><mo>+</mo><mn>1</mn></mrow></math>");
+    test("ja", "SimpleSpeak", &expr, "最大値 オブ y コンマ; 丸カッコ, x プラス z, 丸カッコ閉じ; プラス 1")?;
+    return Ok(());
+}
+
+/// The other ways to write a function follow the same rule: apply-function in an intent, and names such as ctg, Cov and Sin.
+/// So does a root with parentheses in it.
+#[test]
+fn of_with_apply_function_and_other_names() -> Result<()> {
+    let one = "<mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow>";
+    let product = "<mrow><mo>(</mo><mrow><mi>x</mi><mi>y</mi></mrow><mo>)</mo></mrow>";
+    let sum = "<mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mo>)</mo></mrow>";
+    for (arg, spoken) in [(one, "サイン x"), (product, "サイン オブ x y"), (sum, "サイン, 丸カッコ, x プラス 1, 丸カッコ閉じ")] {
+        let expr = format!("<math><mrow intent='apply-function($f,$a)'><mi arg='f'>sin</mi><mrow arg='a'>{arg}</mrow></mrow></math>");
+        test("ja", "SimpleSpeak", &expr, spoken)?;
+    }
+    test("ja", "SimpleSpeak", &format!("<math><msqrt>{one}</msqrt></math>"), "ルート x, 根号終了")?;
+    test("ja", "SimpleSpeak", &format!("<math><msqrt>{product}</msqrt></math>"), "ルート オブ x y, 根号終了")?;
+    for (name, spoken) in [("ctg", "コタンジェント, "), ("Cov", "共分散 "), ("Sin", "Sin ")] {
+        for (arg, of) in [("<mi>x</mi>", ""), (product, "オブ ")] {
+            let expr = format!("<math><mi>{name}</mi><mo>&#x2061;</mo>{arg}</math>");
+            let spoken = format!("{spoken}{of}x{}", if of.is_empty() { "" } else { " y" });
+            test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], &expr, &spoken)?;
+        }
+    }
+    return Ok(());
+}
+
+/// Parentheses around something short are not spoken, so オブ also tells |(xy)| from |x|y.
+#[test]
+fn of_before_a_short_product_in_parentheses() -> Result<()> {
+    let product = "<mrow><mo>(</mo><mrow><mi>x</mi><mi>y</mi></mrow><mo>)</mo></mrow>";
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("ja", style, &format!("<math><mrow><mo>|</mo>{product}<mo>|</mo></mrow></math>"), "絶対値 オブ x y")?;
+        test("ja", style, &format!("<math><mo>∑</mo>{product}</math>"), "サム オブ x y")?;
+        for (name, spoken) in [("real-part", "実部 オブ x y"), ("determinant", "行列式 オブ x y 行列式終了")] {
+            let expr = format!("<math><mrow intent='{name}($a)'><mi>Q</mi><mrow arg='a'>{product}</mrow></mrow></math>");
+            test("ja", style, &expr, spoken)?;
+        }
+    }
+    return Ok(());
+}
+
+/// Parentheses around something short are not spoken, so オブ tells log(xy) from log(x)y.
+#[test]
+fn of_before_a_short_product() -> Result<()> {
+    let log_of_product = "<math><mi>log</mi><mo>(</mo><mi>x</mi><mi>y</mi><mo>)</mo></math>";
+    let log_times_y = "<math><mi>log</mi><mo>(</mo><mi>x</mi><mo>)</mo><mi>y</mi></math>";
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("ja", style, log_of_product, "ログ オブ x y")?;
+        test("ja", style, log_times_y, "ログ x y")?;
+    }
+    let expr = "<math><mi>sin</mi><mn>2</mn><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "サイン オブ 2 x")?;
+    test("ja", "ClearSpeak", expr, "サイン 2 x")?;
+    return Ok(());
+}
+
+/// オブ opens an argument that is longer than one letter or number, so |x+1| and |x| + 1, or |xy| and |x|y,
+/// sound different also where no end word is said.
+#[test]
+fn of_before_a_longer_argument() -> Result<()> {
     let of_sum = |bar: &str| format!("<math><mrow><mo>{bar}</mo><mi>x</mi><mo>+</mo><mn>1</mn><mo>{bar}</mo></mrow></math>");
     let plus_one = |bar: &str| format!("<math><mrow><mo>{bar}</mo><mi>x</mi><mo>{bar}</mo></mrow><mo>+</mo><mn>1</mn></math>");
-    test("ja", "SimpleSpeak", &of_sum("|"), "絶対値, x プラス 1 絶対値 閉じ")?;
+    test("ja", "SimpleSpeak", &of_sum("|"), "絶対値 オブ x プラス 1 絶対値 閉じ")?;
     test("ja", "SimpleSpeak", &plus_one("|"), "絶対値 x プラス 1")?;
-    test("ja", "SimpleSpeak", &of_sum("‖"), "大きさ, x プラス 1")?;
+    test("ja", "SimpleSpeak", &of_sum("‖"), "大きさ オブ x プラス 1")?;
     test("ja", "SimpleSpeak", &plus_one("‖"), "大きさ x プラス 1")?;
     for verbosity in ["Terse", "Medium"] {
         let prefs = vec![("Impairment", "LearningDisability"), ("Verbosity", verbosity)];
-        test_prefs("ja", "SimpleSpeak", prefs.clone(), &of_sum("|"), "絶対値, x プラス 1")?;
+        test_prefs("ja", "SimpleSpeak", prefs.clone(), &of_sum("|"), "絶対値 オブ x プラス 1")?;
         test_prefs("ja", "SimpleSpeak", prefs, &plus_one("|"), "絶対値 x プラス 1")?;
     }
+    test("ja", "ClearSpeak", &of_sum("|"), "絶対値 オブ x プラス 1")?;
+    test("ja", "ClearSpeak", &plus_one("|"), "絶対値 x, プラス 1")?;
     let product_inside = "<math><mrow><mo>|</mo><mi>x</mi><mi>y</mi><mo>|</mo></mrow></math>";
     let product_outside = "<math><mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow><mi>y</mi></math>";
-    test("ja", "SimpleSpeak", product_inside, "絶対値, x y")?;
+    test("ja", "SimpleSpeak", product_inside, "絶対値 オブ x y")?;
     test("ja", "SimpleSpeak", product_outside, "絶対値 x y")?;
     let expr = "<math><mi>Re</mi><mo>&#x2061;</mo><mi>z</mi></math>";
     test("ja", "SimpleSpeak", expr, "実部 z")?;
@@ -1452,7 +1575,7 @@ fn kanji_words_written_so_they_read_right() -> Result<()> {
         ("<mrow intent='secant($x)'><mi arg='x'>x</mi></mrow>", "せいかつ x"),
         ("<mrow intent='cosecant($x)'><mi arg='x'>x</mi></mrow>", "よかつ x"),
         ("<mrow intent='codomain($x)'><mi arg='x'>x</mi></mrow>", "しゅう域 x"),
-        ("<mrow intent='quotient($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow>", "整数部 x わる y"),
+        ("<mrow intent='quotient($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow>", "整数部 オブ x わる y"),
         ("<mrow intent='cartesian-product($a,$b)'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow>", "x デカルトせき y"),
         ("<mrow intent='span($x)'><mi arg='x'>x</mi></mrow>", "線形ほう x"),
         ("<mrow><mi>x</mi><mo>÷</mo><mi>y</mi></mrow>", "x わる y"),
@@ -1496,8 +1619,8 @@ fn summation() -> Result<()> {
     return Ok(());
 }
 
-/// The pause after まで marks where the limits end. It was サム i イコール 1 から, n まで オブ i,
-/// the word order of the English "sum from i = 1 to n of i"; オブ has no meaning in Japanese there.
+/// まで already ends the limits, so オブ is left out: インテグラル a から b まで（オブ） in Yamaguchi et al. (1996).
+/// It stays after にわたる, as in 2 重インテグラル オン D オブ there.
 /// What follows the operator is read as before, so + 1 after a sum or an integral is still heard apart.
 #[test]
 fn large_operators_without_of() -> Result<()> {
@@ -1514,7 +1637,7 @@ fn large_operators_without_of() -> Result<()> {
 #[test]
 fn summation_lower_limit_only() -> Result<()> {
     let expr = "<math><munder><mo>&#x2211;</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow></munder><mi>i</mi></math>";
-    test("ja", "SimpleSpeak", expr, "サム i イコール 1 にわたる; i")?;
+    test("ja", "SimpleSpeak", expr, "サム i イコール 1 にわたる オブ i")?;
     return Ok(());
 }
 
@@ -1525,19 +1648,19 @@ fn summation_lower_limit_only() -> Result<()> {
 #[test]
 fn intent_end_words() -> Result<()> {
     for (name, expected) in [
-        ("trace", "トレース, エー プラス b トレース終了; イコール 3"),
-        ("dimension", "次元, エー プラス b 次元終了; イコール 3"),
-        ("homomorphism", "準同型, エー プラス b 準同型終了; イコール 3"),
-        ("kernel", "カーネル, エー プラス b カーネル終了; イコール 3"),
-        ("chemistry-concentration", "濃度, エー プラス b 濃度終了; イコール 3"),
-        ("norm", "ノルム, エー プラス b ノルム閉じ; イコール 3"),
-        ("absolute-value", "絶対値, エー プラス b 絶対値 閉じ; イコール 3"),
+        ("trace", "トレース オブ エー プラス b トレース終了; イコール 3"),
+        ("dimension", "次元 オブ エー プラス b 次元終了; イコール 3"),
+        ("homomorphism", "準同型 オブ エー プラス b 準同型終了; イコール 3"),
+        ("kernel", "カーネル オブ エー プラス b カーネル終了; イコール 3"),
+        ("chemistry-concentration", "濃度 オブ エー プラス b 濃度終了; イコール 3"),
+        ("norm", "ノルム オブ エー プラス b ノルム閉じ; イコール 3"),
+        ("absolute-value", "絶対値 オブ エー プラス b 絶対値 閉じ; イコール 3"),
     ] {
         let expr = format!(r#"<math><mrow intent="{name}($x)"><mo>(</mo><mrow arg="x"><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>)</mo></mrow><mo>=</mo><mn>3</mn></math>"#);
         test("ja", "SimpleSpeak", &expr, expected)?;
     }
     let expr = "<math><mrow><mo>|</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>|</mo></mrow><mo>=</mo><mn>3</mn></math>";
-    test("ja", "SimpleSpeak", expr, "絶対値, エー プラス b 絶対値 閉じ; イコール 3")?;
+    test("ja", "SimpleSpeak", expr, "絶対値 オブ エー プラス b 絶対値 閉じ; イコール 3")?;
     let expr = r#"<math><mrow intent="binomial($n,$x)"><mi arg="n">n</mi><mo>,</mo><mrow arg="x"><mi>a</mi><mo>+</mo><mi>b</mi></mrow></mrow><mo>=</mo><mn>3</mn></math>"#;
     test("ja", "SimpleSpeak", expr, "n シー エー プラス b 二項係数終了; イコール 3")?;
     let expr = "<math><msub><mi>x</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></math>";
@@ -1562,7 +1685,7 @@ fn sum_and_product_intents() -> Result<()> {
         let one = format!(r#"<math><mrow intent="{name}($x)"><mo>{symbol}</mo><mi arg="x">x</mi></mrow></math>"#);
         test("ja", "SimpleSpeak", &one, &format!("{word} x"))?;
         let two = format!(r#"<math><mrow intent="{name}($i,$x)"><mo>{symbol}</mo><mi arg="i">i</mi><mi arg="x">x</mi></mrow></math>"#);
-        test("ja", "SimpleSpeak", &two, &format!("{word} i にわたる; x"))?;
+        test("ja", "SimpleSpeak", &two, &format!("{word} i にわたる オブ x"))?;
         let three = format!(r#"<math><mrow intent="{name}($i,$n,$x)"><mo>{symbol}</mo><mi arg="i">i</mi><mi arg="n">n</mi><mi arg="x">x</mi></mrow></math>"#);
         test("ja", "SimpleSpeak", &three, &format!("{word} i から, n まで; x"))?;
         test("ja", "ClearSpeak", &three, &format!("{word} i から, n まで; x"))?;
@@ -1757,7 +1880,7 @@ fn ac_current_symbol() -> Result<()> {
 #[test]
 fn ratio_as_function() -> Result<()> {
     let expr = "<math><mi>x</mi><mo>&#x2236;</mo><mi>y</mi></math>";
-    test("ja", "ClearSpeak", expr, "比 x 対 y")?;
+    test("ja", "ClearSpeak", expr, "比 オブ x 対 y")?;
     return Ok(());
 }
 
@@ -2293,7 +2416,7 @@ fn determinant_end_marker() -> Result<()> {
 /// The other determinant forms: one entry, a table too big for the short form,
 /// and the determinant of a single expression, whose end marker was 末端の 行列式
 /// ("the terminal determinant") and is now 行列式終了 like the others.
-/// The scalar form says 行列式 x, like the other functions; 行列式 の x would mean
+/// The scalar form says 行列式 x and 行列式 オブ x プラス y, like the other functions; 行列式 の x would mean
 /// "the x of the determinant".
 #[test]
 fn determinant_sizes_and_scalar_end_marker() -> Result<()> {
@@ -2302,7 +2425,7 @@ fn determinant_sizes_and_scalar_end_marker() -> Result<()> {
     test("ja", "ClearSpeak", &mat(&[&[n1, n2, n3, n4], &[n4, n3, n2, n1]], "|", "|", ""),
         "2 かける 4 行列式; ぎょう 1; 列 1; 1, 列 2; 2, 列 3; 3, 列 4; 4; ぎょう 2; 列 1; 4, 列 2; 3, 列 3; 2, 列 4; 1")?;
     let scalar = "<math><mrow intent='determinant($a)'><mrow arg='a'><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mrow></math>";
-    test("ja", "ClearSpeak", scalar, "行列式, x プラス y 行列式終了")?;
+    test("ja", "ClearSpeak", scalar, "行列式 オブ x プラス y 行列式終了")?;
     return Ok(());
 }
 
@@ -2434,7 +2557,7 @@ fn something_above_and_below_an_expression() -> Result<()> {
 }
 
 /// ノルダム is Notre-Dame. The Japanese for a norm is ノルム.
-/// The argument follows directly, like ノルム x; with の, "2 ノルム の x"
+/// One letter or number follows directly, like ノルム x; with の, "2 ノルム の x"
 /// would mean "the x of the 2-norm".
 #[test]
 fn subscripted_norm() -> Result<()> {
@@ -3035,15 +3158,15 @@ fn clearspeak_pref_trig_arc_trig() -> Result<()> {
     return Ok(());
 }
 
-/// RootEnd adds ルート終了 (根号終了 after an indexed root) after the radicand so the end of the root is heard.
+/// RootEnd adds 根号終了 after the radicand so the end of the root is heard.
 #[test]
 fn clearspeak_pref_roots_root_end() -> Result<()> {
     let expr1 = "<math><msqrt><mi>x</mi></msqrt></math>";
     let expr2 = "<math><mroot><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mn>21</mn></mroot></math>";
     test_ClearSpeak("ja", "ClearSpeak_Roots", "RootEnd", expr1,
-        "ルート x, ルート終了")?;
+        "ルート x, 根号終了")?;
     test_ClearSpeak("ja", "ClearSpeak_Roots", "RootEnd", expr2,
-        "21 じょうこん x プラス y, 根号終了")?;
+        "21 じょうこん オブ x プラス y, 根号終了")?;
     return Ok(());
 }
 
@@ -3060,13 +3183,13 @@ fn clearspeak_pref_roots_pos_neg_sq_root() -> Result<()> {
     return Ok(());
 }
 
-/// PosNegSqRootEnd does both: プラス before the root and ルート終了 or 根号終了 after it.
+/// PosNegSqRootEnd does both: プラス before the root and 根号終了 after it.
 #[test]
 fn clearspeak_pref_roots_pos_neg_sq_root_end() -> Result<()> {
     let expr1 = "<math><msqrt><mi>x</mi></msqrt></math>";
     let expr2 = "<math><mroot><mi>x</mi><mi>t</mi></mroot></math>";
     test_ClearSpeak("ja", "ClearSpeak_Roots", "PosNegSqRootEnd", expr1,
-        "プラス ルート x, ルート終了")?;
+        "プラス ルート x, 根号終了")?;
     test_ClearSpeak("ja", "ClearSpeak_Roots", "PosNegSqRootEnd", expr2,
         "プラス t じょうこん x, 根号終了")?;
     return Ok(());

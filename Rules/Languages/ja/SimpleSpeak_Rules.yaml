@@ -28,7 +28,7 @@
   - T: "マイナス"        # phrase(x 'minus' y)
   - x: "translate(text(), '-_', '')"
 
-- name: default
+- name: default   # audit-ignore: オブ is said only before a radicand that is longer than one letter or number
   tag: square-root
   match: "."
   replace:
@@ -37,16 +37,15 @@
       then: [ot: ""]    # phrase('the' square root of x)
   - T: "ルート"      # phrase(the 'square root' of x)
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: ""]   # phrase(the square root 'of' x)
-      else: [pause: short]
+      if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and IsNode(*[1]/*[2], 'leaf')))"      # オブ opens a radicand that is longer than one letter or number
+      then: [T: "オブ"]   # phrase(the square root 'of' x)
   - x: "*[1]"
   - pause: short
   - test:
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
-      then: [T: "ルート終了", pause: medium]  # phrase(start the square root of x 'end of root')
+      then: [T: "根号終了", pause: medium]  # phrase(start the square root of x 'end of root')
 
-- name: default
+- name: default   # audit-ignore: オブ is said only before a radicand that is longer than one letter or number
   tag: root
   match: "."
   replace:
@@ -65,8 +64,8 @@
       - x: "*[2]"
       - T: "じょうこん"        # phrase(the square 'root' of)
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: ""]        # phrase(the square root 'of' x)
+      if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and IsNode(*[1]/*[2], 'leaf')))"      # オブ opens a radicand that is longer than one letter or number
+      then: [T: "オブ"]        # phrase(the square root 'of' x)
   - x: "*[1]"
   - pause: short
   - test:

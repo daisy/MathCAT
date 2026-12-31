@@ -214,7 +214,7 @@
   - T: "コンマ"      # phrase(use a 'comma' to divide large numbers or as a decimal point)
   - x: "*[2]"
 
-- name: bigop-both
+- name: bigop-both   # audit-ignore: まで already ends the limits, so オブ is left out (Yamaguchi et al. 1996: ∫ is インテグラル a から b まで（オブ）)
   tag: large-op
   match: "count(*) = 3"
   replace:
@@ -229,7 +229,7 @@
   - T: "まで"      # phrase(adding 6 'to' 6 equals  12)
   - test:
       if: "following-sibling::*"
-      then: [pause: medium]
+      then: [pause: medium]      # phrase(the square root 'of' 25 equals 5)
 
 - name: bigop-under
   tag: large-op
@@ -243,9 +243,9 @@
   - T: "にわたる"      # phrase(2 'over' 3 equals two thirds)
   - test:
       if: "following-sibling::*"
-      then: [pause: medium]
+      then: [T: "オブ"]      # phrase(the square root 'of' 25 equals 5)
 
-- name: largeop
+- name: largeop   # audit-ignore: オブ is said only before something longer than one letter or number
   tag: mrow
   match: "count(*)=2 and IsInDefinition(*[1], 'LargeOperators')"
   replace:
@@ -253,7 +253,9 @@
       if: "$Verbosity!='Terse'"
       then: [ot: ""]      # phrase('the' square root of 25 equals 5)
   - x: "*[1]"
-  - T: ""      # phrase(the square root 'of' 25 equals 5)
+  - test:
+      if: "not(IsNode(*[2], 'leaf') or (IsBracketed(*[2], '', '') and (IsNode(*[2]/*[2], 'leaf') or not(IsNode(*[2]/*[2], 'simple')) or *[2]/*[1][not(.='(' or .='[')])))"
+      then: [T: "オブ"]      # phrase(the square root 'of' 25 equals 5)
   - x: "*[2]"
 
 - name: sum-product-limits   # audit-ignore: Japanese puts から, まで and にわたる after the limits, as the large-op rules above do, which a glue word before each argument cannot give
@@ -269,9 +271,11 @@
       - pause: short
       - x: "*[2]"
       - T: "まで"      # phrase(adding 6 'to' 6 equals  12)
-      else: [T: "にわたる"]      # phrase(2 'over' 3 equals two thirds)
-  - T: ""      # phrase(the square root 'of' 25 equals 5)
-  - pause: medium
+      - pause: medium
+      else:
+      - T: "にわたる"      # phrase(2 'over' 3 equals two thirds)
+      - T: "オブ"      # phrase(the square root 'of' 25 equals 5)
+      - pause: auto
   - x: "*[last()]"
   - test:
       if: "IsNode(., '2D')"
@@ -719,7 +723,7 @@
       else: [T: "共分散"]      # phrase('covariance' function)
 
 # arg max, arg min, ess sup and ess inf are often written as two names in one mrow (canonicalized as "arg" applied to "max").
-# Read each pair as one name; otherwise the rules below would say 偏角 最大値 (the argument of the maximum).
+# Read each pair as one name; otherwise the rules below would say 偏角 オブ 最大値 (the argument of the maximum).
 - name: arg-max-min-ess-sup
   tag: mrow
   match:

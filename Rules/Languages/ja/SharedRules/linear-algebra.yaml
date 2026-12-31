@@ -1,6 +1,6 @@
 ---
 
-- name: scalar-determinant   # audit-ignore: Japanese has no word for "of" here, only a pause before an argument that is not a single leaf
+- name: scalar-determinant   # audit-ignore: オブ is said only before an argument that is longer than one letter or number, as in default.yaml
   tag: determinant
   match: "count(*)=1 and not(*[1][self::m:mtr])"
   replace:
@@ -10,15 +10,19 @@
       - T: ""      # phrase('the' square root of 25 equals 5)
   - T: "行列式"      # phrase(the 'determinant' of a matrix)
   - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]      # as for the functions in default.yaml
+      if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and (IsNode(*[1]/*[2], 'leaf') or not(IsNode(*[1]/*[2], 'simple')) or *[1]/*[1][not(.='(' or .='[')])))"
+      then:
+      - T: "オブ"      # phrase(systems 'of' linear equations)
+      - test:
+          if: "*[1][self::m:fraction]"      # as for the functions in default.yaml
+          then: [pause: medium]
   - x: "*[1]"
   - test:
       if: "not(IsNode(*[1], 'simple')) and $Impairment = 'Blindness'"
       then: [T: "行列式終了"]      # phrase('end determinant' of a matrix)
 
 
-- name: subscripted-norm   # audit-ignore: Japanese has no word for "of" here, only a pause before an argument that is not a single leaf
+- name: subscripted-norm   # audit-ignore: オブ is said only before an argument that is longer than one letter or number, as in default.yaml
   tag: subscripted-norm
   match: "count(*)=2"
   replace:
@@ -29,6 +33,10 @@
   - x: "*[2]"
   - T: "ノルム"      # phrase(the 'norm' can be a measure of distance)
   - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [pause: short]      # as for the functions in default.yaml
+      if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and (IsNode(*[1]/*[2], 'leaf') or not(IsNode(*[1]/*[2], 'simple')) or *[1]/*[1][not(.='(' or .='[')])))"
+      then:
+      - T: "オブ"      # phrase(systems 'of' linear equations)
+      - test:
+          if: "*[1][self::m:fraction]"      # as for the functions in default.yaml
+          then: [pause: medium]
   - x: "*[1]"

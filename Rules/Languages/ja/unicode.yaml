@@ -312,17 +312,23 @@
  - "϶": [T: "逆イプシロン"]                    # 0x3f6
 
  - "⁡":                                          # 0x2061
-    # audit-ignore: Japanese says の after the base of a log (ログ b の x), nothing after a limit or the name of a function (サイン x), and オブ after other functions (f オブ x)
+    # audit-ignore: Japanese says の after the base of a log (ログ b の x), nothing after a limit or between the name of a function and one letter or number (サイン x), and オブ otherwise (f オブ x)
     - test:
         if: "preceding-sibling::*[1][self::m:logarithm-with-base]"
         then: [T: "の"]      # phrase(ログ b 'の' x)
         else_test:
           # skip saying "of" when Terse and a trig function, when it is a shape (does this happen?), or we are in :literal mode,
-          # after the name of a function, also with a power or something below it (the names in contains(...) have a Japanese
-          # word in SharedRules/general.yaml but are not in FunctionNames),
+          # after the name of a function, also with a power or something below it, when one letter or number or something in
+          # parentheses follows (サイン x) -- オブ stays before a longer argument, because it tells sin(x/y), サイン オブ x オーバー y,
+          # from (sin x)/y, and before something simple in parentheses, which are not spoken: log(xy), ログ オブ x y, and log(x)y.
+          # (The names in contains(...) have a Japanese word in SharedRules/general.yaml but are not in FunctionNames),
           # and after a limit, which is followed directly by what it is the limit of (極限 x 近づく 0; f x)
           if: "not(
-              ( $Verbosity='Terse' or ($SpeechStyle = 'ClearSpeak' and IsNode(following-sibling::*[1],'simple')) and
+              ( ($Verbosity='Terse' and not(preceding-sibling::*[1][
+                  self::m:real-part or self::m:imaginary-part or
+                  IsInDefinition(translate(descendant-or-self::*[not(*)][1], ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', ''), 'FunctionNames') or
+                  IsInDefinition(translate(descendant-or-self::*[not(*)][1], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'FunctionNames') or
+                  contains(' ctg cotg arctg arcctg arccotg Cov ', concat(' ', descendant-or-self::*[not(*)][1], ' '))])) or ($SpeechStyle = 'ClearSpeak' and IsNode(following-sibling::*[1],'simple')) and
                 preceding-sibling::*[1][IfThenElse($SpeechStyle='ClearSpeak',
                                                    IsInDefinition(., 'ClearSpeakTrigFunctionNames'),
                                                    IsInDefinition(., 'TrigFunctionNames') )]
@@ -332,20 +338,32 @@
                   *[1][self::m:logarithm-with-base] or self::m:real-part or self::m:imaginary-part or
                   IsInDefinition(translate(descendant-or-self::*[not(*)][1], ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', ''), 'FunctionNames') or
                   IsInDefinition(translate(descendant-or-self::*[not(*)][1], 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), 'FunctionNames') or
-                  contains(' ctg cotg arctg arcctg arccotg Cov ', concat(' ', descendant-or-self::*[not(*)][1], ' '))] or
+                  contains(' ctg cotg arctg arcctg arccotg Cov ', concat(' ', descendant-or-self::*[not(*)][1], ' '))][
+                  IsNode(following-sibling::*[2], 'leaf') or
+                  (IsBracketed(following-sibling::*[2], '', '') and
+                   (IsNode(following-sibling::*[2]/*[2], 'leaf') or not(IsNode(following-sibling::*[2]/*[2], 'simple')) or following-sibling::*[2]/*[1][not(.='(' or .='[')]))] or
               preceding-sibling::*[1][self::m:limit or self::m:limit-sup or self::m:limit-inf] or
               preceding-sibling::*[1][self::m:munder or self::m:indexed-by][*[1][self::m:mi or self::m:mo][translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='injlim' or
                                                                                                  translate(., ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', '')='projlim']] or
               (@data-changed='added' and ancestor-or-self::*[contains(@data-intent-property, ':literal:')])
             )"
-          then: [T: "オブ"]
+          then:
+          - T: "オブ"
+          - test:
+              # tells sin(2x/y), サイン オブ; 2 x オーバー y, from sin(2x)/y
+              if: "following-sibling::*[1][self::m:fraction]"
+              then: [pause: medium]
           else_test:
-            # a pause after the name says that the argument is more than one letter or number: ログ, x y but ログ x, y
-            if: "not(IsNode(following-sibling::*[1], 'leaf') or IsBracketed(following-sibling::*[1], '', '')) and
+            # without オブ, a pause says that the argument is more than one letter or number: f, x y but f x, y (Terse)
+            if: "not(IsNode(following-sibling::*[1], 'leaf') or (IsBracketed(following-sibling::*[1], '', '') and (IsNode(following-sibling::*[1]/*[2], 'leaf') or not(IsNode(following-sibling::*[1]/*[2], 'simple')) or following-sibling::*[1]/*[1][not(.='(' or .='[')] or following-sibling::*[1]/*[2][*[2][.='\u2061']]))) and
                  not($SpeechStyle = 'ClearSpeak' and IsNode(following-sibling::*[1], 'simple') and preceding-sibling::*[1][IsInDefinition(., 'ClearSpeakTrigFunctionNames')]) and
                  not(preceding-sibling::*[1][IsInDefinition(., 'GeometryShapes')]) and
                  not(ancestor-or-self::*[contains(@data-intent-property, ':literal:')])"
-            then: [pause: short]
+            then:
+            - test:
+                if: "following-sibling::*[1][self::m:fraction]"
+                then: [pause: medium]
+                else: [pause: short]
  - "⁢": [T: ""]                                   # 0x2062
  - "⁣": [T: ""]                                   # 0x2063
  - "⁤": [T: "と"]                                # 0x2064
