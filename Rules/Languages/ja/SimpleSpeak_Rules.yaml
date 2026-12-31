@@ -35,16 +35,16 @@
   - test:
       if: "$Verbosity!='Terse'"
       then: [ot: ""]    # phrase('the' square root of x)
-  - T: "平方根"      # phrase(the 'square root' of x)
+  - T: "ルート"      # phrase(the 'square root' of x)
   - test:
       if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]   # phrase(the square root 'of' x)
+      then: [T: ""]   # phrase(the square root 'of' x)
       else: [pause: short]
   - x: "*[1]"
   - pause: short
   - test:
       if: "not(IsNode(*[1], 'leaf')) and $Impairment = 'Blindness'"
-      then: [T: "根号終了", pause: medium]  # phrase(start the square root of x 'end of root')
+      then: [T: "ルート終了", pause: medium]  # phrase(start the square root of x 'end of root')
 
 - name: default
   tag: root
@@ -66,7 +66,7 @@
       - T: "じょうこん"        # phrase(the square 'root' of)
   - test:
       if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]        # phrase(the square root 'of' x)
+      then: [T: ""]        # phrase(the square root 'of' x)
   - x: "*[1]"
   - pause: short
   - test:
