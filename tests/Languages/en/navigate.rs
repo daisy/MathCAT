@@ -472,6 +472,20 @@ fn endpoint_reads_from_a_digit() -> Result<()> {
     return Ok(());
 }
 
+/// Offset zero selects the whole number. Speech and UEB should agree on each one-based digit.
+#[test]
+fn speech_and_braille_select_the_same_digit() -> Result<()> {
+    init_nav("en", "<math><mn id='n'>123</mn></math>")?;
+    set_preference("NavVerbosity", "Medium")?;
+    set_preference("BrailleCode", "UEB")?;
+    for (offset, speech, braille) in [(0, "123", "⠼⠁⠃⠉"), (1, "1", "⠼⠁"), (2, "2", "⠼⠃"), (3, "3", "⠼⠉")] {
+        set_navigation_node("n", offset)?;
+        assert_eq!(do_navigate_command("ReadCurrent")?, speech, "offset {offset}");
+        assert_eq!(get_navigation_braille()?, braille, "offset {offset}");
+    }
+    return Ok(());
+}
+
 /// A local line endpoint in a fraction is relative to that line, not the selected digit.
 #[test]
 fn fraction_line_reads_from_a_digit() -> Result<()> {

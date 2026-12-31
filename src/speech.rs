@@ -3047,7 +3047,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         // say the character that was written, not the one it was changed to (see `normalize_numbers`)
         let text = mathml.attribute_value(WRITTEN_NUMBER).as_deref()
                     .unwrap_or(as_str!(crate::canonicalize::as_text(mathml))).to_string();
-        let Some(ch) = text.chars().nth(self.nav_node_offset-1) else {
+        let Some(ch) = crate::navigate::character_at_offset(&text, self.nav_node_offset) else {
             return Ok(None);
         };
         let ch = self.replace_single_char(ch, mathml)?;
