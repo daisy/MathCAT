@@ -967,3 +967,13 @@ fn not_partial_derivative_subscript() -> Result<()> {
     test("en", "SimpleSpeak", "<math><mrow intent=':literal'><msub><mo>∂</mo><mi>x</mi></msub><mi>f</mi></mrow></math>", "partial derivative sub x f")?;
     return Ok(());
 }
+
+/// Literal mroot should speak the index (*[2]) before the base (*[1]) and end with "end root symbol" when the base is not a leaf.
+#[test]
+fn literal_mroot() -> Result<()> {
+    let expr = "<math><mrow intent=':literal'><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></mrow></math>";
+    test("en", "SimpleSpeak", expr, "the root with index 3, of x plus 1, end root symbol")?;
+    let leaf_base = "<math><mrow intent=':literal'><mroot><mi>x</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mroot></mrow></math>";
+    test("en", "SimpleSpeak", leaf_base, "the root with index n plus 1, of x")?;
+    return Ok(());
+}

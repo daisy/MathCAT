@@ -137,15 +137,15 @@
       then: [T: ""]   # phrase("'the' root of x")
   - T: "juuri"
   - T: "indeksi"      # phrase("the root of x 'with index' 5")
-  - x: "*[1]"
+  - x: "*[2]"
   - pause: short
   - test:
       if: "$Verbosity!='Terse'"
       then: [T: ""]   # phrase("the root 'of' x")
-  - x: "*[2]"
+  - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "loppu juuri"] # phrase("root of x 'end root symbol'")
 
 - name: simple-sub

@@ -150,15 +150,15 @@
       then: [T: ""]   # phrase("'the' root of x")
   - T: "căn"
   - T: "bậc"      # phrase("the root of x 'with index' 5")
-  - x: "*[1]"
+  - x: "*[2]"
   - pause: short
   - test:
       if: "$Verbosity!='Terse'"
       then: [T: "của"]   # phrase("the root 'of' x")
-  - x: "*[2]"
+  - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "hết căn"] # phrase("root of x 'end root symbol'")
 
 

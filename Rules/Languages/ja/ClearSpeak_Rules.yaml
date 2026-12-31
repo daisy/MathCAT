@@ -28,7 +28,7 @@
   - T: "マイナス"      # phrase(10 'minus' 4 equals 6)
   - x: "translate(text(), '-_', '')"
 
-- name: default
+- name: default   # audit-ignore: オブ is said only before a radicand that is longer than one letter or number
   tag: square-root
   match: "."
   replace:
@@ -45,21 +45,20 @@
           else: [T: "プラス"]      # phrase(10 is a 'positive' number)
   - T: "ルート"      # phrase(8 is the 'square root' of 64)
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: ""]      # phrase(the square root 'of' 5)
-      else: [pause: short]
+      if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and IsNode(*[1]/*[2], 'leaf')))"      # オブ opens a radicand that is longer than one letter or number
+      then: [T: "オブ"]      # phrase(the square root 'of' 5)
   - x: "*[1]"
   - test:
     - if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
       - pause: short
-      - T: "ルート終了"      # phrase(the square root of x 'end root')
+      - T: "根号終了"      # phrase(the square root of x 'end root')
       - pause: medium
     - else_if: "IsNode(*[1], 'simple')"
       then: [pause: short]
       else: [pause: long]
 
-- name: default
+- name: default   # audit-ignore: オブ is said only before a radicand that is longer than one letter or number
   tag: root
   match: "."
   replace:
@@ -88,8 +87,8 @@
       - x: "*[2]"
       - T: "じょうこん"      # phrase(the square 'root' of 36)
   - test:
-      if: "$Verbosity!='Terse'"
-      then: [T: ""]      # phrase(the square root 'of' 36)
+      if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and IsNode(*[1]/*[2], 'leaf')))"      # オブ opens a radicand that is longer than one letter or number
+      then: [T: "オブ"]      # phrase(the square root 'of' 36)
   - x: "*[1]"
   - test:
       if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
@@ -514,7 +513,7 @@
 # Some rules on mrows
 #
 - # the inference rules lump absolute value and cardinality together, so those rules are implemented here
-  name: ClearSpeak-absolute-value
+  name: ClearSpeak-absolute-value   # audit-ignore: オブ opens an argument that is longer than one letter or number
   tag: absolute-value
   match: "."
   variables: [WordToSay: "IfThenElse($ClearSpeak_AbsoluteValue = 'Cardinality', '要素数', '絶対値')"]
@@ -523,6 +522,9 @@
       if: "$Verbosity!='Terse'"
       then: [ot: ""]      # phrase('the' absolute value of 25)
   - x: "$WordToSay"
+  - test:
+      if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and (IsNode(*[1]/*[2], 'leaf') or not(IsNode(*[1]/*[2], 'simple')) or *[1]/*[1][not(.='(' or .='[')])))"
+      then: [T: "オブ"]      # tells |x+1| from |x| + 1 where 絶対値 閉じ is not said
   - x: "*[1]"
   - test:
       if: "$ClearSpeak_AbsoluteValue = 'AbsEnd'"

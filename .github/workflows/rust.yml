@@ -64,6 +64,19 @@ jobs:
     - name: run clippy (${{ matrix.name }})
       run: cargo clippy ${{ matrix.features }}
 
+  # The rules are embedded in the library for the web (e.g., MathCATDemo). The other jobs don't compile that code.
+  web:
+    name: Compile for the web
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@v2
+    - name: Check the library with embedded rules
+      run: cargo check --lib --target wasm32-unknown-unknown --features include-zip
+
   # .gitattributes expects *.rs and *.yaml to be stored with LF. Git stores a file with CRLF when it was committed that way,
   # and then it shows as modified in every clone (see discussion #841).
   eol-check:

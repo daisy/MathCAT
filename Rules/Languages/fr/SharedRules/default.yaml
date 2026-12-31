@@ -130,7 +130,7 @@
   - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "fin de racine"]
 
 - name: simple-sub

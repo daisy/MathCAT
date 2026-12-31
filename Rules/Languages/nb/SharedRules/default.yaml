@@ -145,7 +145,7 @@
   - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "slutt rottegn"] # phrase("root of x 'end root symbol'")
 
 

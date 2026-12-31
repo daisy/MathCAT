@@ -301,13 +301,13 @@
   match: "."
   replace:
   - T: "pierwiastek stopnia" # phrase("the 'root with index' 3 of 5")
-  - x: "*[1]"
-  - pause: short
-  - T: "z"              # phrase("the root 'of' x")
   - x: "*[2]"
   - pause: short
+  - T: "z"              # phrase("the root 'of' x")
+  - x: "*[1]"
+  - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "koniec pierwiastka"] # phrase("root of x 'end root symbol'")
 
 

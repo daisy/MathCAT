@@ -178,7 +178,7 @@ impl IsNode {
             if !(is_COE_tag(children[1], "mo") && 
                     is_equal(children[1], '\u{2062}') &&
                  is_COE_tag(children[2], "mi") &&
-                    coe_to_str(children[2]).len()==1 ) {
+                    is_single_char(&coe_to_str(children[2])) ) {
                 return false;
             }
 
@@ -190,7 +190,7 @@ impl IsNode {
             return  is_COE_tag(children[3], "mo") && 
                         is_equal(children[3], '\u{2062}') &&       // invisible times
                     is_COE_tag(children[4], "mi") &&
-                        coe_to_str(children[4]).len()==1 ;
+                        is_single_char(&coe_to_str(children[4])) ;
         }
 
         // return true if the mrow is var° or num°
@@ -2963,6 +2963,19 @@ mod tests {
         test_is_not_simple("C(-2,1,4)",             // github.com/daisy/MathCAT/issues/199
                     "<mrow><mi>C</mi><mrow><mo>(</mo><mo>−</mo><mn>2</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>4</mn><mo>)</mo></mrow></mrow>")?;
         return Ok( () );
+        });
+    }
+
+    /// Letters that are more than one byte (e.g., Greek) are single letters also, so products with them are simple.
+    #[test]
+    fn is_simple_product_with_non_ascii_letters() -> Result<()> {
+        return xpath_test(|| {
+            test_is_simple("2 π", "<mrow><mn>2</mn><mo>&#x2062;</mo><mi>π</mi></mrow>")?;
+            test_is_simple("i θ", "<mrow><mi>i</mi><mo>&#x2062;</mo><mi>θ</mi></mrow>")?;
+            test_is_simple("2 π r", "<mrow><mn>2</mn><mo>&#x2062;</mo><mi>π</mi><mo>&#x2062;</mo><mi>r</mi></mrow>")?;
+            test_is_simple("2 r π", "<mrow><mn>2</mn><mo>&#x2062;</mo><mi>r</mi><mo>&#x2062;</mo><mi>π</mi></mrow>")?;
+            test_is_not_simple("Greek name with two letters", "<mrow><mn>2</mn><mo>&#x2062;</mo><mi>πρ</mi></mrow>")?;
+            return Ok(());
         });
     }
 

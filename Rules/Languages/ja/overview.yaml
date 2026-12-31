@@ -27,7 +27,7 @@
       else:
       - T: "分数"
 
-- name: overview-default
+- name: overview-default   # audit-ignore: オブ is said only before a radicand that is longer than one letter or number
   tag: [msqrt, "square-root"]
   match: "."
   replace:
@@ -36,11 +36,11 @@
       if: "IsNode(*[1], 'simple')"
       then:
       - test:
-          if: "$Verbosity!='Terse'"
-          then: [T: ""]
+          if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and IsNode(*[1]/*[2], 'leaf')))"
+          then: [T: "オブ"]
       - x: "*[1]"
 
-- name: overview-default
+- name: overview-default   # audit-ignore: オブ is said only before a radicand that is longer than one letter or number
   tag: [mroot, root]
   match: "."
   replace:
@@ -60,8 +60,8 @@
       if: "IsNode(*[1], 'simple')"
       then:
       - test:
-          if: "$Verbosity!='Terse'"
-          then: [T: ""]
+          if: "not(IsNode(*[1], 'leaf') or (IsBracketed(*[1], '', '') and IsNode(*[1]/*[2], 'leaf')))"
+          then: [T: "オブ"]
       - x: "*[1]"
 
 - name: matrix-override
