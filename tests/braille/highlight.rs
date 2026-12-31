@@ -67,7 +67,6 @@ fn highlight_first_and_last_cells() -> Result<()> {
         ("Nemeth", r#"<math><mrow id="a"><mo>-</mo><mn>7</mn></mrow></math>"#, "⣤⠼⣶"),                     // no number sign
         ("UEB", r#"<math><mi id="a">Ag</mi></math>"#, "⣰⠠⠁⣛"),                                              // no grade 1 indicator
         ("UEB", r#"<math><msub><mi id="a">seven</mi><mn>3</mn></msub></math>"#, "⣎⠑⠧⣢⠰⠢⠼⠉"),                // "en" wasn't contracted
-        ("Finnish", r#"<math><mi id="a">Ag</mi></math>"#, "⣰⠠⠁⣛"),                                          // no indicator
         ("Vietnam", r#"<math><mtext id="a">quyết</mtext></math>"#, "⣟⠥⠔⠽⠣⣞"),                               // the accent wasn't moved
         ("CMU", r#"<math id="a"><mo>∵</mo><mi>x</mi><mo>=</mo><mn>1</mn></math>"#, "⣈⠌⠀⠭⠶⠼⣁"),              // a blank at the start
         ("Russian", r#"<math id="a"><mo>-</mo><mn>13</mn></math>"#, "⣤⠼⠁⣉"),                                // a blank and a second number sign

@@ -429,7 +429,7 @@ macro_rules! braille_codes {
     };
 }
 
-braille_codes!(Nemeth, Ueb, Vietnam, Cmu, Finnish, Russian, Swedish, Polish, French, Japanese, LaTeX, AsciiMath);
+braille_codes!(Nemeth, Ueb, Vietnam, Cmu, Russian, Swedish, Polish, French, Japanese, LaTeX, AsciiMath);
 
 /// Look up the implementation for a braille code name. Returns `None` for unknown codes.
 fn get_braille_code(code: &str) -> Option<&'static dyn BrailleCode> {
@@ -481,13 +481,6 @@ impl BrailleCode for Cmu {
         }
         return Some( (start_index-3, end_index + 3) );
     }
-}
-
-impl BrailleCode for Finnish {
-    fn name(&self) -> &'static str { "Finnish" }
-    fn cleanup(&self, pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille) -> TrackedBraille { finnish_cleanup(pref_manager, raw_braille) }
-    fn get_braille_chars(&self, node: Element, text_range: Option<Range<usize>>) -> Result<String> { BrailleChars::get_braille_ueb_chars(node, text_range) }    // FIX: need to figure out what to implement
-    fn needs_grouping(&self, mathml: Element, is_base: bool) -> StdResult<bool, XPathError> { Ok(NeedsToBeGrouped::needs_grouping_for_finnish(mathml, is_base)) }
 }
 
 impl BrailleCode for Russian {
@@ -1227,7 +1220,7 @@ impl UserTypeforms {
 
 /// Replace the symbolic indicator chars (matched by `regex`) with their braille cells using `map`,
 /// pulling the transcriber-defined typeforms from `typeforms`. Shared by the UEB-family codes
-/// (UEB, Vietnam, Finnish, Swedish). `map_name` is only used in the "out of sync" error message.
+/// (UEB, Vietnam, Swedish). `map_name` is only used in the "out of sync" error message.
 fn apply_indicator_replacements(
     raw_braille: TrackedBraille,
     regex: &Regex,
@@ -4038,95 +4031,6 @@ static SWEDISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
 };
 
 
-static FINNISH_INDICATOR_REPLACEMENTS: phf::Map<&str, &str> = phf_map! {
-    // FIX: this needs cleaning up -- not all of these are used
-    "S" => "XXX",    // sans-serif -- from prefs
-    "B" => "⠨",     // bold
-    "𝔹" => "XXX",     // blackboard -- from prefs
-    "T" => "⠈",     // script
-    "I" => "⠨",     // italic -- used for digits (not math letters)
-    "R" => "",      // roman
-    "E" => "⠰",     // English
-    "1" => "⠀",     // Grade 1 symbol (used for number followed by a letter)
-    "L" => "",     // Letter left in to assist in locating letters
-    "D" => "XXX",     // German (Deutsche) -- from prefs
-    "G" => "⠨",     // Greek
-    "V" => "XXX",    // Greek Variants
-    // "H" => "⠠⠠",    // Hebrew
-    // "U" => "⠈⠈",    // Russian
-    "C" => "⠠",      // capital
-    "𝑐" => "",       // second or latter braille cell of a capital letter
-    "𝐶" => "⠠",      // capital that never should get whitespace in front (from chemical element)
-    "N" => "⠼",     // number indicator
-    "n" => "⠼",     // number indicator for drop numbers (special case with close parens)
-    "t" => "⠱",     // shape terminator
-    "W" => "⠀",     // whitespace"
-    "𝐖"=> "⠀",     // whitespace
-    "s" => "⠆",     // typeface single char indicator
-    "w" => "",     // typeface word indicator
-    "e" => "",     // typeface & capital terminator 
-    "," => "⠂",     // comma
-    "." => "⠲",     // period
-    "-" => "-",     // hyphen
-    "—" => "⠠⠤",   // normal dash (2014) -- assume all normal dashes are unified here [RUEB appendix 3]
-    "―" => "⠐⠠⠤",  // long dash (2015) -- assume all long dashes are unified here [RUEB appendix 3]
-    "(" => "⠦",     // Not really needed, but done for consistency with ")"
-    ")" => "⠴",     // Needed for rules with drop numbers to avoid mistaking for dropped 0
-    "↑" => "⠬",     // superscript
-    "↓" => "⠡",     // subscript
-    "#" => "",      // signals end of script
-    "Z" => "⠐",     // signals end of index of root, integrand/lim from function ("zone change")
-
-};
-
-fn finnish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille) -> TrackedBraille {
-    static REPLACE_INDICATORS: Lazy<Regex> = lazy_regex!(r"([SB𝔹TIREDGVHUP𝐏C𝐶LlMmb↑↓Nn𝑁WwZ,()])");
-    // Numbers need to end with a space, but sometimes there is one there for other reasons
-    static DROP_NUMBER_SEPARATOR: Lazy<Regex> = lazy_regex!(r"(n.)\)");
-    static NUMBER_MATCH: Lazy<Regex> = lazy_regex!(r"((N.)+[^WN𝐶#↑↓Z])");
-
-    // debug!("finnish_cleanup: start={}", raw_braille);
-    let result = raw_braille.replace_all(&DROP_NUMBER_SEPARATOR, |cap: &Captures| {
-        // match includes the char after the number -- insert the whitespace before it
-        // debug!("DROP_NUMBER_SEPARATOR match='{}'", &cap[1]);
-        return cap[1].to_string() + "𝐶)";       // hack to use "𝐶" instead of dot 6 directly, but works for NUMBER_MATCH
-    });
-    let result = result.replace("n", "N");  // avoids having to modify remove_unneeded_mode_changes()
-    let result = result.replace_all(&NUMBER_MATCH, |cap: &Captures| {
-        // match includes the char after the number -- insert the whitespace before it
-        // debug!("NUMBER_MATCH match='{}'", &cap[1]);
-        let mut chars = cap[0].chars();
-        let last_char = chars.next_back().unwrap(); // unwrap safe since several chars were matched
-        return chars.as_str().to_string() + "W" + &last_char.to_string();
-    });
-
-    // FIX: need to implement this -- this is just a copy of the Vietnam code
-    let result = result.replace("CG", "⠘")
-                                    .replace("𝔹C", "⠩")
-                                    .replace("DC", "⠰");
-
-    // debug!("   after typeface/caps={}", &result);
-
-    // these typeforms need to get pulled from user-prefs as they are transcriber-defined (Finnish reuses the Vietnam prefs)
-    let typeforms = UserTypeforms::from_prefs(&pref_manager, "Vietnam");
-
-    // This reuses the code just for getting rid of unnecessary "L"s and "N"s
-    let result = result.map(|result| remove_unneeded_mode_changes(result, UEB_Mode::Grade1, UEB_Duration::Passage));
-    // debug!("   remove_unneeded_mode_changes={}", &result);
-
-
-    // Note: the "out of sync" message intentionally references SWEDISH (pre-existing quirk)
-    let result = apply_indicator_replacements(result, &REPLACE_INDICATORS, &FINNISH_INDICATOR_REPLACEMENTS,
-        "SWEDISH_INDICATOR_REPLACEMENTS", &typeforms);
-
-    // Remove unicode blanks at start and end -- do this after the substitutions because ',' introduces spaces
-    // let result = result.trim_start_matches('⠀').trim_end_matches('⠀');
-    let result = result.replace_all(&COLLAPSE_SPACES, "⠀");
-   
-    return result;
-}
-
-
 fn swedish_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille) -> TrackedBraille {
     // FIX: need to implement this -- this is just a copy of the Vietnam code
     // Empty bases are ok if they follow whitespace
@@ -5931,96 +5835,6 @@ impl NeedsToBeGrouped {
         }
     }
 
-    /// FIX: what needs to be implemented?
-    fn needs_grouping_for_finnish(mathml: Element, is_base: bool) -> bool {
-        use crate::xpath_functions::IsInDefinition;
-        let mut node_name = as_str!(name(mathml));
-        if mathml.attribute_value("data-roman-numeral").is_some() {
-            node_name = "mi";           // roman numerals don't follow number rules
-        }
-
-        // FIX: the leaf rules are from UEB -- check the Swedish rules
-        match node_name {
-            "mn" => {   
-                if !is_base {
-                    return false;
-                }                                                                                        // clause 1
-                // two 'mn's can be adjacent, in which case we need to group the 'mn' to make it clear it is separate (see bug #204)
-                let parent = get_parent(mathml);   // there is always a "math" node
-                let grandparent = if name(parent) == "math" {parent} else {get_parent(parent)};
-                if name(grandparent) != "mrow" {
-                    return false;
-                }
-                let preceding = parent.preceding_siblings();
-                if preceding.len()  < 2 {
-                    return false;
-                }
-                // any 'mn' would be separated from this node by invisible times
-                let previous_child = as_element(preceding[preceding.len()-1]);
-                if name(previous_child) == "mo" && as_text(previous_child) == "\u{2062}" {
-                    let previous_child = as_element(preceding[preceding.len()-2]);
-                    return name(previous_child) == "mn"
-                } else {
-                    return false;
-                }
-            },
-            "mi" | "mo" | "mtext" => {
-                let text = as_str!(as_text(mathml));
-                let parent = get_parent(mathml);   // there is always a "math" node
-                let parent_name = name(parent);   // there is always a "math" node
-                if is_base && (parent_name == "msub" || parent_name == "msup" || parent_name == "msubsup") && !text.contains([' ', '\u{00A0}']) {
-                    return false;
-                }
-                let mut chars = text.chars();
-                let first_char = chars.next().unwrap();             // canonicalization assures it isn't empty;
-                let is_one_char = chars.next().is_none();
-                // '¨', etc., brailles as two chars -- there probably is some exception list but I haven't found it -- these are the ones I know about
-                return !((is_one_char && !['¨', '″', '‴', '⁗'].contains(&first_char)) ||                       // clause 8
-                            // "lim", "cos", etc., appear not to get parens, but the rules don't mention it (tests show it)
-                            IsInDefinition::is_defined_in(text, &SPEECH_DEFINITIONS, "FunctionNames").unwrap() ||
-                            IsInDefinition::is_defined_in(text, &SPEECH_DEFINITIONS, "Arrows").unwrap() ||          // clause 4
-                            IsInDefinition::is_defined_in(text, &SPEECH_DEFINITIONS, "GeometryShapes").unwrap());   // clause 5
-            },
-            "mrow" => {
-                // check for bracketed exprs
-                if IsBracketed::is_bracketed(mathml, "", "", false, true) {
-                    return false;
-                }
-
-                let parent = get_parent(mathml); // safe since 'math' is always at root
-                if name(parent) == "mfrac" {
-                    let children = mathml.children();
-                    if mathml.preceding_siblings().is_empty() {
-                        // numerator: check for multiplication -- doesn't need grouping in numerator
-                        if children.len() >= 3 {
-                            let operator = as_element(children[1]);
-                            if name(operator) == "mo" {
-                                let ch = as_text(operator);
-                                if ch == "\u{2062}" || ch == "⋅" || ch == "×"  {
-                                    return false;
-                                }
-                            }
-                        }
-                        return true;
-                    } else {
-                        // denominator
-                        return true;
-                    }
-
-                }
-                // check for prefix at start
-                // example 7.12 has "2-" in superscript and is grouped, so we don't consider postfix ops
-                let children = mathml.children();
-                if children.len() == 2 &&
-                    (name(as_element(children[0])) == "mo") {
-                    return false;
-                }
-                return true;
-            },
-            _ => return false,
-        }
-    }
-
     fn needs_grouping_for_french(mathml: Element, _is_base: bool) -> bool {
         // French rules are from p26: Blocks (also mentioned elsewhere in the spec)
         // if we have a "- xxx", we treat the MathML as if it were just "xxx".
@@ -6310,6 +6124,17 @@ mod tests {
             return Ok( () );
         }));
         return report_any_panic(result);
+    }
+
+    /// The braille codes that users can choose (the directories in Rules/Braille) are the ones that have Rust code.
+    /// Without the Rust code, the braille would have the indicator letters that the rules write.
+    #[test]
+    fn braille_codes_match_rules() -> Result<()> {
+        set_rules_dir(super::super::abs_rules_dir_path())?;
+        let mut names = BRAILLE_CODES.iter().map(|code| code.name().to_string()).collect::<Vec<String>>();
+        names.sort();
+        assert_eq!(names, get_supported_braille_codes()?);
+        return Ok(());
     }
 
     #[test]
