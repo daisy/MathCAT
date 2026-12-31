@@ -43,17 +43,17 @@
           if: "parent::*[self::m:minus and count(*)=1]"
           then: [T: "マイナス"]      # phrase(minus 4 is a 'negative' number)
           else: [T: "プラス"]      # phrase(10 is a 'positive' number)
-  - T: "平方根"      # phrase(8 is the 'square root' of 64)
+  - T: "ルート"      # phrase(8 is the 'square root' of 64)
   - test:
       if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]      # phrase(the square root 'of' 5)
+      then: [T: ""]      # phrase(the square root 'of' 5)
       else: [pause: short]
   - x: "*[1]"
   - test:
     - if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
       - pause: short
-      - T: "根号終了"      # phrase(the square root of x 'end root')
+      - T: "ルート終了"      # phrase(the square root of x 'end root')
       - pause: medium
     - else_if: "IsNode(*[1], 'simple')"
       then: [pause: short]
@@ -89,7 +89,7 @@
       - T: "じょうこん"      # phrase(the square 'root' of 36)
   - test:
       if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]      # phrase(the square root 'of' 36)
+      then: [T: ""]      # phrase(the square root 'of' 36)
   - x: "*[1]"
   - test:
       if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
