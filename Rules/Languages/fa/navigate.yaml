@@ -1005,7 +1005,13 @@
           variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
           replace: [x: "."]
       - set_variables: [NavNode: "following-sibling::*[1]/@id"]
-      else: [x: "following-sibling::*[1]"]
+      else_test:
+      # in a run of silent things, go right to the one before the last one: one at a time, a long run is too deeply nested
+      - if: "not(following-sibling::*[2][IsNode(., 'silent')])"
+        then: [x: "following-sibling::*[1]"]
+      - else_if: "following-sibling::*[not(IsNode(., 'silent'))]"
+        then: [x: "following-sibling::*[not(IsNode(., 'silent'))][1]/preceding-sibling::*[2]"]
+      - else: [x: "following-sibling::*[last()-1]"]
 
 - name: move-next-no-auto-zoom-at-edge
   # at edge of 2D and in a mode where moving right isn't an option
@@ -1224,7 +1230,13 @@
           variables: [SayCommand: "string($NavVerbosity = 'Verbose')"]
           replace: [x: "."]
       - set_variables: [NavNode: "preceding-sibling::*[1]/@id"]
-      else: [x: "preceding-sibling::*[1]"]
+      else_test:
+      # in a run of silent things, go right to the one before the last one: one at a time, a long run is too deeply nested
+      - if: "not(preceding-sibling::*[2][IsNode(., 'silent')])"
+        then: [x: "preceding-sibling::*[1]"]
+      - else_if: "preceding-sibling::*[not(IsNode(., 'silent'))]"
+        then: [x: "preceding-sibling::*[not(IsNode(., 'silent'))][1]/following-sibling::*[2]"]
+      - else: [x: "preceding-sibling::*[last()-1]"]
 
 # two rules for when can't move left
 - name: move-previous-no-auto-zoom-at-edge

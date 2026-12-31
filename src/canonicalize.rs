@@ -479,28 +479,40 @@ fn confirm_likely_units(mathml: Element<'_>) {
 			is_unit_product_or_quotient_children(&children[2..]);
 	}
 
+	/// The same as `is_unit_product_or_quotient_children(children) || is_quantity_times_units(children)`.
+	/// The first child can be both a unit and a quantity (`blank:unit`), and then those both check the rest of the children.
+	/// When they are nested, that would take time exponential in the depth, so this checks each child only once.
+	fn is_unit_product_or_counted_unit(children: &[Element<'_>]) -> bool {
+		if children.len() < 3 || !is_numeric_quantity(children[0]) {
+			return is_unit_product_or_quotient_children(children);
+		}
+		return is_unit_join_op(children[1]) &&
+			(as_str!(as_text(children[1])) == "\u{2062}" || is_unit_candidate_factor(children[0])) &&
+			is_unit_product_or_quotient_children(&children[2..]);
+	}
+
 	/// Interior of grouping parentheses: a unit product, or a counted unit (`5 J`).
 	fn is_unit_grouping_children(children: &[Element<'_>]) -> bool {
-		if is_unit_product_or_quotient_children(children) ||
-		   is_quantity_times_units(children) {
-			return true;
+		if children.len() == 1 {
+			return is_unit_factor_or_counted_unit(children[0]);
 		}
-		if children.len() == 1 && name(children[0]) == "mrow" {
-			return is_quantity_times_units(&mathml_element_children(children[0]));
+		return is_unit_product_or_counted_unit(children);
+	}
+
+	/// A unit factor, or an `mrow` with a counted unit (`5 J`)
+	fn is_unit_factor_or_counted_unit(el: Element<'_>) -> bool {
+		if name(el) == "mrow" {
+			let children = mathml_element_children(el);
+			if grouping_paren_interior(&children).is_none() {
+				return is_unit_product_or_counted_unit(&children);
+			}
 		}
-		return false;
+		return is_unit_candidate_factor(el);
 	}
 
 	/// One side of `/` or of an `mfrac`: a unit factor, a counted unit, or a currency amount.
 	fn is_unit_quotient_operand(el: Element<'_>) -> bool {
-		if is_unit_candidate_factor(el) || is_currency_amount_expr(el) {
-			return true;
-		}
-		if name(el) == "mrow" &&
-		   is_quantity_times_units(&mathml_element_children(el)) {
-			return true;
-		}
-		return false;
+		return is_unit_factor_or_counted_unit(el) || is_currency_amount_expr(el);
 	}
 
 	/// Silence parentheses that only group a unit factor inside this numerator or denominator.
@@ -539,8 +551,7 @@ fn confirm_likely_units(mathml: Element<'_>) {
 				return;
 			}
 			if tag == "mrow" {
-				if is_unit_product_or_quotient_children(&children) ||
-				   is_quantity_times_units(&children) {
+				if is_unit_product_or_counted_unit(&children) {
 					for (i, child) in children.iter().enumerate() {
 						if i % 2 == 0 {
 							mark_parens_in_unit_side(*child);
@@ -5135,11 +5146,16 @@ impl CanonicalizeContext {
 				return mrow;
 			}
 
+			// Each pseudo-script goes on what is before it (e.g., "V**" is "(V*)*"), so a long run (e.g., a line of "*"s) would be
+			// deeply nested, and what follows is recursive. That isn't math, so the rest of such a run is left as operators.
+			const MAX_NESTED_PSEUDO_SCRIPTS: usize = 10;
 			let mut i = 1;
+			let mut n_nested = 0;
 			let mut found = false;
 			while i < children.len() {
 				let child = as_element(children[i]);
-				if is_pseudo_script(child) {
+				if n_nested < MAX_NESTED_PSEUDO_SCRIPTS && is_pseudo_script(child) {
+					n_nested += 1;
 					let msup = create_mathml_element(&child.document(), "msup");
 					msup.set_attribute_value(CHANGED_ATTR, ADDED_ATTR_VALUE);
 					msup.append_child(children[i-1]);
@@ -5148,6 +5164,7 @@ impl CanonicalizeContext {
 					children.remove(i);
 					found = true;
 				} else {
+					n_nested = 0;
 					i += 1;
 				}
 			}
@@ -6349,13 +6366,13 @@ impl CanonicalizeContext {
 	fn is_composed_function_head(&self, node: Element) -> bool {
 		let base = get_possible_embellished_node(node);
 		if let Some(interior) = bracketed_function_interior(base) &&
-		   self.is_infix_of_functions(&interior) {
+		   self.is_infix_of_functions(&interior, 0) {
 			return true;
 		}
 		if is_close_paren_or_bracket(node) {
 			let parent = get_parent(node);
 			if let Some(interior) = bracketed_function_interior(parent) &&
-			   self.is_infix_of_functions(&interior) {
+			   self.is_infix_of_functions(&interior, 0) {
 				return true;
 			}
 		}
@@ -6363,7 +6380,7 @@ impl CanonicalizeContext {
 	}
 
 	/// A function name, a script whose base is one, or an infix of those.
-	fn is_function_expression(&self, node: Element) -> bool {
+	fn is_function_expression(&self, node: Element, depth: usize) -> bool {
 		let base = get_possible_embellished_node(node);
 		let node_name = name(base);
 		if node_name == "mi" || node_name == "mtext" {
@@ -6374,12 +6391,12 @@ impl CanonicalizeContext {
 		}
 		let children = base.children();
 		if children.len() == 1 {
-			return self.is_function_expression(as_element(children[0]));
+			return self.is_function_expression(as_element(children[0]), depth + 1);
 		}
 		if let Some(interior) = bracketed_function_interior(base) {
-			return self.is_infix_of_functions(&interior);
+			return self.is_infix_of_functions(&interior, depth + 1);
 		}
-		return self.is_infix_of_functions(&children);
+		return self.is_infix_of_functions(&children, depth + 1);
 
 		/// Names that count as functions without looking at what follows them.
 		fn is_function_leaf(node: Element) -> bool {
@@ -6410,17 +6427,23 @@ impl CanonicalizeContext {
 	}
 
 	/// `operand (infix-mo operand)+`, unwrapping a single nested `mrow` from the paren parser.
-	fn is_infix_of_functions(&self, children: &[ChildOfElement]) -> bool {
+	/// `depth` is how deep in the expression this is. A flat row with many parentheses is deeply nested when this is called
+	/// (the depth is only checked after the parsing), and this is called at each ")", so it doesn't look at what is deeper than the limit.
+	fn is_infix_of_functions(&self, children: &[ChildOfElement], depth: usize) -> bool {
+		const MAX_FUNCTION_DEPTH: usize = 20;
+		if depth > MAX_FUNCTION_DEPTH {
+			return false;
+		}
 		if children.len() == 1 {
 			let only = as_element(children[0]);
 			if name(only) == "mrow" {
-				return self.is_infix_of_functions(&only.children());
+				return self.is_infix_of_functions(&only.children(), depth + 1);
 			}
 			// the quotient of two functions, e.g. "(g/f)(x)" written with mfrac
 			if name(only) == "mfrac" {
 				let parts = only.children();
-				return self.is_function_expression(as_element(parts[0])) &&
-				       self.is_function_expression(as_element(parts[1]));
+				return self.is_function_expression(as_element(parts[0]), depth + 1) &&
+				       self.is_function_expression(as_element(parts[1]), depth + 1);
 			}
 			return false;
 		}
@@ -6429,7 +6452,7 @@ impl CanonicalizeContext {
 		}
 		let mut i = 0;
 		while i < children.len() {
-			if !self.is_function_expression(as_element(children[i])) {
+			if !self.is_function_expression(as_element(children[i]), depth) {
 				return false;
 			}
 			i += 1;

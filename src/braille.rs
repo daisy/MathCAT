@@ -5072,9 +5072,9 @@ impl NeedsToBeGrouped {
             },
             "mfrac" => {
                 // exclude simple fractions -- they are not bracketed with start/end marks
+                // FIX: should this also check the denominator?
                 let children = mathml.children();
-                return !(NeedsToBeGrouped::needs_grouping_for_swedish(as_element(children[0]), true) ||
-                         NeedsToBeGrouped::needs_grouping_for_swedish(as_element(children[0]), true));
+                return !NeedsToBeGrouped::needs_grouping_for_swedish(as_element(children[0]), true);
             },
             // At least for msup (Ex 7.7, and 7.32 and maybe more), spec seems to feel grouping is not needed.
             // "msub" | "msup" | "msubsup" | "munder" | "mover" | "munderover" => return true,

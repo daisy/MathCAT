@@ -301,6 +301,7 @@ fn parse_equation_row(intent: Element, mtd: Element) -> Result<()> {
     }
     intent.replace_children(children);
     let parsed = crate::canonicalize::parse_mrow_children(intent)?;
+    crate::interface::assure_depth(parsed, crate::interface::MAX_CANONICAL_DEPTH)?;     // each prefix operator starts an mrow
     if parsed != intent {
         mtd.replace_children(vec![ChildOfElement::Element(parsed)]);
     }

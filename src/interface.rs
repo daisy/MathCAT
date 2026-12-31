@@ -1730,6 +1730,80 @@ mod tests {
         });
     }
 
+    /// These aren't deeply nested, but parsing them makes something that is. This used to overflow the stack.
+    #[test]
+    fn long_rows_are_not_too_deep_for_stack() {
+        run_with_small_stack(|| {
+            // each "*" or "°" goes on what is before it, but only for the first ones of such a long run
+            set_mathml(format!("<math><mi>x</mi>{}</math>", "<mo>*</mo>".repeat(1500)))?;
+            assert!(get_spoken_text()?.starts_with("x star, star, star, star, star, star, star, star, star, star; times"));
+            assert!(!get_braille("")?.is_empty());
+            // the parser looks inside of the parentheses to see if they are a function, such as "(f+g)(x)"
+            let result = set_mathml(format!("<math>{}<mi>f</mi>{}<mi>x</mi></math>",
+                                            "<mo>(</mo>".repeat(2500), "<mo>+</mo><mi>g</mi><mo>)</mo>".repeat(2500)));
+            assert_eq!(result.unwrap_err().to_string(), "MathML is too deeply nested to process");
+            // the cells in a row of a system of equations are parsed together when they are spoken
+            set_mathml(format!("<math><mtable intent=':system-of-equations'><mtr>{}<mtd><mi>x</mi></mtd></mtr></mtable></math>",
+                               "<mtd><mo>¬</mo></mtd>".repeat(1000)))?;
+            assert_eq!(get_spoken_text().unwrap_err().to_string(), "MathML is too deeply nested to process");
+            return Ok( () );
+        });
+    }
+
+    /// A short run of "*"s is a script on a script: this is how it is spoken (e.g., "***" marks statistical significance).
+    #[test]
+    fn short_run_of_stars() {
+        run_with_small_stack(|| {
+            set_mathml("<math><mi>p</mi><mo>*</mo><mo>*</mo><mo>*</mo></math>")?;
+            assert_eq!(get_spoken_text()?, "p star, star, star");
+            return Ok( () );
+        });
+    }
+
+    /// Rules can also call each other without going down in the MathML. This used to overflow the stack.
+    #[test]
+    fn rule_recursion_without_nesting() {
+        run_with_small_stack(|| {
+            // Nemeth brailles the text in a script one word at a time (see MAX_MATCH_DEPTH)
+            let phrase = |n_words: usize| format!("<math><msub><mi>x</mi><mtext>{}</mtext></msub></math>", "ab ".repeat(n_words) + "ab");
+            set_preference("BrailleCode", "Nemeth")?;
+            set_mathml(phrase(100))?;
+            assert!(!get_braille("")?.is_empty());
+            set_mathml(phrase(1000))?;
+            assert!(errors_to_string(&get_braille("").unwrap_err()).contains("MathML is too deeply nested to process"));
+
+            // moving past things that aren't spoken: they are skipped all at once
+            let silent = "<mo>&#x2062;</mo><mi intent=':silent'>q</mi>".repeat(400);
+            set_mathml(format!("<math><mi id='x'>x</mi>{silent}<mi id='y'>y</mi></math>"))?;
+            for nav_mode in ["Enhanced", "Simple", "Character"] {
+                set_preference("NavMode", nav_mode)?;
+                set_navigation_node("x", 0)?;
+                do_navigate_command("MoveNext")?;
+                assert_eq!(get_navigation_mathml_id()?.0, "y", "{nav_mode}");
+                do_navigate_command("MovePrevious")?;
+                assert_eq!(get_navigation_mathml_id()?.0, "x", "{nav_mode}");
+            }
+            return Ok( () );
+        });
+    }
+
+    /// Two checks that each looked at the same children took time exponential in the depth (hours for these).
+    #[test]
+    fn nested_fractions_are_not_exponential() {
+        run_with_small_stack(|| {
+            let nested = |start: &str, end: &str| start.repeat(60) + "<mi>z</mi>" + &end.repeat(60);
+            let start = std::time::Instant::now();
+            // "blank:unit" can be both the number and the unit
+            set_mathml(format!("<math>{}</math>",
+                nested("<mfrac><mrow><mi intent='blank:unit'>km</mi><mo>&#x2062;</mo>", "</mrow><mi>km</mi></mfrac>")))?;
+            set_preference("BrailleCode", "Swedish")?;
+            set_mathml(format!("<math><msup><mi>e</mi>{}</msup></math>", nested("<mfrac>", "<mn>2</mn></mfrac>")))?;
+            assert!(!get_braille("")?.is_empty());
+            assert!(start.elapsed() < std::time::Duration::from_secs(10), "took {:?}", start.elapsed());
+            return Ok( () );
+        });
+    }
+
     /// Run `f` with English speech in a thread with a 1MB stack (8MB in a debug build)
     fn run_with_small_stack(f: impl FnOnce() -> Result<()> + Send + 'static) {
         let stack_size = if cfg!(debug_assertions) {8 << 20} else {1 << 20};
