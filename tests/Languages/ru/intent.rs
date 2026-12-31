@@ -18,6 +18,16 @@ fn russian_speech_verbosities(expr: &str, terse: &str, normal: &str) -> Result<(
     Ok(())
 }
 
+fn partial_derivative_modes(expr: &str, compact: &str, verbose: &str) -> Result<()> {
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        for verbosity in ["Terse", "Medium", "Verbose"] {
+            let expected = if verbosity == "Verbose" { verbose } else { compact };
+            test_prefs("ru", style, vec![("Verbosity", verbosity), ("IntentErrorRecovery", "Error")], expr, expected)?;
+        }
+    }
+    return Ok(());
+}
+
 #[test]
 fn w3c_point_dimensions() -> Result<()> {
     // W3C permits one or more coordinates; retain the established two-coordinate reading.
@@ -1039,9 +1049,10 @@ fn w3c_core_parallel_to() -> Result<()> {
 
 #[test]
 fn w3c_core_partial_derivative() -> Result<()> {
-    // W3C partial-derivative: localizes the concept and retains all 3 arguments, in both styles and all verbosities.
+    // Both readings retain the symbolic order, without a numeric conversion or an English ordinal suffix.
     let expr = "<math><mrow intent='partial-derivative($a0,$a1,$a2)'><mi arg='a0'>x</mi><mi arg='a1'>y</mi><mi arg='a2'>z</mi></mrow></math>";
-    all_russian_speech_modes(expr, "частная производная икс по игрек порядка зэт")
+    return partial_derivative_modes(expr, "частная производная икс по игрек порядка зэт",
+        "частная производная общего порядка зэт функции икс, порядка зэт по игрек");
 }
 
 #[test]
@@ -1461,8 +1472,79 @@ fn w3c_product_arities() -> Result<()> {
 #[test]
 fn w3c_partial_derivative_mixed_orders() -> Result<()> {
     // Every variable stays paired with its own order, including an implicit first-order variable.
-    all_russian_speech_modes("<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='y'>y</mi></mrow></math>","частная производная эф по икс порядка 2 и по игрек")?;
-    all_russian_speech_modes("<math><mrow intent='partial-derivative($f,x,$n,y,3)'><mi arg='f'>f</mi><mi arg='n'>n</mi></mrow></math>","частная производная эф по икс порядка эн и по игрек порядка 3")
+    partial_derivative_modes("<math><mrow intent='partial-derivative($f,$x,2,$y,1)'><mi arg='f'>f</mi><mi arg='x'>x</mi><mi arg='y'>y</mi></mrow></math>",
+        "частная производная эф по икс порядка 2 и по игрек",
+        "частная производная общего порядка 3 функции эф, дважды по икс и один раз по игрек")?;
+    return partial_derivative_modes("<math><mrow intent='partial-derivative($f,x,$n,y,3)'><mi arg='f'>f</mi><mi arg='n'>n</mi></mrow></math>",
+        "частная производная эф по икс порядка эн и по игрек порядка 3",
+        "частная производная общего порядка эн плюс 3 функции эф, порядка эн по икс и трижды по игрек");
+}
+
+#[test]
+fn w3c_partial_derivative_three_variables() -> Result<()> {
+    // The total includes every pair, and separator indexing must not reuse the previous variable's order.
+    return partial_derivative_modes("<math><mrow intent='partial-derivative($f,x,1,y,2,z,3)'><mi arg='f'>f</mi></mrow></math>",
+        "частная производная эф по икс и по игрек порядка 2 и по зэт порядка 3",
+        "частная производная общего порядка 6 функции эф, один раз по икс и дважды по игрек и трижды по зэт");
+}
+
+#[test]
+fn w3c_partial_derivative_numeric_agreement() -> Result<()> {
+    // Counts ending in 2-4 use "раза", except for the teen numbers.
+    partial_derivative_modes("<math><mrow intent='partial-derivative($f,x,4,y,12)'><mi arg='f'>f</mi></mrow></math>",
+        "частная производная эф по икс порядка 4 и по игрек порядка 12",
+        "частная производная общего порядка 16 функции эф, 4 раза по икс и 12 раз по игрек")?;
+    partial_derivative_modes("<math><mrow intent='partial-derivative($f,x,21,y,22)'><mi arg='f'>f</mi></mrow></math>",
+        "частная производная эф по икс порядка 21 и по игрек порядка 22",
+        "частная производная общего порядка 43 функции эф, 21 раз по икс и 22 раза по игрек")?;
+    return partial_derivative_modes("<math><mrow intent='partial-derivative($f,x,11,y,14)'><mi arg='f'>f</mi></mrow></math>",
+        "частная производная эф по икс порядка 11 и по игрек порядка 14",
+        "частная производная общего порядка 25 функции эф, 11 раз по икс и 14 раз по игрек");
+}
+
+#[test]
+fn w3c_partial_derivative_symbolic_total() -> Result<()> {
+    // Multiple symbolic orders are joined as written, rather than becoming NaN or an ordinal suffix.
+    return partial_derivative_modes("<math><mrow intent='partial-derivative($f,x,$m,y,$n)'><mi arg='f'>f</mi><mi arg='m'>m</mi><mi arg='n'>n</mi></mrow></math>",
+        "частная производная эф по икс порядка эм и по игрек порядка эн",
+        "частная производная общего порядка эм плюс эн функции эф, порядка эм по икс и порядка эн по игрек");
+}
+
+#[test]
+fn w3c_partial_derivative_compound_function() -> Result<()> {
+    // An explicit end marker separates the compound function from the differentiation variables.
+    return partial_derivative_modes("<math><mrow intent='partial-derivative($f,x,2,y,1)'><mrow arg='f'><mi>x</mi><mo>+</mo><mi>y</mi></mrow></mrow></math>",
+        "частная производная выражения икс плюс игрек по икс порядка 2 и по игрек",
+        "частная производная общего порядка 3 выражения икс плюс игрек, конец выражения, дважды по икс и один раз по игрек");
+}
+
+#[test]
+fn w3c_partial_derivative_compound_order() -> Result<()> {
+    // An order expression is retained, not numerically summed from its concatenated text (2³ is not 23).
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        init_nav("ru", "<math><mrow intent='partial-derivative($f,x,$n,y,1)'><mi arg='f'>f</mi><msup arg='n'><mn>2</mn><mn>3</mn></msup></mrow></math>")?;
+        set_preference("SpeechStyle", style)?;
+        set_preference("Verbosity", "Verbose")?;
+        let speech = get_spoken_text()?;
+        assert!(speech.contains("2 в кубе плюс 1 функции эф"), "{style}: {speech}");
+        assert!(!speech.contains("общего порядка 24"), "{style}: {speech}");
+        assert!(speech.contains("один раз по игрек"), "{style}: {speech}");
+    }
+    return Ok(());
+}
+
+#[test]
+fn w3c_partial_derivative_large_order_total() -> Result<()> {
+    // A total outside the exact XPath integer range must retain its summands instead of rounding.
+    for style in ["ClearSpeak", "SimpleSpeak"] {
+        init_nav("ru", "<math><mrow intent='partial-derivative($f,x,9007199254740991,y,2)'><mi arg='f'>f</mi></mrow></math>")?;
+        set_preference("SpeechStyle", style)?;
+        set_preference("Verbosity", "Verbose")?;
+        let speech = get_spoken_text()?;
+        assert!(speech.contains("9007199254740991 плюс 2"), "{style}: {speech}");
+        assert!(speech.contains("9007199254740991 раз по икс"), "{style}: {speech}");
+    }
+    return Ok(());
 }
 
 #[test]
