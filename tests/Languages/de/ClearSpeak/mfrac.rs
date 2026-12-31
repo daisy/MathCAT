@@ -9,7 +9,8 @@ fn common_fraction_half() -> Result<()> {
     let expr = "<math>
                     <mfrac> <mn>1</mn> <mn>2</mn> </mfrac>
                 </math>";
-    test("de", "ClearSpeak", expr, "1 hälfte")?;
+    test("de", "ClearSpeak", expr, "ein halb")?;
+    test("de", "SimpleSpeak", expr, "ein halb")?;
     return Ok(());
 
 }
@@ -98,7 +99,33 @@ fn mixed_number() -> Result<()> {
                     <mn>3</mn>
                     <mfrac> <mn>1</mn> <mn>2</mn> </mfrac>
                 </math>";
-    test("de", "ClearSpeak", expr, "3 und 1 hälfte")?;
+    test("de", "ClearSpeak", expr, "3 einhalb")?;
+    test("de", "SimpleSpeak", expr, "3 einhalb")?;
+    return Ok(());
+
+}
+
+/// "1 1/2" is a single word in German, so the "1" is not spoken as a number.
+#[test]
+fn mixed_number_one_and_a_half() -> Result<()> {
+    let expr = "<math>
+                    <mn>1</mn>
+                    <mfrac> <mn>1</mn> <mn>2</mn> </mfrac>
+                </math>";
+    test("de", "ClearSpeak", expr, "eineinhalb")?;
+    test("de", "SimpleSpeak", expr, "eineinhalb")?;
+    return Ok(());
+
+}
+
+/// The special words for 1/2 are only for the settings that read a fraction with ordinals ("Over" does not).
+#[test]
+fn mixed_number_half_over() -> Result<()> {
+    let expr = "<math>
+                    <mn>3</mn>
+                    <mfrac> <mn>1</mn> <mn>2</mn> </mfrac>
+                </math>";
+    test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "Over")], expr, "3 und 1 durch 2")?;
     return Ok(());
 
 }
@@ -172,14 +199,14 @@ fn nested_simple_fractions() -> Result<()> {
                 </mfrac>
                 </mrow>
             </math>";
-    test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "Auto")], expr, "1 hälfte durch 2 Drittel")?;
-    test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "Ordinal")], expr, "1 hälfte durch 2 Drittel")?;
+    test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "Auto")], expr, "ein halb durch 2 Drittel")?;
+    test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "Ordinal")], expr, "ein halb durch 2 Drittel")?;
     test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "Over")], expr, "1 durch 2 durch 2 durch 3")?;
     test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "FracOver")], expr,
             "der bruch der bruch 1 durch 2 durch der bruch 2 durch 3")?;
     test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "General")], expr,
             "der bruch mit zähler der bruch mit zähler 1; und nenner 2; und nenner der bruch mit zähler 2; und nenner 3")?;
-    test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "EndFrac")], expr, "1 hälfte durch 2 Drittel")?;
+    test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "EndFrac")], expr, "ein halb durch 2 Drittel")?;
     test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "GeneralEndFrac")], expr,
             "der bruch mit zähler der bruch mit zähler 1; und nenner 2; ende des bruchs; und nenner der bruch mit zähler 2; und nenner 3; ende des bruchs; ende des bruchs")?;
     test_prefs("de", "ClearSpeak", vec![("ClearSpeak_Fractions", "OverEndFrac")], expr,
