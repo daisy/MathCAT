@@ -109,6 +109,7 @@ You can choose between the following settings for braille. Below each setting yo
   - CMU.
   - Japanese.
   - \[Nemeth.\]
+  - Polish.
   - Swedish.
   - UEB.
   - Vietnam.

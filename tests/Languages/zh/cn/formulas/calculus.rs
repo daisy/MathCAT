@@ -81,7 +81,7 @@ fn calculus_and_operator_cases_keep_high_risk_order() -> Result<()> {
         (
             "triple-integral",
             "<math><mo>∭</mo><mi>f</mi><mo>⁡</mo><mi>x</mi><mi>y</mi><mi>z</mi><mi>d</mi><mi>x</mi><mi>d</mi><mi>y</mi><mi>d</mi><mi>z</mi></math>",
-            "三重积分 f xyzdxdydz",
+            "三重积分 f x y z d x d y d z",
         ),
         (
             "intersection-with-limits",

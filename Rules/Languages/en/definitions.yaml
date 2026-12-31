@@ -825,6 +825,7 @@
     "℧": "m-h-o",
     "dyn": "dyne",
     "erg": "erg",
+    "kWh": "kilowatt hour",
 
     # powers of 2 used with bits and bytes
     "Kib": "kibi-bit", "Mib": "mebi-bit", "Gib": "gibi-bit", "Tib": "tebi-bit", "Pib": "pebi-bit", "Eib": "exbi-bit", "Zib": "zebi-bit", "Yib": "yobi-bit",

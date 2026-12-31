@@ -35,7 +35,7 @@ MathCAT is under active development. DAISY is actively participating in the deve
 * MathCAT currently supports speech and navigation for
 Chinese (Simplified and Traditional), English, Finnish, French, German, Greek, Hungarian, Indonesian, Japanese, Norwegian, Persian, Polish, Portuguese, Russian, Spanish, Swedish, and Vietnamese.
   * Speech languages in development include Arabic, Catalan, Italian, Tamil, Telugu, Turkish, Urdu, and Uzbek.
-* MathCAT's braille support includes Nemeth, UEB, CMU, French, Japanese, Russian, Swedish, Vietnamese, German/Austrian LaTeX and ASCIIMath.
+* MathCAT's braille support includes Nemeth, UEB, CMU, French, Japanese, Polish, Russian, Swedish, Vietnamese, German/Austrian LaTeX and ASCIIMath.
   * Finnish braille is in development.
 * MathCAT is used in many screen readers and other AT. It is built into NVDA. An [NVDA add-on](https://addons.nvda-project.org/addons/MathCAT.en.html) is built more often than the version builtin into NVDA and can be used by those who need the latest bug fixes, languages, and braille codes.
 
@@ -216,6 +216,8 @@ To determine whether MathCAT's braille generation is accurate, some examples fro
   * [Notation braille dans le domaine de la chimie](https://www.insei.fr/sites/default/files/www/sites/default/files/medias/Braille_chimie_2008.pdf) (first edition June 2008)
 * Japanese
   * [数学・情報処理点字表記解説 2019年版](https://www.braille.jp/data/sugaku_jyohosyori_tenjihyouki.html) (Braille Authority of Japan, in print and braille only)
+* Polish
+  * [Brajlowska notacja matematyczna, fizyczna, chemiczna](https://ore.edu.pl/images/files/pdf/Brajlowska%20notacja%20matematyczna%20fizyczna%20chemiczna%20wyd%20II.pdf) (Ośrodek Rozwoju Edukacji, 2nd edition)
 * Swedish
   * [Punktskriftens skrivregler för matematik och naturvetenskap](https://www.mtm.se/globalassets/punktskriftsnamnden/punktskriftens_skrivregler_matematik.pdf) (MTM)
   * [Svenska skrivregler för punktskrift](https://www.mtm.se/app/uploads/2024/06/2024-05-30_2009_svenska-skrivregler-for-punktskrift_unicode-monster_for_punktskrift.pdf) (MTM, 2024)

@@ -5,6 +5,7 @@ mod common;
 
 mod braille {
     mod elem_math;
+    mod highlight;
     mod Nemeth {
         mod rules;
         mod other;
@@ -48,6 +49,11 @@ mod braille {
 
     mod ASCIIMath {
         mod augenbit;
+        mod other;
+    }
+
+    mod Polish {
+        mod spec;
         mod other;
     }
 
