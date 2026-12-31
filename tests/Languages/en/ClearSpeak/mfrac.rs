@@ -319,3 +319,13 @@ fn ordinal_very_large_denominator() -> Result<()> {
     test_prefs("en", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")], expr, "1 one hundred quintillionth")?;
     return Ok(());
 }
+
+/// A product with a Greek letter is as simple as one with a Latin letter: 2π is spoken like 2x.
+#[test]
+fn simple_products_with_greek_letters() -> Result<()> {
+    test("en", "ClearSpeak", "<math><mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mi>n</mi></mfrac></math>", "2 x over n")?;
+    test("en", "ClearSpeak", "<math><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mi>n</mi></mfrac></math>", "2 pi over n")?;
+    test("en", "ClearSpeak", "<math><mi>f</mi><mo>(</mo><mn>2</mn><mi>π</mi><mo>)</mo></math>", "f of 2 pi")?;
+    test("en", "SimpleSpeak", "<math><mi>f</mi><mo>(</mo><mn>2</mn><mi>π</mi><mo>)</mo></math>", "f of 2 pi")?;
+    return Ok(());
+}
