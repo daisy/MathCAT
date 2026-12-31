@@ -39,11 +39,32 @@ fn fraction_of_variables() -> Result<()> {
     return Ok(());
 }
 
-/// Verifies that a square root uses the seeded Japanese root wording.
+/// √ is read ルート, the word used when a formula is read aloud. It was 平方根 オブ 9, "square root of 9" word for word.
 #[test]
 fn square_root() -> Result<()> {
     let expr = "<math><msqrt><mn>9</mn></msqrt></math>";
-    test("ja", "ClearSpeak", expr, "平方根 オブ 9")?;
+    test("ja", "ClearSpeak", expr, "ルート 9")?;
+    return Ok(());
+}
+
+/// √(x+1) and √x + 1 have to sound different: ルート終了 closes a radicand that is not simple.
+#[test]
+fn square_root_end() -> Result<()> {
+    let expr = "<math><msqrt><mi>x</mi><mo>+</mo><mn>1</mn></msqrt></math>";
+    test("ja", "SimpleSpeak", expr, "ルート x プラス 1, ルート終了")?;
+    test_prefs("ja", "SimpleSpeak", vec![("Verbosity", "Terse")], expr, "ルート, x プラス 1, ルート終了")?;
+    let expr = "<math><msqrt><mi>x</mi></msqrt><mo>+</mo><mn>1</mn></math>";
+    test("ja", "SimpleSpeak", expr, "ルート x, プラス 1")?;
+    return Ok(());
+}
+
+/// The sign √ on its own and a root read as written (intent=":literal") say ルート too.
+#[test]
+fn square_root_sign_and_literal() -> Result<()> {
+    let expr = "<math><mo>&#x221A;</mo><mi>x</mi></math>";
+    test("ja", "SimpleSpeak", expr, "ルート x")?;
+    let expr = r#"<math><mrow intent=":literal"><msqrt><mi>x</mi><mo>+</mo><mn>1</mn></msqrt></mrow></math>"#;
+    test("ja", "SimpleSpeak", expr, "ルート x プラス 1, ルート終了")?;
     return Ok(());
 }
 
@@ -84,12 +105,45 @@ fn variable_exponent() -> Result<()> {
     return Ok(());
 }
 
-/// A complex exponent is read as a superscript instead, with an explicit close:
-/// 「の上付き … 上付き終了」. Reading it as 乗 would end a nested exponent 「… 乗 乗」.
+/// An exponent that is an expression is closed by 乗, as it is read aloud in Japanese:
+/// x の n プラス 1 乗. It was read as a superscript (x の上付き n プラス 1 上付き終了).
+/// x^(n+1) and x^n + 1 still sound different, because 乗 says where the exponent ends.
 #[test]
 fn complex_exponent() -> Result<()> {
     let expr = "<math><msup><mi>x</mi><mrow><mi>y</mi><mo>+</mo><mn>1</mn></mrow></msup></math>";
-    test("ja", "SimpleSpeak", expr, "x の上付き y プラス 1 上付き終了")?;
+    test("ja", "ClearSpeak", expr, "x の y プラス 1 乗")?;
+    test("ja", "SimpleSpeak", expr, "x の y プラス 1 乗")?;
+    let expr = "<math><msup><mi>x</mi><mi>y</mi></msup><mo>+</mo><mn>1</mn></math>";
+    test("ja", "ClearSpeak", expr, "x の y 乗 プラス 1")?;
+    test("ja", "SimpleSpeak", expr, "x の y 乗 プラス 1")?;
+    return Ok(());
+}
+
+/// A numeric fraction in the exponent is read the same way: x の 2 分の 1 乗.
+#[test]
+fn fraction_exponent() -> Result<()> {
+    let expr = "<math><msup><mi>x</mi><mfrac><mn>1</mn><mn>2</mn></mfrac></msup></math>";
+    test("ja", "ClearSpeak", expr, "x の 2 分の 1 乗")?;
+    test("ja", "SimpleSpeak", expr, "x の 2 分の 1 乗")?;
+    return Ok(());
+}
+
+/// Some exponents are still read as a superscript with an explicit close: one that says 乗 itself
+/// (a power, or n 階乗), as 「… 乗 乗」 would be hard to follow, and one that may not be a power: in parentheses
+/// (the order of a derivative), with a comma (indices), with × (the size of a matrix) or ending in a sign (a charge).
+#[test]
+fn exponents_still_read_as_superscripts() -> Result<()> {
+    for (exponent, expected) in [
+        ("<mrow><mi>a</mi><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></mrow>", "x の上付き エー プラス b の 2 乗 上付き終了"),
+        ("<mrow><mi>n</mi><mo>!</mo></mrow>", "x の上付き n 階乗 上付き終了"),
+        ("<mrow><mo>(</mo><mi>n</mi><mo>)</mo></mrow>", "x の上付き 丸カッコ n 丸カッコ閉じ 上付き終了"),
+        ("<mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow>", "x の上付き i コンマ, j 上付き終了"),
+        ("<mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow>", "x の上付き m 掛ける n 上付き終了"),
+        ("<mrow><mn>2</mn><mo>+</mo></mrow>", "x の上付き 2 プラス 上付き終了"),
+    ] {
+        let expr = format!("<math><msup><mi>x</mi>{exponent}</msup></math>");
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
     return Ok(());
 }
 
@@ -337,7 +391,7 @@ fn covariance_is_kyoubunsan() -> Result<()> {
 #[test]
 fn cube_root() -> Result<()> {
     let expr = "<math><mroot><mn>8</mn><mn>3</mn></mroot></math>";
-    test("ja", "ClearSpeak", expr, "立方根 オブ 8")?;
+    test("ja", "ClearSpeak", expr, "立方根 8")?;
     return Ok(());
 }
 
@@ -348,8 +402,8 @@ fn cube_root() -> Result<()> {
 #[test]
 fn nth_root() -> Result<()> {
     let expr = "<math><mroot><mi>x</mi><mn>5</mn></mroot></math>";
-    test("ja", "ClearSpeak", expr, "5 じょうこん オブ x")?;
-    test("ja", "SimpleSpeak", expr, "5 じょうこん オブ x")?;
+    test("ja", "ClearSpeak", expr, "5 じょうこん x")?;
+    test("ja", "SimpleSpeak", expr, "5 じょうこん x")?;
     return Ok(());
 }
 
@@ -357,19 +411,19 @@ fn nth_root() -> Result<()> {
 #[test]
 fn variable_index_root() -> Result<()> {
     let expr = "<math><mroot><mi>x</mi><mi>n</mi></mroot></math>";
-    test("ja", "ClearSpeak", expr, "n じょうこん オブ x")?;
-    test("ja", "SimpleSpeak", expr, "n じょうこん オブ x")?;
+    test("ja", "ClearSpeak", expr, "n じょうこん x")?;
+    test("ja", "SimpleSpeak", expr, "n じょうこん x")?;
     return Ok(());
 }
 
 /// A root read as written (intent=":literal") goes through the default mroot rule.
-/// It said 根指数, then the base, then オブ and the index -- the wrong way round --
+/// It said 根指数, then the base, then オブ ("of") and the index -- the wrong way round --
 /// and Open JTalk reads 根指数 ネシスー. It now says the index first, as above.
 #[test]
 fn literal_root_says_the_index_first() -> Result<()> {
     let expr = r#"<math><mrow intent=":literal"><mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot></mrow></math>"#;
-    test("ja", "SimpleSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
-    test("ja", "ClearSpeak", expr, "3 じょうこん, オブ x プラス 1, 根号終了")?;
+    test("ja", "SimpleSpeak", expr, "3 じょうこん, x プラス 1, 根号終了")?;
+    test("ja", "ClearSpeak", expr, "3 じょうこん, x プラス 1, 根号終了")?;
     return Ok(());
 }
 
@@ -382,12 +436,12 @@ fn empty_box() -> Result<()> {
     return Ok(());
 }
 
-/// The fourth-root sign ∜ is read like an mroot of index 4, with オブ as for √.
+/// The fourth-root sign ∜ is read like an mroot of index 4.
 #[test]
 fn fourth_root_sign() -> Result<()> {
     let expr = "<math><mo>&#x221C;</mo><mi>x</mi></math>";
-    test("ja", "ClearSpeak", expr, "4 じょうこん オブ x")?;
-    test("ja", "SimpleSpeak", expr, "4 じょうこん オブ x")?;
+    test("ja", "ClearSpeak", expr, "4 じょうこん x")?;
+    test("ja", "SimpleSpeak", expr, "4 じょうこん x")?;
     return Ok(());
 }
 
@@ -400,17 +454,17 @@ fn overview_nth_root() -> Result<()> {
     set_preference("Verbosity", "Medium")?;
     set_mathml("<math><mroot><mi>x</mi><mn>5</mn></mroot></math>")?;
     let spoken = get_overview_text()?;
-    assert_eq!("5 じょうこん オブ x", spoken.trim_end_matches([' ', ',', ';']));
+    assert_eq!("5 じょうこん x", spoken.trim_end_matches([' ', ',', ';']));
     return Ok(());
 }
 
 /// The overview rules (the "describe" command) shorten a root, a fraction and a long
-/// row: a root whose radicand is not simple is just 平方根, a fraction whose parts are
+/// row: a root whose radicand is not simple is just ルート, a fraction whose parts are
 /// not simple is just 分数, and a long row stops after five items with 以下同様.
 #[test]
 fn overview_short_forms() -> Result<()> {
     for (expr, expected) in [
-        ("<math><msqrt><mi>x</mi><mo>+</mo><mn>1</mn></msqrt></math>", "平方根"),
+        ("<math><msqrt><mi>x</mi><mo>+</mo><mn>1</mn></msqrt></math>", "ルート"),
         ("<math><mfrac><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>2</mn></mfrac></math>", "分数"),
         ("<math><mi>a</mi><mo>+</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo>+</mo><mi>d</mi></math>", "エー プラス b プラス c 以下同様"),
     ] {
@@ -1356,7 +1410,7 @@ fn operator_words_in_unicode_full() -> Result<()> {
 }
 
 /// ∻ (homothetic) was 位似, which Open JTalk reads くらいに, so it is 相似の位置 like ∽ 相似,
-/// and ∛ says 立方根 オブ like √ 平方根 オブ (∜ is in fourth_root_sign).
+/// and ∛ says 立方根 like an mroot of index 3 (∜ is in fourth_root_sign).
 #[test]
 fn more_operator_words_in_unicode_full() -> Result<()> {
     for (ch, expected) in [
@@ -1367,7 +1421,7 @@ fn more_operator_words_in_unicode_full() -> Result<()> {
         test("ja", "SimpleSpeak", &expr, expected)?;
     }
     let expr = "<math><mo>&#x221B;</mo><mi>x</mi></math>";
-    test("ja", "SimpleSpeak", expr, "立方根 オブ x")?;
+    test("ja", "SimpleSpeak", expr, "立方根 x")?;
     return Ok(());
 }
 
@@ -2702,7 +2756,7 @@ fn degrees_celsius() -> Result<()> {
 #[test]
 fn double_struck_italic_letters() -> Result<()> {
     let expr = "<math><msup><mi>&#x2147;</mi><mrow><mi>&#x2148;</mi><mi>&#x3B8;</mi></mrow></msup></math>";
-    test("ja", "SimpleSpeak", expr, "e の上付き i シータ 上付き終了")?;
+    test("ja", "SimpleSpeak", expr, "e の i シータ 乗")?;
     return Ok(());
 }
 
@@ -2909,17 +2963,17 @@ fn vector_cross_product() -> Result<()> {
 #[test]
 fn terms_before_root_in_nested_expressions() -> Result<()> {
     let frac_num = "<math><mfrac><mrow><mn>1</mn><mo>+</mo><msqrt><mn>5</mn></msqrt></mrow><mn>2</mn></mfrac></math>";
-    test("ja", "ClearSpeak", frac_num, "分数; 1 プラス 平方根 オブ 5; オーバー 2")?;
-    test("ja", "SimpleSpeak", frac_num, "分数, 1 プラス 平方根 オブ 5; オーバー 2, 分数終了")?;
+    test("ja", "ClearSpeak", frac_num, "分数; 1 プラス ルート 5; オーバー 2")?;
+    test("ja", "SimpleSpeak", frac_num, "分数, 1 プラス ルート 5; オーバー 2, 分数終了")?;
 
     let frac_den = "<math><mfrac><mn>2</mn><mrow><mn>1</mn><mo>+</mo><msqrt><mn>5</mn></msqrt></mrow></mfrac></math>";
-    test("ja", "ClearSpeak", frac_den, "分数 2; オーバー 1 プラス 平方根 オブ 5")?;
+    test("ja", "ClearSpeak", frac_den, "分数 2; オーバー 1 プラス ルート 5")?;
 
     let parens = "<math><mrow><mo>(</mo><mn>1</mn><mo>+</mo><msqrt><mn>5</mn></msqrt><mo>)</mo></mrow></math>";
-    test("ja", "ClearSpeak", parens, "丸カッコ, 1 プラス 平方根 オブ 5; 丸カッコ閉じ")?;
+    test("ja", "ClearSpeak", parens, "丸カッコ, 1 プラス ルート 5; 丸カッコ閉じ")?;
 
     let sup = "<math><msup><mi>x</mi><mrow><mn>1</mn><mo>+</mo><msqrt><mn>5</mn></msqrt></mrow></msup></math>";
-    test("ja", "ClearSpeak", sup, "x の上付き 1 プラス 平方根 オブ 5, 上付き終了")?;
+    test("ja", "ClearSpeak", sup, "x の上付き 1 プラス ルート 5, 上付き終了")?;
 
     let abs_frac = "<math><mfrac><mrow><mn>1</mn><mo>+</mo><mo>|</mo><mi>x</mi><mo>|</mo></mrow><mn>2</mn></mfrac></math>";
     test("ja", "ClearSpeak", abs_frac, "分数; 1 プラス 絶対値 x; オーバー 2")?;
@@ -2981,15 +3035,15 @@ fn clearspeak_pref_trig_arc_trig() -> Result<()> {
     return Ok(());
 }
 
-/// RootEnd adds 根号終了 after the radicand so the end of the root is heard.
+/// RootEnd adds ルート終了 (根号終了 after an indexed root) after the radicand so the end of the root is heard.
 #[test]
 fn clearspeak_pref_roots_root_end() -> Result<()> {
     let expr1 = "<math><msqrt><mi>x</mi></msqrt></math>";
     let expr2 = "<math><mroot><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mn>21</mn></mroot></math>";
     test_ClearSpeak("ja", "ClearSpeak_Roots", "RootEnd", expr1,
-        "平方根 オブ x, 根号終了")?;
+        "ルート x, ルート終了")?;
     test_ClearSpeak("ja", "ClearSpeak_Roots", "RootEnd", expr2,
-        "21 じょうこん オブ x プラス y, 根号終了")?;
+        "21 じょうこん x プラス y, 根号終了")?;
     return Ok(());
 }
 
@@ -3000,21 +3054,21 @@ fn clearspeak_pref_roots_pos_neg_sq_root() -> Result<()> {
     let expr1 = "<math><msqrt><mi>x</mi></msqrt></math>";
     let expr2 = "<math><mo>-</mo><mroot><mi>x</mi><mn>3</mn></mroot><mo>-</mo><msqrt><mi>x</mi></msqrt></math>";
     test_ClearSpeak("ja", "ClearSpeak_Roots", "PosNegSqRoot", expr1,
-        "プラス 平方根 オブ x")?;
+        "プラス ルート x")?;
     test_ClearSpeak("ja", "ClearSpeak_Roots", "PosNegSqRoot", expr2,
-        "マイナス 立方根 オブ x; マイナス, プラス 平方根 オブ x")?;
+        "マイナス 立方根 x; マイナス, プラス ルート x")?;
     return Ok(());
 }
 
-/// PosNegSqRootEnd does both: プラス before the root and 根号終了 after it.
+/// PosNegSqRootEnd does both: プラス before the root and ルート終了 or 根号終了 after it.
 #[test]
 fn clearspeak_pref_roots_pos_neg_sq_root_end() -> Result<()> {
     let expr1 = "<math><msqrt><mi>x</mi></msqrt></math>";
     let expr2 = "<math><mroot><mi>x</mi><mi>t</mi></mroot></math>";
     test_ClearSpeak("ja", "ClearSpeak_Roots", "PosNegSqRootEnd", expr1,
-        "プラス 平方根 オブ x, 根号終了")?;
+        "プラス ルート x, ルート終了")?;
     test_ClearSpeak("ja", "ClearSpeak_Roots", "PosNegSqRootEnd", expr2,
-        "プラス t じょうこん オブ x, 根号終了")?;
+        "プラス t じょうこん x, 根号終了")?;
     return Ok(());
 }
 

@@ -31,13 +31,13 @@
   tag: [msqrt, "square-root"]
   match: "."
   replace:
-  - T: "平方根"
+  - T: "ルート"
   - test:
       if: "IsNode(*[1], 'simple')"
       then:
       - test:
           if: "$Verbosity!='Terse'"
-          then: [T: "オブ"]
+          then: [T: ""]
       - x: "*[1]"
 
 - name: overview-default
@@ -61,7 +61,7 @@
       then:
       - test:
           if: "$Verbosity!='Terse'"
-          then: [T: "オブ"]
+          then: [T: ""]
       - x: "*[1]"
 
 - name: matrix-override

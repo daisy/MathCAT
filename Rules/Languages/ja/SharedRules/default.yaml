@@ -128,26 +128,26 @@
   - T: "ルート"
   - test:
       if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]    # phrase("the root 'of' x")
+      then: [T: ""]    # phrase("the root 'of' x")
   - x: "*[1]"
   - pause: short
   - test:
       if: "not(IsNode(*[1],'leaf')) or $Impairment = 'Blindness'"
-      then: [T: "根号終了", pause: medium] # phrase("root of x 'end root symbol'")
+      then: [T: "ルート終了", pause: medium] # phrase("root of x 'end root symbol'")
 
 # not sure what really should be said for these since we should not assume they are square roots
-- name: literal-default   # audit-ignore: Japanese says the index first (3 じょうこん オブ x), the order of the other root rules
+- name: literal-default   # audit-ignore: Japanese says the index first (3 じょうこん x), the order of the other root rules
   tag: mroot
   match: "."
   replace:
   - test:
       if: "$Verbosity!='Terse'"
       then: [ot: ""]   # phrase("'the' root of x")
-  # Japanese says the index first, as in the other mroot rules (n じょうこん オブ x).
+  # Japanese says the index first, as in the other mroot rules (n じょうこん x).
   - x: "*[2]"
   - T: "じょうこん" # phrase("the 'root with index' 3 of 5")
   - pause: short
-  - T: "オブ"              # phrase("the root 'of' x")
+  - T: ""              # phrase("the root 'of' x")
   - x: "*[1]"
   - pause: short
   - test:
@@ -543,7 +543,7 @@
       then: [T: "割り算の筆算の記号", pause: short]      # phrase(the 'long division symbol' indicates  a long division calculation)
   - test:
       if: ".[contains(@notation,'radical')]"
-      then: [T: "平方根", pause: short]      # phrase(5 is the 'square root' of 25)
+      then: [T: "ルート", pause: short]      # phrase(5 is the 'square root' of 25)
   - T: "囲み"      # phrase(parentheses are 'enclosing' part of the equation)
   - test:
       if: "*[self::m:mtext and .=' ']"
