@@ -141,16 +141,16 @@
       if: "$Verbosity!='Terse'"
       then: [t: ""]   # phrase("'the' root of x") #theodora. not sure articles should be kept in greek. The current rules don't allow for creating cases for accusative, nominative etc. so it is easier to remove for now
   - t: "ρίζα τάξης" # phrase("the 'root with index' 3 of 5")
-  - x: "*[1]"
+  - x: "*[2]"
   - pause: short
 #  - test:
 #      if: "$Verbosity!='Terse'"
 #      then: [t: "του"]   
   - t: "του"              # phrase("the root 'of' x")
-  - x: "*[2]"
+  - x: "*[1]"
   - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [t: "τέλος ρίζας"] # phrase("root of x 'end root symbol'")
 
 

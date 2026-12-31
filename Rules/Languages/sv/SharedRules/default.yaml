@@ -134,13 +134,13 @@
   match: "."
   replace:
   - T: "rot med index" # phrase("the 'root with index' 3 of 5")
-  - x: "*[1]"
-  - pause: short
-  - T: "ur"              # phrase("the root 'of' x")
   - x: "*[2]"
   - pause: short
+  - T: "ur"              # phrase("the root 'of' x")
+  - x: "*[1]"
+  - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [T: "slut rot"] # phrase("root of x 'end root symbol'")
 
 - name: simple-sub  # audit-ignore
