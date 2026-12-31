@@ -198,7 +198,12 @@
       - test: 
           if: "preceding-sibling::*"
           then: [t: 'W']
-      - x: "*"
+      - test:
+          # an empty entry of a matrix or determinant
+          if: "*[@data-empty-in-2D] and
+               ancestor::m:mtable[1][preceding-sibling::*[1][self::m:mo] and following-sibling::*[1][self::m:mo]]"
+          then: [t: "⠒"]
+          else: [x: "*"]
       # else nothing to braille
 
 -
@@ -217,21 +222,31 @@
   - MatchingWhitespace: "false()"
   replace: [x: "*"]
 
-# -
-#   # add parentheses to the argument of a large operator that has components whose main operator is an invisible times
-#   # this is done because of p49_summation_with_lower_upper_bounds and the integral above it.
-#   # Note: '/⧸' do not carry large op precedence, and so their grouping (and hance matching) is different and needs a seperate rule
-#     name: add-parens-to-large-operator-argument
-#     tag: mrow
-#     match:
-#     - "count(*) mod 2 = 1 and parent::*[self::m:mrow and count(*)=2] and"            # likely infix with potential large op parent
-#     - "*[position() mod 2 = 0][self::m:mo and .='\u2062'] and"        # all operators are invisible times (position is 1-based, so '= 0')
-#     - "DEBUG(preceding-sibling::*[1])[(self::m:msubsup or self::m:munderover or self::m:msub or self::m:munder) and "
-#     - "                        *[1][self::m:mo and translate(., '∫∬∭∮∑∏∐⋃⋂⋁⋀', '')='']]"  # large operators (slashes are for substitution)
-#     replace:
-#     - t: "("
-#     - x: "*"
-#     - t: ")"
+-
+  # A product after a sum, etc., with both bounds is in parentheses (p. 49)
+  name: add-parens-to-large-operator-argument
+  tag: mrow
+  match:
+  - "count(*)>1 and *[2][self::m:mo and .='\u2062'] and"
+  - "preceding-sibling::*[1][(self::m:msubsup or self::m:munderover) and *[1][self::m:mo and translate(., '∑∏∐⋃⋂⋁⋀', '')='']]"
+  replace:
+  - t: "("
+  - x: "*"
+  - t: ")"
+
+-
+  # Same for a substitution (p. 49). It isn't a large operator, so only the first factor is grouped with it.
+  name: add-parens-to-substitution-argument
+  tag: mrow
+  match:
+  - "*[2][self::m:mo and .='\u2062'] and"
+  - "*[1][self::m:mrow and count(*)=2 and *[1][(self::m:msubsup or self::m:munderover) and *[1][.='/' or .='⧸']]]"
+  replace:
+  - x: "*[1]/*[1]"
+  - t: "("
+  - x: "*[1]/*[2]"
+  - x: "*[position()>1]"
+  - t: ")"
 
 -
     name: empty-mrow
@@ -371,6 +386,25 @@
   - t: "↗W"
 
 -
+  # The sign for a vector (or a bar) is after the scripts (p. 34)
+  name: vector-with-scripts
+  tag: [msub, msubsup]
+  match: "*[1][self::m:mover and *[2][string-length(.) = 1 and translate(., '_¯→⃗', '')='']]"
+  replace:
+  - t: "⸨"
+  - x: "*[1]/*[1]"
+  - t: "⸩↘⸨"
+  - x: "*[2]"
+  - t: "⸩"
+  - test:
+      if: "self::m:msubsup"
+      then:
+      - t: "↗⸨"
+      - x: "*[3]"
+      - t: "⸩"
+  - t: "⠱"
+
+-
   # Chemistry has a special rule for numerical subscripts (note base is not necessarily a chemical element)
   name: chemistry
   tag: [msub, msubsup]
@@ -396,6 +430,17 @@
   - x: "*[1]"
   - t: "W〘"
   - x: "*[2]/*[2]"
+
+-
+  # the same written with 'mmultiscripts'
+  name: divided-by
+  tag: mmultiscripts
+  match: "count(*)=3 and *[2][self::m:none] and *[3][self::m:mrow and count(*)=2 and *[1][.='(']]"
+  replace:
+  - x: "*[1]"
+  - t: "W〘"
+  - x: "*[3]/*[2]"
+
 -
   name: integral
   tag: [msub, munder]
@@ -480,7 +525,9 @@
         - x: "*[2]"
         - t: "⸩"
   - test:
-      - if: "(self::m:msub or self::m:munder) and following-sibling::*[1][.='\u2062']"
+      - if: "(self::m:msub or self::m:munder) and following-sibling::*[1][.='\u2062'] and
+             not(parent::m:mrow/preceding-sibling::*[1][(self::m:msubsup or self::m:munderover) and
+                                                       *[1][self::m:mo and translate(., '∑∏∐⋃⋂⋁⋀', '')='']])"   # a blank is used
         then: [t: "Z"]    # just a guess for munder -- couldn't find anything in the spec
 
 
@@ -489,13 +536,16 @@
 -
   name: msubsup_default_mmultiscripts_equiv
   tag: [msubsup, mmultiscripts] # mmultiscripts with only sub/sup postscript
-  match: "count(*)=3"    # catches mmultiscripts equiv
+  match: "count(*)=3 and not(m:none)"    # catches mmultiscripts equiv
   replace:
   - t: "⸨"
   - x: "*[1]"
   - t: "⸩↘⸨"
   - x: "*[2]"
-  - t: "⸩↗⸨"
+  - test:
+      if: "*[2][self::m:mrow and *[2][.='=']]"
+      then: [t: "⸩↑⸨"]       # bounds, e.g., of a sequence (p. 49)
+      else: [t: "⸩↗⸨"]
   - x: "*[3]"
   - t: "⸩"
 
@@ -553,14 +603,14 @@
       - test:
           if: "not($Prescripts[1][self::m:none])"
           then:
-          - t: "↗"
+          - t: "↘"
           - t: "⸨"
           - x: "$Prescripts[1]"
           - t: "⸩"
       - test:
           if: "not($Prescripts[2][self::m:none])"
           then:
-          - t: "↘"
+          - t: "↗"
           - t: "⸨"
           - x: "$Prescripts[2]"
           - t: "⸩"
@@ -570,14 +620,14 @@
          - test:
             if: "not($Prescripts[3][self::m:none])"
             then:
-            - t: "↗"
+            - t: "↘"
             - t: "⸨"
             - x: "$Prescripts[3]"
             - t: "⸩"
          - test:
             if: "not($Prescripts[4][self::m:none])"
             then:
-            - t: "↘"
+            - t: "↗"
             - t: "⸨"
             - x: "$Prescripts[4]"
             - t: "⸩"
@@ -592,14 +642,14 @@
       - test:
           if: "not($Postscripts[1][self::m:none])"
           then:
-          - t: "↗"
+          - t: "↘"
           - t: "⸨"
           - x: "$Postscripts[1]"
           - t: "⸩"
       - test:
           if: "not($Postscripts[2][self::m:none])"
           then:
-          - t: "↘"
+          - t: "↗"
           - t: "⸨"
           - x: "$Postscripts[2]"
           - t: "⸩"
@@ -609,14 +659,14 @@
           - test:
               if: "not($Postscripts[3][self::m:none])"
               then:
-              - t: "↗"
+              - t: "↘"
               - t: "⸨"
               - x: "$Postscripts[3]"
               - t: "⸩"
           - test:
               if: "not($Postscripts[4][self::m:none])"
               then:
-              - t: "↘"
+              - t: "↗"
               - t: "⸨"
               - x: "$Postscripts[4]"
               - t: "⸩"
@@ -626,14 +676,14 @@
               - test:
                   if: "not($Postscripts[5][self::m:none])"
                   then:
-                  - t: "↗"
+                  - t: "↘"
                   - t: "⸨"
                   - x: "$Postscripts[5]"
                   - t: "⸩"
               - test:
                   if: "not($Postscripts[6][self::m:none])"
                   then:
-                  - t: "↘"
+                  - t: "↗"
                   - t: "⸨"
                   - x: "$Postscripts[6]"
                   - t: "⸩"
@@ -643,14 +693,14 @@
                   - test:
                       if: "not($Postscripts[7][self::m:none])"
                       then:
-                      - t: "↗"
+                      - t: "↘"
                       - t: "⸨"
                       - x: "$Postscripts[7]"
                       - t: "⸩"
                   - test:
                       if: "not($Postscripts[8][self::m:none])"
                       then:
-                      - t: "↘"
+                      - t: "↗"
                       - t: "⸨"
                       - x: "$Postscripts[8]"
                       - t: "⸩"

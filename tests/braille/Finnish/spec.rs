@@ -2856,3 +2856,27 @@ fn count_with_steps() -> Result<()> {
     test_braille("Finnish", expr, "⠦⠼⠁⠚⠀⠤⠼⠋⠴⠀⠄⠦⠼⠑⠀⠖⠼⠑⠴⠀⠐⠐⠀⠶⠼⠙⠀⠄⠼⠁⠚⠀⠐⠐⠀⠶⠼⠙⠚")?;
     return Ok(());
 }
+
+// In 'mmultiscripts', each pair of scripts has the subscript first. Subscripts are ⠡ and superscripts ⠬.
+#[test]
+fn mmultiscripts_order_of_scripts() -> Result<()> {
+    let expr = "<math><mmultiscripts><mi>x</mi><mi>a</mi><mi>b</mi><mprescripts/><mi>c</mi><mi>d</mi></mmultiscripts></math>";
+    test_braille("Finnish", expr, "⠡⠉⠬⠙⠭⠡⠁⠬⠃")?;
+    return Ok(());
+}
+
+// p. 31: after a number, ’ and ” are minutes and seconds, not primes.
+#[test]
+fn p31_minutes_and_seconds_with_quotes() -> Result<()> {
+    let expr = "<math><mn>45</mn><mo>’</mo><mn>20</mn><mo>”</mo></math>";
+    test_braille("Finnish", expr, "⠼⠙⠑⠀⠨⠀⠼⠃⠚⠀⠸")?;
+    return Ok(());
+}
+
+// The double bars of a norm have no blanks around them, the same as the bars of an absolute value.
+#[test]
+fn norm() -> Result<()> {
+    let expr = "<math><mo>‖</mo><mi>x</mi><mo>‖</mo></math>";
+    test_braille("Finnish", expr, "⠸⠸⠭⠸⠸")?;
+    return Ok(());
+}
