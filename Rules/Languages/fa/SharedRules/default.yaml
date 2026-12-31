@@ -137,13 +137,13 @@
   match: "."
   replace:
   - t: "ریشه با فرجه" # phrase("the 'root with index' 3 of 5")   # (en: 'root with index')
-  - x: "*[1]"
-  - pause: short
-  - t: ""              # phrase("the root 'of' x")   # (en: 'of')
   - x: "*[2]"
   - pause: short
+  - t: ""              # phrase("the root 'of' x")   # (en: 'of')
+  - x: "*[1]"
+  - pause: short
   - test:
-      if: "not(IsNode(*[2],'leaf'))"
+      if: "not(IsNode(*[1],'leaf'))"
       then: [t: "پایان نماد ریشه"] # phrase("root of x 'end root symbol'")   # (en: 'end root symbol')
 
 
