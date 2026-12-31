@@ -494,7 +494,7 @@
      - test: 
          if: "$Verbosity!='Terse'"
          then: [ot: ""]
-     - T: "平方根 オブ"
+     - T: "ルート"
  - "∝":                                          # 0x221d
      - test: 
          if: "$Verbosity!='Terse'"

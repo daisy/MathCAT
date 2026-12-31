@@ -262,7 +262,7 @@
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
   tag: modulo
-  match: "count(*)=2"
+  match: "count(*)=2 and count(*[2]/*)=2"
   replace:
   - x: "*[1]"
   - pause: short
@@ -518,7 +518,7 @@
 # W3C da solo el período; los intents que infiere MathCAT traen además la parte que no se repite.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  match: "(count(*)=1 or count(*)=2) and not(*[last()]/*) and not(contains(@data-intent-property, ':silent:'))"
   replace:
   - test:
     - if: "count(*)=2"
@@ -1647,11 +1647,20 @@
         then: [T: "da"]      # phrase(hidrógeno más oxígeno 'da' agua)
         else: [T: "produce"]      # phrase(hidrógeno más oxígeno 'produce' agua) (SEP, EcuRed)
     - else_if: ".='⇌' or .='⇋' or .='🣑' or .='⇄' or .='⇆'" # U+01F8D1; ⇄ ⇆ también son equilibrio (ONCE B 6-1, 6.3)
-      then: [T: "está en equilibrio con"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está en equilibrio"]
+        else: [T: "está en equilibrio con"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [T: "está en equilibrio desplazado a la izquierda con"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está en equilibrio desplazado a la izquierda"]
+        else: [T: "está en equilibrio desplazado a la izquierda con"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [T: "está en equilibrio desplazado a la derecha con"]
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [T: "está en equilibrio desplazado a la derecha"]
+        else: [T: "está en equilibrio desplazado a la derecha con"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

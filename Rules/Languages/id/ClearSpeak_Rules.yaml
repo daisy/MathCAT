@@ -77,7 +77,7 @@
           then:
           - T: akar pangkat
           - x: "*[2]"
-          # - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+          # - pronounce: [text: "-th", ipa: "θ"]
           else: [x: "*[2]"]
   - test:
       if: "$Verbosity!='Terse'"
@@ -97,7 +97,7 @@
 # The 'negative' rule interacts with the msqrt/mroot rules as those might pick off this case ("the negative square root of x")
 - name: negative_and_positive
   tag: [plus, minus]
-  match: "."
+  match: "count(*)=1 and contains(@data-intent-property, ':prefix:')"
   replace:
   - test:
       if:
@@ -349,7 +349,7 @@
   - T: "pangkat"
   - x: "*[2]"
   - T: "baris basis"
-    # - pronounce: [text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"]
+    # - pronounce: [text: "-th", ipa: "θ"]
   - test:
       if: "$ClearSpeak_Exponents != 'Ordinal'"
       then: [T: "baris basis"]

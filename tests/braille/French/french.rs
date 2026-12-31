@@ -756,6 +756,17 @@ fn cos_of_sum_2_14_6_01b() -> Result<()> {
 }
 
 #[test]
+fn arc_short_forms_14_6() -> Result<()> {
+    // The table of short forms in 14.6: arccos is ⠘⠨⠬ (it was the same as arccotan, ⠘⠨⠮)
+    let prefs = || vec![("French_UseShortForm", "true")];
+    test_braille_prefs("French", prefs(), "<math><mi>arcsin</mi><mi>x</mi></math>", "⠘⠬⠭")?;
+    test_braille_prefs("French", prefs(), "<math><mi>arccos</mi><mi>x</mi></math>", "⠘⠨⠬⠭")?;
+    test_braille_prefs("French", prefs(), "<math><mi>arctan</mi><mi>x</mi></math>", "⠘⠮⠭")?;
+    test_braille_prefs("French", prefs(), "<math><mi>arccotan</mi><mi>x</mi></math>", "⠘⠨⠮⠭")?;
+    return Ok(());
+}
+
+#[test]
 fn cosh_sinh_14_7_01() -> Result<()> {
     let expr= r#"<math><mrow><msup><mrow><mi>ch</mi></mrow><mn>2</mn></msup><mi>x</mi><mo>−</mo>
         <msup><mrow><mi>sh</mi></mrow><mn>2</mn></msup><mi>x</mi><mo>=</mo><mn>1</mn></mrow></math>"#;
@@ -944,6 +955,33 @@ fn units_3_4_m_s_16_3_10() -> Result<()> {
 }
 
 #[test]
+fn units_3_4_m_s_period_16_3_10() -> Result<()> {
+    // 3,4 m.s⁻¹ with a period, as in the print in the spec: it is a multiplication sign, not a comma
+    let expr = r#"<math><mn>3,4</mn><mtext>&#xA0;</mtext><mi>m</mi><mo>.</mo><msup><mi>s</mi><mrow><mo>−</mo>
+        <mn>1</mn></mrow></msup></math>"#;
+    test_braille("French", expr, "⠩⠂⠹⠀⠍⠔⠎⠈⠤⠡")?;
+    return Ok(());
+}
+
+#[test]
+fn units_3_4_m_s_middle_dot_16_3_10() -> Result<()> {
+    // 3,4 m·s⁻¹ with a middle dot (U+00B7), the standard sign between units: the spec's table of symbols has ⠔⠔ for it.
+    // The spec's example has ⠔, but it is printed with a period.
+    let expr = r#"<math><mn>3,4</mn><mtext>&#xA0;</mtext><mi>m</mi><mo>·</mo><msup><mi>s</mi><mrow><mo>−</mo>
+        <mn>1</mn></mrow></msup></math>"#;
+    test_braille("French", expr, "⠩⠂⠹⠀⠍⠔⠔⠎⠈⠤⠡")?;
+    return Ok(());
+}
+
+#[test]
+fn middle_dot_same_as_dot_operator() -> Result<()> {
+    // The multiplication dot (point multiplicatif) is ⠔⠔ for both "⋅" (U+22C5) and "·" (U+00B7)
+    test_braille("French", "<math><mi>a</mi><mo>⋅</mo><mi>b</mi></math>", "⠁⠔⠔⠃")?;
+    test_braille("French", "<math><mi>a</mi><mo>·</mo><mi>b</mi></math>", "⠁⠔⠔⠃")?;
+    return Ok(());
+}
+
+#[test]
 fn units_2h35min15s_16_3_11() -> Result<()> {
     let expr = r#"<math>
         <mn>2</mn><mtext>&#xA0;</mtext><mi>h</mi><mtext>&#xA0;</mtext>
@@ -1012,3 +1050,516 @@ fn power_ordinal_b_16_4_07() -> Result<()> {
     return Ok(());
 }
 
+#[test]
+fn mmultiscripts_empty_superscript() -> Result<()> {
+    // same as msub
+    for empty in ["<none/>", "<mrow/>"] {
+        let expr = format!("<math><mmultiscripts><mi>x</mi><mn>2</mn>{empty}</mmultiscripts></math>");
+        test_braille("French", &expr, "⠭⠢⠣")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_empty_subscript() -> Result<()> {
+    // same as msup
+    for empty in ["<none/>", "<mrow/>"] {
+        let expr = format!("<math><mmultiscripts><mi>x</mi>{empty}<mn>2</mn></mmultiscripts></math>");
+        test_braille("French", &expr, "⠭⠈⠣")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_empty_subscript_grouped_superscript() -> Result<()> {
+    // a superscript with several terms is still grouped
+    let expr = r#"<math><mmultiscripts><mi>x</mi><none/><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠈⠰⠝⠖⠡⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_empty_subscript_prime_and_degree() -> Result<()> {
+    // no superscript indicator, same as msup
+    let expr = r#"<math><mmultiscripts><mi>x</mi><none/><mo>′</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠄")?;
+    let expr = r#"<math><mmultiscripts><mn>37</mn><none/><mo>°</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠩⠻⠐⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn mmultiscripts_both_scripts() -> Result<()> {
+    // same as msubsup: a prime comes before the subscript
+    let expr = r#"<math><mmultiscripts><mi>x</mi><mn>1</mn><mn>2</mn></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠢⠡⠈⠣")?;
+    let expr = r#"<math><mmultiscripts><mi>x</mi><mn>1</mn><mo>′</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠄⠢⠡")?;
+    return Ok(());
+}
+
+// --- Examples from the spec that were not already in this file ---
+// The spec writes the numbers in 16.4 as they are written in text, so they start with the math modifier ⠠ there.
+// MathCAT doesn't write that modifier for math that isn't inline, so it is left out here (see II. 3° in the spec).
+
+#[test]
+#[ignore = "alternative that the spec allows: MathCAT writes the form that it prefers (sup_5_formula_block_0_9_3_06)"]
+fn remark_e_power_without_second_block_9_3() -> Result<()> {
+    // Spec remark: e^{-5x} ≠ e^{-5}x may also be written without a block around the second e^{-5}.
+    let expr = r#"<math><msup><mi>e</mi><mrow><mo>−</mo><mn>5</mn><mi>x</mi></mrow></msup><mo>≠</mo><msup><mi>e</mi>
+        <mrow><mo>−</mo><mn>5</mn></mrow></msup><mi>x</mi></math>"#;
+    test_braille("French", expr, "⠑⠈⠰⠤⠱⠭⠆⠨⠶⠑⠈⠤⠱⠭")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "alternative that the spec allows: MathCAT writes the form in the example (bigsum_one_line_9_6_01)"]
+fn bigsum_block_around_term_9_6() -> Result<()> {
+    // Spec remark: the first term may also be written with a block around u_i.
+    let expr = r#"<math><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+        <msub><mi>u</mi><mi>i</mi></msub><mo>=</mo><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><msub><mi>u</mi>
+        <mn>2</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>u</mi><mi>n</mi></msub></math>"#;
+    test_braille("French", expr, "⠨⠘⠎⠢⠢⠰⠊⠶⠡⠆⠈⠈⠝⠰⠥⠢⠊⠆⠶⠥⠢⠡⠖⠥⠢⠣⠖⠲⠲⠲⠖⠥⠢⠝")?;
+    return Ok(());
+}
+
+#[test]
+fn percent_5_16_4_01() -> Result<()> {
+    // Spec 16.4: 5%
+    let expr = r#"<math><mn>5</mn><mo>%</mo></math>"#;
+    test_braille("French", expr, "⠱⠐⠬")?;
+    return Ok(());
+}
+
+#[test]
+fn permille_12_16_4_02() -> Result<()> {
+    // Spec 16.4: 12‰
+    let expr = r#"<math><mn>12</mn><mo>‰</mo></math>"#;
+    test_braille("French", expr, "⠡⠣⠐⠬⠬")?;
+    return Ok(());
+}
+
+#[test]
+fn numero_12_16_4_03() -> Result<()> {
+    // Spec 16.4: n° 12. The spec puts a space between n° and the number.
+    let expr = r#"<math><mi>n</mi><mo>°</mo><mtext>&#xA0;</mtext><mn>12</mn></math>"#;
+    test_braille("French", expr, "⠝⠐⠕⠀⠡⠣")?;
+    return Ok(());
+}
+
+#[test]
+fn primo_16_4_04() -> Result<()> {
+    // Spec 16.4: 1°
+    let expr = r#"<math><mn>1</mn><mo>°</mo></math>"#;
+    test_braille("French", expr, "⠡⠐⠕")?;
+    return Ok(());
+}
+
+#[test]
+fn premier_16_4_05() -> Result<()> {
+    // Spec 16.4: 1er, with er raised
+    let expr = r#"<math><msup><mn>1</mn><mrow><mi>e</mi><mi>r</mi></mrow></msup></math>"#;
+    test_braille("French", expr, "⠡⠈⠑⠗")?;
+    return Ok(());
+}
+
+#[test]
+fn deuxieme_me_16_4_06() -> Result<()> {
+    // Spec 16.4: 2me, with me raised
+    let expr = r#"<math><msup><mn>2</mn><mrow><mi>m</mi><mi>e</mi></mrow></msup></math>"#;
+    test_braille("French", expr, "⠣⠈⠍⠑")?;
+    return Ok(());
+}
+
+#[test]
+fn septieme_inline_16_4_08() -> Result<()> {
+    // Spec 16.4: 7ème written on the baseline, not as a superscript
+    let expr = r#"<math><mn>7</mn><mi>è</mi><mi>m</mi><mi>e</mi></math>"#;
+    test_braille("French", expr, "⠻⠮⠍⠑")?;
+    return Ok(());
+}
+
+// Contracted-braille (braille abrégé) unit examples from spec 16.3 b. The MathML is the same as in the tests for 16.3 a above.
+// In contracted braille, ⠠ is needed before a unit that starts with a lowercase letter, so that it isn't read as a contraction.
+// As in the other tests, the ⠠ that the spec has before the numbers is left out.
+
+#[test]
+#[ignore = "contracted braille (braille abrégé) is not implemented"]
+fn units_abrege_5_3_km_16_3() -> Result<()> {
+    let expr = r#"<math><mn>5,3</mn><mtext>&#xA0;</mtext><mi>km</mi></math>"#;
+    test_braille("French", expr, "⠱⠂⠩⠀⠠⠅⠍")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "contracted braille (braille abrégé) is not implemented"]
+fn units_abrege_1_5_kw_16_3() -> Result<()> {
+    let expr = r#"<math><mn>1,5</mn><mtext>&#xA0;</mtext><mi>kW</mi></math>"#;
+    test_braille("French", expr, "⠡⠂⠱⠀⠠⠅⠨⠺")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "contracted braille (braille abrégé) is not implemented"]
+fn units_abrege_67_km2_16_3() -> Result<()> {
+    let expr = r#"<math><mn>67</mn><mtext>&#xA0;</mtext><msup><mi>km</mi><mn>2</mn></msup></math>"#;
+    test_braille("French", expr, "⠫⠻⠀⠠⠅⠍⠈⠣")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "contracted braille (braille abrégé) is not implemented"]
+fn units_abrege_50_km_h_16_3() -> Result<()> {
+    let expr = r#"<math><mn>50</mn><mtext>&#xA0;</mtext><mi>km</mi><mo>/</mo><mi>h</mi></math>"#;
+    test_braille("French", expr, "⠱⠼⠀⠠⠅⠍⠌⠓")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "contracted braille (braille abrégé) is not implemented"]
+fn units_abrege_3_4_m_s_16_3() -> Result<()> {
+    let expr = r#"<math><mn>3,4</mn><mtext>&#xA0;</mtext><mi>m</mi><mo>.</mo><msup><mi>s</mi><mrow><mo>−</mo>
+        <mn>1</mn></mrow></msup></math>"#;
+    test_braille("French", expr, "⠩⠂⠹⠀⠠⠍⠔⠎⠈⠤⠡")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "contracted braille (braille abrégé) is not implemented"]
+fn units_abrege_2h35min15s_16_3() -> Result<()> {
+    let expr = r#"<math><mn>2</mn><mtext>&#xA0;</mtext><mi>h</mi><mtext>&#xA0;</mtext><mn>35</mn>
+        <mtext>&#xA0;</mtext><mi>min</mi><mtext>&#xA0;</mtext><mn>15</mn><mtext>&#xA0;</mtext><mi>s</mi></math>"#;
+    test_braille("French", expr, "⠣⠀⠠⠓⠀⠩⠱⠀⠠⠍⠊⠝⠀⠡⠱⠀⠠⠎")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "contracted braille (braille abrégé) is not implemented"]
+fn units_abrege_50_cl_16_3() -> Result<()> {
+    let expr = r#"<math><mn>50</mn><mtext>&#xA0;</mtext><mi>cL</mi></math>"#;
+    test_braille("French", expr, "⠱⠼⠀⠠⠉⠨⠇")?;
+    return Ok(());
+}
+
+// Multiline examples. The spec prints these on more than one braille line.
+
+#[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
+fn bigsum_continued_line_9_6() -> Result<()> {
+    // Spec 9.6 writes the sum on two lines, with the continuation indicator at the end of the first line.
+    let expr = r#"<math><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+        <msub><mi>u</mi><mi>i</mi></msub><mo>=</mo><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><msub><mi>u</mi>
+        <mn>2</mn></msub><mo>+</mo><mi>⋯</mi><mo>+</mo><msub><mi>u</mi><mi>n</mi></msub></math>"#;
+    test_braille("French", expr, "⠨⠘⠎⠢⠢⠰⠊⠶⠡⠆⠈⠈⠝⠥⠢⠊⠐\n⠶⠥⠢⠡⠖⠥⠢⠣⠖⠲⠲⠲⠖⠥⠢⠝")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: French two-dimensional layout is not implemented yet"]
+fn determinant_spatial_13_3_01() -> Result<()> {
+    // Spec 13.3 prints the determinant on two lines. The existing test uses the linear form.
+    let expr = r#"<math><mi>I</mi><mo>=</mo><mrow><mo>|</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd>
+        </mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr></mtable><mo>|</mo></mrow><mo>=</mo><mn>3</mn>
+        </math>"#;
+    test_braille("French", expr, concat!(
+        "⠨⠊⠶⠿⠡⠀⠼⠿\n",
+        "⠀⠀⠀⠿⠣⠀⠩⠿⠶⠩"
+    ))?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: French two-dimensional layout is not implemented yet"]
+fn matrix_spatial_13_3_02() -> Result<()> {
+    // Spec 13.3 prints the matrix on three lines. The existing test uses the linear form.
+    // An empty entry is left blank instead of being written as ⠐⠂.
+    let expr = r#"<math><mi>J</mi><mo>=</mo><mrow><mo>(</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd/><mtd/><mtd>
+        <mn>4</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd><mtd><mn>5</mn></mtd><mtd><mn>6</mn>
+        </mtd></mtr><mtr><mtd><mo>−</mo><mn>7</mn></mtd><mtd><mn>8</mn></mtd><mtd/><mtd><mn>9</mn></mtd></mtr>
+        </mtable><mo>)</mo></mrow></math>"#;
+    test_braille("French", expr, concat!(
+        "⠨⠚⠶⠦⠡⠀⠀⠀⠀⠀⠀⠹⠴\n",
+        "⠀⠀⠀⠦⠣⠀⠀⠩⠀⠱⠀⠫⠴\n",
+        "⠀⠀⠀⠦⠤⠻⠀⠳⠀⠀⠀⠪⠴"
+    ))?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
+fn matrix_equations_continued_line_13_3_03() -> Result<()> {
+    // Spec 13.3 uses the linear form for this matrix, and breaks the line in the first denominator, before "+1".
+    let expr = r#"<math><mi>K</mi><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mfrac><mrow>
+        <msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi><mo>−</mo><mn>9</mn></mrow><mrow><mn>6</mn>
+        <msup><mi>x</mi><mn>3</mn></msup><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow>
+        </mfrac></mtd></mtr><mtr><mtd><mfrac><mrow><mi>x</mi><mo>+</mo><mn>3</mn></mrow><mrow><mi>y</mi><mo>+</mo>
+        <mn>5</mn></mrow></mfrac></mtd><mtd><mi>g</mi><mo>(</mo><mi>x</mi><mo>)</mo></mtd></mtr></mtable><mo>]</mo>
+        </mrow></math>"#;
+    test_braille("French", expr, "⠨⠅⠶⠘⠷⠡⠀⠰⠭⠈⠣⠖⠩⠭⠤⠪⠆⠌⠰⠫⠭⠈⠩⠤⠭⠈⠣⠐\n⠖⠡⠆⠀⠠⠜⠀⠰⠭⠖⠩⠆⠌⠰⠽⠖⠱⠆⠀⠛⠦⠭⠴⠘⠾")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: French two-dimensional layout is not implemented yet"]
+fn system_spatial_13_4_01() -> Result<()> {
+    // Spec 13.4 prints the system on two lines. The existing test uses the linear form.
+    let expr = r#"<math><mrow><mo>{</mo><mtable><mtr><mtd><mn>2</mn><mi>x</mi><mo>+</mo><mn>3</mn><mi>y</mi>
+        <mo>=</mo><mn>5</mn></mtd></mtr><mtr><mtd><mn>3</mn><mi>x</mi><mo>−</mo><mn>7</mn><mi>y</mi><mo>=</mo>
+        <mn>8</mn></mtd></mtr></mtable></mrow></math>"#;
+    test_braille("French", expr, concat!(
+        "⠸⠦⠣⠭⠖⠩⠽⠶⠱\n",
+        "⠀⠀⠩⠭⠤⠻⠽⠶⠳"
+    ))?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: French two-dimensional layout is not implemented yet"]
+fn sign_chart_14_3_01() -> Result<()> {
+    // Spec 14.3 example 1: sign chart of 2x-3.
+    let expr = r#"<math><mtable columnlines="solid none" rowlines="solid none"><mtr><mtd><mi>x</mi></mtd><mtd>
+        <mo>−</mo><mi>∞</mi></mtd><mtd></mtd><mtd><mfrac><mn>3</mn><mn>2</mn></mfrac></mtd><mtd></mtd><mtd>
+        <mo>+</mo><mi>∞</mi></mtd></mtr><mtr><mtd><mn>2</mn><mi>x</mi><mo>−</mo><mn>3</mn></mtd><mtd></mtd><mtd>
+        <mo>−</mo></mtd><mtd><mn>0</mn></mtd><mtd><mo>+</mo></mtd><mtd></mtd></mtr></mtable></math>"#;
+    test_braille("French", expr, concat!(
+        "⠀⠭⠀⠀⠸⠤⠘⠉⠀⠀⠩⠌⠣⠀⠀⠀⠖⠘⠉\n",
+        "⠒⠒⠒⠒⠺⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒\n",
+        "⠣⠭⠤⠩⠸⠀⠀⠀⠤⠀⠀⠼⠀⠀⠖"
+    ))?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: French two-dimensional layout is not implemented yet"]
+fn variation_chart_14_3_02() -> Result<()> {
+    // Spec 14.3 example 2: variation chart.
+    let expr = r#"<math><mtable columnlines="solid none" rowlines="solid none"><mtr><mtd><mi>x</mi></mtd><mtd>
+        <mo>−</mo><mi>∞</mi></mtd><mtd></mtd><mtd><mn>7</mn></mtd><mtd></mtd><mtd><mo>+</mo><mi>∞</mi></mtd></mtr>
+        <mtr><mtd><msup><mi>f</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></mtd><mtd></mtd><mtd><mo>+</mo>
+        </mtd><mtd><mn>0</mn></mtd><mtd><mo>−</mo></mtd><mtd></mtd></mtr><mtr><mtd><mi>f</mi><mo>(</mo><mi>x</mi>
+        <mo>)</mo></mtd><mtd><mo>−</mo><mi>∞</mi></mtd><mtd><mo>↗</mo></mtd><mtd><mo>−</mo><mn>1</mn></mtd><mtd>
+        <mo>↘</mo></mtd><mtd><mo>−</mo><mi>∞</mi></mtd></mtr></mtable></math>"#;
+    test_braille("French", expr, concat!(
+        "⠀⠀⠭⠀⠀⠸⠤⠘⠉⠀⠀⠀⠀⠀⠻⠀⠀⠀⠀⠖⠘⠉\n",
+        "⠒⠒⠒⠒⠒⠺⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒\n",
+        "⠋⠄⠦⠭⠴⠸⠀⠀⠀⠀⠖⠀⠀⠀⠼⠀⠀⠤\n",
+        "⠋⠦⠭⠴⠀⠸⠤⠘⠉⠀⠘⠱⠀⠤⠡⠀⠨⠱⠀⠤⠘⠉"
+    ))?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: French two-dimensional layout is not implemented yet"]
+fn variation_chart_14_3_03() -> Result<()> {
+    // Spec 14.3 example 3, first of the two layouts (the unsplit table).
+    let expr = r#"<math><mtable columnlines="solid none" rowlines="solid none"><mtr><mtd><mi>x</mi></mtd><mtd>
+        <mo>−</mo><mi>∞</mi></mtd><mtd></mtd><mtd><mo>−</mo><mn>4</mn></mtd><mtd></mtd><mtd></mtd><mtd><mfrac>
+        <mn>2</mn><mn>3</mn></mfrac></mtd><mtd></mtd><mtd></mtd><mtd><mo>+</mo><mi>∞</mi></mtd></mtr><mtr><mtd>
+        <msup><mi>f</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi><mo>)</mo></mtd><mtd></mtd><mtd><mo>−</mo></mtd><mtd>
+        <mn>0</mn></mtd><mtd><mo>+</mo></mtd><mtd></mtd><mtd><mo>∥</mo></mtd><mtd></mtd><mtd><mo>−</mo></mtd>
+        <mtd></mtd></mtr><mtr><mtd><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></mtd><mtd><mo>+</mo><mi>∞</mi></mtd>
+        <mtd><mo>↘</mo></mtd><mtd><mn>1</mn></mtd><mtd><mo>↗</mo></mtd><mtd><mo>+</mo><mi>∞</mi></mtd><mtd>
+        <mo>∥</mo></mtd><mtd><mo>+</mo><mi>∞</mi></mtd><mtd><mo>↘</mo></mtd><mtd><mn>5</mn></mtd></mtr></mtable>
+        </math>"#;
+    test_braille("French", expr, concat!(
+        "⠀⠀⠭⠀⠀⠸⠤⠘⠉⠀⠀⠀⠤⠹⠀⠀⠀⠀⠀⠣⠌⠩⠀⠀⠀⠖⠘⠉\n",
+        "⠒⠒⠒⠒⠒⠺⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒\n",
+        "⠋⠄⠦⠭⠴⠸⠀⠀⠀⠀⠤⠀⠀⠼⠀⠀⠖⠀⠀⠀⠿⠀⠀⠤\n",
+        "⠋⠦⠭⠴⠀⠸⠀⠀⠀⠨⠱⠀⠀⠀⠀⠘⠱⠀⠀⠀⠿⠀⠨⠱\n",
+        "⠋⠦⠭⠴⠀⠸⠖⠘⠉⠀⠀⠀⠀⠡⠀⠀⠀⠖⠘⠉⠿⠖⠘⠉⠀⠀⠱"
+    ))?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: French two-dimensional layout is not implemented yet"]
+fn variation_chart_14_3_04() -> Result<()> {
+    // Spec 14.3 example 4: the entries that are too wide are replaced by letters, which are defined below the chart.
+    // The spec leaves out the horizontal line here, which is optional.
+    let expr = r#"<math><mtable columnlines="solid none" rowlines="solid none"><mtr><mtd><mi>x</mi></mtd><mtd>
+        <mo>−</mo><mi>∞</mi></mtd><mtd></mtd><mtd><msqrt><mn>2</mn></msqrt></mtd><mtd></mtd><mtd></mtd><mtd><mfrac>
+        <mrow><mn>1</mn><mo>+</mo><msqrt><mn>3</mn></msqrt></mrow><mn>2</mn></mfrac></mtd><mtd></mtd><mtd></mtd>
+        <mtd><mo>+</mo><mi>∞</mi></mtd></mtr><mtr><mtd><msup><mi>f</mi><mo>′</mo></msup><mo>(</mo><mi>x</mi>
+        <mo>)</mo></mtd><mtd></mtd><mtd><mo>+</mo></mtd><mtd><mn>0</mn></mtd><mtd><mo>−</mo></mtd><mtd></mtd><mtd>
+        <mo>∥</mo></mtd><mtd></mtd><mtd><mo>−</mo></mtd><mtd></mtd></mtr><mtr><mtd><mi>f</mi><mo>(</mo><mi>x</mi>
+        <mo>)</mo></mtd><mtd><mo>−</mo><mi>∞</mi></mtd><mtd><mo>↗</mo></mtd><mtd><mfrac><mrow><mn>1</mn><mo>−</mo>
+        <msqrt><mfrac><mn>5</mn><mn>3</mn></mfrac></msqrt></mrow><mn>7</mn></mfrac></mtd><mtd><mo>↘</mo></mtd><mtd>
+        <mo>−</mo><mi>∞</mi></mtd><mtd><mo>∥</mo></mtd><mtd><mo>+</mo><mi>∞</mi></mtd><mtd><mo>↘</mo></mtd><mtd>
+        <mfrac><mn>2</mn><mn>3</mn></mfrac></mtd></mtr></mtable></math>"#;
+    test_braille("French", expr, concat!(
+        "⠀⠀⠭⠀⠀⠸⠤⠘⠉⠀⠀⠀⠜⠣⠀⠀⠀⠀⠀⠏⠀⠀⠀⠀⠀⠖⠘⠉\n",
+        "⠋⠄⠦⠭⠴⠸⠀⠀⠀⠖⠀⠀⠼⠀⠀⠤⠀⠀⠀⠿⠀⠀⠤\n",
+        "⠋⠦⠭⠴⠀⠸⠟⠀⠀⠘⠱⠀⠗⠀⠀⠨⠱⠀⠟⠿⠎⠀⠨⠱⠀⠣⠌⠩\n",
+        "\n",
+        "⠁⠧⠑⠉⠒\n",
+        "⠏⠶⠰⠡⠖⠜⠩⠆⠌⠣\n",
+        "⠟⠶⠤⠘⠉\n",
+        "⠗⠶⠰⠡⠤⠜⠰⠱⠌⠩⠆⠆⠌⠻\n",
+        "⠎⠶⠖⠘⠉"
+    ))?;
+    return Ok(());
+}
+
+#[test]
+fn variation_chart_legend_p_14_3_04() -> Result<()> {
+    // Spec 14.3 example 4: p = (1+√3)/2
+    let expr = r#"<math><mi>p</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>+</mo><msqrt><mn>3</mn></msqrt></mrow>
+        <mn>2</mn></mfrac></math>"#;
+    test_braille("French", expr, "⠏⠶⠰⠡⠖⠜⠩⠆⠌⠣")?;
+    return Ok(());
+}
+
+#[test]
+fn variation_chart_legend_q_14_3_04() -> Result<()> {
+    // Spec 14.3 example 4: q = -∞
+    let expr = r#"<math><mi>q</mi><mo>=</mo><mo>−</mo><mi>∞</mi></math>"#;
+    test_braille("French", expr, "⠟⠶⠤⠘⠉")?;
+    return Ok(());
+}
+
+#[test]
+fn variation_chart_legend_r_14_3_04() -> Result<()> {
+    // Spec 14.3 example 4: r = (1-√(5/3))/7
+    let expr = r#"<math><mi>r</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msqrt><mfrac><mn>5</mn><mn>3</mn>
+        </mfrac></msqrt></mrow><mn>7</mn></mfrac></math>"#;
+    test_braille("French", expr, "⠗⠶⠰⠡⠤⠜⠰⠱⠌⠩⠆⠆⠌⠻")?;
+    return Ok(());
+}
+
+#[test]
+fn variation_chart_legend_s_14_3_04() -> Result<()> {
+    // Spec 14.3 example 4: s = +∞
+    let expr = r#"<math><mi>s</mi><mo>=</mo><mo>+</mo><mi>∞</mi></math>"#;
+    test_braille("French", expr, "⠎⠶⠖⠘⠉")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
+fn integral_continued_line_14_4_02() -> Result<()> {
+    // Spec 14.4 writes this integral on two lines, with a continuation indicator.
+    let expr = r#"<math><msubsup><mo>∫</mo><mn>0</mn><mfrac><mn>5</mn><mn>2</mn></mfrac></msubsup><mi>f</mi>
+        <mo>(</mo><mi>x</mi><mo>)</mo><mi>d</mi><mi>x</mi><mo>=</mo><mi>F</mi><mo>(</mo><mfrac><mn>5</mn><mn>2</mn>
+        </mfrac><mo>)</mo><mo>−</mo><mi>F</mi><mo>(</mo><mn>0</mn><mo>)</mo></math>"#;
+    test_braille("French", expr, "⠯⠢⠼⠈⠰⠱⠌⠣⠆⠋⠦⠭⠴⠙⠭⠐\n⠶⠨⠋⠦⠱⠌⠣⠴⠤⠨⠋⠦⠼⠴")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
+fn cos_sum_continued_line_14_6() -> Result<()> {
+    // Spec 14.6 writes the expanded cosine on two lines, with a continuation indicator.
+    let expr = r#"<math><mi>cos</mi><mo>(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo>)</mo><mo>=</mo><mi>cos</mi>
+        <mi>a</mi><mi>cos</mi><mi>b</mi><mo>−</mo><mi>sin</mi><mi>a</mi><mi>sin</mi><mi>b</mi></math>"#;
+    test_braille("French", expr, "⠉⠕⠎⠦⠁⠖⠃⠴⠶⠉⠕⠎⠰⠁⠆⠉⠕⠎⠰⠃⠆⠐\n⠤⠎⠊⠝⠰⠁⠆⠎⠊⠝⠰⠃⠆")?;
+    return Ok(());
+}
+
+#[test]
+#[ignore = "spatial-braille: braille line breaking is not implemented yet"]
+fn quantifier_continued_line_15_02() -> Result<()> {
+    // Spec 15 writes this quantified statement on two lines. The existing test uses the one-line form.
+    // The spec has no continuation indicator here, probably because the line is broken at a space.
+    let expr = r#"<math><mrow><mo>∀</mo><mi>ε</mi><mo>&gt;</mo><mn>0</mn><mspace width="0.40em"></mspace><mo>∃</mo>
+        <mi>η</mi><mo>&gt;</mo><mn>0</mn><mspace width="0.167em"></mspace><mo>:</mo><mspace width="0.40em"></mspace>
+        <mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>x</mi><mn>2</mn></msub><mo>−</mo><msub><mi>x</mi>
+        <mn>1</mn></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>≤</mo><mi>η</mi>
+        <mspace width="0.40em"></mspace><mo>⇒</mo><mspace width="0.40em"></mspace><mrow>
+        <mo stretchy="true" form="prefix">|</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub>
+        <mi>x</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>f</mi><mrow>
+        <mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub>
+        <mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mo>≤</mo>
+        <mi>ε</mi></mrow></math>"#;
+    test_braille("French", expr, "⠸⠌⠘⠑⠐⠜⠼⠀⠸⠡⠘⠓⠐⠜⠼⠒⠀⠿⠭⠢⠣⠤⠭⠢⠡⠿⠘⠣⠘⠓\n⠒⠂⠀⠿⠋⠦⠭⠢⠣⠴⠤⠋⠦⠭⠢⠡⠴⠿⠘⠣⠘⠑")?;
+    return Ok(());
+}
+
+// --- Variants that use mmultiscripts ---
+// These have the same expected braille as the tests with the same name (without "_mmultiscripts").
+
+#[test]
+fn left_sup_mmultiscripts_9_5_01() -> Result<()> {
+    // ᵗA
+    let expr = r#"<math><mmultiscripts><mi>A</mi><mprescripts/><none/><mi>t</mi></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠈⠞⠨⠁")?;
+    return Ok(());
+}
+
+#[test]
+fn left_sub_mmultiscripts_9_5_02() -> Result<()> {
+    // ₂w
+    let expr = r#"<math><mmultiscripts><mi>w</mi><mprescripts/><mn>2</mn><none/></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠢⠣⠺")?;
+    return Ok(());
+}
+
+#[test]
+fn sub_u_n_plus_one_mmultiscripts_9_2_03() -> Result<()> {
+    // Only a subscript: the superscript is "none"
+    let expr = r#"<math><mmultiscripts><mi>u</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow><none/></mmultiscripts>
+        </math>"#;
+    test_braille("French", expr, "⠥⠢⠰⠝⠖⠡⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn sup_x_p_plus_q_mmultiscripts_9_3_02() -> Result<()> {
+    // Only a superscript: the subscript is "none"
+    let expr = r#"<math><mmultiscripts><mi>x</mi><none/><mrow><mi>p</mi><mo>+</mo><mi>q</mi></mrow></mmultiscripts>
+        </math>"#;
+    test_braille("French", expr, "⠭⠈⠰⠏⠖⠟⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn sub_a_prime_0_mmultiscripts_9_4_01() -> Result<()> {
+    // The prime is the superscript of the same pair, but it still comes first
+    let expr = r#"<math><mmultiscripts><mi>a</mi><mn>0</mn><mo>′</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠁⠄⠢⠼")?;
+    return Ok(());
+}
+
+#[test]
+fn sub_mixt_0_mmultiscripts_9_4_02() -> Result<()> {
+    // The prime is in a pair of its own before the subscript and the exponent
+    let expr = r#"<math><mmultiscripts><mi>x</mi><none/><mo>′</mo><mn>0</mn><mn>2</mn></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠭⠄⠢⠼⠈⠣")?;
+    return Ok(());
+}
+
+#[test]
+fn choose_mmultiscripts_9_4_03() -> Result<()> {
+    // Cₘᵖ = Cₘᵐ⁻ᵖ
+    let expr = r#"<math><mmultiscripts><mi>C</mi><mi>m</mi><mi>p</mi></mmultiscripts><mo>=</mo><mmultiscripts>
+        <mi>C</mi><mi>m</mi><mrow><mi>m</mi><mo>−</mo><mi>p</mi></mrow></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠨⠉⠢⠍⠈⠏⠶⠨⠉⠢⠍⠈⠰⠍⠤⠏⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn sub_sup_mixed_formula_mmultiscripts_9_4_04() -> Result<()> {
+    // A double prime in a pair of its own, then a subscript and a superscript that need blocks
+    let expr = r#"<math><mmultiscripts><mi>a</mi><none/><mo>″</mo><mrow><mi>m</mi><mo>+</mo><mi>n</mi></mrow><mrow>
+        <mi>p</mi><mo>+</mo><mi>q</mi></mrow></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠁⠄⠄⠢⠰⠍⠖⠝⠆⠈⠰⠏⠖⠟⠆")?;
+    return Ok(());
+}
+
+#[test]
+fn sub_sup_operators_mmultiscripts_9_4_05() -> Result<()> {
+    // ℝ₊*
+    let expr = r#"<math><mmultiscripts><mi>ℝ</mi><mo>+</mo><mo>*</mo></mmultiscripts></math>"#;
+    test_braille("French", expr, "⠨⠨⠗⠢⠖⠈⠐⠔")?;
+    return Ok(());
+}
+
+// --- Other ---
+
+#[test]
+fn ellipsis_on_the_baseline_9_6() -> Result<()> {
+    // The end of the example in 9.6, with "…" instead of "⋯": both are written with the periods of the literary code
+    let expr = r#"<math><msub><mi>u</mi><mn>2</mn></msub><mo>+</mo><mo>…</mo><mo>+</mo><msub><mi>u</mi><mi>n</mi>
+        </msub></math>"#;
+    test_braille("French", expr, "⠥⠢⠣⠖⠲⠲⠲⠖⠥⠢⠝")?;
+    return Ok(());
+}

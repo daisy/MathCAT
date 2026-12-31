@@ -31,7 +31,12 @@
 //! * [`SUB_CELL`] splits a cell into parts that line up with the parts of the cells above and below it
 //! * [`STACK_SKIP_COLUMN`] at the start of a cell in the answer of a multiplication marks a decimal point or comma that the
 //!   partial products leave a blank column for
+//!
+//! The navigation highlight (dots 7 & 8) is on every highlighted cell of the raw braille (except blanks), and `cleanup`
+//! returns each piece with its part of the highlight. It must not change the layout, so comparisons here ignore it.
 #![allow(clippy::needless_return)]
+
+use crate::braille::unhighlight;
 
 /// Separates the lines of spatial braille inside of MathCAT (the interface functions turn it into '\n').
 pub const LINE_SEPARATOR: char = '\u{2028}';        // see comment above as to why not use '\n`
@@ -550,7 +555,10 @@ fn layout_block(rows: &[Row], style: &LayoutStyle, cleanup: &mut dyn FnMut(Strin
     }
     // line up the decimal points: pad the entries on the left so that they all have the same number of cells before it
     for i_column in 0..n_columns {
-        let n_before = |cell: &Cell| cell.lead.len() + (style.decimal_point)(&cell.body);
+        let n_before = |cell: &Cell| {
+            let body: Vec<char> = cell.body.iter().copied().map(unhighlight).collect();
+            return cell.lead.len() + (style.decimal_point)(&body);
+        };
         let max_before = cells.iter().zip(&aligns)
             .filter_map(|(row, aligns)| row.get(i_column).filter(|_| aligns.get(i_column) == Some(&Align::Decimal)))
             .map(n_before)
@@ -704,10 +712,11 @@ fn layout_stack(rows: &[StackRow], row_align: Option<Align>, style: &StackStyle,
                 continue;
             }
             let together = (style.prepare_cell)(&(cells[i - 1].raw.clone() + &cells[i].raw));
-            let together: Vec<char> = clean_piece(&together, cleanup).chars().collect();
+            let together: Vec<char> = clean_piece(&together, cleanup).chars().map(unhighlight).collect();
             let mut spaced = whole_cells[i - 1].clone();
             spaced.push(BLANK);
             spaced.extend(&whole_cells[i]);
+            spaced.iter_mut().for_each(|ch| *ch = unhighlight(*ch));
             gaps[first_columns[i]] = together == spaced;
         }
         if i_outside < cells.len() {
@@ -997,13 +1006,13 @@ fn clean_entry(raw: &str, left: Option<(&str, &str)>, right: Option<(&str, &str)
     let with_fences = cleanup(format!("{}{}{}", left.map_or("", |l| l.0), raw, right.map_or("", |r| r.0)));
     let mut braille = with_fences.trim_matches(BLANK);
     if let Some((_, cleaned)) = left {
-        match braille.strip_prefix(cleaned) {
+        match strip_prefix(braille, cleaned) {
             Some(rest) => braille = rest,
             None => return clean_piece(raw, cleanup),
         }
     }
     if let Some((_, cleaned)) = right {
-        match braille.strip_suffix(cleaned) {
+        match strip_suffix(braille, cleaned) {
             Some(rest) => braille = rest,
             None => return clean_piece(raw, cleanup),
         }
@@ -1019,25 +1028,24 @@ fn pad_left(line: &mut String, braille: &str, width: usize) {
 /// The number of bytes of `sign` at the start of `braille` (ignoring nav highlighting), or 0 if `braille` doesn't start
 /// with `sign` or if there is nothing after the sign.
 fn sign_len(braille: &str, sign: &str) -> usize {
-    let mut braille_chars = braille.char_indices();
-    for sign_ch in sign.chars() {
-        match braille_chars.next() {
-            Some((_, ch)) if remove_highlight(ch) == sign_ch => (),
-            _ => return 0,
-        }
-    }
-    return match braille_chars.next() {
-        Some((i, _)) => i,
-        None => 0,
+    return match strip_prefix(braille, sign) {
+        Some(rest) if !rest.is_empty() => braille.len() - rest.len(),
+        _ => 0,
     };
 }
 
-fn remove_highlight(ch: char) -> char {
-    let ch_as_u32 = ch as u32;
-    if (0x28C0..=0x28FF).contains(&ch_as_u32) {
-        return char::from_u32(ch_as_u32 & 0x283F).unwrap_or(ch);
-    }
-    return ch;
+/// Like `str::strip_prefix`, but ignores nav highlighting (it doesn't change the number of bytes)
+fn strip_prefix<'a>(braille: &'a str, prefix: &str) -> Option<&'a str> {
+    return without_highlight(braille).starts_with(&without_highlight(prefix)).then(|| &braille[prefix.len()..]);
+}
+
+/// Like `str::strip_suffix`, but ignores nav highlighting
+fn strip_suffix<'a>(braille: &'a str, suffix: &str) -> Option<&'a str> {
+    return without_highlight(braille).ends_with(&without_highlight(suffix)).then(|| &braille[..braille.len() - suffix.len()]);
+}
+
+fn without_highlight(braille: &str) -> String {
+    return braille.chars().map(unhighlight).collect();
 }
 
 /// Clean up a piece of a layout (a fence or an entry): it is a separate braille expression.
@@ -1062,7 +1070,7 @@ fn clean_text(raw: &str, previous_suffix: Option<&str>, cleanup: &mut dyn FnMut(
     let mut cleaned = None;
     if let Some(suffix) = previous_suffix && !suffix.is_empty() && !has_leading_space {
         let with_context = cleanup(suffix.to_string() + raw);
-        if let Some(text) = with_context.strip_prefix(suffix) {
+        if let Some(text) = strip_prefix(&with_context, suffix) {
             cleaned = Some(text.to_string());
         }
     }
@@ -1085,7 +1093,7 @@ fn clean_text(raw: &str, previous_suffix: Option<&str>, cleanup: &mut dyn FnMut(
 /// True if the UEB braille ends with a number (digits after a numeric indicator).
 fn ends_with_ueb_number(braille: &str) -> bool {
     let mut found_digit = false;
-    for ch in braille.chars().rev().map(remove_highlight) {
+    for ch in braille.chars().rev().map(unhighlight) {
         match ch {
             '⠁' | '⠃' | '⠉' | '⠙' | '⠑' | '⠋' | '⠛' | '⠓' | '⠊' | '⠚' => found_digit = true,
             '⠲' | '⠂' | '⠐' => (),        // decimal point, comma, numeric space

@@ -970,9 +970,9 @@
   - test:
       if: "*[2][@data-chem-state]"
       then:   # add the parens -- I didn't see this case in the chemistry guidelines, but this follows their idea
-      - t: "("
+      - t: "⠷"
       - x: "*[2]"
-      - t: ")"
+      - t: "⠾"
       else:
       - x: "*[2]"
 
@@ -1459,12 +1459,6 @@
           if: "(contains(@notation,'bottom') or contains(@notation,'top')) and
                not(*[1][IsNode(., 'leaf') and string-length(text())=1])" # not contracted-form #rule 86.b (equiv to mover with "¯")
           then: [t: "m"]
-     - test:
-          if: "contains(@notation,'uparrow')"
-          then: [t: up arrow, pause: short]
-     - test:
-          if: "contains(concat(' ', normalize-space(@notation), ' '), ' downarrow ')"
-          then: [t: down arrow, pause: short]
 
      # ??? What should happen with arrow?
      #  If there is a box/circle with arrows only and an empty child,
@@ -1472,6 +1466,12 @@
      #  If there are only arrows for 'notation', then maybe rule 112 applies (superposition),
      #     but the examples aren't similar. In that case, the arrow acts like 'box' and the child is the content... maybe
      #
+     #  - test:
+     #      if: "contains(@notation,'uparrow')"
+     #      then: [t: up arrow, pause: short]
+     #  - test:
+     #      if: "contains(concat(' ', normalize-space(@notation), ' '), ' downarrow ')"
+     #      then: [t: down arrow, pause: short]
      #  - test:
      #      if: "contains(@notation,'leftarrow')"
      #      then: [t: left arrow, pause: short]

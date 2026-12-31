@@ -1231,6 +1231,35 @@ mod tests {
         return report_any_panic(result);
     }
 
+    /// These crashed because a leaf wasn't recognized: the unit had the name of the mrow it was in when aligned equations were
+    /// parsed, and an intent with an error was taken for a function.
+    #[test]
+    fn toggle_zoom_lock_on_leaf_that_has_intent() -> Result<()> {
+        let mathml_str = "<math id='math'><mtable id='table' columnalign='right left'>
+                <mtr id='row1'><mtd id='c1'><mi id='x'>x</mi></mtd><mtd id='c2'><mo id='eq1'>=</mo><mn id='3'>3</mn><mrow id='u1' intent=':unit'><mi id='m'>m</mi></mrow></mtd></mtr>
+                <mtr id='row2'><mtd id='c3'><mi id='y'>y</mi></mtd><mtd id='c4'><mo id='eq2'>=</mo><mn id='4'>4</mn><mrow id='u2' intent=':unit'><mi id='s'>s</mi></mrow></mtd></mtr>
+            </mtable></math>";
+        for mode in ["Simple", "Enhanced", "Character"] {
+            init_default_prefs(mathml_str, mode)?;
+            MATHML_INSTANCE.with(|package_instance| {
+                let package_instance = package_instance.borrow();
+                let mathml = get_element(&package_instance);
+                for command in ["ToggleZoomLockDown", "ToggleZoomLockDown", "ToggleZoomLockDown", "ToggleZoomLockUp", "MoveEnd"] {
+                    test_command(command, mathml, "")?;
+                }
+                return Ok::<(), Error>( () );
+            })?;
+        }
+        init_default_prefs("<math id='math'><mi id='r' intent='real numbers'>R</mi></math>", "Simple")?;
+        return MATHML_INSTANCE.with(|package_instance| {
+            let package_instance = package_instance.borrow();
+            let mathml = get_element(&package_instance);
+            test_command("MoveEnd", mathml, "r")?;
+            return Ok( () );
+        });
+    }
+
+
     #[test]
     fn zoom_in() -> Result<()> {
         let mathml_str = "<math id='math'><mfrac id='mfrac'>
@@ -4475,9 +4504,9 @@ mod tests {
     /// Every child of its intent needs an id, because navigation can't move to a node that doesn't have one.
     #[test]
     fn chem_ion_parts() -> Result<()> {
-        let mathml_str = "<math id='math'>
-            <msup id='ion' data-chem-formula='3'>
-                <mi id='O' data-chem-element='1'>O</mi>
+        let mathml_str = "<math id='math' intent=':chemical-formula'>
+            <msup id='ion'>
+                <mi id='O'>O</mi>
                 <mrow id='charge'><mn id='2'>2</mn><mo id='minus'>-</mo></mrow>
             </msup>
         </math>";

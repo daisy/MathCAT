@@ -6,6 +6,7 @@ mod common;
 mod braille {
     mod elem_math;
     mod spatial;
+    mod highlight;
     mod Nemeth {
         mod rules;
         mod other;
@@ -41,6 +42,10 @@ mod braille {
         mod swedish;
     }
 
+    mod Japanese {
+        mod japanese;
+    }
+
     mod LaTeX {
         mod augenbit;
         mod other;
@@ -48,6 +53,11 @@ mod braille {
 
     mod ASCIIMath {
         mod augenbit;
+        mod other;
+    }
+
+    mod Polish {
+        mod spec;
         mod other;
     }
 

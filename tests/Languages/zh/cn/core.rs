@@ -294,7 +294,7 @@ fn chemical_equilibrium_arrows_use_standard_reaction_terms() -> Result<()> {
     // Distinguish a reversible reaction from equilibria biased to either side.
     let equation = |arrow: &str| {
         format!(
-            "<math><mrow data-chem-equation='3'><mi mathvariant='normal' data-chem-element='1'>H</mi><mo data-chem-equation-op='1'>{arrow}</mo><mi mathvariant='normal' data-chem-element='1'>I</mi></mrow></math>"
+            "<math intent=':chemical-equation'><mrow><mi mathvariant='normal'>H</mi><mo>{arrow}</mo><mi mathvariant='normal'>I</mi></mrow></math>"
         )
     };
     test(

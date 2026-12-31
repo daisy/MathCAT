@@ -158,7 +158,7 @@
       
 - name: divergence
   tag: divergence
-  match: "."
+  match: "count(*) = 1"
   replace:
   - test:
       if: "$Verbosity='Verbose'"
@@ -172,7 +172,7 @@
 
 - name: curl
   tag: curl
-  match: "."
+  match: "count(*) = 1"
   replace:
   - T: "rotationen av"      # phrase(the 'curl of' a field)
   - test:
@@ -182,7 +182,7 @@
 
 - name: gradient
   tag: gradient
-  match: "."
+  match: "count(*) = 1"
   replace:
   - test:
       if: "$Verbosity!='Terse'"

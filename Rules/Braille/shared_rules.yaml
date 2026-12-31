@@ -18,7 +18,8 @@
 #     fraction lines, and denominators of fractions); ⇤ at the start of a part left justifies it (the default is right).
 # Only Nemeth and UEB lay out an mstack (other codes use the 'not supported' message below).
 # Only an mstack at the top level of the math is spatial (otherwise the 'not supported' message is used).
-# The braille codes that use these rules must define the variables SpatialStack and StackCell (false) in their math rule.
+# Nemeth and UEB must define the variables SpatialStack and StackCell (false) in their math rule. The other codes don't have them,
+#   so each 'match' checks the code first (otherwise, an element that reaches these rules, such as mglyph, is an error).
 # Carries and borrows (mscarries) are not supported yet, so they are dropped.
 - name: spatial-mstack
   tag: mstack
@@ -41,7 +42,7 @@
 
 - name: spatial-mstack
   tag: msrow
-  match: "$SpatialStack"
+  match: "($BrailleCode = 'Nemeth' or $BrailleCode = 'UEB') and $SpatialStack"
   replace:
   - t: "〔"
   - x: "*"
@@ -49,18 +50,18 @@
 
 - name: spatial-mstack
   tag: msline
-  match: "$SpatialStack"
+  match: "($BrailleCode = 'Nemeth' or $BrailleCode = 'UEB') and $SpatialStack"
   replace: [t: "〔━〕"]
 
 - name: spatial-mstack
   tag: mscarries
-  match: "$SpatialStack"
+  match: "($BrailleCode = 'Nemeth' or $BrailleCode = 'UEB') and $SpatialStack"
   replace: [t: ""]
 
 - name: spatial-mstack-cell
   tag: [mn, mi, mo, mtext, ms, none, mspace, mrow, mfrac, msup, msub, msubsup, msqrt, mroot, menclose, mstyle,
         mpadded, mphantom, munder, mover, munderover, mmultiscripts, mtable, mglyph]
-  match: "$SpatialStack and parent::m:msrow"
+  match: "($BrailleCode = 'Nemeth' or $BrailleCode = 'UEB') and $SpatialStack and parent::m:msrow"
   replace:
   - test:
       if: "preceding-sibling::*"

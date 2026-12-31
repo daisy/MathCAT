@@ -637,10 +637,11 @@
     "partial:2:Verbose": !t "the second partial derivative of {1} with respect to {2} twice",
   }
 
-# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed, 'ipa' is used for SSML, and
-# 'sapi5' is used for SAPI5. In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
+# How to pronounce something that a speech engine might not say correctly: 'text' is what is displayed and 'ipa' (optional) is how it is
+# pronounced. Some speech engines can't use the IPA and speak 'text' instead, so 'text' must also sound acceptable.
+# In a rule, use the name (e.g., 'pronounce: "OrdinalSuffix"').
 - Pronunciations: {
-    "OrdinalSuffix": {text: "-th", ipa: "θ", sapi5: "th", eloquence: "T"},      # phrase(the n'-th' derivative of y)
+    "OrdinalSuffix": {text: "-th", ipa: "θ"},      # phrase(the n'-th' derivative of y)
   }
 
 - KnownWords: {
@@ -860,6 +861,7 @@
     "℧": "m-h-o",
     "dyn": "dyne",
     "erg": "erg",
+    "kWh": "kilowatt hour",
 
     # powers of 2 used with bits and bytes
     "Kib": "kibi-bit", "Mib": "mebi-bit", "Gib": "gibi-bit", "Tib": "tebi-bit", "Pib": "pebi-bit", "Eib": "exbi-bit", "Zib": "zebi-bit", "Yib": "yobi-bit",

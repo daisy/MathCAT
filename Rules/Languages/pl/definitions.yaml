@@ -847,6 +847,7 @@
     "℧": "mho",
     "dyn": "dyna",
     "erg": "erg",
+    "kWh": !t "kilowatogodzina",
 
     # powers of 2 used with bits and bytes
     "Kib": "kibibit", "Mib": "mebibit", "Gib": "gibibit", "Tib": "tebibit", "Pib": "pebibit", "Eib": "eksbibit", "Zib": "zebibit", "Yib": "jobibit",
@@ -984,6 +985,7 @@
     "kelwin": "kelwiny",
     "kibibajt": "kibibajty",
     "kibibit": "kibibity",
+    "kilowatogodzina": !t "kilowatogodziny",
     "kiur": "kiury",
     "koń mechaniczny": "konie mechaniczne",
     "kubek": "kubki",
@@ -1074,6 +1076,7 @@
     "jednostka masy atomowej": "jednostkę masy atomowej",
     "kaloria": "kalorię",
     "kandela": "kandelę",
+    "kilowatogodzina": !t "kilowatogodzinę",
     "kwarta": "kwartę",
     "mila": "milę",
     "mila kwadratowa": "milę kwadratową",
@@ -1164,6 +1167,7 @@
     "kelwin": "kelwinów",
     "kibibajt": "kibibajtów",
     "kibibit": "kibibitów",
+    "kilowatogodzina": !t "kilowatogodzin",
     "kiur": "kiurów",
     "koń mechaniczny": "koni mechanicznych",
     "kubek": "kubków",

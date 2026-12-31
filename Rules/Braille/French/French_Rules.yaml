@@ -353,6 +353,15 @@
   - x: "*[2]"
 
 -
+  # Same as the msup rule above when the subscript is empty
+  name: single-char-exceptions
+  tag: mmultiscripts
+  match: "count(*)=3 and *[2][self::m:none] and *[3][translate(., \"'′″‴°º\",'')='']"
+  replace:
+  - x: "*[1]"
+  - x: "*[3]"
+
+-
   # Chemistry ion charges keep ⠈; group when followed by the same operator (chem spec p.9)
   # or when the charge itself needs grouping (e.g. 2-)
   name: chemistry-charge
@@ -380,22 +389,22 @@
   # Chemistry ion with both an atom count (subscript) and a charge (superscript), e.g. SO₄²⁻.
   # The subscript drops its indicator like the msub single-char-exceptions rule (@data-chem-formula),
   # and the superscript charge is handled exactly like the chemistry-charge msup rule.
+  # An mmultiscripts with one pair of postscripts is the same thing, but either of them can be missing (m:none)
   name: chemistry-charge
-  tag: msubsup
-  match: "@data-chem-formula"
+  tag: [msubsup, mmultiscripts]
+  match: "@data-chem-formula and count(*)=3"
   replace:
   - x: "*[1]"
-  - x: "*[2]"    # subscript count: single-char-exception -> no ⠢ indicator
-  - t: "⠈"
   - test:
-      if: "*[3][self::m:mo] and following::*[1][self::m:mo and .=preceding::*[1]]"
+      if: "not(*[2][self::m:none])"
+      then: [x: "*[2]"]    # subscript count: single-char-exception -> no ⠢ indicator
+  - test:
+      if: "not(*[3][self::m:none])"
       then:
-      - t: "o"
-      - x: "*[3]"
-      - t: "c"
-      else:
+      - t: "⠈"
       - test:
-          if: "NeedsToBeGrouped(*[3], 'French', false())"
+          if: "(*[3][self::m:mo] and following::*[1][self::m:mo and .=preceding::*[1]]) or
+               NeedsToBeGrouped(*[3], 'French', false())"
           then:
           - t: "o"
           - x: "*[3]"
@@ -433,6 +442,17 @@
       - x: "*[3]"
       - t: "⠆"
       - x: "*[2]"
+  - t: "⠴"
+
+-
+  # A condition written above the "donne" arrow goes in parentheses after the arrow (chem spec §III.2, the example with "eau")
+  name: chemical-arrow-condition
+  tag: mover
+  match: "@data-chem-equation-op and *[1][self::m:mo and (.='→' or .='⟶')]"
+  replace:
+  - x: "*[1]"
+  - t: "⠦"
+  - x: "*[2]"
   - t: "⠴"
 
 -
@@ -524,8 +544,8 @@
 -
   name: msubsup_default_mmultiscripts_equiv
   tag: [msubsup, munderover, mmultiscripts] # mmultiscripts with only sub/sup postscript
-  match: "count(*)=3"    # catches mmultiscripts equiv
-  variables: [IsPrimeSuperScript: "not(self::m:munderover) and *[3][translate(., \"'′″‴\",'')='']"]
+  match: "count(*)=3 and not(self::m:mmultiscripts and (*[2][self::m:none] or *[3][self::m:none]))"
+  variables: [IsPrimeSuperScript: "not(self::m:munderover) and *[3][.!='' and translate(., \"'′″‴\",'')='']"]
   replace:
   - x: "*[1]"
   - test:
@@ -602,6 +622,8 @@
   - Prescripts: "m:mprescripts/following-sibling::*"
   - NumChildren: "count(*)"       # need to stash this since the count is wrong inside '*[...]' below
   - Postscripts: "*[position()>1 and position() < (last() + ($NumChildren mod 2) -count($Prescripts))]"
+  # 9.4: a prime comes right after the base (before any subscripts) and doesn't have a superscript indicator
+  - StartsWithPrime: "$Postscripts and *[3][not(self::m:none) and translate(., \"'′″‴\",'')='']"
   replace:
   - mmultiscripts:
       process-order: [prescripts, base, postscripts]
@@ -610,6 +632,9 @@
           if: "not($Prescripts)"
           then: [t: "b"]
       - x: "*[1]"
+      - test:
+          if: "$StartsWithPrime"
+          then: [x: "*[3]"]
       - test:
           if: "not($Postscripts)"
           then:
@@ -658,7 +683,7 @@
               else: [x: "$Subscript"]
       postscript-super:
       - test:
-          if: "not($Superscript[self::m:none])"
+          if: "not($Superscript[self::m:none] or ($StartsWithPrime and $ScriptIndex=1))"
           then:
           - t: "⠈"
           - test:
@@ -844,11 +869,14 @@
       - x: "*[1]"             #/ FIX: should prioritize @encoding="MathML-Presentation" and @encoding="application/mathml-presentation+xml"
 
 -
+   include: "../shared_rules.yaml"
+
+-
    name: default-children
    tag: "*"
    match: "*"    # make sure there are children
    replace: 
-   - t: "unknown math m l element"
+   - x: "BrailleChars('unknown math m l element', 'French')"
    - x: "name(.)"
    - x: "*"
 
@@ -858,7 +886,7 @@
    tag: "*"
    match: "text()"
    replace: 
-   - t: unknown math m l element
+   - x: "BrailleChars('unknown math m l element', 'French')"
    - x: "name(.)"
    - x: "text()"
 
@@ -867,5 +895,5 @@
    tag: "*"
    match: "."
    replace: 
-    - t: "empty unknown math m l element"
+    - x: "BrailleChars('empty unknown math m l element', 'French')"
     - x: "name(.)"

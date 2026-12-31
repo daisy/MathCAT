@@ -391,3 +391,74 @@ fn script_letters_outside_the_alphabet_block() -> Result<()> {
     test_braille("French", "<math><mi>ℐ</mi></math>", "⠈⠨⠊")?;
     return Ok(());
 }
+
+/// The words in text are separated by a space (they were run together), but the space that groups the digits of a number is dropped.
+#[test]
+fn space_in_text() -> Result<()> {
+    test_braille("French", "<math><mtext>if x is</mtext></math>", "⠊⠋⠀⠭⠀⠊⠎")?;
+    test_braille("French", "<math><mn>25 347</mn></math>", "⠣⠱⠩⠹⠻")?;
+    return Ok(());
+}
+
+/// An mmultiscripts with only one script is the same as an msub or msup: nothing is written for the script that is missing.
+#[test]
+fn mmultiscripts_with_one_script() -> Result<()> {
+    test_braille("French", "<math><mmultiscripts><mi>a</mi><mi>x</mi><none/></mmultiscripts></math>", "⠁⠢⠭")?;
+    test_braille("French", "<math><mmultiscripts><mi>a</mi><none/><mi>x</mi></mmultiscripts></math>", "⠁⠈⠭")?;
+    return Ok(());
+}
+
+/// Elementary math has the same message as in the other braille codes, not the names of the elements.
+#[test]
+fn elementary_math_not_supported() -> Result<()> {
+    test_braille("French", "<math><mstack><mn>12</mn><mn>3</mn></mstack></math>",
+        "⠨⠑⠇⠑⠍⠑⠝⠞⠁⠗⠽⠀⠍⠁⠞⠓⠀⠑⠝⠉⠕⠥⠝⠞⠑⠗⠑⠙⠀⠃⠥⠞⠀⠝⠕⠞⠀⠎⠥⠏⠏⠕⠗⠞⠑⠙")?;
+    return Ok(());
+}
+
+/// Characters that aren't in the math code are in "Code braille français uniformisé" (CBFU), pp. 17-24:
+///  https://www.avh.asso.fr/sites/default/files/files_imported/cbfu_edition_internationale_1.pdf
+/// They used to be print characters in the braille.
+#[test]
+fn characters_from_general_code() -> Result<()> {
+    for (text, braille) in [
+        ("?", "⠢"), ("'", "⠄"), ("@", "⠜"), ("-", "⠤"), ("$", "⠘⠎"), ("&amp;", "⠐⠿"), ("\\", "⠐⠌"), ("#", "⠐⠼"), ("_", "⠐⠤"),
+    ] {
+        test_braille("French", &format!("<math><mi>a</mi><mtext>{text}</mtext><mi>b</mi></math>"), &format!("⠁{braille}⠃"))?;
+    }
+    test_braille("French", "<math><mtext>a~b</mtext></math>", "⠁⠐⠢⠃")?;
+    test_braille("French", "<math><mtext>a \"b\"</mtext></math>", "⠁⠀⠶⠃⠶")?;
+    return Ok(());
+}
+
+/// "Ponctuations" in the math code: a quotation mark in a formula has dots 5-6 in front so that it isn't read as "=".
+#[test]
+fn quotation_mark_in_formula() -> Result<()> {
+    test_braille("French", "<math><mi>a</mi><mtext>\"</mtext><mi>b</mi></math>", "⠁⠰⠶⠃")?;
+    return Ok(());
+}
+
+/// "∼" is dots 4-5, 2-3-5-6 in the math code. MathCAT also uses it for a "~" in the MathML.
+#[test]
+fn tilde_operator() -> Result<()> {
+    test_braille("French", "<math><mi>a</mi><mo>∼</mo><mi>b</mi></math>", "⠁⠘⠶⠃")?;
+    test_braille("French", "<math><mi>a</mi><mo>~</mo><mi>b</mi></math>", "⠁⠘⠶⠃")?;
+    return Ok(());
+}
+
+/// The hex spelling of a character that isn't defined must only have braille characters. This includes ASCII characters ("`").
+#[test]
+fn undefined_characters() -> Result<()> {
+    test_braille("French", "<math><mi>a</mi><mo>∝</mo><mi>b</mi></math>", "⠁⠐⠌⠭⠣⠣⠡⠙⠃")?;   // \x221d
+    test_braille("French", "<math><mi>a</mi><mtext>`</mtext><mi>b</mi></math>", "⠁⠐⠌⠭⠼⠼⠫⠼⠃")?;   // \x0060
+    return Ok(());
+}
+
+/// CBFU, "Indicateur général de mise en évidence": the same indicator is used for all changes of typeface, and only once.
+#[test]
+fn sans_serif_and_fraktur() -> Result<()> {
+    for variant in ["sans-serif", "fraktur", "bold-sans-serif", "bold-fraktur", "bold-italic"] {
+        test_braille("French", &format!("<math><mi mathvariant='{variant}'>A</mi></math>"), "⠸⠨⠁")?;
+    }
+    return Ok(());
+}

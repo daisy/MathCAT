@@ -78,14 +78,14 @@
 
 - name: real-part
   tag: real-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: "reaaliosa"      # phrase('the real part' of a complex number does not include the imaginary part)
 
 - name: imaginary-part
   tag: imaginary-part
-  match: "."
+  match: "count(*)=0"
   replace:
   - bookmark: "@id"
   - T: "imaginaariosa"      # phrase('the imaginary part' is part of a complex number)
@@ -94,7 +94,7 @@
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
   tag: modulo
-  match: "count(*)=2"
+  match: "count(*)=2 and count(*[2]/*)=2"
   replace:
   - x: "*[1]"
   - pause: short

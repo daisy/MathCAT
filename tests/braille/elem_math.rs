@@ -1,5 +1,6 @@
 use anyhow::Result;
-use crate::common::{test_braille, test_braille_prefs};
+use crate::common::{abs_rules_dir_path, test_braille, test_braille_prefs};
+use libmathcat::interface::{errors_to_string, get_braille, get_supported_braille_codes, set_mathml, set_preference, set_rules_dir};
 
 #[test]
 fn mlongdiv_unsupported_latex_en() -> Result<()> {
@@ -24,5 +25,22 @@ fn mlongdiv_unsupported_swedish() -> Result<()> {
         expr,
         "⠠⠙⠊⠧⠊⠎⠊⠕⠝⠎⠥⠏⠏⠎⠞⠜⠇⠇⠝⠊⠝⠛⠀⠥⠏⠏⠞⠜⠉⠅⠞⠀⠍⠑⠝⠀⠎⠞⠪⠙⠎⠀⠊⠝⠞⠑",
     )?;
+    return Ok(());
+}
+
+/// All codes include the shared rules for a spatial mstack, but only Nemeth and UEB define the variables that they use.
+/// In the other codes, an element without a rule that comes before the shared rules (e.g., an mglyph) was an error.
+#[test]
+fn shared_mstack_rules_in_all_codes() -> Result<()> {
+    set_rules_dir(abs_rules_dir_path())?;
+    for code in get_supported_braille_codes()? {
+        set_preference("BrailleCode", &code)?;
+        for element in ["<mglyph src='a.png' alt='a'/>", "<none/>", "<menclose notation='madruwb'><mi>x</mi></menclose>"] {
+            set_mathml(format!("<math><mi>y</mi><mo>=</mo>{element}</math>"))?;
+            if let Err(e) = get_braille("") {
+                panic!("code={code}, element={element}: {}", errors_to_string(&e));
+            }
+        }
+    }
     return Ok(());
 }

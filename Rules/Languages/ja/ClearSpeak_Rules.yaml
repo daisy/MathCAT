@@ -43,17 +43,17 @@
           if: "parent::*[self::m:minus and count(*)=1]"
           then: [T: "マイナス"]      # phrase(minus 4 is a 'negative' number)
           else: [T: "プラス"]      # phrase(10 is a 'positive' number)
-  - T: "平方根"      # phrase(8 is the 'square root' of 64)
+  - T: "ルート"      # phrase(8 is the 'square root' of 64)
   - test:
       if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]      # phrase(the square root 'of' 5)
+      then: [T: ""]      # phrase(the square root 'of' 5)
       else: [pause: short]
   - x: "*[1]"
   - test:
     - if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
       then:
       - pause: short
-      - T: "根号終了"      # phrase(the square root of x 'end root')
+      - T: "ルート終了"      # phrase(the square root of x 'end root')
       - pause: medium
     - else_if: "IsNode(*[1], 'simple')"
       then: [pause: short]
@@ -89,7 +89,7 @@
       - T: "じょうこん"      # phrase(the square 'root' of 36)
   - test:
       if: "$Verbosity!='Terse'"
-      then: [T: "オブ"]      # phrase(the square root 'of' 36)
+      then: [T: ""]      # phrase(the square root 'of' 36)
   - x: "*[1]"
   - test:
       if: "$ClearSpeak_Roots = 'RootEnd' or $ClearSpeak_Roots = 'PosNegSqRootEnd'"
@@ -463,6 +463,24 @@
   - T: "の上付き"      # phrase(x 'raised to the' second power)
   - x: "*[2]"
   - T: "上付き終了"      # phrase(x raised to the second 'power')
+
+# x の n プラス 1 乗, x の 2 分の 1 乗: 乗 also closes an exponent that is an expression, unless something in it
+# says 乗 itself (a power or n 階乗). Exponents in parentheses, with commas, relations, ..., with × (ℝ^{m×n}) or
+# ending in a sign (a charge such as 2+) may not be powers, so they are still read as superscripts.
+- name: expression-exponent   # audit-ignore: Japanese closes the exponent with 乗, so no "end exponent" is needed
+  tag: power
+  match:
+  - "*[2][not(IsNode(., 'leaf')) and not(IsBracketed(., '', ''))] and"
+  - "not(*[2]/descendant-or-self::*[*][not(self::m:mrow or self::m:fraction or self::m:minus or self::m:plus)]) and"
+  - "not(*[2]/descendant-or-self::m:fraction[not(*[1][self::m:mn] and *[2][self::m:mn]) or contains(., '.')]) and"
+  - "not(*[2]/descendant-or-self::*[self::m:mtext or self::m:unit or contains(@data-intent-property, ':unit:') or contains(@data-intent-property, ':literal:')]) and"
+  - "not(*[2]/descendant-or-self::*[*[last()][self::m:mo][contains('+-−±∓', .)]]) and"
+  - "not(*[2]/descendant::m:mo[translate(., '+-−±∓·⋅/()\u2061\u2062', '') != ''])"
+  replace:
+  - x: "*[1]"
+  - T: "の"      # phrase(2 raised 'to the' power 7)
+  - x: "*[2]"
+  - T: "乗"      # phrase(2 raised to the 'power' 7)
 
 - name: default-exponent-power
   tag: power

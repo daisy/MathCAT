@@ -89,6 +89,9 @@
     LaTeX:
       UseShortName: false   # Use the short form for the latex (e.g., "~a" instead of "\alpha")
 
+    Polish:
+      BrailleLevel: "Beginner"  # Beginner (full forms), Intermediate, Advanced (shortest forms)
+
     French:
       UseShortForm: false   # Use the short form for trig functions and other abbreviations
 

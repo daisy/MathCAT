@@ -109,7 +109,7 @@
 # The intent is modulo([a ≡ b], [mod n]) (see the "modulo" rule in Intent/general.yaml); "mod n" is the second child.
 - name: modulo
   tag: modulo
-  match: "count(*)=2"
+  match: "count(*)=2 and count(*[2]/*)=2"
   replace:
   - x: "*[1]"
   - pause: short
@@ -231,7 +231,7 @@
 # W3C supplies the period alone; inferred MathCAT intents also carry a non-repeating prefix.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  match: "(count(*)=1 or count(*)=2) and not(*[last()]/*) and not(contains(@data-intent-property, ':silent:'))"
   replace:
   - test:
     - if: "count(*)=2"
@@ -1122,11 +1122,20 @@
         then: [t: "forms"]      # phrase(hydrogen and oxygen 'forms' water )
         else: [t: "reacts to form"]      # phrase(hydrogen and oxygen 'reacts to form' water)
     - else_if: ".='⇌' or .='⇋' or .='⇄' or .='⇆' or .='🣑'" # U+1F8D1
-      then: [t: "is in equilibrium with"]      # phrase(a reactant 'is in equilibrium with' a product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [t: "is in equilibrium"]      # phrase(a reactant 'is in equilibrium with' a product)
+        else: [t: "is in equilibrium with"]
     - else_if: ".='🣓' or .='⥄' or .='⥃'" # U+1F8D3
-      then: [t: "is in equilibrium biased to the left with"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [t: "is in equilibrium biased to the left"]      # phrase(the reactant 'is in equilibrium biased to the left with' the product)
+        else: [t: "is in equilibrium biased to the left with"]
     - else_if: ".='🣒' or .='⥂'" # U+1F8D2
-      then: [t: "is in equilibrium biased to the right with"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+      then_test:
+        if: "parent::m:mover or parent::m:munder or parent::m:munderover"   # the label is spoken with its own word for "with"
+        then: [t: "is in equilibrium biased to the right"]      # phrase(the reactant 'is in equilibrium biased to the right with' the product)
+        else: [t: "is in equilibrium biased to the right with"]
     - else_if: "*"   # an arrow built from children, such as mhchem's equilibrium arrows
       then: [x: "*"]
       else: [x: "text()"]   # any other arrow: speak the character

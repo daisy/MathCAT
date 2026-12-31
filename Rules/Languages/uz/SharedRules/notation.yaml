@@ -8,7 +8,11 @@
 - name: invisible-operator-intent
   tag: [invisible-times, invisible-separator]
   match: "not(@data-intent-property) or contains(@data-intent-property, ':silent:')"
-  replace: [x: "*"]
+  replace:
+  - test:
+      if: "*"
+      then: [x: "*"]
+      else: [t: ""]
 
 - name: complex-component
   tag: [real-part, imaginary-part]
@@ -35,7 +39,7 @@
 # Keep the non-repeating prefix separate from the period, including leading zeros.
 - name: repeating-decimal
   tag: repeating-decimal
-  match: "(count(*)=1 or count(*)=2) and not(contains(@data-intent-property, ':silent:'))"
+  match: "(count(*)=1 or count(*)=2) and not(*[last()]/*) and not(contains(@data-intent-property, ':silent:'))"
   replace:
   - test:
     - if: "count(*)=2"

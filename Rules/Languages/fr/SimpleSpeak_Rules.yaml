@@ -210,7 +210,7 @@
   - x: "*[1]"
   - T: "à la"
   - x: "*[2]"
-  - pronounce: [text: "-ième", ipa: "jɛm", sapi5: "ième", eloquence: "ième"]
+  - pronounce: "OrdinalSuffix"
 
 - name: simple
   tag: power
