@@ -84,12 +84,45 @@ fn variable_exponent() -> Result<()> {
     return Ok(());
 }
 
-/// A complex exponent is read as a superscript instead, with an explicit close:
-/// 「の上付き … 上付き終了」. Reading it as 乗 would end a nested exponent 「… 乗 乗」.
+/// An exponent that is an expression is closed by 乗, as it is read aloud in Japanese:
+/// x の n プラス 1 乗. It was read as a superscript (x の上付き n プラス 1 上付き終了).
+/// x^(n+1) and x^n + 1 still sound different, because 乗 says where the exponent ends.
 #[test]
 fn complex_exponent() -> Result<()> {
     let expr = "<math><msup><mi>x</mi><mrow><mi>y</mi><mo>+</mo><mn>1</mn></mrow></msup></math>";
-    test("ja", "SimpleSpeak", expr, "x の上付き y プラス 1 上付き終了")?;
+    test("ja", "ClearSpeak", expr, "x の y プラス 1 乗")?;
+    test("ja", "SimpleSpeak", expr, "x の y プラス 1 乗")?;
+    let expr = "<math><msup><mi>x</mi><mi>y</mi></msup><mo>+</mo><mn>1</mn></math>";
+    test("ja", "ClearSpeak", expr, "x の y 乗 プラス 1")?;
+    test("ja", "SimpleSpeak", expr, "x の y 乗 プラス 1")?;
+    return Ok(());
+}
+
+/// A numeric fraction in the exponent is read the same way: x の 2 分の 1 乗.
+#[test]
+fn fraction_exponent() -> Result<()> {
+    let expr = "<math><msup><mi>x</mi><mfrac><mn>1</mn><mn>2</mn></mfrac></msup></math>";
+    test("ja", "ClearSpeak", expr, "x の 2 分の 1 乗")?;
+    test("ja", "SimpleSpeak", expr, "x の 2 分の 1 乗")?;
+    return Ok(());
+}
+
+/// Some exponents are still read as a superscript with an explicit close: one that says 乗 itself
+/// (a power, or n 階乗), as 「… 乗 乗」 would be hard to follow, and one that may not be a power: in parentheses
+/// (the order of a derivative), with a comma (indices), with × (the size of a matrix) or ending in a sign (a charge).
+#[test]
+fn exponents_still_read_as_superscripts() -> Result<()> {
+    for (exponent, expected) in [
+        ("<mrow><mi>a</mi><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></mrow>", "x の上付き エー プラス b の 2 乗 上付き終了"),
+        ("<mrow><mi>n</mi><mo>!</mo></mrow>", "x の上付き n 階乗 上付き終了"),
+        ("<mrow><mo>(</mo><mi>n</mi><mo>)</mo></mrow>", "x の上付き 丸カッコ n 丸カッコ閉じ 上付き終了"),
+        ("<mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow>", "x の上付き i コンマ, j 上付き終了"),
+        ("<mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow>", "x の上付き m 掛ける n 上付き終了"),
+        ("<mrow><mn>2</mn><mo>+</mo></mrow>", "x の上付き 2 プラス 上付き終了"),
+    ] {
+        let expr = format!("<math><msup><mi>x</mi>{exponent}</msup></math>");
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
     return Ok(());
 }
 
@@ -2628,7 +2661,7 @@ fn degrees_celsius() -> Result<()> {
 #[test]
 fn double_struck_italic_letters() -> Result<()> {
     let expr = "<math><msup><mi>&#x2147;</mi><mrow><mi>&#x2148;</mi><mi>&#x3B8;</mi></mrow></msup></math>";
-    test("ja", "SimpleSpeak", expr, "e の上付き i シータ 上付き終了")?;
+    test("ja", "SimpleSpeak", expr, "e の i シータ 乗")?;
     return Ok(());
 }
 
