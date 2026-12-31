@@ -190,7 +190,7 @@ fn ce_formulas() -> Result<()> {
         "Medium",
         "open bracket; cap c u; open paren, cap n, cap h, sub 3; close paren sub 4; close bracket super 2 plus",
     )?;
-    check_ce("CH3-CH=CH2", "ClearSpeak", "Medium", "cap c, cap h, sub 3; single bond cap c, cap h; is equal to, cap c, cap h, sub 2")?;
+    check_ce("CH3-CH=CH2", "ClearSpeak", "Medium", "cap c, cap h, sub 3; single bond cap c, cap h, double bond cap c, cap h, sub 2")?;
     return Ok(());
 }
 
@@ -230,7 +230,7 @@ fn ce_equations() -> Result<()> {
 /// Text over an arrow
 #[test]
 fn ce_arrow_with_text() -> Result<()> {
-    check_ce("A + B ->[\\text{heat}] C", "ClearSpeak", "Medium", "cap eigh plus cap b; right arrow with heat above, cap c")?;
+    check_ce("A + B ->[\\text{heat}] C", "ClearSpeak", "Medium", "cap eigh plus cap b; reacts to form with heat above, cap c")?;
     return Ok(());
 }
 
