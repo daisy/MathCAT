@@ -239,8 +239,8 @@
   match: "."
   replace:
   - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "modificado"]      # phrase(phrase(x 'quantity' with y above it)
+      if: "not(IsNode(*[1], 'leaf')) and not(*[1][self::m:munder or self::m:mover or self::m:munderover])"   # those say it
+      then: [T: "la expresión"]      # phrase('la expresión' x más 1 con y debajo)
   - x: "*[1]"
   - T: "con"      # phrase(x 'with' z below it)
   - x: "*[2]"
@@ -258,8 +258,8 @@
   match: "."
   replace:
   - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "modificado"]      # phrase(phrase(the 'quantity' x plus 1 with y above it)
+      if: "not(IsNode(*[1], 'leaf')) and not(*[1][self::m:munder or self::m:mover or self::m:munderover])"   # those say it
+      then: [T: "la expresión"]      # phrase('la expresión' x más 1 con y encima)
   - x: "*[1]"
   - T: "con"         # phrase(x modified 'with' y above it)
   - x: "*[2]"
@@ -270,14 +270,20 @@
   match: "."
   replace:
   - test:
-      if: "not(IsNode(*[1], 'leaf'))"
-      then: [T: "modificado"]      # phrase(the 'quantity' x plus 1 with y above it)
+      if: "not(IsNode(*[1], 'leaf')) and not(*[1][self::m:munder or self::m:mover or self::m:munderover])"   # those say it
+      then: [T: "la expresión"]      # phrase('la expresión' x más 1 con y encima y z debajo)
   - x: "*[1]"
-  - T: "con"         # phrase(x modified 'with' y above it)
-  - x: "*[2]"
-  - T: "debajo y"    # phrase(x modified with y 'below and' y above it)
+  - T: "con"         # phrase(x 'con' y encima y z debajo)
+  # above first, as it is read from top to bottom; "con barra encima y debajo" when both are the same
   - x: "*[3]"
-  - T: "encima"        # phrase(x modified with y 'above' it)
+  - test:
+      if: "name(*[2]) = name(*[3]) and string(*[2]) = string(*[3])"
+      then:
+      - T: "encima y debajo"    # phrase(x con barra 'encima y debajo')
+      else:
+      - T: "encima y"    # phrase(x con y 'encima y' z debajo)
+      - x: "*[2]"
+      - T: "debajo"        # phrase(x con y encima y z 'debajo')
 
 - name: default
   # Arbitrary numbers of pre-/post-scripts via the special `mmultiscripts:` replacement (issue #234).

@@ -46,8 +46,7 @@ fn menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
-    test("es", "ClearSpeak", expr, "modificado 3 medios con barra debajo y barra encima")?;
+    test("es", "ClearSpeak", expr, "la expresión 3 medios con barra encima y debajo")?;
     return Ok(());
 
 }
@@ -237,8 +236,7 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
     let expr = "<math>
                     <menclose notation='top bottom'>  <mfrac><mn>3</mn><mn>2</mn></mfrac> </menclose>
                 </math>";
-    // NEEDS VERIFICATION: this now uses the words in the munderover rule, not those in the menclose rule
-    test("es", "SimpleSpeak", expr, "modificado 3 medios con barra debajo y barra encima")?;
+    test("es", "SimpleSpeak", expr, "la expresión 3 medios con barra encima y debajo")?;
     return Ok(());
 
 }
@@ -246,11 +244,25 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
 /// Purpose: a menclose with only a line on the top or the bottom is spoken like a bar over or under its contents.
 #[test]
 fn menclose_only_top_or_bottom() -> Result<()> {
-    // NEEDS VERIFICATION by a Spanish speaker
     test("es", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
         "x barra")?;
-    // NEEDS VERIFICATION by a Spanish speaker
     test("es", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
-        "modificado 3 medios con barra debajo")?;
+        "la expresión 3 medios con barra debajo")?;
+    return Ok(());
+}
+
+/// Purpose: mover/munder/munderover with a compound base, as a menclose with lines is spoken.
+#[test]
+fn compound_base_with_scripts() -> Result<()> {
+    test("es", "ClearSpeak", "<math><mover><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>¯</mo></mover></math>",
+        "la expresión a más b con barra encima")?;
+    // above first; both scripts are said when they are not the same
+    test("es", "ClearSpeak", "<math><munderover><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>z</mi><mi>y</mi></munderover></math>",
+        "la expresión a más b con y encima y z debajo")?;
+    test("es", "ClearSpeak", "<math><munderover><mi>x</mi><mo>¯</mo><mo>¯</mo></munderover></math>",
+        "x con barra encima y debajo")?;
+    // a brace with a label: "la expresión" is said once
+    test("es", "ClearSpeak", "<math><munder><munder><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>⏟</mo></munder><mtext>suma</mtext></munder></math>",
+        "la expresión a más b con llave inferior debajo con suma debajo")?;
     return Ok(());
 }
