@@ -91,8 +91,7 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
         // chars in the braille block range use 3 bytes
         let mut start = first_indicator(&braille, braille_code, first);
         let mut end = last + 3;       // 'end' is exclusive
-        // FIX: if there is only one cell and it has an indicator, the cell itself should also be highlighted for "EndPoints"
-        let mut is_end_highlighted = first != last || start == first;
+        let mut is_end_highlighted = highlight_style != "FirstChar";
         if start > 0 && end < braille.len() &&
            let Some(code) = get_braille_code(braille_code) &&
            let Some(new_range) = code.expand_highlight(&braille, start, end) {

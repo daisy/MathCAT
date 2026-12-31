@@ -94,3 +94,20 @@ fn highlight_without_start_and_end_signs() -> Result<()> {
     assert_eq!("⣭⣘⣆⠸⠲", highlighted_braille("All", "a")?);
     return Ok(());
 }
+
+/// If the element is one cell with an indicator before it, both are highlighted. Only the indicator used to be.
+#[test]
+fn highlight_one_cell_with_indicator() -> Result<()> {
+    let tests = [
+        // code, MathML, braille with "a" highlighted
+        ("Nemeth", r#"<math><mi id="a">A</mi><mo>+</mo><mn>1</mn></math>"#, "⣠⣁⠬⠂"),
+        ("Nemeth", r#"<math><mn id="a">3</mn><mo>=</mo><mi>x</mi></math>"#, "⣼⣒⠀⠨⠅⠀⠭"),
+        ("UEB", r#"<math><mn id="a">3</mn><mo>=</mo><mi>x</mi></math>"#, "⣼⣉⠀⠐⠶⠀⠰⠭"),
+        ("Polish", r#"<math><mn id="a">3</mn><mo>=</mo><mi>x</mi></math>"#, "⣼⣉⠀⠶⠠⠭"),
+    ];
+    for (code, mathml, expected) in tests {
+        init(code, mathml)?;
+        assert_eq!(expected, highlighted_braille("EndPoints", "a")?, "code={code}, mathml={mathml}");
+    }
+    return Ok(());
+}
