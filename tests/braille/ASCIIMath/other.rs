@@ -434,3 +434,70 @@ fn munderover_different_scripts() -> Result<()> {
     test_braille("ASCIIMath", expr, r"overset(b)(underset(a)(x))")?;
     return Ok(());
 }
+
+#[test]
+fn degree_sign() -> Result<()> {
+    // Issue #1331: mi, mo, and an explicit superscript all need one superscript circle.
+    test_braille("ASCIIMath", "<math><mn>180</mn><mi>&#x00B0;</mi></math>", "180^@")?;
+    test_braille("ASCIIMath", "<math><mn>180</mn><mo>°</mo></math>", "180^@")?;
+    test_braille("ASCIIMath", "<math><msup><mn>180</mn><mo>°</mo></msup></math>", "180^@")?;
+    return Ok(());
+}
+
+#[test]
+fn degree_sign_localized() -> Result<()> {
+    // Keep German's degree sign and use it for Norwegian (MathCAT's pack is nb), including regional tags.
+    let expr = "<math><mn>180</mn><mi>°</mi></math>";
+    for language in ["de", "nb", "no", "nn", "de-DE", "nb-NO", "no-NO", "nn-NO"] {
+        test_braille_prefs("ASCIIMath", vec![("Language", language)], expr, "180°")?;
+    }
+    let expr = "<math><msup><mn>180</mn><mo>°</mo></msup></math>";
+    test_braille_prefs("ASCIIMath", vec![("Language", "de")], expr, "180°")?;
+    return Ok(());
+}
+
+#[test]
+fn degree_sign_other_language() -> Result<()> {
+    // Localized exceptions must not affect another language or the ordinary circle operator.
+    let expr = "<math><mn>180</mn><mo>°</mo></math>";
+    test_braille_prefs("ASCIIMath", vec![("Language", "fr")], expr, "180^@")?;
+    test_braille("ASCIIMath", "<math><mi>f</mi><mo>∘</mo><mi>g</mi></math>", "f@g")?;
+    return Ok(());
+}
+
+#[test]
+fn degree_sign_subsuperscript() -> Result<()> {
+    // A degree above a subscripted variable needs one caret, including collapsed wrappers.
+    for language in ["en", "fr"] {
+        for expr in [
+            "<math><msubsup><mi>x</mi><mn>1</mn><mo>°</mo></msubsup></math>",
+            "<math><msubsup><mi>x</mi><mn>1</mn><mi>°</mi></msubsup></math>",
+            "<math><msubsup><mi>x</mi><mn>1</mn><mrow><mo>°</mo></mrow></msubsup></math>",
+            "<math><msubsup><mi>x</mi><mn>1</mn><mstyle><mi>°</mi></mstyle></msubsup></math>",
+        ] {
+            test_braille_prefs("ASCIIMath", vec![("Language", language)], expr, "x_1^@")?;
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn degree_sign_subsuperscript_localized() -> Result<()> {
+    // The degree character itself marks the superscript in German and Norwegian.
+    let expr = "<math><msubsup><mi>x</mi><mn>1</mn><mo>°</mo></msubsup></math>";
+    for language in ["de", "nb"] {
+        test_braille_prefs("ASCIIMath", vec![("Language", language)], expr, "x_1°")?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn degree_sign_subsuperscript_preserves_other_scripts() -> Result<()> {
+    // Ordinary exponents and primes keep their caret; fractional bases keep their grouping.
+    test_braille("ASCIIMath", "<math><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup></math>", "x_1^2")?;
+    test_braille("ASCIIMath", "<math><msubsup><mi>x</mi><mn>1</mn><mo>′</mo></msubsup></math>", "x_1^'")?;
+    test_braille("ASCIIMath", "<math><msubsup><mfrac><mi>a</mi><mi>b</mi></mfrac><mn>1</mn><mo>°</mo></msubsup></math>", "{:a/b:}_1^@")?;
+    // A radical whose text is ° still needs the outer exponent.
+    test_braille_prefs("ASCIIMath", vec![("Language", "de")], "<math><msubsup><mi>x</mi><mn>1</mn><msqrt><mo>°</mo></msqrt></msubsup></math>", "x_1^(sqrt(°))")?;
+    return Ok(());
+}
