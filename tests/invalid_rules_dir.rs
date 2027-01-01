@@ -68,6 +68,20 @@ fn empty_rules_dir() {
     assert!(crashed.is_empty(), "these crashed:\n{}", crashed.join("\n"));
 }
 
+/// Old packages can contain partially extracted languages. Tell callers to reinstall instead
+/// of silently using a fallback language or overwriting edited YAML.
+#[cfg(not(feature = "include-zip"))]
+#[test]
+fn nested_rules_package_reports_migration() {
+    let dir = tempfile::tempdir().unwrap();
+    let en = dir.path().join("Languages/en");
+    std::fs::create_dir_all(&en).unwrap();
+    std::fs::write(en.join("en.zip"), []).unwrap();
+    let error = set_rules_dir(dir.path().to_str().unwrap()).unwrap_err();
+    assert!(errors_to_string(&error).contains("Nested rules ZIPs"));
+    assert!(!en.join("unicode.yaml").exists());
+}
+
 /// A good Rules directory but no MathML: the lists of languages, braille codes and speech styles aren't empty,
 /// and the calls that need a navigation node return an error, they don't crash.
 #[test]

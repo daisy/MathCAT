@@ -58,6 +58,19 @@ All functions return a potential error code.
 
 Note: MathCAT does a lot of work to clean up bad MathML. In particular, numbers with commas and periods are often split into pieces by MathML generators. MathCAT tries to put them back together, but to do that, it needs to know the locale's format for block separators and decimal separators. For example, in the US, "1,234.0" is a valid number, but in Europe, it is not a number because the `,` is a decimal separator. The locale is based on the country the document was authored for, not the language being used to speak the math. The two preferences that control what a legal number looks like are `BlockSeparators` and `DecimalSeparators`. Callers should set these values when they are known. They default to the US style of numbers. A third preference, `DigitGrouping`, controls which groups of digits are accepted in addition to groups of three: `Auto` (the default: based on the language), `3` (nothing else), `Indian` (12,34,567), or `4` (1,2345,6789). Set it to `Indian` for readers in India whose language is not set to one that includes the country (e.g., `en` rather than `en-IN`).
 
+## Installing rules on disk
+
+For a native build without `include-zip`, extract `Rules.zip` or `Rules-minimized.zip` once
+into a clean location. Pass the resulting `Rules` directory to `SetRulesDir`. Check that
+`Languages/en/unicode.yaml` is present inside it. MathCAT reads the YAML directly, so
+the installed directory can be read-only. The minimized download has the same layout
+with compact YAML. Use the standard download if you plan to edit rules.
+
+Older downloads contained separate ZIPs for each language and braille code. Save any local
+edits before upgrading. Install the new package in a fresh directory, then reapply your
+edits. If you have to keep the older rules, extract every inner ZIP into its own containing
+directory and remove the inner archives after verifying the extracted files.
+
 ## Rust Users
 
 MathCAT is written in Rust, so all you need to do is build MathCAT and in your project's Cargo.toml file add something like

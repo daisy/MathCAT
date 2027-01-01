@@ -14,7 +14,7 @@ use std::process::ExitCode;
 #[derive(Parser)]
 #[command(
     name = "package-rules",
-    about = "Package MathCAT Rules/ into a zip archive. \
+    about = "Package MathCAT Rules/ for one-time extraction with a standard ZIP tool. \
              Use --minimize to rewrite all Rules YAML in compact flow style."
 )]
 struct Options {
@@ -37,12 +37,7 @@ fn main() -> ExitCode {
         return ExitCode::from(1);
     }
 
-    return match package_rules(
-        &cli.source,
-        &cli.output,
-        cli.minimize,
-        downloadable_compression(),
-    ) {
+    return match package_rules(&cli.source, &cli.output, cli.minimize) {
         Ok(minimized) => {
             let label = if cli.minimize { "minimized" } else { "standard" };
             println!("Created {label} archive: {}", cli.output.display());
@@ -62,52 +57,14 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
     use std::fs;
-    use std::io::{Cursor, Read};
+    use std::io::Read;
     use tempfile::tempdir;
     use zip::ZipArchive;
 
-    fn read_nested_zip_text(outer: &[u8], outer_path: &str, inner_path: &str) -> String {
-        let mut archive = ZipArchive::new(Cursor::new(outer)).unwrap();
-        let mut inner_bytes = Vec::new();
-        archive
-            .by_name(outer_path)
-            .unwrap()
-            .read_to_end(&mut inner_bytes)
-            .unwrap();
-        let mut inner = ZipArchive::new(Cursor::new(inner_bytes)).unwrap();
+    fn read_entry(archive: &mut ZipArchive<File>, name: &str) -> String {
         let mut text = String::new();
-        inner
-            .by_name(inner_path)
-            .unwrap()
-            .read_to_string(&mut text)
-            .unwrap();
+        archive.by_name(name).unwrap().read_to_string(&mut text).unwrap();
         return text;
-    }
-
-    fn outer_names(bytes: &[u8]) -> Vec<String> {
-        let mut archive = ZipArchive::new(Cursor::new(bytes)).unwrap();
-        let mut names: Vec<String> = (0..archive.len())
-            .map(|i| archive.by_index(i).unwrap().name().unwrap().replace('\\', "/"))
-            .collect();
-        names.sort();
-        return names;
-    }
-
-    fn inner_method(bytes: &[u8], outer_path: &str) -> zip::CompressionMethod {
-        let mut archive = ZipArchive::new(Cursor::new(bytes)).unwrap();
-        let mut inner_bytes = Vec::new();
-        archive
-            .by_name(outer_path)
-            .unwrap()
-            .read_to_end(&mut inner_bytes)
-            .unwrap();
-        let mut inner = ZipArchive::new(Cursor::new(inner_bytes)).unwrap();
-        return inner.by_index(0).unwrap().compression();
-    }
-
-    fn outer_method(bytes: &[u8], name: &str) -> zip::CompressionMethod {
-        let mut archive = ZipArchive::new(Cursor::new(bytes)).unwrap();
-        return archive.by_name(name).unwrap().compression();
     }
 
     #[test]
@@ -165,6 +122,7 @@ mod tests {
         }
     }
 
+    /// One ordinary unzip must install the original YAML, including regional and braille files.
     #[test]
     fn package_rules_standard_zip_layout() {
         let tmp = tempdir().unwrap();
@@ -174,24 +132,27 @@ mod tests {
         fs::write(rules.join("prefs.yaml"), "- SpeechStyle: [t: \"ClearSpeak\"]\n").unwrap();
         fs::write(lang.join("unicode.yaml"), "- \"+\": [t: \"plus\"]\n").unwrap();
 
-        let output = tmp.path().join("Rules.zip");
-        package_rules(&rules, &output, false, downloadable_compression()).unwrap();
+        for path in ["Languages/zh/cn/definitions.yaml", "Braille/UEB/UEB_Rules.yaml"] {
+            let file = rules.join(path);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, "# keep this comment\n--- []\n").unwrap();
+        }
 
-        let bytes = fs::read(&output).unwrap();
-        let names = outer_names(&bytes);
-        assert!(names.contains(&"Rules/prefs.yaml".to_string()));
-        assert!(names.contains(&"Rules/Languages/en/en.zip".to_string()));
-        assert!(!names.iter().any(|n| n.ends_with("unicode.yaml")));
-        assert_eq!(
-            inner_method(&bytes, "Rules/Languages/en/en.zip"),
-            zip::CompressionMethod::BZIP2
-        );
-        assert_eq!(
-            outer_method(&bytes, "Rules/prefs.yaml"),
-            zip::CompressionMethod::DEFLATE
-        );
-        let unicode = read_nested_zip_text(&bytes, "Rules/Languages/en/en.zip", "unicode.yaml");
-        assert_eq!(unicode.replace("\r\n", "\n"), "- \"+\": [t: \"plus\"]\n");
+        let output = tmp.path().join("Rules.zip");
+        package_rules(&rules, &output, false).unwrap();
+
+        let mut archive = ZipArchive::new(File::open(output).unwrap()).unwrap();
+        assert_eq!(archive.len(), 4);
+        for i in 0..archive.len() {
+            let entry = archive.by_index(i).unwrap();
+            assert!(entry.name().unwrap().ends_with(".yaml"));
+            assert_eq!(entry.compression(), CompressionMethod::DEFLATE);
+        }
+        let install = tmp.path().join("install");
+        archive.extract(&install).unwrap();
+        for path in ["prefs.yaml", "Languages/en/unicode.yaml", "Languages/zh/cn/definitions.yaml", "Braille/UEB/UEB_Rules.yaml"] {
+            assert_eq!(fs::read(install.join("Rules").join(path)).unwrap(), fs::read(rules.join(path)).unwrap());
+        }
     }
 
     fn walk_yaml_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
@@ -239,11 +200,11 @@ mod tests {
         fs::write(braille.join("unicode.yaml"), source).unwrap();
 
         let output = tmp.path().join("Rules-minimized.zip");
-        let minimized = package_rules(&rules, &output, true, downloadable_compression()).unwrap();
+        let minimized = package_rules(&rules, &output, true).unwrap();
         assert_eq!(minimized, 1);
 
-        let bytes = fs::read(&output).unwrap();
-        let text = read_nested_zip_text(&bytes, "Rules/Braille/Nemeth/Nemeth.zip", "unicode.yaml");
+        let mut archive = ZipArchive::new(File::open(output).unwrap()).unwrap();
+        let text = read_entry(&mut archive, "Rules/Braille/Nemeth/unicode.yaml");
         assert!(!text.contains('#'));
         assert!(text.contains('[') && text.contains('{'));
         assert!(!text.lines().any(|line| line.trim_start().starts_with("- ")));
@@ -270,16 +231,13 @@ mod tests {
         .unwrap();
 
         let output = tmp.path().join("Rules-minimized.zip");
-        let minimized = package_rules(&rules, &output, true, downloadable_compression()).unwrap();
+        let minimized = package_rules(&rules, &output, true).unwrap();
         assert_eq!(minimized, 2);
 
-        let bytes = fs::read(&output).unwrap();
-        let names = outer_names(&bytes);
-        assert!(names.contains(&"Rules/Languages/en/en.zip".to_string()));
-        assert!(!names.iter().any(|n| n.ends_with("unicode.yaml")));
-
-        let unicode = read_nested_zip_text(&bytes, "Rules/Languages/en/en.zip", "unicode.yaml");
-        let defs = read_nested_zip_text(&bytes, "Rules/Languages/en/en.zip", "definitions.yaml");
+        let mut archive = ZipArchive::new(File::open(output).unwrap()).unwrap();
+        assert_eq!(archive.len(), 2);
+        let unicode = read_entry(&mut archive, "Rules/Languages/en/unicode.yaml");
+        let defs = read_entry(&mut archive, "Rules/Languages/en/definitions.yaml");
         assert!(!unicode.contains('#'));
         assert!(unicode.contains('[') && unicode.contains('{'));
         assert!(!unicode.lines().any(|line| line.trim_start().starts_with("- ")));
@@ -301,9 +259,9 @@ mod tests {
         fs::write(rules.join("Languages").join("en").join("unicode.yaml"), "- b: 2\n").unwrap();
 
         let output = tmp.path().join("Rules.zip");
-        package_rules(&rules, &output, false, downloadable_compression()).unwrap();
-        let names = outer_names(&fs::read(&output).unwrap());
-        assert!(names.contains(&"Rules/Languages/en/en.zip".to_string()));
-        assert!(!names.iter().any(|n| n.contains("/zz")));
+        package_rules(&rules, &output, false).unwrap();
+        let archive = ZipArchive::new(File::open(output).unwrap()).unwrap();
+        assert_eq!(archive.len(), 1);
+        assert!(archive.index_for_name("Rules/Languages/en/unicode.yaml").is_some());
     }
 }

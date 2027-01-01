@@ -1,19 +1,10 @@
 #![allow(clippy::needless_return)]
-//! This is used to paste over normal reading of the Rules files and building them into the code for web assembly (WASM) which
-//! can't do file system access. For the latter, the Rules directory is zipped up.
+//! Read installed YAML files or, with include-zip, entries in the embedded archive.
 
 use std::path::{Path, PathBuf};
 use crate::errors::*;
 use cfg_if::cfg_if;
 
-#[allow(unused_imports)]
-use log::{debug};
-
-
-// The zipped files are needed by WASM builds.
-// However, they are also useful for other builds because there really isn't another good way to get at the rules.
-// Other build scripts can extract these files and unzip to their needed locations.
-// I'm not thrilled with this solution as it seems hacky, but I don't know another way for crates to allow for each access to data.
 cfg_if! {
     if #[cfg(any(target_family = "wasm", feature = "include-zip"))] {
         use std::cell::RefCell;
@@ -23,7 +14,6 @@ cfg_if! {
         use zip::ZipArchive;
 
         /// Embedded ZIP with one entry per YAML file, e.g. Rules/Languages/en/definitions.yaml.
-        /// Downloadable Rules archives use a different layout with nested language ZIPs.
         pub static ZIPPED_RULE_FILES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/rules.zip"));
 
         // The build script generates this archive. Clones share its index but have independent cursors.
@@ -117,11 +107,6 @@ cfg_if! {
             let mut contents = String::new();
             file.read_to_string(&mut contents)?;
             return Ok(contents);
-        }
-
-        // PreferenceManager already resolved this directory. The files are ready to read.
-        pub fn zip_extract_shim(_dir: &Path, _zip_file_name: &str) -> Result<bool> {
-            return Ok(false);
         }
 
         thread_local! {
@@ -232,53 +217,26 @@ cfg_if! {
             }
         }
 
-        pub fn find_all_dirs_shim(dir: &Path, found_dirs: &mut Vec<PathBuf> ) {
-            // FIX: this doesn't work for subdirectories that haven't been unzipped yet
-            assert!(dir.is_dir(), "find_all_dirs_shim called with non-directory path: {}", dir.display());
-            let mut found_rules_file = false;
-            if let Ok(entries) = std::fs::read_dir(dir) {
-                for entry in entries.flatten() {
-                    let path = entry.path();
-                    if path.is_dir() {
-                        // skip "SharedRules" directory
-                        if let Some(dir_name) = path.file_name() &&
-                           dir_name.to_str().unwrap_or_default() != "SharedRules" {
-                            find_all_dirs_shim(&path, found_dirs);
-                        }
-                    } else {
-                        let file_name = path.file_name().unwrap_or_default().to_str().unwrap_or_default();
-                        if !found_rules_file &&
-                           (file_name.starts_with("unicode") || file_name.starts_with("definitions") || file_name.ends_with("_Rules.yaml") || file_name.ends_with(".zip")) {
-                            found_dirs.push(path.parent().unwrap().to_path_buf());
-                            // FIX: hack to get around not unzipping files and having zh/tw not found
-                            if file_name == "zh.zip" {
-                                let tw_dir = path.parent().unwrap().join("tw");
-                                if !found_dirs.contains(&tw_dir) {
-                                    found_dirs.push(tw_dir.to_path_buf());
-                                }
-                            }
-                            found_rules_file = true;
-                        }
+        pub fn find_all_dirs_shim(dir: &Path, found_dirs: &mut Vec<PathBuf>) {
+            let Ok(entries) = dir.read_dir() else { return; };
+            let mut has_rules = false;
+            let start = found_dirs.len();
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    if !path.ends_with("SharedRules") {
+                        find_all_dirs_shim(&path, found_dirs);
                     }
+                } else if !has_rules {
+                    let name = entry.file_name();
+                    let name = name.to_string_lossy();
+                    has_rules = name.starts_with("unicode") || name.starts_with("definitions") || name.ends_with("_Rules.yaml");
                 }
             }
-        }
-        
-        // Tests extract language/braille zips in parallel. During extraction, individual YAML
-        // files can briefly exist in a partially-written state (created/truncated before the
-        // full contents are flushed). Guard both extraction and YAML reads with the same lock
-        // so readers never observe truncated YAML.
-        use std::sync::Mutex;
-        static RULES_ZIP_EXTRACT_LOCK: Mutex<()> = Mutex::new(());
-
-        fn should_lock_rules_yaml_path(path: &Path) -> bool {
-            let s = path.to_string_lossy();
-            let is_yaml = s.ends_with(".yaml") || s.ends_with(".yml");
-            if !is_yaml {
-                return false;
+            // A language such as zh may have rules only in its regional subdirectories.
+            if has_rules || found_dirs.len() > start {
+                found_dirs.push(dir.to_path_buf());
             }
-            return s.contains("Rules/Languages/") || s.contains("Rules\\Languages\\")
-                || s.contains("Rules/Braille/") || s.contains("Rules\\Braille\\");
         }
 
         pub fn read_to_string_shim(path: &Path) -> Result<String> {
@@ -286,45 +244,9 @@ cfg_if! {
                 return Ok(content);
             }
 
-            let path = match path.canonicalize() {
-                Ok(path) => path,
-                Err(_) => path.to_path_buf(),
-            };
-            debug!("Reading file '{}'", path.display());
-            if should_lock_rules_yaml_path(&path) {
-                let _guard = RULES_ZIP_EXTRACT_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-                match std::fs::read_to_string(&path) {
-                    Ok(str) => return Ok(str),
-                    Err(e) => bail!("Read error while trying to read {}: {}", path.display(), e),
-                }
-            } else {
-                match std::fs::read_to_string(&path) {
-                    Ok(str) => return Ok(str),
-                    Err(e) => bail!("Read error while trying to read {}: {}", path.display(), e),
-                }
-            }
-        }
-
-        pub fn zip_extract_shim(dir: &Path, zip_file_name: &str) -> Result<bool> {
-            let zip_file = dir.join(zip_file_name);
-            return match std::fs::read(zip_file) {
-                Err(e) => {
-                    // no zip file? -- maybe started out with all the files unzipped? See if there is a .yaml file
-                    let yaml_files = find_files_in_dir_that_ends_with_shim(dir, ".yaml");
-                    if yaml_files.is_empty() {
-                        bail!("{}", e)
-                    } else {
-                        Ok(false)
-                    }
-                },
-                Ok(contents) => {
-                    let _guard = RULES_ZIP_EXTRACT_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-                    let archive = std::io::Cursor::new(contents);
-                    let mut zip_archive = zip::ZipArchive::new(archive).unwrap();
-                    zip_archive.extract(dir).expect("Zip extraction failed");
-                    Ok(true)
-                },
-            };
+            log::debug!("Reading file '{}'", path.display());
+            return std::fs::read_to_string(path)
+                .with_context(|| format!("Read error while trying to read {}", path.display()));
         }
     }
 }
@@ -363,55 +285,23 @@ mod embedded_tests {
 #[cfg(all(test, not(any(target_family = "wasm", feature = "include-zip"))))]
 mod tests {
     use super::*;
-    use std::fs::{self, File};
-    use std::io::Write;
+    use std::fs;
     use tempfile::Builder;
 
-    fn write_zip_file(dir: &Path, zip_name: &str, archived_file_name: &str, contents: &str) {
-        let zip_path = dir.join(zip_name);
-        let zip_file = File::create(zip_path).unwrap();
-        let mut zip = zip::write::ZipWriter::new(zip_file);
-        let options = zip::write::SimpleFileOptions::default();
-        zip.start_file(archived_file_name, options).unwrap();
-        zip.write_all(contents.as_bytes()).unwrap();
-        zip.finish().unwrap();
-    }
-
-    /// Verifies the normal extraction path: when a requested zip file exists,
-    /// `zip_extract_shim` unpacks it into the target directory and reports that
-    /// extraction occurred.
+    /// A language with only regional rules is discoverable before it has ever been used.
     #[test]
-    fn zip_extract_shim_extracts_when_zip_exists() {
-        let yaml_path = "some/nested/path/rules.yaml";
-        let test_dir = Builder::new().prefix("mathcat-shim-zip-success-").tempdir().unwrap();
-        write_zip_file(test_dir.path(), "en.zip", yaml_path, "hello");
-
-        let extracted: bool = zip_extract_shim(test_dir.path(), "en.zip").unwrap();
-        assert!(extracted); // zip was extracted
-        assert_eq!("hello", fs::read_to_string(test_dir.path().join(yaml_path)).unwrap());
-    }
-
-    /// Verifies the filesystem fallback path: if the zip is missing but YAML
-    /// files already exist, `zip_extract_shim` should not fail and should return
-    /// `false` to indicate that no extraction was needed.
-    #[test]
-    fn zip_extract_shim_returns_false_when_yaml_files_already_exist() {
-        let test_dir = Builder::new().prefix("mathcat-shim-zip-fallback-").tempdir().unwrap();
-        fs::write(test_dir.path().join("foo.yaml"), "x: y").unwrap(); // dummy yaml
-
-        let extracted: bool = zip_extract_shim(test_dir.path(), "missing.zip").unwrap();
-        assert!(!extracted); // nothing was extracted
-    }
-
-    /// Verifies the hard error path: if neither the zip file nor any YAML files
-    /// are present, `zip_extract_shim` must return an error so callers can treat
-    /// the rules directory as invalid.
-    #[test]
-    fn zip_extract_shim_errors_when_zip_and_yaml_missing() {
-        let test_dir = Builder::new().prefix("mathcat-shim-zip-error-").tempdir().unwrap();
-        let result: Result<bool> = zip_extract_shim(test_dir.path(), "missing.zip");
-
-        assert!(result.is_err()); // not true/false, but an error instead
+    fn regional_directories_are_discovered_without_loading_rules() {
+        let temp = tempfile::tempdir().unwrap();
+        let languages = temp.path().join("Languages");
+        for region in ["zh/cn", "zh/tw"] {
+            let dir = languages.join(region);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("unicode.yaml"), "").unwrap();
+        }
+        let mut found = Vec::new();
+        find_all_dirs_shim(&languages, &mut found);
+        found.sort();
+        assert_eq!(found, [languages.clone(), languages.join("zh"), languages.join("zh/cn"), languages.join("zh/tw")]);
     }
 
     /// Verifies both `read_to_string_shim` outcomes in one test run:

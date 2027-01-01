@@ -359,37 +359,11 @@ pub fn compile_rule<F>(str: &str, mut build_fn: F) -> Result<Vec<PathBuf>> where
 
 pub fn process_include<F>(current_file: &Path, new_file_name: &str, mut read_new_file: F) -> Result<Vec<PathBuf>>
                     where F: FnMut(&Path) -> Result<Vec<PathBuf>> {
-    let parent_path = current_file.parent();
-    if parent_path.is_none() {
-        bail!("Internal error: {:?} is not a valid file name", current_file);
-    }
-    let mut new_file = match canonicalize_shim(parent_path.unwrap()) {
-        Ok(path) => path,
-        Err(e) => bail!("process_include: canonicalize failed for {} with message {}", parent_path.unwrap().display(), e),
-    };
-
-    // the referenced file might be in a directory that hasn't been zipped up -- find the dir and call the unzip function
-    for unzip_dir in new_file.ancestors() {
-        if unzip_dir.ends_with("Rules") {
-            break;      // nothing to unzip
-        }
-        if unzip_dir.ends_with("Languages") || unzip_dir.ends_with("Braille") {
-            // get the subdir ...Rules/Braille/en/...
-            // could have ...Rules/Braille/definitions.yaml, so 'next()' doesn't exist in this case, but the file wasn't zipped up
-            if let Some(subdir) = new_file.strip_prefix(unzip_dir).unwrap().iter().next() {
-                let default_lang = if unzip_dir.ends_with("Languages") {"en"} else {"UEB"};
-                PreferenceManager::unzip_files(unzip_dir, subdir.to_str().unwrap(), Some(default_lang)).unwrap_or_default();
-            }
-        }
-    }
-    new_file.push(new_file_name);
+    let parent = current_file.parent()
+        .with_context(|| format!("Invalid include source: {}", current_file.display()))?;
     info!("...processing include: {new_file_name}...");
-    let new_file = match crate::shim_filesystem::canonicalize_shim(new_file.as_path()) {
-        Ok(buf) => buf,
-        Err(msg) => bail!("-include: constructed file name '{}' causes error '{}'",
-                                 new_file.to_str().unwrap(), msg),
-    };
-
+    let new_file = canonicalize_shim(&parent.join(new_file_name))
+        .with_context(|| format!("Cannot resolve include '{new_file_name}' from {}", current_file.display()))?;
     let mut included_files = read_new_file(new_file.as_path())?;
     let mut files_read = vec![new_file];
     files_read.append(&mut included_files);

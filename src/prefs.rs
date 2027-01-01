@@ -28,7 +28,7 @@ use std::rc::Rc;
 use log::{debug, error, warn};
 use std::path::{Path, PathBuf};
 use crate::speech::{as_str_checked, RulesFor, FileAndTime};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use phf::phf_set;
 use crate::shim_filesystem::*;
 use crate::errors::*;
@@ -276,6 +276,10 @@ impl PreferenceManager {
         if !is_dir_shim(rules_dir) {
             bail!("Unable to find MathCAT Rules directory '{}'", rules_dir.to_string_lossy())
         }
+        // Old downloads may have only some languages extracted. Avoid silently falling back to English.
+        if is_file_shim(&rules_dir.join("Languages/en/en.zip")) {
+            bail!("Nested rules ZIPs are no longer supported. Install the new Rules.zip in a clean directory, or unpack each inner ZIP in place and remove it.");
+        }
         self.rules_dir = rules_dir.to_path_buf();
         return Ok( () );
     }
@@ -374,7 +378,6 @@ impl PreferenceManager {
     }
 
     fn set_speech_files(&mut self, language_dir: &Path, language: &str, new_speech_style: Option<&str>) -> Result<()> {
-        PreferenceManager::unzip_files(language_dir, language, Some("en"))?;
         let find = |file_name: &str| PreferenceManager::find_file(language_dir, language, Some("en"), file_name);
         self.intent = find("intent.yaml")?;
         self.overview = find("overview.yaml")?;
@@ -430,8 +433,6 @@ impl PreferenceManager {
 
     fn set_braille_files(&mut self, braille_rules_dir: &Path, braille_code_name: &str) -> Result<()> {
         // Fix: Currently the braille code and the directory it lives in have to have the same name
-        PreferenceManager::unzip_files(braille_rules_dir, braille_code_name, Some("UEB"))?;
-
         let find = |file_name: &str| PreferenceManager::find_file(braille_rules_dir, braille_code_name, Some("UEB"), file_name);
         self.braille = find(&(braille_code_name.to_string() + "_Rules.yaml"))?;
 
@@ -474,59 +475,6 @@ impl PreferenceManager {
         }
 
         return Ok( () );
-    }
-
-    /// Unzip the files if needed
-    /// Returns true if it unzipped them
-    pub fn unzip_files(path: &Path, lang: &str, default_lang: Option<&str>) -> Result<bool> {
-        return PreferenceManager::unzip_files_locked(path, lang, default_lang);
-    }
-
-    fn unzip_files_locked(path: &Path, lang: &str, default_lang: Option<&str>) -> Result<bool> {
-        thread_local!{
-            /// when a language/braille code dir is unzipped, it is recorded here
-            static UNZIPPED_FILES: RefCell<HashSet<String>> = RefCell::new( HashSet::with_capacity(31));
-        }
-        // ignore regional subdirs
-        let dir = PreferenceManager::get_language_dir(path, lang, default_lang)?;
-        let language = if dir.ends_with(lang) {lang} else {dir.file_name().unwrap().to_str().unwrap()};
-        let zip_file_name = language.to_string() + ".zip";
-        let zip_file_path = dir.join(&zip_file_name);
-        let zip_file_string = zip_file_path.to_string_lossy().to_string();
-        // debug!("unzip_files: dir: {}, zip_file_name: {}, zip_file_path: {}", dir.display(), zip_file_name, zip_file_string);
-        if UNZIPPED_FILES.with( |unzipped_files| unzipped_files.borrow().contains(&zip_file_string)) {
-            return Ok(false);
-        }
-
-        let result = match zip_extract_shim(&dir, &zip_file_name) {
-            Err(e) => {
-                if lang.contains('-') {
-                    // try again in parent dir of regional language
-                    let language = lang.split_once('-').unwrap_or((lang, "")).0; // get the parent language
-                    // debug!("unzip_files: trying again in parent language: {}", language);
-                    PreferenceManager::unzip_files_locked(path, language, default_lang)
-                                                .with_context(|| format!("Couldn't open zip file {zip_file_string} in parent {language}: {e}."))?
-                } else {
-                    // maybe just regional dialects
-                    let mut regional_dirs = Vec::new();
-                    find_all_dirs_shim(&dir, &mut regional_dirs);
-                    for dir in regional_dirs {
-                        // debug!("unzip_files: trying again in subdir: {}", dir.display());
-                        let language = format!("{}-{}", lang, dir.file_name().unwrap().to_str().unwrap());
-                        if let Ok(result) =PreferenceManager::unzip_files_locked(path, &language, default_lang) {
-                            return Ok(result);
-                        }
-                    }
-                    bail!("Couldn't open zip file {}: {}.", zip_file_string, e)
-                }
-            },
-            Ok(result) => {
-                result
-            },
-        };
-
-        UNZIPPED_FILES.with( |unzipped_files| unzipped_files.borrow_mut().insert(zip_file_string.clone()) );
-        return Ok(result);
     }
 
     /// Set BlockSeparators and DecimalSeparators
@@ -1519,8 +1467,6 @@ cfg_if::cfg_if! {if #[cfg(not(feature = "include-zip"))] {
 
         let temp_dir = TempRulesDir::new();     // also restores the state when the test exits
         let braille_dir = temp_dir.path().join("Braille");
-        // if the rules are zipped, other tests might have been unzipping the files while they were copied
-        PreferenceManager::unzip_files(&braille_dir, "Nemeth", None).unwrap();
         fs::create_dir(braille_dir.join("MyCode")).unwrap();
         for file in ["definitions.yaml", "unicode.yaml", "unicode-full.yaml"] {
             fs::copy(braille_dir.join("Nemeth").join(file), braille_dir.join("MyCode").join(file)).unwrap();
