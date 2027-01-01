@@ -625,6 +625,38 @@ fn of_with_apply_function_and_other_names() -> Result<()> {
     return Ok(());
 }
 
+/// The closing parenthesis tells f(a)b from f(ab): both are f オブ a b without it. It isn't said inside other parentheses, which it
+/// would seem to close, before d (∫ sin x dx) or text, in a product after a limit, when it is already spoken, or when nothing is multiplied.
+#[test]
+fn close_paren_of_an_argument() -> Result<()> {
+    let f = "<mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo>";
+    let sin = "<mi>sin</mi><mo>(</mo><mi>x</mi><mo>)</mo>";
+    let sum = "<mi>sin</mi><mo>(</mo><mi>x</mi><mo>+</mo><mi>y</mi><mo>)</mo>";
+    for style in ["SimpleSpeak", "ClearSpeak"] {
+        test("ja", style, &format!("<math>{f}<mi>y</mi></math>"), "f オブ x, 丸カッコ閉じ y")?;
+        test("ja", style, "<math><mi>f</mi><mo>(</mo><mi>x</mi><mi>y</mi><mo>)</mo></math>", "f オブ x y")?;
+        test("ja", style, "<math><mi>f</mi><mo>[</mo><mi>x</mi><mo>]</mo><mi>y</mi></math>", "f オブ x, 角かっこ閉じ y")?;
+        test("ja", style, &format!("<math><mo>-</mo>{f}<mi>y</mi></math>"), "マイナス f オブ x, 丸カッコ閉じ y")?;
+        test("ja", style, &format!("<math>{sin}<mi>cos</mi><mi>y</mi></math>"), "サイン x, 丸カッコ閉じ, コサイン y")?;
+        let expr = "<math><mrow intent='apply-function($f,$a)'><mi arg='f'>f</mi><mrow arg='a'><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow><mo>&#x2062;</mo><mi>y</mi></math>";
+        test("ja", style, expr, "f オブ x 丸カッコ閉じ y")?;
+        test_prefs("ja", style, vec![("Verbosity", "Terse")], &format!("<math>{f}<mi>y</mi></math>"), "f x カッコ閉じ y")?;
+
+        let expr = format!("<math><mi>g</mi><mo>(</mo><mi>y</mi><mo>+</mo>{f}<mi>z</mi><mo>)</mo></math>");
+        test("ja", style, &expr, "g オブ; 丸カッコ, y プラス, f オブ x, z; 丸カッコ閉じ")?;
+        test("ja", style, &format!("<math><mo>∫</mo>{sin}<mi>d</mi><mi>x</mi></math>"), "インテグラル オブ サイン x, d x")?;
+        test("ja", style, &format!("<math>{f}<mtext>のとき</mtext></math>"), "f オブ x, のとき")?;
+        test("ja", style, &format!("<math>{f}<mo>+</mo><mi>y</mi></math>"), "f オブ x, プラス y")?;
+        let limit = "<munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder>";
+        test("ja", style, &format!("<math>{limit}<mi>x</mi><mi>y</mi></math>"), "極限 x 近づく 0; x; y")?;
+        test("ja", style, &format!("<math>{sum}<mi>z</mi></math>"), "サイン, 丸カッコ, x プラス y, 丸カッコ閉じ; z")?;
+        test("ja", style, &format!("<math intent=':literal'>{f}<mi>y</mi></math>"), "f, 丸カッコ x 丸カッコ閉じ; y")?;
+        let expr = "<math><mi>f</mi><mo>&#x2061;</mo><mrow intent=':literal'><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mo>&#x2062;</mo><mi>y</mi></math>";
+        test("ja", style, expr, "f オブ, 丸カッコ x 丸カッコ閉じ; y")?;
+    }
+    return Ok(());
+}
+
 /// Parentheses around something short are not spoken, so オブ also tells |(xy)| from |x|y.
 #[test]
 fn of_before_a_short_product_in_parentheses() -> Result<()> {
@@ -640,14 +672,14 @@ fn of_before_a_short_product_in_parentheses() -> Result<()> {
     return Ok(());
 }
 
-/// Parentheses around something short are not spoken, so オブ tells log(xy) from log(x)y.
+/// Parentheses around something short are not spoken, so オブ tells log(xy) from log(x)y, and 丸カッコ閉じ says where the argument of log(x)y ends.
 #[test]
 fn of_before_a_short_product() -> Result<()> {
     let log_of_product = "<math><mi>log</mi><mo>(</mo><mi>x</mi><mi>y</mi><mo>)</mo></math>";
     let log_times_y = "<math><mi>log</mi><mo>(</mo><mi>x</mi><mo>)</mo><mi>y</mi></math>";
     for style in ["SimpleSpeak", "ClearSpeak"] {
         test("ja", style, log_of_product, "ログ オブ x y")?;
-        test("ja", style, log_times_y, "ログ x y")?;
+        test("ja", style, log_times_y, "ログ x, 丸カッコ閉じ y")?;
     }
     let expr = "<math><mi>sin</mi><mn>2</mn><mi>x</mi></math>";
     test("ja", "SimpleSpeak", expr, "サイン オブ 2 x")?;
