@@ -82,10 +82,16 @@ pub fn intent_from_mathml<'m>(mathml: Element, doc: Document<'m>) -> Result<Elem
     normalize_numbers(intent_tree);
     crate::infer_intent::mark_unit_containers(intent_tree);
     crate::infer_intent::parse_equation_rows(intent_tree)?;
+    crate::interface::assure_depth(intent_tree, crate::interface::MAX_CANONICAL_DEPTH)?;    // the parsing can add levels
     crate::infer_intent::set_id_offsets(intent_tree);
     doc.root().append_child(intent_tree);
     return Ok(intent_tree);
 }
+
+/// The most rules that can be nested, to prevent stack overflow (see `MAX_CANONICAL_DEPTH`).
+/// Limiting the depth of the MathML isn't enough: a rule can also go on to a sibling or to more of the same leaf.
+/// For each level of the MathML, there is typically one rule, but two if the element only has an intent property.
+const MAX_MATCH_DEPTH: usize = 2 * crate::interface::MAX_CANONICAL_DEPTH;
 
 /// The number as it was written, for an `mn` whose text was changed by `normalize_numbers`
 const WRITTEN_NUMBER: &str = "data-written-number";
@@ -2599,6 +2605,7 @@ pub struct SpeechRulesWithContext<'c, 's:'c, 'm:'c> {
     pub(crate) intent_nodes_limit: usize,  // most nodes the intent tree can have (see crate::interface::intent_nodes_limit)
     pub(crate) intent_nodes_built: usize,  // number of nodes built so far for the intent tree
     pub(crate) intent_depth: usize,        // how many function calls in intents the current one is inside of
+    match_depth: usize,         // how many matched rules the current one is inside of (see MAX_MATCH_DEPTH)
 }
 
 impl<'c, 's:'c, 'm:'c> fmt::Display for SpeechRulesWithContext<'c, 's,'m> {
@@ -2890,6 +2897,7 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
             is_nav_node_made_by_intent: false,
             inside_spell: false,
             translate_count: 0,
+            match_depth: 0,
             speech_bytes_limit: crate::interface::speech_bytes_limit(),
             intent_nodes_limit: crate::interface::intent_nodes_limit(),
             intent_nodes_built: 0,
@@ -2922,7 +2930,19 @@ impl<'c, 's:'c, 'r, 'm:'c> SpeechRulesWithContext<'c, 's,'m> {
         self.nav_node_offset = offset;
     }
 
+    /// Find the first rule that matches `mathml` and apply it. Its replacements typically call this for the children.
     pub fn match_pattern<T:TreeOrString<'c, 'm, T>>(&'r mut self, mathml: Element<'c>) -> Result<T> {
+        if self.match_depth >= MAX_MATCH_DEPTH {
+            bail!("MathML is too deeply nested to process");
+        }
+        self.match_depth += 1;
+        let result = self.find_and_apply_rule(mathml);
+        self.match_depth -= 1;
+        return result;
+    }
+
+    #[inline(always)]     // so that it doesn't need a stack frame of its own (see MAX_CANONICAL_DEPTH)
+    fn find_and_apply_rule<T:TreeOrString<'c, 'm, T>>(&'r mut self, mathml: Element<'c>) -> Result<T> {
         // debug!("Looking for a match for: \n{}", mml_to_string(mathml));
         let raw_name = mathml.name();
         let tag_name = as_qname!(raw_name).local_part();

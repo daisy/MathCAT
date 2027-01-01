@@ -266,9 +266,7 @@ impl PreferenceManager {
     pub fn merge_prefs(&self) -> PreferenceHashMap {
         let mut merged_prefs = self.user_prefs.prefs.clone();
         merged_prefs.extend(self.api_prefs.prefs.clone());
-        debug!("user: NavVerbosity {}, merged {}",
-                self.user_prefs.prefs.get("NavVerbosity").unwrap().as_str().unwrap(),
-                merged_prefs.get("NavVerbosity").unwrap().as_str().unwrap());
+        debug!("user: NavVerbosity {:?}, merged {:?}", self.user_prefs.prefs.get("NavVerbosity"), merged_prefs.get("NavVerbosity"));
         return merged_prefs;
     }
 
