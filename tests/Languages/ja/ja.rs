@@ -131,9 +131,37 @@ fn fraction_exponent() -> Result<()> {
     return Ok(());
 }
 
+/// A sum of two simple terms, or a product that starts with a number or a minus sign, is read with 乗.
+/// Letters alone are read with 乗 after a base that can't have indices: e, a number or something in parentheses.
+/// e^{2πikx} and e^{-2πikx} often appear as a pair, so both are read with 乗.
+#[test]
+fn short_exponents_read_as_powers() -> Result<()> {
+    for (base, exponent, expected) in [
+        ("<mi>x</mi>", "<mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn>", "x の 2 n プラス 1 乗"),
+        ("<mi>x</mi>", "<mi>n</mi><mo>-</mo><mn>1</mn>", "x の n マイナス 1 乗"),
+        ("<mi>x</mi>", "<mi>n</mi><mo>+</mo><mi>m</mi>", "x の n プラス m 乗"),
+        ("<mi>x</mi>", "<mo>-</mo><mi>α</mi>", "x の マイナス アルファ 乗"),
+        ("<mi>x</mi>", "<mo>-</mo><mi>n</mi><mo>+</mo><mn>1</mn>", "x の マイナス n プラス 1 乗"),
+        ("<mi>x</mi>", "<mo>-</mo><mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn>", "x の マイナス 2 n, プラス 1 乗"),
+        ("<mi>e</mi>", "<mi>i</mi><mi>θ</mi>", "e の i シータ 乗"),
+        ("<mi>e</mi>", "<mi>i</mi><mi>ω</mi><mi>t</mi><mo>+</mo><mi>φ</mi>", "e の i オメガ t, プラス ファイ 乗"),
+        ("<mi>e</mi>", "<mn>2</mn><mi>π</mi><mi>i</mi><mi>k</mi><mi>x</mi>", "e の 2 パイ i k x 乗"),
+        ("<mi>e</mi>", "<mo>-</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>k</mi><mi>x</mi>", "e の マイナス 2 パイ i k x 乗"),
+        ("<mi>e</mi>", "<mo>-</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>i</mi><mi>t</mi>", "e の マイナス 2 分の 1, i t 乗"),
+        ("<mn>2</mn>", "<mi>m</mi><mi>n</mi>", "2 の m n 乗"),
+        ("<mrow><mo>(</mo><mo>-</mo><mn>1</mn><mo>)</mo></mrow>", "<mi>i</mi><mi>j</mi>", "丸カッコ マイナス 1, 丸カッコ閉じ の i j 乗"),
+    ] {
+        let expr = format!("<math><msup>{base}<mrow>{exponent}</mrow></msup></math>");
+        test("ja", "SimpleSpeak", &expr, expected)?;
+    }
+    return Ok(());
+}
+
 /// Some exponents are still read as a superscript with an explicit close: one that says 乗 itself
 /// (a power, or n 階乗), as 「… 乗 乗」 would be hard to follow, and one that may not be a power: in parentheses
-/// (the order of a derivative), with a comma (indices), with × (the size of a matrix) or ending in a sign (a charge).
+/// (the order of a derivative), with a comma (indices), with × (the size of a matrix), with /, starting with + or ±
+/// or ending in a sign (a charge), or a product of letters (the indices of a tensor). So is a sum of more than two terms,
+/// where 乗 would come late: Yamaguchi et al. (1996) use 乗 only for a short exponent that is clearly a power.
 #[test]
 fn exponents_still_read_as_superscripts() -> Result<()> {
     for (exponent, expected) in [
@@ -143,6 +171,15 @@ fn exponents_still_read_as_superscripts() -> Result<()> {
         ("<mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow>", "x の上付き i コンマ, j 上付き終了"),
         ("<mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow>", "x の上付き m 掛ける n 上付き終了"),
         ("<mrow><mn>2</mn><mo>+</mo></mrow>", "x の上付き 2 プラス 上付き終了"),
+        ("<mrow><mi>μ</mi><mi>ν</mi></mrow>", "x の上付き ミュー ニュー 上付き終了"),
+        ("<mrow><mi>m</mi><mi>n</mi></mrow>", "x の上付き m n 上付き終了"),
+        ("<mrow><mn>0</mn><mi>i</mi></mrow>", "x の上付き 0 i 上付き終了"),
+        ("<mrow><mi>i</mi><mn>1</mn></mrow>", "x の上付き i 1 上付き終了"),
+        ("<mrow><mo>-</mo><mi>T</mi></mrow>", "x の上付き マイナス おおもじ t 上付き終了"),
+        ("<mrow><mi>n</mi><mo>/</mo><mn>2</mn></mrow>", "x の上付き n わる 2 上付き終了"),
+        ("<mrow><mi>k</mi><mo>+</mo><mi>m</mi><mo>+</mo><mi>n</mi></mrow>", "x の上付き k プラス m プラス n 上付き終了"),
+        ("<mrow><mo>-</mo><msup><mi>k</mi><mn>2</mn></msup><mi>t</mi></mrow>", "x の上付き マイナス k の 2 乗, t 上付き終了"),
+        ("<mrow><mo>±</mo><mn>1</mn></mrow>", "x の上付き プラスマイナス 1 上付き終了"),
     ] {
         let expr = format!("<math><msup><mi>x</mi>{exponent}</msup></math>");
         test("ja", "SimpleSpeak", &expr, expected)?;
