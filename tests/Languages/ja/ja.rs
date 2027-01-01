@@ -536,22 +536,22 @@ fn inverse_and_transpose_keep_of() -> Result<()> {
     return Ok(());
 }
 
-/// オブ tells sin(x/y) from (sin x)/y: ClearSpeak has no word that opens a fraction, and a pause alone may not be heard.
+/// オブ tells sin(x/y) from (sin x)/y, and 分数終了 says where the argument ends: a pause alone may not be heard.
 #[test]
 fn clearspeak_of_before_a_longer_argument() -> Result<()> {
     let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mfrac><mi>x</mi><mi>y</mi></mfrac></math>";
-    test("ja", "ClearSpeak", expr, "サイン オブ; x オーバー y")?;
+    test("ja", "ClearSpeak", expr, "サイン オブ; 分数 x オーバー y, 分数終了")?;
     let expr = "<math><mfrac><mrow><mi>sin</mi><mo>&#x2061;</mo><mi>x</mi></mrow><mi>y</mi></mfrac></math>";
     test("ja", "ClearSpeak", expr, "サイン x オーバー y")?;
     return Ok(());
 }
 
-/// Only a pause can tell these apart: オブ comes before 2 x in both sin(2x/y) and sin(2x)/y,
-/// and Terse has no オブ after f.
+/// オブ comes before 2 x in both sin(2x/y) and sin(2x)/y, so 分数 tells them apart.
+/// Only a pause tells f(x+1) without parentheses from f(x)+1 in Terse, which has no オブ after f.
 #[test]
 fn pause_before_a_longer_argument() -> Result<()> {
     let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mi>y</mi></mfrac></math>";
-    test("ja", "ClearSpeak", expr, "サイン オブ; 2 x オーバー y")?;
+    test("ja", "ClearSpeak", expr, "サイン オブ; 分数 2 x オーバー y, 分数終了")?;
     let expr = "<math><mfrac><mrow><mi>sin</mi><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mi>y</mi></mfrac></math>";
     test("ja", "ClearSpeak", expr, "サイン オブ 2 x オーバー y")?;
     let prefs = vec![("Verbosity", "Terse")];
@@ -578,7 +578,33 @@ fn pause_before_a_longer_argument_of_an_intent() -> Result<()> {
     return Ok(());
 }
 
-/// The pause after オブ also tells an argument that is a fraction, or the last of several arguments, from what follows it:
+/// ClearSpeak says 分数 and 分数終了 around a fraction that is the argument of a function (Yamaguchi et al. 1996), also when
+/// the function is written with an intent. Two numbers are still read as 2 分の 1, a fraction after a limit that is read without オブ isn't marked,
+/// and the preference Over is kept.
+#[test]
+fn clearspeak_fraction_as_an_argument() -> Result<()> {
+    let fraction = "<mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mi>y</mi></mfrac>";
+    let expr = format!("<math><mrow intent='apply-function($f,$a)'><mi arg='f'>sin</mi><mrow arg='a'>{fraction}</mrow></mrow></math>");
+    test("ja", "ClearSpeak", &expr, "サイン オブ, 分数 2 x オーバー y, 分数終了")?;
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mfrac><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mi>z</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "サイン オブ; 分数 x プラス y, オーバー z, 分数終了")?;
+    let expr = "<math><mi>sin</mi><mo>&#x2061;</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "サイン 2 分の 1")?;
+    let expr = "<math><munder><mi>lim</mi><mrow><mi>x</mi><mo>→</mo><mn>0</mn></mrow></munder><mfrac><mrow><mi>sin</mi><mi>x</mi></mrow><mi>x</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "極限 x 近づく 0; サイン x オーバー x")?;
+    let expr = "<math><munder><mi>inj lim</mi><mi>i</mi></munder><mfrac><mi>x</mi><mi>i</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "帰納極限 i; x オーバー i")?;
+    let expr = "<math><mrow intent='apply-function($f,$a)'><mi arg='f'>inj lim</mi><mfrac arg='a'><mi>x</mi><mi>y</mi></mfrac></mrow></math>";
+    test("ja", "ClearSpeak", expr, "帰納極限 オブ, 分数 x オーバー y, 分数終了")?;
+    let expr = "<math><msub><mi>f</mi><mi>lim</mi></msub><mo>&#x2061;</mo><mfrac><mi>x</mi><mi>y</mi></mfrac></math>";
+    test("ja", "ClearSpeak", expr, "f 下付き lim 下付き終了; オブ; 分数 x オーバー y, 分数終了")?;
+    let expr = format!("<math><mi>sin</mi><mo>&#x2061;</mo>{fraction}</math>");
+    test_prefs("ja", "ClearSpeak", vec![("Verbosity", "Verbose")], &expr, "サイン オブ; 分数 2 x オーバー y, 分数終了")?;
+    test_prefs("ja", "ClearSpeak", vec![("ClearSpeak_Fractions", "Over")], &expr, "サイン オブ; 2 x オーバー y")?;
+    return Ok(());
+}
+
+/// The pause after オブ or the name also tells an argument that is a fraction, or the last of several arguments, from what follows it:
 /// Re(2x/y) from Re(2x)/y, and max(y, (x+z)+1) from max(y, x+z)+1.
 #[test]
 fn pause_before_a_fraction_or_several_arguments() -> Result<()> {
@@ -590,7 +616,7 @@ fn pause_before_a_fraction_or_several_arguments() -> Result<()> {
 
     let terse = vec![("Verbosity", "Terse")];
     let expr = "<math><mi>f</mi><mo>&#x2061;</mo><mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mi>y</mi></mfrac></math>";
-    test_prefs("ja", "ClearSpeak", terse.clone(), expr, "f; 2 x オーバー y")?;
+    test_prefs("ja", "ClearSpeak", terse.clone(), expr, "f; 分数 2 x オーバー y, 分数終了")?;
     let expr = "<math><mfrac><mrow><mi>f</mi><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mi>y</mi></mfrac></math>";
     test_prefs("ja", "ClearSpeak", terse, expr, "f, 2 x オーバー y")?;
 

@@ -160,6 +160,28 @@
   - T: "分の"      # phrase(the fraction 3 'over' 4)
   - x: "*[1]"
 
+# sin(2a/b) written without parentheses: サイン オブ; 分数 2 a オーバー b, 分数終了 (Yamaguchi et al. 1996).
+# Without 分数 and 分数終了, it would have the same words as sin(2a)/b. Not after a limit that is read without オブ.
+- name: fraction-after-function   # audit-ignore: 分数 and 分数終了 say where the argument of a function starts and ends
+  tag: fraction
+  match:
+  - "($ClearSpeak_Fractions='Auto' or $ClearSpeak_Fractions='EndFrac') and"
+  - "(parent::m:apply-function and preceding-sibling::* or"
+  - " preceding-sibling::*[1][.='\u2061' and not(preceding-sibling::*[1][self::m:limit or self::m:limit-sup or self::m:limit-inf or"
+  - "   (self::m:munder or self::m:indexed-by) and"
+  - "   contains('|injlim|projlim|', concat('|', translate(*[1], ' \u00A0\u2004\u2005\u2006\u2007\u2008\u2009\u200A', ''), '|'))])])"
+  replace:
+  - T: "分数"      # phrase(the 'fraction' with 3 over 4)
+  - x: "*[1]"
+  - test:
+      if: "not(IsNode(*[1], 'simple') and IsNode(*[2], 'simple'))"
+      then: [pause: short]
+  - T: "オーバー"      # phrase(the fraction 3 'over' 4)
+  - x: "*[2]"
+  - pause: short
+  - T: "分数終了"      # phrase(7 over 8 'end fraction')
+  - pause: short
+
 - name: fraction-over-simple
   tag: fraction
   match:
