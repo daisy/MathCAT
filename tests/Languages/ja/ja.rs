@@ -147,6 +147,7 @@ fn short_exponents_read_as_powers() -> Result<()> {
         ("<mi>e</mi>", "<mi>i</mi><mi>ω</mi><mi>t</mi><mo>+</mo><mi>φ</mi>", "e の i オメガ t, プラス ファイ 乗"),
         ("<mi>e</mi>", "<mn>2</mn><mi>π</mi><mi>i</mi><mi>k</mi><mi>x</mi>", "e の 2 パイ i k x 乗"),
         ("<mi>e</mi>", "<mo>-</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>k</mi><mi>x</mi>", "e の マイナス 2 パイ i k x 乗"),
+        ("<mi>e</mi>", "<mo>-</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>i</mi><mi>t</mi>", "e の マイナス 2 分の 1, i t 乗"),
         ("<mn>2</mn>", "<mi>m</mi><mi>n</mi>", "2 の m n 乗"),
         ("<mrow><mo>(</mo><mo>-</mo><mn>1</mn><mo>)</mo></mrow>", "<mi>i</mi><mi>j</mi>", "丸カッコ マイナス 1, 丸カッコ閉じ の i j 乗"),
     ] {
