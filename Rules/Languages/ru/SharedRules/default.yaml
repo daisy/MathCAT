@@ -655,7 +655,7 @@
       then: [T: "б"]
     - else_if: "text()='x' and ancestor::*[self::m:limit]"
       then: [T: "икс"]
-    - else_if: "text()='x' and (($SpeechStyle='ClearSpeak' and ancestor::*[name()='set']) or (ancestor::*[name()='set' and not(.//*[.='∈'])] and ancestor::*[self::m:mrow and *[2][.=':']]))"
+    - else_if: "text()='x' and (($SpeechStyle='ClearSpeak' and ancestor::*[name()='set']) or (ancestor::*[name()='set'][1][not(.//*[not(*) and .='∈'])] and ancestor::*[self::m:mrow and *[2][.=':']]))"
       then: [T: "икс"]
     - else_if: "text()='i' and $SpeechStyle='ClearSpeak' and ancestor-or-self::*[following-sibling::*[.='∉']]"
       then: [T: "и"]
