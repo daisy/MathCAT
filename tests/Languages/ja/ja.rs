@@ -177,6 +177,7 @@ fn exponents_still_read_as_superscripts() -> Result<()> {
         ("<mrow><mo>-</mo><mi>T</mi></mrow>", "x の上付き マイナス おおもじ t 上付き終了"),
         ("<mrow><mi>n</mi><mo>/</mo><mn>2</mn></mrow>", "x の上付き n わる 2 上付き終了"),
         ("<mrow><mi>k</mi><mo>+</mo><mi>m</mi><mo>+</mo><mi>n</mi></mrow>", "x の上付き k プラス m プラス n 上付き終了"),
+        ("<mrow><mo>-</mo><msup><mi>k</mi><mn>2</mn></msup><mi>t</mi></mrow>", "x の上付き マイナス k の 2 乗, t 上付き終了"),
         ("<mrow><mo>±</mo><mn>1</mn></mrow>", "x の上付き プラスマイナス 1 上付き終了"),
     ] {
         let expr = format!("<math><msup><mi>x</mi>{exponent}</msup></math>");

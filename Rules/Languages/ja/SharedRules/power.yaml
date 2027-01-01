@@ -1,17 +1,18 @@
 ---
 
 # x の n プラス 1 乗, x の 2 分の 1 乗: 乗 also closes a short exponent that is clearly a power (Yamaguchi et al., 1996).
-# That is a sum of two simple terms, or an exponent that starts with a number or a minus sign. After e, a number, or
+# That is a sum of two simple terms, or a simple exponent that starts with a number or a minus sign. After e, a number, or
 # parentheses, letters can't be indices, so any simple exponent is a power (e^{iθ}, but not T^{mn}). -T is an inverse transpose.
 # Everything else is read as a superscript by the rules after this one.
 # The "self::m:mrow[...]" part is for products such as e^{-iωt} and e^{2πikx}, which IsNode doesn't count as simple.
+# Only a letter or a number can follow the minus sign there: "... 2 乗, t 乗" would be hard to follow in e^{-k²t}.
 - name: expression-exponent   # audit-ignore: Japanese closes the exponent with 乗, so no "end exponent" is needed
   tag: power
   match:
   - "*[2][self::m:mrow and count(*)=3 and *[2][self::m:mo and translate(., '+-−±∓', '')=''] and"
   - "     IsNode(*[1], 'simple') and IsNode(*[3], 'simple')] or"
   - "*[2][(IsNode(., 'simple') or"
-  - "      self::m:mrow[*[1][self::m:minus or self::m:mn] and not(*[position()>1][not(self::m:mi or .='\u2062')])])"
+  - "      self::m:mrow[*[1][self::m:minus[IsNode(*[1], 'leaf')] or self::m:mn] and not(*[position()>1][not(self::m:mi or .='\u2062')])])"
   - "     and not(self::m:minus and .='T')]["
   - "     descendant-or-self::*[self::m:minus or self::m:fraction] or descendant::*[not(*)][1][self::m:mn and .!='0'] or"
   - "     ../*[1][.='e' or .='ⅇ' or self::m:mn or IsBracketed(., '', '')]]"
