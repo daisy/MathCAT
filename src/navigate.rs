@@ -4563,6 +4563,31 @@ mod tests {
         return Ok( () );
     }
 
+    /// Something spoken between two runs of silent nodes is not skipped.
+    #[test]
+    fn stop_between_runs_of_silent_nodes() -> Result<()> {
+        // invisible separators, because canonicalization doesn't group the letters next to them
+        let silent = "<mo>&#x2063;</mo>";
+        let mathml_str = format!("<math id='math'><mi id='x'>x</mi>{}<mi id='y'>y</mi>{}<mi id='z'>z</mi></math>", silent.repeat(3), silent.repeat(4));
+        for language in ["en", "fa"] {      // fa has its own version of the rules
+            for mode in ["Enhanced", "Simple"] {
+                init_default_prefs(&mathml_str, mode)?;
+                set_preference("Language", language)?;
+                MATHML_INSTANCE.with(|package_instance| {
+                    let package_instance = package_instance.borrow();
+                    let mathml = get_element(&package_instance);
+                    test_command("ZoomIn", mathml, "x")?;
+                    test_command("MoveNext", mathml, "y")?;
+                    test_command("MoveNext", mathml, "z")?;
+                    test_command("MovePrevious", mathml, "y")?;
+                    test_command("MovePrevious", mathml, "x")?;
+                    return Ok::<(), Error>( () );
+                })?;
+            }
+        }
+        return Ok( () );
+    }
+
     #[test]
     fn determinant_speech() -> Result<()> {
         let mathml_str = "<math id='math'>

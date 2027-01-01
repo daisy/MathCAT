@@ -1006,7 +1006,9 @@
           replace: [x: "."]
       - set_variables: [NavNode: "following-sibling::*[1]/@id"]
       else_test:
-      # in a run of silent things, go right to the one before the last one: one at a time, a long run is too deeply nested
+      # Skip a run of silent siblings in one step (one at a time, a long run is too deeply nested).
+      # Everything before the first sibling that isn't silent is silent, so nothing spoken is skipped.
+      # Stop at the next-to-last silent one, so that this rule still decides whether to stop on the last one.
       - if: "not(following-sibling::*[2][IsNode(., 'silent')])"
         then: [x: "following-sibling::*[1]"]
       - else_if: "following-sibling::*[not(IsNode(., 'silent'))]"
@@ -1231,7 +1233,8 @@
           replace: [x: "."]
       - set_variables: [NavNode: "preceding-sibling::*[1]/@id"]
       else_test:
-      # in a run of silent things, go right to the one before the last one: one at a time, a long run is too deeply nested
+      # Skip a run of silent siblings in one step, as in move-next-invisible. Everything between here and the nearest
+      # preceding sibling that isn't silent is silent, so nothing spoken is skipped. Stop one before the end of the run.
       - if: "not(preceding-sibling::*[2][IsNode(., 'silent')])"
         then: [x: "preceding-sibling::*[1]"]
       - else_if: "preceding-sibling::*[not(IsNode(., 'silent'))]"
