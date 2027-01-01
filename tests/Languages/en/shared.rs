@@ -977,3 +977,11 @@ fn literal_mroot() -> Result<()> {
     test("en", "SimpleSpeak", leaf_base, "the root with index n plus 1, of x")?;
     return Ok(());
 }
+
+/// Square KK is a company abbreviation, not a kilokelvin; square IU means international units.
+#[test]
+fn square_kk_and_iu() -> Result<()> {
+    test("en", "SimpleSpeak", "<math><mi>㏍</mi></math>", "K K")?;
+    test("en", "SimpleSpeak", "<math><mi>㍺</mi></math>", "international units")?;
+    return Ok(());
+}
