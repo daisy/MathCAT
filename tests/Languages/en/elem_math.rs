@@ -412,6 +412,27 @@ fn longdiv_without_quotient() -> Result<()> {
     return Ok(());
 }
 
+/// MathML 4 uses an empty <mrow/> if there is no divisor or result. It must keep its place: if it is removed, the dividend is read
+/// as the result. The speech should be the same as with <none/> (MathML 3).
+#[test]
+fn longdiv_with_empty_mrow() -> Result<()> {
+    let expr = "<math><mlongdiv><mn>3</mn><mrow/><mn>435</mn></mlongdiv></math>";
+    test("en", "ClearSpeak", expr, "long division problem 435 divided by 3, end long division")?;
+    test("en", "SimpleSpeak", expr, "long division problem 435 divided by 3, end long division")?;
+
+    let with_steps = "<math><mlongdiv><mn>3</mn><mrow/><mn>435</mn><mn>3</mn><msline/><mn>13</mn></mlongdiv></math>";
+    let speech = "long division problem, 435, divided by 3; here's why; 3 times, in the ones column equals 3; \
+                  435 in the ones column, minus, 3 in the ones column equals 1 in the ones column, end long division";
+    test("en", "ClearSpeak", with_steps, speech)?;
+    test("en", "ClearSpeak", &with_steps.replace("<mrow/>", "<none/>"), speech)?;
+
+    let no_divisor = "<math><mlongdiv><mrow/><mn>145</mn><mn>435</mn></mlongdiv></math>";
+    let speech = "long division problem 435 divided by none equals 145, end long division";
+    test("en", "ClearSpeak", no_divisor, speech)?;
+    test("en", "ClearSpeak", &no_divisor.replace("<mrow/>", "<none/>"), speech)?;
+    return Ok(());
+}
+
 #[test]
 fn carry_row() -> Result<()> {
     let expr = r#"<math display="block"><mstack stackalign="right">

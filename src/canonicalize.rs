@@ -2038,12 +2038,15 @@ impl CanonicalizeContext {
 		}
 	}
 
-	/// Returns true if `child`, which has nothing in it to speak, is a (blank) column of an elementary math row.
-	/// Operators are outside of the digit columns, so in an 'msrow', an empty or invisible operator isn't a column.
-	fn is_elem_math_column(parent_name: &str, child: Element) -> bool {
+	/// Returns true if `child`, which has nothing in it to speak, has to be kept in elementary math because its position matters:
+	/// * It is a (blank) column of a row. Operators are outside of the digit columns, so in an 'msrow', an empty or invisible
+	///   operator isn't a column.
+	/// * It is the divisor, result, or dividend of a long division (MathML 4 uses an empty 'mrow' if there is no divisor or result).
+	fn is_elem_math_part(parent_name: &str, child: Element) -> bool {
 		return match parent_name {
 			"mscarries" => !matches!(as_str!(name(child)), "malignmark" | "maligngroup"),
 			"msrow" => matches!(as_str!(name(child)), "mrow" | "mn" | "mi" | "mtext" | "mstyle" | "mpadded" | "mphantom") && !has_operator(child),
+			"mlongdiv" => !matches!(as_str!(name(child)), "malignmark" | "maligngroup") && child.preceding_siblings().len() < 3,
 			_ => false,
 		};
 
@@ -2627,8 +2630,8 @@ impl CanonicalizeContext {
 				while i < children.len() {
 					if let Some(child) = children[i].element() {
 						match self.clean_mathml(child) {
-							// each child is a column, so if it is removed, what comes before it would be in the wrong column
-							None if CanonicalizeContext::is_elem_math_column(element_name, child) => {
+							// if it is removed, its siblings would be in the wrong column or (in a long division) would have the wrong meaning
+							None if CanonicalizeContext::is_elem_math_part(element_name, child) => {
 								child.clear_children();
 								set_mathml_name(child, "none");
 								i += 1;
