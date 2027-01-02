@@ -456,6 +456,45 @@ fn ex_25_24_multiplication_with_units() -> Result<()> {
     return Ok(());
 }
 
+/// Nemeth Code 2022, 25.4.2 (not an example from the book) -- the rows of Example 25-24 if they are left justified or centered in print
+#[test]
+fn multiplication_with_units_aligned_as_in_print() -> Result<()> {
+    let stack = |align: &str| format!(r#"<math><mstack stackalign="{align}">
+        <msrow><mn>2</mn><mtext>gal</mtext><mn>3</mn><mtext>qt</mtext></msrow>
+        <msrow><mo>×</mo><mn>4</mn></msrow>
+        <msline/>
+      </mstack></math>"#);
+    test_braille_spatial("Nemeth", 40, &stack("left"), &[
+        "⠀⠆⠀⠛⠁⠇⠀⠒⠀⠟⠞",
+        "⠀⠈⠡⠲",
+        "⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
+    ])?;
+    test_braille_spatial("Nemeth", 40, &stack("center"), &[
+        "⠀⠆⠀⠛⠁⠇⠀⠒⠀⠟⠞",
+        "⠀⠀⠀⠀⠈⠡⠲",
+        "⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
+    ])?;
+    return Ok(());
+}
+
+/// A space between blocks of digits is a blank in all of the rows, so the digits stay lined up by place value (Nemeth Code 2022, 25.3.1).
+#[test]
+fn addition_with_blocks_of_digits() -> Result<()> {
+    let expr = r#"<math><mstack>
+        <mn>2&#xA0;327</mn>
+        <msrow><mo>+</mo><mn>412</mn></msrow>
+        <msline/>
+        <mn>2&#xA0;739</mn>
+      </mstack></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠆⠀⠒⠆⠶",
+        "⠀⠬⠀⠀⠲⠂⠆",
+        "⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠀⠀⠆⠀⠶⠒⠔",
+    ])?;
+    return Ok(());
+}
+
 /// Nemeth Code 2022, Example 25-25
 #[test]
 fn ex_25_25_multiplication_mixed_numbers() -> Result<()> {
@@ -544,6 +583,37 @@ fn ex_25_29_multiplication_with_decimal() -> Result<()> {
         "⠀⠀⠀⠀⠀⠀⠈⠡⠲",
         "⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
         "⠀⠖⠠⠦⠆⠴⠨⠴⠴",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, 25.4.3 (not an example from the book) -- the multiplication sign is immediately to the left of the multiplier. It can be
+/// under the blank cells of the other rows, and it isn't moved away from the multiplier by a column that is wider than a digit ("2x").
+#[test]
+fn multiplication_sign_next_to_multiplier() -> Result<()> {
+    let expr = r#"<math><mstack>
+        <mn>6</mn>
+        <msrow><mo>×</mo><mn>12</mn></msrow>
+        <msrow><mo>×</mo><mn>345</mn></msrow>
+        <msline/>
+      </mstack></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠀⠀⠀⠖",
+        "⠀⠀⠈⠡⠂⠆",
+        "⠀⠈⠡⠒⠲⠢",
+        "⠒⠒⠒⠒⠒⠒⠒",
+    ])?;
+    let expr = r#"<math><mstack stackalign="right">
+        <msrow><mi>y</mi><mo>+</mo><mrow><mn>2</mn><mi>x</mi></mrow></msrow>
+        <msrow><mo>×</mo><mn>3</mn></msrow>
+        <msline/>
+        <msrow><mrow><mn>3</mn><mi>y</mi></mrow><mo>+</mo><mrow><mn>6</mn><mi>x</mi></mrow></msrow>
+      </mstack></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠽⠬⠆⠭",
+        "⠀⠀⠀⠈⠡⠒",
+        "⠒⠒⠒⠒⠒⠒⠒",
+        "⠀⠒⠽⠬⠖⠭",
     ])?;
     return Ok(());
 }
@@ -1246,7 +1316,6 @@ fn ex_19_30_aligned_system_in_enlarged_braces() -> Result<()> {
 
 /// Nemeth Code 2022, Example 19-31
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_19_31_unaligned_system_in_enlarged_braces() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1266,7 +1335,6 @@ fn ex_19_31_unaligned_system_in_enlarged_braces() -> Result<()> {
 
 /// Nemeth Code 2022, Example 19-33 -- the period after the last row in print is placed on the first braille line
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_19_33_unified_system_with_left_bracket() -> Result<()> {
     let expr = r#"<math>
         <mi>y</mi><mo>=</mo>
@@ -1292,7 +1360,6 @@ fn ex_19_33_unified_system_with_left_bracket() -> Result<()> {
 
 /// Nemeth Code 2022, Example 19-43
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_19_43_aligned_system_in_enlarged_braces() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1318,7 +1385,6 @@ fn ex_19_43_aligned_system_in_enlarged_braces() -> Result<()> {
 
 /// Nemeth Code 2022, Example 19-44
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_19_44_unaligned_system_in_enlarged_brackets() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>[</mo>
@@ -1338,7 +1404,6 @@ fn ex_19_44_unaligned_system_in_enlarged_brackets() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-72 -- "1." is an item number
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_72_system_with_identifier() -> Result<()> {
     let expr = r#"<math>
         <mn>1</mn><mo>.</mo>
@@ -1355,7 +1420,6 @@ fn ex_25_72_system_with_identifier() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-73
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_73_system_aligned_as_in_print() -> Result<()> {
     let expr = r#"<math><mtable>
         <mtr>
@@ -1375,7 +1439,6 @@ fn ex_25_73_system_aligned_as_in_print() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-74
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_74_partially_aligned_system() -> Result<()> {
     let expr = r#"<math><mtable>
         <mtr>
@@ -1397,7 +1460,6 @@ fn ex_25_74_partially_aligned_system() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-75 -- the line before the last row is a separation line
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_75_system_with_computation() -> Result<()> {
     let expr = r#"<math><mtable rowlines="none solid">
         <mtr>
@@ -1425,7 +1487,6 @@ fn ex_25_75_system_with_computation() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-76
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_76_system_with_left_and_right_braces() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1449,7 +1510,6 @@ fn ex_25_76_system_with_left_and_right_braces() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-77
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_77_aligned_system_of_three_equations() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1484,7 +1544,6 @@ fn ex_25_77_aligned_system_of_three_equations() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-78
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_78_aligned_system_with_left_brace() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1508,7 +1567,6 @@ fn ex_25_78_aligned_system_with_left_brace() -> Result<()> {
 
 /// Nemeth Code 2022, Example 25-79
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn ex_25_79_unaligned_system_with_left_brace() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1715,7 +1773,6 @@ fn ex_26_20_divide_after_termination_indicator() -> Result<()> {
 
 /// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-1 -- the surrounding text is not part of the math
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn nfb_17_1_unaligned_system() -> Result<()> {
     let expr = r#"<math><mtable>
         <mtr><mtd columnalign="left"><mn>4</mn><mi>x</mi><mo>-</mo><mi>y</mi><mo>=</mo><mn>10</mn></mtd></mtr>
@@ -1731,7 +1788,6 @@ fn nfb_17_1_unaligned_system() -> Result<()> {
 
 /// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-2 -- alignment of the equals signs is disregarded (17.2 (c))
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn nfb_17_2_system_only_equals_aligned() -> Result<()> {
     let expr = r#"<math><mtable>
         <mtr>
@@ -1757,7 +1813,6 @@ fn nfb_17_2_system_only_equals_aligned() -> Result<()> {
 
 /// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-3
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn nfb_17_3_system_aligned_terms() -> Result<()> {
     let expr = r#"<math><mtable>
         <mtr>
@@ -1779,7 +1834,6 @@ fn nfb_17_3_system_aligned_terms() -> Result<()> {
 
 /// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-5
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn nfb_17_5_system_with_left_brace() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1796,7 +1850,6 @@ fn nfb_17_5_system_with_left_brace() -> Result<()> {
 
 /// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-6
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn nfb_17_6_system_with_left_and_right_braces() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
@@ -1809,6 +1862,208 @@ fn nfb_17_6_system_with_left_and_right_braces() -> Result<()> {
     test_braille_spatial("Nemeth", 40, expr, &[
         "⠨⠠⠷⠭⠀⠨⠅⠀⠽⠀⠀⠀⠀⠨⠠⠾",
         "⠨⠠⠷⠢⠭⠤⠽⠀⠨⠅⠀⠼⠲⠨⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-4 -- inequalities follow the same rules as equations
+#[test]
+fn nfb_17_4_system_of_inequalities() -> Result<()> {
+    let expr = r#"<math><mtable>
+        <mtr><mtd columnalign="left"><mi>x</mi><mo>&gt;</mo><mn>2</mn></mtd></mtr>
+        <mtr><mtd columnalign="left"><mi>y</mi><mo>&gt;</mo><mn>3</mn></mtd></mtr>
+        <mtr><mtd columnalign="left"><mi>x</mi><mo>+</mo><mi>y</mi><mo>&lt;</mo><mn>10</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠭⠀⠨⠂⠀⠼⠆",
+        "⠽⠀⠨⠂⠀⠼⠒",
+        "⠭⠬⠽⠀⠐⠅⠀⠼⠂⠴",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-7 (only the system) -- the widest row touches the right brace, so the baseline indicator is there
+#[test]
+fn nfb_17_7_system_with_right_brace() -> Result<()> {
+    let expr = r#"<math><mrow>
+        <mtable>
+          <mtr><mtd columnalign="left"><mi>c</mi><mrow><mo>(</mo><msub><mi>a</mi><mi>i</mi></msub><mo>)</mo></mrow><mo>=</mo>
+            <msub><mi>a</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></mtd></mtr>
+          <mtr><mtd columnalign="left"><mi>c</mi><mrow><mo>(</mo><msub><mi>a</mi><mi>l</mi></msub><mo>)</mo></mrow><mo>=</mo>
+            <msub><mi>a</mi><mn>1</mn></msub></mtd></mtr>
+        </mtable>
+        <mo>}</mo>
+      </mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠉⠷⠁⠰⠊⠐⠾⠀⠨⠅⠀⠁⠰⠊⠬⠂⠐⠨⠠⠾",
+        "⠉⠷⠁⠰⠇⠐⠾⠀⠨⠅⠀⠁⠂⠀⠀⠀⠀⠨⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-8 -- a blank to the left of an equals sign is a general omission symbol
+#[test]
+fn nfb_17_8_system_with_left_parenthesis() -> Result<()> {
+    let expr = r#"<math>
+        <mi>x</mi><mo>=</mo>
+        <mrow><mo>(</mo><mtable>
+          <mtr><mtd columnalign="right"><mi>j</mi></mtd><mtd columnalign="left"><mo>=</mo><mi>l</mi><mi>k</mi><mi>j</mi><mi>k</mi><mi>l</mi></mtd></mtr>
+          <mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>=</mo><mi>l</mi></mtd></mtr>
+          <mtr>
+            <mtd columnalign="right"><mi>k</mi><mi>j</mi><mi>k</mi><mi>l</mi><mi>j</mi><mi>l</mi><mi>k</mi><mi>j</mi><mi>k</mi><mi>l</mi></mtd>
+            <mtd columnalign="left"><mo>=</mo><mi>k</mi></mtd>
+          </mtr>
+        </mtable></mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠭⠀⠨⠅⠀⠠⠷⠚⠀⠨⠅⠀⠇⠅⠚⠅⠇",
+        "⠀⠀⠀⠀⠀⠠⠷⠿⠀⠨⠅⠀⠇",
+        "⠀⠀⠀⠀⠀⠠⠷⠅⠚⠅⠇⠚⠇⠅⠚⠅⠇⠀⠨⠅⠀⠅",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-9 -- "15." is an item number
+#[test]
+fn nfb_17_9_system_with_identifier() -> Result<()> {
+    let expr = r#"<math>
+        <mn>15</mn><mo>.</mo><mspace width="1em"/><mi>x</mi><mo>=</mo>
+        <mrow><mo>(</mo><mtable>
+          <mtr><mtd columnalign="right"><mi>j</mi></mtd><mtd columnalign="left"><mo>=</mo><mi>l</mi><mi>k</mi><mi>j</mi><mi>k</mi><mi>l</mi></mtd></mtr>
+          <mtr><mtd columnalign="right"></mtd><mtd columnalign="left"><mo>=</mo><mi>l</mi></mtd></mtr>
+          <mtr>
+            <mtd columnalign="right"><mi>k</mi><mi>j</mi><mi>k</mi><mi>l</mi><mi>j</mi><mi>l</mi><mi>k</mi><mi>j</mi><mi>k</mi><mi>l</mi></mtd>
+            <mtd columnalign="left"><mo>=</mo><mi>k</mi></mtd>
+          </mtr>
+        </mtable></mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠂⠢⠸⠲⠀⠭⠀⠨⠅⠀⠠⠷⠚⠀⠨⠅⠀⠇⠅⠚⠅⠇",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠷⠿⠀⠨⠅⠀⠇",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠷⠅⠚⠅⠇⠚⠇⠅⠚⠅⠇⠀⠨⠅⠀⠅",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 17-10 (only the system)
+#[test]
+fn nfb_17_10_system_with_right_parenthesis() -> Result<()> {
+    let expr = r#"<math><mrow>
+        <mtable>
+          <mtr><mtd columnalign="left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>x</mi><mo>+</mo><mi>y</mi><mo>=</mo><mn>7</mn></mtd></mtr>
+          <mtr><mtd columnalign="left"><mn>5</mn><mi>x</mi><mo>-</mo><mi>y</mi><mo>=</mo><mn>4</mn></mtd></mtr>
+        </mtable>
+        <mo>)</mo>
+      </mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠹⠂⠌⠆⠼⠭⠬⠽⠀⠨⠅⠀⠼⠶⠠⠾",
+        "⠼⠢⠭⠤⠽⠀⠨⠅⠀⠼⠲⠀⠀⠀⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-49 -- the equals signs are aligned in print, and the rows after the first one start with them: these are
+///   nested links (26.5.3b). The book wraps the third line after "(2x+5y)"; here the line length is longer.
+#[test]
+fn ex_26_49_nested_links() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left">
+        <mtr>
+          <mtd><mn>8</mn><msup><mi>x</mi><mn>3</mn></msup><mo>+</mo><mn>125</mn><msup><mi>y</mi><mn>3</mn></msup></mtd>
+          <mtd><mo>=</mo><msup><mrow><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mn>3</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mn>5</mn><mi>y</mi><mo>)</mo></mrow><mn>3</mn></msup></mtd>
+        </mtr>
+        <mtr>
+          <mtd></mtd>
+          <mtd><mo>=</mo><mrow><mo>(</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>5</mn><mi>y</mi><mo>)</mo></mrow>
+            <mrow><mo>[</mo><msup><mrow><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>-</mo><mrow><mo>(</mo><mn>2</mn><mi>x</mi><mo>)</mo></mrow><mrow><mo>(</mo><mn>5</mn><mi>y</mi><mo>)</mo></mrow><mo>+</mo>
+              <msup><mrow><mo>(</mo><mn>5</mn><mi>y</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>]</mo></mrow></mtd>
+        </mtr>
+        <mtr>
+          <mtd></mtd>
+          <mtd><mo>=</mo><mrow><mo>(</mo><mn>2</mn><mi>x</mi><mo>+</mo><mn>5</mn><mi>y</mi><mo>)</mo></mrow>
+            <mrow><mo>(</mo><mn>4</mn><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mn>10</mn><mi>x</mi><mi>y</mi><mo>+</mo><mn>25</mn><msup><mi>y</mi><mn>2</mn></msup><mo>)</mo></mrow></mtd>
+        </mtr></mtable></math>"#;
+    test_braille_spatial("Nemeth", 60, expr, &[
+        "⠼⠦⠭⠘⠒⠐⠬⠂⠆⠢⠽⠘⠒",
+        "⠀⠀⠨⠅⠀⠷⠆⠭⠾⠘⠒⠐⠬⠷⠢⠽⠾⠘⠒",
+        "⠀⠀⠨⠅⠀⠷⠆⠭⠬⠢⠽⠾⠈⠷⠷⠆⠭⠾⠘⠆⠐⠤⠷⠆⠭⠾⠷⠢⠽⠾⠬⠷⠢⠽⠾⠘⠆⠐⠈⠾",
+        "⠀⠀⠨⠅⠀⠷⠆⠭⠬⠢⠽⠾⠷⠲⠭⠘⠆⠐⠤⠂⠴⠭⠽⠬⠆⠢⠽⠘⠆⠐⠾",
+    ])?;
+    return Ok(());
+}
+
+/// A wide space at the start of a cell indents the line in print. It isn't something that was left out, so there is no omission symbol.
+///   The second row continues the first link, so it is indented two more cells than the links.
+#[test]
+fn indented_row_in_derivation() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left">
+        <mtr><mtd><mi>f</mi></mtd><mtd><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi></mtd></mtr>
+        <mtr><mtd></mtd><mtd><mspace width="2em"/><mo>+</mo><mn>3</mn><mi>c</mi></mtd></mtr>
+        <mtr><mtd></mtd><mtd><mo>=</mo><mi>d</mi></mtd></mtr></mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠋",
+        "⠀⠀⠨⠅⠀⠁⠬⠃",
+        "⠀⠀⠀⠀⠬⠒⠉",
+        "⠀⠀⠨⠅⠀⠙",
+    ])?;
+    return Ok(());
+}
+
+/// A wide space between columns separates them in print; it doesn't add to the blank that separates them in braille, whichever entry it is in.
+#[test]
+fn wide_space_between_equations() -> Result<()> {
+    for (space_at_end, space_at_start) in [(r#"<mspace width="2em"/>"#, ""), ("", r#"<mspace width="2em"/>"#)] {
+        let expr = format!(r#"<math><mtable columnalign="right left left">
+            <mtr><mtd><mi>x</mi></mtd><mtd><mo>=</mo><mn>2</mn>{space_at_end}</mtd><mtd>{space_at_start}<mi>y</mi><mo>=</mo><mn>3</mn></mtd></mtr>
+            <mtr><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mn>10</mn>{space_at_end}</mtd><mtd>{space_at_start}<mi>x</mi><mo>=</mo><mn>4</mn></mtd></mtr>
+          </mtable></math>"#);
+        test_braille_spatial("Nemeth", 40, &expr, &[
+            "⠭⠀⠨⠅⠀⠼⠆⠀⠀⠽⠀⠨⠅⠀⠼⠒",
+            "⠽⠀⠨⠅⠀⠼⠂⠴⠀⠭⠀⠨⠅⠀⠼⠲",
+        ])?;
+    }
+    return Ok(());
+}
+
+/// A comparison sign that has a column to itself has a blank on both sides, as it does in an equation that isn't in a table.
+#[test]
+fn comparison_signs_in_their_own_column() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right center left">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mo>≤</mo></mtd><mtd><mn>10</mn></mtd></mtr>
+        <mtr><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>2</mn></mtd></mtr>
+        <mtr><mtd><mi>z</mi></mtd><mtd><mo>≠</mo></mtd><mtd><mn>3</mn></mtd></mtr>
+        <mtr><mtd><mi>z</mi></mtd><mtd><mo>≦&#x338;</mo></mtd><mtd><mn>4</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠭⠀⠐⠅⠱⠀⠼⠂⠴",
+        "⠽⠀⠨⠅⠀⠼⠆",
+        "⠵⠀⠌⠨⠅⠀⠼⠒",
+        "⠵⠀⠌⠐⠅⠨⠅⠀⠼⠲",
+    ])?;
+    return Ok(());
+}
+
+/// The values and conditions of a function aren't parts of the same expression, so there is a blank between them even without an "if".
+#[test]
+fn piecewise_function_without_if() -> Result<()> {
+    let expr = r#"<math><mi>f</mi><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mi>x</mi><mo>≥</mo><mn>0</mn></mtd></mtr>
+        <mtr><mtd><mo>−</mo><mi>x</mi></mtd><mtd><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd></mtr>
+      </mtable></mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠋⠀⠨⠅⠀⠨⠠⠷⠭⠀⠀⠭⠀⠨⠂⠱⠀⠼⠴",
+        "⠀⠀⠀⠀⠀⠨⠠⠷⠤⠭⠀⠭⠀⠐⠅⠀⠼⠴",
+    ])?;
+    return Ok(());
+}
+
+/// Commas and periods at the ends of the rows belong to the sentence. The labels are on the left (NC 26.4.4), even though MathML puts
+/// them on the right.
+#[test]
+fn system_with_punctuation_and_labels() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left">
+        <mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>x</mi></mtd><mtd><mo>=</mo><mn>3</mn><mo>,</mo></mtd></mlabeledtr>
+        <mlabeledtr><mtd><mtext>(2)</mtext></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mn>10</mn><mo>.</mo></mtd></mlabeledtr></mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠷⠂⠾⠀⠭⠀⠨⠅⠀⠼⠒⠠",
+        "⠷⠆⠾⠀⠽⠀⠨⠅⠀⠼⠂⠴⠸⠲",
     ])?;
     return Ok(());
 }
@@ -1845,6 +2100,21 @@ fn nfb_17_19_determinant_with_letters() -> Result<()> {
     test_braille_spatial("Nemeth", 40, expr, &[
         "⠠⠳⠁⠀⠃⠠⠳",
         "⠠⠳⠉⠀⠙⠠⠳",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), 17.13.4 (not an example from the book) -- "The English-letter indicator is not used
+/// with any English letter in an array", so there isn't one in the middle column either, where the letters don't touch a grouping symbol.
+#[test]
+fn matrix_with_letters_in_middle_column() -> Result<()> {
+    let expr = r#"<math><mrow><mo>[</mo><mtable>
+          <mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd><mtd><mi>c</mi></mtd></mtr>
+          <mtr><mtd><mi>d</mi></mtd><mtd><mi>e</mi></mtd><mtd><mi>f</mi></mtd></mtr>
+        </mtable><mo>]</mo></mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠈⠠⠷⠁⠀⠃⠀⠉⠈⠠⠾",
+        "⠈⠠⠷⠙⠀⠑⠀⠋⠈⠠⠾",
     ])?;
     return Ok(());
 }
@@ -2637,11 +2907,44 @@ fn nfb_16_22_divide_before_link_fraction() -> Result<()> {
     return Ok(());
 }
 
-/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-12 -- the first row is the column headings
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-7 -- each heading is underlined in print
 #[test]
-#[ignore = "not planned: tables (column headings, separation lines, box lines)"]
+fn nfb_18_7_table_with_headings() -> Result<()> {
+    let expr = r#"<math><mtable rowlines="solid none" columnalign="right">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mrow><mi>x</mi><mo>+</mo><mn>3</mn></mrow></mtd></mtr>
+        <mtr><mtd><mrow><mo>−</mo><mn>5</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>2</mn></mrow></mtd></mtr>
+        <mtr><mtd><mn>0</mn></mtd><mtd><mn>3</mn></mtd></mtr>
+        <mtr><mtd><mn>5</mn></mtd><mtd><mn>8</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠰⠭⠀⠀⠀⠭⠬⠒",
+        "⠐⠒⠒⠀⠀⠐⠒⠒",
+        "⠤⠼⠢⠀⠀⠤⠼⠆",
+        "⠀⠼⠴⠀⠀⠀⠼⠒",
+        "⠀⠼⠢⠀⠀⠀⠼⠦",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-9b -- the line is between two rows of numbers, so the first row is not headings; the centered numbers are left justified
+#[test]
+fn nfb_18_9b_horizontal_table() -> Result<()> {
+    let expr = r#"<math><mtable rowlines="solid" columnlines="solid">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mrow><mo>−</mo><mn>1</mn></mrow></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>3</mn></mtd></mtr>
+        <mtr><mtd><mi>y</mi></mtd><mtd><mrow><mo>−</mo><mn>2</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>3</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>2</mn></mrow></mtd><mtd><mn>1</mn></mtd><mtd><mn>6</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠰⠭⠀⠀⠤⠼⠂⠀⠀⠼⠴⠀⠀⠀⠼⠂⠀⠀⠀⠼⠆⠀⠀⠼⠒",
+        "⠰⠽⠀⠀⠤⠼⠆⠀⠀⠤⠼⠒⠀⠀⠤⠼⠆⠀⠀⠼⠂⠀⠀⠼⠖",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-12 -- the line under the first row shows that it is the column headings.
+/// The book's box lines are shorter because the code switch indicators are on the same lines.
+#[test]
 fn nfb_18_12_table_with_box_lines() -> Result<()> {
-    let expr = r#"<math><mtable>
+    let expr = r#"<math><mtable frame="solid" rowlines="solid none" columnlines="solid" columnalign="right">
         <mtr><mtd><mi>x</mi></mtd><mtd><mi>y</mi></mtd></mtr>
         <mtr><mtd><mrow><mo>−</mo><mn>2</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>3</mn></mrow></mtd></mtr>
         <mtr><mtd><mn>1</mn></mtd><mtd><mn>3</mn></mtd></mtr>
@@ -2649,47 +2952,682 @@ fn nfb_18_12_table_with_box_lines() -> Result<()> {
         <mtr><mtd><mn>5</mn></mtd><mtd><mn>3</mn></mtd></mtr>
       </mtable></math>"#;
     test_braille_spatial("Nemeth", 40, expr, &[
-        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
         "⠰⠭⠀⠀⠀⠰⠽",
         "⠐⠒⠒⠀⠀⠐⠒⠒",
         "⠤⠼⠆⠀⠀⠤⠼⠒",
         "⠀⠼⠂⠀⠀⠀⠼⠒",
         "⠀⠼⠒⠀⠀⠤⠼⠒",
         "⠀⠼⠢⠀⠀⠀⠼⠒",
-        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
     ])?;
     return Ok(());
 }
 
-/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-17 -- the second form in the book (numeric indicators in every entry); the first row and column are headings
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-13 -- a heading has an equals sign in it; each heading is underlined in print; guide dots lead to the next column
 #[test]
-#[ignore = "not planned: tables (column headings, separation lines, box lines)"]
+fn nfb_18_13_table_with_guide_dots() -> Result<()> {
+    let expr = r#"<math><mtable frame="solid" rowlines="solid none" columnalign="left">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mrow><mrow><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mo>=</mo><msqrt><mi>x</mi></msqrt></mrow></mtd><mtd><mrow><mo>(</mo><mrow><mi>x</mi><mo>,</mo><mrow><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow><mo>)</mo></mrow></mtd></mtr>
+        <mtr><mtd><mn>0</mn></mtd><mtd><mn>0</mn></mtd><mtd><mrow><mo>(</mo><mrow><mn>0</mn><mo>,</mo><mn>0</mn></mrow><mo>)</mo></mrow></mtd></mtr>
+        <mtr><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd><mtd><mrow><mo>(</mo><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow><mo>)</mo></mrow></mtd></mtr>
+        <mtr><mtd><mn>3</mn></mtd><mtd><mn>1.7</mn></mtd><mtd><mrow><mo>(</mo><mrow><mn>3</mn><mo>,</mo><mn>1.7</mn></mrow><mo>)</mo></mrow></mtd></mtr>
+        <mtr><mtd><mn>4</mn></mtd><mtd><mn>2</mn></mtd><mtd><mrow><mo>(</mo><mrow><mn>4</mn><mo>,</mo><mn>2</mn></mrow><mo>)</mo></mrow></mtd></mtr>
+        <mtr><mtd><mn>7</mn></mtd><mtd><mn>2.6</mn></mtd><mtd><mrow><mo>(</mo><mrow><mn>7</mn><mo>,</mo><mn>2.6</mn></mrow><mo>)</mo></mrow></mtd></mtr>
+        <mtr><mtd><mn>9</mn></mtd><mtd><mn>3</mn></mtd><mtd><mrow><mo>(</mo><mrow><mn>9</mn><mo>,</mo><mn>3</mn></mrow><mo>)</mo></mrow></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠰⠭⠀⠀⠋⠷⠭⠾⠀⠨⠅⠀⠜⠭⠻⠀⠀⠷⠭⠠⠀⠋⠷⠭⠾⠾",
+        "⠐⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠼⠴⠀⠀⠼⠴⠀⠐⠐⠐⠐⠐⠐⠐⠐⠀⠀⠷⠴⠠⠀⠴⠾",
+        "⠼⠂⠀⠀⠼⠂⠀⠐⠐⠐⠐⠐⠐⠐⠐⠀⠀⠷⠂⠠⠀⠂⠾",
+        "⠼⠒⠀⠀⠼⠂⠨⠶⠀⠐⠐⠐⠐⠐⠐⠀⠀⠷⠒⠠⠀⠂⠨⠶⠾",
+        "⠼⠲⠀⠀⠼⠆⠀⠐⠐⠐⠐⠐⠐⠐⠐⠀⠀⠷⠲⠠⠀⠆⠾",
+        "⠼⠶⠀⠀⠼⠆⠨⠖⠀⠐⠐⠐⠐⠐⠐⠀⠀⠷⠶⠠⠀⠆⠨⠖⠾",
+        "⠼⠔⠀⠀⠼⠒⠀⠐⠐⠐⠐⠐⠐⠐⠐⠀⠀⠷⠔⠠⠀⠒⠾",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-15 -- the table is horizontal, so it doesn't have column headings (18.4.4); the internal lines are disregarded
+#[test]
+fn nfb_18_15_horizontal_table_of_values() -> Result<()> {
+    let expr = r#"<math><mtable frame="solid" rowlines="solid" columnlines="solid" columnalign="left right">
+        <mtr><mtd><mtext>IN&#xA0;</mtext><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mtd><mtd><mrow><mo>−</mo><mn>3</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>2</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>1</mn></mrow></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+        <mtr><mtd><mtext>OUT&#xA0;</mtext><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></mtd><mtd><mrow><mo>−</mo><mn>9</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>7</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>5</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>3</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>1</mn></mrow></mtd><mtd><mn>1</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠠⠠⠊⠝⠀⠷⠭⠾⠀⠀⠀⠤⠼⠒⠀⠀⠤⠼⠆⠀⠀⠤⠼⠂⠀⠀⠀⠼⠴⠀⠀⠀⠼⠂⠀⠀⠼⠆",
+        "⠠⠠⠕⠥⠞⠀⠷⠽⠾⠀⠀⠤⠼⠔⠀⠀⠤⠼⠶⠀⠀⠤⠼⠢⠀⠀⠤⠼⠒⠀⠀⠤⠼⠂⠀⠀⠼⠂",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-16 (alternate transcription) -- a table without any headings; guide dots show the blanks, which a
+/// transcriber's note before the table says
+#[test]
+fn nfb_18_16_table_without_headings() -> Result<()> {
+    let expr = r#"<math><mtable frame="solid">
+        <mtr><mtd><mfrac><mn>0</mn><mn>12</mn></mfrac></mtd><mtd><mfrac><mn>0</mn><mn>6</mn></mfrac></mtd><mtd><mfrac><mn>0</mn><mn>4</mn></mfrac></mtd><mtd><mfrac><mn>0</mn><mn>3</mn></mfrac></mtd><mtd><mfrac><mn>0</mn><mn>2</mn></mfrac></mtd></mtr>
+        <mtr><mtd><mfrac><mn>2</mn><mn>12</mn></mfrac></mtd><mtd><mfrac><mn>1</mn><mn>6</mn></mfrac></mtd><mtd></mtd><mtd></mtd><mtd></mtd></mtr>
+        <mtr><mtd><mfrac><mn>4</mn><mn>12</mn></mfrac></mtd><mtd><mfrac><mn>2</mn><mn>6</mn></mfrac></mtd><mtd></mtd><mtd><mfrac><mn>1</mn><mn>3</mn></mfrac></mtd><mtd></mtd></mtr>
+        <mtr><mtd><mfrac><mn>6</mn><mn>12</mn></mfrac></mtd><mtd><mfrac><mn>3</mn><mn>6</mn></mfrac></mtd><mtd><mfrac><mn>2</mn><mn>4</mn></mfrac></mtd><mtd></mtd><mtd><mfrac><mn>1</mn><mn>2</mn></mfrac></mtd></mtr>
+        <mtr><mtd><mfrac><mn>8</mn><mn>12</mn></mfrac></mtd><mtd><mfrac><mn>4</mn><mn>6</mn></mfrac></mtd><mtd></mtd><mtd><mfrac><mn>2</mn><mn>3</mn></mfrac></mtd><mtd></mtd></mtr>
+        <mtr><mtd><mfrac><mn>10</mn><mn>12</mn></mfrac></mtd><mtd><mfrac><mn>5</mn><mn>6</mn></mfrac></mtd><mtd></mtd><mtd></mtd><mtd></mtd></mtr>
+        <mtr><mtd><mfrac><mn>12</mn><mn>12</mn></mfrac></mtd><mtd><mfrac><mn>6</mn><mn>6</mn></mfrac></mtd><mtd><mfrac><mn>4</mn><mn>4</mn></mfrac></mtd><mtd><mfrac><mn>3</mn><mn>3</mn></mfrac></mtd><mtd><mfrac><mn>2</mn><mn>2</mn></mfrac></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠹⠴⠌⠂⠆⠼⠀⠀⠀⠹⠴⠌⠖⠼⠀⠀⠹⠴⠌⠲⠼⠀⠀⠹⠴⠌⠒⠼⠀⠀⠹⠴⠌⠆⠼",
+        "⠹⠆⠌⠂⠆⠼⠀⠀⠀⠹⠂⠌⠖⠼⠀⠀⠐⠐⠐⠐⠐⠀⠀⠐⠐⠐⠐⠐⠀⠀⠐⠐⠐⠐⠐",
+        "⠹⠲⠌⠂⠆⠼⠀⠀⠀⠹⠆⠌⠖⠼⠀⠀⠐⠐⠐⠐⠐⠀⠀⠹⠂⠌⠒⠼⠀⠀⠐⠐⠐⠐⠐",
+        "⠹⠖⠌⠂⠆⠼⠀⠀⠀⠹⠒⠌⠖⠼⠀⠀⠹⠆⠌⠲⠼⠀⠀⠐⠐⠐⠐⠐⠀⠀⠹⠂⠌⠆⠼",
+        "⠹⠦⠌⠂⠆⠼⠀⠀⠀⠹⠲⠌⠖⠼⠀⠀⠐⠐⠐⠐⠐⠀⠀⠹⠆⠌⠒⠼⠀⠀⠐⠐⠐⠐⠐",
+        "⠹⠂⠴⠌⠂⠆⠼⠀⠀⠹⠢⠌⠖⠼⠀⠀⠐⠐⠐⠐⠐⠀⠀⠐⠐⠐⠐⠐⠀⠀⠐⠐⠐⠐⠐",
+        "⠹⠂⠆⠌⠂⠆⠼⠀⠀⠹⠖⠌⠖⠼⠀⠀⠹⠲⠌⠲⠼⠀⠀⠹⠒⠌⠒⠼⠀⠀⠹⠆⠌⠆⠼",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Example 18-17 -- the second form in the book (numeric indicators in every entry); the first row and column are headings;
+/// there are lines around every entry, but only the headings are bold, which isn't shown in braille.
+/// The book's box lines are shorter because the code switch indicators are on the same lines
+#[test]
 fn nfb_18_17_table_of_numbers() -> Result<()> {
-    let expr = r#"<math><mtable>
+    let expr = r#"<math><mtable frame="solid" rowlines="solid" columnlines="solid">
         <mtr>
-          <mtd><mo>×</mo></mtd><mtd><mn>0.1</mn></mtd><mtd><mn>0.2</mn></mtd><mtd><mn>0.3</mn></mtd>
-          <mtd><mn>0.4</mn></mtd><mtd><mn>0.5</mn></mtd><mtd><mn>0.6</mn></mtd>
+          <mtd><mo>×</mo></mtd><mtd><mn mathvariant="bold">0.1</mn></mtd><mtd><mn mathvariant="bold">0.2</mn></mtd><mtd><mn mathvariant="bold">0.3</mn></mtd>
+          <mtd><mn mathvariant="bold">0.4</mn></mtd><mtd><mn mathvariant="bold">0.5</mn></mtd><mtd><mn mathvariant="bold">0.6</mn></mtd>
         </mtr>
         <mtr>
-          <mtd><mn>0.1</mn></mtd><mtd><mn>0.01</mn></mtd><mtd><mn>0.02</mn></mtd><mtd><mn>0.03</mn></mtd>
+          <mtd><mn mathvariant="bold">0.1</mn></mtd><mtd><mn>0.01</mn></mtd><mtd><mn>0.02</mn></mtd><mtd><mn>0.03</mn></mtd>
           <mtd><mn>0.04</mn></mtd><mtd><mn>0.05</mn></mtd><mtd><mn>0.06</mn></mtd>
         </mtr>
         <mtr>
-          <mtd><mn>0.2</mn></mtd><mtd><mn>0.02</mn></mtd><mtd><mn>0.04</mn></mtd><mtd><mn>0.06</mn></mtd>
+          <mtd><mn mathvariant="bold">0.2</mn></mtd><mtd><mn>0.02</mn></mtd><mtd><mn>0.04</mn></mtd><mtd><mn>0.06</mn></mtd>
           <mtd><mn>0.08</mn></mtd><mtd><mn>0.1</mn></mtd><mtd><mn>0.12</mn></mtd>
         </mtr>
         <mtr>
-          <mtd><mn>0.3</mn></mtd><mtd><mn>0.03</mn></mtd><mtd><mn>0.06</mn></mtd><mtd><mn>0.09</mn></mtd>
+          <mtd><mn mathvariant="bold">0.3</mn></mtd><mtd><mn>0.03</mn></mtd><mtd><mn>0.06</mn></mtd><mtd><mn>0.09</mn></mtd>
           <mtd><mn>0.12</mn></mtd><mtd><mn>0.15</mn></mtd><mtd><mn>0.18</mn></mtd>
         </mtr></mtable></math>"#;
     test_braille_spatial("Nemeth", 40, expr, &[
-        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
         "⠈⠡⠀⠀⠀⠼⠴⠨⠂⠀⠀⠼⠴⠨⠆⠀⠀⠼⠴⠨⠒⠀⠀⠼⠴⠨⠲⠀⠀⠼⠴⠨⠢⠀⠀⠼⠴⠨⠖",
         "⠐⠒⠒⠒⠀⠐⠒⠒⠒⠒⠀⠐⠒⠒⠒⠒⠀⠐⠒⠒⠒⠒⠀⠐⠒⠒⠒⠒⠀⠐⠒⠒⠒⠒⠀⠐⠒⠒⠒⠒",
         "⠼⠴⠨⠂⠀⠼⠴⠨⠴⠂⠀⠼⠴⠨⠴⠆⠀⠼⠴⠨⠴⠒⠀⠼⠴⠨⠴⠲⠀⠼⠴⠨⠴⠢⠀⠼⠴⠨⠴⠖",
         "⠼⠴⠨⠆⠀⠼⠴⠨⠴⠆⠀⠼⠴⠨⠴⠲⠀⠼⠴⠨⠴⠖⠀⠼⠴⠨⠴⠦⠀⠼⠴⠨⠂⠀⠀⠼⠴⠨⠂⠆",
         "⠼⠴⠨⠒⠀⠼⠴⠨⠴⠒⠀⠼⠴⠨⠴⠖⠀⠼⠴⠨⠴⠔⠀⠼⠴⠨⠂⠆⠀⠼⠴⠨⠂⠢⠀⠼⠴⠨⠂⠦",
-        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Practice 18C, 1a -- there are lines around every entry, but only the headings are bold; the bold isn't shown in braille
+#[test]
+fn nfb_practice_18c_1a_bold_headings() -> Result<()> {
+    let expr = r#"<math><mtable frame="solid" rowlines="solid" columnlines="solid">
+        <mtr><mtd><mi mathvariant="bold-italic">x</mi></mtd><mtd><mrow><msup><mn mathvariant="bold">2</mn><mi mathvariant="bold-italic">x</mi></msup><mo>=</mo><mi mathvariant="bold-italic">y</mi></mrow></mtd><mtd><mi mathvariant="bold-italic">y</mi></mtd></mtr>
+        <mtr><mtd><mrow><mo>−</mo><mn>1</mn></mrow></mtd><mtd><mrow><msup><mn>2</mn><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>=</mo><mi>y</mi></mrow></mtd><mtd><mi>?</mi></mtd></mtr>
+        <mtr><mtd><mn>2</mn></mtd><mtd><mrow><msup><mn>2</mn><mn>2</mn></msup><mo>=</mo><mi>y</mi></mrow></mtd><mtd><mi>?</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠰⠭⠀⠀⠀⠼⠆⠘⠭⠀⠨⠅⠀⠽⠀⠀⠀⠰⠽",
+        "⠐⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒",
+        "⠤⠼⠂⠀⠀⠼⠆⠘⠤⠂⠀⠨⠅⠀⠽⠀⠀⠿",
+        "⠼⠆⠀⠀⠀⠼⠆⠘⠆⠀⠨⠅⠀⠽⠀⠀⠀⠿",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Practice 18C, 1b -- there are lines around every entry, but only the headings are bold; the bold isn't shown in braille
+#[test]
+fn nfb_practice_18c_1b_bold_headings() -> Result<()> {
+    let expr = r#"<math><mtable frame="solid" rowlines="solid" columnlines="solid">
+        <mtr><mtd><mi mathvariant="bold-italic">x</mi></mtd><mtd><mrow><msup><mn mathvariant="bold">2</mn><mrow><mi mathvariant="bold-italic">x</mi><mo mathvariant="bold">+</mo><mn mathvariant="bold">1</mn></mrow></msup><mo>=</mo><mi mathvariant="bold-italic">y</mi></mrow></mtd><mtd><mi mathvariant="bold-italic">y</mi></mtd></mtr>
+        <mtr><mtd><mn>3</mn></mtd><mtd><mrow><msup><mn>2</mn><mn>4</mn></msup><mo>=</mo><mi>y</mi></mrow></mtd><mtd><mi>?</mi></mtd></mtr>
+        <mtr><mtd><mn>5</mn></mtd><mtd><mrow><msup><mn>2</mn><mn>6</mn></msup><mo>=</mo><mi>y</mi></mrow></mtd><mtd><mi>?</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠰⠭⠀⠀⠼⠆⠘⠭⠬⠂⠀⠨⠅⠀⠽⠀⠀⠰⠽",
+        "⠐⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒",
+        "⠼⠒⠀⠀⠼⠆⠘⠲⠀⠨⠅⠀⠽⠀⠀⠀⠀⠿",
+        "⠼⠢⠀⠀⠼⠆⠘⠖⠀⠨⠅⠀⠽⠀⠀⠀⠀⠿",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// The operation table of the cosets of N in S₃: the corner is blank, so it doesn't have a separation line under it (BANA Braille
+/// Formats 2016, 11.4.2c), and guide dots lead from the short entries to the next column (11.6.1f).
+#[test]
+fn operation_table_with_blank_corner() -> Result<()> {
+    let expr = r#"<math><mtable columnlines="solid none" rowlines="solid none">
+        <mtr><mtd></mtd><mtd><mi>N</mi></mtd><mtd><mn>12</mn><mi>N</mi></mtd></mtr>
+        <mtr><mtd><mi>N</mi></mtd><mtd><mi>N</mi></mtd><mtd><mn>12</mn><mi>N</mi></mtd></mtr>
+        <mtr><mtd><mn>12</mn><mi>N</mi></mtd><mtd><mn>12</mn><mi>N</mi></mtd><mtd><mi>N</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠀⠀⠀⠀⠀⠰⠠⠝⠀⠀⠀⠀⠼⠂⠆⠠⠝",
+        "⠀⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒",
+        "⠰⠠⠝⠀⠀⠀⠀⠰⠠⠝⠀⠀⠀⠀⠼⠂⠆⠠⠝",
+        "⠼⠂⠆⠠⠝⠀⠀⠼⠂⠆⠠⠝⠀⠀⠰⠠⠝",
+    ])?;
+    return Ok(());
+}
+
+/// Punctuation at the end of the math goes after the last entry of the table, not on a line by itself or after the box.
+#[test]
+fn table_with_punctuation() -> Result<()> {
+    let expr = r#"<math><mrow><mtable frame="solid" columnalign="right">
+        <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+        <mtr><mtd><mn>13</mn></mtd><mtd><mn>4</mn></mtd></mtr>
+      </mtable><mo>.</mo></mrow></math>"#;
+    test_braille_spatial("Nemeth", 20, expr, &[
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠀⠼⠂⠀⠀⠼⠆",
+        "⠼⠂⠒⠀⠀⠼⠲⠸⠲",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// Not from a spec: a made-up example of columns that are split at an operation sign without a comparison sign. They are parts of expressions, so
+/// the terms stay lined up as they do in a system of equations (NFB Mathematics Braille Transcribing, Lesson 17.2(c) and Example 17-3).
+#[test]
+fn expressions_split_at_operation() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left">
+        <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo><mn>3</mn><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mi>x</mi></mtd><mtd><mo>−</mo><mi>y</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠆⠭⠬⠒⠽",
+        "⠀⠀⠭⠤⠽",
+    ])?;
+    return Ok(());
+}
+
+/// An expression that continues on the next line isn't a table with a heading, so there isn't a separation line.
+#[test]
+fn expression_continued_on_next_line() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="left">
+        <mtr><mtd><mi>x</mi><mo>+</mo><mi>y</mi><mo>+</mo></mtd></mtr>
+        <mtr><mtd><mn>3</mn><mo>+</mo><mn>4</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠭⠬⠽⠬",
+        "⠼⠒⠬⠲",
+    ])?;
+    return Ok(());
+}
+
+/// The author can say what a table is: lines of math don't have headings, and an array of equations is a table (two blanks between columns).
+#[test]
+fn intent_says_what_the_table_is() -> Result<()> {
+    let expr = r#"<math><mtable intent=":lines" columnalign="left">
+        <mtr><mtd><mi>x</mi><mo>+</mo><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mn>3</mn><mo>+</mo><mn>4</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠭⠬⠽",
+        "⠼⠒⠬⠲",
+    ])?;
+    let expr = r#"<math><mtable intent=":array">
+        <mtr><mtd><mi>x</mi><mo>=</mo><mn>1</mn></mtd><mtd><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mi>y</mi><mo>=</mo><mn>2</mn></mtd><mtd><mi>z</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠭⠀⠨⠅⠀⠼⠂⠀⠀⠰⠽",
+        "⠽⠀⠨⠅⠀⠼⠆⠀⠀⠰⠵",
+    ])?;
+    return Ok(());
+}
+
+/// If the author says that the rows are equations, the columns are only there to line them up, so the only blanks in an equation are the
+/// ones that are needed for that (NC 25.9, e.g., "#45x+80y" in Example 25-74).
+#[test]
+fn intent_says_the_rows_are_equations() -> Result<()> {
+    for intent in [":system-of-equations", ":lines"] {
+        let expr = format!(r#"<math><mtable intent="{intent}" columnalign="right right right right left">
+            <mtr><mtd><mn>2</mn></mtd><mtd><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mn>4</mn></mtd></mtr>
+            <mtr><mtd></mtd><mtd><mi>x</mi></mtd><mtd><mo>−</mo><mn>345</mn></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mo>−</mo><mn>4</mn></mtd></mtr>
+          </mtable></math>"#);
+        test_braille_spatial("Nemeth", 40, &expr, &[
+            "⠼⠆⠭⠀⠀⠀⠬⠽⠀⠨⠅⠀⠼⠲",
+            "⠀⠀⠭⠤⠒⠲⠢⠽⠀⠨⠅⠀⠤⠼⠲",
+        ])?;
+    }
+    return Ok(());
+}
+
+/// If the author says that a row continues the one above it, the table isn't a table of data, so there are no blanks between the columns
+/// except to line them up (NC 25.9).
+#[test]
+fn intent_says_a_row_is_continued() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left">
+        <mtr><mtd><mi>a</mi><mi>b</mi></mtd><mtd><mi>c</mi></mtd></mtr>
+        <mtr intent=":continued-row"><mtd></mtd><mtd><mi>d</mi><mi>e</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠁⠃⠉",
+        "⠀⠀⠙⠑",
+    ])?;
+    return Ok(());
+}
+
+/// If the author says that it is a matrix, an "=" in an entry doesn't make it a system of equations. The entries are left justified,
+/// and single letters don't have English-letter indicators (NC 25.8.1).
+#[test]
+fn intent_says_it_is_a_matrix() -> Result<()> {
+    let expr = r#"<math><mrow><mo>[</mo><mtable intent=":matrix">
+        <mtr><mtd><mi>a</mi><mo>=</mo><mn>1</mn></mtd><mtd><mi>b</mi></mtd></mtr>
+        <mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr>
+      </mtable><mo>]</mo></mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠈⠠⠷⠁⠀⠨⠅⠀⠼⠂⠀⠃⠈⠠⠾",
+        "⠈⠠⠷⠉⠀⠀⠀⠀⠀⠀⠀⠙⠈⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// If the author says that it is a matrix, it is laid out as one even without grouping symbols: one blank between columns, no guide dots,
+/// and no English-letter indicators (NC 25.8.1). Otherwise, this table is linear because it isn't on lines of its own.
+#[test]
+fn intent_says_it_is_a_matrix_without_grouping_symbols() -> Result<()> {
+    let expr = r#"<math><mi>A</mi><mo>=</mo><mtable intent=":matrix">
+        <mtr><mtd><mn>1</mn></mtd><mtd><mi>x</mi><mo>=</mo><mn>2</mn></mtd><mtd><mi>b</mi></mtd></mtr>
+        <mtr><mtd><mn>10</mn></mtd><mtd><mi>c</mi></mtd><mtd><mo>−</mo><mn>3</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠠⠁⠀⠨⠅⠀⠼⠂⠀⠀⠭⠀⠨⠅⠀⠼⠆⠀⠃",
+        "⠀⠀⠀⠀⠀⠀⠼⠂⠴⠀⠉⠀⠀⠀⠀⠀⠀⠀⠤⠼⠒",
+    ])?;
+    return Ok(());
+}
+
+/// The signs in a sign chart are entries of a table (nothing follows the last one), not operations that split an expression.
+#[test]
+fn sign_chart_is_a_table() -> Result<()> {
+    let expr = r#"<math><mtable>
+        <mtr><mtd><mi>x</mi></mtd><mtd><mo>−</mo><mi>∞</mi></mtd><mtd></mtd><mtd><mn>7</mn></mtd><mtd></mtd><mtd><mo>+</mo><mi>∞</mi></mtd></mtr>
+        <mtr><mtd><mn>2</mn><mi>x</mi><mo>−</mo><mn>3</mn></mtd><mtd></mtd><mtd><mo>−</mo></mtd><mtd><mn>0</mn></mtd><mtd><mo>+</mo></mtd><mtd></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠰⠭⠀⠐⠐⠀⠀⠤⠠⠿⠀⠀⠐⠐⠀⠀⠼⠶⠀⠀⠐⠐⠀⠀⠬⠠⠿",
+        "⠼⠆⠭⠤⠒⠀⠀⠐⠐⠐⠀⠀⠤⠀⠀⠀⠼⠴⠀⠀⠬⠀⠀⠀⠐⠐⠐",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Lesson 18, Practice 18C -- "A table must begin in cell 1, even when following
+/// an identifier": "a)" is on a line of its own with a blank line after it. The book indents it because it is part of a list.
+#[test]
+fn nfb_practice_18c_1a_table_after_identifier() -> Result<()> {
+    let expr = r#"<math><mtext>a)</mtext><mtable frame="solid" rowlines="solid none">
+        <mtr><mtd><mi>x</mi></mtd><mtd><msup><mn>2</mn><mi>x</mi></msup><mo>=</mo><mi>y</mi></mtd><mtd><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mo>−</mo><mn>1</mn></mtd><mtd><msup><mn>2</mn><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>=</mo><mi>y</mi></mtd><mtd><mi>?</mi></mtd></mtr>
+        <mtr><mtd><mn>2</mn></mtd><mtd><msup><mn>2</mn><mn>2</mn></msup><mo>=</mo><mi>y</mi></mtd><mtd><mi>?</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠰⠁⠾",
+        "",
+        "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶",
+        "⠰⠭⠀⠀⠀⠼⠆⠘⠭⠀⠨⠅⠀⠽⠀⠀⠀⠰⠽",
+        "⠐⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒",
+        "⠤⠼⠂⠀⠀⠼⠆⠘⠤⠂⠀⠨⠅⠀⠽⠀⠀⠿",
+        "⠼⠆⠀⠀⠀⠼⠆⠘⠆⠀⠨⠅⠀⠽⠀⠀⠀⠿",
+        "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛",
+    ])?;
+    return Ok(());
+}
+
+/// Text after a table is also on a line of its own (BANA Braille Formats 2016, 11.2.5d) whether or not there is a space before it, but
+/// punctuation goes after the last entry.
+#[test]
+fn table_with_text_after_it() -> Result<()> {
+    for text in ["&#xA0;in cm", "in cm"] {
+        let expr = format!(r#"<math><mn>1.</mn><mtable>
+            <mtr><mtd><mi>x</mi></mtd><mtd><mi>y</mi></mtd></mtr>
+            <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+          </mtable><mtext>{text}</mtext></math>"#);
+        test_braille_spatial("Nemeth", 40, &expr, &[
+            "⠼⠂⠸⠲",
+            "",
+            "⠰⠭⠀⠀⠰⠽",
+            "⠐⠒⠀⠀⠐⠒",
+            "⠼⠂⠀⠀⠼⠆",
+            "",
+            "⠊⠝⠀⠉⠍",
+        ])?;
+    }
+    return Ok(());
+}
+
+/// BANA Braille Formats 2016, 11.4.3 (see Sample 11-2) -- a heading that spans columns has a separation line as wide as they are.
+/// The heading of the first column, which spans both rows of headings in print, ends on the same line as the sub-headings (11.4.1d).
+#[test]
+fn table_with_sub_headings() -> Result<()> {
+    let expr = r#"<math><mtable>
+        <mtr><mtd rowspan="2"><mi>n</mi></mtd><mtd columnspan="2"><mi>A</mi></mtd><mtd columnspan="2"><mi>B</mi></mtd></mtr>
+        <mtr><mtd><mi>x</mi></mtd><mtd><mi>y</mi></mtd><mtd><mi>x</mi></mtd><mtd><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mn>1</mn></mtd><mtd><mn>10</mn></mtd><mtd><mn>20</mn></mtd><mtd><mn>30</mn></mtd><mtd><mn>40</mn></mtd></mtr>
+        <mtr><mtd><mn>2</mn></mtd><mtd><mn>11</mn></mtd><mtd><mn>21</mn></mtd><mtd><mn>31</mn></mtd><mtd><mn>41</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠀⠀⠰⠠⠁⠀⠀⠀⠀⠀⠀⠀⠰⠠⠃",
+        "⠀⠀⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒",
+        "⠰⠝⠀⠀⠰⠭⠀⠀⠀⠰⠽⠀⠀⠀⠰⠭⠀⠀⠀⠰⠽",
+        "⠐⠒⠀⠀⠐⠒⠒⠀⠀⠐⠒⠒⠀⠀⠐⠒⠒⠀⠀⠐⠒⠒",
+        "⠼⠂⠀⠀⠼⠂⠴⠀⠀⠼⠆⠴⠀⠀⠼⠒⠴⠀⠀⠼⠲⠴",
+        "⠼⠆⠀⠀⠼⠂⠂⠀⠀⠼⠆⠂⠀⠀⠼⠒⠂⠀⠀⠼⠲⠂",
+    ])?;
+    return Ok(());
+}
+
+/// BANA Braille Formats 2016, 11.4.1d and 11.4.3 (not an example from the book) -- the last heading spans both rows of headings in print; all
+/// headings end on the same line, so it is on the line with the sub-headings.
+#[test]
+fn last_heading_spans_rows() -> Result<()> {
+    let expr = r#"<math><mtable>
+        <mtr><mtd columnspan="2"><mi>A</mi></mtd><mtd rowspan="2"><mi>n</mi></mtd></mtr>
+        <mtr><mtd><mi>x</mi></mtd><mtd><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mn>10</mn></mtd><mtd><mn>20</mn></mtd><mtd><mn>1</mn></mtd></mtr>
+        <mtr><mtd><mn>11</mn></mtd><mtd><mn>21</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠰⠠⠁",
+        "⠐⠒⠒⠒⠒⠒⠒⠒",
+        "⠰⠭⠀⠀⠀⠰⠽⠀⠀⠀⠰⠝",
+        "⠐⠒⠒⠀⠀⠐⠒⠒⠀⠀⠐⠒",
+        "⠼⠂⠴⠀⠀⠼⠆⠴⠀⠀⠼⠂",
+        "⠼⠂⠂⠀⠀⠼⠆⠂⠀⠀⠼⠆",
+    ])?;
+    return Ok(());
+}
+
+/// BANA Braille Formats 2016, 11.6.1d and 11.6.2b (not an example from the book) -- numbers that are added are lined up on their decimal points.
+#[test]
+fn table_with_totals() -> Result<()> {
+    let expr = r#"<math><mtable rowlines="none none solid">
+        <mtr><mtd><mtext>repair</mtext></mtd><mtd><mn>4.59</mn></mtd></mtr>
+        <mtr><mtd><mtext>labor</mtext></mtd><mtd><mn>19.1</mn></mtd></mtr>
+        <mtr><mtd><mtext>tax</mtext></mtd><mtd><mn>102</mn></mtd></mtr>
+        <mtr><mtd><mtext>total</mtext></mtd><mtd><mn>125.69</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠗⠑⠏⠁⠊⠗⠀⠀⠀⠀⠼⠲⠨⠢⠔",
+        "⠇⠁⠃⠕⠗⠀⠀⠀⠀⠼⠂⠔⠨⠂",
+        "⠞⠁⠭⠀⠐⠐⠀⠀⠼⠂⠴⠆",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒⠒⠒⠒",
+        "⠞⠕⠞⠁⠇⠀⠀⠀⠼⠂⠆⠢⠨⠖⠔",
+    ])?;
+    return Ok(());
+}
+
+/// NFB Mathematics Braille Transcribing (2nd edition, rev. 1), Example 7-12 (NC 26.4.4) -- the label is on the right in print, but "is
+/// placed uniformly at the left" in braille. A table with one row (e.g., from TeX's "\tag") is only there for the label.
+#[test]
+fn nfb_7_12_label_of_equation() -> Result<()> {
+    let expr = r#"<math><mtable side="right"><mlabeledtr><mtd><mtext>(11.4)</mtext></mtd><mtd>
+        <msub><mi>a</mi><mi>n</mi></msub><mo>=</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo>
+        <mrow><mo>(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo>)</mo></mrow><mi>d</mi>
+      </mtd></mlabeledtr></mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠷⠂⠂⠨⠲⠾⠀⠁⠰⠝⠀⠨⠅⠀⠁⠂⠬⠷⠝⠤⠂⠾⠙",
+    ])?;
+    return Ok(());
+}
+
+/// NC 26.6.2d: the label of a matrix is on its top line, with a blank column after it (NC 26.6.2). Print centers it.
+#[test]
+fn label_of_matrix() -> Result<()> {
+    let expr = r#"<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd>
+        <mi>A</mi><mo>=</mo><mrow><mo>[</mo><mtable>
+          <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+          <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>
+        </mtable><mo>]</mo></mrow><mo>.</mo>
+      </mtd></mlabeledtr></mtable></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠷⠂⠾⠀⠠⠁⠀⠨⠅⠀⠈⠠⠷⠼⠂⠀⠼⠆⠈⠠⠾⠸⠲",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠠⠷⠼⠒⠀⠼⠲⠈⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// The books don't have labels for the rows of a matrix; they are first on the line, like other labels (NC 26.4.4), in a column of their own.
+#[test]
+fn labels_of_matrix_rows() -> Result<()> {
+    let expr = r#"<math><mi>A</mi><mo>=</mo><mrow><mo>[</mo><mtable>
+        <mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mn>4</mn></mtd><mtd><mn>3</mn></mtd></mlabeledtr>
+        <mlabeledtr><mtd><mtext>(10)</mtext></mtd><mtd><mn>6</mn></mtd><mtd><mn>10</mn></mtd></mlabeledtr>
+      </mtable><mo>]</mo></mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠷⠂⠾⠀⠀⠠⠁⠀⠨⠅⠀⠈⠠⠷⠼⠲⠀⠼⠒⠀⠈⠠⠾",
+        "⠷⠂⠴⠾⠀⠀⠀⠀⠀⠀⠀⠈⠠⠷⠼⠖⠀⠼⠂⠴⠈⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// Labels for the rows of a piecewise function are before what the function is called (NC 26.4.4: a label is first on the line).
+#[test]
+fn labels_of_piecewise_function() -> Result<()> {
+    let expr = r#"<math><mi>f</mi><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left">
+        <mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>x</mi></mtd><mtd><mtext>if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>3</mn></mtd></mlabeledtr>
+        <mlabeledtr><mtd><mtext>(2)</mtext></mtd><mtd><mi>y</mi></mtd><mtd><mtext>if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>10</mn></mtd></mlabeledtr>
+      </mtable></mrow></math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠷⠂⠾⠀⠋⠀⠨⠅⠀⠨⠠⠷⠭⠀⠊⠋⠀⠭⠀⠨⠂⠀⠼⠒",
+        "⠷⠆⠾⠀⠀⠀⠀⠀⠀⠨⠠⠷⠽⠀⠊⠋⠀⠭⠀⠨⠂⠀⠼⠂⠴",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-55 (26.6.2a) -- the identifier is on the top line with a blank column between it and the separation line
+#[test]
+fn ex_26_55_identifier_with_addition() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>1.&#xA0;</mtext>
+        <mstack><mn>4956</mn><mn>789</mn><msrow><mo>+</mo><mn>31</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠂⠸⠲⠀⠀⠀⠲⠔⠢⠖",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠶⠦⠔",
+        "⠀⠀⠀⠀⠀⠀⠬⠀⠀⠒⠂",
+        "⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒⠒",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-56 (26.6.2a)
+#[test]
+fn ex_26_56_identifier_with_multiplication() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>2.&#xA0;</mtext>
+        <mstack stackalign="right"><msrow><mo>$</mo><mn>18.24</mn></msrow><msrow><mo>×</mo><mn>65</mn></msrow><msline/>
+          <msgroup shift="1"><mn>9120</mn><mn>10944</mn></msgroup><msline/><msrow><mo>$</mo><mn>1,185.60</mn></msrow></mstack>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠆⠸⠲⠀⠀⠀⠀⠀⠈⠎⠂⠦⠨⠆⠲",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠡⠖⠢",
+        "⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠔⠂⠀⠆⠴",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠂⠀⠴⠔⠲⠀⠲",
+        "⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠀⠀⠈⠎⠂⠠⠂⠦⠢⠨⠖⠴",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-62 (26.6.2d) -- the identifier and the period are on the top line. The book has "⠠⠄⠿" (a switch to UEB
+/// for one word) for "for".
+#[test]
+fn ex_26_62_piecewise_function_with_identifier() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>1.&#xA0;</mtext>
+        <mrow><mo>|</mo><mi>x</mi><mo>|</mo></mrow><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left">
+          <mtr><mtd><mo>−</mo><mi>x</mi><mtext>&#xA0;for&#xA0;</mtext><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd></mtr>
+          <mtr><mtd><mn>0</mn><mtext>&#xA0;for&#xA0;</mtext><mi>x</mi><mo>=</mo><mn>0</mn></mtd></mtr>
+          <mtr><mtd><mi>x</mi><mtext>&#xA0;for&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></mtd></mtr>
+        </mtable></mrow><mo>.</mo>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠂⠸⠲⠀⠳⠭⠳⠀⠨⠅⠀⠨⠠⠷⠤⠭⠀⠋⠕⠗⠀⠭⠀⠐⠅⠀⠼⠴⠸⠲",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠨⠠⠷⠴⠀⠋⠕⠗⠀⠭⠀⠨⠅⠀⠼⠴",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠨⠠⠷⠭⠀⠋⠕⠗⠀⠭⠀⠨⠂⠀⠼⠴",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-63 (26.6.2d)
+#[test]
+fn ex_26_63_array_with_identifier() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>7.&#xA0;</mtext>
+        <mi>D</mi><mo>=</mo><mrow><mo>|</mo><mtable>
+          <mtr><mtd><msub><mi>a</mi><mn>11</mn></msub></mtd><mtd><msub><mi>a</mi><mn>12</mn></msub></mtd></mtr>
+          <mtr><mtd><msub><mi>a</mi><mn>21</mn></msub></mtd><mtd><msub><mi>a</mi><mn>22</mn></msub></mtd></mtr>
+        </mtable><mo>|</mo></mrow><mo>=</mo><mn>100</mn>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠶⠸⠲⠀⠠⠙⠀⠨⠅⠀⠠⠳⠁⠂⠂⠀⠁⠂⠆⠠⠳⠀⠨⠅⠀⠼⠂⠴⠴",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠳⠁⠆⠂⠀⠁⠆⠆⠠⠳",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-64, problem 8 (26.6.2d). The book puts "= ..." on lines of its own because it has a margin.
+#[test]
+fn ex_26_64_matrix_product_with_identifier() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>8.&#xA0;</mtext>
+        <mrow><mo>[</mo><mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>3</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo>]</mo></mrow>
+        <mo>⋅</mo>
+        <mrow><mo>[</mo><mtable><mtr><mtd><msub><mi>c</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>c</mi><mn>2</mn></msub></mtd></mtr></mtable><mo>]</mo></mrow>
+        <mo>=</mo>
+        <mrow><mo>[</mo><mtable><mtr><mtd><mn>15</mn></mtd></mtr><mtr><mtd><mn>10</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd></mtr></mtable><mo>]</mo></mrow>
+        <mo>.</mo>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠦⠸⠲⠀⠈⠠⠷⠼⠂⠀⠼⠒⠈⠠⠾⠡⠈⠠⠷⠉⠂⠈⠠⠾⠀⠨⠅⠀⠈⠠⠷⠼⠂⠢⠈⠠⠾⠸⠲",
+        "⠀⠀⠀⠀⠀⠈⠠⠷⠼⠆⠀⠼⠂⠈⠠⠾⠀⠈⠠⠷⠉⠆⠈⠠⠾⠀⠀⠀⠀⠈⠠⠷⠼⠂⠴⠈⠠⠾",
+        "⠀⠀⠀⠀⠀⠈⠠⠷⠼⠂⠀⠼⠴⠈⠠⠾⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠠⠷⠼⠒⠀⠈⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-64, problem 9 (26.6.2d) -- the grouping symbols of a matrix with one row aren't enlarged
+#[test]
+fn ex_26_64_row_matrix_with_identifier() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>9.&#xA0;</mtext>
+        <mrow><mo>(</mo><mtable><mtr><mtd><mo>−</mo><mn>1</mn></mtd><mtd><mn>4</mn></mtd><mtd><mn>2</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mrow><mo>(</mo><mtable><mtr><mtd><mn>5</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd></mtr></mtable><mo>)</mo></mrow>
+        <mo>.</mo>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠔⠸⠲⠀⠷⠤⠼⠂⠀⠼⠲⠀⠼⠆⠾⠠⠷⠼⠢⠠⠾⠸⠲",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠷⠼⠂⠠⠾",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠷⠼⠒⠠⠾",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-65 (26.6.3a) -- there is a blank column between the separation lines and there are at least three blanks between
+/// the numbers of neighboring problems. The wide spaces that separate the problems in print aren't omissions.
+#[test]
+fn ex_26_65_side_by_side_problems() -> Result<()> {
+    let expr = r#"<math>
+        <mstack><mn>27</mn><msrow><mo>+</mo><mn>7</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mstack><mn>13</mn><mn>4</mn><msrow><mo>+</mo><mn>8</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mstack><mn>15</mn><msrow><mo>+</mo><mn>23</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mstack><mn>48</mn><msrow><mo>+</mo><mn>10</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠆⠶⠀⠀⠀⠀⠂⠒⠀⠀⠀⠀⠂⠢⠀⠀⠀⠀⠲⠦",
+        "⠀⠬⠀⠶⠀⠀⠀⠀⠀⠲⠀⠀⠀⠬⠆⠒⠀⠀⠀⠬⠂⠴",
+        "⠒⠒⠒⠒⠒⠀⠀⠬⠀⠦⠀⠀⠒⠒⠒⠒⠒⠀⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-66 (26.6.3b) -- there are two blank columns between a separation line and the next identifier
+#[test]
+fn ex_26_66_side_by_side_problems_with_identifiers() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>1.&#xA0;</mtext>
+        <mstack><mn>76</mn><msrow><mo>−</mo><mn>43</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mtext>2.&#xA0;</mtext>
+        <mstack><mn>9,674</mn><msrow><mo>−</mo><mn>476</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mtext>3.&#xA0;</mtext>
+        <mstack><mn>2.31</mn><msrow><mo>−</mo><mn>.04</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠂⠸⠲⠀⠀⠀⠶⠖⠀⠀⠀⠼⠆⠸⠲⠀⠀⠀⠔⠠⠖⠶⠲⠀⠀⠀⠼⠒⠸⠲⠀⠀⠀⠆⠨⠒⠂",
+        "⠀⠀⠀⠀⠀⠀⠤⠲⠒⠀⠀⠀⠀⠀⠀⠀⠀⠀⠤⠀⠀⠲⠶⠖⠀⠀⠀⠀⠀⠀⠀⠀⠀⠤⠀⠨⠴⠲",
+        "⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠀⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒⠒",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-67 (26.6.3b) -- the problems have different numbers of rows, and there isn't a space between them in the MathML
+#[test]
+fn ex_26_67_side_by_side_problems_with_identifiers() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>1.&#xA0;</mtext>
+        <mstack><mn>42</mn><msrow><mo>+</mo><mn>23</mn></msrow><msline/></mstack>
+        <mtext>2.&#xA0;</mtext>
+        <mstack><mn>15</mn><mn>10</mn><msrow><mo>+</mo><mn>6</mn></msrow><msline/></mstack>
+        <mtext>3.&#xA0;</mtext>
+        <mstack><mn>100</mn><msrow><mo>+</mo><mn>91</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠂⠸⠲⠀⠀⠀⠲⠆⠀⠀⠀⠼⠆⠸⠲⠀⠀⠀⠂⠢⠀⠀⠀⠼⠒⠸⠲⠀⠀⠀⠂⠴⠴",
+        "⠀⠀⠀⠀⠀⠀⠬⠆⠒⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠂⠴⠀⠀⠀⠀⠀⠀⠀⠀⠀⠬⠀⠔⠂",
+        "⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠀⠀⠀⠀⠀⠀⠀⠀⠬⠀⠖⠀⠀⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, Example 26-69 (26.6.3b) -- lettered problems after a numbered identifier
+#[test]
+fn ex_26_69_lettered_problems() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>1.&#xA0;a.&#xA0;</mtext>
+        <mstack><mn>462</mn><msrow><mo>×</mo><mn>30</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mtext>b.&#xA0;</mtext>
+        <mstack><mn>1,763</mn><msrow><mo>×</mo><mn>142</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠂⠸⠲⠀⠰⠁⠸⠲⠀⠀⠀⠲⠖⠆⠀⠀⠀⠰⠃⠸⠲⠀⠀⠂⠠⠶⠖⠒",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠡⠒⠴⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠡⠂⠲⠆",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒⠀⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠒⠒",
+    ])?;
+    return Ok(());
+}
+
+/// Nemeth Code 2022, 26.6.2 and 26.6.3b -- a wide space before or after a problem isn't an omission, and the "." of an item number is a
+/// period even if there isn't a space after it
+#[test]
+fn wide_spaces_around_problems() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>1.&#xA0;&#xA0;</mtext><mstack><mn>27</mn><msrow><mo>+</mo><mn>7</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mn>2.</mn><mstack><mn>15</mn><msrow><mo>+</mo><mn>23</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mi>x</mi><mstack><mn>48</mn><msrow><mo>+</mo><mn>10</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠼⠂⠸⠲⠀⠀⠀⠆⠶⠀⠀⠀⠼⠆⠸⠲⠀⠀⠀⠂⠢⠀⠀⠀⠰⠭⠀⠀⠀⠲⠦",
+        "⠀⠀⠀⠀⠀⠀⠬⠀⠶⠀⠀⠀⠀⠀⠀⠀⠀⠀⠬⠆⠒⠀⠀⠀⠀⠀⠀⠀⠬⠂⠴",
+        "⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠀⠀⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒⠀⠀⠀⠀⠀⠒⠒⠒⠒⠒",
     ])?;
     return Ok(());
 }

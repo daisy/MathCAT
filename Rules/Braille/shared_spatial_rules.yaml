@@ -1,0 +1,274 @@
+---
+# Rules for spatial (two-dimensional) braille that are shared by the braille codes that support it: Nemeth and UEB.
+# They write layout markers, which src/spatial_braille.rs turns into lines of braille.
+# The {Code}_Rules.yaml files include them before their own rules for mn, mo, mtable, etc., because the first rule that matches is used.
+# The rules that are only for one code must be before the include.
+#
+# These rules use the following variables. The rule for 'math' of each code must define them:
+#   TableKind: ''       -- what kind of table this is inside of: 'matrix', 'lines', or 'table' ('' if it isn't laid out)
+#   SpatialStack: false -- true inside of a spatially laid out mstack (but not inside its cells)
+#   StackCell: false    -- true inside of a cell of a spatially laid out mstack
+
+#
+# Tables (when the BrailleLineLength preference is not 0)
+#
+# Before these rules are used, src/table_analysis.rs marks each table that is laid out, its grouping symbols, its rows, and its entries
+# with the 'data-...' attributes that are used here. (A table that isn't marked is linear.) There are three kinds:
+#   matrix (NC 25.8, GTM 15.2, 15.3): there are grouping symbols on one or both sides. The entries are separate things.
+#     What its entries look like depends upon the code, so each code has its own rule for the 'mtd's of a 'matrix'.
+#   lines (NC 19.6, 25.9, 25.10, GTM 15.7): the rows are lines of math (equations or expressions) that are split into entries. This
+#     includes systems of equations, piecewise functions, and a chain of equalities.
+#   table (NFB Lesson 18, GTM 4.3): a table of data, which can have column headings and totals
+#
+# The markers are:
+#   ⟦ ... ⟧ encloses the table. After ⟦, ☰ or ☷ means it is lines of math (☷: only the comparison signs are lined up in print), and
+#     ▦ or ▣ means it is a table of data (▣: it has a box around it).
+#   〔 ... 〕 encloses a row. After 〔, ▁ means that the row has headings (it has a separation line below it) and
+#     ▔ that it has totals (the line is above it). Other lines aren't shown (Braille Formats 11.6.3).
+#   │ separates the parts of a row: the left grouping symbol, the entries, and the right grouping symbol
+#   ⇤, ⇹, ⇥, or ⇸ at the start of an entry is how it is aligned in its column: left, center, right, or on the decimal point
+#   ⌗ (after the alignment) means that the entry is a number, and ◌ means that it is only bold because it is a heading
+#   ⇷ or ⇡ is the only thing in an entry if the entry on its left or above it covers it
+#   ⸢ ... ⸣ encloses the label of a row (at its start) or of all of the math (Nemeth: on the left, NC 26.4.4)
+
+# The grouping symbols are written by the rule for the rows
+- name: spatial-table-fences
+  tag: mrow
+  match: "*[@data-table-fence]"
+  replace: [x: "*[not(@data-table-fence)]"]
+
+# A table that is only there for a label (it has one row)
+- name: spatial-labeled
+  tag: mtable
+  match: "@data-table-kind = 'labeled'"
+  variables: [TableKind: "'lines'", RowStart: "false()"]       # what it has is usually an equation
+  replace:
+  - t: "⸢"
+  - x: "*[1]/*[1]/*"
+  - t: "⸣"
+  - x: "*[1]/*[position() > 1]"
+
+- name: spatial-labeled
+  tag: mtd
+  match: "../../@data-table-kind = 'labeled'"
+  replace:
+  - test:
+      if: "@data-entry-join = 'separate'"
+      then: [t: "W"]
+  - x: "*"
+
+- name: spatial-table
+  tag: mtable
+  match: "@data-table-kind"
+  variables:
+  - TableKind: "string(@data-table-kind)"
+  # what follows the table can be in an mrow with it
+  - RowStart: "preceding-sibling::*[1][@data-table-fence='left'] |
+               self::*[not(preceding-sibling::*)]/parent::m:mrow/preceding-sibling::*[1][@data-table-fence='left']"
+  - RowEnd: "following-sibling::*[1][@data-table-fence='right']"
+  replace:
+  - test:
+      # a blank after an identifier, etc. (but not after a grouping symbol)
+      if: "preceding-sibling::*[1][not(self::m:mo and contains('([{⌊⌈|‖⟨⟦', .))]"
+      then: [t: "W"]
+  - t: "⟦"
+  - test:
+    - if: "$TableKind = 'lines'"
+      then:
+      - test:
+          if: "*/*/@data-entry-join[. != 'comparison']"
+          then: [t: "☰"]
+          else: [t: "☷"]
+    - else_if: "$TableKind = 'table'"
+      then:
+      - test:
+          if: "@frame = 'solid' or @frame = 'dashed'"
+          then: [t: "▣"]
+          else: [t: "▦"]
+  - x: "*"
+  - t: "⟧"
+  - test:
+      # text (not punctuation) after a table of data is on a line of its own
+      if: "$TableKind = 'table' and following::m:mtext[string-length(.) > 1 or not(contains('.,;:', .))]"
+      then: [t: "W"]
+
+- name: spatial-table
+  tag: [mtr, mlabeledtr]
+  match: "$TableKind != ''"
+  replace:
+  - t: "〔"
+  - test:       # the first child of a labeled row is its label
+      if: "self::m:mlabeledtr and translate(*[1], ' \u00A0', '') != ''"
+      then: [t: "⸢", x: "*[1]/*", t: "⸣"]
+  - test:
+    - if: "@data-row-kind = 'heading'"
+      then: [t: "▁"]
+    - else_if: "@data-row-kind = 'total'"
+      then: [t: "▔"]
+  - test:
+      if: "$RowStart"
+      then: [x: "$RowStart"]
+  - t: "│"
+  - test:
+      if: "*[position() > count(parent::m:mlabeledtr)]"
+      then: [x: "*[position() > count(parent::m:mlabeledtr)]"]
+  - t: "│"
+  - test:
+      if: "$RowEnd"
+      then: [x: "$RowEnd"]
+  - t: "〕"
+
+# The entries are parts of an equation; "W" separates what isn't (e.g., a value and its condition)
+- name: spatial-lines
+  tag: mtd
+  match: "$TableKind = 'lines'"
+  replace:
+  - test:
+      if: "@data-entry-join"        # not the first entry
+      then: [t: "│"]
+  - test:       # follow the alignment in print
+    - if: "@data-entry-align = 'left'"
+      then: [t: "⇤"]
+    - else_if: "@data-entry-align = 'center'"
+      then: [t: "⇹"]
+    - else: [t: "⇥"]
+  - test:
+      if: "@data-entry-join = 'separate'"
+      then: [t: "W"]
+  - test:
+      if: "not(@data-entry-kind = 'blank')"
+      then: [x: "*"]
+
+# A word such as "if" has a space around it, even if the MathML doesn't have the spaces
+- name: spatial-lines
+  tag: mtext
+  match: "$TableKind = 'lines' and string-length(translate(., ' \u00A0', '')) > 1 and ancestor::*[not(self::m:mrow)][1][self::m:mtd]"
+  replace:
+  - t: "W"
+  - with:
+      variables: [TableKind: "''"]
+      replace: [x: "."]
+  - t: "W"
+
+- name: spatial-data-table
+  tag: mtd
+  match: "$TableKind = 'table'"
+  replace:
+  - test:
+      if: "@data-entry-join"        # not the first entry
+      then: [t: "│"]
+  - x: "Repeat('⇡│', @data-covered-before)"
+  - test:
+      # numbers are lined up as in print (if they are centered, they are left justified -- NFB Example 18-9b); everything else
+      #   is left justified (Braille Formats 11.6.1)
+      if: "@data-entry-kind = 'number'"
+      then:
+      - test:
+        - if: "@data-entry-align = 'decimalpoint'"
+          then: [t: "⇸"]
+        - else_if: "@data-entry-align = 'right'"
+          then: [t: "⇥"]
+      - t: "⌗"
+  - test:
+      if: "@data-hide-bold"
+      then: [t: "◌"]
+  - test:
+      if: "not(@data-entry-kind = 'blank')"
+      then: [x: "*"]
+  - x: "Repeat('│⇷', @data-covered-columns)"
+  - x: "Repeat('│⇡', @data-covered-after)"
+
+#
+# Elementary math (mstack) -- always spatial because there is no linear form
+#
+# Canonicalization turns the rows into a grid: every msrow has a cell for each column (none for a blank), except that one without digits
+# only has its own cells. It is right justified, 'position' columns from the right.
+# The markers are:
+#   ⟪ ... ⟫ encloses the stack, 〔 ... 〕 encloses a row, │ separates the cells of a row (one per column).
+#   ⇤, ⇹, or ⇥ right after ⟪ means that the rows are lined up as a whole (left, center, right), not by columns.
+#   A separation line (msline) is the row 〔━〕 (how long it is depends upon the braille code, not the MathML).
+#   ⇠ marks a sign that starts a row (plus, minus, or a monetary symbol) -- it is moved left of the numbers.
+#   ⇥ marks an operator (it is right justified in its column, or right next to what follows it if it starts the row).
+#   ⁞ marks a decimal point or comma in the answer of a multiplication (the partial products leave a blank column there).
+#   ⇢ marks a cell that isn't part of the arrangement (it and the cells after it are brailled linearly after the row).
+#   ┊ splits a cell into parts that are lined up with the parts of the cells above and below it (e.g., the numerators,
+#     fraction lines, and denominators of fractions); ⇤ at the start of a part left justifies it (the default is right).
+# Only an mstack at the top level of the math is spatial (otherwise, the 'not supported' message in shared_rules.yaml is used).
+# Carries and borrows (mscarries) are not supported yet, so they are dropped.
+- name: spatial-mstack
+  tag: mstack
+  match: "not(ancestor::*[not(self::m:mrow or self::m:math)])"
+  variables: [SpatialStack: "true()"]
+  replace:
+  - t: "⟪"
+  - test:
+      # if it isn't a stack of numbers (e.g., "2 gal 3 qt"), the rows are lined up as a whole
+      if: "@data-not-place-value and .//m:mtext"
+      then:
+      - test:
+        - if: "@data-stackalign = 'left'"
+          then: [t: "⇤"]
+        - else_if: "@data-stackalign = 'center'"
+          then: [t: "⇹"]
+        - else: [t: "⇥"]
+  - x: "*"
+  - t: "⟫"
+
+- name: spatial-mstack
+  tag: msrow
+  match: "$SpatialStack"
+  replace:
+  - t: "〔"
+  - x: "*"
+  - x: "Repeat('│', @position)"
+  - t: "〕"
+
+- name: spatial-mstack
+  tag: msline
+  match: "$SpatialStack"
+  replace: [t: "〔━〕"]
+
+- name: spatial-mstack
+  tag: mscarries
+  match: "$SpatialStack"
+  replace: [t: ""]
+
+- name: spatial-mstack-cell
+  tag: [mn, mi, mo, mtext, ms, none, mspace, mrow, mfrac, msup, msub, msubsup, msqrt, mroot, menclose, mstyle,
+        mpadded, mphantom, munder, mover, munderover, mmultiscripts, mtable, mglyph]
+  match: "$SpatialStack and parent::m:msrow"
+  replace:
+  - test:
+      if: "preceding-sibling::*"
+      then: [t: "│"]
+  - test:
+      # canonicalization marks what isn't part of the arrangement (e.g., "= 15" in NC 25-18)
+    - if: "@data-not-in-arrangement"
+      then: [t: "⇢"]
+    - else_if: "not(preceding-sibling::*[not(self::m:none)]) and following-sibling::*[not(self::m:none)] and
+           (self::m:mo[.='+' or .='-' or .='−' or .='±' or .='∓'] or self::*[.='$' or .='¢' or .='£' or .='€' or .='¥' or .='₹'])"
+      then: [t: "⇠"]
+    - else_if: "self::m:mo"
+      then: [t: "⇥"]
+      # the decimal point or a comma in the answer of a multiplication: the partial products leave a blank column (NC 25.4.7)
+    - else_if: "self::m:mn and (.=../@data-decimalpoint or @data-separator) and
+                not(../following-sibling::m:msrow) and count(../../m:msline) >= 2"
+      then: [t: "⁞"]
+  - test:
+    - if: "self::m:none[@data-separator]"
+      then:     # a space between blocks of digits (e.g., "2 327"): UEB uses a numeric space; Nemeth leaves a blank cell
+      - test:
+          if: "$BrailleCode = 'UEB'"
+          then: [t: "⠐"]
+          else: [t: "W"]
+    - else_if: "not(self::m:none)"
+      then:
+      - with:
+          variables: [SpatialStack: "false()", StackCell: "true()"]
+          replace:
+          - test:
+              # print puts spaces around words such as units ("3 lb."), and comparisons are spaced after the arrangement
+            - if: "self::m:mtext[translate(., ' ', '') != ''] or
+                   (self::m:mo and IsInDefinition(., 'Braille', 'NemethComparisonOperators'))"
+              then: [t: "W", x: ".", t: "W"]
+            - else: [x: "."]

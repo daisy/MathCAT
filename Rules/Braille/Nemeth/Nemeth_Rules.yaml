@@ -2,7 +2,10 @@
 -
   name: whitespace-omission
   tag: "!*"
-  match: "not(self::m:math) and not($MatchingWhitespace) and (@data-previous-space-width >= 0.7 or @data-following-space-width >= 0.7)"
+  # The space next to an mstack separates it from something else (e.g., the next problem); the layout has rules for how wide it is
+  match: "not(self::m:math) and not($MatchingWhitespace) and (@data-previous-space-width >= 0.7 or @data-following-space-width >= 0.7) and
+          not(self::m:mstack or (@data-previous-space-width and preceding-sibling::*[not(.='\u2062')][1][self::m:mstack]) or
+                                (@data-following-space-width and following-sibling::*[not(.='\u2062')][1][self::m:mstack]))"
   replace:
    - with:
       variables:
@@ -31,7 +34,8 @@
           then:
           - test:
               # people sometimes use mtext for spaces around text -- see no_omission_for_spaces_in_middle()
-            - if: "@data-previous-space-width > 1.1 and not(self::m:mtext)"
+              # a wide space at the start or end of a cell in lines of math is only there for the layout (e.g., a continued line)
+            - if: "@data-previous-space-width > 1.1 and not(self::m:mtext) and not($TableKind='lines' and not(ancestor-or-self::*[ancestor::m:mtd][preceding-sibling::*]))"
               then:
               # 11.1.4: an omission is spaced like what it replaces. A blank between two operands might be an operation sign
               #   (UEB GTM 3.6 "3   7 = 10") or a comparison sign (11-16 "16 ÷ 4      4"). As a guess, it is a comparison sign,
@@ -55,7 +59,7 @@
         - if: "following::* or self::m:mo"
           then:
           - test:
-            - if: "@data-following-space-width > 1.1 and not(self::m:mtext)"
+            - if: "@data-following-space-width > 1.1 and not(self::m:mtext) and not($TableKind='lines' and not(ancestor-or-self::*[ancestor::m:mtd][following-sibling::*]))"
               then:
               - test:   # see above
                   if: "not(self::m:mo) and following-sibling::*[not(IsNode(., 'silent'))][1][not(self::m:mo)] and
@@ -90,8 +94,73 @@
             following-sibling::*[1][(descendant-or-self::*)[IsNode(., 'leaf')][1][self::m:mn]]"
        then: [t: "m"]
 
-# The shared rules include elementary math (mstack), which must come before the rules for its cells (mn, mo, ...)
-- include: "../shared_rules.yaml"
+#
+# Spatial (two-dimensional) braille: most of its rules are in ../shared_spatial_rules.yaml (see the comments there for what the markers
+# mean). These rules are only for Nemeth, so they must be before the shared ones. All of them must be before the rules for mn, mo, etc.
+
+# A blank to the left of a comparison sign is a general omission symbol (NFB Example 17-8). If there isn't a grouping symbol,
+# the row is a link that belongs to the row above it (26.5.3).
+- name: spatial-lines-omission
+  tag: mtd
+  match: "$TableKind = 'lines' and $RowStart and @data-entry-kind = 'blank' and not(@data-entry-join) and
+          following-sibling::*[1][@data-entry-join = 'comparison']"
+  replace: [t: "⇥⠿"]
+
+# A number with a "." at its end is an item number ("1. {...") or the end of a sentence here: the "." is a period.
+# The item "number" can also be a letter ("b. {...").
+- name: spatial-lines-period
+  tag: [mn, mi]
+  match:
+  - "$BrailleLineLength > 0 and string-length(.) > 1 and substring(., string-length(.)) = '.' and"
+  - "( ($TableKind = 'lines' and not(following-sibling::*) and"
+  - "   (parent::m:mtd[not(following-sibling::*)] or"
+  - "    parent::m:mrow[not(following-sibling::*)]/parent::m:mtd[not(following-sibling::*)] )) or"
+  - "  ((not(preceding::*) or preceding-sibling::*[not(.='\u2062')][1][self::m:mstack]) and not(ancestor::*[not(self::m:mrow or self::m:math)]) and following::*[self::m:mtable[count(*) > 1] or self::m:mstack] and"
+  - "   (@data-following-space-width >= 0.25 or"
+  - "    following-sibling::*[not(.='\u2062')][1][@data-previous-space-width >= 0.25 or *[1][@data-previous-space-width >= 0.25]] or"
+  - "    following-sibling::*[not(.='\u2062')][1][self::m:mtable or self::m:mstack or self::m:mrow[*[2][self::m:mtable]]])) )"
+  replace:
+  - x: "BrailleChars(., 'Nemeth', 1, string-length(.))"
+  - t: "P⠲"
+
+- name: spatial-matrix
+  tag: mtd
+  match: "$TableKind = 'matrix'"
+  replace:
+  - test:
+      if: "@data-entry-join"        # not the first entry
+      then: [t: "│"]
+  - test:
+    - if: "@data-entry-kind = 'blank'"
+      then: [t: "⠤⠤"]      # a short dash represents a blank entry (NC 25.8.2d)
+    - else_if: "count(*)=1 and *[1][self::m:mo or self::m:mi or self::m:mtext][.='.']"
+      then: [t: "⠡"]       # an entry consisting of a single dot is a solid dot (NC 25.8.3a)
+    - else_if: "@columnspan > 1 and count(../*) = 1 and count(*)=1 and *[1][.='⋯' or .='…' or .='...']"
+      then: [t: "┉⠄"]      # dots across the whole row are a sequence of dot 3s (NC 25.8.3c): ┉ means that the "⠄" is repeated
+    - else: [x: "*"]
+  - test:
+      if: "HasVisibleColumnLine(../.., count(preceding-sibling::*) + 1)"
+      then: [t: "│⠳"]      # the vertical line in an augmented matrix is a vertical bar in its own column (NC 25.8.4)
+
+# A numeric fraction in an mstack: the opening indicators, numerators, fraction lines, denominators, and closing
+#   indicators are lined up (NC 25.3.7), as are the mixed number indicators (NC 25.3.8).
+- name: spatial-mstack-fraction
+  tag: mfrac
+  match: "$StackCell and parent::m:msrow and *[1][self::m:mn] and *[2][self::m:mn]"
+  replace:
+  - test:
+      if: "preceding-sibling::*[not(self::m:none)][1][self::m:mn]"
+      then: [t: "⠸⠹┊"]
+      else: [t: "⠹┊"]
+  - x: "*[1]"
+  - t: "┊⠌┊⇤"
+  - x: "*[2]"
+  - test:
+      if: "preceding-sibling::*[not(self::m:none)][1][self::m:mn]"
+      then: [t: "┊⠸⠼"]
+      else: [t: "┊⠼"]
+
+- include: "../shared_spatial_rules.yaml"
 
 -
    name: default
@@ -146,24 +215,6 @@
 # The invisible plus should produce an empty string
 
 # Mixed numbers can also use linear form. E.g., 3 1/2
-# A numeric fraction in an mstack: the opening indicators, numerators, fraction lines, denominators, and closing
-#   indicators are lined up (NC 25.3.7), as are the mixed number indicators (NC 25.3.8). See the spatial-mstack rules.
-- name: spatial-mstack-fraction
-  tag: mfrac
-  match: "$StackCell and parent::m:msrow and *[1][self::m:mn] and *[2][self::m:mn]"
-  replace:
-  - test:
-      if: "preceding-sibling::*[not(self::m:none)][1][self::m:mn]"
-      then: [t: "⠸⠹┊"]
-      else: [t: "⠹┊"]
-  - x: "*[1]"
-  - t: "┊⠌┊⇤"
-  - x: "*[2]"
-  - test:
-      if: "preceding-sibling::*[not(self::m:none)][1][self::m:mn]"
-      then: [t: "┊⠸⠼"]
-      else: [t: "┊⠼"]
-
 - name: linear-mixed-number
   tag: mrow
   match:
@@ -217,92 +268,6 @@
      - t: "⠩"
      - x: "*[2]/*[2]/*[1]/*[1]"
      - x: "*[3]"
-
-#
-# Spatial layout of matrices/determinants (NC 25.8) when the BrailleLineLength preference is not 0.
-# The rules output layout markers that src/spatial_braille.rs turns into lines of braille:
-#   ⟦ ... ⟧ encloses the array, 〔 ... 〕 encloses a row, │ separates the elements of a row (left fence, entries, right fence)
-# Only arrays with more than one row are spatial (a row matrix is linear), and only at the top level of the math.
-# For now, the entries must be linear (no arrays, etc., inside of them).
-- name: spatial-matrix
-  tag: mrow
-  variables:
-  - RowStart: "*[1]"
-  - RowEnd: "*[3]"
-  - SpatialArray: "true()"
-  match:
-  - "$BrailleLineLength > 0 and *[2][self::m:mtable] and count(*[2]/*) > 1 and"
-  - "(IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '{', '}') or"
-  - " IsBracketed(., '|', '|') or IsBracketed(., '‖', '‖') or IsBracketed(., '⟨', '⟩')) and"
-  - "not(*[2]//*[self::m:mtable or self::m:mstack or self::m:mlongdiv]) and"
-  - "not(ancestor::*[not(self::m:mrow or self::m:math)])"
-  replace:
-  - t: "⟦"
-  - x: "*[2]"
-  - t: "⟧"
-
-- name: spatial-matrix
-  tag: mtable
-  match: "$SpatialArray"
-  replace: [x: "*"]
-
-- name: spatial-matrix
-  tag: [mtr, mlabeledtr]
-  match: "$SpatialArray"
-  replace:
-  - t: "〔"
-  - test:     # the enlarged grouping symbols (NC 19.6)
-    - if: "$RowStart = '('"
-      then: [t: "⠠⠷"]
-    - else_if: "$RowStart = '['"
-      then: [t: "⠈⠠⠷"]
-    - else_if: "$RowStart = '{'"
-      then: [t: "⠨⠠⠷"]
-    - else_if: "$RowStart = '|'"
-      then: [t: "⠠⠳"]
-    - else_if: "$RowStart = '‖'"
-      then: [t: "⠠⠳⠠⠳"]
-    - else_if: "$RowStart = '⟨'"
-      then: [t: "⠨⠨⠠⠷"]
-  - t: "│"
-  - test:
-      if: .[self::m:mlabeledtr]
-      then: [x: "*[position()>1]"]
-      else: [x: "*"]
-  - t: "│"
-  - test:
-    - if: "$RowEnd = ')'"
-      then: [t: "⠠⠾"]
-    - else_if: "$RowEnd = ']'"
-      then: [t: "⠈⠠⠾"]
-    - else_if: "$RowEnd = '}'"
-      then: [t: "⠨⠠⠾"]
-    - else_if: "$RowEnd = '|'"
-      then: [t: "⠠⠳"]
-    - else_if: "$RowEnd = '‖'"
-      then: [t: "⠠⠳⠠⠳"]
-    - else_if: "$RowEnd = '⟩'"
-      then: [t: "⠨⠨⠠⠾"]
-  - t: "〕"
-
-- name: spatial-matrix
-  tag: mtd
-  match: "$SpatialArray"
-  replace:
-  - test:
-      if: "preceding-sibling::*"
-      then: [t: "│"]
-  - test:
-    - if: "not(*) or (count(*)=1 and *[1][@data-empty-in-2D])"
-      then: [t: "⠤⠤"]      # a short dash represents a blank entry (NC 25.8.2d)
-    - else_if: "count(*)=1 and *[1][self::m:mo or self::m:mi or self::m:mtext][.='.']"
-      then: [t: "⠡"]       # an entry consisting of a single dot is a solid dot (NC 25.8.3a)
-    - else_if: "@columnspan > 1 and count(../*) = 1 and count(*)=1 and *[1][.='⋯' or .='…' or .='...']"
-      then: [t: "┉⠄"]      # dots across the whole row are a sequence of dot 3s (NC 25.8.3c)
-    - else: [x: "*"]
-  - test:
-      if: "HasVisibleColumnLine(../.., count(preceding-sibling::*) + 1)"
-      then: [t: "│⠳"]      # the vertical line in an augmented matrix is a vertical bar in its own column (NC 25.8.4)
 
 #
 # Matrix/Determinant rules
@@ -385,7 +350,7 @@
      - NewOverContext: "''"      # empty string -- it needs to be set
      - NewRadicalContext: "''"   # empty string -- it needs to be set
      - MatchingWhitespace: "false()"
-     - SpatialArray: "false()"   # true inside of a spatially laid out array
+     - TableKind: "''"           # the kind of table that this is inside of if it is laid out spatially (see shared_spatial_rules.yaml)
      - SpatialStack: "false()"   # true inside of a spatially laid out mstack (but not inside its cells)
      - StackCell: "false()"      # true inside of a cell of a spatially laid out mstack
      - IsBoldExpression: "false()"
@@ -445,6 +410,7 @@
   match:
   - "( (.='-?-' or (.='?' and (name(EdgeNode(., 'right', 'math'))!='math' or preceding-sibling::*[1][self::m:mo]))) and"
   - "  parent::m:mrow ) or"
+  - "(.='?' and $TableKind='table' and parent::m:mtd and count(../*) = 1) or"        # something to fill in (NFB Practice 18C)
   - "(self::m:munder and *[1][.='?'] and *[2][.='¯']) or"
   - "(self::m:menclose and *[1][.='?'] and @notation='box') or"
   - "(.='\u00A0' and @data-width > 0) or"
@@ -631,7 +597,7 @@
           IsInDefinition(substring(., 1, 1), 'Braille', 'NemethComparisonOperators')"
   replace:
   - test:
-      if: "parent::*[self::m:mrow] and not(@data-chemical-bond)"
+      if: "parent::*[self::m:mrow or (self::m:mtd and $TableKind='lines')] and not(@data-chemical-bond)"
       then:
       - test:
           if: "not( preceding-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenBeforeSymbols')] )"
@@ -642,7 +608,7 @@
   - t: "⠌"
   - x: "BrailleChars(., 'Nemeth', 1, 2)"
   - test:
-      if: "parent::*[self::m:mrow] and not(@data-chemical-bond) and
+      if: "parent::*[self::m:mrow or (self::m:mtd and $TableKind='lines')] and not(@data-chemical-bond) and
            not( following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols') and .!='?'] )"
       then: [t: "w"]
 
@@ -668,7 +634,7 @@
         (string-length(.)=1 and contains('⩂⩃⊻⊼⊽⩞⩟⩠⩡⩢⩣', .))"
   replace:
   - test:
-      if: "parent::*[self::m:mrow] and not(@data-chemical-bond) and
+      if: "parent::*[self::m:mrow or (self::m:mtd and $TableKind='lines')] and not(@data-chemical-bond) and
            not(@data-chem-equation-op and (.='↑' or .='↓')) and
            ($IsSpacedSign or IsInDefinition(substring(., 1, 1), 'Braille', 'NemethComparisonOperators'))"
       then:
@@ -716,7 +682,7 @@
   - test:  # NemethPunctAndOpenAfterSymbols test is Rule 151, NemethComparisonOperators test is Rule 149 
            # a "?" right after a comparison sign is an omission, not punctuation (26-48 "... = ?")
            # tilde test is a guess as to what is right -- all tildes and in a prefix location, don't treat as comparison operator
-      if: "parent::*[self::m:mrow] and not(@data-chemical-bond) and
+      if: "parent::*[self::m:mrow or (self::m:mtd and $TableKind='lines')] and not(@data-chemical-bond) and
            ($IsSpacedSign or IsInDefinition(substring(., string-length(.), 1), 'Braille', 'NemethComparisonOperators')) and
            not( translate(., '∼', '')='' and not(preceding-sibling::*) ) and
            not( following-sibling::*[1][IsInDefinition(., 'Braille', 'NemethPunctAndOpenAfterSymbols') and .!='?'] )"
@@ -1569,6 +1535,7 @@
   replace:
      - x: "*[1]" #/ FIX: should prioritize @encoding="MathML-Presentation" and @encoding="application/mathml-presentation+xml"
 
+- include: "../shared_rules.yaml"
 
 - name: default-children
   tag: "*"

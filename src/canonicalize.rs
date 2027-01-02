@@ -2369,6 +2369,8 @@ impl CanonicalizeContext {
 				} else if text.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | ' ' | '\u{00A0}')) &&
 				          text.chars().any(|c| c.is_ascii_digit()){  // does it look like a number?
 					mathml.set_name("mn");
+					// a space at the end isn't part of the number (e.g., an item number such as "\text{1. }")
+					set_text_and_space_attrs(mathml, as_str!(text));
 					return Some(mathml);
 				} else if contains_currency(as_str!(text)) && let Some(result) = split_number_and_units(mathml, false) {
 					return Some(result);

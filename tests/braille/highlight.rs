@@ -139,6 +139,41 @@ fn highlight_does_not_change_spatial_braille() -> Result<()> {
         // words with spaces around them
         "<math><mstack><msrow><mn>3</mn><mtext>lb.</mtext><mn>12</mn><mtext>oz.</mtext></msrow>
             <msrow><mo>+</mo><mn>1</mn><mtext>lb.</mtext><mn>8</mn><mtext>oz.</mtext></msrow><msline/></mstack></math>",
+        // a system of equations with its terms lined up, an empty entry, and a script before a sign and before the right brace
+        "<math><mrow><mo>{</mo><mtable columnalign='right center right center right'>
+            <mtr><mtd><msup><mi>x</mi><mn>2</mn></msup></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><msup><mi>b</mi><mn>2</mn></msup></mtd></mtr>
+            <mtr><mtd></mtd><mtd></mtd><mtd><mn>15</mn><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>3</mn></mtd></mtr></mtable><mo>}</mo></mrow></math>",
+        // only the equals signs are lined up
+        "<math><mtable columnalign='right left'><mtr><mtd><mn>3</mn><mi>x</mi><mo>-</mo><mi>A</mi></mtd><mtd><mo>=</mo><mn>10</mn></mtd></mtr>
+            <mtr><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mn>2</mn></mtd></mtr></mtable></math>",
+        // nested links in Nemeth
+        "<math><mtable columnalign='right left'><mtr><mtd><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo></mtd><mtd><mo>=</mo><mn>3</mn><mo>-</mo><mn>1</mn></mtd></mtr>
+            <mtr><mtd></mtd><mtd><mo>=</mo><mn>2</mn></mtd></mtr></mtable></math>",
+        // a computation with a separation line
+        "<math><mtable columnalign='right left' rowlines='none solid'><mtr><mtd><mi>x</mi><mo>+</mo><mi>y</mi></mtd><mtd><mo>=</mo><mn>3</mn></mtd></mtr>
+            <mtr><mtd><mi>x</mi><mo>-</mo><mi>y</mi></mtd><mtd><mo>=</mo><mn>1</mn></mtd></mtr>
+            <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>=</mo><mn>4</mn></mtd></mtr></mtable></math>",
+        // a piecewise function with a period after it
+        "<math><mi>f</mi><mo>=</mo><mrow><mo>{</mo><mtable columnalign='left left'><mtr><mtd><mi>x</mi></mtd><mtd><mtext>if </mtext><mi>x</mi><mo>≥</mo><mn>0</mn></mtd></mtr>
+            <mtr><mtd><mo>-</mo><mi>x</mi></mtd><mtd><mtext>otherwise</mtext></mtd></mtr></mtable></mrow><mo>.</mo></math>",
+        // a table of data with a box, bold headings, guide dots, a blank entry, and numbers that are right justified
+        "<math><mtable frame='solid' rowlines='solid' columnalign='right'>
+            <mtr><mtd><mi mathvariant='bold'>n</mi></mtd><mtd><msup><mi mathvariant='bold'>n</mi><mn mathvariant='bold'>2</mn></msup></mtd><mtd><mi mathvariant='bold'>B</mi></mtd></mtr>
+            <mtr><mtd><mn>1000</mn></mtd><mtd><mi>x</mi></mtd><mtd><mo>?</mo></mtd></mtr>
+            <mtr><mtd><mi>k</mi></mtd><mtd></mtd><mtd><mo>-</mo><mn>12</mn></mtd></mtr></mtable></math>",
+        // a table with totals, which are lined up on their decimal points
+        "<math><mtable rowlines='none solid'><mtr><mtd><mi>a</mi></mtd><mtd><mn>12.5</mn></mtd></mtr>
+            <mtr><mtd><mi>b</mi></mtd><mtd><mo>-</mo><mn>3.25</mn></mtd></mtr><mtr><mtd></mtd><mtd><mn>9.25</mn></mtd></mtr></mtable></math>",
+        // a table with text before and after it, sub-headings, and a row heading for two rows
+        "<math><mtext>a)</mtext><mtable><mtr><mtd rowspan='2'><mi>n</mi></mtd><mtd columnspan='2'><mi>A</mi></mtd></mtr>
+            <mtr><mtd><mi>x</mi></mtd><mtd><msup><mi>x</mi><mn>2</mn></msup></mtd></mtr>
+            <mtr><mtd rowspan='2'><mn>12</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd></mtr>
+            <mtr><mtd><mn>2</mn></mtd><mtd><mn>1000</mn></mtd></mtr></mtable><mtext>in cm</mtext></math>",
+        // a labeled row that has only a label
+        "<math><mtable><mtr><mtd><mi>x</mi><mo>=</mo><mn>2</mn></mtd></mtr><mlabeledtr><mtd><mn>1</mn></mtd></mlabeledtr></mtable></math>",
+        // expressions that are split at an operation sign
+        "<math><mtable><mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo><mn>3</mn><mi>y</mi></mtd></mtr>
+            <mtr><mtd><mi>x</mi></mtd><mtd><mo>-</mo><mi>y</mi></mtd></mtr></mtable></math>",
     ];
     for (code, use_passage) in [("Nemeth", "true"), ("UEB", "true"), ("UEB", "false")] {
         for expr in exprs {

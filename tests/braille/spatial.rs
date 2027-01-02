@@ -85,9 +85,41 @@ fn braille_position_to_node_on_second_line() -> Result<()> {
 }
 
 #[test]
-fn ueb_entries_follow_columnalign() -> Result<()> {
-    // Purpose: UEB entries are placed in their column as the MathML columnalign attrs say (the default is "center").
-    // The table's list applies to the columns in order, a row's attr overrides it, and an mtd's attr overrides both.
+fn braille_position_to_node_in_system() -> Result<()> {
+    // Purpose: routing works in a system of equations, whose rows are cleaned up as a whole and then split into cells.
+    // The braille is "⠨⠠⠷⠭⠬⠽⠀⠨⠅⠀⠼⠆" and "⠨⠠⠷⠵⠀⠨⠅⠀⠼⠒⠴", so line 2 starts at position 13 (after the '\n').
+    let expr = "<math><mrow><mo>{</mo><mtable columnalign='right left'>
+        <mtr><mtd><mi id='x'>x</mi><mo>+</mo><mi id='y'>y</mi></mtd><mtd><mo>=</mo><mn id='n2'>2</mn></mtd></mtr>
+        <mtr><mtd><mi id='z'>z</mi></mtd><mtd><mo>=</mo><mn id='n30'>30</mn></mtd></mtr></mtable></mrow></math>";
+    set_up("40", "EndPoints")?;
+    set_mathml(expr)?;
+    for (position, id) in [(3, "x"), (5, "y"), (11, "n2"), (16, "z"), (22, "n30")] {
+        let found = get_navigation_node_from_braille_position(position)?;
+        anyhow::ensure!(found.0 == id, "position {position}: found {found:?} instead of {id}");
+    }
+    return Ok(());
+}
+
+#[test]
+fn braille_position_to_node_in_table() -> Result<()> {
+    // Purpose: routing works in a table, and it doesn't fail on the separation line, which isn't part of the MathML.
+    // The lines are "⠰⠭⠀⠀⠀⠰⠽", "⠐⠒⠒⠀⠀⠐⠒" (starts at position 8), and "⠼⠂⠆⠀⠀⠼⠢" (starts at position 16).
+    let expr = "<math><mtable rowlines='solid'>
+        <mtr><mtd><mi id='x'>x</mi></mtd><mtd><mi id='y'>y</mi></mtd></mtr>
+        <mtr><mtd><mn id='n12'>12</mn></mtd><mtd><mn id='n5'>5</mn></mtd></mtr></mtable></math>";
+    set_up("40", "EndPoints")?;
+    set_mathml(expr)?;
+    for (position, id) in [(1, "x"), (6, "y"), (17, "n12"), (22, "n5")] {
+        let found = get_navigation_node_from_braille_position(position)?;
+        anyhow::ensure!(found.0 == id, "position {position}: found {found:?} instead of {id}");
+    }
+    get_navigation_node_from_braille_position(9)?;
+    return Ok(());
+}
+
+#[test]
+fn ueb_columns_are_left_adjusted() -> Result<()> {
+    // Purpose: the columns of a UEB matrix are left adjusted whatever the MathML columnalign attrs say (GTM 15.2).
     let expr = "<math><mrow><mo>(</mo><mtable columnalign='left right'>
         <mtr><mtd><mn>100</mn></mtd><mtd><mn>100</mn></mtd><mtd><mn>100</mn></mtd></mtr>
         <mtr><mtd><mn>2</mn></mtd><mtd><mn>2</mn></mtd><mtd columnalign='left'><mn>2</mn></mtd></mtr>
@@ -95,8 +127,8 @@ fn ueb_entries_follow_columnalign() -> Result<()> {
       </mtable><mo>)</mo></mrow></math>";
     test_braille_spatial("UEB", 40, expr, &[
         "⠠⠐⠣⠼⠁⠚⠚⠀⠼⠁⠚⠚⠀⠼⠁⠚⠚⠠⠐⠜",
-        "⠠⠐⠣⠼⠃⠀⠀⠀⠀⠀⠼⠃⠀⠼⠃⠀⠀⠠⠐⠜",
-        "⠠⠐⠣⠀⠼⠉⠀⠀⠀⠼⠉⠀⠀⠀⠼⠉⠀⠠⠐⠜",
+        "⠠⠐⠣⠼⠃⠀⠀⠀⠼⠃⠀⠀⠀⠼⠃⠀⠀⠠⠐⠜",
+        "⠠⠐⠣⠼⠉⠀⠀⠀⠼⠉⠀⠀⠀⠼⠉⠀⠀⠠⠐⠜",
     ])?;
     return Ok(());
 }
@@ -114,6 +146,15 @@ fn ueb_entries_aligned_on_decimal_point() -> Result<()> {
         "⠠⠐⠣⠀⠀⠀⠼⠁⠃⠲⠑⠀⠠⠐⠜",
         "⠠⠐⠣⠀⠀⠀⠀⠼⠉⠲⠃⠑⠠⠐⠜",
         "⠠⠐⠣⠐⠤⠼⠁⠚⠚⠀⠀⠀⠠⠐⠜",
+    ])?;
+    // the minus sign of a short number is right before it, not in a column of its own as it is if the entries are left justified
+    let expr = "<math><mrow><mo>(</mo><mtable columnalign='decimalpoint'>
+        <mtr><mtd><mo>-</mo><mn>3.25</mn></mtd></mtr>
+        <mtr><mtd><mn>1000</mn></mtd></mtr>
+      </mtable><mo>)</mo></mrow></math>";
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠠⠐⠣⠀⠐⠤⠼⠉⠲⠃⠑⠠⠐⠜",
+        "⠠⠐⠣⠼⠁⠚⠚⠚⠀⠀⠀⠠⠐⠜",
     ])?;
     return Ok(());
 }
@@ -158,6 +199,20 @@ fn ueb_mstack_numeric_indicator_columns() -> Result<()> {
 }
 
 #[test]
+fn ueb_mstack_row_without_number() -> Result<()> {
+    // Purpose: only the rows that have a number have a numeric indicator. The rows above and below the line each have their own column for
+    // the indicators (see add_number_indicators). "x" is standing alone, so its column is two cells wide.
+    let expr = "<math><mstack stackalign='right'><mi>x</mi><msrow><mo>+</mo><mn>3</mn></msrow><msline/><mn>5</mn></mstack></math>";
+    test_braille_spatial_prefs("UEB", 40, vec![("UEB_UseSpatialNumericPassage", "false")], expr, &[
+        "⠀⠀⠀⠰⠭",
+        "⠐⠖⠼⠀⠉",
+        "⠐⠒⠒⠒⠒",
+        "⠀⠀⠀⠼⠑",
+    ])?;
+    return Ok(());
+}
+
+#[test]
 fn ueb_mstack_numeric_passage() -> Result<()> {
     // Purpose: by default (UseSpatialNumericPassage), the numeric passage indicator and terminator are on lines of their
     // own and the arrangement is indented two cells (GTM 4.1.1, BANA 2026 Example 6-1).
@@ -169,6 +224,33 @@ fn ueb_mstack_numeric_passage() -> Result<()> {
         "⠀⠀⠐⠒⠒⠒⠒",
         "⠀⠀⠀⠀⠙⠊⠚",
         "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+#[test]
+fn mstack_rows_without_digits() -> Result<()> {
+    // Purpose: terms without digits are lined up with the like terms in the other rows. Canonicalization doesn't pad these rows with blanks;
+    // it says how far from the right edge they are ('position'). The sign is just left of the leftmost column above the line (NC 25.3.3).
+    let expr = "<math><mstack stackalign='right'>
+        <msrow><mi>x</mi><mo>+</mo><mi>y</mi></msrow>
+        <msrow><mo>+</mo><mi>x</mi><mo>−</mo><mi>y</mi></msrow>
+        <msline/>
+        <msrow><mn>2</mn><mi>x</mi><none/><none/></msrow></mstack></math>";
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠀⠭⠬⠽",
+        "⠀⠬⠭⠤⠽",
+        "⠒⠒⠒⠒⠒⠒",
+        "⠀⠆⠭",
+    ])?;
+    let expr = "<math><mstack stackalign='right'>
+        <msrow><mi>x</mi><mo>+</mo><mn>3</mn></msrow>
+        <msrow position='2'><mi>y</mi></msrow>
+        <msline/></mstack></math>";
+    test_braille_spatial("Nemeth", 40, expr, &[
+        "⠀⠭⠬⠒",
+        "⠀⠽",
+        "⠒⠒⠒⠒⠒",
     ])?;
     return Ok(());
 }

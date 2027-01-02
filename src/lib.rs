@@ -34,6 +34,7 @@ mod infer_intent;
 pub mod speech;
 mod braille;
 mod spatial_braille;
+mod table_analysis;
 mod navigate;
 mod prefs;
 mod tts;

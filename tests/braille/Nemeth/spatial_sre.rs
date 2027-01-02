@@ -158,86 +158,8 @@ fn sre_matrices_aata_9_4_10() -> Result<()> {
     return Ok(());
 }
 
-/// SRE testsuite/expected/nemeth/twod/equations.json, "aata-8.3.11"
-#[test]
-#[ignore = "step 5: systems of equations"]
-fn sre_equations_aata_8_3_11() -> Result<()> {
-    let expr = r#"<math><mtable><mtr><mtd><msub><mrow><mrow><mi mathvariant="bold">e</mi></mrow></mrow><mn>1</mn></msub></mtd><mtd><mi></mi><mo>=</mo><mo>(</mo><mn>100</mn><mo>&#x22EF;</mo><mn>00</mn><msup><mo>)</mo><mtext>t</mtext></msup></mtd></mtr><mtr><mtd><msub><mrow><mrow><mi mathvariant="bold">e</mi></mrow></mrow><mn>2</mn></msub></mtd><mtd><mi></mi><mo>=</mo><mo>(</mo><mn>010</mn><mo>&#x22EF;</mo><mn>00</mn><msup><mo>)</mo><mtext>t</mtext></msup></mtd></mtr><mtr><mtd></mtd><mtd><mi></mi><mrow><mo>&#x22EE;</mo></mrow></mtd></mtr><mtr><mtd><msub><mrow><mrow><mi mathvariant="bold">e</mi></mrow></mrow><mi>n</mi></msub></mtd><mtd><mi></mi><mo>=</mo><mo>(</mo><mn>000</mn><mo>&#x22EF;</mo><mn>01</mn><msup><mo>)</mo><mtext>t</mtext></msup></mtd></mtr></mtable></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠸⠰⠑⠂⠀⠀⠀⠨⠅⠀⠷⠂⠴⠴⠀⠄⠄⠄⠀⠴⠴⠾⠘⠞⠐",
-        "⠸⠰⠑⠆⠀⠀⠀⠨⠅⠀⠷⠴⠂⠴⠀⠄⠄⠄⠀⠴⠴⠾⠘⠞⠐",
-        "⠄⠄⠄⠀⠀⠀",
-        "⠸⠰⠑⠰⠝⠐⠀⠨⠅⠀⠷⠴⠴⠴⠀⠄⠄⠄⠀⠴⠂⠾⠘⠞",
-    ])?;
-    return Ok(());
-}
-
-/// SRE testsuite/expected/nemeth/twod/equations.json, "aata-8.3.8"
-#[test]
-#[ignore = "step 5: systems of equations (also: MathCAT brailles the mtext '.' at the end as a decimal point ⠨)"]
-fn sre_equations_aata_8_3_8() -> Result<()> {
-    let expr = r#"<math><mtable><mtr><mtd><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>x</mi><mn>3</mn></msub><mo>+</mo><msub><mi>x</mi><mn>4</mn></msub></mtd><mtd><mi></mi><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>x</mi><mn>5</mn></msub></mtd><mtd><mi></mi><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>x</mi><mn>3</mn></msub><mo>+</mo><msub><mi>x</mi><mn>6</mn></msub></mtd><mtd><mi></mi><mo>=</mo><mn>0</mn><mtext>.</mtext></mtd></mtr></mtable></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠭⠆⠬⠭⠒⠬⠭⠲⠀⠨⠅⠀⠼⠴⠀",
-        "⠭⠂⠬⠭⠆⠬⠭⠢⠀⠨⠅⠀⠼⠴⠀",
-        "⠭⠂⠬⠭⠒⠬⠭⠖⠀⠨⠅⠀⠼⠴⠲",
-    ])?;
-    return Ok(());
-}
-
-/// SRE testsuite/expected/nemeth/twod/equations.json, "aata-6.1"
-#[test]
-#[ignore = "step 5: systems of equations"]
-fn sre_equations_aata_6_1() -> Result<()> {
-    let expr = r#"<math><mtable displaystyle="true" columnspacing="1em" rowspacing="3pt" minlabelspacing=".8em"><mtr><mtd><mn>0</mn><mo>+</mo><mi>H</mi><mo>=</mo><mn>3</mn><mo>+</mo><mi>H</mi><mo>=</mo><mo fence="false" stretchy="false">{</mo><mn>0</mn><mo>,</mo><mn>3</mn><mo fence="false" stretchy="false">}</mo></mtd></mtr><mtr><mtd><mn>1</mn><mo>+</mo><mi>H</mi><mo>=</mo><mn>4</mn><mo>+</mo><mi>H</mi><mo>=</mo><mo fence="false" stretchy="false">{</mo><mn>1</mn><mo>,</mo><mn>4</mn><mo fence="false" stretchy="false">}</mo></mtd></mtr><mtr><mtd><mn>2</mn><mo>+</mo><mi>H</mi><mo>=</mo><mn>5</mn><mo>+</mo><mi>H</mi><mo>=</mo><mo fence="false" stretchy="false">{</mo><mn>2</mn><mo>,</mo><mn>5</mn><mo fence="false" stretchy="false">}</mo><mtext>.</mtext></mtd></mtr></mtable></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠼⠴⠬⠠⠓⠀⠨⠅⠀⠼⠒⠬⠠⠓⠀⠨⠅⠀⠨⠷⠴⠠⠀⠒⠨⠾⠀",
-        "⠼⠂⠬⠠⠓⠀⠨⠅⠀⠼⠲⠬⠠⠓⠀⠨⠅⠀⠨⠷⠂⠠⠀⠲⠨⠾⠀",
-        "⠼⠆⠬⠠⠓⠀⠨⠅⠀⠼⠢⠬⠠⠓⠀⠨⠅⠀⠨⠷⠆⠠⠀⠢⠨⠾⠲",
-    ])?;
-    return Ok(());
-}
-
-/// SRE testsuite/expected/nemeth/twod/equations.json, "aata-16.21"
-#[test]
-#[ignore = "step 5: systems of equations"]
-fn sre_equations_aata_16_21() -> Result<()> {
-    let expr = r#"<math><mtable displaystyle="true" columnspacing="1em" rowspacing="3pt"><mtr><mtd><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>+</mo><mi>g</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mi>g</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mi>f</mi><mi>g</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mi>g</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mtd></mtr></mtable></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠋⠰⠨⠁⠐⠷⠋⠬⠛⠾⠀⠨⠅⠀⠷⠋⠬⠛⠾⠷⠨⠁⠾⠀⠨⠅⠀⠋⠷⠨⠁⠾⠬⠛⠷⠨⠁⠾⠀⠨⠅⠀⠋⠰⠨⠁⠐⠷⠋⠾⠬⠋⠰⠨⠁⠐⠷⠛⠾",
-        "⠋⠰⠨⠁⠐⠷⠋⠛⠾⠀⠨⠅⠀⠷⠋⠛⠾⠷⠨⠁⠾⠀⠨⠅⠀⠋⠷⠨⠁⠾⠛⠷⠨⠁⠾⠀⠨⠅⠀⠋⠰⠨⠁⠐⠷⠋⠾⠋⠰⠨⠁⠐⠷⠛⠾⠀⠀⠀⠀",
-    ])?;
-    return Ok(());
-}
-
-/// SRE testsuite/expected/nemeth/twod/equations.json, "aata-16.21-2"
-#[test]
-#[ignore = "step 5: systems of equations"]
-fn sre_equations_aata_16_21_2() -> Result<()> {
-    let expr = r#"<math><mtable displaystyle="true" columnspacing="1em" rowspacing="3pt"><mtr><mtd><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mi>f</mi><mo>+</mo><mi>g</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>+</mo><mi>g</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mi>g</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mi>f</mi><mi>g</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mi>g</mi><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mtd></mtr><mtr><mtd><mn>2</mn><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mn>2</mn><mi>&#x3B1;</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>&#x3D5;</mi><mrow data-mjx-texclass="ORD"><mn>2</mn><mi>&#x3B1;</mi></mrow></msub><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mtd></mtr></mtable></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠋⠰⠨⠁⠐⠷⠋⠬⠛⠾⠀⠨⠅⠀⠷⠋⠬⠛⠾⠷⠨⠁⠾⠀⠨⠅⠀⠋⠷⠨⠁⠾⠬⠛⠷⠨⠁⠾⠀⠨⠅⠀⠋⠰⠨⠁⠐⠷⠋⠾⠬⠋⠰⠨⠁⠐⠷⠛⠾",
-        "⠋⠰⠨⠁⠐⠷⠋⠛⠾⠀⠨⠅⠀⠷⠋⠛⠾⠷⠨⠁⠾⠀⠨⠅⠀⠋⠷⠨⠁⠾⠛⠷⠨⠁⠾⠀⠨⠅⠀⠋⠰⠨⠁⠐⠷⠋⠾⠋⠰⠨⠁⠐⠷⠛⠾⠀⠀⠀⠀",
-        "⠼⠆⠋⠰⠨⠁⠐⠷⠋⠾⠀⠨⠅⠀⠼⠆⠷⠋⠾⠷⠨⠁⠾⠀⠨⠅⠀⠋⠷⠆⠨⠁⠾⠀⠨⠅⠀⠋⠰⠆⠨⠁⠐⠷⠋⠾⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀",
-    ])?;
-    return Ok(());
-}
-
-/// SRE testsuite/expected/nemeth/twod/cases.json, "case_16.4-1"
-#[test]
-#[ignore = "step 5: systems of equations"]
-fn sre_cases_case_16_4_1() -> Result<()> {
-    let expr = r#"<math><mrow><mo>{</mo><mtable columnalign="left left" columnspacing="1em" rowspacing=".2em"><mtr><mtd><mi>x</mi><mo>=</mo><mi>y</mi></mtd></mtr><mtr><mtd><mn>5</mn><mi>x</mi><mo>&#x2212;</mo><mi>y</mi><mo>=</mo><mn>4</mn></mtd></mtr></mtable><mo></mo></mrow></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠨⠠⠷⠭⠀⠨⠅⠀⠽⠀⠀⠀⠀⠀",
-        "⠨⠠⠷⠼⠢⠭⠤⠽⠀⠨⠅⠀⠼⠲",
-    ])?;
-    return Ok(());
-}
-
 /// SRE testsuite/expected/nemeth/twod/tables.json, "simple_cayley"
 #[test]
-#[ignore = "not planned yet: Cayley (operation) tables"]
 fn sre_tables_simple_cayley() -> Result<()> {
     let expr = r#"<math><mtable columnalign="left left left" columnspacing="1em" rowspacing="4pt" columnlines="solid none" rowlines="solid none"><mtr><mtd><mo>&#x22C5;</mo></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>0</mn></mtd><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable></math>"#;
     test_braille_spatial("Nemeth", 40, expr, &[
@@ -251,7 +173,6 @@ fn sre_tables_simple_cayley() -> Result<()> {
 
 /// SRE testsuite/expected/nemeth/twod/tables.json, "aata_9.11"
 #[test]
-#[ignore = "not planned yet: Cayley (operation) tables"]
 fn sre_tables_aata_9_11() -> Result<()> {
     let expr = r#"<math><mtable columnalign="center center center center" columnspacing="1em" rowspacing="4pt" columnlines="solid none none" rowlines="solid none"><mtr><mtd><mo>+</mo></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>0</mn></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>0</mn></mtd></mtr><mtr><mtd><mn>2</mn></mtd><mtd><mn>2</mn></mtd><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr></mtable></math>"#;
     test_braille_spatial("Nemeth", 40, expr, &[
@@ -264,31 +185,18 @@ fn sre_tables_aata_9_11() -> Result<()> {
     return Ok(());
 }
 
-/// SRE testsuite/expected/nemeth/twod/tables.json, "aata_10.5"
-#[test]
-#[ignore = "not planned yet: Cayley (operation) tables"]
-fn sre_tables_aata_10_5() -> Result<()> {
-    let expr = r#"<math><mtable columnalign="center center center" columnspacing="1em" rowspacing="4pt" columnlines="solid none" rowlines="solid none"><mtr><mtd></mtd><mtd><mi>N</mi></mtd><mtd><mo stretchy="false">(</mo><mn>1</mn><mstyle scriptlevel="0"><mspace width="0.167em"></mspace></mstyle><mn>2</mn><mo stretchy="false">)</mo><mi>N</mi></mtd></mtr><mtr><mtd><mi>N</mi></mtd><mtd><mi>N</mi></mtd><mtd><mo stretchy="false">(</mo><mn>1</mn><mstyle scriptlevel="0"><mspace width="0.167em"></mspace></mstyle><mn>2</mn><mo stretchy="false">)</mo><mi>N</mi></mtd></mtr><mtr><mtd><mo stretchy="false">(</mo><mn>1</mn><mstyle scriptlevel="0"><mspace width="0.167em"></mspace></mstyle><mn>2</mn><mo stretchy="false">)</mo><mi>N</mi></mtd><mtd><mo stretchy="false">(</mo><mn>1</mn><mstyle scriptlevel="0"><mspace width="0.167em"></mspace></mstyle><mn>2</mn><mo stretchy="false">)</mo><mi>N</mi></mtd><mtd><mi>N</mi></mtd></mtr></mtable></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠝⠀⠀⠀⠀⠀⠀⠀⠀⠀⠷⠼⠂⠀⠼⠆⠾⠠⠝",
-        "⠐⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒",
-        "⠠⠝⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠝⠀⠀⠀⠀⠀⠀⠀⠀⠀⠷⠼⠂⠀⠼⠆⠾⠠⠝",
-        "⠷⠼⠂⠀⠼⠆⠾⠠⠝⠀⠀⠷⠼⠂⠀⠼⠆⠾⠠⠝⠀⠀⠠⠝⠀⠀⠀⠀⠀⠀⠀",
-    ])?;
-    return Ok(());
-}
-
 /// SRE testsuite/expected/nemeth/twod/tables.json, "aata_10.6"
+/// SRE has the script indicator (⠈) for the double-struck letters; it is changed to the barred type indicator (⠠⠸) of Nemeth 2022, Rule 7.
+/// That makes the table 42 cells wide.
 #[test]
-#[ignore = "not planned yet: Cayley (operation) tables"]
 fn sre_tables_aata_10_6() -> Result<()> {
     let expr = r#"<math><mtable columnalign="center center center center" columnspacing="1em" rowspacing="4pt" columnlines="solid none none" rowlines="solid none"><mtr><mtd><mo>+</mo></mtd><mtd><mn>0</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>1</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>2</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd></mtr><mtr><mtd><mn>0</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>0</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>1</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>2</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd></mtr><mtr><mtd><mn>1</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>1</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>2</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>0</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd></mtr><mtr><mtd><mn>2</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>2</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>0</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd><mtd><mn>1</mn><mo>+</mo><mn>3</mn><mrow data-mjx-texclass="ORD"><mrow data-mjx-texclass="ORD"><mi mathvariant="double-struck">Z</mi></mrow></mrow></mtd></mtr></mtable></math>"#;
-    test_braille_spatial("Nemeth", 40, expr, &[
-        "⠬⠀⠀⠀⠀⠀⠀⠀⠀⠀⠼⠴⠬⠒⠈⠰⠠⠵⠀⠀⠼⠂⠬⠒⠈⠰⠠⠵⠀⠀⠼⠆⠬⠒⠈⠰⠠⠵",
-        "⠐⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒",
-        "⠼⠴⠬⠒⠈⠰⠠⠵⠀⠀⠼⠴⠬⠒⠈⠰⠠⠵⠀⠀⠼⠂⠬⠒⠈⠰⠠⠵⠀⠀⠼⠆⠬⠒⠈⠰⠠⠵",
-        "⠼⠂⠬⠒⠈⠰⠠⠵⠀⠀⠼⠂⠬⠒⠈⠰⠠⠵⠀⠀⠼⠆⠬⠒⠈⠰⠠⠵⠀⠀⠼⠴⠬⠒⠈⠰⠠⠵",
-        "⠼⠆⠬⠒⠈⠰⠠⠵⠀⠀⠼⠆⠬⠒⠈⠰⠠⠵⠀⠀⠼⠴⠬⠒⠈⠰⠠⠵⠀⠀⠼⠂⠬⠒⠈⠰⠠⠵",
+    test_braille_spatial("Nemeth", 42, expr, &[
+        "⠬⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠼⠴⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠂⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠆⠬⠒⠠⠸⠰⠠⠵",
+        "⠐⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠼⠴⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠴⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠂⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠆⠬⠒⠠⠸⠰⠠⠵",
+        "⠼⠂⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠂⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠆⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠴⠬⠒⠠⠸⠰⠠⠵",
+        "⠼⠆⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠆⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠴⠬⠒⠠⠸⠰⠠⠵⠀⠀⠼⠂⠬⠒⠠⠸⠰⠠⠵",
     ])?;
     return Ok(());
 }

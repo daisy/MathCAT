@@ -14,6 +14,7 @@ use phf::{phf_map, phf_set};
 use crate::speech::{BRAILLE_RULES, POSTFIX_CONCAT_INDICATOR, SpeechRulesWithContext, braille_replace_chars, make_quoted_string};
 use crate::canonicalize::get_parent;
 use crate::spatial_braille;
+use crate::table_analysis::mark_tables;
 use std::fmt;
 use std::ops::Range;
 use std::sync::LazyLock;
@@ -49,6 +50,8 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
     return BRAILLE_RULES.with(|rules| {
         rules.borrow_mut().read_files()?;
         let rules = rules.borrow();
+        let line_length = rules.pref_manager.borrow().pref_to_string("BrailleLineLength").parse().unwrap_or(0);
+        mark_tables(mathml, line_length > 0);
         let new_package = Package::new();
         let mut rules_with_context = SpeechRulesWithContext::new(&rules, new_package.as_document(), nav_node_id, 0);
         let braille_string = rules_with_context.match_pattern::<String>(mathml)
@@ -85,19 +88,31 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
             // TODO: since GTM 1.7.5(c), a passage can start after a leading word (e.g., "reliability = [matrix]"),
             //   so it doesn't start the braille and is missed here; the entries then get their own grade 1 indicators.
             //   Handle a passage that starts partway through (with line wrapping, step 6).
-            let style = code.map(|code| code.spatial_layout_style(&pref_manager)).unwrap_or_default();
-            let is_ueb_passage = braille_code == "UEB" &&
-                clean(TrackedBraille::without_highlight(spatial_braille::linearize(&braille.braille))).braille.starts_with("⠰⠰⠰");
+            let mut style = code.map(|code| code.spatial_layout_style(&pref_manager)).unwrap_or_default();
+            style.line_length = line_length;
+            let is_ueb_passage = braille_code == "UEB" && !spatial_braille::has_table(&braille.braille) &&
+                clean(TrackedBraille::without_highlight(spatial_braille::linearize(&braille.braille, &style))).braille.starts_with("⠰⠰⠰");
             // The highlight can start in one piece and end in another, so all of the cells in it are marked, not just its ends.
             // Each piece then knows which part of it is highlighted, even if the cleanup removes the first or last cell.
-            let mut clean_piece = |raw: String| -> String {
-                let piece = track(&raw);
-                let piece = if is_ueb_passage {
-                    ueb_cleanup_with_mode(rules.pref_manager.borrow(), piece, true)
+            let clean_tracked = |piece: TrackedBraille| -> TrackedBraille {
+                return if is_ueb_passage {
+                    ueb_cleanup_with_mode(rules.pref_manager.borrow(), piece, UEB_Passage::Grade1)
                 } else {
                     clean(piece)
                 };
-                return piece.with_dots(is_nemeth);
+            };
+            let mut clean_piece = |raw: String| -> String {
+                if let Some(raw) = raw.strip_prefix(spatial_braille::IN_NUMERIC_PASSAGE) {
+                    return ueb_cleanup_with_mode(rules.pref_manager.borrow(), track(raw), UEB_Passage::Numeric).with_dots(is_nemeth);
+                }
+                if !raw.contains(spatial_braille::ELEMENT_SEPARATOR) {
+                    return clean_tracked(track(&raw)).with_dots(is_nemeth);
+                }
+                // a line of math (e.g., an equation of a system): it is cleaned up as a whole and then split into its parts again
+                let parts = raw.split(spatial_braille::ELEMENT_SEPARATOR).collect::<Vec<&str>>();
+                let cleaned = clean_tracked(track(&parts.concat())).with_dots(is_nemeth);
+                let parts = parts.into_iter().map(|part| track(part).braille).collect::<Vec<String>>();
+                return split_cleaned_braille(&cleaned, &parts, &clean_tracked);
             };
             let passage = if is_ueb_passage {Some(("⠰⠰⠰", "⠰⠄"))} else {None};
             track(&spatial_braille::layout(&braille.with_dots(is_nemeth), &style, passage, &mut clean_piece))
@@ -110,6 +125,46 @@ pub fn braille_mathml(mathml: Element, nav_node_id: &str) -> Result<(String, usi
         return Ok( (braille.replace(ROW_SEPARATOR_MARKER, "⣍"), start, end) );
     });
     
+    /// `cleaned` is the cleaned up braille of all of the (raw) `parts` together. Return it with separators between the parts.
+    /// The places of the parts are found by tracking each one through the cleanup, the same way the navigation highlight is.
+    fn split_cleaned_braille(cleaned: &str, parts: &[String], clean: &dyn Fn(TrackedBraille) -> TrackedBraille) -> String {
+        let all = parts.concat();
+        let mut result = String::with_capacity(cleaned.len() + 3*parts.len());
+        let mut raw_start = 0;      // where the part starts in 'all'
+        let mut end = 0;            // where the previous part ends in 'cleaned' (without what is between the parts)
+        let mut n_separators = 0;   // the ones that haven't been added yet
+        for (i, part) in parts.iter().enumerate() {
+            n_separators += usize::from(i > 0);
+            let Some((i_last, _)) = part.char_indices().next_back() else {
+                continue;
+            };
+            let range = Some((raw_start, raw_start + i_last));
+            raw_start += part.len();
+            let tracked = clean(TrackedBraille{ braille: all.clone(), range, first_char_only: false });
+            let Some((first, last)) = tracked.range else {
+                continue;       // nothing is left of it
+            };
+            let first = first.max(end);
+            // what was added between the parts belongs to the previous part (e.g., a baseline indicator), except for what comes
+            //   after a blank and a grade 1 or English-letter indicator
+            let between = &cleaned[end..first];
+            let split = match between.rfind('⠀') {
+                Some(i_blank) => i_blank + '⠀'.len_utf8(),
+                None => between.trim_end_matches(|ch| unhighlight(ch) == '⠰').len(),
+            };
+            let split = if i == 0 || result.is_empty() && n_separators == i {0} else {split};
+            result.push_str(&between[..split]);
+            result.extend(std::iter::repeat_n(spatial_braille::ELEMENT_SEPARATOR, n_separators));
+            n_separators = 0;
+            result.push_str(&between[split..]);
+            end = (last + tracked.braille[last..].chars().next().map_or(0, char::len_utf8)).max(first);
+            result.push_str(&cleaned[first..end]);
+        }
+        result.push_str(&cleaned[end..]);
+        result.extend(std::iter::repeat_n(spatial_braille::ELEMENT_SEPARATOR, n_separators));
+        return result;
+    }
+
     /// highlight with dots 7 & 8 based on the highlight style
     /// both the start and stop points will be extended to deal with indicators such as capitalization
     /// Returns the braille string (highlighted) along with the [start, end) *character* of the highlight (whole string if no highlight)
@@ -515,11 +570,22 @@ impl BrailleCode for Nemeth {
             prepare_entry: |raw| raw.replace('L', "l"),
             // e.g., the baseline indicator in "a;1n\",)" (NC 25.8 examples)
             clean_entries_with_fences: true,
+            enlarge_fence: |raw| {       // e.g., "⠈⠷" becomes "⠈⠠⠷" and "⠳⠳" becomes "⠠⠳⠠⠳" (NC 19.6)
+                return raw.chars().map(|ch| if matches!(unhighlight(ch), '⠷' | '⠾' | '⠳') {add_dot_6(ch)} else {ch.to_string()}).collect();
+            },
+            labels_on_left: true,
+            decimal_point: nemeth_decimal_point,
+            // a bold letter always has an English letter indicator ('E'); without the bold, it depends upon what is around it
+            remove_bold: |raw| raw.replace("BE", "").replace('B', ""),
+            term_signs: &["⠬", "⠤"],
+            box_lines: Some(('⠶', '⠛')),       // Braille Formats 7.2
+            is_link: Some(|raw| raw.trim_start_matches('W').starts_with('w')),     // 'w' is the space before a comparison sign
             stack: spatial_braille::StackStyle {
                 // the numeric indicator is not used in a spatial arrangement (NC 25.3.1, 25.4.1)
                 // the English-letter indicator isn't used for the letters in it either (NC 25-8, 25-19): 'l' is the
                 //   marker for a letter that doesn't get one
-                prepare_cell: |raw| raw.replace(['N', '𝑁'], "").replace('L', "l"),
+                //   'w' is a space next to a comparison sign, which would also lead to an indicator
+                prepare_cell: |raw| raw.replace(['N', '𝑁'], "").replace('L', "l").replace('w', "W"),
                 has_digit: |raw| raw.contains(['N', '𝑁']),
                 clean_with_next_cell: true,  // e.g., the baseline indicator after a superscript (NC 25.3.10)
                 line_extends_past: true,     // NC 25.3.4
@@ -528,6 +594,21 @@ impl BrailleCode for Nemeth {
             ..Default::default()
         };
     }
+}
+
+/// Where the decimal point is in the Nemeth braille of a table entry (the number of chars before it): the first one in a
+/// number, otherwise just after the first number (or the end of the entry if there isn't a number).
+fn nemeth_decimal_point(braille: &[char]) -> usize {
+    let Some(i_number) = braille.iter().position(|&ch| ch == '⠼') else {
+        return braille.len();
+    };
+    let is_in_number = |ch: char| matches!(ch, '⠂' | '⠆' | '⠒' | '⠲' | '⠢' | '⠖' | '⠶' | '⠦' | '⠔' | '⠴' | '⠠');     // "⠠" is a comma
+    return braille.iter().skip(i_number + 1).position(|&ch| !is_in_number(ch)).map_or(braille.len(), |i| i_number + 1 + i);
+}
+
+/// Put a "⠠" before the char. It is highlighted if the char is.
+fn add_dot_6(ch: char) -> String {
+    return String::from_iter([if is_highlighted(ch) {highlight('⠠')} else {'⠠'}, ch]);
 }
 
 impl BrailleCode for UEB {
@@ -545,16 +626,25 @@ impl BrailleCode for UEB {
         //   indented in a passage to keep its columns clear of the indicators
         let use_passage = pref_manager.pref_to_string("UEB_UseSpatialNumericPassage") != "false";
         return spatial_braille::LayoutStyle {
+            enlarge_fence: |raw| {           // the grouping symbol with a dot 6 prefix (GTM 5.2)
+                let mut chars = raw.chars();
+                return chars.next().map_or_else(String::new, add_dot_6) + chars.as_str();
+            },
             outdented_sign: Some("⠐⠤"),      // GTM 15.2: minus signs stand out to the left of the column
             space_after_number: true,       // e.g., "7 [matrix]" (APH UEB Math Tutorial, Lesson 7.3)
             // a letter that touches the right fence isn't standing alone (GTM 15.2)
             clean_entries_with_fences: true,
             decimal_point: ueb_decimal_point,
+            keeps_math_lines_alignment: true,    // GTM 15.7: follow the spacing in print where possible
+            math_lines_touch_enlarged_fence: true,
+            alignment_blanks_count: true,    // e.g., a letter after the blanks can stand alone (GTM 15.7)
+            term_signs: &["⠐⠖", "⠐⠤"],
             stack: spatial_braille::StackStyle {
                 prepare_cell: |raw| raw.replace('N', ""),
                 has_digit: |raw| raw.contains('N'),
                 line_start: "⠐",             // horizontal line mode (GTM 4.1)
                 line_extends_past: false,
+                gap: 2,                      // BANA 2026, Example 6-1
                 number_indicator: if use_passage {None} else {Some("⠼")},
                 numeric_passage: if use_passage {Some(("⠼⠼", "⠼⠄", 2))} else {None},
                 ..Default::default()
@@ -1376,18 +1466,51 @@ fn is_short_form(chars: &[char]) -> bool {
 
 fn ueb_cleanup(pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille) -> TrackedBraille {
     let use_only_grade1 = pref_manager.pref_to_string("UEB_START_MODE").as_str() == "Grade1";
-    return ueb_cleanup_with_mode(pref_manager, raw_braille, use_only_grade1);
+    return ueb_cleanup_with_mode(pref_manager, raw_braille, if use_only_grade1 {UEB_Passage::Grade1} else {UEB_Passage::None});
 }
 
-/// UEB cleanup. If `use_only_grade1` is true, the braille is assumed to be in a grade 1 passage (no indicators are added).
-fn ueb_cleanup_with_mode(pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille, use_only_grade1: bool) -> TrackedBraille {
+/// The passage that the braille being cleaned up is in. The indicators that start and end the passage are added elsewhere.
+#[allow(non_camel_case_types)]
+#[derive(Debug, PartialEq, Copy, Clone)]
+enum UEB_Passage {
+    None,
+    Grade1,         // no grade 1 indicators are added except for 'a-j' after a digit
+    /// It also sets grade 1 mode: 'a-j' always has a grade 1 indicator. Only the numbers outside of an arrangement (e.g., "1.")
+    /// have numeric indicators: GTM 4.1.7 recommends them for item numbers.
+    Numeric,
+}
+
+/// UEB cleanup of braille that is in `passage`
+fn ueb_cleanup_with_mode(pref_manager: Ref<PreferenceManager>, raw_braille: TrackedBraille, passage: UEB_Passage) -> TrackedBraille {
     // debug!("ueb_cleanup: start={}", raw_braille);
+    let use_only_grade1 = passage != UEB_Passage::None;
+    // all of a number: 'N' can be before each digit and before the decimal point
+    static NUMBER: Lazy<Regex> = lazy_regex!("(?:N[^N]?[⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠲⠂⠐.,]*)+");
+    let raw_braille = if passage == UEB_Passage::Numeric {
+        raw_braille.replace_all(&NUMBER, |cap: &Captures| "⠼".to_string() + &cap[0].replace('N', ""))
+    } else {
+        raw_braille
+    };
     let result = raw_braille.map(typeface_to_word_mode);
     let result = result.map(capitals_to_word_mode);
 
     // 𝐖 is a unit hard-break. For GTM 1.7 it is still a symbols-sequence boundary (same as W),
     // so G1 passage decisions (1.7.3(b) / 1.7.5(c)) see the whole expression.
     let result = result.map(|result| pick_start_mode(result, use_only_grade1));
+
+    // GTM 4.1 (also RUEB 6.9.3): in a numeric passage, "any lowercase letter a to j is preceded by a grade 1 indicator"
+    // The first alternatives skip what isn't a lowercase (Latin) letter: capitals passage, capitals word, and a capital, Greek
+    //   or accented letter. "æ" starts with "⠁" (the first cell after the 'A'), so it is treated the same as 'a' (see UEB_Mode::Numeric).
+    static LETTERS_IN_NUMERIC_PASSAGE: Lazy<Regex> =
+        lazy_regex!(r"CCC.*?Ce|CC(?:[C𝐶𝑐GV]*(?:A[^L]*)?L.)+|[C𝐶GV]+(?:A[^L]*)?L.|(A[⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚][^L]*L.)|A[^L]*L.|(L[⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚])|L.");
+    let result = if passage == UEB_Passage::Numeric {
+        result.replace_all(&LETTERS_IN_NUMERIC_PASSAGE, |cap: &Captures| {
+            let needs_indicator = cap.get(1).or(cap.get(2)).is_some();
+            return if needs_indicator {"1".to_string() + &cap[0]} else {cap[0].to_string()};
+        })
+    } else {
+        result
+    };
 
     // The capitals terminator is "⠠⠄" (RUEB 8.6). The terminator of a typeform has the typeform before the 'e' (e.g., 'Be').
     // This is done last because the code above expects a letter after a 'C'.
@@ -5156,6 +5279,7 @@ impl BrailleChars {
             },
         };
         let braille_chars = braille_replace_chars(&text, node)?;
+        let braille_chars = if node_name == "mtext" {BrailleChars::join_numbers(&braille_chars, "P⠲", "N⠨")} else {braille_chars};
         // debug!("Nemeth chars: text='{}', braille_chars='{}'", &text, &braille_chars);
         
         // we want to pull the prefix (typeface, language) out to the front until a change happens
@@ -5173,6 +5297,7 @@ impl BrailleChars {
         });
         let mut typeface = "R".to_string();     // assumption is "R" and if attr or letter is different, something happens
         let mut is_all_caps = true;
+        let is_one_word = !text.trim().contains(char::is_whitespace);
         let mut has_letter_with_typeform = false;
         let mut is_all_caps_valid = false;      // all_caps only valid if we did a replacement
         let result = PICK_APART_CHAR.replace_all(&braille_chars, |caps: &Captures| {
@@ -5218,7 +5343,7 @@ impl BrailleChars {
                 nemeth_chars += "N";
             }
             is_all_caps_valid = true;
-            is_all_caps &= !&caps["cap"].is_empty();
+            is_all_caps &= !caps["cap"].is_empty() || (is_one_word && &caps["char"] == "W");      // ignore a space before/after the word
             nemeth_chars += &caps["cap"];       // will be stripped later if all caps
             if is_in_enclosed_list || is_chem_element {
                 nemeth_chars += &caps["letter"].replace('L', "l");      // 'l' never gets an English-letter indicator
@@ -5247,9 +5372,10 @@ impl BrailleChars {
         } else {
             result
         };
-        let mut text_chars = text.chars();     // see if more than one char
+        let mut text_chars = text.trim().chars();     // see if more than one char
         if is_all_caps_valid && is_all_caps && !has_letter_with_typeform && text_chars.next().is_some() &&  text_chars.next().is_some() {
-            return Ok( "CC".to_string() + &result.replace('C', ""));
+            let word = result.trim_start_matches('W');
+            return Ok( result[..result.len() - word.len()].to_string() + "CC" + &word.replace('C', ""));
         } else {
             return Ok( result );
         }
@@ -5551,7 +5677,21 @@ impl BrailleChars {
         // Canonicalize has already transformed all chars it can to math alphanumerics, but not all have bold/italic 
         // The typeform/caps transforms to (potentially) word mode are handled later.
         let text = BrailleChars::substring(as_str!(as_text(node)), &text_range);
-        return BrailleChars::braille_chars_with_typeforms(node, &text);
+        let braille_chars = BrailleChars::braille_chars_with_typeforms(node, &text)?;
+        return Ok( if name(node) == "mtext" {BrailleChars::join_numbers(&braille_chars, "c.", "N⠲")} else {braille_chars} );
+    }
+
+    /// Text is brailled one char at a time, so "." is a period. Between two digits (e.g., the equation label "(11.4)"), it is a decimal point.
+    fn join_numbers(braille_chars: &str, period: &str, decimal_point: &str) -> String {
+        let mut result = String::with_capacity(braille_chars.len());
+        for (i, part) in braille_chars.split(period).enumerate() {
+            if i > 0 {
+                let is_after_digit = result.chars().rev().nth(1) == Some('N');
+                result.push_str(if is_after_digit && part.starts_with('N') {decimal_point} else {period});
+            }
+            result.push_str(part);
+        }
+        return result;
     }
 
     /// Translates `text` (the text of `node`) to braille chars and adds the bold, italic, and typeface markers

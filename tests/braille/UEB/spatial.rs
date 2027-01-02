@@ -186,6 +186,150 @@ fn gtm_4_1_6_cancellation() -> Result<()> {
     return Ok(());
 }
 
+/// ICEB Guidelines for Technical Material 2014, §4.3 -- the first row is the column headings, which are underlined. In print, there are lines around
+/// every entry; the first row is known to be the headings because the other rows only have numbers.
+/// A line above and below the table is optional.
+#[test]
+fn gtm_4_3_table_of_values() -> Result<()> {
+    let expr = r#"<math><mtable frame="solid" rowlines="solid" columnlines="solid" columnalign="left">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mrow><mo>−</mo><mn>1</mn></mrow></mtd><mtd><mrow><mo>−</mo><mn>2</mn></mrow></mtd></mtr>
+        <mtr><mtd><mn>0</mn></mtd><mtd><mrow><mo>−</mo><mn>3</mn></mrow></mtd></mtr>
+        <mtr><mtd><mn>1</mn></mtd><mtd><mrow><mo>−</mo><mn>2</mn></mrow></mtd></mtr>
+        <mtr><mtd><mn>2</mn></mtd><mtd><mn>1</mn></mtd></mtr>
+        <mtr><mtd><mn>3</mn></mtd><mtd><mn>6</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠭⠀⠀⠀⠀⠰⠽",
+        "⠐⠒⠒⠒⠀⠀⠐⠒⠒⠒",
+        "⠐⠤⠼⠁⠀⠀⠐⠤⠼⠃",
+        "⠼⠚⠀⠀⠀⠀⠐⠤⠼⠉",
+        "⠼⠁⠀⠀⠀⠀⠐⠤⠼⠃",
+        "⠼⠃⠀⠀⠀⠀⠼⠁",
+        "⠼⠉⠀⠀⠀⠀⠼⠋",
+    ])?;
+    return Ok(());
+}
+
+/// BANA Braille Formats 2016, 11.6 (compare with Sample 11-8) -- the line above the last row shows that it has the totals. The line is
+/// only under the numbers, which are lined up by place value (GTM 4.3). Guide dots lead from short entries to the next column.
+#[test]
+fn formats_11_6_table_with_totals() -> Result<()> {
+    let expr = r#"<math><mtable rowlines="none none solid">
+        <mtr><mtd><mtext>repair</mtext></mtd><mtd><mn>4.59</mn></mtd></mtr>
+        <mtr><mtd><mtext>labor</mtext></mtd><mtd><mn>19.1</mn></mtd></mtr>
+        <mtr><mtd><mtext>tax</mtext></mtd><mtd><mn>102</mn></mtd></mtr>
+        <mtr><mtd><mtext>total</mtext></mtd><mtd><mn>125.69</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠗⠑⠏⠁⠊⠗⠀⠀⠀⠀⠼⠙⠲⠑⠊",
+        "⠇⠁⠃⠕⠗⠀⠀⠀⠀⠼⠁⠊⠲⠁",
+        "⠞⠁⠭⠀⠐⠐⠀⠀⠼⠁⠚⠃",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒⠒⠒⠒",
+        "⠞⠕⠞⠁⠇⠀⠀⠀⠼⠁⠃⠑⠲⠋⠊",
+    ])?;
+    return Ok(());
+}
+
+/// BANA Braille Formats 2016, 11.4.3, Sample 11-2 (without the box lines) -- "In Millions of Dollars" is over three columns, so its separation line is
+/// as wide as they are. The sample's first heading is "Fiscal Year" on two lines; it is "Year" here because headings aren't wrapped yet.
+#[test]
+fn formats_11_2_table_with_sub_headings() -> Result<()> {
+    let expr = r#"<math><mtable rowlines="none solid none" columnalign="right">
+        <mtr><mtd rowspan="2"><mtext>Year</mtext></mtd><mtd columnspan="3"><mtext>In Millions of Dollars</mtext></mtd></mtr>
+        <mtr><mtd><mtext>Total</mtext></mtd><mtd><mtext>Direct</mtext></mtd><mtd><mtext>Grants</mtext></mtd></mtr>
+        <mtr><mtd><mn>1998</mn></mtd><mtd><mn>981,712</mn></mtd><mtd><mn>817,770</mn></mtd><mtd><mn>163,942</mn></mtd></mtr>
+        <mtr><mtd><mn>1999</mn></mtd><mtd><mn>1,001,676</mn></mtd><mtd><mn>825,833</mn></mtd><mtd><mn>175,843</mn></mtd></mtr>
+        <mtr><mtd><mn>2000</mn></mtd><mtd><mn>1,054,503</mn></mtd><mtd><mn>867,713</mn></mtd><mtd><mn>186,790</mn></mtd></mtr>
+        <mtr><mtd><mn>2001</mn></mtd><mtd><mn>1,128,432</mn></mtd><mtd><mn>920,394</mn></mtd><mtd><mn>208,038</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠀⠀⠀⠀⠀⠀⠀⠠⠔⠀⠠⠍⠊⠇⠇⠊⠕⠝⠎⠀⠷⠀⠠⠙⠕⠇⠇⠜⠎",
+        "⠀⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠠⠽⠑⠜⠀⠀⠀⠠⠞⠕⠞⠁⠇⠀⠀⠀⠀⠀⠀⠠⠙⠊⠗⠑⠉⠞⠀⠀⠀⠠⠛⠗⠁⠝⠞⠎",
+        "⠐⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒",
+        "⠼⠁⠊⠊⠓⠀⠀⠀⠀⠼⠊⠓⠁⠂⠛⠁⠃⠀⠀⠼⠓⠁⠛⠂⠛⠛⠚⠀⠀⠼⠁⠋⠉⠂⠊⠙⠃",
+        "⠼⠁⠊⠊⠊⠀⠀⠼⠁⠂⠚⠚⠁⠂⠋⠛⠋⠀⠀⠼⠓⠃⠑⠂⠓⠉⠉⠀⠀⠼⠁⠛⠑⠂⠓⠙⠉",
+        "⠼⠃⠚⠚⠚⠀⠀⠼⠁⠂⠚⠑⠙⠂⠑⠚⠉⠀⠀⠼⠓⠋⠛⠂⠛⠁⠉⠀⠀⠼⠁⠓⠋⠂⠛⠊⠚",
+        "⠼⠃⠚⠚⠁⠀⠀⠼⠁⠂⠁⠃⠓⠂⠙⠉⠃⠀⠀⠼⠊⠃⠚⠂⠉⠊⠙⠀⠀⠼⠃⠚⠓⠂⠚⠉⠓",
+    ])?;
+    return Ok(());
+}
+
+/// BANA Braille Formats 2016, 11.5.3, Sample 11-5 (the first part) -- a row heading that is for several rows isn't repeated: its area is blank
+/// in the rows below. The sample has three blanks after the first column, but 11.2.5b has two.
+#[test]
+fn formats_11_5_implied_row_headings() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="left">
+        <mtr><mtd rowspan="2"><mtext>Gender</mtext></mtd><mtd><mtext>Male</mtext></mtd><mtd><mn>22</mn><mo>%</mo></mtd></mtr>
+        <mtr><mtd><mtext>Female</mtext></mtd><mtd><mn>78</mn><mo>%</mo></mtd></mtr>
+        <mtr><mtd rowspan="4"><mtext>Ethnicity</mtext></mtd><mtd><mtext>White</mtext></mtd><mtd><mn>89</mn><mo>%</mo></mtd></mtr>
+        <mtr><mtd><mtext>Asian</mtext></mtd><mtd><mn>5</mn><mo>%</mo></mtd></mtr>
+        <mtr><mtd><mtext>Black</mtext></mtd><mtd><mn>3</mn><mo>%</mo></mtd></mtr>
+        <mtr><mtd><mtext>Mixed/other</mtext></mtd><mtd><mn>3</mn><mo>%</mo></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠠⠛⠢⠙⠻⠀⠐⠐⠀⠀⠠⠍⠁⠇⠑⠀⠐⠐⠐⠐⠀⠀⠼⠃⠃⠨⠴",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠋⠑⠍⠁⠇⠑⠀⠐⠐⠀⠀⠼⠛⠓⠨⠴",
+        "⠠⠑⠹⠝⠊⠉⠰⠽⠀⠀⠠⠱⠊⠞⠑⠀⠐⠐⠐⠐⠀⠀⠼⠓⠊⠨⠴",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠁⠎⠊⠁⠝⠀⠐⠐⠐⠀⠀⠼⠑⠨⠴",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠃⠇⠁⠉⠅⠀⠐⠐⠐⠀⠀⠼⠉⠨⠴",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠍⠊⠭⠫⠸⠌⠕⠮⠗⠀⠀⠼⠉⠨⠴",
+    ])?;
+    return Ok(());
+}
+
+/// BANA Braille Formats 2016, 11.4.1-11.4.2 (not an example from the book) -- headings are left justified even if they are numbers, which are
+/// otherwise lined up as in print (11.6.1d). There are no guide dots between headings (11.4.1b), so a blank heading stays blank, and it
+/// doesn't have a separation line (11.4.2c). A number that is right justified leads to the next column without guide dots.
+#[test]
+fn table_with_years_as_headings() -> Result<()> {
+    let expr = r#"<math><mtable rowlines="solid none" columnalign="right">
+        <mtr><mtd></mtd><mtd><mn>1999</mn></mtd><mtd></mtd><mtd><mn>2000</mn></mtd></mtr>
+        <mtr><mtd><mtext>rent</mtext></mtd><mtd><mn>12,500</mn></mtd><mtd><mtext>yes</mtext></mtd><mtd><mn>13,000</mn></mtd></mtr>
+        <mtr><mtd><mtext>food</mtext></mtd><mtd><mn>900</mn></mtd><mtd><mtext>no</mtext></mtd><mtd><mn>8,700</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠀⠀⠀⠀⠀⠀⠼⠁⠊⠊⠊⠀⠀⠀⠀⠀⠀⠀⠀⠀⠼⠃⠚⠚⠚",
+        "⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒⠒⠒⠒⠀⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒⠒⠒⠒",
+        "⠗⠢⠞⠀⠀⠀⠼⠁⠃⠂⠑⠚⠚⠀⠀⠽⠑⠎⠀⠀⠼⠁⠉⠂⠚⠚⠚",
+        "⠋⠕⠕⠙⠀⠀⠀⠀⠀⠼⠊⠚⠚⠀⠀⠝⠕⠀⠀⠀⠀⠼⠓⠂⠛⠚⠚",
+    ])?;
+    return Ok(());
+}
+
+/// Text before a table is on a line of its own (BANA Braille Formats 2016, 11.2.5d). The signs of a sign chart are entries of a table, and so are the
+/// arrows that show where the function increases or decreases.
+#[test]
+fn variation_table_after_text() -> Result<()> {
+    let expr = r#"<math><mtext>b)&#xA0;</mtext><mtable>
+        <mtr><mtd><mi>x</mi></mtd><mtd><mo>−</mo><mi>∞</mi></mtd><mtd></mtd><mtd><mn>7</mn></mtd><mtd></mtd><mtd><mo>+</mo><mi>∞</mi></mtd></mtr>
+        <mtr><mtd><mi>f</mi></mtd><mtd><mo>−</mo><mi>∞</mi></mtd><mtd><mo>↗</mo></mtd><mtd><mo>−</mo><mn>1</mn></mtd><mtd><mo>↘</mo></mtd><mtd><mo>−</mo><mi>∞</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠃⠐⠜",
+        "",
+        "⠰⠭⠀⠀⠐⠤⠼⠿⠀⠀⠐⠐⠐⠀⠀⠼⠛⠀⠀⠀⠀⠐⠐⠐⠀⠀⠐⠖⠼⠿",
+        "⠰⠋⠀⠀⠐⠤⠼⠿⠀⠀⠰⠳⠎⠀⠀⠐⠤⠼⠁⠀⠀⠰⠳⠣⠀⠀⠐⠤⠼⠿",
+    ])?;
+    return Ok(());
+}
+
+/// Not from a spec: a made-up example of columns that are split at an operation sign without a comparison sign. They are parts of expressions, so
+/// the alignment in print is followed as it is in a system of equations (GTM 15.7).
+#[test]
+fn expressions_split_at_operation() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left">
+        <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>+</mo><mn>3</mn><mi>y</mi></mtd></mtr>
+        <mtr><mtd><mi>x</mi></mtd><mtd><mo>−</mo><mi>y</mi></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠃⠭⠐⠖⠼⠉⠽",
+        "⠀⠀⠭⠐⠤⠽",
+    ])?;
+    return Ok(());
+}
+
 /// ICEB Guidelines for Technical Material 2014, §15.2 (first example) -- material outside the matrix goes on the top line
 #[test]
 fn gtm_15_2_identity_matrix() -> Result<()> {
@@ -282,9 +426,9 @@ fn gtm_15_3_determinant() -> Result<()> {
     return Ok(());
 }
 
-/// ICEB Guidelines for Technical Material 2014, §15.4 -- the placement of the omission dots follows print
+/// ICEB Guidelines for Technical Material 2014, §15.4 -- the placement of the omission dots follows print: they are centered on the
+/// entry above them
 #[test]
-#[ignore = "step 1 (layout done): MathCAT centers all the entries (MathML default); GTM centers only the single dots"]
 fn gtm_15_4_omission_dots() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>|</mo>
@@ -314,6 +458,21 @@ fn gtm_15_4_omission_dots() -> Result<()> {
     return Ok(());
 }
 
+/// ICEB Guidelines for Technical Material 2014, §15.4 (not an example from the book) -- the placement of the omission dots follows print, so they are
+/// left justified or centered if they are in print, although the other entries are always left justified (§15.2)
+#[test]
+fn omission_dots_aligned_as_in_print() -> Result<()> {
+    let expr = r#"<math><mrow><mo>(</mo><mtable columnalign="left center">
+          <mtr><mtd><mn>1000</mn></mtd><mtd><mn>1000</mn></mtd></mtr>
+          <mtr><mtd><mo>⋯</mo></mtd><mtd><mo>⋯</mo></mtd></mtr>
+        </mtable><mo>)</mo></mrow></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠠⠐⠣⠼⠁⠚⠚⠚⠀⠼⠁⠚⠚⠚⠠⠐⠜",
+        "⠠⠐⠣⠲⠲⠲⠀⠀⠀⠀⠲⠲⠲⠀⠠⠐⠜",
+    ])?;
+    return Ok(());
+}
+
 /// ICEB Guidelines for Technical Material 2014, §15.6 (first form)
 /// The expected braille is NOT what GTM 2014 shows: GTM has no grade 1 indicator before the bar under p (⠠⠱).
 /// Under the current guidance (GTM 1.7, approved July 2025), the bar needs a grade 1 symbol indicator so that it isn't
@@ -336,31 +495,30 @@ fn gtm_15_6_column_vector() -> Result<()> {
     return Ok(());
 }
 
-/// ICEB Guidelines for Technical Material 2014, §15.7 (first example) -- the text "Solve:" before the system is not part of the math
+/// ICEB Guidelines for Technical Material 2014, §15.7 (first example) -- the text "Solve:" before the system, and the two-cell
+/// indent under it, are not part of the math
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn gtm_15_7_system_of_equations() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>{</mo>
         <mtable>
           <mtr>
             <mtd columnalign="right"><mi>x</mi></mtd><mtd><mo>+</mo></mtd>
-            <mtd columnalign="left"><mn>2</mn><mi>y</mi><mo>=</mo><mn>7</mn></mtd>
+            <mtd columnalign="right"><mn>2</mn><mi>y</mi></mtd><mtd columnalign="left"><mo>=</mo><mn>7</mn></mtd>
           </mtr>
           <mtr>
             <mtd columnalign="right"><mn>2</mn><mi>x</mi></mtd><mtd><mo>-</mo></mtd>
-            <mtd columnalign="left"><mi>y</mi><mo>=</mo><mo>-</mo><mn>4</mn></mtd>
+            <mtd columnalign="right"><mi>y</mi></mtd><mtd columnalign="left"><mo>=</mo><mo>-</mo><mn>4</mn></mtd>
           </mtr></mtable></mrow></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
-        "⠀⠀⠠⠸⠣⠀⠀⠭⠐⠖⠼⠃⠽⠀⠐⠶⠀⠼⠛",
-        "⠀⠀⠠⠸⠣⠼⠃⠭⠐⠤⠀⠰⠽⠀⠐⠶⠀⠐⠤⠼⠙",
+        "⠠⠸⠣⠀⠀⠭⠐⠖⠼⠃⠽⠀⠐⠶⠀⠼⠛",
+        "⠠⠸⠣⠼⠃⠭⠐⠤⠀⠰⠽⠀⠐⠶⠀⠐⠤⠼⠙",
     ])?;
     return Ok(());
 }
 
 /// ICEB Guidelines for Technical Material 2014, §15.7 (second example) -- the conditions are not aligned in the braille; uses a grade 1 passage
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn gtm_15_7_piecewise_function() -> Result<()> {
     let expr = r#"<math>
         <mi>f</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mo>=</mo>
@@ -368,16 +526,97 @@ fn gtm_15_7_piecewise_function() -> Result<()> {
           <mo>{</mo>
           <mtable>
             <mtr>
-              <mtd columnalign="left"><mn>0</mn></mtd>
-              <mtd columnalign="left"><mtext>if</mtext><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd>
+              <mtd columnalign="left"><mn>0</mn><mtext>&#xA0;if&#xA0;</mtext><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd>
             </mtr>
             <mtr>
-              <mtd columnalign="left"><msup><mi>x</mi><mn>2</mn></msup></mtd>
-              <mtd columnalign="left"><mtext>if</mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></mtd>
+              <mtd columnalign="left"><msup><mi>x</mi><mn>2</mn></msup><mtext>&#xA0;if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>0</mn></mtd>
             </mtr></mtable></mrow></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
         "⠰⠰⠰⠋⠐⠣⠭⠐⠜⠀⠐⠶⠀⠠⠸⠣⠼⠚⠀⠊⠋⠀⠭⠀⠈⠣⠀⠼⠚",
         "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠸⠣⠭⠔⠼⠃⠀⠊⠋⠀⠭⠀⠈⠜⠀⠼⠚⠰⠄",
+    ])?;
+    return Ok(());
+}
+
+/// ICEB Guidelines for Technical Material 2014, §15.7 (not an example from the book) -- "Alignment should follow print": the equals signs are lined up
+/// even if nothing else is, and equations that are centered (the default in MathML) stay centered.
+#[test]
+fn system_aligned_as_in_print() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right left">
+        <mtr><mtd><mn>2</mn><mi>x</mi></mtd><mtd><mo>=</mo><mn>6</mn></mtd></mtr>
+        <mtr><mtd><mi>x</mi><mo>+</mo><mi>y</mi></mtd><mtd><mo>=</mo><mn>10</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠀⠼⠃⠭⠀⠐⠶⠀⠼⠋",
+        "⠭⠐⠖⠽⠀⠐⠶⠀⠼⠁⠚",
+    ])?;
+    let expr = r#"<math><mrow><mo>{</mo><mtable>
+        <mtr><mtd><mi>x</mi><mo>+</mo><mi>y</mi><mo>+</mo><mi>z</mi><mo>=</mo><mn>6</mn></mtd></mtr>
+        <mtr><mtd><mi>x</mi><mo>=</mo><mi>y</mi></mtd></mtr>
+      </mtable></mrow></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠠⠸⠣⠭⠐⠖⠽⠐⠖⠵⠀⠐⠶⠀⠼⠋",
+        "⠠⠸⠣⠀⠀⠰⠭⠀⠐⠶⠀⠰⠽",
+    ])?;
+    return Ok(());
+}
+
+/// A letter that touches the enlarged grouping symbol of a system isn't standing alone (RUEB 2.6.2), as in a matrix (GTM §15.2), so it
+/// doesn't have a grade 1 indicator.
+#[test]
+fn letter_next_to_fence_of_system() -> Result<()> {
+    let expr = r#"<math><mrow><mo>{</mo><mtable columnalign="left">
+        <mtr><mtd><mi>x</mi><mo>=</mo><mn>1</mn></mtd></mtr>
+        <mtr><mtd><mi>y</mi><mo>=</mo><mn>2</mn></mtd></mtr>
+      </mtable></mrow></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠠⠸⠣⠭⠀⠐⠶⠀⠼⠁",
+        "⠠⠸⠣⠽⠀⠐⠶⠀⠼⠃",
+    ])?;
+    return Ok(());
+}
+
+/// A wide space between columns separates them in print; it doesn't add to the blank that separates them in braille, whichever entry it is in.
+#[test]
+fn wide_space_between_equations() -> Result<()> {
+    for (space_at_end, space_at_start) in [(r#"<mspace width="2em"/>"#, ""), ("", r#"<mspace width="2em"/>"#)] {
+        let expr = format!(r#"<math><mtable columnalign="right left left">
+            <mtr><mtd><mi>x</mi></mtd><mtd><mo>=</mo><mn>2</mn>{space_at_end}</mtd><mtd>{space_at_start}<mi>y</mi><mo>=</mo><mn>3</mn></mtd></mtr>
+            <mtr><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mn>10</mn>{space_at_end}</mtd><mtd>{space_at_start}<mi>x</mi><mo>=</mo><mn>4</mn></mtd></mtr>
+          </mtable></math>"#);
+        test_braille_spatial("UEB", 40, &expr, &[
+            "⠰⠰⠰⠭⠀⠐⠶⠀⠼⠃⠀⠀⠽⠀⠐⠶⠀⠼⠉",
+            "⠀⠀⠀⠽⠀⠐⠶⠀⠼⠁⠚⠀⠭⠀⠐⠶⠀⠼⠙⠰⠄",
+        ])?;
+    }
+    return Ok(());
+}
+
+/// A comparison sign that has a column to itself has a blank on both sides, as it does in an equation that isn't in a table. The signs are
+/// centered in print.
+#[test]
+fn comparison_signs_in_their_own_column() -> Result<()> {
+    let expr = r#"<math><mtable columnalign="right center left">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mo>≤</mo></mtd><mtd><mn>10</mn></mtd></mtr>
+        <mtr><mtd><mi>y</mi></mtd><mtd><mo>=</mo></mtd><mtd><mn>2</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠭⠀⠸⠈⠣⠀⠼⠁⠚",
+        "⠰⠽⠀⠐⠶⠀⠀⠼⠃",
+    ])?;
+    return Ok(());
+}
+
+/// The values and conditions of a function aren't parts of the same expression, so there is a blank between them even without an "if".
+#[test]
+fn piecewise_function_without_if() -> Result<()> {
+    let expr = r#"<math><mi>f</mi><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left">
+        <mtr><mtd><mi>x</mi></mtd><mtd><mi>x</mi><mo>≥</mo><mn>0</mn></mtd></mtr>
+        <mtr><mtd><mo>−</mo><mi>x</mi></mtd><mtd><mi>x</mi><mo>&lt;</mo><mn>0</mn></mtd></mtr>
+      </mtable></mrow></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠰⠰⠋⠀⠐⠶⠀⠠⠸⠣⠭⠀⠀⠀⠭⠀⠸⠈⠜⠀⠼⠚",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠠⠸⠣⠐⠤⠭⠀⠭⠀⠈⠣⠀⠼⠚⠰⠄",
     ])?;
     return Ok(());
 }
@@ -988,7 +1227,7 @@ fn cnib_l1_matrix_with_negative_numbers() -> Result<()> {
 
 /// CNIB UEB Technical (2016), Practice L, question 2
 #[test]
-#[ignore = "step 1 (layout done): the grade 1 indicators agree; CNIB lets ⠰ stick out to the left of the column (like a minus sign)"]
+#[ignore = "CNIB lets ⠰ stick out to the left of the column like a minus sign, but GTM 15.2 has only minus signs as an exception"]
 fn cnib_l2_matrix_with_letters() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>[</mo>
@@ -1007,7 +1246,7 @@ fn cnib_l2_matrix_with_letters() -> Result<()> {
 
 /// CNIB UEB Technical (2016), Practice L, question 3 -- the grade 1 passage indicator and terminator are on lines of their own, after the dot locator for "use"
 #[test]
-#[ignore = "step 1 (layout done): MathCAT centers all the entries (MathML default), CNIB only the single dots; dot locator lines for the passage"]
+#[ignore = "the matrix is right, but MathCAT doesn't put the passage indicators on lines of their own with dot locators (CNIB says that they \"may be\")"]
 fn cnib_l3_determinant_with_omission_dots() -> Result<()> {
     let expr = r#"<math><mrow>
         <mo>|</mo>
@@ -1039,15 +1278,8 @@ fn cnib_l3_determinant_with_omission_dots() -> Result<()> {
     return Ok(());
 }
 
-/// CNIB UEB Technical (2016), Practice L, question 5
-/// The expected braille is NOT what CNIB shows:
-/// * CNIB puts r at the left of its column. The image is centered, so r is centered to follow the print (the MathML default, which
-///   MathCAT follows for UEB until there is better guidance).
-/// * Centered, r has a space on both sides, so it stands alone and needs ⠰ (otherwise it is "rather"). (In CNIB's layout,
-///   r touches the enlarged parenthesis and doesn't need ⠰ -- see BANA 2026 Example 5-5, where c touches the enlarged
-///   parenthesis and has no grade 1 indicator.)
-///
-/// CNIB's braille: "⠘⠆⠰⠧⠀⠐⠶⠀⠠⠨⠣⠗⠀⠀⠀⠠⠨⠜" / "⠀⠀⠀⠀⠀⠀⠀⠀⠠⠨⠣⠸⠪⠨⠹⠠⠨⠜"
+/// CNIB UEB Technical (2016), Practice L, question 5 -- r is left adjusted (GTM 15.2), so it touches the enlarged bracket and doesn't
+/// stand alone: no grade 1 indicator (see also c in BANA 2026 Example 5-5)
 #[test]
 fn cnib_l5_vector() -> Result<()> {
     let expr = r#"<math>
@@ -1058,7 +1290,7 @@ fn cnib_l5_vector() -> Result<()> {
           <mo>]</mo>
         </mrow></math>"#;
     test_braille_spatial("UEB", 40, expr, &[
-        "⠘⠆⠰⠧⠀⠐⠶⠀⠠⠨⠣⠀⠰⠗⠀⠠⠨⠜",
+        "⠘⠆⠰⠧⠀⠐⠶⠀⠠⠨⠣⠗⠀⠀⠀⠠⠨⠜",
         "⠀⠀⠀⠀⠀⠀⠀⠀⠠⠨⠣⠸⠪⠨⠹⠠⠨⠜",
     ])?;
     return Ok(());
@@ -1066,7 +1298,6 @@ fn cnib_l5_vector() -> Result<()> {
 
 /// CNIB UEB Technical (2016), Practice L, question 6 -- the words in the conditions are contracted
 #[test]
-#[ignore = "step 5: systems of equations"]
 fn cnib_l6_piecewise_function() -> Result<()> {
     let expr = r#"<math>
         <mi>f</mi><mrow><mo>(</mo><mi>n</mi><mo>)</mo></mrow><mo>=</mo>
@@ -1351,6 +1582,217 @@ fn bana_7_3_long_sum() -> Result<()> {
         "⠰⠭",
         "⠀⠀⠐⠶⠀⠼⠑⠙⠐⠖⠼⠛⠐⠤⠼⠁⠁⠁⠐⠦⠼⠃⠐⠖⠼⠓⠂⠚⠚⠚⠐⠖⠼⠁⠂⠚⠚⠚",
         "⠀⠀⠀⠀⠐⠤⠼⠙⠃",
+    ])?;
+    return Ok(());
+}
+
+/// ICEB Guidelines for Technical Material 2014, §4.1 (also RUEB 6.9.3): a numeric passage sets numeric mode and grade 1 mode, and
+/// "any lowercase letter a to j is preceded by a grade 1 indicator", even if it isn't after a digit. Other letters never have one.
+#[test]
+fn letters_in_numeric_passage() -> Result<()> {
+    let expr = r#"<math><mstack stackalign="right">
+        <msrow><mi>a</mi><mi>x</mi></msrow>
+        <msrow><mo>+</mo><mn>2</mn><mi>b</mi></msrow>
+        <msline/>
+        <msrow><mi>x</mi><mi>y</mi></msrow>
+      </mstack></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠼",
+        "⠀⠀⠀⠀⠰⠁⠀⠭",
+        "⠀⠀⠐⠖⠀⠃⠰⠃",
+        "⠀⠀⠐⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠀⠭⠀⠽",
+        "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+/// GTM 4.1: only lowercase letters need the grade 1 indicator: not capitals (also in a capitals word) or Greek letters.
+/// A typeform is before the grade 1 indicator.
+#[test]
+fn capital_greek_and_bold_letters_in_numeric_passage() -> Result<()> {
+    let expr = r#"<math><mstack stackalign="right">
+        <msrow><mn>2</mn><mi>D</mi></msrow>
+        <msrow><mo>+</mo><mn>3</mn><mi>α</mi></msrow>
+        <msrow><mo>+</mo><mn>4</mn><mi mathvariant="bold">a</mi></msrow>
+        <msrow><mo>+</mo><mn>5</mn><mtext>ABc</mtext></msrow>
+        <msline/>
+      </mstack></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠼",
+        "⠀⠀⠀⠀⠃⠀⠀⠀⠀⠀⠀⠀⠠⠙",
+        "⠀⠀⠐⠖⠉⠀⠀⠀⠀⠀⠀⠀⠨⠁",
+        "⠀⠀⠐⠖⠙⠀⠀⠀⠀⠀⠘⠆⠰⠁",
+        "⠀⠀⠐⠖⠑⠀⠠⠠⠁⠃⠠⠄⠰⠉",
+        "⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+/// GTM 4.1: what is brailled after the arrangement is also in the numeric passage, so it doesn't have numeric indicators
+#[test]
+fn text_after_answer_in_numeric_passage() -> Result<()> {
+    let expr = r#"<math><mstack>
+        <mn>12</mn>
+        <msrow><mo>+</mo><mn>3</mn></msrow>
+        <msline/>
+        <msrow><mn>15</mn><mo>=</mo><mn>15</mn><mi>b</mi></msrow>
+      </mstack></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠼",
+        "⠀⠀⠀⠀⠁⠃",
+        "⠀⠀⠐⠖⠀⠉",
+        "⠀⠀⠐⠒⠒⠒",
+        "⠀⠀⠀⠀⠁⠑⠀⠐⠶⠀⠁⠑⠰⠃",
+        "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+/// GTM 4.1: a numeric passage sets grade 1 mode, so a grade 1 passage isn't needed around it, even if there are three or more
+/// indicators (fractions and superscripts) that would need one in a linear expression (GTM 1.7.3)
+#[test]
+fn no_grade1_passage_around_numeric_passage() -> Result<()> {
+    let expr = r#"<math><mstack stackalign="right">
+        <msrow><mfrac><mi>a</mi><mi>x</mi></mfrac></msrow>
+        <msrow><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup></msrow>
+        <msline/>
+        <msrow><msup><mi>x</mi><mi>b</mi></msup></msrow>
+      </mstack></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠼",
+        "⠀⠀⠀⠀⠷⠰⠁⠨⠌⠭⠾",
+        "⠀⠀⠐⠖⠀⠀⠀⠀⠭⠔⠃",
+        "⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒",
+        "⠀⠀⠀⠀⠀⠀⠀⠭⠔⠰⠃",
+        "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+/// There is no rule for where labels go, so they are on the right, as in print. The label of all of the math is on the top line.
+#[test]
+fn label_of_matrix() -> Result<()> {
+    let expr = r#"<math><mtable><mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd>
+        <mi>A</mi><mo>=</mo><mrow><mo>[</mo><mtable>
+          <mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr>
+          <mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>
+        </mtable><mo>]</mo></mrow><mo>.</mo>
+      </mtd></mlabeledtr></mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠠⠁⠀⠐⠶⠀⠠⠨⠣⠼⠁⠀⠼⠃⠠⠨⠜⠲⠀⠐⠣⠼⠁⠐⠜",
+        "⠀⠀⠀⠀⠀⠀⠠⠨⠣⠼⠉⠀⠼⠙⠠⠨⠜",
+    ])?;
+    return Ok(());
+}
+
+/// The labels are in a column of their own. The one in the last line is inside of the grade 1 passage.
+#[test]
+fn labels_of_piecewise_function() -> Result<()> {
+    let expr = r#"<math><mi>f</mi><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left">
+        <mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>x</mi></mtd><mtd><mtext>if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>3</mn></mtd></mlabeledtr>
+        <mlabeledtr><mtd><mtext>(2)</mtext></mtd><mtd><mi>y</mi></mtd><mtd><mtext>if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>10</mn></mtd></mlabeledtr>
+      </mtable></mrow></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠰⠰⠋⠀⠐⠶⠀⠠⠸⠣⠭⠀⠊⠋⠀⠭⠀⠈⠜⠀⠼⠉⠀⠀⠐⠣⠼⠁⠐⠜",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠠⠸⠣⠽⠀⠊⠋⠀⠭⠀⠈⠜⠀⠼⠁⠚⠀⠐⠣⠼⠃⠐⠜⠰⠄",
+    ])?;
+    return Ok(());
+}
+
+/// The "." in the label of an equation is a decimal point, not a period, so there is only one numeric indicator (RUEB 6.2)
+#[test]
+fn label_with_decimal_point() -> Result<()> {
+    let expr = r#"<math><mtable><mlabeledtr><mtd><mtext>(11.4)</mtext></mtd><mtd>
+        <mi>x</mi><mo>=</mo><mn>2</mn>
+      </mtd></mlabeledtr></mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠭⠀⠐⠶⠀⠼⠃⠀⠐⠣⠼⠁⠁⠲⠙⠐⠜",
+    ])?;
+    return Ok(());
+}
+
+/// BANA Guidance on Transcribing Mathematics and Science in UEB (2026), Example 6-1 -- one numeric passage is used for a series of problems
+#[test]
+fn bana_6_1_series_of_problems() -> Result<()> {
+    let expr = r#"<math>
+        <mstack><mn>2</mn><msrow><mo>+</mo><mn>7</mn></msrow><msline/><mn>9</mn></mstack><mspace width="2em"/>
+        <mstack><mn>3</mn><msrow><mo>+</mo><mn>5</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mstack><mn>6</mn><msrow><mo>+</mo><mn>2</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mstack><mn>5</mn><msrow><mo>+</mo><mn>1</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠼",
+        "⠀⠀⠀⠀⠃⠀⠀⠀⠀⠉⠀⠀⠀⠀⠋⠀⠀⠀⠀⠑",
+        "⠀⠀⠐⠖⠛⠀⠀⠐⠖⠑⠀⠀⠐⠖⠃⠀⠀⠐⠖⠁",
+        "⠀⠀⠐⠒⠒⠀⠀⠐⠒⠒⠀⠀⠐⠒⠒⠀⠀⠐⠒⠒",
+        "⠀⠀⠀⠀⠊",
+        "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+/// GTM 4.1.7 -- the numeric passage also encloses the item numbers, and they have numeric indicators. Print has them on a line above the problems;
+/// here, they are next to them, so they are on the top line. A letter from a to j has a grade 1 indicator (GTM 4.1).
+#[test]
+fn item_numbers_in_numeric_passage() -> Result<()> {
+    let expr = r#"<math>
+        <mtext>1.&#xA0;</mtext>
+        <mstack><mn>12</mn><msrow><mo>+</mo><mn>34</mn></msrow><msline/></mstack><mspace width="2em"/>
+        <mtext>(b)</mtext>
+        <mstack><mn>36</mn><msrow><mo>+</mo><mn>52</mn></msrow><msline/></mstack>
+      </math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠼",
+        "⠼⠁⠲⠀⠀⠀⠀⠁⠃⠀⠀⠐⠣⠰⠃⠐⠜⠀⠀⠀⠀⠉⠋",
+        "⠀⠀⠀⠀⠀⠐⠖⠉⠙⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠖⠑⠃",
+        "⠀⠀⠀⠀⠀⠐⠒⠒⠒⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠐⠒⠒⠒",
+        "⠼⠄",
+    ])?;
+    return Ok(());
+}
+
+/// The label in the last line is inside of the grade 1 passage even if the passage would otherwise end on the top line (after the period)
+#[test]
+fn labels_with_punctuation_in_grade1_passage() -> Result<()> {
+    let expr = r#"<math><mi>f</mi><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left">
+        <mlabeledtr><mtd><mtext>(1)</mtext></mtd><mtd><mi>x</mi></mtd><mtd><mtext>if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>3</mn></mtd></mlabeledtr>
+        <mlabeledtr><mtd><mtext>(2)</mtext></mtd><mtd><mi>y</mi></mtd><mtd><mtext>if&#xA0;</mtext><mi>x</mi><mo>&gt;</mo><mn>10</mn></mtd></mlabeledtr>
+      </mtable></mrow><mo>.</mo></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠰⠰⠋⠀⠐⠶⠀⠠⠸⠣⠭⠀⠊⠋⠀⠭⠀⠈⠜⠀⠼⠉⠲⠀⠐⠣⠼⠁⠐⠜",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠠⠸⠣⠽⠀⠊⠋⠀⠭⠀⠈⠜⠀⠼⠁⠚⠀⠐⠣⠼⠃⠐⠜⠰⠄",
+    ])?;
+    return Ok(());
+}
+
+/// If the author says that it is a matrix, it is laid out as one even without grouping symbols: one blank between columns, and a minus
+/// sign stands out to the left of its column (GTM 15.2). The three letters that stand alone need a grade 1 passage (GTM 1.7.3b).
+#[test]
+fn intent_says_it_is_a_matrix_without_grouping_symbols() -> Result<()> {
+    let expr = r#"<math><mi>A</mi><mo>=</mo><mtable intent=":matrix">
+        <mtr><mtd><mn>1</mn></mtd><mtd><mi>x</mi><mo>=</mo><mn>2</mn></mtd><mtd><mi>b</mi></mtd></mtr>
+        <mtr><mtd><mn>10</mn></mtd><mtd><mi>c</mi></mtd><mtd><mo>−</mo><mn>3</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠰⠰⠰⠠⠁⠀⠐⠶⠀⠼⠁⠀⠀⠭⠀⠐⠶⠀⠼⠃⠀⠀⠀⠃",
+        "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠼⠁⠚⠀⠉⠀⠀⠀⠀⠀⠀⠀⠐⠤⠼⠉⠰⠄",
+    ])?;
+    return Ok(());
+}
+
+/// If the author says that the rows are equations, the columns are only there to line them up, so the only blanks in an equation are the
+/// ones that are needed for that (GTM 15.7).
+#[test]
+fn intent_says_the_rows_are_equations() -> Result<()> {
+    let expr = r#"<math><mtable intent=":system-of-equations" columnalign="right right right right left">
+        <mtr><mtd><mn>2</mn></mtd><mtd><mi>x</mi></mtd><mtd><mo>+</mo></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mn>4</mn></mtd></mtr>
+        <mtr><mtd></mtd><mtd><mi>x</mi></mtd><mtd><mo>−</mo><mn>345</mn></mtd><mtd><mi>y</mi></mtd><mtd><mo>=</mo><mo>−</mo><mn>4</mn></mtd></mtr>
+      </mtable></math>"#;
+    test_braille_spatial("UEB", 40, expr, &[
+        "⠼⠃⠭⠀⠀⠀⠀⠐⠖⠽⠀⠐⠶⠀⠼⠙",
+        "⠀⠀⠭⠐⠤⠼⠉⠙⠑⠽⠀⠐⠶⠀⠐⠤⠼⠙",
     ])?;
     return Ok(());
 }

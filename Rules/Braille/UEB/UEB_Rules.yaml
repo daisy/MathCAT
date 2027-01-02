@@ -2,7 +2,10 @@
 -
   name: whitespace-omission
   tag: "!*"
-  match: "not(self::m:math) and not($MatchingWhitespace) and (@data-previous-space-width >= 0.25 or @data-following-space-width >= 0.25)"
+  # The space next to an mstack separates it from something else (e.g., the next problem); the layout has rules for how wide it is
+  match: "not(self::m:math) and not($MatchingWhitespace) and (@data-previous-space-width >= 0.25 or @data-following-space-width >= 0.25) and
+          not(self::m:mstack or (@data-previous-space-width and preceding-sibling::*[not(.='\u2062')][1][self::m:mstack]) or
+                                (@data-following-space-width and following-sibling::*[not(.='\u2062')][1][self::m:mstack]))"
   replace:
    - with:
       variables: [MatchingWhitespace: "true()"]
@@ -10,7 +13,8 @@
       - test:
         - if: "(@class='MathML-unit' or contains(@data-intent-property, ':unit:') or BaseNode(.)[@class='MathML-unit' or contains(@data-intent-property, ':unit:')]) and @data-previous-space-width >= 0.25"  # treat spaced units as separate exprs for G1 placement
           then: [t: "𝐖"]
-        - else_if: "@data-previous-space-width > 1.1"
+        # a wide space at the start or end of a cell in lines of math is only there for the layout (e.g., a continued line)
+        - else_if: "@data-previous-space-width > 1.1 and not($TableKind='lines' and not(ancestor-or-self::*[ancestor::m:mtd][preceding-sibling::*]))"
           then: [t: "⠬"]
         - else_if: "@data-previous-space-width >= 0.25"      # thickspace
           then: [t: "W"]
@@ -18,7 +22,7 @@
       - test:
         - if: "(@class='MathML-unit' or contains(@data-intent-property, ':unit:') or BaseNode(.)[@class='MathML-unit' or contains(@data-intent-property, ':unit:')]) and @data-following-space-width >= 0.25" # treat spaced units as separate exprs for G1 placement
           then: [t: "𝐖"]
-        - else_if: "@data-following-space-width > 1.1"
+        - else_if: "@data-following-space-width > 1.1 and not($TableKind='lines' and not(ancestor-or-self::*[ancestor::m:mtd][following-sibling::*]))"
           then: [t: "⠬"]
         - else_if: "@data-following-space-width >= 0.25"      # thickspace
           then: [t: "W"]
@@ -37,9 +41,32 @@
    replace: 
    - x: "@data-unicode"
 
-# The shared rules include elementary math (mstack), which must come before the rules for its cells (mn, mo, ...)
--
-   include: "../shared_rules.yaml"
+#
+# Spatial (two-dimensional) braille: most of its rules are in ../shared_spatial_rules.yaml (see the comments there for what the markers
+# mean). This rule is only for UEB. All of them must be before the rules for mn, mo, etc.
+- name: spatial-matrix
+  tag: mtd
+  match: "$TableKind = 'matrix'"
+  replace:
+  - test:
+      if: "@data-entry-join"        # not the first entry
+      then: [t: "│"]
+  - test:
+      # GTM 15.2: the columns are left adjusted, whatever the alignment in print is. Exceptions:
+      # * omission dots "can follow the print" (GTM 15.4): the 'columnalign' attrs, which default to centered
+      # * columnalign="decimalpoint", which isn't valid MathML, but says that the decimal points have to be lined up
+    - if: "@data-entry-align = 'decimalpoint'"
+      then: [t: "⇸"]
+    - else_if: "@data-entry-align = 'left' or @data-entry-kind = 'blank' or translate(normalize-space(.), '.·⋅…⋯⋮⋱⋰', '') != ''"
+      then: [t: "⇤"]
+    - else_if: "@data-entry-align = 'right'"
+      then: [t: "⇥"]
+    - else: [t: "⇹"]
+  - test:
+      if: "not(@data-entry-kind = 'blank')"
+      then: [x: "*"]
+
+- include: "../shared_spatial_rules.yaml"
 
 -
    name: default
@@ -141,71 +168,6 @@
 # Matrix/Determinant rules
 # matrix and determinant are the same other than "matrix"/"determinant" based on the bracketing chars
 # we don't do spatial layout, instead the beginning/ending of each row uses the enlarged bracketing chars
-#
-# Spatial layout of matrices/determinants (GTM 15.2, 15.3) when the BrailleLineLength preference is not 0.
-# The rules output layout markers that src/spatial_braille.rs turns into lines of braille:
-#   ⟦ ... ⟧ encloses the array, 〔 ... 〕 encloses a row, │ separates the elements of a row (left fence, entries, right fence)
-# Only arrays with more than one row are spatial, and only at the top level of the math.
-# For now, the entries must be linear (no arrays, etc., inside of them).
-- name: spatial-matrix
-  tag: mrow
-  variables:
-  - RowStart: "*[1]"
-  - RowEnd: "*[3]"
-  - SpatialArray: "true()"
-  match:
-  - "$BrailleLineLength > 0 and *[2][self::m:mtable] and count(*[2]/*) > 1 and"
-  - "(IsBracketed(., '(', ')') or IsBracketed(., '[', ']') or IsBracketed(., '{', '}') or"
-  - " IsBracketed(., '|', '|') or IsBracketed(., '‖', '‖')) and"
-  - "not(*[2]//*[self::m:mtable or self::m:mstack or self::m:mlongdiv]) and"
-  - "not(ancestor::*[not(self::m:mrow or self::m:math)])"
-  replace:
-  - t: "⟦"
-  - x: "*[2]"
-  - t: "⟧"
-
-- name: spatial-matrix
-  tag: mtable
-  match: "$SpatialArray"
-  replace: [x: "*"]
-
-- name: spatial-matrix
-  tag: [mtr, mlabeledtr]
-  match: "$SpatialArray"
-  replace:
-  - t: "〔⠠"          # the enlarged grouping symbols are the grouping symbol with a dot 6 prefix (GTM 5.2)
-  - x: "$RowStart"
-  - t: "│"
-  - test:
-      if: .[self::m:mlabeledtr]
-      then: [x: "*[position()>1]"]
-      else: [x: "*"]
-  - t: "│⠠"
-  - x: "$RowEnd"
-  - t: "〕"
-
-- name: spatial-matrix
-  tag: mtd
-  match: "$SpatialArray"
-  replace:
-  - test:
-      if: "preceding-sibling::*"
-      then: [t: "│"]
-  - test:
-      # GTM 15.4 says the layout "can follow the print": until there is better guidance, follow the MathML alignment
-      # (the 'columnalign' attrs, which default to centered). ⇤, ⇹, ⇥, and ⇸ (decimal point) mark the alignment of the
-      # entry in its column.
-    - if: "ColumnAlign(.) = 'left'"
-      then: [t: "⇤"]
-    - else_if: "ColumnAlign(.) = 'right'"
-      then: [t: "⇥"]
-    - else_if: "ColumnAlign(.) = 'decimalpoint'"
-      then: [t: "⇸"]
-    - else: [t: "⇹"]
-  - test:
-      if: "*[not(@data-empty-in-2D)]"
-      then: [x: "*"]
-
 -
   name: bracketed-table
   tag: mrow
@@ -311,7 +273,7 @@
   - RowEnd: "''"             # empty string -- it needs to be set
   - NewScriptContext: "''"    # empty string -- it needs to be set
   - MatchingWhitespace: "false()"
-  - SpatialArray: "false()"   # true inside of a spatially laid out array
+  - TableKind: "''"           # the kind of table that this is inside of if it is laid out spatially (see shared_spatial_rules.yaml)
   - SpatialStack: "false()"   # true inside of a spatially laid out mstack (but not inside its cells)
   - StackCell: "false()"      # true inside of a cell of a spatially laid out mstack
   replace: [x: "*"]
@@ -374,19 +336,21 @@
    variables: # ratio not spaced in UEB; also make sure it is an infix operator (e.g., "~" can be prefix)
    # ∴ / ∵ / ∎ are spaced like comparison signs (GTM 1.7.9 "∴ force = …"; GTM 11)
    - AddSpaces: "$UseSpacesAroundAllOperators or
-                       ( parent::*[self::m:mrow] and $NewScriptContext='' and
+                       ( parent::*[self::m:mrow or (self::m:mtd and $TableKind='lines')] and $NewScriptContext='' and
                          .!='∶' and (IsInDefinition(., 'Braille', 'NemethComparisonOperators') or .='∴' or .='∵' or .='∎') )"
+   # an entry of a line of math can start or end with the sign
+   - IsInEntry: "$TableKind='lines' and (parent::m:mtd or parent::m:mrow/parent::m:mtd)"
    match: "."
    replace:
       - test:
          if: "$AddSpaces"
          then:
             - test:
-               if: "preceding-sibling::*"
+               if: "preceding-sibling::* or $IsInEntry"
                then: [t: "W"]
       - x: "text()"
       - test:
-         if: "$AddSpaces and following-sibling::*" 
+         if: "$AddSpaces and (following-sibling::* or $IsInEntry)"
          then: [t: "W"]
 
 
@@ -802,6 +766,8 @@
    replace: 
       - x: "*[1]"             #/ FIX: should prioritize @encoding="MathML-Presentation" and @encoding="application/mathml-presentation+xml"
 
+-
+   include: "../shared_rules.yaml"
 
 -
    name: default-children
