@@ -33,5 +33,6 @@ mod definitions;
 mod intent;
 mod mtable;
 mod navigate;
+mod inferred_vs_explicit_intent;
 mod elem_math;
 mod calculus;

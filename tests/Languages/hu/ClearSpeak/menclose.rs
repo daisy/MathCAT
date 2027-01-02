@@ -269,7 +269,7 @@ fn simple_speak_menclose_top_bottom() -> Result<()> {
 #[test]
 fn menclose_only_top_or_bottom() -> Result<()> {
     test("hu", "ClearSpeak", "<math><menclose notation='top'><mi>x</mi></menclose></math>",
-        "x sáv")?;
+        "x felülvonás")?;
     test("hu", "ClearSpeak", "<math><menclose notation='bottom'><mfrac><mn>3</mn><mn>2</mn></mfrac></menclose></math>",
         "mennyiség 3 ketted, vonal alatt")?;
     return Ok(());

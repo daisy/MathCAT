@@ -84,7 +84,7 @@
     "skip-super": "silent=",   # used with 'mo' for superscripts (e.g, "*")
 
     "absolute-value": "function= ; abszolút érték| az abszolút érték| az abszolút érték; abszolút érték vége",
-    "binomial": "infix=binomiális kezdete; a; binomiális vége",
+    "binomial": "infix=binomiális kezdete; alatt a; binomiális vége",
     "dimension-product": "infix=by",
     ### Functions and Inverses
     # "closed-interval": "other=zárt intervallum; -tól,be; zárt intervallum vége",
@@ -665,7 +665,7 @@
     "A": "amper",
     "cd": "kandela",
     "K": "kelvin", "K": "kelvin", # U+212A
-    "g": "gram",
+    "g": "gramm",
     "m": "méter",     # British spelling works for US also
     "mol": "mol",
     "s": "másodperc", "sec": "másodperc",  # "sec" not actually legal
@@ -756,6 +756,7 @@
     "℧": "m-h-o",
     "dyn": "dyn",
     "erg": "erg",
+    "kWh": "kilowattóra",
 
     # powers of 2 used with bits and bytes
     "Kib": "kibi-bit", "Mib": "mebi-bit", "Gib": "gibi-bit", "Tib": "tebi-bit", "Pib": "pebi-bit", "Eib": "exbi-bit", "Zib": "zebi-bit", "Yib": "yobi-bit",
@@ -776,7 +777,7 @@
     # area
     "sq in": "négyzethüvelyk", "sq. in": "négyzethüvelyk", "sq. in.": "négyzethüvelyk",
     "sq ft": "négyzetláb", "sq. ft": "négyzetláb", "sq. ft.": "négyzetláb",
-    "sq yd": "négyzetméter", "sq. yd": "négyzetméter", "sq. yd.": "négyzetméter",
+    "sq yd": "négyzet yard", "sq. yd": "négyzet yard", "sq. yd.": "négyzet yard",
     "sq mi": "négyzetmérföld", "sq. mi": "négyzetmérföld", "sq. mi.": "négyzetmérföld",
     "ac": "hold",
     "FBM": "deszkaláb",
@@ -891,25 +892,53 @@
     ]
 
 - NumbersOrdinalPluralOnes: [
-        "nulladik", "első", "ketted", "harmad", "negyed", "ötöd", "hatod", "heted", "nyolcad", "kilenced",
-        "tized", "tizenegyed", "tizenketted", "tizenharmad", "tizennegyed", "tizenötöd", "tizenhatod",
-        "tizenheted", "tizennyolcad", "tizenkilenced"
+        "nullad", "egyed", "ketted", "harmad", "negyed", "ötöd", "hatod", "heted", "nyolcad", "kilenced",
+        "tized", "tizenegyed", "tizenketted", "tizenharmad", "tizennegyed", "tizenötöd", "tizenhatod", "tizenheted", "tizennyolcad", "tizenkilenced",
+        "huszad", "huszonegyed", "huszonketted", "huszonharmad", "huszonnegyed", "huszonötöd", "huszonhatod", "huszonheted", "huszonnyolcad", "huszonkilenced",
+        "harmincad", "harmincegyed", "harmincketted", "harmincharmad", "harmincnegyed", "harmincötöd", "harminchatod", "harmincheted", "harmincnyolcad", "harminckilenced",
+        "negyvened", "negyvenegyed", "negyvenketted", "negyvenharmad", "negyvennegyed", "negyvenötöd", "negyvenhatod", "negyvenheted", "negyvennyolcad", "negyvenkilenced",
+        "ötvened", "ötvenegyed", "ötvenketted", "ötvenharmad", "ötvennegyed", "ötvenötöd", "ötvenhatod", "ötvenheted", "ötvennyolcad", "ötvenkilenced",
+        "hatvanad", "hatvanegyed", "hatvanketted", "hatvanharmad", "hatvannegyed", "hatvanötöd", "hatvanhatod", "hatvanheted", "hatvannyolcad", "hatvankilenced",
+        "hetvened", "hetvenegyed", "hetvenketted", "hetvenharmad", "hetvennegyed", "hetvenötöd", "hetvenhatod", "hetvenheted", "hetvennyolcad", "hetvenkilenced",
+        "nyolcvanad", "nyolcvanegyed", "nyolcvanketted", "nyolcvanharmad", "nyolcvannegyed", "nyolcvanötöd", "nyolcvanhatod", "nyolcvanheted", "nyolcvannyolcad", "nyolcvankilenced",
+        "kilencvened", "kilencvenegyed", "kilencvenketted", "kilencvenharmad", "kilencvennegyed", "kilencvenötöd", "kilencvenhatod", "kilencvenheted", "kilencvennyolcad", "kilencvenkilenced",
+        "század"
     ]
 
     # stop when regularity begins
 - NumbersOrdinalFractionalOnes: [
-        "nulladik", "egyed", "ketted", "harmad", "negyed", "ötöd", "hatod", "heted", "nyolcad", "kilenced", "tized", "tizenegyed", "tizenketted", "tizenharmad", "tizennegyed", "tizenötöd", "tizenhatod", "tizenheted", "tizennyolcad", "tizenkilenced", "huszad"
+        "nullad", "egyed", "ketted", "harmad", "negyed", "ötöd", "hatod", "heted", "nyolcad", "kilenced",
+        "tized", "tizenegyed", "tizenketted", "tizenharmad", "tizennegyed", "tizenötöd", "tizenhatod", "tizenheted", "tizennyolcad", "tizenkilenced",
+        "huszad", "huszonegyed", "huszonketted", "huszonharmad", "huszonnegyed", "huszonötöd", "huszonhatod", "huszonheted", "huszonnyolcad", "huszonkilenced",
+        "harmincad", "harmincegyed", "harmincketted", "harmincharmad", "harmincnegyed", "harmincötöd", "harminchatod", "harmincheted", "harmincnyolcad", "harminckilenced",
+        "negyvened", "negyvenegyed", "negyvenketted", "negyvenharmad", "negyvennegyed", "negyvenötöd", "negyvenhatod", "negyvenheted", "negyvennyolcad", "negyvenkilenced",
+        "ötvened", "ötvenegyed", "ötvenketted", "ötvenharmad", "ötvennegyed", "ötvenötöd", "ötvenhatod", "ötvenheted", "ötvennyolcad", "ötvenkilenced",
+        "hatvanad", "hatvanegyed", "hatvanketted", "hatvanharmad", "hatvannegyed", "hatvanötöd", "hatvanhatod", "hatvanheted", "hatvannyolcad", "hatvankilenced",
+        "hetvened", "hetvenegyed", "hetvenketted", "hetvenharmad", "hetvennegyed", "hetvenötöd", "hetvenhatod", "hetvenheted", "hetvennyolcad", "hetvenkilenced",
+        "nyolcvanad", "nyolcvanegyed", "nyolcvanketted", "nyolcvanharmad", "nyolcvannegyed", "nyolcvanötöd", "nyolcvanhatod", "nyolcvanheted", "nyolcvannyolcad", "nyolcvankilenced",
+        "kilencvened", "kilencvenegyed", "kilencvenketted", "kilencvenharmad", "kilencvennegyed", "kilencvenötöd", "kilencvenhatod", "kilencvenheted", "kilencvennyolcad", "kilencvenkilenced",
+        "század"
     ]
 
     # stop when regularity begins
 - NumbersOrdinalFractionalPluralOnes: [
-        "nullad", "egyed", "ketted", "harmad", "negyed", "ötöd", "hatod", "heted", "nyolcad", "kilenced", "tized", "tizenegyed", "tizenketted", "tizenharmad", "tizennegyed", "tizenötöd", "tizenhatod", "tizenheted", "tizennyolcad", "tizenkilenced", "huszad"
+        "nullad", "egyed", "ketted", "harmad", "negyed", "ötöd", "hatod", "heted", "nyolcad", "kilenced",
+        "tized", "tizenegyed", "tizenketted", "tizenharmad", "tizennegyed", "tizenötöd", "tizenhatod", "tizenheted", "tizennyolcad", "tizenkilenced",
+        "huszad", "huszonegyed", "huszonketted", "huszonharmad", "huszonnegyed", "huszonötöd", "huszonhatod", "huszonheted", "huszonnyolcad", "huszonkilenced",
+        "harmincad", "harmincegyed", "harmincketted", "harmincharmad", "harmincnegyed", "harmincötöd", "harminchatod", "harmincheted", "harmincnyolcad", "harminckilenced",
+        "negyvened", "negyvenegyed", "negyvenketted", "negyvenharmad", "negyvennegyed", "negyvenötöd", "negyvenhatod", "negyvenheted", "negyvennyolcad", "negyvenkilenced",
+        "ötvened", "ötvenegyed", "ötvenketted", "ötvenharmad", "ötvennegyed", "ötvenötöd", "ötvenhatod", "ötvenheted", "ötvennyolcad", "ötvenkilenced",
+        "hatvanad", "hatvanegyed", "hatvanketted", "hatvanharmad", "hatvannegyed", "hatvanötöd", "hatvanhatod", "hatvanheted", "hatvannyolcad", "hatvankilenced",
+        "hetvened", "hetvenegyed", "hetvenketted", "hetvenharmad", "hetvennegyed", "hetvenötöd", "hetvenhatod", "hetvenheted", "hetvennyolcad", "hetvenkilenced",
+        "nyolcvanad", "nyolcvanegyed", "nyolcvanketted", "nyolcvanharmad", "nyolcvannegyed", "nyolcvanötöd", "nyolcvanhatod", "nyolcvanheted", "nyolcvannyolcad", "nyolcvankilenced",
+        "kilencvened", "kilencvenegyed", "kilencvenketted", "kilencvenharmad", "kilencvennegyed", "kilencvenötöd", "kilencvenhatod", "kilencvenheted", "kilencvennyolcad", "kilencvenkilenced",
+        "század"
     ]
 
 
     # What to use for multiples of 10
 - NumbersTens: [
-        "egy", "kettő", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc", "tíz", "húsz", "harminc", "negyven", "ötven", "hatvan", "hetven", "nyolcvan", "kilencven", "száz", "száztíz", "százhúsz", "százharminc", "száznegyven", "százötven", "százhatvan", "százhetven", "száznyolcvan", "százkilencven", "kétszáz", "kétszáztíz", "kétszázhúsz", "kétszázharminc", "kétszáznegyven", "kétszázötven", "kétszázhatvan", "kétszázhetven", "kétszáznyolcvan", "kétszázkilencven", "háromszáz", "háromszáztíz", "háromszázhúsz", "háromszázharminc", "háromszáznegyven", "háromszázötven", "háromszázhatvan", "háromszázhetven", "háromszáznyolcvan", "háromszázkilencven", "négyszáz", "négyszáztíz", "négyszázhúsz", "négyszázharminc", "négyszáznegyven", "négyszázötven", "négyszázhatvan", "négyszázhetven", "négyszáznyolcvan", "négyszázkilencven", "ötszáz", "ötszáztíz", "ötszázhúsz", "ötszázharminc", "ötszáznegyven", "ötszázötven", "ötszázhatvan", "ötszázhetven", "ötszáznyolcvan", "ötszázkilencven", "hatszáz", "hatszáztíz", "hatszázhúsz", "hatszázharminc", "hatszáznegyven", "hatszázötven", "hatszázhatvan", "hatszázhetven", "hatszáznyolcvan", "hatszázkilencven", "hétszáz", "hétszáztíz", "hétszázhúsz", "hétszázharminc", "hétszáznegyven", "hétszázötven", "hétszázhatvan", "hétszázhetven", "hétszáznyolcvan", "hétszázkilencven", "nyolcszáz", "nyolcszáztíz", "nyolcszázhúsz", "nyolcszázharminc", "nyolcszáznegyven", "nyolcszázötven", "nyolcszázhatvan", "nyolcszázhetven", "nyolcszáznyolcvan", "nyolcszázkilencven", "kilencszáz", "kilencszáz10", "kilencszázhúsz", "kilencszázharminc", "kilencszáznegyven", "kilencszázötven", "kilencszázhatvan", "kilencszázhetven", "kilencszáznyolcvan", "kilencszázkilencven"
+        "", "tíz", "húsz", "harminc", "negyven", "ötven", "hatvan", "hetven", "nyolcvan", "kilencven"
     ]
 
 - NumbersOrdinalTens: [
@@ -917,7 +946,7 @@
     ]
 
 - NumbersOrdinalPluralTens: [
-        "", "tizedek", "huszadok", "harmincadok", "negyvenedikek", "ötvenedikek", "hatvanadikok", "hetvenedikek", "nyolcvanadikak", "kilencvenedekikek"
+        "", "tized", "huszad", "harmincad", "negyvened", "ötvened", "hatvanad", "hetvened", "nyolcvanad", "kilencvened"
     ]
 
 
@@ -932,25 +961,24 @@
     ]
 
 - NumbersOrdinalPluralHundreds: [
-      "", "századikak", "kétszázadikak", "háromszázadikak", "négyszázadikak", "ötszázadikak",
-        "hatszázadikak", "hétszázadikak", "nyolcszázadikak", "kilencszázadikak"
+        "", "század", "kétszázad", "háromszázad", "négyszázad", "ötszázad", "hatszázad", "hétszázad", "nyolcszázad", "kilencszázad"
     ]
       
 
     # At this point, hopefully the language is regular. If not, code needs to be written
 - NumbersLarge: [
-        "", "ezer", "millió", "milliárd", "billió", "kvadrillió",
-        "kvintillió", "szextillon", "septillion", "oktilió", "nemmilliárd",
+        "", "ezer", "millió", "milliárd", "billió", "billiárd",
+        "trillió", "trilliárd", "kvadrillió", "kvadrilliárd", "kvintillió"
     ]
       
 - NumbersOrdinalLarge: [
-        "", "ezredik", "milliomodik", "milliárdodik", "billiódik", "kvadrilliódik",
-        "kvintilliódik", "szextillonidik", "septillionodik", "oktillionodik", "nonmilliomodrészedik"
+        "", "ezredik", "milliomodik", "milliárdodik", "billiomodik", "billiárdodik",
+        "trilliomodik", "trilliárdodik", "kvadrilliomodik", "kvadrilliárdodik", "kvintilliomodik"
     ]
       
 - NumbersOrdinalPluralLarge: [
-        "", "ezredek", "milliomodok", "milliárdod", "billiórészek", "kvadrilliószoros",
-        "kvintilliószoros", "szextillonrész", "septiliódiumok", "oktilliomodok", "nonilliószoros"
+        "", "ezred", "milliomod", "milliárdod", "billiomod", "billiárdod",
+        "trilliomod", "trilliárdod", "kvadrilliomod", "kvadrilliárdod", "kvintilliomod"
     ]
 
 # Names of the columns in elementary math (mstack/mlongdiv). They include the article so that phrases such as

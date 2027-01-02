@@ -73,3 +73,29 @@ fn equation_1() -> Result<()> {
     test("hu", "SimpleSpeak", expr, "2 egyenlet; egyenlet 1; x plusz y, egyenlő 7; egyenlet 2; 2 x plusz 3 y; egyenlő 17")?;
     return Ok(());
 }
+
+/// Egy cellában önmagában álló "∇²" gyermek nélküli "laplacian" csomóponttá válik (korábban összeomlott).
+#[test]
+fn aligned_laplacian_definition() -> Result<()> {
+    let expr = r#"<math><mtable>
+            <mtr>
+                <mtd><msup><mi mathvariant="normal">∇</mi><mn>2</mn></msup></mtd>
+                <mtd><mi/><mo>=</mo><mi>A</mi><mo>+</mo><mi>B</mi></mtd>
+            </mtr>
+        </mtable></math>"#;
+    test("hu", "SimpleSpeak", expr, "1 egyenlet; laplaciánus egyenlő, nagy a plusz nagy b")?;
+    return Ok(());
+}
+
+/// Alsó/felső indexes kifejezésre tett intent név (korábban összeomlott).
+#[test]
+fn aligned_script_with_intent_name() -> Result<()> {
+    let expr = r#"<math><mtable>
+            <mtr>
+                <mtd><msup intent="foo"><mi>x</mi><mn>2</mn></msup></mtd>
+                <mtd><mo>=</mo><mi>y</mi></mtd>
+            </mtr>
+        </mtable></math>"#;
+    test("hu", "SimpleSpeak", expr, "1 egyenlet; foo egyenlő y")?;
+    return Ok(());
+}

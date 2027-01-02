@@ -498,3 +498,11 @@ fn not_repeating_decimal_dots() -> Result<()> {
     test("hu", "ClearSpeak", expr, "számsor kezdete 5 a tizedek oszlopában 12 34; számsor vége")?;
     return Ok(());
 }
+
+#[test]
+fn longdiv_without_quotient() -> Result<()> {
+    let expr = "<math><mlongdiv><mn>3</mn><none/><mn>15</mn></mlongdiv></math>";
+    test("hu", "ClearSpeak", expr, "hosszú osztási feladat 15 osztva 3, hosszú osztás vége")?;
+    test("hu", "SimpleSpeak", expr, "hosszú osztási feladat 15 osztva 3, hosszú osztás vége")?;
+    return Ok(());
+}

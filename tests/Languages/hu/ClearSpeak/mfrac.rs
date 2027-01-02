@@ -326,7 +326,57 @@ fn binomial() -> Result<()> {
                     <mfrac linethickness='0'> <mn>7</mn> <mn>3</mn> </mfrac>
                     <mo>)</mo>
                 </math>";
-    test("hu", "ClearSpeak", expr, "2 szorozva 7 a 3")?;
+    test("hu", "ClearSpeak", expr, "2 szorozva 7 alatt a 3")?;
     return Ok(());
 
+}
+
+/// A 64 biten el nem férő nevező korábban összeomlást okozott.
+#[test]
+fn ordinal_very_large_denominator() -> Result<()> {
+    let expr = "<math><mfrac><mn>1</mn><mn>100000000000000000000</mn></mfrac></math>";
+    test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")], expr, "1 száz trilliomodik")?;
+    return Ok(());
+}
+
+/// A görög betűs szorzat ugyanolyan egyszerű, mint a latin betűs: 2π-t úgy mondjuk, mint 2x-et.
+#[test]
+fn simple_products_with_greek_letters() -> Result<()> {
+    test("hu", "ClearSpeak", "<math><mfrac><mrow><mn>2</mn><mi>x</mi></mrow><mi>n</mi></mfrac></math>", "2 x per n")?;
+    test("hu", "ClearSpeak", "<math><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mi>n</mi></mfrac></math>", "2 pí per n")?;
+    test("hu", "ClearSpeak", "<math><mi>f</mi><mo>(</mo><mn>2</mn><mi>π</mi><mo>)</mo></math>", "f 2 pí")?;
+    test("hu", "SimpleSpeak", "<math><mi>f</mi><mo>(</mo><mn>2</mn><mi>π</mi><mo>)</mo></math>", "f 2 pí")?;
+    return Ok(());
+}
+
+/// A nagy számnevek magyar (hosszú) skálája: 10^12 billió, 10^15 billiárd, 10^18 trillió.
+#[test]
+fn ordinal_large_number_names() -> Result<()> {
+    for (denominator, speech) in [
+        ("100000000000000", "3 száz billiomod"),
+        ("100000000000000000", "3 száz billiárdod"),
+        ("100000000000000000000", "3 száz trilliomod"),
+    ] {
+        let expr = format!("<math><mfrac><mn>3</mn><mn>{denominator}</mn></mfrac></math>");
+        test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")], &expr, speech)?;
+    }
+    return Ok(());
+}
+
+/// Összetett és kerek számok törtnévként: "huszonegyed", "kétszázad", "húsz milliomod".
+#[test]
+fn ordinal_compound_and_round_number_names() -> Result<()> {
+    for (numerator, denominator, speech) in [
+        ("1", "25", "1 huszonötöd"),
+        ("3", "21", "3 huszonegyed"),
+        ("3", "101", "3 száz egyed"),
+        ("3", "120", "3 száz huszad"),
+        ("3", "200", "3 kétszázad"),
+        ("3", "20000", "3 húsz ezred"),
+        ("3", "20000000", "3 húsz milliomod"),
+    ] {
+        let expr = format!("<math><mfrac><mn>{numerator}</mn><mn>{denominator}</mn></mfrac></math>");
+        test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium"), ("ClearSpeak_Fractions", "Ordinal")], &expr, speech)?;
+    }
+    return Ok(());
 }

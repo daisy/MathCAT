@@ -242,3 +242,57 @@ fn nested_args_with_different_names() -> Result<()> {
         "x plusz y")?;
     return Ok(());
 }
+
+/// Rossz argumentumszám esetén az intent nevét közönséges névként mondjuk ki
+/// (ezért hangzik el néhány angol név: "fraction", "square root", "open interval").
+#[test]
+fn wrong_number_of_arguments() -> Result<()> {
+    for (intent, speech) in [
+        ("fraction($a)", "fraction x"),
+        ("fraction($a,$b)", "x per y"),
+        ("fraction($a,$b,$c)", "fraction x vessző, y vessző, z"),
+        ("power($a)", "a hatványra x"),
+        ("power($a,$b)", "x a(z) y-edik hatványon"),
+        ("power($a,$b,$c)", "x a hatványra y a hatványra z"),
+        ("root($a)", "gyök x"),
+        ("square-root($a,$b)", "square root x vessző, y"),
+        ("absolute-value($a,$b)", "az abszolút érték x vessző, y"),
+        ("set($a,$b)", "a halmaz x vessző, y"),
+        ("open-interval($a)", "open interval x"),
+        ("open-interval($a,$b,$c)", "open interval x vessző, y vessző, z"),
+        ("matrix($a,$b)", "mátrix x vessző, y"),
+    ] {
+        let expr = format!("<math><mrow intent='{intent}'><mi arg='a'>x</mi><mi arg='b'>y</mi><mi arg='c'>z</mi></mrow></math>");
+        test("hu", "SimpleSpeak", &expr, speech)?;
+    }
+    test("hu", "SimpleSpeak", "<math><mn>2</mn><mo intent='fraction'>/</mo><mn>3</mn></math>", "2 fraction 3")?;
+    // az `f` önmagában argumentum nélküli, de függvényként vannak argumentumai
+    return test("hu", "SimpleSpeak",
+        "<math><mrow intent='$f($a,$b)'><mi arg='a'>x</mi><mo arg='f' intent='power'>^</mo><mi arg='b'>y</mi></mrow></math>", "x a(z) y-edik hatványon");
+}
+
+/// A mátrix szabályainak sorok kellenek; a W3C `matrix($m)` intent a táblázatot adja át.
+#[test]
+fn matrix_intent_with_table() -> Result<()> {
+    let table = "<mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd><mtd><mn>4</mn></mtd></mtr>";
+    test("hu", "SimpleSpeak", &format!("<math><mrow intent='matrix($m)'><mtable arg='m' intent=':matrix'>{table}</mtable></mrow></math>"),
+        "mátrix a(z) 2 x 2 mátrix; 1 . sor; 1, 2; 2 . sor; 3, 4")?;
+    return test("hu", "SimpleSpeak", &format!("<math><mrow intent='matrix($m)'><mtable arg='m'>{table}</mtable></mrow></math>"),
+        "mátrix tömb 2 sorral és 2 oszloppal; sor 1; oszlop 1; 1, oszlop 2; 2; sor 2; oszlop 1; 3, oszlop 2; 4");
+}
+
+/// Ha egy intentnek több fixitása van, az argumentumszámhoz illőt használjuk.
+#[test]
+fn fixity_from_number_of_arguments() -> Result<()> {
+    for (intent, speech) in [
+        ("minus($a)", "negatív x"),
+        ("minus($a,$b)", "x mínusz y"),
+        ("plus($a)", "pozitív x"),
+        ("transpose($a)", "x transzponált"),
+        ("transpose($a,$b)", "transzponált x vessző, y"),
+        ("line($a,$b)", "vonal x y"),        // csak "prefix" alakja van
+    ] {
+        test("hu", "SimpleSpeak", &format!("<math><mrow intent='{intent}'><mi arg='a'>x</mi><mi arg='b'>y</mi></mrow></math>"), speech)?;
+    }
+    return Ok(());
+}

@@ -736,3 +736,341 @@ fn placemarker_cleared_by_new_expression() -> Result<()> {
     return assert_nav_sequence("hu", "<math><mi>a</mi><mo>-</mo><mi>b</mi></math>",
         &["MoveTo0", "MoveNext"], &["ugrás a helyjelzőre 0", "nem tud jobbra mozogni; matematikai blokk vége"]);
 }
+
+// ---- Az angol tesztkészlet újabb navigációs tesztjei (honosítva): segédfüggvények ----
+
+fn assert_endpoint_move(command: &str, id: &str, words: &[&str]) -> Result<()> {
+    let speech = do_navigate_command(command)?;
+    assert_eq!(get_navigation_mathml_id()?.0, id, "{command}: {speech}");
+    for word in words {
+        assert!(speech.contains(word), "{command}: expected {word:?} in {speech:?}");
+    }
+    return Ok(());
+}
+
+/// Run `test` and report an assert that fails in it (MathCAT's panic handler would otherwise hide it).
+fn run_nav_test(test: impl FnOnce() -> Result<()>) -> Result<()> {
+    init_panic_handler();
+    return report_any_panic(std::panic::catch_unwind(std::panic::AssertUnwindSafe(test)));
+}
+
+/// Run `command` and check the speech and the navigation position (id and offset).
+fn assert_nav_position(command: &str, speech: &str, id: &str, offset: usize) -> Result<()> {
+    let heard = do_navigate_command(command)?;
+    assert_eq!(speech, heard.trim_end_matches([' ', ',', ';']), "command '{command}'");
+    assert_eq!(get_navigation_mathml_id()?, (id.to_string(), offset), "command '{command}': {heard}");
+    return Ok(());
+}
+
+/// Set the navigation node to `id` and `offset`, and check the ids to highlight and the character to highlight.
+fn assert_highlight(id: &str, offset: usize, highlight_ids: &[&str], character: usize) -> Result<()> {
+    set_navigation_node(id, offset)?;
+    let expected = (highlight_ids.iter().map(|id| id.to_string()).collect::<Vec<String>>(), character);
+    assert_eq!(get_navigation_highlight_ids()?, expected, "navigation node '{id}' (offset {offset})");
+    return Ok(());
+}
+
+
+#[test]
+fn endpoint_reads_keep_position() -> Result<()> {
+    let mathml = "<math id='root'><mn id='first'>7</mn><mo>+</mo><mfrac id='frac'>
+        <mrow><mi id='x'>x</mi><mo id='plus'>+</mo><mi id='y'>y</mi></mrow>
+        <mn id='den'>5</mn></mfrac><mo>+</mo><mi id='z'>z</mi></math>";
+    init_nav(mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("plus", 0)?;
+        for (command, expected) in [
+            ("ReadLineStart", "x"), ("ReadLineEnd", "y"),
+            ("ReadStart", "7"), ("ReadEnd", "z"), ("ReadCurrent", "plusz"),
+        ] {
+            let speech = do_navigate_command(command)?;
+            let position = get_navigation_mathml_id()?;
+            anyhow::ensure!(speech.contains(expected) && position == ("plus".to_string(), 0),
+                "{mode}/{command}: expected {expected:?}, heard {speech:?} at {position:?}");
+            assert!(!speech.contains("ugrás a"), "{command}: {speech}");
+        }
+    }
+    return Ok(());
+}
+
+#[test]
+fn matrix_column_endpoints() -> Result<()> {
+    let mathml = "<math><mo>[</mo><mtable>
+        <mtr><mtd><mn id='a'>1</mn></mtd><mtd><mn id='b'>2</mn></mtd></mtr>
+        <mtr><mtd><mn id='c'>3</mn></mtd><mtd><mn id='d'>4</mn></mtd></mtr>
+        </mtable><mo>]</mo></math>";
+    init_nav(mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("b", 0)?;
+        assert_endpoint_move("MoveColumnEnd", "d", &["4"])?;
+        assert_endpoint_move("MoveColumnStart", "b", &["2"])?;
+    }
+    return Ok(());
+}
+
+#[test]
+fn missing_column_endpoint() -> Result<()> {
+    let mathml = "<math><mo>[</mo><mtable>
+        <mtr><mtd><mn>1</mn></mtd><mtd><mn id='b'>2</mn></mtd></mtr>
+        <mtr><mtd><mn>3</mn></mtd></mtr></mtable><mo>]</mo></math>";
+    init_nav(mathml)?;
+    set_navigation_node("b", 0)?;
+    assert_endpoint_move("MoveColumnEnd", "b", &["semmi oszlop 2"])?;
+    return Ok(());
+}
+
+#[test]
+fn exit_and_unimplemented_read_to_key_are_safe() -> Result<()> {
+    init_nav("<math id='root'><mi id='child'>x</mi></math>")?;
+    set_navigation_node("child", 0)?;
+    for key in [0x24, 0x23] {
+        let error = do_navigate_keypress(key, true, true, false, false).unwrap_err();
+        assert!(error.to_string().contains("ReadTo"), "{error}");
+        assert_eq!(get_navigation_mathml_id()?, ("child".to_string(), 0));
+    }
+    do_navigate_command("SetPlacemarker1")?;
+    assert_eq!(do_navigate_command("Exit")?, "");
+    assert_eq!(get_navigation_mathml_id()?, ("root".to_string(), 0));
+    do_navigate_command("MoveTo1")?;
+    assert_eq!(get_navigation_mathml_id()?, ("child".to_string(), 0));
+    set_navigation_node("child", 0)?;
+    assert_eq!(do_navigate_keypress(0x1b, false, false, false, false)?, "");
+    assert_eq!(get_navigation_mathml_id()?, ("root".to_string(), 0));
+    return Ok(());
+}
+
+#[test]
+fn endpoint_reads_from_a_digit() -> Result<()> {
+    let mathml = "<math><mn>1234</mn><mo>+</mo><mn id='b'>5678</mn><mo>+</mo><mn>9012</mn></math>";
+    init_nav(mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("b", 0)?;
+        do_navigate_command("ZoomIn")?;
+        do_navigate_command("MoveNext")?;
+        for (command, expected) in [
+            ("ReadStart", "1234"), ("ReadEnd", "9012"), ("ReadLineStart", "1234"), ("ReadLineEnd", "9012"),
+        ] {
+            assert_eq!(do_navigate_command(command)?, expected, "{mode}/{command}");
+            assert_eq!(get_navigation_mathml_id()?, ("b".to_string(), 2));
+        }
+        assert_endpoint_move("MoveLastLocation", "b", &["5"])?;
+        assert_eq!(get_navigation_mathml_id()?.1, 1);
+    }
+    return Ok(());
+}
+
+#[test]
+fn fraction_line_reads_from_a_digit() -> Result<()> {
+    let mathml = "<math><mfrac><mrow><mn>1234</mn><mo>+</mo><mn id='b'>5678</mn><mo>+</mo><mn>9012</mn></mrow>
+                  <mn>3</mn></mfrac></math>";
+    init_nav(mathml)?;
+    set_navigation_node("b", 2)?;
+    assert_eq!(do_navigate_command("ReadLineStart")?, "1234");
+    assert_eq!(do_navigate_command("ReadLineEnd")?, "9012");
+    assert_eq!(get_navigation_mathml_id()?, ("b".to_string(), 2));
+    return Ok(());
+}
+
+#[test]
+fn column_jump_does_not_carry_character_offset() -> Result<()> {
+    let mathml = "<math><mo>[</mo><mtable>
+        <mtr><mtd><mn>11</mn></mtd><mtd><mn id='b'>1234</mn></mtd></mtr>
+        <mtr><mtd><mn>55</mn></mtd><mtd><mn id='d'>79</mn></mtd></mtr>
+        </mtable><mo>]</mo></math>";
+    init_nav(mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("b", 0)?;
+        do_navigate_command("ZoomIn")?;
+        do_navigate_command("MoveNext")?;
+        do_navigate_command("MoveNext")?;
+        assert_endpoint_move("MoveColumnEnd", "d", &["79"])?;
+        assert_eq!(get_navigation_mathml_id()?.1, 0);
+        assert_endpoint_move("ReadCurrent", "d", &["79"])?;
+        assert_eq!(do_navigate_command("MoveLastLocation")?, "3", "{mode}");
+        assert_eq!(get_navigation_mathml_id()?, ("b".to_string(), 3));
+    }
+    return Ok(());
+}
+
+#[test]
+fn mixed_labeled_column_endpoints() -> Result<()> {
+    let mathml = "<math><mtable>
+        <mtr><mtd><mn>11</mn></mtd><mtd><mn id='b'>12</mn></mtd></mtr>
+        <mlabeledtr><mtd><mtext id='label'>label</mtext></mtd><mtd><mn>21</mn></mtd><mtd><mn id='d'>22</mn></mtd></mlabeledtr>
+        </mtable></math>";
+    init_nav(mathml)?;
+    for mode in ["Enhanced", "Simple", "Character"] {
+        set_preference("NavMode", mode)?;
+        set_navigation_node("b", 0)?;
+        assert_endpoint_move("MoveColumnEnd", "d", &["oszlop 2", "22"])?;
+        assert_endpoint_move("MoveColumnStart", "b", &["oszlop 2", "12"])?;
+        assert_endpoint_move("MoveCellDown", "d", &["oszlop 2", "22"])?;
+        assert_endpoint_move("MoveCellUp", "b", &["oszlop 2", "12"])?;
+        set_navigation_node("label", 0)?;
+        let speech = do_navigate_command("MoveColumnStart")?;
+        assert!(speech.contains("semmi") && !speech.contains("oszlop 0"), "{mode}: {speech}");
+        assert_eq!(get_navigation_mathml_id()?, ("label".to_string(), 0));
+    }
+    return Ok(());
+}
+
+#[test]
+fn intent_made_node_has_source_id() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><msubsup id='s'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        assert_nav_position("ZoomIn", "nagyítás; alap; v alsó index 0", "s", 1)?;
+        assert_eq!(get_navigation_braille()?, "⠧⠴⠘⠭");
+        assert_eq!(get_braille_position()?, (0, 4));
+        // the MathML for it is the intent node: there isn't any in the MathML
+        let (nav_mathml, _) = get_navigation_mathml()?;
+        assert!(nav_mathml.contains("indexed-by") && nav_mathml.contains("data-id-offset='1'"), "{nav_mathml}");
+        assert_nav_position("SetPlacemarker1", "helyjelző 1 beállítása; v alsó index 0", "s", 1)?;
+        assert_nav_position("MoveNext", "ugrás jobbra; kitevő; x", "x", 0)?;
+        assert_nav_position("MoveTo1", "ugrás a helyjelzőre 1; v alsó index 0", "s", 1)?;
+        assert_nav_position("ZoomOut", "kicsinyítés; alap elhagyása; v alsó index 0, a(z) x-edik hatványon", "s", 0)?;
+        return Ok(());
+    });
+}
+
+#[test]
+fn intent_made_node_mathml_has_no_duplicate_ids() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><msup id='s' intent='f(g(h($a)))'><mi id='a' arg='a'>a</mi><mn id='t'>2</mn></msup></math>")?;
+        assert_nav_position("ZoomIn", "nagyítás; f; g h a", "s", 1)?;
+        let (nav_mathml, offset) = get_navigation_mathml()?;
+        assert_eq!(offset, 1);
+        let ids: Vec<&str> = nav_mathml.split(" id='").skip(1).map(|rest| rest.split('\'').next().unwrap()).collect();
+        assert_eq!(ids, ["s", "a"], "{nav_mathml}");
+        assert!(nav_mathml.contains("<g id='s'") && nav_mathml.contains("data-id-offset='1'") &&
+                !nav_mathml.contains("data-id-offset='2'"), "{nav_mathml}");
+        // h(a) by itself keeps its id and offset
+        assert_nav_position("ZoomIn", "nagyítás; g; h a", "s", 2)?;
+        let (nav_mathml, offset) = get_navigation_mathml()?;
+        assert_eq!(offset, 2);
+        assert!(nav_mathml.contains("<h id='s'") && nav_mathml.contains("data-id-offset='2'"), "{nav_mathml}");
+        return Ok(());
+    });
+}
+
+#[test]
+fn highlight_mathml_element() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><mn id='n'>1234</mn><mo id='plus'>+</mo><mi id='x'>x</mi></math>")?;
+        assert_eq!(get_navigation_highlight_ids()?, (vec!["m".to_string()], 0));
+        assert_highlight("plus", 0, &["plus"], 0)?;
+        assert_highlight("n", 0, &["n"], 0)?;
+        assert_highlight("n", 3, &["n"], 3)?;
+        return Ok(());
+    });
+}
+
+#[test]
+fn highlight_intent_made_node() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><msubsup id='s'><mi id='v'>v</mi><mn id='zero'>0</mn><mi id='x'>x</mi></msubsup></math>")?;
+        assert_highlight("s", 1, &["v", "zero"], 0)?;
+        assert_highlight("s", 0, &["s"], 0)?;
+        // the msubsup isn't a leaf, and intent didn't make a node with offset 9
+        assert!(set_navigation_node("s", 9).is_err());
+        return Ok(());
+    });
+}
+
+#[test]
+fn highlight_intent_made_nodes_and_literals() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><msup id='s' intent='f(g(h($a), 123), first)'><mi id='a' arg='a'>a</mi><mn id='t'>2</mn></msup></math>")?;
+        assert_highlight("s", 1, &["a"], 0)?;
+        assert_highlight("s", 2, &["a"], 0)?;
+        assert_highlight("s", 3, &["s"], 0)?;
+        assert_highlight("s", 4, &["s"], 0)?;
+        return Ok(());
+    });
+}
+
+#[test]
+fn highlight_reordered_and_copied_arguments() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><msup id='s' intent='f($a, g($b, $a))'><mi id='a' arg='a'>a</mi><mi id='b' arg='b'>b</mi></msup></math>")?;
+        assert_highlight("s", 1, &["a", "b"], 0)?;
+        return Ok(());
+    });
+}
+
+#[test]
+fn intent_made_leaf_has_source_id() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><mi id='f' intent='foo(first, second)'>f</mi></math>")?;
+        assert_nav_position("ZoomIn", "nagyítás; rész 1; first", "f", 1)?;
+        assert_nav_position("ZoomIn", "teljesen ráközelített; first", "f", 1)?;
+        assert_nav_position("MoveNext", "ugrás jobbra; rész 2; second", "f", 2)?;
+        assert_nav_position("ZoomOut", "kicsinyítés; rész 2 elhagyása; foo first vessző, second", "f", 0)?;
+        assert_nav_position("ZoomIn", "nagyítás; rész 1; first", "f", 1)?;
+        // a toggle doesn't move (the position is kept until the next move), but the speech is for the MathML element
+        assert_nav_position("ToggleZoomLockUp", "karakter mód; f", "f", 1)?;
+        assert_nav_position("MoveNext", "nem tud jobbra mozogni; matematikai blokk vége", "f", 0)?;
+        return Ok(());
+    });
+}
+
+#[test]
+fn prefix_sign_is_reachable() -> Result<()> {
+    return run_nav_test(|| {
+        init_nav("<math id='m'><mrow id='neg'><mo id='minus'>-</mo><mn id='n'>13</mn></mrow></math>")?;
+        set_preference("BrailleCode", "Nemeth")?;
+        assert_nav_position("ZoomIn", "nagyítás; negatív", "minus", 0)?;
+        assert_eq!(get_navigation_braille()?, "⠤");
+        assert_nav_position("MoveNext", "ugrás jobbra; 13", "n", 0)?;
+        assert_nav_position("MovePrevious", "ugrás balra; negatív", "minus", 0)?;
+        assert_nav_position("ZoomOut", "kicsinyítés; negatív 13", "neg", 0)?;
+
+        init_nav("<math id='m'><mrow id='plus'><mo id='p'>+</mo><mi id='x'>x</mi></mrow><mo id='eq'>=</mo><mn id='one'>1</mn></math>")?;
+        assert_nav_position("ZoomIn", "nagyítás; pozitív x", "plus", 0)?;
+        assert_nav_position("ZoomIn", "nagyítás; pozitív", "p", 0)?;
+        assert_nav_position("MoveNext", "ugrás jobbra; x", "x", 0)?;
+        return Ok(());
+    });
+}
+
+#[test]
+fn repeated_intent_argument_reads_whole_leaf() -> Result<()> {
+    init_nav("<math><mrow intent='f($a,$a,$a,$a,$a)'><mn arg='a' id='n'>123</mn></mrow></math>")?;
+    set_preference("NavMode", "Enhanced")?;
+    do_navigate_command("ZoomInAll")?;
+    for offset in 1..=4 {
+        let speech = do_navigate_command("MoveNext")?;
+        assert_eq!(get_navigation_mathml_id()?, ("n".to_string(), offset));
+        assert!(speech.ends_with("123"), "offset {offset}: '{speech}'");
+        assert!(do_navigate_command("ReadCurrent")?.ends_with("123"), "ReadCurrent, offset {offset}");
+        assert!(do_navigate_command("DescribeCurrent")?.ends_with("123"), "DescribeCurrent, offset {offset}");
+    }
+    return Ok(());
+}
+
+#[test]
+fn invalid_intent_reads_no_character() -> Result<()> {
+    init_nav("<math><mi intent='$'>sin</mi></math>")?;
+    set_preference("NavMode", "Enhanced")?;
+    for command in ["ZoomIn", "MoveNext", "ReadCurrent", "MovePrevious"] {
+        let speech = do_navigate_command(command)?;
+        assert!(!speech.contains('\0'), "{command}: {speech:?}");
+        assert!(!speech.ends_with("; s") && !speech.ends_with("; n"), "{command}: {speech:?}");
+    }
+    return Ok(());
+}
+
+#[test]
+fn offset_past_end_reads_leaf() -> Result<()> {
+    init_nav("<math><mi>x</mi><mo>+</mo><mn id='n'>123</mn></math>")?;
+    set_preference("NavVerbosity", "Medium")?;
+    for (offset, speech) in [(0, "123"), (1, "1"), (3, "3"), (4, "123"), (100, "123")] {
+        set_navigation_node("n", offset)?;
+        assert_eq!(do_navigate_command("ReadCurrent")?, speech, "offset {offset}");
+    }
+    return Ok(());
+}

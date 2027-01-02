@@ -264,7 +264,7 @@ fn mixed_number_big() -> Result<()> {
                     <mn>3</mn>
                     <mfrac> <mn>7</mn> <mn>83</mn> </mfrac>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "3 és 7 kilenc harmad")?;
+    test("hu", "SimpleSpeak", expr, "3 és 7 nyolcvanharmad")?;
     return Ok(());
 
 }
@@ -332,7 +332,7 @@ fn binomial() -> Result<()> {
                     <mfrac linethickness='0'> <mn>7</mn> <mn>3</mn> </mfrac>
                     <mo>)</mo>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "2 szorozva 7 a 3")?;
+    test("hu", "SimpleSpeak", expr, "2 szorozva 7 alatt a 3")?;
     return Ok(());
 
 }
@@ -346,7 +346,7 @@ fn binomial_non_simple_top() -> Result<()> {
                     <mfrac linethickness='0'> <mrow><mi>n</mi><mo>+</mo><mn>7</mn></mrow> <mn>3</mn> </mfrac>
                     <mo>)</mo>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "2 szorozva, binomiális kezdete n plusz 7 a 3")?;
+    test("hu", "SimpleSpeak", expr, "2 szorozva, binomiális kezdete n plusz 7 alatt a 3")?;
     return Ok(());
 
 }
@@ -360,7 +360,7 @@ fn binomial_non_simple_bottom() -> Result<()> {
                     <mfrac linethickness='0'> <mn>7</mn> <mrow><mi>k</mi><mo>+</mo><mn>3</mn></mrow> </mfrac>
                     <mo>)</mo>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "2 szorozva, 7 a k plusz 3 binomiális vége")?;
+    test("hu", "SimpleSpeak", expr, "2 szorozva, 7 alatt a k plusz 3 binomiális vége")?;
     return Ok(());
 
 }
@@ -374,7 +374,7 @@ fn binomial_non_simple_top_and_bottom() -> Result<()> {
                     <mfrac linethickness='0'> <mrow><mi>n</mi><mo>+</mo><mn>7</mn></mrow> <mrow><mi>k</mi><mo>+</mo><mn>3</mn></mrow> </mfrac>
                     <mo>)</mo>
                 </math>";
-    test("hu", "SimpleSpeak", expr, "2 szorozva; binomiális kezdete n plusz 7 a k plusz 3 binomiális vége")?;
+    test("hu", "SimpleSpeak", expr, "2 szorozva; binomiális kezdete n plusz 7 alatt a k plusz 3 binomiális vége")?;
     return Ok(());
 
 }

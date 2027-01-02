@@ -41,7 +41,7 @@ fn prefix_sweep() -> Result<()> {
         <mi intent=":unit">qg</mi>
         </math>"#;
     test("hu", "SimpleSpeak", expr, 
-        "quetta-gram, vessző, ronna-gram, vessző, yotta-gram, vessző, zetta-gram, vessző, exa-gram, vessző, peta-gram, vessző, tera-gram, vessző, giga-gram, vessző, mega-gram, vessző, kiló-gram, vessző, hektó-gram, vessző, deka-gram, vessző, deci-gram, vessző, centi-gram, vessző, milli-gram, vessző, mikro-gram, vessző, nano-gram, vessző, pikó-gram, vessző, femto-gram, vessző, atto-gram, vessző, zepto-gram, vessző, yokto-gram, vessző, ronto-gram, vessző, quecto-gram")?;
+        "quetta-gramm, vessző, ronna-gramm, vessző, yotta-gramm, vessző, zetta-gramm, vessző, exa-gramm, vessző, peta-gramm, vessző, tera-gramm, vessző, giga-gramm, vessző, mega-gramm, vessző, kiló-gramm, vessző; hektó-gramm, vessző, deka-gramm, vessző, deci-gramm, vessző, centi-gramm, vessző, milli-gramm, vessző, mikro-gramm, vessző, nano-gramm, vessző, pikó-gramm, vessző, femto-gramm, vessző, atto-gramm, vessző, zepto-gramm, vessző, yokto-gramm, vessző, ronto-gramm, vessző; quecto-gramm")?;
                 return Ok(());
 
 }
@@ -63,7 +63,7 @@ fn si_base() -> Result<()> {
         <mn>1</mn><mi intent=":unit">sec</mi><mo>,</mo><mn>2</mn><mi intent=":unit">sec</mi>
     </math>"#;
     test("hu", "SimpleSpeak", expr, 
-        "1 amper, vessző, 2 amper, vessző, 1 kandela, vessző, 2 kandela, vessző, 1 kelvin, vessző, 2 kelvin, vessző, 1 kelvin, vessző, 2 kelvin, vessző, 1 gram, vessző, 2 gram, vessző, 1 méter, vessző, 2 méter, vessző, 1 mol, vessző, 2 mol, vessző; 1 másodperc, vessző; 2 másodperc, vessző; 1 másodperc, vessző; 2 másodperc, vessző; 1 másodperc, vessző; 2 másodperc, vessző; 1 másodperc, vessző; 2 másodperc")?;
+        "1 amper, vessző, 2 amper, vessző, 1 kandela, vessző, 2 kandela, vessző, 1 kelvin, vessző, 2 kelvin, vessző, 1 kelvin, vessző, 2 kelvin, vessző, 1 gramm, vessző, 2 gramm, vessző, 1 méter, vessző, 2 méter, vessző, 1 mol, vessző, 2 mol, vessző; 1 másodperc, vessző; 2 másodperc, vessző; 1 másodperc, vessző; 2 másodperc, vessző; 1 másodperc, vessző; 2 másodperc, vessző; 1 másodperc, vessző; 2 másodperc")?;
                 return Ok(());
 
 }
@@ -83,7 +83,7 @@ fn si_base_with_prefixes() -> Result<()> {
         <mn>1</mn><mi intent=":unit">nsec</mi><mo>,</mo><mn>2</mn><mi intent=":unit">psec</mi>
     </math>"#;
     test("hu", "SimpleSpeak", expr, 
-        "1 quetta-amper, vessző; 2 ronna-amper, vessző; 1 yotta-kandela, vessző; 2 zetta-kandela, vessző; 1 exa-kelvin, vessző; 2 peta-kelvin, vessző; 1 tera-kelvin, vessző; 2 giga-kelvin, vessző; 1 mega-gram, vessző; 2 kiló-gram, vessző; 1 hektó-méter, vessző; 2 deka-méter, vessző; 1 deci-mol, vessző; 2 centi-mol, vessző; 1 milli-másodperc, vessző; 2 mikro-másodperc, vessző; 1 nano-másodperc, vessző; 2 pikó-másodperc")?;
+        "1 quetta-amper, vessző; 2 ronna-amper, vessző; 1 yotta-kandela, vessző; 2 zetta-kandela, vessző; 1 exa-kelvin, vessző; 2 peta-kelvin, vessző; 1 tera-kelvin, vessző; 2 giga-kelvin, vessző; 1 mega-gramm, vessző; 2 kiló-gramm, vessző; 1 hektó-méter, vessző; 2 deka-méter, vessző; 1 deci-mol, vessző; 2 centi-mol, vessző; 1 milli-másodperc, vessző; 2 mikro-másodperc, vessző; 1 nano-másodperc, vessző; 2 pikó-másodperc")?;
                 return Ok(());
 
 }
@@ -358,11 +358,11 @@ fn si_other_numbers() -> Result<()> {
                             <mn>32,34</mn><mi intent=":unit">mol</mi></math>"#;
     // x/y before a unit use VariableBeforeUnitPlural → singular (same pauses as other singular units).
     test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Terse")], expr,
-            "1,0 l vessző, 2,0 m vessző; x milli-másodperc, vessző; y mikro-másodperc, vessző, deka-gram, vessző; 1235 deka-newton, vessző; 2,5 mikro-másodperc; vessző, 32,34 mol")?;
+            "1,0 l vessző, 2,0 m vessző; x milli-másodperc, vessző; y mikro-másodperc, vessző, deka-gramm, vessző; 1235 deka-newton, vessző; 2,5 mikro-másodperc; vessző, 32,34 mol")?;
     test_prefs("hu", "ClearSpeak", vec![("Verbosity", "Medium")], expr,
-            "1,0 liter, vessző; 2,0 méter, vessző; x milli-másodperc, vessző; y mikro-másodperc, vessző, deka-gram, vessző; 1235 deka-newton, vessző; 2,5 mikro-másodperc; vessző, 32,34 mol")?;
+            "1,0 liter, vessző; 2,0 méter, vessző; x milli-másodperc, vessző; y mikro-másodperc, vessző, deka-gramm, vessző; 1235 deka-newton, vessző; 2,5 mikro-másodperc; vessző, 32,34 mol")?;
     test_prefs("hu", "SimpleSpeak", vec![("Verbosity", "Verbose")], expr,
-            "1,0 liter, vessző; 2,0 méter, vessző; x milli-másodperc, vessző; y mikro-másodperc, vessző, deka-gram, vessző; 1235 deka-newton, vessző; 2,5 mikro-másodperc; vessző, 32,34 mol")?;
+            "1,0 liter, vessző; 2,0 méter, vessző; x milli-másodperc, vessző; y mikro-másodperc, vessző, deka-gramm, vessző; 1235 deka-newton, vessző; 2,5 mikro-másodperc; vessző, 32,34 mol")?;
                     return Ok(());
 
 }
@@ -469,8 +469,8 @@ fn unit_quotient_grouping_parens_are_silent() -> Result<()> {
         <mi intent=":unit">K</mi>
         <mo>)</mo>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "5, joule per, kiló-gram kelvin")?;
-    test("hu", "ClearSpeak", expr, "5, joule per, kiló-gram kelvin")?;
+    test("hu", "SimpleSpeak", expr, "5; joule per, kiló-gramm kelvin")?;
+    test("hu", "ClearSpeak", expr, "5; joule per, kiló-gramm kelvin")?;
     let numerator = r#"<math>
         <mo>(</mo>
         <mi intent=":unit">N</mi>
@@ -541,8 +541,8 @@ fn derived_unit_kg_m_per_s_squared() -> Result<()> {
         </mrow>
     </math>"#;
     // "kg" is spoken via SI prefix + unit ("kilo-gram"); a short pause separates product factors.
-    test("hu", "SimpleSpeak", expr, "kiló-gram, méter per másodperc a négyzeten")?;
-    test("hu", "ClearSpeak", expr, "kiló-gram, méter per másodperc a négyzeten")?;
+    test("hu", "SimpleSpeak", expr, "kiló-gramm, méter per másodperc a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "kiló-gramm, méter per másodperc a négyzeten")?;
     Ok(())
 }
 
@@ -583,8 +583,8 @@ fn derived_unit_newton_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "newton egyenlő; kiló-gram méter, másodperc a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "newton egyenlő; kiló-gram méter, másodperc a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "newton egyenlő; kiló-gramm méter, másodperc a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "newton egyenlő; kiló-gramm méter, másodperc a mínusz második hatványon")?;
     return Ok(());
 }
 
@@ -605,8 +605,8 @@ fn derived_unit_joule_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "joule egyenlő; kiló-gram négyzet méter, másodperc a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "joule egyenlő; kiló-gram négyzet méter, másodperc a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "joule egyenlő; kiló-gramm négyzet méter, másodperc a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "joule egyenlő; kiló-gramm négyzet méter, másodperc a mínusz második hatványon")?;
     return Ok(());
 }
 
@@ -627,8 +627,8 @@ fn derived_unit_watt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>3</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "watt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon")?;
-    test("hu", "ClearSpeak", expr, "watt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon")?;
+    test("hu", "SimpleSpeak", expr, "watt egyenlő; kiló-gramm négyzet méter, másodperc a mínusz harmadik hatványon")?;
+    test("hu", "ClearSpeak", expr, "watt egyenlő; kiló-gramm négyzet méter, másodperc a mínusz harmadik hatványon")?;
     return Ok(());
 }
 
@@ -649,8 +649,8 @@ fn derived_unit_pascal_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "pascal egyenlő; kiló-gram méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "pascal egyenlő; kiló-gram méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "pascal egyenlő; kiló-gramm méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "pascal egyenlő; kiló-gramm méter a mínusz első hatványon; másodperc a mínusz második hatványon")?;
     return Ok(());
 }
 
@@ -705,8 +705,8 @@ fn derived_unit_volt_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "volt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
-    test("hu", "ClearSpeak", expr, "volt egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
+    test("hu", "SimpleSpeak", expr, "volt egyenlő; kiló-gramm négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
+    test("hu", "ClearSpeak", expr, "volt egyenlő; kiló-gramm négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz első hatványon")?;
     return Ok(());
 }
 
@@ -732,8 +732,8 @@ fn derived_unit_ohm_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>2</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
-    test("hu", "ClearSpeak", expr, "ohm egyenlő; kiló-gram négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
+    test("hu", "SimpleSpeak", expr, "ohm egyenlő; kiló-gramm négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
+    test("hu", "ClearSpeak", expr, "ohm egyenlő; kiló-gramm négyzet méter, másodperc a mínusz harmadik hatványon; amper a mínusz második hatványon")?;
     return Ok(());
 }
 
@@ -754,8 +754,8 @@ fn derived_unit_tesla_base_expansion() -> Result<()> {
             <mrow><mo>-</mo><mn>1</mn></mrow>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "tesla egyenlő; kiló-gram, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
-    test("hu", "ClearSpeak", expr, "tesla egyenlő; kiló-gram, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
+    test("hu", "SimpleSpeak", expr, "tesla egyenlő; kiló-gramm, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
+    test("hu", "ClearSpeak", expr, "tesla egyenlő; kiló-gramm, másodperc a mínusz második hatványon; amper a mínusz első hatványon")?;
     return Ok(());
 }
 
@@ -809,18 +809,18 @@ fn derived_unit_farad_base_expansion() -> Result<()> {
             <mn>2</mn>
         </msup>
     </math>"#;
-    test("hu", "SimpleSpeak", expr, "farád egyenlő; kiló-gram a mínusz első hatványon; méter a mínusz második hatványon; másodperc a(z) negyedik hatványon, amper a négyzeten")?;
-    test("hu", "ClearSpeak", expr, "farád egyenlő; kiló-gram a mínusz első hatványon; méter a mínusz második hatványon; másodperc a(z) negyedik hatványon, amper a négyzeten")?;
+    test("hu", "SimpleSpeak", expr, "farád egyenlő; kiló-gramm a mínusz első hatványon; méter a mínusz második hatványon; másodperc a(z) negyedik hatványon, amper a négyzeten")?;
+    test("hu", "ClearSpeak", expr, "farád egyenlő; kiló-gramm a mínusz első hatványon; méter a mínusz második hatványon; másodperc a(z) negyedik hatványon, amper a négyzeten")?;
     return Ok(());
 }
 
 #[test]
 fn unit_after_power_of_ten() -> Result<()> {
     // tudományos jelölés: a mértékegység közvetlenül a tíz hatványa után áll (#391)
-    test("hu", "ClearSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 szorozva 10 a(z) hatodik hatványon, gram")?;
+    test("hu", "ClearSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 szorozva 10 a(z) hatodik hatványon, gramm")?;
     test("hu", "ClearSpeak", r#"<math><mn>2</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup><mi mathvariant="normal">m</mi></math>"#, "2 szorozva, 10 a mínusz harmadik hatványon, méter")?;
-    test("hu", "ClearSpeak", r#"<math><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">kg</mi></math>"#, "10 a(z) hatodik hatványon, kiló-gram")?;
-    test("hu", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 szorozva 10 a(z) hatodik hatványon, gram")?;
+    test("hu", "ClearSpeak", r#"<math><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">kg</mi></math>"#, "10 a(z) hatodik hatványon, kiló-gramm")?;
+    test("hu", "SimpleSpeak", r#"<math><mn>3</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup><mi mathvariant="normal">g</mi></math>"#, "3 szorozva 10 a(z) hatodik hatványon, gramm")?;
     return Ok(());
 }
 
@@ -833,5 +833,83 @@ fn unit_after_parens_is_not_times() -> Result<()> {
     </math>"#;
     test("hu", "SimpleSpeak", expr, "nyitott zárójel, 1,2 plusz vagy mínusz 0,1, zárt zárójel; méter")?;
     test("hu", "ClearSpeak", expr, "nyitott zárójel, 1,2 plusz vagy mínusz 0,1, zárt zárójel; méter")?;
+    return Ok(());
+}
+
+#[test]
+fn unit_and_currency_in_mn() -> Result<()> {
+    test("hu", "SimpleSpeak", "<math><mn>1 €</mn></math>", "1 euró")?;
+    test("hu", "SimpleSpeak", "<math><mn>$ 5</mn></math>", "5 dollár")?;
+    test("hu", "SimpleSpeak", "<math><mn>−$5</mn></math>", "negatív 5 dollár")?;
+    test("hu", "SimpleSpeak", "<math><mn>1 m</mn></math>", "1 méter")?;
+    test("hu", "SimpleSpeak", "<math><mn>20dB</mn></math>", "20 decibel")?;
+    test("hu", "SimpleSpeak", "<math><mn>5 kg</mn><mo>+</mo><mn>3 kg</mn></math>", "5 kiló-gramm, plusz 3 kiló-gramm")?;
+    return Ok(());
+}
+
+#[test]
+fn abbreviated_units_with_periods() -> Result<()> {
+    // An abbreviation keeps its periods (canonicalize puts them in its mi), and a unit is still spoken
+    // by looking it up without them: "yd." is "yards", "m.p.h." is "miles per hour".
+    test("hu", "SimpleSpeak", r#"<math><mn>2</mn><msup><mtext>&#xA0;yd.</mtext><mn>2</mn></msup></math>"#, "2 négyzet yard")?;
+    test("hu", "SimpleSpeak", r#"<math><mn>10</mn><mtext>&#xA0;</mtext><mi>m</mi><mo>.</mo><mi>p</mi><mo>.</mo><mi>h</mi><mo>.</mo></math>"#, "10 mérföld per óra")?;
+    test("hu", "ClearSpeak", r#"<math><mn>2</mn><mtext>&#xA0;</mtext><mrow><mi>mi</mi><mo>.</mo></mrow><mo>/</mo><mrow><mi>min</mi><mo>.</mo></mrow></math>"#, "2 mérföld per perc")?;
+    return Ok(());
+}
+
+#[test]
+fn currency_variable_amount_is_plural() -> Result<()> {
+    let expr = r#"<math><mo>$</mo><mi>x</mi></math>"#;
+    test("hu", "SimpleSpeak", expr, "x dollár")?;
+    test("hu", "ClearSpeak", expr, "x dollár")?;
+    return Ok(());
+}
+
+/// A "kWh" önmagában szerepel az egységlistában, ezért szám után jelölés nélkül is egység.
+#[test]
+fn kilowatt_hours() -> Result<()> {
+    let expr = r#"<math>
+        <mn>1</mn><mi>kWh</mi><mo>,</mo>
+        <mn>2</mn><mi>kWh</mi><mo>,</mo>
+        <mn>5</mn><mi intent=":unit">kWh</mi>
+    </math>"#;
+    test("hu", "SimpleSpeak", expr, "1 kilowattóra, vessző; 2 kilowattóra, vessző; 5 kilowattóra")?;
+    return Ok(());
+}
+
+/// Angolszász hosszúságegységek négyzete és köbe: "négyzet yard", "köb láb" (nem "yard a négyzeten").
+#[test]
+fn english_length_units_squared_or_cubed() -> Result<()> {
+    for (unit, power, speech) in [
+        ("yd", 2, "2 négyzet yard"),
+        ("ft", 3, "2 köb láb"),
+        ("in", 2, "2 négyzet hüvelyk"),
+        ("mi", 2, "2 négyzet mérföld"),
+    ] {
+        let expr = format!("<math><mn>2</mn><msup><mi intent=':unit'>{unit}</mi><mn>{power}</mn></msup></math>");
+        test("hu", "SimpleSpeak", &expr, speech)?;
+        test("hu", "ClearSpeak", &expr, speech)?;
+    }
+    return Ok(());
+}
+
+/// Csillagászati egységek és angström négyzete/köbe, valamint a "sq yd" rövidítés.
+#[test]
+fn astronomical_units_squared_or_cubed() -> Result<()> {
+    for (unit, power, speech) in [
+        ("au", 2, "2 négyzet csillagászati egység"),
+        ("ly", 3, "2 köb fényév"),
+        ("pc", 3, "2 köb parszek"),
+        ("\u{C5}", 2, "2 négyzet angström"),
+        ("\u{212B}", 2, "2 négyzet angström"),
+    ] {
+        let expr = format!("<math><mn>2</mn><msup><mi intent=':unit'>{unit}</mi><mn>{power}</mn></msup></math>");
+        test("hu", "SimpleSpeak", &expr, speech)?;
+        test("hu", "ClearSpeak", &expr, speech)?;
+    }
+    for unit in ["sq yd", "sq. yd."] {
+        let expr = format!("<math><mn>2</mn><mi intent=':unit'>{unit}</mi></math>");
+        test("hu", "SimpleSpeak", &expr, "2 négyzet yard")?;
+    }
     return Ok(());
 }
